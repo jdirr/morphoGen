@@ -45,6 +45,12 @@ branches of an imperfect column. A step that does not converge is halved, and st
 back after easy ones; the reactions of the driven components are the forces of the path.
 An imperfect frame starts from its nodes moved by buckling modes
 (:meth:`NonlinearFrame.imperfect`, :meth:`NonlinearFrame.buckling_modes`): ``Σ β αⁱ φᵢ``.
+
+**Rupture.** With a ``rupture`` strain, a beam whose surface reaches it in tension (its
+stretch over its length and its curvature at its more bent end times its radius,
+:meth:`NonlinearFrame.surface_strains`) breaks after a step: it keeps a ``residual`` of its
+stiffnesses, and the frame finds its equilibrium again at the same displacements, until no
+other beam breaks (a cascade); a strut cut by one broken beam unloads the others.
 The strains of its struts, the rotations of its nodes and the deflections of its struts are
 measured as Latture et al. (2018) measure theirs (:func:`strut_strains`,
 :func:`node_rotations`, :func:`deflection`).
@@ -188,6 +194,10 @@ class NonlinearFrame:
         self.elements = mesh.elements
         self.EA, self.EI, self.GJ = ea, ei, gj
         self.kGA = kga
+        self.radius = np.asarray(mesh.radius, dtype=float)
+        #: the beams broken along the last path (see :meth:`path`)
+        self.broken = np.zeros(len(mesh.elements), dtype=bool)
+        self._sound = (ea.copy(), ei.copy(), gj.copy(), None if kga is None else kga.copy())
         self._geometry()
         # the rotations: one per node, or one per end of a beam at a pinned node
         n, m = mesh.n_nodes, len(mesh.elements)
@@ -317,6 +327,27 @@ class NonlinearFrame:
                           shape=(self.n_dofs, self.n_dofs))  # fmt: skip
         return total, forces, k.tocsr()
 
+    def surface_strains(self, u, rot) -> np.ndarray:
+        """The largest strain of the surface of each beam: its stretch over its length and,
+        at its more bent end, its curvature times its radius (the end moments of its
+        rotations over its bending stiffness), positive in tension."""
+        x1, x2, r1, r2 = self._state(u, rot)
+        stretch, start, end, _ = natural(x1, x2, r1, r2, self.axes, self.L0)
+        phi = self.phi[:, None]
+        scale = 1.0 / (self.L0 * (1.0 + self.phi))[:, None]
+        first = ((4.0 + phi) * start[:, 1:] + (2.0 - phi) * end[:, 1:]) * scale
+        second = ((2.0 - phi) * start[:, 1:] + (4.0 + phi) * end[:, 1:]) * scale
+        bent = np.maximum(np.linalg.norm(first, axis=1), np.linalg.norm(second, axis=1))
+        return stretch / self.L0 + self.radius * bent
+
+    def _break(self, beams, residual: float) -> None:
+        """The beams broken: they keep ``residual`` of their stiffnesses."""
+        self.broken[beams] = True
+        ea, ei, gj, kga = self._sound
+        keep = np.where(self.broken, residual, 1.0)
+        self.EA, self.EI, self.GJ = ea * keep, ei * keep, gj * keep
+        self.kGA = None if kga is None else kga * keep
+
     @staticmethod
     def _descent(kff, residual):
         """Newton's correction ``-K⁻¹ r``, or, when it does not lower the energy (the
@@ -390,7 +421,8 @@ class NonlinearFrame:
 
     def path(self, fixed: dict, driven: dict, final: float, *, steps: int = 40,
              tol: float = 1e-8, max_newton: int = 20, max_cuts: int = 12,
-             grow: float = 4.0, stop=None, monitor=None) -> FramePath:  # fmt: skip
+             grow: float = 4.0, stop=None, monitor=None, rupture: float | None = None,
+             residual: float = 1e-6) -> FramePath:  # fmt: skip
         """The path of the frame from rest to ``λ = final``: the degrees of freedom of
         ``fixed`` held at their values, those of ``driven`` at ``λ`` times theirs (a
         rotation prescribed so turns about its fixed axis by that total), in
@@ -399,8 +431,17 @@ class NonlinearFrame:
         ``tol`` of its size); the steps grow up to ``grow`` times the first; ``stop(λ,
         force)`` may end it early (the force: the sum of the reactions of the driven
         components times their unit values), and ``monitor(λ, force, iterations)`` hears of
-        each step."""
+        each step.
+
+        ``rupture``: the strain at which the surface of a beam breaks (in tension,
+        :meth:`surface_strains`). After a step, the beams that reach it keep ``residual``
+        of their stiffnesses (:attr:`broken`) and the frame finds its equilibrium again at
+        the same ``λ``, until no other breaks: the path then has the step twice, before and
+        after its fractures (``info["fractures"]``: the ``λ`` and the beams of each), and
+        ends when the broken frame finds no equilibrium (``info["collapsed"]``)."""
         t0 = time.perf_counter()
+        self.broken[:] = False
+        self._break(self.broken, residual)  # (a path starts sound)
         n_dofs = self.n_dofs
         held = dict(fixed)
         for d in self.unused:
@@ -432,6 +473,46 @@ class NonlinearFrame:
             nr = np.einsum("kij,kjl->kil", _rotations(spins), v_rot)
             return nu, nr
 
+        def solve(trial_u, trial_rot):
+            """Newton's iterations from a trial state: whether they converged, the state,
+            its forces and tangent, and their number."""
+            scale = None
+            step_norm = np.inf
+            for it in range(1, max_newton + 1):
+                w, forces, k = self.derivatives(trial_u, trial_rot)
+                top = max(float(np.abs(forces).max()), 1e-300)
+                scale = top if scale is None else max(scale, top)
+                unbalanced = forces[free]
+                if it > 1 and np.abs(unbalanced).max() <= tol * scale and step_norm <= tol * size:
+                    return True, trial_u, trial_rot, forces, k, it
+                correction = self._descent(k[free][:, free].tocsc(), unbalanced)
+                if correction is None:
+                    break
+                # the line search on the energy: a stable equilibrium, not a saddle
+                alpha, slope = 1.0, float(unbalanced @ correction)
+                full = np.zeros(n_dofs)
+                full[free] = correction
+                for _ in range(12):
+                    cand_u, cand_rot = apply(trial_u, trial_rot, alpha * full)
+                    wc = float(self.element_energy(cand_u, cand_rot).sum())
+                    if wc <= w + 1e-4 * alpha * slope + 1e-13 * abs(w):
+                        break
+                    alpha *= 0.5
+                trial_u, trial_rot = cand_u, cand_rot
+                moved = full[: 3 * n] * alpha  # the translations: the rotations of soft
+                step_norm = float(np.abs(moved).max())  # twists may wander within noise
+            return False, trial_u, trial_rot, None, None, max_newton
+
+        def record(forces, it) -> float:
+            force = float(forces @ drive)
+            out_lam.append(lam)
+            out_force.append(force)
+            out_u.append(u.copy())
+            out_rot.append(_vectors(rot))
+            out_it.append(it)
+            return force
+
+        fractures, collapsed = [], False
         tangent = None  # the tangent of the last converged state, for the predictor
         while lam < final - 1e-12 * abs(final):
             target = min(final, lam + dlam)
@@ -444,34 +525,7 @@ class NonlinearFrame:
                 guess = spla.spsolve(tangent[free][:, free].tocsc(), rhs)
                 if np.all(np.isfinite(guess)):
                     delta[free] = guess
-            trial_u, trial_rot = apply(u, rot, delta)
-            converged = False
-            scale = None
-            step_norm = np.inf
-            for it in range(1, max_newton + 1):
-                w, forces, k = self.derivatives(trial_u, trial_rot)
-                top = max(float(np.abs(forces).max()), 1e-300)
-                scale = top if scale is None else max(scale, top)
-                residual = forces[free]
-                if it > 1 and np.abs(residual).max() <= tol * scale and step_norm <= tol * size:
-                    converged = True
-                    break
-                correction = self._descent(k[free][:, free].tocsc(), residual)
-                if correction is None:
-                    break
-                # the line search on the energy: a stable equilibrium, not a saddle
-                alpha, slope = 1.0, float(residual @ correction)
-                full = np.zeros(n_dofs)
-                full[free] = correction
-                for _ in range(12):
-                    cand_u, cand_rot = apply(trial_u, trial_rot, alpha * full)
-                    wc = float(self.element_energy(cand_u, cand_rot).sum())
-                    if wc <= w + 1e-4 * alpha * slope + 1e-13 * abs(w):
-                        break
-                    alpha *= 0.5
-                trial_u, trial_rot = cand_u, cand_rot
-                moved = full[: 3 * n] * alpha  # the translations: the rotations of soft
-                step_norm = float(np.abs(moved).max())  # twists may wander within noise
+            converged, new_u, new_rot, forces, k, it = solve(*apply(u, rot, delta))
             if not converged:
                 cuts += 1
                 if cuts > max_cuts:
@@ -479,15 +533,24 @@ class NonlinearFrame:
                 dlam *= 0.5
                 easy = 0
                 continue
-            u, rot, lam = trial_u, trial_rot, target
+            u, rot, lam = new_u, new_rot, target
             applied = want
             tangent = k
-            force = float(forces @ drive)
-            out_lam.append(lam)
-            out_force.append(force)
-            out_u.append(u.copy())
-            out_rot.append(_vectors(rot))
-            out_it.append(it)
+            force = record(forces, it)
+            while rupture is not None:  # the beams that break, and the equilibrium after
+                breaking = (self.surface_strains(u, rot) >= rupture) & ~self.broken
+                if not breaking.any():
+                    break
+                self._break(breaking, residual)
+                fractures.append({"lam": float(lam), "beams": np.flatnonzero(breaking).tolist()})
+                converged, new_u, new_rot, forces, k, it = solve(u, rot)
+                if not converged:
+                    collapsed = True
+                    break
+                u, rot, tangent = new_u, new_rot, k
+                force = record(forces, it)
+            if collapsed:
+                break
             easy += 1
             if easy >= 2 and it <= 5:
                 dlam = min(dlam * 1.5, final / steps * grow)
@@ -496,10 +559,12 @@ class NonlinearFrame:
                 monitor(lam, force, it)
             if stop is not None and stop(lam, force):
                 break
+        info = {"seconds": round(time.perf_counter() - t0, 2), "cuts": cuts, "dofs": n_dofs,
+                "beams": len(self.L0)}  # fmt: skip
+        if rupture is not None:
+            info.update(fractures=fractures, collapsed=collapsed)
         return FramePath(np.asarray(out_lam), np.asarray(out_force), np.asarray(out_u),
-                         np.asarray(out_rot), np.asarray(out_it),
-                         {"seconds": round(time.perf_counter() - t0, 2), "cuts": cuts,
-                          "dofs": n_dofs, "beams": len(self.L0)})  # fmt: skip
+                         np.asarray(out_rot), np.asarray(out_it), info)  # fmt: skip
 
 
 # -- measures of the deformed struts ----------------------------------------------------------

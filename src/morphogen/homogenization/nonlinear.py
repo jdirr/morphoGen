@@ -1747,6 +1747,9 @@ class _PathSolver:
         return np.broadcast_to(c0, (n_pts, nc, nc))
 
     @without_blas_threads
+    def _check_path(self, path: LoadingPath) -> None:
+        """Refuse a path that the boundary conditions cannot follow (none here)."""
+
     def run(self, path, *, name: str = "path", fields=False, monitor=None) -> PathResult:
         """Response of the volume element to a loading path (:class:`LoadingPath`, or a
         mapping for :meth:`LoadingPath.from_spec`). ``fields``: true for the element
@@ -1756,6 +1759,7 @@ class _PathSolver:
         :func:`morphogen.homogenization.bifurcation.path_bifurcation`); a true return
         value ends the path there."""
         path = LoadingPath.from_spec(path)
+        self._check_path(path)
         t_start = time.perf_counter()
         if self.empty:
             return self._empty_path(path, name)
@@ -2511,7 +2515,10 @@ class _FEPaths(_PointArrays):
     @staticmethod
     def _key(problem) -> tuple:
         """The key of the constraints of the fluctuation (:meth:`FEElasticProblem.
-        _reduction`): those of the boundary conditions of the problem."""
+        _reduction`): those of the boundary conditions of the problem (mixed: the normal
+        components on the faces of the box, the rigid motions they leave free held)."""
+        if problem.bc == "mixed":
+            return ("mixed", "normal", "held")
         return (problem.bc,)
 
     def ways(self, values: int = 0) -> tuple[bool, int]:
@@ -2807,9 +2814,18 @@ class _SurfacePaths(_FEPaths):
 class NonlinearFEProblem(_PathSolver, FEElasticProblem):
     """Nonlinear behaviours of the phases (von Mises elasto-(visco)plasticity, crystal
     plasticity) on a tetrahedral mesh, loaded along paths: periodic conditions (the
-    periodic element, whose macroscopic strain components are degrees of freedom) or
-    kinematic ones (``kubc``: ``u = E x`` on the boundary, ``E`` likewise), in small or
-    finite strains (``kinematics``).
+    periodic element, whose macroscopic strain components are degrees of freedom),
+    kinematic ones (``kubc``: ``u = E x`` on the boundary, ``E`` likewise) or mixed ones
+    (``mixed``: on each face of the box the normal component of ``u`` is that of ``E x``,
+    the tangential ones are free; Dirrenberger et al. 2014), in small or finite strains
+    (``kinematics``). Under mixed conditions every component of the path is a strain, its
+    shears zero, so that the faces stay plane and parallel and slide freely: a specimen
+    meshed in a box larger than itself across its load, so that it touches only the two
+    faces normal to the load, is compressed or pulled between frictionless platens, the
+    rigid motions that they leave free (its translations along them and its rotation
+    about their normal) held at three nodes (``_held_motions`` of
+    :class:`~morphogen.homogenization.fe.FEElasticProblem`); its average stress is that of
+    the box, the force of the platens over the area of its faces.
 
     ``newton_tol``: relative residual of convergence of the equilibrium (to the norm of
     the nodal forces before they cancel) and of the macroscopic stress (to the integral
@@ -2855,10 +2871,10 @@ class NonlinearFEProblem(_PathSolver, FEElasticProblem):
         super().__init__(
             mesh, materials, bc, solver=solver, tol=tol, maxiter=maxiter, integration=integration
         )
-        if self.bc not in ("periodic", "kubc", "antipodal"):
+        if self.bc not in ("periodic", "kubc", "antipodal", "mixed"):
             raise ValueError(
-                "loading paths: periodic, antipodal or kinematic (kubc) boundary conditions; "
-                "static and mixed conditions prescribe the strain or the stress only"
+                "loading paths: periodic, antipodal, kinematic (kubc) or mixed boundary "
+                "conditions; static conditions prescribe the stress only"
             )
         self._path_options(newton_tol, max_newton, max_cuts, kinematics, tangent, scheme,
                            acceleration)  # fmt: skip
@@ -2873,6 +2889,16 @@ class NonlinearFEProblem(_PathSolver, FEElasticProblem):
                     "linear tetrahedra lock under isochoric plastic flow: prefer quadratic "
                     "elements (mesh order 2) for plasticity"
                 )
+
+    def _check_path(self, path: LoadingPath) -> None:
+        if self.bc != "mixed":
+            return
+        values = np.asarray(path.values, dtype=float)
+        if not path.strain_controlled.all() or np.any(values[:, 3:] != 0.0):
+            raise ValueError(
+                "mixed conditions along a path: every component a strain, the shears zero "
+                "(the faces of the box stay plane and parallel)"
+            )
 
     def _discretization(self) -> _FEPaths:
         return _FEPaths(self)

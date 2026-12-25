@@ -1,7 +1,7 @@
 """Geometrically nonlinear frames (:mod:`morphogen.lattices.nonlinear`, docs/theory.md §350):
 the tangent at rest against the linear Timoshenko beams, a cantilever bent into a circle by
-its end, the Euler buckling of an imperfect column under end shortening, and the snap of a
-pinned two-bar truss past its limit point against its closed form."""
+its end, the Euler buckling of an imperfect column under end shortening, the snap of a
+pinned two-bar truss past its limit point against its closed form, and bars that break."""
 
 import numpy as np
 import pytest
@@ -49,6 +49,12 @@ def test_a_circle():
     assert np.allclose(path.force, ei * path.lam / length, rtol=1e-4, atol=1e-9)
     end = nf.X[1] + path.translations[-1][1]
     assert np.abs(end).max() < 1e-6 * length
+    from morphogen.lattices.nonlinear import state
+
+    surface = nf.surface_strains(*state(nf, path, len(path.lam) - 1))
+    assert np.allclose(
+        surface, R * 2 * np.pi / length, rtol=1e-5
+    )  # the radius over that of the circle
     half = int(np.argmin(np.abs(path.lam - np.pi)))
     if abs(path.lam[half] - np.pi) < 1e-9:  # the polygon of 12 chords of the half circle
         radius = (length / 12) / (2 * np.sin(np.pi / 24))
@@ -100,6 +106,30 @@ def test_a_snapping_truss():
     assert np.allclose(axial, length[len(v) // 2] / l0 - 1.0, rtol=1e-4)
     assert np.abs(bending).max() < 1e-6  # straight bars: no moments at the pins
     assert node_rotations(nf, path, len(v) // 2).shape == (3, 3)
+
+
+def test_bars_that_break():
+    """Two bars of lengths 1 and 2 pulled by the same displacement break in turn at their
+    rupture strain, each where one of its beams reaches it: the force falls to the share
+    of the longer, then to nothing."""
+    nodes = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [2.0, 1.0, 0.0]])
+    frame = StrutFrame(nodes, np.array([[0, 1], [2, 3]]), R, E, NU, 1.0)
+    nf = NonlinearFrame(frame, elements=2, joints="none")
+    held = {nf.dof(n, c): 0.0 for n in (0, 2) for c in range(6)}
+    held.update({nf.dof(n, c): 0.0 for n in (1, 3) for c in (1, 2, 3, 4, 5)})
+    driven = {nf.dof(1, 0): 1.0, nf.dof(3, 0): 1.0}
+    path = nf.path(held, driven, 0.03, steps=12, grow=1.0, rupture=0.01)
+    ea, _, _, _, _ = section_stiffness(R, 0.0, E, NU, "cowper")
+    events = path.info["fractures"]
+    assert [e["lam"] for e in events] == pytest.approx([0.01, 0.02])
+    # a beam of each bar (the bar cut, its other beam unloads): first the shorter
+    assert [set(nf.mesh.strut[e["beams"]].tolist()) for e in events] == [{0}, {1}]
+    first = int(np.flatnonzero(np.isclose(path.lam, 0.01))[0])
+    assert path.force[first] == pytest.approx(ea * 0.01 * (1 / 1.0 + 1 / 2.0), rel=1e-6)
+    assert path.force[first + 1] == pytest.approx(ea * 0.01 / 2.0, rel=1e-4)  # after it
+    assert abs(path.force[-1]) < 1e-4 * ea * 0.01
+    assert set(nf.mesh.strut[nf.broken].tolist()) == {0, 1}
+    assert not path.info["collapsed"] and path.lam[-1] == pytest.approx(0.03)
 
 
 def test_errors():

@@ -5585,7 +5585,8 @@ morphogen.lattices.nonlinear.NonlinearFrame.dof(self, node, component)
 morphogen.lattices.nonlinear.NonlinearFrame.element_energy(self, u, rot)
 morphogen.lattices.nonlinear.NonlinearFrame.imperfect(self, modes, amplitude, ratio=0.5)
 morphogen.lattices.nonlinear.NonlinearFrame.n_nodes
-morphogen.lattices.nonlinear.NonlinearFrame.path(self, fixed, driven, final, *, steps=40, tol=1e-08, max_newton=20, max_cuts=12, grow=4.0, stop=None, monitor=None)
+morphogen.lattices.nonlinear.NonlinearFrame.path(self, fixed, driven, final, *, steps=40, tol=1e-08, max_newton=20, max_cuts=12, grow=4.0, stop=None, monitor=None, rupture=None, residual=1e-06)
+morphogen.lattices.nonlinear.NonlinearFrame.surface_strains(self, u, rot)
 morphogen.lattices.nonlinear.PIN_SPRING
 morphogen.lattices.nonlinear.STEP
 morphogen.lattices.nonlinear.deflection(frame, path, step, strut)

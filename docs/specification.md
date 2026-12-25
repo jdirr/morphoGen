@@ -318,7 +318,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H14 | Thermo-elasticity: thermal expansion of the phases, apparent expansion tensor, thermal stresses | M | Done |
 | FR-H15 | Post-processing: engineering constants, anisotropy indices, normalized and specific values | M | Done |
 | FR-H16 | Nonlinear behaviours of the phases: von Mises and Hill elasto-viscoplasticity with hardening; a material point simulator | M | Done |
-| FR-H17 | Loading paths in time (strains, stresses, temperature) solved by finite elements with the periodic element | M | Done |
+| FR-H17 | Loading paths in time (strains, stresses, temperature) solved by finite elements with the periodic element; under kinematic conditions, and under mixed ones, whose faces slide freely (a specimen between frictionless platens) | M | Done |
 | FR-H18 | Crystal plasticity of polycrystals (Méric-Cailletaud), slip systems turned grain by grain | M | Done |
 | FR-H19 | Finite strains for every nonlinear behaviour and loading path | M | Done |
 | FR-H20 | Loading paths on voxel images by the FFT solver, without locking, in small and finite strains | M | Done |
@@ -479,7 +479,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-T9 | The linear buckling of finite structures of struts (lattice columns between rigid plates, lattices whose struts are lattice beams, fractal frames): their critical loads and modes, and for each mode the level of the hierarchy that governs it (the structure as a whole, a level of its members, its struts), its coupling with another level, and where it lies (near the ends, at the rims of the end faces, at the lateral faces, in the core, inside, throughout) | M | Done |
 | FR-T10 | Struts as built by powder bed fusion, by their angle from the build plate: the stair steps of the layers, the dross under their downward surfaces, dense or in beads of fused powder, the powder particles stuck to them and a residual roughness; their diameters as a scan measures them (volume, caliper, envelope, inscribed, the circles fitted to their sections) and their mechanically equivalent diameter (FFT solver), given to the struts of a structure for its frames of beams, the images of whole structures as built and the offset of the cores that gives a cell its measured density | S | Done |
 | FR-T13 | Tolerances of the radii of printed struts: the probability that a lattice structure misses a limit of its compliance or of a displacement, by Monte Carlo over common random numbers with a smoothed indicator and its pathwise derivatives with respect to the tolerances, the mean deviations and the nominal radii, beside the count of failures and the likelihood ratio; by FORM; the tolerances allocated for a target probability (MMA, bisection) | S | Done |
-| FR-T14 | Geometrically nonlinear frames of struts: corotational Timoshenko beams on the frames of the buckling analysis, their forces and tangents from their energy, rigid, stiffened or pinned joints, paths of prescribed displacements (a predictor, descent steps, a line search on the energy), imperfections of buckling modes; the strains of the struts, the rotations of the nodes and the deflections; checked against exact solutions and against the octet trusses of Latture et al. 2018, with the continuum at finite strains | S | Done |
+| FR-T14 | Geometrically nonlinear frames of struts: corotational Timoshenko beams on the frames of the buckling analysis, their forces and tangents from their energy, rigid, stiffened or pinned joints, paths of prescribed displacements (a predictor, descent steps, a line search on the energy), imperfections of buckling modes; the strains of the struts, the rotations of the nodes and the deflections; struts that break at a rupture strain of their surface; checked against exact solutions and against the octet trusses of Latture et al. 2018, with the continuum at finite strains | S | Done |
 
 ### 4.9 Kirigami sheets
 
@@ -778,6 +778,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.120 | 2026-12-24 | Meshes of two phases without MMG by isosurface stuffing (`mesh.stuffing.stuffed_mesh`, `dihedral_angles`, `ALPHAS`, `BOUNDS`; the paper's sequential warping, thresholds and parity rule, its angle bounds held off the faces of the box; theory §348; FR-E34) |
 | 2.121 | 2026-12-24 | Fillets at the nodes of strut lattices (`StrutLattice(fillet=...)`, `models.fillets.FilletedUnion`, `smooth_minimum`; checked against Latture et al. 2018; theory §349; FR-G130) |
 | 2.122 | 2026-12-25 | Geometrically nonlinear frames of struts (`lattices.nonlinear.NonlinearFrame`, `strut_strains`, `node_rotations`, `deflection`; the trusses of Latture et al. 2018 in compression; theory §350; FR-T14) |
+| 2.123 | 2026-12-25 | Mixed boundary conditions along loading paths (frictionless platens; FR-H17 widened), struts that break in the nonlinear frames (FR-T14 widened); the trusses of Latture et al. 2018 between frictionless platens, their resin plastic and breaking (theory §350) |
 
 ## 14. References
 

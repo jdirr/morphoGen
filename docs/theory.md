@@ -36082,10 +36082,95 @@ and 0.80 MPa). The model peaks earlier and higher (its platens bonded), and its 
 yield little earlier than the filleted ones: the brittleness of the resin at the creases,
 its curve before its strength and the fracture of the struts are not in it.
 
-*Limits.* The frames are elastic (no yield or fracture in their beams); the imperfections,
-their amplitude and the platens (frictionless or bonded, the tests' between) are
-assumptions; the continuum, at elements of $r$, has two elements across a strut, and the
-plasticity of its resin is a guess from one strength.
+**Struts that break: the frames.** With a rupture strain, a beam whose surface reaches it
+in tension (its stretch and, at its more bent end, its curvature times its radius) breaks
+after a step: it keeps $10^{-6}$ of its stiffnesses, and the frame finds its equilibrium
+again at the same displacements, until no other beam breaks. Two bars of lengths 1 and 2
+pulled together break in turn, the force falling to the share of the longer, then to
+nothing (the tests). Latture et al.'s trusses between frictionless platens, imperfect as
+above, with the strain at which their type III struts broke, 0.025:
+
+| Nodes | Peak | The first fractures | Their tests |
+|---|---|---|---|
+| rigid | 0.711 MPa at 0.031 | 7 type III struts, at their nodes; the load they shed breaks 14 more beams at that strain, and the frame finds no equilibrium | without fillets: 0.65 MPa at 0.038, type III edge struts first, at the nodes |
+| rigid segments of $r$ | 0.769 MPa at 0.030 | a type III strut, where the segment of its node ends; the others from 0.031 to 0.034, when the frame collapses | with fillets: 0.80 MPa at 0.038, near the end of the fillets |
+
+The struts break where they start to buckle (from 0.031 and 0.033, linear analysis): "the
+conditions for large-scale strut buckling and for onset of tensile strut fracture are
+nearly coincident", as Latture et al. found. They break at their ends, which the rotations
+of the nodes bend (up to 3.4 and 3.8°), stretched by 0.016 and 0.017 away from them (their
+model, 0.018; their tests, 0.023 to 0.031): the frames stretch these struts less than the
+tests, and their strength is that of the rupture strain chosen.
+
+**Frictionless platens and fracture: the continuum.** Mixed conditions along the path (the
+normal displacement of the faces of the box prescribed, the tangential free: frictionless
+platens on the faces of the truss, the only ones it touches; its translations along them
+and its rotation about their normal held at nodes of two of its corners, as Latture et
+al.'s). Held at two nodes nearly level, the rotation was held over no lever, and the
+iterations stalled on a rigid rotation: the supports are each the one that holds most
+firmly what the others leave free. The resin plastic at 52 MPa as above, breaking at its
+elongation at break, 6 %: the damage of Lemaitre (1985) beyond the plastic strain 0.04
+($= 0.06 - \sigma_0/E_0$), fast ($S = 10^{-3}$ MPa), driven by the positive principal
+stresses only (no closure: compression does not damage), breaks a point at a damage of
+0.05 (it keeps $10^{-6}$ of its stress, the damage of the stress following that of the law
+in 1 s). A bar of the resin pulled between the platens yields at 52 MPa and breaks at 6 %
+(within the step after it; the tests). The paths at the tests' rate, $10^{-4}$ s$^{-1}$,
+with a viscosity of Norton of 2000 MPa s (linear; an overstress of 2 MPa at the plastic
+rates of a hinge), meant to carry the iterations through the collapse of a strut: they
+stall there all the same (in the sharp truss at 0.037 without it, at 0.036 with it).
+
+Between frictionless platens (the resin perfectly plastic at 52 MPa, breaking at 6 %):
+
+| | Modulus | 0.01 | 0.02 | 0.03 | 0.035 | The end of the path |
+|---|---|---|---|---|---|---|
+| sharp | 25.9 MPa | 0.255 | 0.501 | 0.735 | 0.844 | 0.868 MPa at 0.036 |
+| fillets of width $2r$ | 28.2 MPa | 0.277 | 0.543 | 0.796 | 0.914 | 0.949 MPa at 0.038 |
+| ratio | 1.089 | 1.086 | 1.084 | 1.083 | 1.083 | 1.093 |
+
+The moduli now bracket the one measured (27 MPa; bonded platens, 32.5 and 35.4); the
+responses stay within 5 % of linear to 0.027 and 0.026. The paths end where the edge type III struts
+reach the strength of the resin in tension (axial strains of 0.019 to 0.024 against
+$\sigma_0/E_0$ = 0.0203; their tests, 0.023 to 0.031 at rupture) and the type II struts
+yield in compression (to $-0.019$): perfectly plastic, a strut there can only lose load (a
+neck, a hinge), and the solver, which follows stable equilibria, finds none beyond, with
+the viscosity or without it. The mode and the strain are those of the tests (tensile
+failure of the edge type III struts at 0.038), not the stresses (0.65 and 0.80 MPa); and no
+point breaks before: a perfectly plastic strut necks before it reaches its elongation at
+break.
+
+A thermoset resin does not neck: its stress rises to its strength at its break. With a
+yield at 60 % of the strength (31 MPa; Latture et al. give none) and a linear hardening to
+52 MPa at 6 % (524 MPa; the same damage at the plastic strain of the break, 0.0397):
+
+| | 0.01 | 0.02 | 0.03 | Peak | Type III struts at the peak |
+|---|---|---|---|---|---|
+| sharp | 0.255 | 0.500 | 0.657 | 0.662 MPa at 0.0325 | 0.024 |
+| fillets of width $2r$ | 0.277 | 0.542 | 0.693 | 0.710 MPa at 0.035 | 0.028 |
+| ratio | 1.086 | 1.084 | 1.055 | 1.073 | |
+| their tests | | | | 0.65 and 0.80 MPa at 0.038 | 0.024 to 0.026 and 0.023 to 0.031, at rupture |
+
+The sharp truss peaks as the tests did (0.66 MPa against 0.65), the filleted one does not
+(0.71 against 0.80): fillets raise the peak by 7 %, against the 20 % measured, and both
+trusses leave linearity alike (by 2 % at 0.0125, 5 % at 0.023), where the tests' trusses
+without fillets softened from 0.01 and those with them held to 0.02. At their peaks the
+edge type III struts are stretched as the tests' were when they broke, but no point has
+reached the break of the resin (those struts at plastic strains of 0.010 and 0.013, of the
+0.040 of the break): the peaks of the
+model are those of the yield and the buckling of its struts, which would break after
+them, where the tests' broke at them. The printed struts broke at strains (0.023 to 0.031)
+far below the elongation at break of the resin (6 %), as Latture et al. suspected of the
+steps of its layers. Over all the variants (elastic or plastic, platens bonded or
+frictionless, two resins) fillets stiffen the truss by 9 % and raise its stress at a given
+strain by 5 to 15 %; the tests found equal moduli and 20 % at the peak: what softens their
+sharp nodes from the start is not in these models.
+
+*Limits.* The beams of the frames are elastic, and break at a strain of their surface; the
+imperfections, their amplitude and the platens (frictionless or bonded, the tests' between)
+are assumptions; the continuum, at elements of $r$, has two elements across a strut, the
+curve of its resin is a guess from three numbers (a modulus, a strength, an elongation at
+break), its damage, local, breaks the points of one element at a time (its cracks are as
+wide as its elements), and its paths end where a strut collapses: Newton's method on its
+equilibria does not follow a strut that snaps, with the viscosity or without it.
 
 ## References
 
