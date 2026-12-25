@@ -209,6 +209,9 @@ def particles(
         roots, frames, wraps = _unwrapped(labels, n, structure)
     else:
         roots, frames, wraps = np.arange(n + 1), np.zeros((n + 1, 3), int), np.zeros(n + 1, bool)
+    reaching = np.isnan(field)  # the voxels that have a missing neighbour, maybe across a face
+    if wraps.any() and reaching.any():
+        reaching = ndimage.binary_dilation(np.pad(reaching, 1, mode="wrap"))[1:-1, 1:-1, 1:-1]
     boxes = ndimage.find_objects(labels)
     members: dict[int, list[int]] = {}
     for a in range(1, n + 1):
@@ -228,11 +231,13 @@ def particles(
         hi = voxels.max(axis=0) + 1
         if not image.periodic or wraps[root]:  # outside the box: outside the particle
             lo, hi = np.maximum(lo, 0), np.minimum(hi, dims - 1)
-        idx = [np.arange(lo[k], hi[k] + 1) for k in range(3)]
-        values = field[np.ix_(*[i % dims[k] for k, i in enumerate(idx)])]
+        idx = np.ix_(*[np.arange(lo[k], hi[k] + 1) % dims[k] for k in range(3)])
+        values = field[idx]
         mine = np.zeros(values.shape, dtype=bool)
         mine[tuple((voxels - lo).T)] = True
         values = np.where(mine, values, np.abs(values))
+        if wraps[root]:  # cut by the faces of the box, with what lies beyond them
+            values[mine & reaching[idx]] = np.nan
         missing = np.isnan(values)
         if missing.any():  # those beside the particle: where its surface passes is not known
             beside = missing & ndimage.binary_dilation(mine)

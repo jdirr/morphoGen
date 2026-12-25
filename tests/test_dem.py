@@ -108,6 +108,22 @@ def test_missing_values_across_the_faces_of_a_periodic_box(shift):
     assert math.isnan(unknown.volume)
 
 
+@pytest.mark.parametrize("lost", [0, 1, 3, 6])
+def test_missing_values_beside_a_fibre_through_a_periodic_box(lost, caplog):
+    """The fibre lies across the face y = 0, 3 voxels of it beyond: values missing there, before
+    the other face, leave it without a volume, as they do for a ball."""
+    y, z = np.indices((24,) * 3)[1:] + 0.5
+    fibre = np.hypot((y + 10.0) % 24.0 - 12.0, z - 12.0) - 5.0  # its axis at y = 2
+    fibre[:, 24 - lost :] = np.nan
+    image = VoxelImage(fibre, spacing=1.0, name="grey", periodic=True)
+    found = particles(image)
+    assert not any(p.whole for p in found) and len(found) == (2 if lost == 1 else 1)
+    if lost:
+        assert all(math.isnan(p.volume) for p in found) and "reach values" in caplog.text
+    else:
+        assert found[0].volume == pytest.approx(25.0 * math.pi * 24.0, rel=0.02)
+
+
 @pytest.mark.parametrize("far", [0.0, 1e5, 4e6])
 def test_particles_far_from_the_origin(far):
     """The volumes and the centres do not lose their digits in the coordinates of the box."""
