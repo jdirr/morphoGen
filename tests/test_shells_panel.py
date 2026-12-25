@@ -12,7 +12,12 @@ import pytest
 
 from helpers import box_mesh
 from morphogen.homogenization.materials import Material
-from morphogen.homogenization.panels import panel_buckling, panel_deflection, panel_frequencies
+from morphogen.homogenization.panels import (
+    panel_buckling,
+    panel_deflection,
+    panel_frequencies,
+    panel_orders,
+)
 from morphogen.homogenization.plates import plate_stiffness
 from morphogen.shells.fields import FunctionPlate, GradedPlate, LaminatePlate, UniformPlate
 from morphogen.shells.materials import Anisotropic, Layer, Orthotropic, material
@@ -107,6 +112,35 @@ def test_the_shortening_of_a_panel():
     first = panel.frequencies(modes=1).factors[0]
     loaded = panel.frequencies(shortening=(0.5 * critical, 0.0), modes=1).factors[0]
     assert (loaded / first) ** 2 == pytest.approx(0.5, rel=1e-8)
+
+
+def test_long_and_wide_panels():
+    """A long panel (a/b = 8) and a wide one (b/a = 8), simply supported, shortened along
+    their length, their other edges free: by default as many polynomials along their
+    length as the half-waves of their modes need (18 there), their critical shortening that
+    of the uniform compression within 1e-4, where ten polynomials along each edge are 3 %
+    too high; the plate of one cell everywhere, the panels of homogenization.panels of the
+    same orders to round-off."""
+    e, nu, h = 1.0, 0.3, 0.01
+    d = e * h**3 / (12 * (1 - nu**2))
+    plate = _isotropic(e, nu, h)
+    k = min((m / 8 + 8 / m) ** 2 for m in range(1, 20))
+    exact = k * np.pi**2 * d / (e * h) * 8
+    for size, inplane, shortening in (((8.0, 1.0), "DFDF", (1.0, 0.0)),
+                                      ((1.0, 8.0), "FDFD", (0.0, 1.0))):  # fmt: skip
+        panel = Panel(plate, size, "SSSS", inplane, shear=False)
+        assert panel.orders == ((18, 10) if size[0] > size[1] else (10, 18))
+        found = panel.buckling(shortening=shortening, modes=1).factors[0]
+        assert found == pytest.approx(exact, rel=1e-4)
+        ten = Panel(plate, size, "SSSS", inplane, shear=False, order=10)
+        assert ten.buckling(shortening=shortening, modes=1).factors[0] / exact - 1 > 0.03
+    cell = _plate(0.01)
+    for shear in (False, True):
+        panel = Panel(cell, (8.0, 1.0), "SSSS", shear=shear)
+        assert panel.orders == panel_orders(cell, (8.0, 1.0), shear=shear)
+        ref = panel_buckling(cell, (8.0, 1.0), "SSSS", [-1.0, 0.0, 0.0], modes=2, shear=shear)
+        found = panel.buckling(resultants=(-1, 0, 0), modes=2).factors
+        assert found == pytest.approx(ref.values, rel=1e-10)
 
 
 def _sine_series(young, h, a, b, waves, terms=40):

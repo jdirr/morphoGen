@@ -53,7 +53,7 @@ import numpy as np
 from numpy.polynomial import legendre
 from scipy.linalg import eigh, null_space
 
-from morphogen.homogenization.panels import _basis, _edges
+from morphogen.homogenization.panels import _basis, _edges, _orders
 from morphogen.shells.continuation import ContinuationPath, arc_length
 from morphogen.shells.fields import PlateField, plate_field
 from morphogen.shells.paths import evaluate
@@ -125,17 +125,18 @@ def _loads(loads, keywords: dict) -> Loads:
 
 
 class _FieldBasis:
-    """The functions of one field of a panel: the products of the ``n`` functions
-    ``ξ^p (1 - ξ)^q P_k(2ξ - 1)`` along ``x`` and along ``y`` (``powers``), then the
-    ``extras``: shapes ``1 - ξ`` or ``ξ`` along one axis, uniform along the other (the
+    """The functions of one field of a panel: the products of the ``nx`` functions
+    ``ξ^p (1 - ξ)^q P_k(2ξ - 1)`` along ``x`` and the ``ny`` along ``y`` (``powers``), then
+    the ``extras``: shapes ``1 - ξ`` or ``ξ`` along one axis, uniform along the other (the
     normal displacements of straight edges); its ``lift``: the prescribed part per unit
     load factor, ``Σ value × shape``."""
 
-    def __init__(self, n, powers_x, powers_y, a, b, extras=(), lift=()) -> None:
-        self.n, self.px, self.py, self.a, self.b = n, powers_x, powers_y, a, b
+    def __init__(self, orders, powers_x, powers_y, a, b, extras=(), lift=()) -> None:
+        self.nx, self.ny = orders
+        self.px, self.py, self.a, self.b = powers_x, powers_y, a, b
         self.extras = tuple(extras)  # ((axis, end), ...)
         self.lifts = tuple(lift)  # ((axis, end, value), ...)
-        self.count = n * n + len(self.extras)
+        self.count = self.nx * self.ny + len(self.extras)
 
     @staticmethod
     def _shape(end: int, xi: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -145,16 +146,16 @@ class _FieldBasis:
         """The functions (and derivatives ``x``, ``y``, ``xx``, ``yy``, ``xy``) at the
         points ``(x, y)``: ``{kind: (count, points)}``."""
         x, y = np.asarray(x, dtype=float).reshape(-1), np.asarray(y, dtype=float).reshape(-1)
-        a, b, n = self.a, self.b, self.n
-        fx = _basis(n, self.px, x / a)
-        fy = _basis(n, self.py, y / b)
+        a, b = self.a, self.b
+        fx = _basis(self.nx, self.px, x / a)
+        fy = _basis(self.ny, self.py, y / b)
         dx = (fx[0], fx[1] / a, fx[2] / a**2)
         dy = (fy[0], fy[1] / b, fy[2] / b**2)
         orders = {"v": (0, 0), "x": (1, 0), "y": (0, 1), "xx": (2, 0), "yy": (0, 2), "xy": (1, 1)}
         out = {}
         for kind in kinds:
             ox, oy = orders[kind]
-            main = np.einsum("ip,jp->jip", dx[ox], dy[oy]).reshape(n * n, -1)
+            main = np.einsum("ip,jp->jip", dx[ox], dy[oy]).reshape(self.nx * self.ny, -1)
             rows = [main]
             for axis, end in self.extras:
                 coordinate, length = (x, a) if axis == 0 else (y, b)
@@ -268,21 +269,22 @@ class Panel:
     :class:`~morphogen.shells.fields.PlateField`, a dict of :func:`~morphogen.
     homogenization.plates.plate_stiffness`, a function of the points or a list of
     :class:`~morphogen.shells.materials.Layer`) whose edges are ``edges`` out of the plane
-    and ``inplane`` in it (see the module); ``order`` Legendre polynomials along each edge
-    for each field, ``points`` Gauss points per interval of the quadrature (by default
-    ``order + 6``), the intervals split at the ``breaks`` of the field (and at ``breaks``:
-    ``{"x": [...], "y": [...]}``); ``shear``: the transverse shear of Reissner and
-    Mindlin, if the plate gives it."""
+    and ``inplane`` in it (see the module); ``order`` Legendre polynomials of each field
+    along each edge, a number for both or a pair (along x, along y), by default as many as
+    the half-waves of the modes need (:func:`~morphogen.homogenization.panels.
+    panel_orders`, of the stiffness of the plate at 8 x 8 points of the panel: the most
+    half-waves); ``points`` Gauss points per interval of the quadrature (by default the
+    order along the edge plus 6), the intervals split at the ``breaks`` of the field (and
+    at ``breaks``: ``{"x": [...], "y": [...]}``); ``shear``: the transverse shear of
+    Reissner and Mindlin, if the plate gives it."""
 
     def __init__(self, plate, size, edges: str = "SSSS", inplane: str = "FFFF", *,
-                 order: int = 10, points: int | None = None, shear: bool = True,
+                 order=None, points: int | None = None, shear: bool = True,
                  breaks=None) -> None:  # fmt: skip
         ab = np.asarray(size, dtype=float).reshape(-1)
         if ab.size != 2 or not np.all(ab > 0.0) or not np.all(np.isfinite(ab)):
             raise ValueError("size: the edges a and b of the panel, positive")
-        if int(order) < 2:
-            raise ValueError("order: two polynomials at least along each edge")
-        self.a, self.b, self.n = float(ab[0]), float(ab[1]), int(order)
+        self.a, self.b = float(ab[0]), float(ab[1])
         self.plate: PlateField = plate_field(plate)
         self.edges = _edges(edges)
         text = str(inplane).upper()
@@ -291,13 +293,14 @@ class Panel:
                              + ", those of the edges x = 0, y = 0, x = a and y = b")  # fmt: skip
         self.inplane = text
         self.shear = bool(shear) and self.plate.has("shear_stiffness")
+        self.orders = self._orders(order)
         # the quadrature
-        count = int(points) if points is not None else self.n + 6
+        counts = [int(points) if points is not None else n + 6 for n in self.orders]
         splits = {k: set(v) for k, v in dict(self.plate.breaks).items()}
         for k, v in dict(breaks or {}).items():
             splits.setdefault(k, set()).update(float(t) for t in v)
-        gx, wx = self._axis_rule(self.a, sorted(splits.get("x", ())), count)
-        gy, wy = self._axis_rule(self.b, sorted(splits.get("y", ())), count)
+        gx, wx = self._axis_rule(self.a, sorted(splits.get("x", ())), counts[0])
+        gy, wy = self._axis_rule(self.b, sorted(splits.get("y", ())), counts[1])
         xx, yy = np.meshgrid(gx, gy)  # (y major, x minor)
         self.qx, self.qy = xx.ravel(), yy.ravel()
         self.weights = np.outer(wy, wx).ravel()
@@ -326,6 +329,20 @@ class Panel:
         self._rigid_inplane, self._rigid_out = self._rigid_modes()
 
     # -- construction ----------------------------------------------------------------------
+
+    def _orders(self, order) -> tuple[int, int]:
+        """The polynomials along x and along y: those of ``order``, or as many as the
+        half-waves of the modes of the plate need where it has the most of them (of 8 x 8
+        points of the panel; the more with the rotations of the shear, or where it couples
+        its membrane and its bending)."""
+        if order is not None:
+            return _orders(None, self.a, self.b, self.edges, order, False)
+        u = (np.arange(8) + 0.5) / 8.0
+        xx, yy = np.meshgrid(u * self.a, u * self.b)
+        tensor = np.asarray(self.plate.at(xx.ravel(), yy.ravel())["tensor"], dtype=float)
+        top = np.abs(tensor).max(axis=(1, 2))
+        coupled = bool(np.any(np.abs(tensor[:, :3, 3:]).max(axis=(1, 2)) > 1e-10 * top))
+        return _orders(tensor, self.a, self.b, self.edges, None, self.shear or coupled)
 
     @staticmethod
     def _axis_rule(length: float, cuts, count: int) -> tuple[np.ndarray, np.ndarray]:
@@ -378,14 +395,14 @@ class Panel:
         elif displaced == [1]:
             lift = [(axis, 1, -shortening)]
         powers = (pn, pt) if axis == 0 else (pt, pn)
-        return _FieldBasis(self.n, powers[0], powers[1], self.a, self.b, extras, lift)
+        return _FieldBasis(self.orders, powers[0], powers[1], self.a, self.b, extras, lift)
 
     def _bases(self, delta=(0.0, 0.0)) -> dict:
         out = {"u1": self._inplane_basis("u1", delta), "u2": self._inplane_basis("u2", delta)}
         names = ["w"] + (["t1", "t2"] if self.shear else [])
         for name in names:
             px, py = self._out_powers(name)
-            out[name] = _FieldBasis(self.n, px, py, self.a, self.b)
+            out[name] = _FieldBasis(self.orders, px, py, self.a, self.b)
         return out
 
     def _atoms(self) -> list[tuple[str, str]]:
@@ -651,8 +668,8 @@ class Panel:
             f[self._block("w")] += force * self.bases["w"].functions([x], [y], ("v",))["v"][:, 0]
         if loads.resultants is not None and any(loads.resultants):
             n11, n22, n12 = loads.resultants
-            gy, wy = self._axis_rule(self.b, (), self.n + 4)
-            gx, wx = self._axis_rule(self.a, (), self.n + 4)
+            gy, wy = self._axis_rule(self.b, (), self.orders[1] + 4)
+            gx, wx = self._axis_rule(self.a, (), self.orders[0] + 4)
             edges = ((np.zeros_like(gy), gy, wy, (-1.0, 0.0)),
                      (gx, np.zeros_like(gx), wx, (0.0, -1.0)),
                      (np.full_like(gy, self.a), gy, wy, (1.0, 0.0)),

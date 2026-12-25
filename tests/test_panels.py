@@ -16,9 +16,13 @@ from morphogen.homogenization.panels import (
     panel_collapse,
     panel_deflection,
     panel_frequencies,
+    panel_orders,
 )
 from morphogen.homogenization.plate_buckling import homogenized_buckling
 from morphogen.homogenization.plates import plate_stiffness, plate_waves
+from morphogen.laminates.clt import Laminate
+from morphogen.laminates.optimize import whitney_buckling
+from morphogen.laminates.plies import Ply
 
 STEEL = Material(young=1.0, poisson=0.3, density=1.0, expansion=1e-3)
 
@@ -184,6 +188,187 @@ def test_panel_rejects():
         panel_frequencies(light, (1.0, 1.0), "SSSS")
     free = panel_frequencies(plate, (1.0, 1.0), "FFFF", modes=4, shear=False).values
     assert free[:3] == pytest.approx(0.0, abs=1e-4 * free[3])  # (its three rigid motions)
+    for order in (1, (12, 1), (10.5, 10), (10, 10, 10)):
+        with pytest.raises(ValueError, match="two polynomials"):
+            panel_buckling(plate, (1.0, 1.0), "SSSS", [-1.0, 0, 0], order=order)
+
+
+# -- long and wide panels: the polynomials along their edges --------------------------------
+
+#: The graphite-epoxy of Haftka & Walsh (1991), in their units (psi, in; the density a
+#: plausible one, lb s²/in⁴), its plies 0.005 in thick
+GRAPHITE = Ply.orthotropic("graphite-epoxy", E1=18.5e6, E2=1.89e6, G12=0.93e6, nu12=0.3,
+                           thickness=0.005, density=1.5e-4)  # fmt: skip
+#: Stacks of 16 plies rich in 0°, 90° and ±45° plies (their lower halves; D22/D11 = 0.24,
+#: 4.2 and 0.97, and the D16, D26 of the third)
+STACKS = {"0": (0, 0, 0, 90, 0, 0, 0, 90), "90": (90, 90, 90, 0, 90, 90, 90, 0),
+          "45": (45, -45, 45, -45, 45, -45, 0, 90)}  # fmt: skip
+
+
+def _laminate(name: str) -> Laminate:
+    return Laminate([(GRAPHITE, a) for a in STACKS[name]], symmetric=True)
+
+
+def _special(stiffness: dict) -> dict:
+    """The plate without its D16 and D26 (specially orthotropic: the plate of Whitney's
+    closed form, which leaves them out)."""
+    out = {**stiffness, "tensor": stiffness["tensor"].copy()}
+    for i, j in ((3, 5), (4, 5)):
+        out["tensor"][i, j] = out["tensor"][j, i] = 0.0
+    return out
+
+
+def test_the_orders_of_panels():
+    """The polynomials along the edges: an order given along both or each; by default ten
+    on a square panel, and along a long or wide one 2 m + 2 for the deflection alone, 2 m +
+    4 with the rotations of the shear or the displacements of the plane, m the half-waves
+    of its modes, (a/b)(D22/D11)^(1/4) between simply supported edges, 1.53 times as many
+    between clamped ones; at most 60, with a warning."""
+    plate = _laminate("90").stiffness()
+    ratio = (plate["D"][1, 1] / plate["D"][0, 0]) ** 0.25
+    for name in STACKS:
+        for edges in ("SSSS", "CCCC", "SCSC", "CSCF"):
+            for shear in (True, False):
+                assert panel_orders(_laminate(name).stiffness(), (5.0, 5.0), edges,
+                                    shear=shear) == (10, 10)  # fmt: skip
+    m = 8 * ratio
+    assert panel_orders(plate, (40.0, 5.0), shear=False) == (int(np.ceil(2 * m + 2)), 10)
+    assert panel_orders(plate, (40.0, 5.0)) == (int(np.ceil(2 * m + 4)), 10)
+    assert panel_orders(plate, (40.0, 5.0), "SCSC") == (int(np.ceil(2 * 1.53 * m + 4)), 10)
+    assert panel_orders(plate, (40.0, 5.0), "CSCS") == panel_orders(plate, (40.0, 5.0))
+    assert panel_orders(plate, (5.0, 40.0)) == (10, int(np.ceil(2 * 8 / ratio + 4)))
+    assert panel_orders(plate, (40.0, 5.0), order=12) == (12, 12)
+    assert panel_orders(plate, (40.0, 5.0), order=(30, 8)) == (30, 8)
+    coupled = Laminate([(GRAPHITE, a) for a in (0.0, 90.0) * 4]).stiffness()
+    assert panel_orders(coupled, (40.0, 5.0), shear=False) == panel_orders(coupled, (40.0, 5.0))
+    with pytest.warns(RuntimeWarning, match="60 taken"):
+        assert panel_orders(plate, (200.0, 5.0)) == (60, 10)
+    t = np.zeros((6, 6))
+    t[:3, :3], t[3:, 3:] = np.eye(3), np.diag([1.0, 256.0, 1.0])  # (four half-waves)
+    assert panel_orders({"tensor": t}, (1.0, 1.0)) == (10, 10)
+    t[4, 4] = 300.0
+    assert panel_orders({"tensor": t}, (1.0, 1.0)) == (11, 10)
+
+
+def test_long_and_wide_panels_against_whitney():
+    """Long and wide panels (a/b = 4, 5, 8 and 10, b/a = 4 and 8; their short edge 5 in) of
+    the stacks rich in 0°, 90° and ±45° plies (without their D16 and D26), simply supported,
+    of Kirchhoff and Love, under Nx, Ny and both: their least load factors, of the default
+    orders, those of Whitney's closed form over every mode, exact for them, within 1e-4 (in
+    up to 14 half-waves; 2e-5 at most). Ten polynomials along each edge overrated the 90°
+    stack by 13.6 % at a/b = 8, where it buckles in 11 half-waves."""
+    for name in STACKS:
+        laminate = _laminate(name)
+        plate = _special(laminate.stiffness())
+        for size in ((20.0, 5.0), (25.0, 5.0), (40.0, 5.0), (50.0, 5.0), (5.0, 20.0),
+                     (5.0, 40.0)):  # fmt: skip
+            for forces in ((-1.0, 0.0), (0.0, -1.0), (-1.0, -1.0)):
+                exact = whitney_buckling(laminate, *size, forces)
+                found = panel_buckling(plate, size, "SSSS", (*forces, 0.0), modes=1,
+                                       shear=False).values[0]  # fmt: skip
+                assert found == pytest.approx(exact, rel=1e-4), (name, size, forces)
+    laminate = _laminate("90")
+    ten = panel_buckling(_special(laminate.stiffness()), (40.0, 5.0), "SSSS", (-1.0, 0.0, 0.0),
+                         modes=1, order=10, shear=False).values[0]  # fmt: skip
+    assert ten / whitney_buckling(laminate, 40.0, 5.0, (-1.0, 0.0)) - 1 > 0.13
+
+
+#: Panels of the stacks of 5 x 5 in of the former order, 10 along each edge (morphoGen 1.5.0):
+#: their load factors and their deflections (to round-off), their frequencies (those of the
+#: transverse shear within 1e-8: the rotary inertia of its rotations, small, leaves the mass
+#: ill-conditioned, its round-off amplified)
+SQUARES = {
+    ("90", "SSSS", "buckling", (-1.0, 0.0, 0.0)): [414.2509219356881, 426.487352984906],
+    ("45", "CCCC", "buckling", (0.0, 0.0, -1.0)): [2298.6836989978324, 2599.741976304319],
+    ("unsymmetric", "SSSS", "buckling", (-1.0, -0.5, 0.0)): [34.72692188958826, 88.03237926854793],
+    ("45", "SCSC", "frequencies", None): [6295.645378839372, 11967.454782638206,
+                                          14341.520840252026],
+    ("0", "CSCF", "deflection", None): [0.0024196908401804516],
+}  # fmt: skip
+
+
+def test_square_panels_keep_their_basis():
+    """Square panels and near-square ones keep their ten polynomials along each edge: the
+    default is the order 10, its results those of morphoGen 1.5.0."""
+    for (name, edges, kind, forces), values in SQUARES.items():
+        if name == "unsymmetric":
+            plate = Laminate([(GRAPHITE, a) for a in (0.0, 90.0) * 4]).stiffness()
+        else:
+            plate = _laminate(name).stiffness()
+        if kind == "buckling":
+            found = panel_buckling(plate, (5.0, 5.0), edges, forces, modes=2).values
+            ten = panel_buckling(plate, (5.0, 5.0), edges, forces, modes=2, order=10).values
+            tol = 1e-12
+        elif kind == "frequencies":
+            found = panel_frequencies(plate, (5.0, 5.0), edges, modes=3).values
+            ten = panel_frequencies(plate, (5.0, 5.0), edges, modes=3, order=10).values
+            tol = 1e-8
+        else:
+            found = [panel_deflection(plate, (5.0, 5.0), edges).centre]
+            ten = [panel_deflection(plate, (5.0, 5.0), edges, order=10).centre]
+            tol = 1e-12
+        assert np.array_equal(found, ten)
+        assert found == pytest.approx(values, rel=tol)
+    plate = _laminate("90").stiffness()
+    assert panel_orders(plate, (6.0, 5.0)) == (10, 10)  # (a/b = 1.2)
+    found = panel_buckling(plate, (6.0, 5.0), "SSSS", (-1.0, 0.0, 0.0), modes=2).values
+    assert found == pytest.approx([364.9124288619512, 529.0514603865208], rel=1e-12)
+
+
+def test_clamped_and_coupled_long_panels():
+    """Long panels clamped (on all their edges, or along their length alone), of the 90°
+    stack and of the ±45° stack with its D16 and D26, and an unsymmetric cross-ply (its
+    coupling, the displacements of its plane among its fields), with the transverse shear
+    or without: their least load factors of the default orders those of a Ritz converged
+    along x (64 polynomials, or 40 with the shear or the coupling, 12 across) within 1e-4.
+    Ten polynomials along each edge overrated the clamped 90° stack by 17 % at a/b = 4."""
+    coupled = Laminate([(GRAPHITE, a) for a in (0.0, 90.0) * 4]).stiffness()
+    cases = [("90", (20.0, 5.0), "CCCC", False), ("90", (20.0, 5.0), "SCSC", False),
+             ("45", (30.0, 5.0), "CCCC", False), ("45", (40.0, 5.0), "SSSS", False),
+             ("90", (20.0, 5.0), "CCCC", True), (None, (30.0, 5.0), "SSSS", False)]  # fmt: skip
+    for name, size, edges, shear in cases:
+        plate = coupled if name is None else _laminate(name).stiffness()
+        reference = 40 if shear or name is None else 64
+        exact = panel_buckling(plate, size, edges, (-1.0, 0.0, 0.0), modes=1, shear=shear,
+                               order=(reference, 12)).values[0]  # fmt: skip
+        found = panel_buckling(plate, size, edges, (-1.0, 0.0, 0.0), modes=1,
+                               shear=shear).values[0]  # fmt: skip
+        assert found == pytest.approx(exact, rel=1e-4), (name, size, edges, shear)
+        if name == "90" and shear:
+            ten = panel_buckling(plate, size, edges, (-1.0, 0.0, 0.0), modes=1,
+                                 order=10).values[0]  # fmt: skip
+            assert ten / exact - 1 > 0.17
+
+
+def test_long_panels_deflect_and_vibrate():
+    """A long panel (a/b = 8) of the 90° stack without its D16 and D26, simply supported, of
+    Kirchhoff and Love: its deflection at the centre under a uniform pressure Navier's
+    (the double sine series), its six lowest frequencies his ω_mn, within 1e-4 (ten
+    polynomials along each edge: 1.9 % short, and 1.1e-3 off)."""
+    laminate = _laminate("90")
+    plate = _special(laminate.stiffness())
+    a, b = 40.0, 5.0
+    d11, d22 = laminate.D[0, 0], laminate.D[1, 1]
+    d3 = laminate.D[0, 1] + 2 * laminate.D[2, 2]
+    m, n = np.meshgrid(np.arange(1, 400, 2), np.arange(1, 400, 2))
+    alpha, beta = m * np.pi / a, n * np.pi / b
+    bending = d11 * alpha**4 + 2 * d3 * alpha**2 * beta**2 + d22 * beta**4
+    terms = 16 / (np.pi**2 * m * n) * np.sin(alpha * a / 2) * np.sin(beta * b / 2) / bending
+    navier = terms.sum()
+    found = panel_deflection(plate, (a, b), "SSSS", 1.0, shear=False).centre
+    assert found == pytest.approx(navier, rel=1e-4)
+    ten = panel_deflection(plate, (a, b), "SSSS", 1.0, order=10, shear=False).centre
+    assert 1 - ten / navier > 0.018
+    m, n = np.meshgrid(np.arange(1, 40), np.arange(1, 6))
+    alpha, beta = m * np.pi / a, n * np.pi / b
+    mass = plate["mass_moments"][0]
+    omega = np.sort(np.sqrt((d11 * alpha**4 + 2 * d3 * alpha**2 * beta**2 + d22 * beta**4)
+                            / mass).ravel())[:6]  # fmt: skip
+    plate["mass_moments"] = np.array([mass, 0.0, 0.0])  # (no rotary inertia: Navier's)
+    found = panel_frequencies(plate, (a, b), "SSSS", modes=6, shear=False).values
+    assert found == pytest.approx(omega, rel=1e-4)
+    ten = panel_frequencies(plate, (a, b), "SSSS", modes=6, order=10, shear=False).values
+    assert np.max(np.abs(ten / omega - 1)) > 1e-3
 
 
 def _simply_supported(a: float, b: float, m: float = 1.0) -> float:

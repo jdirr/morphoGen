@@ -12,11 +12,13 @@ Kirchhoff and Love's ``θ = -∇w``); and for an unsymmetric plate (its coupling
 first moment of its mass) its displacements in its plane ``u1``, ``u2`` — are sums of
 products of Legendre polynomials of ``x`` and of ``y`` times the powers of ``x``, ``a - x``,
 ``y`` and ``b - y`` that hold the conditions of its edges (the method of Ritz; the conditions
-of its free edges and the moments of its simply supported ones natural). The energy of the
-plate — its generalized strains ``e = (u1,1, u2,2, u1,2 + u2,1)``, ``κ = (θ1,1, θ2,2, θ1,2 +
-θ2,1)`` and ``γ = ∇w + θ``, those of :func:`~morphogen.homogenization.plates.plate_waves`
-— gives its stiffness ``K``; uniform membrane forces ``N`` its geometric stiffness ``∫ ∇w ·
-N ∇w``; its mass, the first moment and the rotary inertia of its mass its matrix of mass.
+of its free edges and the moments of its simply supported ones natural), as many along each
+edge as the half-waves of its modes need (:func:`panel_orders`: more along the length of a
+long panel). The energy of the plate — its generalized strains ``e = (u1,1, u2,2, u1,2 +
+u2,1)``, ``κ = (θ1,1, θ2,2, θ1,2 + θ2,1)`` and ``γ = ∇w + θ``, those of
+:func:`~morphogen.homogenization.plates.plate_waves` — gives its stiffness ``K``; uniform
+membrane forces ``N`` its geometric stiffness ``∫ ∇w · N ∇w``; its mass, the first moment
+and the rotary inertia of its mass its matrix of mass.
 
 * :func:`panel_buckling`: the load factors of ``(K + λ K_G) φ = 0`` under the membrane forces,
   or a change of temperature or of content of the panel held in its plane by its edges.
@@ -43,6 +45,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import os
 import warnings
 from dataclasses import dataclass
 
@@ -64,12 +67,15 @@ __all__ = [
     "panel_entries",
     "panel_entry_names",
     "panel_frequencies",
+    "panel_orders",
     "panel_result",
     "supports",
 ]
 
 #: The conditions of the edges of a panel: simply supported, clamped, free
 EDGES = {"S": "simply supported", "C": "clamped", "F": "free"}
+#: The folder of the package (its frames left out of the place of a warning)
+_PACKAGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 @dataclass
@@ -128,13 +134,14 @@ def panel_entries(result: dict) -> dict[str, float]:
 
 def panel_result(stiffness: dict, size, edges: str = "SSSS", *, forces=None,
                  temperature: float | None = None, content: float | None = None, held=None,
-                 modes: int = 3, order: int = 10) -> dict:  # fmt: skip
+                 modes: int = 3, order=None) -> dict:  # fmt: skip
     """A rectangular panel of the homogenized plate (the property ``plate_panel`` of the
     runs): the ``modes`` lowest load factors of its buckling under the membrane ``forces``
     (by default a unit compression N11, none under a change of ``temperature`` or of
     ``content`` of the panel ``held`` in its plane), with the mass of the plate its
     ``modes`` lowest angular frequencies (``omega``), and its largest deflection under a
-    unit pressure (``deflection``)."""
+    unit pressure (``deflection``); ``order``: the polynomials along its edges
+    (:func:`panel_orders`)."""
     changed = bool(temperature) or bool(content)
     if forces is None:
         forces = [0.0, 0.0, 0.0] if changed else [-1.0, 0.0, 0.0]
@@ -156,6 +163,117 @@ def _edges(edges) -> str:
         raise ValueError("edges: four letters among S, C and F, those of the edges x = 0, "
                          "y = 0, x = a and y = b (SSSS: simply supported)")  # fmt: skip
     return text
+
+
+def _size(size) -> tuple[float, float]:
+    """The edges a and b of a panel."""
+    lengths = np.asarray(size, dtype=float).reshape(-1)
+    if lengths.size != 2 or not np.all(lengths > 0.0) or not np.all(np.isfinite(lengths)):
+        raise ValueError("size: the edges a and b of the panel, positive")
+    return float(lengths[0]), float(lengths[1])
+
+
+#: The default numbers of Legendre polynomials along an edge of a panel (:func:`panel_orders`):
+#: so many per half-wave of its modes along the edge, so many more (the deflection alone; with
+#: the rotations of the transverse shear or the displacements of the plane of a coupled plate
+#: too), at least the first, at most the last
+_PER_HALF_WAVE, _ADDED, _ADDED_FIELDS, _LEAST, _MOST = 2.0, 2.0, 4.0, 10, 60
+
+
+def _across(first: str, second: str) -> float:
+    """The half-waves along an edge of a long panel's critical mode, over those between
+    simply supported edges across it (``first`` and ``second``): its half-wavelength shorter
+    between clamped edges (Timoshenko and Gere's 0.66 b of a long clamped isotropic plate;
+    1.51 to 1.53 times as many, and 1.25 to 1.27 with one clamped and the other simply
+    supported, for ``(D12 + 2 D66) / sqrt(D11 D22)`` from 0.4 to 2.3)."""
+    pair = {first, second}
+    if pair == {"C"}:
+        return 1.53
+    if pair == {"C", "S"}:
+        return 1.28
+    return 1.0
+
+
+def _half_waves(tensor, a: float, b: float, edges: str) -> tuple[float, float]:
+    """The half-waves along x and along y of the modes of a panel ``a × b`` (``edges``) of
+    the plate of stiffness ``tensor`` (``[[A, B], [Bᵀ, D]]``; several: those of most
+    half-waves): ``f (a/b)(D22/D11)^(1/4)`` along x and ``f (b/a)(D11/D22)^(1/4)`` along y,
+    ``D`` that of the plate free in its plane (``D - Bᵀ A⁻¹ B``), ``f`` of the edges
+    across (:func:`_across`)."""
+    t = np.asarray(tensor, dtype=float).reshape(-1, 6, 6)
+    d = t[:, 3:, 3:]
+    try:
+        d = d - np.transpose(t[:, :3, 3:], (0, 2, 1)) @ np.linalg.solve(t[:, :3, :3],
+                                                                        t[:, :3, 3:])  # fmt: skip
+    except np.linalg.LinAlgError:  # (a membrane that holds nothing: the bending alone)
+        pass
+    d11, d22 = d[:, 0, 0], d[:, 1, 1]
+    good = np.isfinite(d11) & np.isfinite(d22) & (d11 > 0.0) & (d22 > 0.0)
+    ratio = (np.where(good, d22, 1.0) / np.where(good, d11, 1.0)) ** 0.25
+    along_x = _across(edges[1], edges[3]) * a / b * float(ratio.max())
+    along_y = _across(edges[0], edges[2]) * b / a / float(ratio.min())
+    return along_x, along_y
+
+
+def _orders(tensor, a: float, b: float, edges: str, order, fields: bool) -> tuple[int, int]:
+    """The polynomials along x and y of a panel (see :func:`panel_orders`; ``fields``: the
+    rotations of the transverse shear or the displacements of the plane among its fields)."""
+    if order is None:
+        added = _ADDED_FIELDS if fields else _ADDED
+        counts = []
+        for axis, waves in zip("xy", _half_waves(tensor, a, b, edges), strict=True):
+            count = max(_LEAST, math.ceil(_PER_HALF_WAVE * waves + added - 1e-9))
+            if count > _MOST:
+                warnings.warn(f"the panel: {waves:.3g} half-waves along {axis} would take {count} "
+                              f"polynomials, {_MOST} taken (give the order)", RuntimeWarning,
+                              skip_file_prefixes=(_PACKAGE,))  # fmt: skip
+                count = _MOST
+            counts.append(count)
+        return counts[0], counts[1]
+    pair = np.asarray(order).reshape(-1)
+    if pair.size == 1:
+        pair = np.repeat(pair, 2)
+    if pair.size != 2 or not all(float(v) == int(v) >= 2 for v in pair):
+        raise ValueError("order: two polynomials at least along each edge (a number, or a "
+                         "pair: along x and along y)")  # fmt: skip
+    return int(pair[0]), int(pair[1])
+
+
+def _couples(stiffness: dict) -> bool:
+    """Whether the bending of a plate moves its plane: its coupling ``B``, or the first
+    moment of its mass (that of its vibrations)."""
+    abd = np.asarray(stiffness["tensor"], dtype=float)
+    coupled = bool(np.abs(abd[:3, 3:]).max() > 1e-10 * np.abs(abd).max())
+    moments = stiffness.get("mass_moments")
+    if moments is not None:
+        m, first, inertia = (float(v) for v in np.asarray(moments, dtype=float))
+        coupled |= abs(first) > 1e-10 * np.sqrt(abs(m * inertia))
+    return coupled
+
+
+def panel_orders(stiffness: dict, size, edges: str = "SSSS", order=None, *,
+                 shear: bool = True) -> tuple[int, int]:  # fmt: skip
+    """The numbers of Legendre polynomials along x and along y of each field of a panel ``a
+    × b`` (``size``) of the homogenized plate (``stiffness``, with its transverse shear for
+    ``shear``) whose edges are ``edges``: those of ``order`` (a number for both, or a pair)
+    or, by default (None), as many as the half-waves of its modes need. A mode of one
+    half-wave across the panel has about ``m = f (a/b)(D22/D11)^(1/4)`` half-waves along x
+    (those of its buckling under a compression along x, exactly so between simply supported
+    edges ``y = 0`` and ``b``, ``f = 1``; ``f = 1.28`` with one of them clamped and the other
+    simply supported, ``1.53`` with both clamped), ``D`` the bending stiffness of the plate
+    free in its plane (``D - Bᵀ A⁻¹ B``); along x, ``2 m + 2`` polynomials, rounded up, for
+    the deflection alone (Kirchhoff and Love's plate, not coupled) and ``2 m + 4`` with the
+    rotations of the transverse shear or the displacements of the plane of a coupled plate
+    (their polynomials of a lower degree at the edges), at least 10 and at most 60 (a
+    warning beyond); along y alike (``b/a``, ``D11/D22``, the edges ``x = 0`` and ``a``).
+    The critical load factor so comes within about 10⁻⁴ of that of the converged order
+    (theory notes §132). A square panel keeps 10 along both edges up to four half-waves of
+    the deflection alone (``D22/D11`` from 1/256 to 256 between simply supported edges),
+    three of the other fields (1/81 to 81); its modes of more half-waves, or a compression
+    with a tension across it (of shorter half-waves), need an order given."""
+    a, b = _size(size)
+    fields = (bool(shear) and stiffness.get("shear_stiffness") is not None) or _couples(stiffness)
+    return _orders(stiffness["tensor"], a, b, _edges(edges), order, fields)
 
 
 def _basis(count: int, powers: tuple[int, int], xi: np.ndarray) -> tuple[np.ndarray, ...]:
@@ -188,16 +306,11 @@ class _Panel:
     """The Ritz space of a rectangular panel of a homogenized plate: its fields, their
     functions at the points of the quadrature, and the matrices of its energies."""
 
-    def __init__(self, stiffness: dict, size, edges, *, order: int, shear: bool,
+    def __init__(self, stiffness: dict, size, edges, *, order, shear: bool,
                  held: bool = False) -> None:  # fmt: skip
-        edges_ab = np.asarray(size, dtype=float).reshape(-1)
-        if edges_ab.size != 2 or not np.all(edges_ab > 0.0) or not np.all(np.isfinite(edges_ab)):
-            raise ValueError("size: the edges a and b of the panel, positive")
-        a, b = float(edges_ab[0]), float(edges_ab[1])
-        if int(order) < 2:
-            raise ValueError("order: two polynomials at least along each edge")
-        self.a, self.b, self.n = a, b, int(order)
+        a, b = _size(size)
         self.edges = _edges(edges)
+        self.a, self.b = a, b
         abd = np.asarray(stiffness["tensor"], dtype=float)
         self.shear = bool(shear) and stiffness.get("shear_stiffness") is not None
         c = abd
@@ -208,19 +321,18 @@ class _Panel:
         self.c = c
         moments = stiffness.get("mass_moments")
         self.moments = None if moments is None else np.asarray(moments, dtype=float)
-        coupled = np.abs(abd[:3, 3:]).max() > 1e-10 * np.abs(abd).max()
-        if self.moments is not None:  # (the first moment of its mass couples its waves too)
-            m, first, inertia = self.moments
-            coupled |= abs(first) > 1e-10 * np.sqrt(abs(m * inertia))
-        self.inplane = bool(coupled)
+        # (the first moment of its mass couples its waves too)
+        self.inplane = _couples(stiffness)
+        self.nx, self.ny = _orders(abd, a, b, self.edges, order, self.shear or self.inplane)
         self.held = bool(held)
         if self.held and "F" in self.edges:
             raise ValueError("held: a panel held in its plane by all its edges (S or C)")
-        # the quadrature: Gauss and Legendre, exact for the products of the functions
-        gauss_x, weight_x = legendre.leggauss(self.n + 6)
-        xi, wx = 0.5 * (gauss_x + 1.0), 0.5 * weight_x
-        self.points = xi
-        self.weights = np.outer(wx, wx).ravel() * a * b  # (y major, x minor)
+        # the quadrature: Gauss and Legendre along each edge, exact for the products of
+        # the functions along it
+        gauss_x, weight_x = legendre.leggauss(self.nx + 6)
+        gauss_y, weight_y = legendre.leggauss(self.ny + 6)
+        self.points = (0.5 * (gauss_x + 1.0), 0.5 * (gauss_y + 1.0))
+        self.weights = np.outer(0.5 * weight_y, 0.5 * weight_x).ravel() * a * b  # (y major)
         self.fields = self._fields()
         self.sizes = {name: f["value"].shape[0] for name, f in self.fields.items()}
         offsets, total = {}, 0
@@ -254,16 +366,17 @@ class _Panel:
             names += ["t1", "t2"]
         if self.inplane:
             names = ["u1", "u2", *names]
-        n, xi = self.n, self.points
+        nx, ny = self.nx, self.ny
+        xi, eta = self.points
         out = {}
         for name in names:
             (px, qx), (py, qy) = self._powers(name)
-            fx, dfx, d2fx = _basis(n, (px, qx), xi)
-            fy, dfy, d2fy = _basis(n, (py, qy), xi)
+            fx, dfx, d2fx = _basis(nx, (px, qx), xi)
+            fy, dfy, d2fy = _basis(ny, (py, qy), eta)
             a, b = self.a, self.b
 
-            def tensor(gx, gy):  # (functions i + n j at the points p_y n_g + p_x)
-                return np.einsum("ip,jq->jiqp", gx, gy).reshape(n * n, -1)
+            def tensor(gx, gy):  # (functions i + nx j at the points p_y n_gx + p_x)
+                return np.einsum("ip,jq->jiqp", gx, gy).reshape(nx * ny, -1)
 
             out[name] = {"value": tensor(fx, fy), "x": tensor(dfx / a, fy),
                          "y": tensor(fx, dfy / b), "xx": tensor(d2fx / a**2, fy),
@@ -278,43 +391,54 @@ class _Panel:
         out[start : start + self.sizes[name]] = rows
         return out
 
-    def _strains(self) -> list[np.ndarray]:
-        """The generalized strains of the functions at the points of the quadrature."""
-        f, zero = self.fields, np.zeros((self.dofs, self.weights.size))
-        strains = [zero.copy() for _ in range(8 if self.shear else 6)]
+    def _slice(self, name: str) -> slice:
+        start = self.offsets[name]
+        return slice(start, start + self.sizes[name])
+
+    def _strains(self) -> list[dict]:
+        """The generalized strains of the functions at the points of the quadrature: for
+        each, the fields it takes and their rows (functions x points)."""
+        f = self.fields
+        strains: list[dict] = [{} for _ in range(8 if self.shear else 6)]
         if self.inplane:
-            strains[0] = self._block("u1", f["u1"]["x"])
-            strains[1] = self._block("u2", f["u2"]["y"])
-            strains[2] = self._block("u1", f["u1"]["y"]) + self._block("u2", f["u2"]["x"])
+            strains[0] = {"u1": f["u1"]["x"]}
+            strains[1] = {"u2": f["u2"]["y"]}
+            strains[2] = {"u1": f["u1"]["y"], "u2": f["u2"]["x"]}
         if self.shear:
-            strains[3] = self._block("t1", f["t1"]["x"])
-            strains[4] = self._block("t2", f["t2"]["y"])
-            strains[5] = self._block("t1", f["t1"]["y"]) + self._block("t2", f["t2"]["x"])
-            strains[6] = self._block("w", f["w"]["x"]) + self._block("t1", f["t1"]["value"])
-            strains[7] = self._block("w", f["w"]["y"]) + self._block("t2", f["t2"]["value"])
+            strains[3] = {"t1": f["t1"]["x"]}
+            strains[4] = {"t2": f["t2"]["y"]}
+            strains[5] = {"t1": f["t1"]["y"], "t2": f["t2"]["x"]}
+            strains[6] = {"w": f["w"]["x"], "t1": f["t1"]["value"]}
+            strains[7] = {"w": f["w"]["y"], "t2": f["t2"]["value"]}
         else:
-            strains[3] = -self._block("w", f["w"]["xx"])
-            strains[4] = -self._block("w", f["w"]["yy"])
-            strains[5] = -2.0 * self._block("w", f["w"]["xy"])
+            strains[3] = {"w": -f["w"]["xx"]}
+            strains[4] = {"w": -f["w"]["yy"]}
+            strains[5] = {"w": -2.0 * f["w"]["xy"]}
         return strains
 
     def stiffness(self) -> np.ndarray:
+        """``∫ e · C e`` of the generalized strains, assembled field by field."""
         strains, w = self._strains(), self.weights
         out = np.zeros((self.dofs, self.dofs))
         for i, ei in enumerate(strains):
             for j, ej in enumerate(strains):
-                if self.c[i, j] != 0.0 and ei.any() and ej.any():
-                    out += self.c[i, j] * (ei * w) @ ej.T
+                if self.c[i, j] == 0.0 or not ei or not ej:
+                    continue
+                for name_i, rows_i in ei.items():
+                    left = self.c[i, j] * (rows_i * w)
+                    for name_j, rows_j in ej.items():
+                        out[self._slice(name_i), self._slice(name_j)] += left @ rows_j.T
         return 0.5 * (out + out.T)
 
     def geometric(self, forces) -> np.ndarray:
         """``∫ ∇w · N ∇w`` of the membrane forces ``(N11, N22, N12)``."""
         n11, n22, n12 = (float(v) for v in forces)
-        wx = self._block("w", self.fields["w"]["x"])
-        wy = self._block("w", self.fields["w"]["y"])
+        wx, wy = self.fields["w"]["x"], self.fields["w"]["y"]
         w = self.weights
-        out = n11 * (wx * w) @ wx.T + n22 * (wy * w) @ wy.T + n12 * ((wx * w) @ wy.T
-                                                                     + (wy * w) @ wx.T)  # fmt: skip
+        out = np.zeros((self.dofs, self.dofs))
+        out[self._slice("w"), self._slice("w")] = (
+            n11 * (wx * w) @ wx.T + n22 * (wy * w) @ wy.T
+            + n12 * ((wx * w) @ wy.T + (wy * w) @ wx.T))  # fmt: skip
         return 0.5 * (out + out.T)
 
     def mass(self) -> np.ndarray:
@@ -323,30 +447,36 @@ class _Panel:
                              "with the densities of its phases)")  # fmt: skip
         m, first, inertia = (float(v) for v in self.moments)
         f, w = self.fields, self.weights
+        out = np.zeros((self.dofs, self.dofs))
+
+        def add(p, q, block):  # (the block of the fields p, q of the rows of block)
+            out[self._slice(p), self._slice(q)] += block
 
         def product(p, q):
             return (p * w) @ q.T
 
-        values = {name: self._block(name, f[name]["value"]) for name in f}
-        out = m * product(values["w"], values["w"])
+        values = {name: f[name]["value"] for name in f}
+        add("w", "w", m * product(values["w"], values["w"]))
         if self.shear:
-            out += inertia * (product(values["t1"], values["t1"])
-                              + product(values["t2"], values["t2"]))  # fmt: skip
-            rotations = (values["t1"], values["t2"])
+            add("t1", "t1", inertia * product(values["t1"], values["t1"]))
+            add("t2", "t2", inertia * product(values["t2"], values["t2"]))
+            rotations = (("t1", values["t1"]), ("t2", values["t2"]))
         else:
-            wx = self._block("w", f["w"]["x"])
-            wy = self._block("w", f["w"]["y"])
-            out += inertia * (product(wx, wx) + product(wy, wy))
-            rotations = (-wx, -wy)
+            wx, wy = f["w"]["x"], f["w"]["y"]
+            add("w", "w", inertia * (product(wx, wx) + product(wy, wy)))
+            rotations = (("w", -wx), ("w", -wy))
         if self.inplane:
-            for name, rotation in zip(("u1", "u2"), rotations, strict=True):
-                out += m * product(values[name], values[name])
-                out += first * (product(values[name], rotation) + product(rotation, values[name]))
+            for name, (field, rotation) in zip(("u1", "u2"), rotations, strict=True):
+                add(name, name, m * product(values[name], values[name]))
+                add(name, field, first * product(values[name], rotation))
+                add(field, name, first * product(rotation, values[name]))
         return 0.5 * (out + out.T)
 
     def load(self, pressure: float) -> np.ndarray:
         """The forces of a uniform pressure on the deflection."""
-        return self._block("w", self.fields["w"]["value"]) @ self.weights * float(pressure)
+        out = np.zeros(self.dofs)
+        out[self._slice("w")] = self.fields["w"]["value"] @ self.weights * float(pressure)
+        return out
 
     def rigid(self) -> np.ndarray:
         """The rigid motions of the panel in its plane (unknowns x 3: its translations along
@@ -354,19 +484,20 @@ class _Panel:
         the first degree, ``1`` and ``(-y, x)``, in the functions of ``u1`` and ``u2`` (the
         Legendre polynomials P0 and P1, ``x = a (P0 + P1) / 2``)."""
         out = np.zeros((self.dofs, 3))
-        n, u1, u2 = self.n, self.offsets["u1"], self.offsets["u2"]
-        out[u1, 0] = out[u2, 1] = 1.0  # (the function i + n j: P_i(x) P_j(y))
+        nx, u1, u2 = self.nx, self.offsets["u1"], self.offsets["u2"]
+        out[u1, 0] = out[u2, 1] = 1.0  # (the function i + nx j: P_i(x) P_j(y))
         out[u2, 2] = out[u2 + 1, 2] = 0.5 * self.a
-        out[u1, 2] = out[u1 + n, 2] = -0.5 * self.b
+        out[u1, 2] = out[u1 + nx, 2] = -0.5 * self.b
         return out
 
-    def free(self, mass: np.ndarray | None = None) -> np.ndarray:
+    def free(self, mass: np.ndarray | None = None) -> np.ndarray | None:
         """A basis of the unknowns without the rigid motions of a panel free in its plane
         (its translations and its rotation in its plane, which neither its stiffness nor its
-        geometric stiffness nor a pressure see), or the identity: orthogonal to them for the
-        ``mass``, so that the modes of its vibrations are those of the panel, or simply."""
+        geometric stiffness nor a pressure see), or None (all the unknowns): orthogonal to
+        them for the ``mass``, so that the modes of its vibrations are those of the panel, or
+        simply."""
         if not self.inplane or self.held:
-            return np.eye(self.dofs)
+            return None
         rigid = self.rigid()
         return null_space((rigid.T @ mass) if mass is not None else rigid.T)
 
@@ -378,9 +509,9 @@ class _Panel:
         """The deflections of the functions on a grid of the panel (its points x and y)."""
         xi = np.linspace(0.0, 1.0, int(count))
         (px, qx), (py, qy) = self._powers("w")
-        fx, _, _ = _basis(self.n, (px, qx), xi)
-        fy, _, _ = _basis(self.n, (py, qy), xi)
-        values = np.einsum("ip,jq->jiqp", fx, fy).reshape(self.n * self.n, -1)
+        fx, _, _ = _basis(self.nx, (px, qx), xi)
+        fy, _, _ = _basis(self.ny, (py, qy), xi)
+        values = np.einsum("ip,jq->jiqp", fx, fy).reshape(self.nx * self.ny, -1)
         return self._block("w", values), xi * self.a, xi * self.b
 
 
@@ -397,6 +528,16 @@ def _loading(stiffness: dict, resultants, temperature, content, held):
     return sums[:3], held is not None
 
 
+def _reduced(z: np.ndarray | None, matrix: np.ndarray) -> np.ndarray:
+    """``zᵀ M z`` on the basis ``z`` of :meth:`_Panel.free` (None: ``M``)."""
+    return matrix if z is None else z.T @ matrix @ z
+
+
+def _expanded(z: np.ndarray | None, vectors: np.ndarray) -> np.ndarray:
+    """The unknowns of the vectors on the basis ``z`` of :meth:`_Panel.free`."""
+    return vectors if z is None else z @ vectors
+
+
 def _shapes(panel: _Panel, vectors: np.ndarray, count: int):
     values, x, y = panel.grid(count)
     shapes = []
@@ -410,7 +551,7 @@ def _shapes(panel: _Panel, vectors: np.ndarray, count: int):
 @without_blas_threads
 def panel_buckling(stiffness: dict, size, edges: str = "SSSS", resultants=None, *,
                    temperature: float | None = None, content: float | None = None,
-                   held=None, modes: int = 4, order: int = 10, shear: bool = True,
+                   held=None, modes: int = 4, order=None, shear: bool = True,
                    grid: int = 41) -> PanelModes:  # fmt: skip
     """The linear buckling of a rectangular panel ``a × b`` (``size``) of the homogenized
     plate (``stiffness``: :func:`~morphogen.homogenization.plates.plate_stiffness`, with its
@@ -419,10 +560,13 @@ def panel_buckling(stiffness: dict, size, edges: str = "SSSS", resultants=None, 
     compression), or of the changes of ``temperature`` and of ``content`` of the panel held
     in its plane by its edges (``held="plane"``; its ``thermal_resultants`` and
     ``swelling_resultants``: the factors are then the critical changes over those given),
-    and their shapes. ``order`` Legendre polynomials along each edge for each field (more
-    for the higher modes and the long panels). Simply supported on all its edges, a plate
-    without coupling buckles as its waves of :func:`~morphogen.homogenization.
-    plate_buckling.homogenized_buckling` at ``(mπ/a, nπ/b)``."""
+    and their shapes. ``order``: the Legendre polynomials of each field along each edge, a
+    number for both or a pair (along x, along y), by default as many as the half-waves of
+    the modes of a long or wide panel need (:func:`panel_orders`; more for the higher modes
+    of a square one, and under a compression with a tension across it). Simply supported
+    on all its edges, a plate without coupling buckles as its waves of
+    :func:`~morphogen.homogenization.plate_buckling.homogenized_buckling` at ``(mπ/a,
+    nπ/b)``."""
     forces, holds = _loading(stiffness, resultants, temperature, content, held)
     if forces is None:
         raise ValueError("panel_buckling: membrane forces, or a change of temperature or of "
@@ -432,8 +576,7 @@ def panel_buckling(stiffness: dict, size, edges: str = "SSSS", resultants=None, 
         raise ValueError("panel_buckling: supports that hold the panel (a clamped edge, or "
                          "two simply supported)")  # fmt: skip
     z = panel.free()
-    k = z.T @ panel.stiffness() @ z
-    g = z.T @ panel.geometric(forces) @ z
+    k, g = _reduced(z, panel.stiffness()), _reduced(z, panel.geometric(forces))
     mu, vectors = eigh(-g, 0.5 * (k + k.T))
     floor = 1e-10 * max(float(np.abs(mu).max()), 1e-300)
     keep = np.flatnonzero(mu > floor)[::-1][: int(modes)]
@@ -441,13 +584,13 @@ def panel_buckling(stiffness: dict, size, edges: str = "SSSS", resultants=None, 
         raise ValueError("panel_buckling: nothing compresses the panel (no mode buckles)")
     factors = np.full(int(modes), np.nan)
     factors[: keep.size] = 1.0 / mu[keep]
-    shapes, x, y = _shapes(panel, z @ vectors[:, keep], grid)
+    shapes, x, y = _shapes(panel, _expanded(z, vectors[:, keep]), grid)
     return PanelModes(factors, shapes, x, y)
 
 
 @without_blas_threads
 def panel_frequencies(stiffness: dict, size, edges: str = "SSSS", *, modes: int = 6,
-                      order: int = 10, shear: bool = True, resultants=None,
+                      order=None, shear: bool = True, resultants=None,
                       temperature: float | None = None, content: float | None = None,
                       held=None, grid: int = 41) -> PanelModes:  # fmt: skip
     """The lowest ``modes`` natural angular frequencies of a rectangular panel of the
@@ -464,17 +607,17 @@ def panel_frequencies(stiffness: dict, size, edges: str = "SSSS", *, modes: int 
     k = panel.stiffness()
     if forces is not None:
         k = k + panel.geometric(forces)
-    k, m = z.T @ k @ z, z.T @ m @ z
+    k, m = _reduced(z, k), _reduced(z, m)
     count = min(int(modes), k.shape[0])
     values, vectors = eigh(0.5 * (k + k.T), 0.5 * (m + m.T), subset_by_index=(0, count - 1))
     omega = np.sqrt(np.clip(values, 0.0, None))
-    shapes, x, y = _shapes(panel, z @ vectors, grid)
+    shapes, x, y = _shapes(panel, _expanded(z, vectors), grid)
     return PanelModes(omega, shapes, x, y)
 
 
 @without_blas_threads
 def panel_deflection(stiffness: dict, size, edges: str = "SSSS", pressure: float = 1.0, *,
-                     order: int = 10, shear: bool = True,
+                     order=None, shear: bool = True,
                      grid: int = 41) -> PanelDeflection:  # fmt: skip
     """The deflection of a rectangular panel of the homogenized plate (as for
     :func:`panel_buckling`) under a uniform ``pressure`` (a force per unit area along
@@ -486,14 +629,16 @@ def panel_deflection(stiffness: dict, size, edges: str = "SSSS", pressure: float
         raise ValueError("panel_deflection: supports that hold the panel (a clamped edge, or "
                          "two simply supported)")  # fmt: skip
     z = panel.free()
-    k = z.T @ panel.stiffness() @ z
-    coefficients = z @ np.linalg.solve(0.5 * (k + k.T), z.T @ panel.load(pressure))
+    k = _reduced(z, panel.stiffness())
+    load = panel.load(pressure)
+    coefficients = _expanded(z, np.linalg.solve(0.5 * (k + k.T),
+                                                load if z is None else z.T @ load))  # fmt: skip
     values, x, y = panel.grid(grid)
     field = (values.T @ coefficients).reshape(len(y), len(x))
     middle = np.zeros(1) + 0.5
     (px, qx), (py, qy) = panel._powers("w")
-    centre_values = np.einsum("ip,jq->jiqp", _basis(panel.n, (px, qx), middle)[0],
-                              _basis(panel.n, (py, qy), middle)[0]).reshape(-1)  # fmt: skip
+    centre_values = np.einsum("ip,jq->jiqp", _basis(panel.nx, (px, qx), middle)[0],
+                              _basis(panel.ny, (py, qy), middle)[0]).reshape(-1)  # fmt: skip
     centre = float(panel._block("w", centre_values[:, None])[:, 0] @ coefficients)
     return PanelDeflection(field, x, y, float(np.abs(field).max()), centre)
 
