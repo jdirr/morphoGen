@@ -90,6 +90,10 @@ with them.
   archive cut before its directory), the settings of their notebooks and the values of their
   papers, against which :mod:`morphogen.analysis.fibre_orientation` and
   :mod:`morphogen.morphology.fibre_tracking` are checked;
+* :mod:`morphogen.validation.materials_commons`: the published datasets of Materials Commons
+  (PRISMS Center, University of Michigan), their folders listed and their files fetched one
+  by one and checked (:func:`~morphogen.validation.materials_commons.fetch`), without the
+  archives of tens of gigabytes that the site offers;
 * :mod:`morphogen.validation.holdout`: models judged on the data that they were not fitted
   to, a group of tests held out at a time (:func:`cross_validate`), and the range of
   stretch over which a fitted law stays a stable material (:func:`stable_range`);
