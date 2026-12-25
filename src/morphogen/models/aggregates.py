@@ -331,17 +331,18 @@ class BooleanAggregates(Model):
         total = 0.0
         for big, wb in zip(np.asarray(x, dtype=float), w, strict=True):
             reach = big + float(gx.max())
+            apart = min(h, 2.0 * reach)  # (further than that no aggregate meets both points)
             rho = 0.5 * reach * (nodes + 1.0)
             wr = 0.5 * reach * weights
-            span = h + 2.0 * reach  # two panels of Gauss-Legendre along the axis
+            span = apart + 2.0 * reach  # two panels of Gauss-Legendre along the axis
             z = -reach + 0.25 * span * (np.concatenate([nodes, nodes + 2.0]) + 1.0)
             wz = 0.25 * span * np.concatenate([weights, weights])
             rr, zz = np.meshgrid(rho, z, indexing="ij")
             mean = np.zeros(rr.shape)
             for r, wg in zip(gx, gw, strict=True):
                 d0 = np.hypot(rr, zz)
-                d1 = np.hypot(rr, zz - h)
-                m = _lens(big, r, d0) + _lens(big, r, d1) - _triple(big, r, h, rr, zz)
+                d1 = np.hypot(rr, zz - apart)
+                m = _lens(big, r, d0) + _lens(big, r, d1) - _triple(big, r, apart, rr, zz)
                 mean += wg * m
             inner = 1.0 - np.exp(-theta * mean)
             total += wb * float(np.sum(2.0 * math.pi * rr * inner * wr[:, None] * wz[None, :]))
@@ -352,7 +353,7 @@ class BooleanAggregates(Model):
         covariance of the inner phase; ``germs``: ``C(h) = 1 - 2q + exp(-θ_a E μ(A' ⊕
         {0, h}))`` (exercise 15.12.1, :meth:`pair_measure`)."""
         if self.construction == "germs":
-            hs = np.abs(np.atleast_1d(np.asarray(h, dtype=float)))
+            hs = np.abs(np.asarray(h, dtype=float)).ravel()
             q = math.exp(-self.theta * self.dilated_measure())
             # (the measures of the pairs are sums over fewer sizes: ``C(0)`` is the fraction)
             theta = self.theta * self.dilated_measure() / self.pair_measure(0.0)

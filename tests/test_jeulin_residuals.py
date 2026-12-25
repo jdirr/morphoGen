@@ -250,6 +250,8 @@ def test_cluster_covariance_limits():
     assert float(m.covariance(10.0)) == pytest.approx(0.25**2, rel=1e-3)
     c = np.asarray(m.covariance([0.2, 0.4, 0.8, 1.6]), dtype=float)
     assert np.all(np.diff(c) < 0.0)
+    far = m.covariance(np.array([[0.0, 3.0], [300.0, 3e5]]))  # an array of any shape
+    assert far.ravel() == pytest.approx([0.25, 0.25**2, 0.25**2, 0.25**2], rel=1e-3)
 
 
 @pytest.mark.slow
