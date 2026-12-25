@@ -26938,7 +26938,9 @@ both, and compressions with a transverse tension, of stacks rich in 0°, 90° an
 and quasi-isotropic (their critical modes up to 21 half-waves); the overrating of
 `modes=8` above. On a long panel, 42.5 × 5 in, the evaluation of the 256 stacks of 16
 plies of 0° and 90° against that load factor written in the test on its own, and the
-algorithm finding their optimum.
+algorithm finding their optimum; with `buckling="ritz"`, the all-90° stack 0.5 % below
+Whitney's factor with its transverse shear and within 10⁻⁴ of it without (ten polynomials
+along each edge 40 % above).
 
 ## 231. Filament-wound pressure vessels: netting, geodesic isotensoid domes and the burst of the wall (`laminates.vessels`)
 
