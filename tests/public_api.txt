@@ -6113,10 +6113,10 @@ morphogen.mesh.polyhedra.periodic_cells(germs, weights=None, lower=(0.0, 0.0, 0.
 morphogen.mesh.polyhedra.power_complex(germs, weights=None, lower=(0.0, 0.0, 0.0), upper=(1.0, 1.0, 1.0), periodic=False, *, neighbours=30)
 morphogen.mesh.polyhedra.torus_classes(points, lower, size, tol)
 morphogen.mesh.regularize.regularize(cx, delta)
-morphogen.mesh.stuffing.ALPHA_LONG
-morphogen.mesh.stuffing.ALPHA_SHORT
+morphogen.mesh.stuffing.ALPHAS
+morphogen.mesh.stuffing.BOUNDS
 morphogen.mesh.stuffing.dihedral_angles(mesh)
-morphogen.mesh.stuffing.stuffed_mesh(micro, *, size, phases='all', order=1, alpha_long=0.24999, alpha_short=0.41189, iterations=30)
+morphogen.mesh.stuffing.stuffed_mesh(micro, *, size, phases='all', order=1, sides=None, alpha_long=None, alpha_short=None, iterations=30)
 morphogen.mesh.surface.SurfaceMesh(vertices, faces)
 morphogen.mesh.surface.SurfaceMesh.area(self)
 morphogen.mesh.surface.SurfaceMesh.face_normals(self)

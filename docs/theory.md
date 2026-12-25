@@ -35761,67 +35761,102 @@ filled exactly, and each face of the box is made of the four triangles of each f
 cube, alike on opposite faces. The edges between two centres or two corners are long
 ($h$), the others short ($\sqrt3 h/2$; on the faces of the box, $h/2$ and $h/\sqrt2$).
 
-**Warping and stencils.** Along each edge whose ends lie on opposite sides of the surface
-($\varphi$ of phase 1), the root by the Illinois method. A cut point nearer an end than
-$\alpha$ of the length of its edge violates that end ($\alpha_{\rm long}$ = 0.24999,
-$\alpha_{\rm short}$ = 0.41189, the values of the paper); each violated vertex moves to the
-nearest cut point that violates it, onto the surface, and the other cut points of its edges
-go. The vertices of the faces of the box move within their faces only, those of its edges
-along them, and its corners stay. Each tetrahedron is then kept whole on its side, or cut
-into the part of each side: a tetrahedron, a pyramid or a prism, made of the vertices of
-that side, those on the surface and the cut points. The paper chooses the diagonals of the
-quadrilaterals by a parity of the lattice, which bounds the dihedral angles between 10.7
-and 164.8 degrees; here each quadrilateral is split from its least vertex, and each prism
-from its least vertex (Dompierre et al. 1999), the vertices ranked by keys their periodic
-images share: the two tetrahedra about a face, and the two phases about the surface, split
-it alike, and the opposite faces of the box match. No angle is guaranteed; they are
-measured.
+**Warping.** Along each edge whose ends lie on opposite sides of the surface ($\varphi$ of
+phase 1), the root by the Illinois method. A cut point nearer an end than $\alpha$ of the
+length of its edge violates that end. The vertices are taken one after the other (the
+paper's step 3): one still violated moves to the nearest cut point that violates it, onto
+the surface, and the cut points of all its edges go, so that no cut point is left on an edge
+of a warped vertex, as the proof of the bounds assumes. (Warping all the violated vertices
+at once, a first version, broke that assumption.) The thresholds are those of the paper's
+Table 1 that maximize the smallest angle while no tetrahedron of the lattice can turn
+inside out ("safe"): for one side of the surface, $\alpha_{\rm long}$ = 0.24999 and
+$\alpha_{\rm short}$ = 0.41189, the dihedral angles between 9.3171 and 161.6432 degrees;
+for both sides, 0.22383 and 0.39700, between 7.6872 and 168.0481 degrees, the tetrahedra
+whose four vertices are warped included, so that both phases are meshed compatibly. (A
+first version used the single-sided values for both phases and quoted the bounds of the
+"unsafe" row, 10.7843 to 164.7373 degrees.) The vertices of the faces of the box move
+within their faces only, those of its edges along them, and its corners stay: the box keeps
+its shape. When the cut points that violate such a vertex lie off its faces, they are held
+back to $\alpha$ of their edges from it: left there, they would lie in the part of the
+edge that the proof excludes, and slivers followed. (Snapping the vertex to the surface
+where it stands also kept the bounds, but made the solid of one phase touch the faces of
+the box at points that their periodic images lack.) The periodic images of a vertex are
+decided together.
+
+**Stencils.** Each tetrahedron is kept whole on its side, or cut into the part of each
+side: a tetrahedron, a pyramid or a prism, made of the vertices of that side, those on the
+surface and the cut points. One whose four vertices are on the surface goes to the side of
+its centre (with one side, dropped if its angles break the bounds, the paper's second
+option). Each face of the lattice has one long edge, and a quadrilateral on it is split by
+the paper's rules: along the diagonal from the cut point of the long edge when that edge
+is cut; when it is whole, by the parity rule ($a$, $b$ its ends, $c$ and $d$ the cut points
+across from them: $ac$ if $a$ exceeds $c$ in an odd number of coordinates, the long edge
+joining corners of the cubes, or in an even number, the long edge joining centres; else
+$bd$). These read the geometry of the face only: the two tetrahedra about it, and the
+opposite faces of a periodic box, split it alike. They leave the quadrilateral of a prism
+on the surface no choice: the two diagonals on the faces of a prism cut two and two turn the
+same way about it (the parity rule makes them miss each other, the cut long edges send
+both to their cut points), and the third must turn the other way for the prism to split
+into three tetrahedra, the same from both sides. The prisms and pyramids then split as
+their diagonals say: these are the paper's stencils. The halves of tetrahedra on the faces
+of the box, which the paper does not have, split their other quadrilaterals from their
+least vertex (Dompierre et al. 1999), by keys that the periodic images share, and a prism
+whose three diagonals turn the same way about it gets a vertex at its centre.
+
+**The bounds.** Every element whose tetrahedron of the lattice keeps off the faces of the
+box falls within the paper's bounds: on 60 planes, spheres and thin slabs (two parallel
+planes 0.03 to 0.15 apart) at random, in a unit box of cubes of 1/12, the 483,041 such
+elements of both phases lie within 14.57–149.73° and the 151,250 of one phase within
+18.52–149.31°; so do those of a sphere, a gyroid sheet and the packed rings below (the
+tests check 50,000). The elements at the faces of the box have no bound; they are measured.
 
 **A sphere** (radius 0.6, periodic cube of side 2; the tests):
 
 | Size | Elements | Phase 1 volume | Dihedral angles | Time |
 |---|---|---|---|---|
-| 0.2 | 13,584 | -2.90 % | 21.9–122.9° | 0.2 s |
-| 0.1 | 102,336 | -0.743 % | 21.4–137.8° | 1.2 s |
-| 0.05 | 793,296 | -0.179 % | 21.3–139.3° | 9.4 s |
-| 0.1, 10-node curved (§76) | 102,336 | -0.0007 % | | 2.2 s |
+| 0.2 | 13,584 | -2.90 % | 21.9–122.8° | 0.2 s |
+| 0.1 | 102,336 | -0.743 % | 21.4–137.8° | 0.9 s |
+| 0.05 | 795,024 | -0.174 % | 20.4–137.6° | 5.0 s |
+| 0.1, 10-node curved (§76) | 102,336 | -0.0007 % | | 1.9 s |
 
 The volume converges at second order (a ratio of 4 per halving), inscribed; the box is
 filled to $10^{-12}$; every face is shared by two elements or lies on the box; the faces of
 the box match. A sphere through the faces of the periodic box (its images on the other
-side) keeps the box and the matching.
+side) keeps the box and the matching, with one phase as with two.
 
-**A gyroid sheet** (level 0.45, cell of side 1, periodic; the solid alone), against MMG:
+**A gyroid sheet** (level 0.45, cell of side 1, periodic; the solid alone, one side), against
+MMG:
 
-| Mesher, size | Elements | Dihedral angles (1 % below) | Conductivity, 4-node | 10-node | Mesh |
-|---|---|---|---|---|---|
-| MMG, 0.1 | 72,641 | 4.3–166.2° (17.7°) | 0.20339 | 0.20111 | 74 s |
-| MMG, 0.05 | 131,103 | 4.4–167.2° (21.7°) | 0.20222 | 0.20111 | 108 s |
-| stuffing, 0.05 | 34,896 | 15.3–155.8° (19.5°) | 0.20325 | 0.20111 | 1.7 s |
-| stuffing, 0.035 | 95,664 | 11.3–157.3° (24.7°) | 0.20220 | 0.20111 | 2.8 s |
+| Mesher, size | Elements | Dihedral angles (1 % below) | Off the faces of the box | Conductivity, 4-node | 10-node | Mesh |
+|---|---|---|---|---|---|---|
+| MMG, 0.1 | 72,641 | 4.3–166.2° (17.7°) | | 0.20339 | 0.20111 | 74 s |
+| MMG, 0.05 | 131,103 | 4.4–167.2° (21.7°) | | 0.20222 | 0.20111 | 108 s |
+| stuffing, 0.05 | 35,376 | 17.2–158.9° (21.8°) | 22.9–131.7° | 0.20335 | 0.20111 | 0.7 s |
+| stuffing, 0.035 | 95,784 | 15.3–162.1° (25.0°) | 19.5–138.3° | 0.20219 | 0.20111 | 1.7 s |
 
 The meshes agree on the conductivity to five digits with curved elements (and on the
-volume, 0.29090), stuffing 30 to 60 times faster, its worst angles three times wider than
-MMG's (the remeshing of MMG optimizes its mean quality, not its worst element).
+volume, 0.29090), stuffing 60 to 100 times faster, its worst angles three times wider than
+MMG's (the remeshing of MMG optimizes its mean quality, not its worst element). The paper's
+diagonals widened the worst angles off the faces of the box from 15.3–155.8° (the first
+version's diagonals from the least vertex) to 22.9–131.7° at 0.05.
 
 **The tori of §347** (ten rings of minor radius 0.25 packed at 0.19 in a periodic cube of
-side 4): at 0.12, 469,519 elements in 8 s, the rings -1.95 % (4-node) and +0.035 %
-(10-node, 24 s); at 0.06, 3,766,034 elements in 49 s, -0.50 % (and -0.019 % with 10 nodes,
-198 s); the exact mesh of §94
-took 525 s for 1,748,843 elements and -0.63 %. On these rings two cubes thick, 61 elements
-of 469,519 fall outside the paper's bounds (5.1° and 169.7° at worst; 0.01 % below 9.4°,
-1 % below 25.2°): 46 of them touch the box, where the vertices of the faces may not move
-off them to the surface, and 15 owe it to the diagonals.
+side 4, both phases): at 0.12, 474,418 elements in 5 s, the rings -1.91 % (4-node) and
++0.039 % (10-node, 29 s), the elements off the faces of the box within 14.25–159.68°; at
+0.06, 3,784,516 elements in 35 s, -0.49 %, within 14.42–150.55°. The exact mesh of §94 took
+525 s for 1,748,843 elements and -0.63 %. Near the faces of the box, 2 elements of 108,239
+(13 of 582,812 at 0.06) fall outside the bounds, at 5.7° and 166.8° at worst. The first
+version had 61 elements of 469,519 outside them, 15 of them off the faces of the box.
 
 **Sharp edges** are rounded over a cube: the Steinmetz solid of §344 (two cylinders of
 radius 1 crossed, box of side 3) at 0.1 comes 0.14 % short with 4-node elements (341,328
-elements of both phases, 3 s), 0.0073 % with curved ones (11 s) and 0.0031 % at 0.05 (88
-s): no better than first order along its edges, where the meshes of §344 that follow them
-reach $1.8\cdot10^{-6}$ with 11,979 elements.
+elements of both phases, 2 s), 0.0073 % with curved ones (8 s) and 0.0019 % at 0.05
+(2,667,584 elements, 59 s): no better than first order along its edges, where the meshes of
+§344 that follow them reach $1.8\cdot10^{-6}$ with 11,979 elements.
 
 *Limits.* Two phases, a uniform lattice (the paper's graded octree of the lattice is not
-built), sharp edges rounded over a cube, and the angles not bounded as the paper's parity
-of diagonals bounds them.
+built), sharp edges rounded over a cube, and no bound at the faces of the box, where the
+lattice is cut in halves and the vertices may not leave their faces.
 
 ## 349. Fillets at the nodes of strut lattices (`models.fillets`, `models.lattice`)
 
