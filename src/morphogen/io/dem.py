@@ -46,6 +46,7 @@ star-shaped particle).
 
 from __future__ import annotations
 
+import logging
 import math
 import os
 import tempfile
@@ -61,6 +62,8 @@ from morphogen.domain import Domain
 from morphogen.image import VoxelImage
 from morphogen.mesh.surface import SurfaceMesh, _ends_on, _level_surface, _missing_filled
 
+log = logging.getLogger("morphogen")
+
 #: The suffixes of the surfaces, of the tables and of the sphere files
 SURFACE_FORMATS = (".stl", ".obj", ".vtu", ".msh")
 TABLE_FORMATS = (".csv", ".txt", ".xlsx")
@@ -73,7 +76,8 @@ class Particle:
     the domain: a whole particle of a periodic box may reach beyond its faces) and the
     number of its voxels. ``whole`` is False for a particle cut by the faces of a
     non-periodic window, and for a part that winds around the periodic box (an unbounded
-    cluster of the medium), both closed by the faces of the box."""
+    cluster of the medium), both closed by the faces of the box. The surface of a particle that
+    reaches missing values of the image (NaN) is not known, nor its volume: they are NaN."""
 
     surface: SurfaceMesh
     voxels: int
@@ -89,25 +93,13 @@ class Particle:
 
     @property
     def centroid(self) -> np.ndarray:
-        """The centre of the volume enclosed (the divergence theorem on the tetrahedra of
-        the faces and the origin)."""
-        return _centroid(self.surface)
+        """The centre of the volume enclosed (the divergence theorem)."""
+        return self.surface.centroid()
 
     @property
     def equivalent_radius(self) -> float:
         """The radius of the sphere of the same volume."""
         return (3.0 * max(self.volume, 0.0) / (4.0 * math.pi)) ** (1.0 / 3.0)
-
-
-def _centroid(surface: SurfaceMesh) -> np.ndarray:
-    """The centre of the volume a closed surface encloses (the signed tetrahedra of its
-    faces and the origin)."""
-    v = surface.vertices[surface.faces]
-    six = np.einsum("ij,ij->i", v[:, 0], np.cross(v[:, 1], v[:, 2]))
-    total = float(six.sum())
-    if total == 0.0:
-        return surface.vertices.mean(axis=0)
-    return (six[:, None] * v.sum(axis=1)).sum(axis=0) / (4.0 * total)
 
 
 def _field(obj, phase: int, shape, voxel_size) -> tuple[np.ndarray, VoxelImage]:
@@ -201,11 +193,13 @@ def particles(
     left out. On a periodic domain the parts that cross its faces are put back together
     (whole particles that reach beyond the box); a part that winds around the periodic
     box is no particle but an unbounded cluster, cut and closed by the faces of the box
-    (``whole`` False), as are the particles cut by the faces of a non-periodic window."""
+    (``whole`` False), as are the particles cut by the faces of a non-periodic window. Those
+    that reach missing values (NaN) have a volume of NaN, with a warning: fill these values,
+    above the level out of the solid, to cut the particles there."""
     from morphogen.analysis.connectivity import _structure
 
     field, image = _field(obj, phase, shape, voxel_size)
-    field = _missing_filled(field)
+    field = _missing_filled(field, periodic=image.periodic)
     structure = _structure(connectivity)
     labels, n = ndimage.label(field < 0.0, structure=structure)
     dims = np.array(field.shape)
@@ -219,7 +213,7 @@ def particles(
     members: dict[int, list[int]] = {}
     for a in range(1, n + 1):
         members.setdefault(int(roots[a]), []).append(a)
-    out = []
+    out, unknown = [], 0
     for root in sorted(members):
         parts = []
         for a in members[root]:
@@ -238,16 +232,35 @@ def particles(
         values = field[np.ix_(*[i % dims[k] for k, i in enumerate(idx)])]
         mine = np.zeros(values.shape, dtype=bool)
         mine[tuple((voxels - lo).T)] = True
-        verts, faces = _level_surface(np.where(mine, values, np.abs(values)))
+        values = np.where(mine, values, np.abs(values))
+        missing = np.isnan(values)
+        if missing.any():  # those beside the particle: where its surface passes is not known
+            beside = missing & ndimage.binary_dilation(mine)
+            values[missing & ~beside] = np.inf
+            unknown += bool(beside.any())
+        verts, faces = _level_surface(values)
         verts += lo  # (in voxels, from the lower corner of the box)
         cut = not image.periodic and (np.any(voxels == 0) or np.any(voxels == dims - 1))
         if cut or wraps[root]:  # the ends on the faces of the box, as surface_mesh puts them
             verts = _ends_on(verts, dims, 0.0, dims)
         surface = SurfaceMesh(lower + verts * spacing, faces)
-        if surface.volume() < 0.0:
-            surface = SurfaceMesh(surface.vertices, faces[:, ::-1])
         out.append(Particle(surface, len(voxels), not (cut or wraps[root])))
+    if unknown:
+        log.warning("particles: %d of %d reach values that are missing (NaN), and have no volume: "
+                    "fill these values, above the level out of the solid, to cut the particles "
+                    "there", unknown, len(out))  # fmt: skip
     return out
+
+
+def _known(found: list[Particle]) -> list[Particle]:
+    """The particles, for a file of their surfaces or of their spheres: those that reach missing
+    values have none."""
+    unknown = sum(math.isnan(p.volume) for p in found)
+    if unknown:
+        raise ValueError(f"{unknown} of the {len(found)} particles reach values that are missing "
+                         "(NaN), and have no surface: fill these values first, above the level "
+                         "out of the solid")  # fmt: skip
+    return found
 
 
 def particle_spheres(micro, phase: int = 1, *, clump_spacing: float = 0.5) -> dict:
@@ -469,6 +482,7 @@ def write_particles(
                               connectivity=connectivity, min_voxels=min_voxels)  # fmt: skip
             if suffix in TABLE_FORMATS and kind is None:
                 return write_table(path, particle_table(found))
+            found = _known(found)
             spheres = {
                 "centre": np.array([p.centroid for p in found]).reshape(-1, 3),
                 "radius": np.array([p.equivalent_radius for p in found]),
@@ -493,7 +507,7 @@ def write_particles(
     else:
         found = particles(obj, phase, shape=shape, voxel_size=voxel_size,
                           connectivity=connectivity, min_voxels=min_voxels)  # fmt: skip
-        surfaces, whole = [p.surface for p in found], [p.whole for p in found]
+        surfaces, whole = [p.surface for p in _known(found)], [p.whole for p in found]
     if size is not None:
         surfaces = remesh_surfaces(surfaces, float(size))
     if suffix == ".msh":
@@ -677,7 +691,7 @@ def _fan(surface: SurfaceMesh) -> tuple[np.ndarray, np.ndarray] | None:
     all positive: then each ray from the centre crosses the surface once (the solid
     angles of the triangles, all positive, add up to 4 pi), the surface is star-shaped
     about it and the fan fills it."""
-    centre = _centroid(surface)
+    centre = surface.centroid()
     nodes = np.vstack([surface.vertices, centre])
     tets = np.column_stack([np.full(len(surface.faces), len(surface.vertices)), surface.faces])
     p = nodes[tets]

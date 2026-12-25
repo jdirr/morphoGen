@@ -28,10 +28,27 @@ class SurfaceMesh:
             0.5 * np.linalg.norm(np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]), axis=1).sum()
         )
 
+    def _tetrahedra(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Those of the faces and of a vertex of the surface: this vertex, the corners of the faces
+        from it, and six times the signed volumes. (From the origin of the coordinates, which may be
+        thousands of sizes away, what their sum leaves would be lost.)"""
+        corners = self.vertices[self.faces]
+        apex = corners[0, 0] if len(corners) else np.zeros(3)
+        corners = corners - apex
+        six = np.einsum("ij,ij->i", corners[:, 0], np.cross(corners[:, 1], corners[:, 2]))
+        return apex, corners, six
+
     def volume(self) -> float:
         """Enclosed volume (divergence theorem; positive for outward-oriented surfaces)."""
-        v = self.vertices[self.faces]
-        return float(np.einsum("ij,ij->i", v[:, 0], np.cross(v[:, 1], v[:, 2])).sum() / 6.0)
+        return float(self._tetrahedra()[2].sum() / 6.0)
+
+    def centroid(self) -> np.ndarray:
+        """The centre of the volume enclosed (the signed tetrahedra of :meth:`volume`)."""
+        apex, corners, six = self._tetrahedra()
+        total = float(six.sum())
+        if total == 0.0:
+            return self.vertices.mean(axis=0)
+        return apex + (six[:, None] * corners.sum(axis=1)).sum(axis=0) / (4.0 * total)
 
 
 def _marching_cubes():
@@ -128,33 +145,41 @@ def _level_surface(field: np.ndarray, closed: bool = True):
             for end in (0, -1):
                 layer = np.moveaxis(out, k, 0)[end]  # (a view)
                 np.abs(layer, out=layer)
-    verts, faces, _ = _marching_cubes()(
-        out, own=True, gradient_direction="ascent", allow_degenerate=False
-    )
+    # (its default direction, whose option speaks of the left hand)
+    verts, faces, _ = _marching_cubes()(out, own=True, allow_degenerate=False)
     verts = verts.astype(float) + (-0.5 if closed else 0.5)
     verts[:, thin] *= 0.5
     return verts, faces.astype(np.int64)
 
 
-def _missing_filled(field: np.ndarray, closed: bool = True) -> np.ndarray:
+def _missing_filled(field: np.ndarray, closed: bool = True, periodic: bool = False) -> np.ndarray:
     """The samples of a function (below zero: the solid) without the missing values (NaN) that its
     surface does not reach: a region of them whose neighbours are all in the solid is in it, one
     whose neighbours are all in the void is in the void, as infinite values. The surface crosses the
-    others: refused if it is ``closed``, by an outside that is void."""
+    others, which stay missing. Out of the box there is a void for a ``closed`` surface, the box
+    again for a ``periodic`` image."""
     missing = np.isnan(field)
     if not missing.any():
         return field
     from scipy import ndimage
+    from scipy.sparse import coo_array
+    from scipy.sparse.csgraph import connected_components
 
     region, n = ndimage.label(missing)  # (neighbours by their faces: the edges that are crossed)
-    solid, void = (
-        np.bincount(region[missing & ndimage.binary_dilation(side, border_value=beyond)],
-                    minlength=n + 1) > 0
-        for side, beyond in ((field < 0.0, 0), (field >= 0.0, int(closed)))
-    )  # fmt: skip
-    if closed and np.any(solid & void):
-        raise ValueError("this surface reaches values that are missing (NaN): fill them first, "
-                         "above the level out of the solid")  # fmt: skip
+    if periodic:  # those that go on through a face of the box: one region
+        faces = [np.stack([region.take(0, k), region.take(-1, k)], axis=-1) for k in range(3)]
+        pairs = np.concatenate([face[(face > 0).all(axis=-1)] for face in faces])
+        links = coo_array((np.ones(len(pairs)), pairs.T), shape=(n + 1, n + 1))
+        region = connected_components(links, directed=False)[1][region]
+
+    def touching(side, beyond):  # the regions with a neighbour on a side of the surface
+        if periodic:
+            around = ndimage.binary_dilation(np.pad(side, 1, mode="wrap"))[1:-1, 1:-1, 1:-1]
+        else:
+            around = ndimage.binary_dilation(side, border_value=beyond)
+        return np.bincount(region[missing & around], minlength=n + 1) > 0
+
+    solid, void = touching(field < 0.0, 0), touching(field >= 0.0, int(closed))
     value = np.where(solid & void, np.nan, np.where(solid, -np.inf, np.inf))
     field = field.copy()
     field[missing] = value[region[missing]]
@@ -202,7 +227,11 @@ def surface_mesh(
     if not (np.any(field < 0.0) and (closed or np.any(field >= 0.0))):
         raise ValueError("no surface in this image: its voxels are all on one side (a phase "
                          "absent, or thinner than the voxels: give smaller ones)")  # fmt: skip
-    verts, faces = _level_surface(_missing_filled(field, closed), closed)
+    field = _missing_filled(field, closed)
+    if closed and np.isnan(field).any():
+        raise ValueError("this surface reaches values that are missing (NaN): fill them first, "
+                         "above the level out of the solid")  # fmt: skip
+    verts, faces = _level_surface(field, closed)
     lost = np.isnan(verts).any(axis=1)
     if lost.any():  # the faces between the void and missing values
         used, faces = np.unique(faces[~lost[faces].any(axis=1)], return_inverse=True)
@@ -213,11 +242,8 @@ def surface_mesh(
         verts = _ends_on(verts, n, low, high)
     spacing = np.asarray(image.spacing, dtype=float)
     mesh = SurfaceMesh(np.asarray(image.origin, dtype=float) + verts * spacing, faces)
-    if closed:  # the vertices moved onto the ends meet others: one vertex each
-        mesh = merge_vertices(mesh)
-    if mesh.volume() < 0:
-        mesh = SurfaceMesh(mesh.vertices, mesh.faces[:, ::-1])
-    return mesh
+    # the vertices moved onto the ends meet others: one vertex each
+    return merge_vertices(mesh) if closed else mesh
 
 
 def merge_vertices(surface: SurfaceMesh, tolerance: float = 1e-9) -> SurfaceMesh:

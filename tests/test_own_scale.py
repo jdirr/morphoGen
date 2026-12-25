@@ -182,6 +182,18 @@ def test_a_level_between_two_values_of_an_image_in_half_precision(base, step):
         assert np.array_equal(ours.faces, whole.faces)
 
 
+@pytest.mark.parametrize("origin", [0.0, -0.4, 100.0])
+def test_the_faces_of_an_open_surface_are_seen_from_the_void(origin):
+    """Counter-clockwise, wherever the box stands: the sign of a volume told their side."""
+    x = np.indices((12, 11, 10)) + 0.5
+    for data in (x[0] - 5.2, 5.2 - x[0], 3.1 - np.sqrt(((x.T - 5.5) ** 2).sum(axis=-1)).T):
+        image = VoxelImage(data, spacing=1.0, origin=(origin,) * 3, name="level_set")
+        surface = surface_mesh(image, closed=False)
+        towards = np.array(np.gradient(data))  # (from the solid to the void)
+        at = np.clip(surface.vertices[surface.faces].mean(axis=1) - origin, 0, 9.9).astype(int)
+        assert (np.sum(surface.face_normals() * towards[:, *at.T].T, axis=1) > 0).all()
+
+
 def test_values_missing_away_from_a_surface_do_not_hide_it():
     pytest.importorskip("skimage")
     x = (np.indices((24,) * 3) + 0.5) / 24 - 0.5

@@ -69,20 +69,52 @@ def test_particles_cut_by_a_window():
     assert found[1].surface.vertices[:, 0].max() == pytest.approx(4.0)
 
 
-def test_particles_of_an_image_with_missing_values():
-    """NaN deep in the particles, or far from them, changes nothing; at the surface of one it is
-    refused, where its volume was NaN."""
-    x = np.indices((24,) * 3) + 0.5
-    balls = [np.sqrt(((x.T - c) ** 2).sum(axis=-1)).T - r for c, r in ((7.0, 4.2), (16.0, 5.1))]
+def _two_balls(n=24):
+    """A function of two balls, from the first (4.2 voxels) to the second (5.1)."""
+    x = np.indices((n,) * 3) + 0.5
+    return [np.sqrt(((x.T - c) ** 2).sum(axis=-1)).T - r for c, r in ((7.0, 4.2), (16.0, 5.1))]
+
+
+def test_particles_of_an_image_with_missing_values(tmp_path, caplog):
+    """NaN deep in the particles, or far from them, changes nothing; a particle whose surface
+    reaches some has no volume, the others have theirs."""
+    balls = _two_balls()
     two = np.minimum(*balls)
     whole = [p.volume for p in particles(VoxelImage(two, spacing=1.0, name="grey"))]
     assert len(whole) == 2
     for missing in (two < -1.5, two > 1.5, abs(two) > 1.5):
         found = particles(VoxelImage(np.where(missing, np.nan, two), spacing=1.0, name="grey"))
         assert [p.volume for p in found] == pytest.approx(whole, rel=1e-9)
-    for missing in (x[0] > 16.0, abs(balls[1]) < 1.5):
-        with pytest.raises(ValueError, match="reaches values that are missing"):
-            particles(VoxelImage(np.where(missing, np.nan, two), spacing=1.0, name="grey"))
+    assert not caplog.records
+    for missing in (np.indices(two.shape)[0] > 16, abs(balls[1]) < 1.5):
+        grey = VoxelImage(np.where(missing, np.nan, two), spacing=1.0, name="grey")
+        caplog.clear()
+        found = particles(grey)
+        assert found[0].volume == pytest.approx(whole[0], rel=1e-9)
+        assert math.isnan(found[1].volume) and "1 of 2 reach values that are missing" in caplog.text
+        with pytest.raises(ValueError, match="1 of the 2 particles reach values that are missing"):
+            write_particles(tmp_path / "balls.stl", grey)
+
+
+@pytest.mark.parametrize("shift", [0, 5, 7, 12])
+def test_missing_values_across_the_faces_of_a_periodic_box(shift):
+    """The particles are those of the medium, wherever its box is cut."""
+    first, second = _two_balls()
+    grey = np.minimum(first, second)
+    grey[(first < -2.0) | (abs(second) < 0.6)] = np.nan
+    rolled = VoxelImage(np.roll(grey, shift, (0, 1, 2)), spacing=1.0, name="grey", periodic=True)
+    whole, unknown = sorted(particles(rolled), key=lambda p: math.isnan(p.volume))
+    assert whole.volume == pytest.approx(4.0 / 3.0 * math.pi * 4.2**3, rel=0.04) and whole.whole
+    assert math.isnan(unknown.volume)
+
+
+@pytest.mark.parametrize("far", [0.0, 1e5, 4e6])
+def test_particles_far_from_the_origin(far):
+    """The volumes and the centres do not lose their digits in the coordinates of the box."""
+    image = VoxelImage(np.minimum(*_two_balls()), spacing=1.0, origin=(far, -far, far), name="grey")
+    for p, c, r in zip(particles(image), (7.0, 16.0), (4.2, 5.1), strict=True):
+        assert p.volume == pytest.approx(_ball(r), rel=0.04)
+        assert p.centroid - np.array(image.origin) == pytest.approx([c] * 3, abs=1e-5)
 
 
 def test_clusters_that_wind_around_the_box():
