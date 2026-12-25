@@ -4,7 +4,7 @@ depend on the size of the grains along each slip direction.
 **The resistance of a slip system.** Dislocations pile up over the distance that they run
 in a grain, along the slip direction. In grains longer one way than another, printed columns
 for instance, that distance changes from a system to the next, and with it the resistance of
-Hall and Petch,
+Hall and Petch::
 
     τ_s = τ_0 + k / √λ_s,
 
@@ -13,7 +13,7 @@ Hall and Petch,
 
 **The polycrystal.** :func:`taylor_yield` gives the upper bound of Taylor (1938) in the form
 of Bishop & Hill (1951): every grain takes the strain of the polycrystal, by the slips that
-cost least work,
+cost least work::
 
     Σ_g w_g min { Σ_s τ_gs |γ_gs| : Σ_s γ_gs m_gs = D },
 

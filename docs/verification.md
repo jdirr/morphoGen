@@ -324,10 +324,10 @@ The case studies that compare are written so that each step can be checked:
   scans of AMB2022-04, but grains a third to twice too wide and about twice too tall. One density
   of nuclei, fitted, brings the six mean intercepts within about a fifth of the measured ones; the
   texture of the X scan stays too weak along the tracks.
-* [The stiffness of two printed polymers of AM Bench 2018](theory.md) (§356): the pores measured by
-  tomography explain a quarter to a half of the loss of modulus of extruded polycarbonate
-  (computed 2.54, 2.24 and 2.13 GPa at 0, 45 and 90° to the beads, measured 2.04, 1.44 and 1.51),
-  and overestimate the anisotropy of sintered polyamide 12 (0.86 for 0.98 measured).
+* [The stiffness of the sintered polyamide 12 of AM Bench 2018](theory.md) (§356), a negative
+  result: with the pores measured by tomography, the modulus across the layers would be 0.86 of
+  that in them, for 0.98 measured, and the four bars are 6 to 22 % stiffer than computed: the
+  polymer between the pores seems stiffer than the melt-pressed reference, within its spread.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out

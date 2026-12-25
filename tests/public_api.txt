@@ -11052,15 +11052,11 @@ morphogen.validation.ambench_grains.alignment(rotations, weights)
 morphogen.validation.ambench_grains.grown(block, *, seed=0, size=(320.0, 320.0, 320.0), run_in=720.0, **changes)
 morphogen.validation.ambench_grains.measured(directory, block)
 morphogen.validation.ambench_grains.smooth(labels, steps, width=10.0)
-morphogen.validation.ambench_polymers.BEADS
-morphogen.validation.ambench_polymers.POLYAMIDE
-morphogen.validation.ambench_polymers.POLYCARBONATE
-morphogen.validation.ambench_polymers.PRESSED
-morphogen.validation.ambench_polymers.Sintered(angle, porosity, length, width, modulus)
-morphogen.validation.ambench_polymers.Sintered.aspect
-morphogen.validation.ambench_polymers.bead_moduli(angles=(0.0, 45.0, 90.0), *, modulus=2.73, poisson=0.4, **section)
-morphogen.validation.ambench_polymers.beads(shape='triangle', *, porosity=0.069, points=176)
-morphogen.validation.ambench_polymers.flat_pore_moduli(porosity, aspect, angles=(0.0, 45.0, 90.0), *, modulus=2.375, poisson=0.4)
+morphogen.validation.ambench_polyamide.POLYAMIDE
+morphogen.validation.ambench_polyamide.PRESSED
+morphogen.validation.ambench_polyamide.Sintered(angle, porosity, length, width, modulus)
+morphogen.validation.ambench_polyamide.Sintered.aspect
+morphogen.validation.ambench_polyamide.flat_pore_moduli(porosity, aspect, angles=(0.0, 45.0, 90.0), *, modulus=2.375, poisson=0.4)
 morphogen.validation.ambench_volumes.CURVES
 morphogen.validation.ambench_volumes.GAUGE
 morphogen.validation.ambench_volumes.Record(doi, url, stiffness)

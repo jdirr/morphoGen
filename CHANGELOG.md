@@ -41,9 +41,10 @@ What changed from one version of morphoGen to the next, newest first.
   step. Compared with the maps of IN625 of AM Bench 2022 (`morphogen.validation.ambench_grains`):
   the columns and the texture come out of the measured melt pool alone, the sizes only once a
   density of nuclei is fitted.
-* Two printed polymers of AM Bench 2018 (`morphogen.validation.ambench_polymers`; [theory
-  notes](docs/theory.md) §356): Young's modulus from the pores of the scans, against the tests.
-  The pores alone explain a quarter to a half of the loss of the extruded polycarbonate.
+* The sintered polyamide 12 of AM Bench 2018 (`morphogen.validation.ambench_polyamide`; [theory
+  notes](docs/theory.md) §356): Young's modulus from the flat pores of the scans, against the
+  tests. A negative result: these pores overestimate the anisotropy, and the bars are 6 to 22 %
+  stiffer than computed.
 * The tensile anisotropy of printed IN625, AMB2022-04-MaTTO of AM Bench 2022, with its
   orientation maps read from the NIST Public Data Repository
   (`morphogen.validation.ambench_anisotropy`). A negative result: the grains, two to three

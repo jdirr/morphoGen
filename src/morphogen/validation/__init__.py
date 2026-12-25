@@ -97,8 +97,8 @@ with them.
 * :mod:`morphogen.validation.ambench_grains`: the grains of IN625 printed with two scans, grown
   by :mod:`morphogen.models.laser_grains` from a melt pool measured on single tracks, against
   those of NIST's maps (AMB2022-04-MaTTO);
-* :mod:`morphogen.validation.ambench_polymers`: Young's modulus of extruded polycarbonate and of
-  sintered polyamide 12 (AMB2018-03 and AMB2018-04) from their pores measured by tomography;
+* :mod:`morphogen.validation.ambench_polyamide`: Young's modulus of the sintered polyamide 12 of
+  AMB2018-04 from its flat pores measured by tomography;
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented
