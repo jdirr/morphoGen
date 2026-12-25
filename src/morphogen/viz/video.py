@@ -26,6 +26,7 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen._utils import box_aspect
 from morphogen.image import VoxelImage
 from morphogen.viz.png import label_colors
 
@@ -898,7 +899,7 @@ def frame_pattern_frames(
         for setter, lim in zip(setters, limits, strict=True):  # those of the largest motion
             setter(*lim)
         if space:
-            ax.set_box_aspect(tuple(max(b - a, 1e-9) for a, b in limits))
+            ax.set_box_aspect(box_aspect(*np.transpose(limits)))
         canvas.draw()
         out.append(np.asarray(canvas.buffer_rgba())[..., :3].copy())
     return out

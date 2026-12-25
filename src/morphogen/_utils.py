@@ -447,6 +447,13 @@ def read_options(where: str, options, function, *left_out: str) -> dict:
     return out
 
 
+def box_aspect(lo, hi) -> tuple[float, ...]:
+    """The sides of the box of a figure in space, from its corners, in any unit: those of a flat
+    structure are a billionth of the longest at least."""
+    size = np.subtract(hi, lo)
+    return tuple(np.maximum(size, 1e-9 * (np.max(size) or 1.0)))
+
+
 def unit_vector(v: Iterable[float], name: str) -> np.ndarray:
     arr = as_numbers(v, name)
     if arr.shape != (3,):

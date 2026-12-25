@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from morphogen._utils import box_aspect
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure
 from morphogen.viz.png import PALETTE, label_colors, slice_of
@@ -489,7 +490,7 @@ def frame_figure(frame, values=None, *, scale: str = "linear", label: str = "",
     ax.set_ylim(lo[1], hi[1])
     if dim == 3:
         ax.set_zlim(lo[2], hi[2])
-        ax.set_box_aspect(tuple(np.maximum(hi - lo, 1e-9)))
+        ax.set_box_aspect(box_aspect(lo, hi))
     else:
         ax.set_aspect("equal")
     ax.set_axis_off()

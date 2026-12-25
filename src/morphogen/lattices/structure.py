@@ -57,6 +57,7 @@ from morphogen._utils import (
     as_numbers,
     as_switch,
     as_triplet,
+    box_aspect,
     check_keys,
     check_positive,
     is_list,
@@ -855,7 +856,7 @@ class LatticeStructure:
         ax.set_xlim(lo[0], hi[0])
         ax.set_ylim(lo[1], hi[1])
         ax.set_zlim(lo[2], hi[2])
-        ax.set_box_aspect(tuple(np.maximum(hi - lo, 1e-9)))
+        ax.set_box_aspect(box_aspect(lo, hi))
         ax.set_xlabel("x")
         ax.set_ylabel("y")
         ax.set_zlabel("z")

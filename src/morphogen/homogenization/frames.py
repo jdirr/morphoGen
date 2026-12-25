@@ -52,6 +52,7 @@ import scipy.sparse as sp
 from scipy.linalg import block_diag, eigh
 from scipy.sparse.csgraph import breadth_first_order, connected_components
 
+from morphogen._utils import box_aspect
 from morphogen.symmetry import Group
 
 #: Primitive cells (wall length 1): lattice vectors (columns), nodes, walls ``(i, j, s)``
@@ -1223,6 +1224,6 @@ class SpaceFrame:
         lo, hi = segments.reshape(-1, 3).min(axis=0), segments.reshape(-1, 3).max(axis=0)
         for setter, a, b in zip((ax.set_xlim, ax.set_ylim, ax.set_zlim), lo, hi, strict=True):
             setter(a, b)
-        ax.set_box_aspect(tuple(np.maximum(hi - lo, 1e-9)))
+        ax.set_box_aspect(box_aspect(lo, hi))
         ax.set_axis_off()
         return ax

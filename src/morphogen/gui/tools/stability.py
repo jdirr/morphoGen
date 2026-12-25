@@ -26,6 +26,7 @@ from math import lcm
 
 import numpy as np
 
+from morphogen._utils import box_aspect
 from morphogen.gui.tools import Field, given, tab, tool
 
 tab(
@@ -937,7 +938,7 @@ def _matplotlib_frames(mesh, u, *, planar: bool, frames: int = 1) -> list[np.nda
         ax.add_collection3d(coll)
         for setter, a, b in zip((ax.set_xlim, ax.set_ylim, ax.set_zlim), lo, hi, strict=True):
             setter(a, b)
-        ax.set_box_aspect(tuple(np.maximum(hi - lo, 1e-9)))
+        ax.set_box_aspect(box_aspect(lo, hi))
     ax.set_axis_off()
     scales = [1.0] if frames == 1 else np.sin(2 * np.pi * np.arange(frames) / frames)
     out = []
