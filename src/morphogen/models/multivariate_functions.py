@@ -560,19 +560,19 @@ class MultivariateFunction(Model):
         if not idx:
             return 0.0
         r, wr = _quadrature(self.radius, 2 * n)
-        fractions, weights = [], []
+        laws = []
         for i in idx:
             h, wh = _quadrature(self.heights[i], n)
-            fractions.append(section_fraction(self.primary, self.exponent,
-                                              float(levels[i]) / h))  # fmt: skip
-            weights.append(wh)
-        biggest = np.zeros(1)
-        total = np.ones(1)
-        for s, w in zip(fractions, weights, strict=True):  # the largest section, all combinations
-            biggest = np.maximum.outer(biggest, s).ravel()
-            total = np.outer(total, w).ravel()
-        values = measure(self.germs, np.outer(r, biggest))
-        return float(np.sum(wr[:, None] * total[None, :] * values))
+            laws.append((section_fraction(self.primary, self.exponent, float(levels[i]) / h), wh))
+        # the heights are independent: the largest section is below s with the product of the
+        # probabilities that each one is
+        s = np.unique(np.concatenate([fractions for fractions, _ in laws]))
+        below = np.ones(len(s))
+        for fractions, wh in laws:
+            place = np.searchsorted(s, fractions)
+            below *= np.cumsum(np.bincount(place, wh, minlength=len(s)))
+        values = measure(self.germs, np.outer(r, s))
+        return float(wr @ values @ np.diff(below, prepend=0.0))
 
     def _touch_kinds(self, levels, above: bool):
         """The kinds of germs ``(rate, good, bad)`` of :func:`_first_touches` for the event
@@ -580,11 +580,11 @@ class MultivariateFunction(Model):
         weights of the radius of a common support."""
         idx = [i for i, z in enumerate(levels) if z is not None]
         rho, dm = _shells(self.germs, self.radius.upper())
-        r, wr = _quadrature(self.radius, 48)
+        r, wr = _quadrature(self.radius, 32)
         sections = []
         for i in idx:
             comp = self.component(i)
-            h, wh = _quadrature(self.heights[i], 48)
+            h, wh = _quadrature(self.heights[i], 32)
             z = float(levels[i])
 
             def hit(level, strict, comp=comp, h=h, wh=wh):
@@ -758,13 +758,14 @@ class MultivariateFunction(Model):
         return (k1h + (k1[0] - k1h) * t[1] + (k1[1] - k1h) * t[0]) / beta
 
     def _bivariate_common(self, i: int, j: int, h, z1: float, z2: float) -> np.ndarray:
-        r, wr = _quadrature(self.radius, 48)
-        hi, wi = _quadrature(self.heights[i], 24)
-        hj, wj = _quadrature(self.heights[j], 24)
-        s1 = section_fraction(self.primary, self.exponent, float(z1) / hi)
-        s2 = section_fraction(self.primary, self.exponent, float(z2) / hj)
         # nodes (R, H_i, H_j); the same germ for the same component: H_i = H_j
         same = i == j
+        radii, heights = (48, 24) if same else (32, 16)
+        r, wr = _quadrature(self.radius, radii)
+        hi, wi = _quadrature(self.heights[i], heights)
+        hj, wj = _quadrature(self.heights[j], heights)
+        s1 = section_fraction(self.primary, self.exponent, float(z1) / hi)
+        s2 = section_fraction(self.primary, self.exponent, float(z2) / hj)
         R = np.repeat(r, len(hi) * (1 if same else len(hj)))
         if same:
             r1 = R * np.tile(s1, len(r))

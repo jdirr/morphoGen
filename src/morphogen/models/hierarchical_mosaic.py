@@ -271,18 +271,30 @@ class HierarchicalMosaic(Model):
     def expected_count(self, domain: Domain) -> float:
         return self.tessellation.expected_count(domain)
 
-    def _nodes(self, n: int = 32) -> tuple[np.ndarray, np.ndarray]:
-        """The nodes and weights of a quadrature over the law of the parameter."""
-        x, w = self.law.quadrature(n)
-        return np.asarray(x, dtype=float).reshape(-1), np.asarray(w, dtype=float).reshape(-1)
+    def _models(self, n: int = 32) -> tuple[list, np.ndarray, np.ndarray]:
+        """The inner models at the nodes of a quadrature over the law of the parameter, these
+        nodes and their weights: those of the values that the inner model takes, as any other
+        stops a realization (a fraction above 1, rare, of a lognormal law)."""
+        nodes, weights = (np.asarray(v, dtype=float).reshape(-1) for v in self.law.quadrature(n))
+        models, refused = [], None
+        for value in nodes:
+            try:
+                models.append(replace(self.inner, **{self.parameter: float(value)}))
+            except ValueError as error:
+                models.append(None)
+                refused = error
+        taken = np.array([m is not None for m in models])
+        if not taken.any():
+            raise refused
+        weights = weights[taken] / weights[taken].sum()
+        return [m for m in models if m is not None], nodes[taken], weights
 
     def covariance(self, h, direction=None, *, domain: Domain | None = None) -> np.ndarray:
         """``C(h) = p² + r_1(h) (E_θ C_θ(h) - p²)`` (Eq. 8.52), the inner covariance and
         fraction averaged over the quantiles of the law, ``r_1`` the one-cell probability
         of the tessellation (``(C_1(h) - f²) / (f - f²)`` of its mosaic of fraction ``f``)."""
         h = np.asarray(h, dtype=float)
-        thetas, w = self._nodes()
-        models = [replace(self.inner, **{self.parameter: float(t)}) for t in thetas]
+        models, _, w = self._models()
         p = float(np.dot(w, [m.theory().get("volume_fraction") for m in models]))
         ec = np.tensordot(w, [np.asarray(m.covariance(h), dtype=float) for m in models], 1)
         f = float(self.tessellation.phase_fractions[1])
@@ -291,9 +303,8 @@ class HierarchicalMosaic(Model):
         return p * p + r1 * (ec - p * p)
 
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
-        thetas, w = self._nodes()
-        fractions = [replace(self.inner, **{self.parameter: float(t)}).theory().get(
-            "volume_fraction") for t in thetas]  # fmt: skip
+        models, thetas, w = self._models()
+        fractions = [m.theory().get("volume_fraction") for m in models]
         out = {"mean_parameter": float(np.dot(w, thetas))}
         if all(f is not None for f in fractions):
             f = np.asarray(fractions, dtype=float)

@@ -259,21 +259,28 @@ class BooleanCylinders(Model):
     def _covariogram(self, h, angle) -> np.ndarray:
         """``E_{r,l}[K]`` at the distances ``h`` and angles ``angle`` to the axis
         (broadcasting): ``(l - h cos b)+ lens(h sin b)`` for cylinders, the expectations over
-        the lengths and the radii apart (32 quantiles each when random); the integral of
-        the lens of the sections for spherocylinders (6 quantiles of each when random)."""
+        the lengths and the radii apart; the integral of the lens of the sections for
+        spherocylinders, whose length beyond ``h cos b`` only adds the lens of cylinders."""
         along, across = h * np.cos(angle), h * np.sin(angle)
+        ls, wl = self.length.quadrature(32)
+        rs, wr = self.radius.quadrature(32)
         if self.caps == "flat":
-            ls, wl = self.length.quadrature(32)
-            rs, wr = self.radius.quadrature(32)
             reach = sum(w * np.maximum(x - along, 0.0) for x, w in zip(ls, wl, strict=True))
             lens = sum(
                 w * theory.disk_intersection_area(across, x) for x, w in zip(rs, wr, strict=True)
             )
             return reach * lens
-        out = np.zeros(np.broadcast_shapes(np.shape(along), np.shape(across)))
-        for r, wr in zip(*self.radius.quadrature(6), strict=True):
-            for ell, wl in zip(*self.length.quadrature(6), strict=True):
-                out += wr * wl * theory.spherocylinder_covariogram(along, across, r, ell)
+        along, across = np.broadcast_arrays(np.abs(along), across)
+        out = np.zeros(along.shape)
+        for r, w in zip(rs, wr, strict=True):
+            near = (across < 2.0 * r) & (along < ls.max() + 2.0 * r)
+            a, d = along[near], across[near]
+            beyond = ls - a[:, None]  # what the axis has beyond its translate
+            k = np.maximum(beyond, 0.0) @ wl * theory.disk_intersection_area(d, r)
+            k += (beyond >= 0.0) @ wl * theory.spherocylinder_covariogram(a, d, r, a)
+            i, j = np.nonzero((beyond < 0.0) & (beyond > -2.0 * r))  # the facing caps alone
+            caps = wl[j] * theory.spherocylinder_covariogram(a[i], d[i], r, ls[j])
+            out[near] += w * (k + np.bincount(i, caps, minlength=len(a)))
         return out
 
     def mean_covariogram(self, h, direction=None) -> np.ndarray:

@@ -55,6 +55,27 @@ def _chords_disc(lam, r):
     return integrate.quad(lambda s: math.exp(-2.0 * lam * math.sqrt(r * r - s * s)), 0, r)[0] / r
 
 
+@pytest.mark.parametrize("dimension", (2, 3))
+def test_the_surface_of_balls_of_a_law_of_radii(dimension):
+    """``S_V = ψ'(0) exp(-ψ(0))`` of balls on lines, by integrals over the density ``f`` of the
+    law of their radii: at the offset ``t`` of a line the mean chord ``2 ∫ v² f(R) / R dv`` and
+    its derivative by a dilation ``2 ∫ f(R) dv``, ``R² = t² + v²``."""
+    density, points, step = 0.05, 3.0, 0.01
+    law = mg.distributions.LogNormal(1.0, 0.3)
+    t = v = step * np.arange(0.5, 700.0)
+    reach = np.hypot(t[:, None], v[None, :])
+    f = law._frozen.pdf(reach)
+    chord, slope = 2.0 * step * (v**2 * f / reach).sum(axis=1), 2.0 * step * f.sum(axis=1)
+    around = 2.0 * np.pi * t if dimension == 3 else 2.0
+    psi = density * step * np.sum(around * -np.expm1(-points * chord))
+    slope = density * step * np.sum(around * points * slope * np.exp(-points * chord))
+    model = BooleanVarieties(variety="points_on_lines", dimension=dimension, radius=law,
+                             density=density, point_density=points)  # fmt: skip
+    theory = model.theory()
+    assert theory["volume_fraction"] == pytest.approx(-np.expm1(-psi), rel=2e-3)
+    assert theory["specific_surface"] == pytest.approx(slope * np.exp(-psi), rel=2e-3)
+
+
 def test_iterated_varieties_against_the_generating_functions_of_the_book():
     """Grains of a vanishing radius on Poisson points of Poisson lines of space (5.45),
     of Poisson planes (5.43, Dawson's function), of Poisson lines of the plane (5.41), and

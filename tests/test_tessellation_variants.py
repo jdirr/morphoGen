@@ -292,6 +292,22 @@ def test_the_hierarchical_mosaic_against_realizations():
     assert np.mean(cov, axis=0) == pytest.approx(model.covariance(hs), abs=0.015)
 
 
+@pytest.mark.parametrize(
+    "law", (mg.distributions.TruncatedNormal(0.4, 0.12), mg.distributions.LogNormal(0.3, 0.09))
+)
+def test_the_hierarchical_mosaic_of_a_law_beyond_the_fractions(law):
+    """A law without an upper bound of the fraction of the cells: its values above 1, which the
+    spheres of a cell refuse, are left out of the theory, not an error."""
+    model = HierarchicalMosaic(tessellation=StitTessellation(surface_density=0.8), law=law)
+    theory = model.theory()
+    assert theory["volume_fraction"] == pytest.approx(law.moment(1), rel=2e-3)
+    assert theory["mean_parameter"] == pytest.approx(law.moment(1), rel=2e-3)
+    assert float(model.covariance(0.0)) == pytest.approx(theory["volume_fraction"], rel=1e-9)
+    beyond = mg.distributions.Uniform(1.5, 2.0)
+    with pytest.raises(ValueError, match="volume_fraction"):
+        replace(model, law=beyond).theory()
+
+
 def test_concrete_of_poisson_polyhedra():
     """The classes sieved by the inscribed balls, their shares of the volume, the fraction of
     a periodic box, and the granulometry of the fit at the sieves (the shares)."""

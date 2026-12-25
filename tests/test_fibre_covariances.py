@@ -11,6 +11,7 @@ from scipy import stats
 
 import morphogen as mg
 from morphogen import analysis, theory
+from morphogen.distributions import LogNormal, Uniform
 from morphogen.models import BooleanCylinders, PoissonFibers
 from morphogen.orientations import (
     Aligned,
@@ -134,14 +135,15 @@ def test_dilute_integral_range_and_origin(caps):
         assert model.integral_range() == pytest.approx(v, rel=1e-3)
         cov = model.covariance([0.0, 30.0], (1.0, 0.0, 0.0))
         assert cov[0] == pytest.approx(1e-5, rel=1e-6) and abs(cov[1] - 1e-10) < 1e-14
-    random = BooleanCylinders(radius={"type": "uniform", "low": 0.5, "high": 1.0},
-                              length={"type": "uniform", "low": 4.0, "high": 8.0},
-                              caps=caps, volume_fraction=1e-5)  # fmt: skip
-    if caps == "flat":
-        r4 = (1.0 - 0.5**5) / (5 * 0.5)
-        l2 = (8.0**3 - 4.0**3) / (3 * 4.0)
-        expected = math.pi**2 * r4 * l2 / random.mean_grain_volume
-        assert random.integral_range() == pytest.approx(expected, rel=1e-3)
+    bounded = Uniform(0.5, 1.0), Uniform(4.0, 8.0)
+    for radius, length in (bounded, (LogNormal(1.0, 0.375), LogNormal(5.0, 1.875))):
+        random = BooleanCylinders(radius=radius, length=length, caps=caps, volume_fraction=1e-5)
+        square = radius.moment(4) * length.moment(2)  # E[V^2] / pi^2
+        if caps == "round":
+            square += 8.0 / 3.0 * radius.moment(5) * length.moment(1)
+            square += 16.0 / 9.0 * radius.moment(6)
+        expected = math.pi**2 * square / random.mean_grain_volume
+        assert random.integral_range() == pytest.approx(expected, rel=4e-3)
 
 
 def _along(data, step, lags: int, periodic: bool) -> np.ndarray:

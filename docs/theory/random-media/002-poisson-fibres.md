@@ -65,17 +65,19 @@ $h$ and $u$:
 * cylinders of radius $r$ and length $l$ (flat caps): $K(h) = (l - |h\cdot
   u|)_+\,\mathrm{lens}_r(|h \times u|)$ (Peyrega et al. 2009, eq. 15, their longitudinal
   covariogram of transversely isotropic wood fibres), the expectations over the lengths
-  and radii apart (32 quantiles of each);
+  and radii apart (the sums of §1 for random radii, with $n = 32$ for each);
 * spherocylinders: $K(h) = \int \mathrm{lens}(|h \times u|; \rho(z), \rho(z - |h\cdot
   u|))\,dz$, the sections of the two grains at the height $z$ along their axes being
   disks of the radii of the profile, $r$ along the axis and $\sqrt{r^2 - z^2}$ over the
   caps, $\mathrm{lens}(d; \rho_1, \rho_2) = \rho_1^2\arccos\frac{d^2 + \rho_1^2 -
   \rho_2^2}{2d\rho_1} + \rho_2^2\arccos\frac{d^2 + \rho_2^2 - \rho_1^2}{2d\rho_2} -
   \frac12\sqrt{(\rho_1 + \rho_2 - d)(d + \rho_1 - \rho_2)(d - \rho_1 + \rho_2)(d + \rho_1 +
-  \rho_2)}$ (the smaller disk when it lies in the other), by Gauss–Legendre (24 nodes)
-  over the six pieces between the ends of the axes and of the caps and the height where
-  the facing caps have equal sections, exact on the cylinders (6 quantiles of each size
-  when random).
+  \rho_2)}$ (the smaller disk when it lies in the other). It is twice the integral from the
+  middle, where the two sections are equal, by Gauss–Legendre (24 nodes) over the pieces
+  between the ends of the axes and of the caps, exact on the cylinders. A length beyond
+  $|h\cdot u|$ only adds $(l - |h\cdot u|)\,\mathrm{lens}_r(|h \times u|)$: for random
+  lengths, one integral serves all of these, and those of the shorter axes, whose caps face
+  each other, are few.
 
 The mean over the axes depends on the angle $b$ only (`orientations.angle_weights`). Every
 law has a quadrature (`quadrature(n)`, weights summing to 1): Gauss–Legendre in $\cos t$

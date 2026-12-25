@@ -62,13 +62,11 @@ strips and the discs become prisms along ``z`` (the plane model on every section
 
 from __future__ import annotations
 
-import itertools
 import math
 from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
-from scipy import optimize
 
 from morphogen._utils import check_fraction, check_positive, exactly_one
 from morphogen.distributions import Constant, Distribution
@@ -94,6 +92,8 @@ VARIETIES = (
 PLANAR = ("lines", "points_on_lines")
 #: Points evaluated at once on grids
 _CHUNK = 1 << 18
+#: The most pieces of an integral over the offsets
+_PIECES = 64
 
 
 def _legendre(n: int):
@@ -101,25 +101,21 @@ def _legendre(n: int):
     return x, w
 
 
-def _integral(func, breaks, upper: float, nodes: int = 40) -> np.ndarray:
-    """``∫_0^upper func(t) dt`` by Gauss–Legendre on the pieces between ``breaks``, where
-    the chords ``√(ρ² - t²)`` of ``func`` vanish like square roots: on each piece ``[a, b]``,
-    ``t = b - (b - a)(1 - u)²`` makes them smooth at ``b``. ``func`` maps an array of ``t``
-    (last axis) to values of the same shape, with leading axes of its own."""
-    cuts = np.unique(np.clip(np.concatenate([[0.0], np.ravel(breaks), [upper]]), 0.0, upper))
-    if len(cuts) > 18:  # many kinks (a law of radii, whose average smooths them): even pieces
-        cuts = np.linspace(0.0, upper, 33)
-        nodes = min(nodes, 16)
-    x, w = _legendre(nodes)
+def _integral(func, breaks) -> np.ndarray:
+    """``∫ func(t) dt`` from zero to the largest of the ``breaks``, by Gauss–Legendre on the
+    pieces between them, where the chords ``√(ρ² - t²)`` of ``func`` vanish like square roots:
+    on each piece ``[a, b]``, ``t = b - (b - a)(1 - u)²`` makes them, and their slopes in
+    ``1/√(ρ² - t²)``, smooth at ``b``. The breaks of thousands of measured radii are too close
+    to matter one by one: one in so many of them is kept. ``func`` maps an array of ``t`` (last
+    axis) to values of the same shape, with leading axes of its own."""
+    cuts = np.unique(np.append(np.maximum(breaks, 0.0), 0.0))
+    if len(cuts) > _PIECES + 1:
+        cuts = cuts[np.linspace(0, len(cuts) - 1, _PIECES + 1).round().astype(int)]
+    x, w = _legendre(40 if len(cuts) < 19 else 8)
     u = 0.5 * (x + 1.0)
-    total = 0.0
-    for a, b in itertools.pairwise(cuts):
-        if b - a <= 0.0:
-            continue
-        t = b - (b - a) * (1.0 - u) ** 2
-        jac = 2.0 * (b - a) * (1.0 - u) * 0.5 * w
-        total = total + np.sum(jac * func(t), axis=-1)
-    return np.asarray(total, dtype=float)
+    a, b = cuts[:-1, None], cuts[1:, None]
+    t = b - (b - a) * (1.0 - u) ** 2
+    return np.sum(((b - a) * (1.0 - u) * w).ravel() * func(t.ravel()), axis=-1)
 
 
 def _disc_covariogram(t, radius) -> np.ndarray:
@@ -293,71 +289,54 @@ class BooleanVarieties(Model):
     def _psi(self, r, density: float) -> np.ndarray:
         """``ψ(r) = -log P(B_r misses the union)`` for flats of ``density``."""
         r = np.atleast_1d(np.asarray(r, dtype=float))
+        return density * np.array([self._psi_and_slope(ri)[0] for ri in r])
+
+    def _psi_and_slope(self, r: float) -> np.ndarray:
+        """``ψ(r)`` and its derivative ``ψ'(r)`` for flats of density one."""
         nodes, weights = self.radius.quadrature(32)
-        rr = nodes[None, :] + r[:, None]  # the reach R + r
+        reach = nodes + r
         v, theta = self.variety, self.point_density
-        if v == "planes":
-            return 2.0 * density * (rr @ weights)
+        if v == "planes" or (v == "lines" and self.dimension == 2):
+            return 2.0 * np.array([reach @ weights, 1.0])
         if v == "lines":
-            if self.dimension == 2:
-                return 2.0 * density * (rr @ weights)
-            return math.pi * density * ((rr * rr) @ weights)
-        top = float(rr.max())
-        breaks = rr.ravel()
+            return math.pi * np.array([(reach * reach) @ weights, 2.0 * (reach @ weights)])
 
-        def chord(t):  # E 2 sqrt((R + r)^2 - t^2)+ at offsets t: (len(r), len(t))
-            gap = rr[:, :, None] ** 2 - t[None, None, :] ** 2
-            return 2.0 * np.einsum("rkt,k->rt", np.sqrt(np.maximum(gap, 0.0)), weights)
+        # the mean number of germs met at the offsets t and its slope with r, then the
+        # probability 1 - exp(-mean) to meet one, and its slope
+        def chords(t, rate, reach=reach, moved=reach):  # E 2 √(reach² - t²)+
+            half = np.sqrt(np.maximum(reach[:, None] ** 2 - t**2, 0.0))
+            slope = np.divide(moved[:, None], half, out=np.zeros_like(half), where=half > 0.0)
+            return 2.0 * rate * np.stack([weights @ half, weights @ slope])
 
-        if v == "points_on_lines" and self.dimension == 2:
-            return 2.0 * density * _integral(lambda s: -np.expm1(-theta * chord(s)), breaks, top)
-        if v == "points_on_lines":
+        def discs(t):  # E π (reach² - t²)+
+            gap = np.maximum(reach[:, None] ** 2 - t**2, 0.0)
+            return math.pi * theta * np.stack([weights @ gap, (2.0 * weights * reach) @ (gap > 0)])
 
-            def ring(d):
-                return 2.0 * math.pi * d * -np.expm1(-theta * chord(d))
+        def met(means):
+            return np.stack([-np.expm1(-means[0]), means[1] * np.exp(-means[0])])
 
-            return density * _integral(ring, breaks, top)
-        if v == "points_on_planes":
-
-            def disc(t):
-                gap = rr[:, :, None] ** 2 - t[None, None, :] ** 2
-                area = math.pi * np.einsum("rkt,k->rt", np.maximum(gap, 0.0), weights)
-                return -np.expm1(-theta * area)
-
-            return 2.0 * density * _integral(disc, breaks, top)
-        la = self.line_density
-        if v == "lines_in_planes":
-            return 2.0 * density * _integral(lambda t: -np.expm1(-la * chord(t)), breaks, top)
-
-        # points on lines in planes: lines of a plane at the offset t, at s from its foot
-        def plane(t):
-            out = np.empty((len(r), len(t)))
+        def lines(t):  # the lines of a plane at the offset t, at s from its foot
+            means = np.empty((2, len(t)))
             for j, tj in enumerate(t):
-                reach = np.sqrt(np.maximum(rr * rr - tj * tj, 0.0))  # (len(r), k)
+                left = np.sqrt(np.maximum(reach**2 - tj**2, 0.0))
+                means[:, j] = _integral(lambda s, left=left: met(chords(s, theta, left)), left)
+            return 2.0 * self.line_density * means
 
-                def line(s, reach=reach):
-                    gap = reach[:, :, None] ** 2 - s[None, None, :] ** 2
-                    c = 2.0 * np.einsum("rks,k->rs", np.sqrt(np.maximum(gap, 0.0)), weights)
-                    return -np.expm1(-theta * c)
-
-                out[:, j] = 2.0 * la * _integral(line, reach.ravel(), top, nodes=24)
-            return -np.expm1(-out)
-
-        return 2.0 * density * _integral(plane, breaks, top, nodes=24)
+        if v == "points_on_lines" and self.dimension == 3:
+            return _integral(lambda d: 2.0 * math.pi * d * met(chords(d, theta)), reach)
+        met_at = {
+            "points_on_lines": lambda t: met(chords(t, theta)),
+            "points_on_planes": lambda t: met(discs(t)),
+            "lines_in_planes": lambda t: met(chords(t, self.line_density)),
+            "points_on_lines_in_planes": lambda t: met(lines(t)),
+        }[v]
+        return 2.0 * _integral(met_at, reach)
 
     def flat_density(self) -> float:
         """The density of the first flats (given, or from the volume fraction)."""
         if self.density is not None:
             return float(self.density)
-        target = -math.log1p(-self.volume_fraction)
-        unit = float(self._psi(0.0, 1.0)[0])
-        if self.variety in ("planes", "lines"):  # ψ is linear in the density
-            return target / unit
-        lo, hi = 0.0, target / unit
-        while float(self._psi(0.0, hi)[0]) < target:
-            lo, hi = hi, 2.0 * hi
-        return float(optimize.brentq(lambda d: float(self._psi(0.0, d)[0]) - target, lo, hi,
-                                     xtol=1e-12 * hi, rtol=1e-10))  # fmt: skip
+        return -math.log1p(-self.volume_fraction) / float(self._psi(0.0, 1.0)[0])
 
     def choquet_capacity(self, element: str, size) -> np.ndarray:
         """``T(K) = P(K hits the union)``: balls of radius ``size`` (discs of the plane for
@@ -403,15 +382,10 @@ class BooleanVarieties(Model):
     def specific_surface(self) -> float:
         """``S_V = T'(0)``: the area of the boundary of the union per unit volume."""
         density = self.flat_density()
-        q = math.exp(-float(self._psi(0.0, density)[0]))
-        v = self.variety
-        if v == "planes" or (v == "lines" and self.dimension == 2):
-            return 2.0 * density * q
-        if v == "lines":
-            return 2.0 * math.pi * self.radius.moment(1) * density * q
-        eps = 1e-4 * max(self.radius.moment(1), 1e-12)
-        psi = self._psi(np.array([0.0, eps, 2.0 * eps]), density)
-        return q * float(-3.0 * psi[0] + 4.0 * psi[1] - psi[2]) / (2.0 * eps)
+        psi, slope = density * self._psi_and_slope(0.0)
+        if self.variety == "lines" and self.dimension == 3:
+            slope = 2.0 * math.pi * self.radius.moment(1) * density
+        return float(slope * math.exp(-psi))
 
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
         density = self.flat_density()

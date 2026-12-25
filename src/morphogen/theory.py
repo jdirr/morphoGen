@@ -76,28 +76,31 @@ def spherocylinder_covariogram(along, across, radius, length):
     around an axis of ``length``, ``h`` of components ``along`` and ``across`` its axis
     (broadcasts): the integral along the axis of the lens of the two sections, disks of
     the radii ``rho(z)`` and ``rho(z - along)`` of the profile (``r`` on the axis, ``sqrt(r^2
-    - z^2)`` over the caps), ``across`` apart, by Gauss-Legendre over the pieces between
-    the ends of the axes and of the caps and the height where the facing caps have equal
-    sections (exact on the cylinders: ``(l - along)+ lens``)."""
+    - z^2)`` over the caps), ``across`` apart: twice its upper half, by Gauss-Legendre over
+    the pieces between the middle, where the sections are equal, the ends of the axes and
+    that of the caps (exact on the cylinders: ``(l - along)+ lens``)."""
     a = np.abs(np.asarray(along, dtype=float))
     a, d, r, ell = np.broadcast_arrays(
         a, *(np.asarray(x, dtype=float) for x in (across, radius, length))
     )
-    lo, hi = a - r, ell + r  # the axis of K from 0 to l, that of K + h from a to a + l
-    cuts = np.stack([lo, np.zeros_like(a), ell, a, a + ell, 0.5 * (ell + a), hi], axis=-1)
+    lo, hi = 0.5 * (ell + a), ell + r  # the axis of K from 0 to l, that of K + h from a to a + l
+    cuts = np.stack([lo, ell, a, a + ell, hi], axis=-1)
     cuts = np.sort(np.clip(cuts, lo[..., None], np.maximum(lo, hi)[..., None]), axis=-1)
+    half = 0.5 * np.diff(cuts, axis=-1)  # (..., 4)
+    there = half > 0.0  # most of the pieces are empty
+    middle = (0.5 * (cuts[..., 1:] + cuts[..., :-1]))[there][:, None]
+    a, d, r, ell = (np.broadcast_to(v[..., None], half.shape)[there][:, None]
+                    for v in (a, d, r, ell))  # fmt: skip
     x, w = np.polynomial.legendre.leggauss(_CAPSULE_NODES)
-    half = 0.5 * np.diff(cuts, axis=-1)  # (..., 6)
-    z = 0.5 * (cuts[..., 1:] + cuts[..., :-1])[..., None] + half[..., None] * x  # (..., 6, m)
+    z = middle + half[there][:, None] * x
 
     def profile(t):  # the radius of the section of K at the height t
-        out = np.sqrt(
-            np.maximum(r[..., None, None] ** 2 - np.maximum(-t, t - ell[..., None, None]) ** 2, 0.0)
-        )
-        return np.where((t >= 0.0) & (t <= ell[..., None, None]), r[..., None, None], out)
+        out = np.sqrt(np.maximum(r**2 - np.maximum(-t, t - ell) ** 2, 0.0))
+        return np.where((t >= 0.0) & (t <= ell), r, out)
 
-    area = lens_area(d[..., None, None], profile(z), profile(z - a[..., None, None]))
-    return np.sum(half * np.sum(w * area, axis=-1), axis=-1)
+    sums = np.zeros(half.shape)
+    sums[there] = 2.0 * half[there] * (lens_area(d, profile(z), profile(z - a)) @ w)
+    return np.sum(sums, axis=-1)
 
 
 def oriented_covariance(q: float, rate: float, covariogram, h, orientation, direction=None):
