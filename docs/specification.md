@@ -792,7 +792,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.121 | 2026-12-24 | Fillets at the nodes of strut lattices (`StrutLattice(fillet=...)`, `models.fillets.FilletedUnion`, `smooth_minimum`; checked against Latture et al. 2018; theory §349; FR-G130) |
 | 2.122 | 2026-12-25 | Geometrically nonlinear frames of struts (`lattices.nonlinear.NonlinearFrame`, `strut_strains`, `node_rotations`, `deflection`; the trusses of Latture et al. 2018 in compression; theory §350; FR-T14) |
 | 2.123 | 2026-12-25 | Mixed boundary conditions along loading paths (frictionless platens; FR-H17 widened), struts that break in the nonlinear frames (FR-T14 widened); the trusses of Latture et al. 2018 between frictionless platens, their resin plastic and breaking (theory §350) |
-| 2.125 | 2026-12-25 | Paths by their arc length and a nonlocal ductile damage (`homogenization.nonlinear.ArcLength`, `DuctileDamage(length=...)`); Latture et al.'s trusses through their collapse (theory §351; FR-H112) |
+| 2.125 | 2026-12-25 | Paths by their arc length and a nonlocal ductile damage (`homogenization.nonlinear.ArcLength`, `DuctileDamage(length=...)`); Latture et al.'s trusses past the points where their prescribed strain stalled (theory §351; FR-H112) |
 
 ## 14. References
 

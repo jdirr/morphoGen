@@ -37265,6 +37265,20 @@ shift past its peak (10⁻³), for the peak and the work of the direct solver wi
 and 0.2 %.
 
 
+**The trusses of §350** (frictionless platens, the hardening resin, the nonlocal damage
+over `ℓ = r`). Along their arc length the paths went past the points where their
+prescribed strain had stalled: the sharp truss to 0.0334 (0.655 MPa; it had stalled at
+0.0331), the filleted one past its peak to 0.0375 (0.703 MPa; at 0.0362). Past the peaks
+the tangents are indefinite, and the shifted solves took 20 to 40 minutes a step: the
+paths were not carried to fracture. Nor would that settle the rest of the comparison: the
+resin is a photopolymer cured by stereolithography (VisiJet SL Clear on a ProJet 6000, 50
+µm layers, a post-cure under ultraviolet light and no heat treatment; Latture et al.),
+known only by its datasheet (52 MPa, 2.56 GPa, 6 % at break, of bars printed apart), while
+its struts broke at axial strains of 0.023 to 0.031, pulled at 45° to their layers, whose
+steps the authors suspect; and the trusses had no plates, their nodes and face struts on
+the platens, where the model cuts them flat and keeps them in contact. The mismatch that
+remains is that of a material whose printed behaviour was not measured.
+
 *Limits.* The constraint is global: a crack that runs in a few elements of a large
 structure moves its norm little (the reason of the dissipation control of §329), and
 the arc length then needs small steps; the field of the nonlocal damage is settled by
