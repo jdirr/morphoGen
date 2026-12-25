@@ -50,7 +50,9 @@ kept), or from their strains where they yield (:mod:`morphogen.homogenization.st
 Smith–Watson–Topper, Fatemi–Socie, Brown–Miller), read over a critical distance where the
 stress peaks over a small volume (:mod:`morphogen.homogenization.critical_distance`), and
 those of a path by the criterion of cleavage of Beremin
-(:mod:`morphogen.homogenization.beremin`: the Weibull stress). Cells, plates and frames of
+(:mod:`morphogen.homogenization.beremin`: the Weibull stress). The pores of a scan, taken
+for cracks, give the one that breaks a specimen and the S–N curve of the porous alloy
+(:mod:`morphogen.homogenization.pore_fatigue`: Murakami, El Haddad). Cells, plates and frames of
 rigid and perfectly plastic phases have their domains of strength bracketed by a static and
 a kinematic bound, by cone programs (:mod:`morphogen.homogenization.limit_analysis`).
 

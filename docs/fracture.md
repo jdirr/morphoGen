@@ -463,5 +463,24 @@ res = path_fatigue(
 On the notched bars of a ductile cast iron, the length and the intrinsic strength found
 from a sharp and a blunt notch predict its tests of tension and torsion in phase at median
 ratios of 1.0 to 1.3, where the stress at the root predicts lives 4 to 17 times too short;
-in one steel the length of torsion is nearly ten times that of tension, in another one
+in in one steel the length of torsion is nearly ten times that of tension, in another one
 length serves both.
+
+**Pores of a scan** (§352). A pore acts in fatigue as a crack of its projected area. From a
+labelled scan, the pores are ranked by their severity, and the S–N curve of the porous alloy
+follows from that of the sound one:
+
+```python
+from morphogen.homogenization.pore_fatigue import MurakamiLimit, Pores, PorousCurve
+
+# labels: the numbered pores (0 the metal); depth: the distances to the surface (µm)
+pores = Pores.from_labels(labels, spacing=5.5, axis=2, depth=depth)
+pores.labels[pores.order()[:5]]  # the five most severe
+law = MurakamiLimit.from_plain(929.0)  # the sound alloy's fatigue limit at 1e7 cycles (MPa)
+curve = PorousCurve(sound.median, law, tensile=1090.0)  # sound = fit_sn(...), as above
+curve.stress(1e6, pores.equivalent(law).max())  # the amplitude that lasts 1e6 cycles
+```
+
+On the benchmark AMB2025-03 of NIST (`morphogen.validation.ambench_fatigue`), the pore that
+broke each of four scanned bars of printed Ti-6Al-4V ranks 1st, 1st, 1st and 10th among
+thousands, and their stresses at their lives are predicted within 10 %.

@@ -78,6 +78,13 @@ with them.
   built, at R = 0.1 by default) and their S–N curves fitted with the run-outs kept, per study
   and pooled (:func:`~morphogen.validation.am_coupons.strengths`), against which the struts
   of the case study of the fatigue of titanium lattices are set;
+* :mod:`morphogen.validation.ambench_fatigue`: the fatigue benchmark of AM Bench 2025
+  (AMB2025-03, Benzing et al. 2025), fetched at run time from the NIST Public Data Repository
+  (:func:`~morphogen.validation.ambench_fatigue.fetch`): the rotating bending of Ti-6Al-4V
+  printed by laser with its pores and with its pores closed, the pores of four scanned bars
+  measured on their segmented images, and the predictions of
+  :mod:`morphogen.homogenization.pore_fatigue` against its answers
+  (:func:`~morphogen.validation.ambench_fatigue.compare`);
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented

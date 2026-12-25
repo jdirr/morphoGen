@@ -3460,6 +3460,43 @@ morphogen.homogenization.polycrystal.self_consistent(stiffnesses, weights=None, 
 morphogen.homogenization.polycrystal.texture_stiffnesses(crystal, components)
 morphogen.homogenization.polycrystal.to_mandel(stiffness)
 morphogen.homogenization.polycrystal.transversely_isotropic(stiffness, *, turns=8)
+morphogen.homogenization.pore_fatigue.CONSTANTS
+morphogen.homogenization.pore_fatigue.ElHaddadLimit(plain, threshold_range)
+morphogen.homogenization.pore_fatigue.ElHaddadLimit.length
+morphogen.homogenization.pore_fatigue.ElHaddadLimit.limit(self, root_area, location='surface')
+morphogen.homogenization.pore_fatigue.ElHaddadLimit.size(self, limit, location='surface')
+morphogen.homogenization.pore_fatigue.ElHaddadLimit.threshold(self, root_area, location='surface')
+morphogen.homogenization.pore_fatigue.LARGEST_ROOT_AREA
+morphogen.homogenization.pore_fatigue.LOCATIONS
+morphogen.homogenization.pore_fatigue.Largest(mode, scale)
+morphogen.homogenization.pore_fatigue.Largest.over(self, blocks)
+morphogen.homogenization.pore_fatigue.Largest.probability(self, size)
+morphogen.homogenization.pore_fatigue.Largest.quantile(self, probability)
+morphogen.homogenization.pore_fatigue.Largest.returned(self, period)
+morphogen.homogenization.pore_fatigue.MurakamiLimit(hardness, ratio=-1.0, plain=None)
+morphogen.homogenization.pore_fatigue.MurakamiLimit.from_plain(cls, plain, ratio=-1.0)
+morphogen.homogenization.pore_fatigue.MurakamiLimit.limit(self, root_area, location='surface')
+morphogen.homogenization.pore_fatigue.MurakamiLimit.size(self, limit, location='surface')
+morphogen.homogenization.pore_fatigue.MurakamiLimit.threshold(self, root_area, location='surface')
+morphogen.homogenization.pore_fatigue.NEAR
+morphogen.homogenization.pore_fatigue.Pores(root_area, location='internal', stress=1.0, labels=None)
+morphogen.homogenization.pore_fatigue.Pores.critical
+morphogen.homogenization.pore_fatigue.Pores.equivalent(self, law=None)
+morphogen.homogenization.pore_fatigue.Pores.from_labels(cls, image, spacing=1.0, *, axis=2, depth=None, stress=None, near='ligament', ratio=0.8)
+morphogen.homogenization.pore_fatigue.Pores.order(self, law=None)
+morphogen.homogenization.pore_fatigue.Pores.rank(self, label, law=None)
+morphogen.homogenization.pore_fatigue.Pores.round_bar(cls, positions, root_area, radius, *, bending=True, near='ligament', ratio=0.8, ligament=None, section=None, labels=None)
+morphogen.homogenization.pore_fatigue.Pores.severity(self, law=None)
+morphogen.homogenization.pore_fatigue.PorousCurve(sound, law, tensile=None, cycles=10000000.0, start=1.0)
+morphogen.homogenization.pore_fatigue.PorousCurve.life(self, stress, root_area, location='surface', *, longest=1000000000000.0)
+morphogen.homogenization.pore_fatigue.PorousCurve.quantile(self, cycles, root_areas, survival=0.5)
+morphogen.homogenization.pore_fatigue.PorousCurve.stress(self, cycles, root_area, location='surface')
+morphogen.homogenization.pore_fatigue.SHAPES
+morphogen.homogenization.pore_fatigue.SOUND
+morphogen.homogenization.pore_fatigue.fit_largest(maxima)
+morphogen.homogenization.pore_fatigue.growth_life(stress, root_area, coefficient, exponent, *, final=1000.0, location='surface')
+morphogen.homogenization.pore_fatigue.intensity(stress, root_area, location='surface')
+morphogen.homogenization.pore_fatigue.projected_root_areas(labels, spacing=1.0, axis=2)
 morphogen.homogenization.poroelastic.POROELASTIC_ENTRIES
 morphogen.homogenization.poroelastic.UNDRAINED_ENTRIES
 morphogen.homogenization.poroelastic.poroelastic_tensors(sample, materials, bc='periodic', *, fluid_bulk=None, **options)
@@ -10930,6 +10967,31 @@ morphogen.validation.am_coupons.fit(tests, *, stress='maximum', cycles=1000000.0
 morphogen.validation.am_coupons.select(tests, *, material='Ti-6Al-4V', process='L-PBF', surface='as-built', hip=False, loadings=('uniaxial', 'uniaxial; resonance'), ratio=0.1, plain=True, ambient=True, exclude=None)
 morphogen.validation.am_coupons.strengths(tests, *, stress='maximum', cycles=1000000.0, draws=4000, seed=0)
 morphogen.validation.am_coupons.tests(path)
+morphogen.validation.ambench_fatigue.ANSWER
+morphogen.validation.ambench_fatigue.ARCHIVE
+morphogen.validation.ambench_fatigue.COLUMNS
+morphogen.validation.ambench_fatigue.Comparison(ranks, broken, scanned, curve, fracture, growth)
+morphogen.validation.ambench_fatigue.DOI
+morphogen.validation.ambench_fatigue.IMAGES
+morphogen.validation.ambench_fatigue.KILLERS
+morphogen.validation.ambench_fatigue.PAPER_DOI
+morphogen.validation.ambench_fatigue.PARIS
+morphogen.validation.ambench_fatigue.RECORD
+morphogen.validation.ambench_fatigue.SOURCES
+morphogen.validation.ambench_fatigue.Scan(specimen, pores, height, length)
+morphogen.validation.ambench_fatigue.Scan.killer
+morphogen.validation.ambench_fatigue.Scan.maxima(self, height)
+morphogen.validation.ambench_fatigue.TENSILE
+morphogen.validation.ambench_fatigue.Test(condition, specimen, stress, cycles, runout, root_area, location, note)
+morphogen.validation.ambench_fatigue.VOXEL
+morphogen.validation.ambench_fatigue.WORKBOOK
+morphogen.validation.ambench_fatigue.compare(directory, *, near='ligament', height=2000.0)
+morphogen.validation.ambench_fatigue.fetch(directory, *, timeout=120.0)
+morphogen.validation.ambench_fatigue.measure(archive, voxel=5.4994)
+morphogen.validation.ambench_fatigue.porous_curve(sound, *, cycles=10000000.0)
+morphogen.validation.ambench_fatigue.scan(directory, specimen, *, near='ligament', ratio=0.8)
+morphogen.validation.ambench_fatigue.sound_curve(found, *, draws=4000, seed=0)
+morphogen.validation.ambench_fatigue.tests(path)
 morphogen.validation.battery_electrodes.COLUMNS_THROUGH_PLANE
 morphogen.validation.battery_electrodes.ELECTRODES
 morphogen.validation.battery_electrodes.FILES

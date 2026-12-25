@@ -296,6 +296,14 @@ The case studies that compare are written so that each step can be checked:
   torsions (median 0.96), its multiaxial tests and its plates on the safe side (0.14 to 0.48,
   0.39); the notched strengths of Ti-6Al-4V at 2 × 10⁶ cycles lie within 2 to 33 % of the
   paper's, on the safe side.
+* The pores of printed Ti-6Al-4V in fatigue (`morphogen.validation.ambench_fatigue`,
+  [theory notes](theory.md) §352), the benchmark AMB2025-03 of AM Bench 2025: from the tests of
+  the bars whose pores were closed and the scans of four porous bars, the pore that broke each
+  ranks 1st, 1st, 1st and 10th of 2,223 to 4,554, their stresses at their lives are predicted
+  at +10, −4, +3 and −9 %, and the median S–N curve of the porous bars 6 to 13 % below that of
+  NIST (within 4 % from the pores of the fracture surfaces). The answers were known when the
+  model was chosen: this is a check, not a blind prediction. Paris' law from the pores alone
+  gives lives 38 times too short.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out

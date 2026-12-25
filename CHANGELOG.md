@@ -6,6 +6,20 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Fatigue from the pores of a scan (`morphogen.homogenization.pore_fatigue`; [theory
+  notes](docs/theory.md) §352; [a paragraph of the page of
+  fracture](docs/fracture.md)): the severity of each pore from its projected `√area`, its
+  distance to the surface and the stress there (`Pores`, from a labelled image or for a round
+  bar in tension or rotating bending), by its stress intensity factor or by the fatigue limits
+  of Murakami and El Haddad; Gumbel's law of the largest pore of a volume (`fit_largest`); the
+  S–N curve of the porous alloy from that of the sound one (`PorousCurve`); Paris' law from
+  the pore, a lower bound of the life (`growth_life`).
+* The fatigue benchmark of AM Bench 2025, AMB2025-03, read from the NIST Public Data Repository
+  (`morphogen.validation.ambench_fatigue`): the tests of Ti-6Al-4V printed by laser, and the
+  pores of four bars measured on their segmented scans, about 100 MB read out of 24 GB of
+  archives. The pore that broke each bar ranks 1st, 1st, 1st and 10th of 2,223 to 4,554; the
+  stresses of the four bars at their lives are predicted within 10 %, the median curve of the
+  porous bars 6 to 13 % below NIST's, without a test of a porous bar but with the answers known.
 * Limit analysis of periodic cells: the domain of strength of cells of rigid and
   perfectly plastic phases (von Mises's or Drucker and Prager's criterion, pores) between
   a static and a kinematic bound, by second-order cone programs on the same mesh of
