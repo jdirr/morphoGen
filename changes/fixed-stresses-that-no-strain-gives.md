@@ -11,12 +11,14 @@ creeping metal (Lemaitre, Kachanov) ended it with `the plasticity of the effecti
 most of all with Hill's criterion. A creep held to its rupture tells its time, and a point crushed
 beyond what it bears in finite strains the time of its largest stress: it could come back inside
 out, with a negative stretch and the stress asked for. The stretches that the stresses give are
-between a thousandth and a thousand, and the error says so where they would go beyond; those that
-the path prescribes are free. A metal can be sheared by hundreds in finite strains, as long as the
-round-off of its shear is less than a tenth of its nominal stresses, which the error says too: up to
-about 300 if it yields at 10⁻⁵ of its modulus, 550 at 10⁻⁴, 850 at 5 · 10⁻⁴. A step whose
-temperature changes starts from the elastic strains of this change, beside the strains that the path
-holds: a porous metal heated within its elastic domain ended, in finite strains and a few increments,
-with strains of 1.5 to 26. A point loaded within its elastic domain and unloaded to a stress of zero
-is back to no strain after one or two corrections of Newton's method: twenty went down to strains of
-10⁻³⁰⁰, where a porous metal of Gurson ended the program with a `SystemError`.
+sought between a thousandth and a thousand, and the error says how far they had come where a path
+ends near these bounds; those that the path prescribes are free. A metal free along its axes can be
+sheared by hundreds in finite strains, until the round-off of its shear leaves more than a tenth of
+its nominal stresses along them, and the error gives the share of this round-off: up to about 300 if
+it yields at 10⁻⁵ of its modulus, 550 at 10⁻⁴, 850 at 5 · 10⁻⁴. Held along an axis, it may end from
+about 150 on, as before. A step whose temperature changes starts from the elastic strains of this
+change, beside the strains that the path holds: a porous metal heated within its elastic domain
+ended, in finite strains and a few increments, with strains of 1.5 to 26. A point loaded within its
+elastic domain and unloaded to a stress of zero is back to no strain after one or two corrections of
+Newton's method: twenty went down to strains of 10⁻³⁰⁰, where a porous metal of Gurson ended the
+program with a `SystemError`.

@@ -1461,8 +1461,9 @@ def simulate_point(
     that no strain gives (beyond the yield of a perfectly plastic material, or the
     saturation of its hardening) ends the path with a :class:`RuntimeError`, which says
     when; so do, in finite strains, a component solved for that reaches 1000, a stretch
-    solved for that falls to 1/1000, and a prescribed shear whose round-off comes to a tenth
-    of the nominal stresses (some hundreds, in a metal that yields at 1e-4 of its modulus)."""
+    solved for that falls to 1/1000, and a prescribed shear whose round-off leaves a tenth of
+    the nominal stresses along axes that are free (some hundreds, in a metal that yields at
+    1e-4 of its modulus)."""
     if tangent not in TANGENTS:
         raise ValueError(f"tangent: one of {TANGENTS}, got {tangent!r}")
     path = LoadingPath.from_spec(path)
@@ -1612,13 +1613,16 @@ def simulate_point(
                 steps.level = flows * max_cuts // 2
                 flows += 1
             else:
-                steps.level, why = max_cuts, ""  # (nothing is left to try)
-                if finite and farthest(strain) > 0.9 * _LARGEST_STRETCH:
-                    why = f" (the stretches come to {_LARGEST_STRETCH:g} or 1/{_LARGEST_STRETCH:g})"
-                elif lost > 1e-3:
-                    far = np.abs(strain[controls]).max()
-                    why = f" (the round-off of a strain of {far:.3g} is {lost:.1%} of the stresses)"
-                steps.reject(why)
+                steps.level, why = max_cuts, []  # (nothing is left to try)
+                far, sheared = farthest(strain), np.abs(strain[controls]).max(initial=0.0)
+                if finite and far > 0.5 * _LARGEST_STRETCH:
+                    come = f"{far:.4g}" if far in np.abs(strain[~controls]) else f"1/{far:.4g}"
+                    sought = f"sought from 1/{_LARGEST_STRETCH:g} to {_LARGEST_STRETCH:g}"
+                    why.append(f"the stretches, {sought}, had come to {come}")
+                if lost > 0.5 * _BORNE:
+                    share = f"{lost:.0%} of the stresses"
+                    why.append(f"the round-off of a strain of {sheared:.3g} is {share}")
+                steps.reject(f" ({'; '.join(why)})" if why else "")
             continue
         iterations.append(its)
         steps.accept(t_new)

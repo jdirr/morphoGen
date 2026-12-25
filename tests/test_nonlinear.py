@@ -368,9 +368,15 @@ def test_stretches_and_shears_that_are_prescribed():
     res = simulate_point(hencky, path, kinematics="finite")
     np.testing.assert_allclose(1.0 + res.strain[-1, :3], [32.0152, 32.0152, 0.05125], rtol=2e-5)
     stress = {"11": 100 * np.log(5e-4) / 5e-4}
-    with pytest.raises(RuntimeError, match=r"no convergence at time 0\.4.* 1000 or 1/1000"):
+    come = r"the stretches, sought from 1/1000 to 1000, had come to "
+    with pytest.raises(RuntimeError, match=rf"no convergence at time 0\.4.*{come}1/(9|1000)"):
         path = {"times": [0, 1], "stress": stress, "increments": 10}
         simulate_point(hencky, path, kinematics="finite")
+    rubber = Material(hyperelasticity={"model": "neo_hookean", "mu": 1.0, "bulk": 10.0})
+    for increments in (1, 10, 50):
+        path = {"times": [0, 1], "stress": {"11": 1.6e4}, "increments": increments}
+        with pytest.raises(RuntimeError, match=come + "[1-9]"):
+            simulate_point(rubber, path, kinematics="finite")
 
 
 def test_a_metal_sheared_by_hundreds():
