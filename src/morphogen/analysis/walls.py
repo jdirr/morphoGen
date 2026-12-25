@@ -313,7 +313,8 @@ def measure_wall(surface, *, up=None, foot: float | None = None, lower: float = 
                  stray: float = 1.0, height: float | None = None) -> WallScan:  # fmt: skip
     """A wall measured on its ``surface``, a :class:`~morphogen.mesh.surface.SurfaceMesh` of
     triangles whose normals look out of the metal (as :func:`morphogen.io.read_stl` reads
-    them), in the unit of the scan (the defaults are in millimetres).
+    them), in the unit of the scan (the defaults are in millimetres), and smaller than
+    ``cell``, as those of a scan are.
 
     ``up`` is the direction of the build and ``foot`` the height of the substrate along it;
     by default the scan shows the substrate, and both are found on it: the direction that the
@@ -354,7 +355,14 @@ def measure_wall(surface, *, up=None, foot: float | None = None, lower: float = 
     for sign in (1.0, -1.0):
         chosen = near & (sign * side > 0.3)
         seen &= np.isfinite(_gridded(x[chosen], z[chosen], y[chosen], areas[chosen], columns, rows))
-    first, last = _longest(seen.mean(axis=1) > 0.5 * seen.mean(axis=1).max())
+    shown = seen.mean(axis=1)
+    if shown.max() < 0.5:
+        raise ValueError(
+            "measure_wall: the two faces are not seen together over half of the height: "
+            "triangles larger than the cell (refine them, or take a larger cell), or a scan "
+            "of one face"
+        )
+    first, last = _longest(shown > 0.5 * shown.max())
     start, stop = columns[first], columns[last]
     near &= (x > start) & (x < stop)
     summit = float(z[near].max()) if height is None else float(height)

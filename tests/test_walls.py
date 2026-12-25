@@ -202,5 +202,7 @@ def test_errors():
         measure_wall(inside_out, up=(0, 0, 1), foot=0.0)
     with pytest.raises(ValueError, match="smaller than what is left out"):
         measure_wall(_surface(box), margin=60.0)
+    with pytest.raises(ValueError, match="triangles larger than the cell"):
+        measure_wall(_surface(_box((0.0, 0.0), (120.0, 5.0, 45.0), 30.0)))
     with pytest.raises(ValueError, match="cell > 0"):
         measure_wall(_surface(box), cell=0.0)
