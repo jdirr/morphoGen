@@ -2381,7 +2381,7 @@ class _PathSolver:
         micro = self._regularized_damage()
         unloaded = _UNLOADED if micro is None else _CUT  # (as along the other paths)
         symmetric = self.symmetrize
-        work = {"evaluations": 0, "linearizations": 0, "solves": 0, "lin": 0}
+        work = {"evaluations": 0, "linearizations": 0, "solves": 0, "lin": 0, "current": 0.0}
 
         def evaluate(q_try, lam_try, dt, guess):
             e_try = start + lam_try * direction
@@ -2413,7 +2413,8 @@ class _PathSolver:
             iteration; the residual, and the equilibrium reached, stay those of ``K``)."""
             g, _ = disc.coupling(tangent, wts, driven)
             force = times(g, direction[driven])
-            for shift in _SHIFTS:
+            # (a step goes on from the shift that served its last iteration)
+            for shift in _SHIFTS[_SHIFTS.index(work["current"]) :]:
                 solver = disc.linearize(tangent, wts, first, symmetric, shift=shift)
                 work["linearizations"] += 1
                 cap = _QUICK if shift == 0.0 and disc.iterative else None
@@ -2424,6 +2425,7 @@ class _PathSolver:
                     break
                 log.info("arc length: an indefinite tangent at load factor %.6g: the shift "
                          "%g", lam, max(10.0 * shift, _SHIFTS[1]))  # fmt: skip
+            work["current"] = shift
             work["shift"] = max(work.get("shift", 0.0), shift)
             if r_q is None:
                 return None, q_f
@@ -2468,6 +2470,7 @@ class _PathSolver:
             d_lam = math.copysign(arc / math.sqrt(dot(q_f, q_f) + psi2), along or 1.0)
             dq, dl = d_lam * q_f, d_lam
             predicted = (dq.copy(), dl)
+            work["current"] = 0.0  # (each step tries the tangent itself first)
             if micro is not None:
                 micro.begin(old)
             ok, its, passes, total = False, 0, 0, 0
@@ -3027,10 +3030,17 @@ class _FEPaths(_PointArrays):
         else:
             kqq = self.problem._regularized(self._plan(self.data))
         symmetric = self.problem.symmetrize if symmetric is None else symmetric
-        if shift > 0.0:
+        if shift > 0.0:  # (the hierarchy of the same shift kept, as that of the tangents)
             kqq = (kqq + sp.diags(shift * np.abs(kqq.diagonal()))).tocsr()
-            self.solver = self.problem._linear_solver(kqq, self.t_mat, self.rep, symmetric)
+            if self.solver is not None and getattr(self, "_shift", 0.0) == shift:
+                self.solver = self.solver.updated(kqq, symmetric)
+            else:
+                self.solver = self.problem._linear_solver(kqq, self.t_mat, self.rep, symmetric)
+            self._shift = shift
             return self.solver
+        if getattr(self, "_shift", 0.0) > 0.0:  # (a hierarchy of the tangent itself again)
+            self._shift = 0.0
+            self.solver = None
         # the preconditioner of the last step is kept while it serves (its sweeps take
         # the values of each tangent): built again at the start of a step once it is worn
         if self.solver is None or (first and self.solver.worn()):
