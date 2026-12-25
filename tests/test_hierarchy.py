@@ -561,14 +561,15 @@ def test_the_functions_keep_nothing_of_the_points():
         mg.Domain.cube(1.0, periodic=True), seed=1
     )
     points = np.random.default_rng(0).random((100, 3))
-    micro.phase_level_sets_at(points, 0.1)
-    gc.collect()
+    left = []
     gc.disable()
     try:
-        micro.phase_level_sets_at(points, 0.1)
-        assert gc.collect() == 0
+        for _ in range(3):  # (the first collections also find what compilations left)
+            micro.phase_level_sets_at(points, 0.1)
+            left.append(gc.collect())
     finally:
         gc.enable()
+    assert left[-1] == 0, left
 
 
 def test_a_hierarchy_in_a_union():
