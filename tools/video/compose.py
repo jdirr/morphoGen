@@ -34,6 +34,22 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parents[2]
 GALLERY = ROOT / "docs" / "_static" / "gallery"
 
+
+def model_count() -> int:
+    """The number of models that the documentation describes, as its pages and the README
+    count them: the rows of the tables of models of docs/models.md (one less than the
+    registry while ``voronoi`` and ``laguerre`` share a row; test_doc_pages checks the same)."""
+    rows, in_table = 0, False
+    for line in (ROOT / "docs" / "models.md").read_text(encoding="utf-8").splitlines():
+        if line.startswith("| Model | Description |"):
+            in_table = True
+        elif not line.startswith("|"):
+            in_table = False
+        elif in_table and not line.startswith("|---"):
+            rows += 1
+    return rows
+
+
 W, H, FPS = 1080, 1350, 30
 
 # The colours of the documentation site and of the posters of the releases
@@ -820,7 +836,7 @@ def timeline(frames: Path, terminal: Path, slow: float = SLOW) -> list[Segment]:
         },
         {
             "t": 0.0,
-            "text": "139 models of microstructures",
+            "text": f"{model_count()} models of microstructures",
             "font": "display",
             "size": 66,
             "y": 566,
