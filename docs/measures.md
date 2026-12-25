@@ -362,6 +362,33 @@ material point), checked against Schmid and Boas in single slip and against the 
 Taylor's polycrystal. The [tutorial on textures](tutorial_texture.md) goes from an
 orientation map to a textured polycrystal.
 
+## Grain structures computed by ExaCA
+
+ExaCA, the cellular automaton of Oak Ridge National Laboratory, computes the grains of a
+part printed layer by layer from its thermal history. `morphogen.io.read_exaca` reads its
+volumes (`.vtk`, or `.vti` as the workflow Myna writes them) with the table of their
+orientations. The dataset of Knapp, Coleman & Rolchigo (2025,
+[doi:10.13139/ORNLNCCS/2526204](https://doi.org/10.13139/ORNLNCCS/2526204)) has six of them,
+of 316L:
+
+```python
+from morphogen import io
+
+volume = io.read_exaca("r1_P61_grainid_rgbz.vti", "GrainOrientationVectors.csv")  # in um
+part = volume.trim(sides=125, bottom=435, top=300)  # without the edges and the first layers
+numbers = part.summary()  # 1360 grains; {100} poles 6.2 times random; 4.4 % of nucleated volume
+section = part.section(z=897.5)  # its 225 grains, 2517 um2 on average, as those of an EBSD map
+profile = volume.profile()  # the grains, their mean area, the nucleated share, layer by layer
+cell = part.microstructure()  # the polycrystal, for the solvers
+grains = cell.labels((60, 60, 56))  # its grains on fewer voxels
+```
+
+`section.summary()` gives the numbers of an orientation map, to compare with a measured one,
+and `io.write_table("grains.csv", part.table())` writes the grains. A volume of 90 million
+voxels is read in 2 to 4 seconds with 1.3 GB of memory. These volumes are computations:
+those of this dataset do not have the texture of the parts they stand for ([theory
+notes](theory.md) §92).
+
 ## From the command line
 
 ```bash

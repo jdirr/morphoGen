@@ -11364,6 +11364,28 @@ way (`io.ebsd.synthetic_map`: a layer of its cells, with the scatter of the
 orientations and the points not indexed of an acquisition), which is how the
 demonstration map of the template `ebsd` was written (`examples/ebsd_map.py`).
 
+**Computed grain structures** (`io.exaca`). ExaCA (Rolchigo et al. 2022) computes the
+grains of a part printed layer by layer by a cellular automaton of solidification, from its
+thermal history, and writes the number of the grain of each cell (`GrainID` in its `.vtk`
+files, `Grain ID` in the `.vti` files of the workflow Myna, Knapp et al. 2025), in metres,
+the third axis along the build direction. The cells are the points of the file: a voxel is
+centred on each. The orientations are those of a table of `n` lines, shared by the grains
+in turn: the grain `i` has the line `(|i| − 1) mod n`, from 0. A line holds the three ⟨100⟩
+directions of the crystal in the axes of the sample, that is the rows of `g`, or its Bunge
+angles. The sign of `i` tells where the grain comes from: the substrate or the powder
+(`i > 0`), the liquid, where it nucleated (`i < 0`); the cells without material have 0.
+`GrainVolume` gives the number, the orientation, the volume `V` and the diameter
+`(6V/π)^(1/3)` of each grain, their profile along the height (the grains cut by each layer
+of cells, their mean area, the share of the area of nucleated grains), the largest density
+of their pole figures (the grains weighted by their volumes) and the grains of a horizontal
+section, with the numbers of those of an EBSD map (their areas, boundaries and textures).
+The substrate is arbitrary, the last layers were not remelted and the sides feel the edge of
+the computation: `trim` and `crop` keep the part to measure, and the grains that they cut
+count for their parts inside. Such a volume is a computation, not a measurement: for 316L,
+Knapp et al. found the grains and the textures of theirs different from those of the maps of
+the parts, which Rolchigo et al. (2027) attribute to the ferrite that solidifies first in the
+melt pools and that the automaton left out.
+
 **The texture of a map in a computed polycrystal** (`texture: {type: measured, file,
 spread}` of the tessellations, `orientations.Measured`). Where the third dimension
 matters, the map gives its texture to a polycrystal of space: each cell of a Voronoi or
@@ -11443,6 +11465,15 @@ workspace, where the tools of the mechanics take it.
 | the map of a layer of a polycrystal and the polycrystal of its grains | the layer, cell by cell, with its orientations | 10⁻⁶ degrees |
 | a map of one crystal (any orientation) | its stiffness in the axes of the sample, by the solver and by the rotation of the tensor | 10⁻⁹ |
 | windows of a map of cubic crystals, homogenized from a configuration | the bulk modulus `(C₁₁ + 2C₁₂)/3` for every window; the shear modulus within the bounds | 10⁻⁶ |
+
+The grain structures of ExaCA are checked in `tests/test_exaca.py`.
+
+| Check | Reference | Result |
+|---|---|---|
+| files as ExaCA (`.vtk`, binary and text) and Myna (`.vti`) lay them out | the number of every voxel, the voxels of every grain, the position of the first one, the line of the table of each number | exact; 10⁻⁷ for the orientations |
+| the directions of a line of the table | poles of {100}; the modulus of the crystal along each, by the solver, is `1/S₁₁` | 10⁻⁸; 10⁻⁶ |
+| parts, profiles, sections and summaries of a volume | counts made voxel by voxel; the pole figure of all the grains | exact; 10⁻⁹ |
+| the six volumes of Knapp, Coleman & Rolchigo (2025), 89.7 to 92.8 million voxels (where `MORPHOGEN_EXACA_DATA` gives their folder) | the grains of a window and of a section, the voxels of the nucleated ones, counted with NumPy alone; the colours of the file, which crystals of neighbouring directions share | exact; a median difference of the colours below 0.02 |
 ## 93. Scale-rich networks (`scale_rich_network`)
 
 The scale-rich metamaterials of Both, Chen, Gao,
@@ -39089,3 +39120,15 @@ See [specification.md](specification.md#14-references). In addition:
 * Sivapuram, R., Picelli, R., Xie, Y. M. (2018). Topology optimization of binary
   microstructures involving various non-volume constraints. *Comput. Mater. Sci.* 154,
   405–425.
+* Rolchigo, M., Reeve, S. T., Stump, B., Knapp, G. L., Coleman, J., Plotkowski, A., Belak, J.
+  (2022). ExaCA: a performance portable exascale cellular automata application for alloy
+  solidification modeling. *Comput. Mater. Sci.* 214, 111692.
+* Knapp, G. L., Reeve, S. T., Coleman, J., Rolchigo, M., Stump, B., DeWitt, S., Plotkowski, A.
+  (2025). Myna: connecting powder bed fusion build data to simulation tools for digital twin
+  applications. *Comput. Mater. Sci.* doi:10.1016/j.commatsci.2025.114094.
+* Knapp, G., Coleman, J., Rolchigo, M. (2025). Simulated microstructures for laser powder bed
+  fusion additive manufacturing using Myna, AdditiveFOAM, and ExaCA. Dataset, Oak Ridge
+  National Laboratory. doi:10.13139/ORNLNCCS/2526204.
+* Rolchigo, M., Coleman, J., Knapp, G., Nayir, S., Plotkowski, A., Nandwana, P. (2027). A
+  two-phase cellular automata model of grain structure in laser powder bed fusion-processed
+  stainless steel. *Acta Mater.* 324, 123003.

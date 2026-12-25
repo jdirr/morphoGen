@@ -4018,6 +4018,7 @@ morphogen.io: GEOMETRY_FORMATS
 morphogen.io: IMAGE_FORMATS
 morphogen.io: MESH_FORMATS
 morphogen.io: EBSDMap
+morphogen.io: GrainVolume
 morphogen.io: StructureGenome
 morphogen.io: abaqus_section
 morphogen.io: amitex_stiffness
@@ -4045,6 +4046,7 @@ morphogen.io: read_aster_mesh
 morphogen.io: read_code_aster
 morphogen.io: read_dat
 morphogen.io: read_ebsd
+morphogen.io: read_exaca
 morphogen.io: read_frd
 morphogen.io: read_gcode
 morphogen.io: read_json
@@ -4292,6 +4294,26 @@ morphogen.io.ebsd.synthetic_map(micro, shape, *, layer=0, orientations=None, pha
 morphogen.io.ebsd.write_ang(path, ebsd, *, axes='map', setting=1)
 morphogen.io.ebsd.write_ctf(path, ebsd, *, axes='map')
 morphogen.io.ebsd.write_ebsd(path, ebsd, *, axes='map', setting=1)
+morphogen.io.exaca.GRAIN_ARRAYS
+morphogen.io.exaca.GrainVolume(labels, numbers, orientations, size, spacing, origin=(0.0, 0.0, 0.0), unit='um')
+morphogen.io.exaca.GrainVolume.count
+morphogen.io.exaca.GrainVolume.crop(self, x=None, y=None, z=None)
+morphogen.io.exaca.GrainVolume.diameters
+morphogen.io.exaca.GrainVolume.extent
+morphogen.io.exaca.GrainVolume.heights
+morphogen.io.exaca.GrainVolume.microstructure(self, *, periodic=False)
+morphogen.io.exaca.GrainVolume.nucleated
+morphogen.io.exaca.GrainVolume.nucleated_fraction
+morphogen.io.exaca.GrainVolume.profile(self)
+morphogen.io.exaca.GrainVolume.section(self, z)
+morphogen.io.exaca.GrainVolume.shape
+morphogen.io.exaca.GrainVolume.summary(self, *, poles=((1, 0, 0), (1, 1, 0), (1, 1, 1)), halfwidth=10.0)
+morphogen.io.exaca.GrainVolume.table(self)
+morphogen.io.exaca.GrainVolume.trim(self, sides=0.0, bottom=0.0, top=0.0)
+morphogen.io.exaca.GrainVolume.volumes
+morphogen.io.exaca.UNITS
+morphogen.io.exaca.read_exaca(path, orientations, *, name=None, unit='um')
+morphogen.io.exaca.read_orientations(path)
 morphogen.io.export.FIGURES
 morphogen.io.export.VIDEOS
 morphogen.io.export.export(obj, path, **options)

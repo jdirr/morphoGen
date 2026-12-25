@@ -13,6 +13,7 @@ import struct
 import xml.etree.ElementTree as ET
 import zlib
 from pathlib import Path
+from xml.parsers import expat
 
 import numpy as np
 
@@ -201,24 +202,39 @@ def _array_values(el, count, appended, encoding, header, compressed) -> np.ndarr
 
 
 def vti_names(path) -> list[str]:
-    """Names of the scalar arrays of a VTK XML ImageData file, from its header alone."""
-    head = b""
-    with open(path, "rb") as f:
-        while b"<AppendedData" not in head:
-            chunk = f.read(1 << 16)
-            if not chunk:
-                break
-            head += chunk
-    split = head.find(b"<AppendedData")
-    root = ET.fromstring(head[:split] + b"</VTKFile>" if split >= 0 else head)
-    piece = root.find("ImageData").find("Piece")
-    return [
-        el.get("Name", "data")
-        for section in ("CellData", "PointData")
-        if piece.find(section) is not None
-        for el in piece.find(section).findall("DataArray")
-        if int(el.get("NumberOfComponents", "1")) == 1
-    ]
+    """Names of the scalar arrays of a VTK XML ImageData file, from its tags alone: the file
+    is scanned once, up to its appended data if it has some, and its values are not kept."""
+    names = {"CellData": [], "PointData": []}
+    parents: list[str] = []
+    pieces = images = 0
+    appended = False
+
+    def start(tag, attributes):
+        nonlocal pieces, images, appended
+        images += tag == "ImageData"
+        pieces += tag == "Piece"
+        appended = appended or tag == "AppendedData"
+        if tag == "DataArray" and parents and parents[-1] in names and pieces == 1:
+            if int(attributes.get("NumberOfComponents", "1")) == 1:
+                names[parents[-1]].append(attributes.get("Name", "data"))
+        parents.append(tag)
+
+    parser = expat.ParserCreate()
+    parser.StartElementHandler = start
+    parser.EndElementHandler = lambda tag: parents.pop()
+    try:
+        with open(path, "rb") as f:
+            while not appended and (chunk := f.read(1 << 16)):
+                parser.Parse(chunk)
+            if not appended:
+                parser.Parse(b"", True)
+    except expat.ExpatError as exc:
+        # (raw appended data are not XML: the parser stops on them, after the tags)
+        if not appended:
+            raise ValueError(f"{path}: not a VTK XML file ({exc})") from exc
+    if not images:
+        raise ValueError(f"{path}: not a VTK XML ImageData file")
+    return names["CellData"] + names["PointData"]
 
 
 def read_vti(path, names=None) -> list[VoxelImage]:

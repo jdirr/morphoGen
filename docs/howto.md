@@ -120,6 +120,9 @@ poles = texture.pole_figure(polycrystal.orientations, (1, 0, 0))
 print(round(poles.at([0, 0, 1]), 1))  # the cube component of the map: 5.7 times random
 ```
 
+The grains of a printed part computed by ExaCA are read as a volume, with their
+orientations: [measures](measures.md#grain-structures-computed-by-exaca).
+
 ### ... get a surface for a printer or a CAD tool?
 
 The zero level of the implicit function of a phase, closed on the faces of the box:

@@ -14,8 +14,8 @@ the [change log](changelog.md) says how.
 * The commands of `morphogen` and their options, the keys of the configuration files
   and the files that the runs write (their names, formats and columns).
 * The formats read and written for other codes (Z-set, MFront, AMITEX_FFTP, Abaqus,
-  FEniCSx, Neper, DAMASK, VTK, XDMF) and for the orientation maps of the EBSD systems
-  (`.ang`, `.ctf`).
+  FEniCSx, Neper, DAMASK, VTK, XDMF), for the orientation maps of the EBSD systems
+  (`.ang`, `.ctf`) and for the grain structures of ExaCA.
 
 ## What is not
 

@@ -56,7 +56,7 @@ of a module break it, each for its reason (`architecture.EXCEPTIONS`):
 
 | Importer | Imported | Why |
 |---|---|---|
-| `io` (Geometry and files) | `texture` (Measures) | the reader of EBSD maps (io.ebsd) takes the crystal classes, their symmetries and the colours of their inverse pole figures from texture |
+| `io` (Geometry and files) | `texture` (Measures) | the reader of EBSD maps (io.ebsd) takes the crystal classes, their symmetries and the colours of their inverse pole figures from texture, and that of the grain structures of ExaCA (io.exaca) its pole figures |
 | `models` (Generation) | `kirigami` (Applications) | the models kirigami and archimedean_kirigami cut the patterns of the application (its notation, its Archimedean tilings), which imports no other package |
 
 The map draws the layers, their packages and the imports at the top of their modules.

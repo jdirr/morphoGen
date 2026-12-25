@@ -228,7 +228,8 @@ def _folder() -> Path:
 EXCEPTIONS: dict[tuple[str, str], str] = {
     ("io", "texture"): (
         "the reader of EBSD maps (io.ebsd) takes the crystal classes, their symmetries and "
-        "the colours of their inverse pole figures from texture"
+        "the colours of their inverse pole figures from texture, and that of the grain "
+        "structures of ExaCA (io.exaca) its pole figures"
     ),
     ("models", "kirigami"): (
         "the models kirigami and archimedean_kirigami cut the patterns of the application "

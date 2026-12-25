@@ -129,6 +129,14 @@ What changed from one version of morphoGen to the next, newest first.
   their nets for κ = 3, always from above), the member adding against the program of the
   whole ground structure, and in cells the bound of a uniform stress,
   `(|σ1| + |σ2| + |σ3|)/σ0`.
+* The grain structures of printed parts computed by ExaCA, read as polycrystals
+  (`morphogen.io.read_exaca`, `GrainVolume`; [measures](docs/measures.md), [theory
+  notes](docs/theory.md) §92): its volumes (`.vtk`, or `.vti` as the workflow Myna writes
+  them) with the table of their orientations. A volume gives its parts (`crop`, `trim`), its
+  grains with their numbers, orientations, sizes and origins (nucleated in the liquid or
+  not), their profile along the height, their pole figures, its horizontal sections as the
+  grains of an EBSD map, and the polycrystal for the solvers. Checked on the six volumes of
+  the dataset of Knapp, Coleman & Rolchigo (2025), of about 90 million voxels each.
 
 ### Changed
 
@@ -164,6 +172,12 @@ What changed from one version of morphoGen to the next, newest first.
   and Levin (1967) once in English and once in Russian, now one entry with both. A test
   checks that no work is listed twice, its authors, year and title compared without their
   punctuation.
+* `io.vtk.vti_names`, and with it the surfaces of the fields of a `.vti` file, took a time
+  that grew much faster than the size of a file whose values are written inside its tags
+  (VTK's binary mode; 11 s for 40 MB): every piece read was joined to those before it and the
+  whole searched again. The file is read in one pass and its values are not kept (0.2 s for
+  180 MB). The files that morphoGen writes, whose values follow the tags, were not concerned.
+  A file that is not a VTK XML image is a `ValueError`.
 
 ## 1.5.0 (2026-12-24)
 
