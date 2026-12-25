@@ -655,7 +655,7 @@ class SwellingStructure(Microstructure):
         p = np.asarray(points, dtype=float).reshape(-1, 3)
         return self._locate2(p[:, [self._u, self._v]])
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phases of points (uint8)."""
         return self._phase_of(self._section_points(points)["d"])
 

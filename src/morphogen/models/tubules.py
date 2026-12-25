@@ -403,7 +403,7 @@ class TubuleStructure(Microstructure):
     def _section_points(self, q) -> dict:
         return self._locate2(np.asarray(q, dtype=float).reshape(-1, 3)[:, [self._u, self._v]])
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phases of points (uint8)."""
         return self._phase_label(self._section_points(points))[0]
 

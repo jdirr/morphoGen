@@ -404,7 +404,7 @@ class CoextrudedStructure(Microstructure):
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
         return self.domain.wrap(pts) if self.domain.periodic else pts
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phase of each point of space (rows of ``points``)."""
         pts = self._points(points)
         return self._phases(pts[:, list(plane_axes(self.axis))], pts[:, self.axis])

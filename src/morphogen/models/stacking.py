@@ -239,7 +239,7 @@ class StackedStructure(Microstructure):
         return [self._axis(self._wrap(pts[:, a], a) - self.center[a], a, gaps)
                 for a in range(3)]  # fmt: skip
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phase of each point of space (rows of ``points``)."""
         axes = self._points_axes(points)
         return self._classify([a[0] for a in axes], [a[1] for a in axes])

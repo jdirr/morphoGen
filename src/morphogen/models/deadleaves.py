@@ -228,7 +228,7 @@ class DeadLeaves(Microstructure):
             out[missing] = self._uncovered(pts[missing]) if self.n_leaves else self.n_leaves
         return out
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phase of each point (uint8): that of its visible cell."""
         return self.cell_phases[self.leaf_of(points)]
 

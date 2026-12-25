@@ -87,7 +87,7 @@ class ClusteredSpheres(PrimitiveUnion):
         data[(data == 0) & inside] = self.aggregate_phase
         return image.with_data(data)
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The spheres and, outside them, the aggregates where they are a phase (they answer at
         points: the spheres were placed in them)."""
         points = self._in_box(points)
@@ -425,13 +425,29 @@ class CoatedStructure(Microstructure):
             return out
         phases, layer = self._layer_on(grid)
         out, (host, own) = phases.astype(np.uint8, copy=True), self._layer
-        out[(phases == host) & layer] = own
-        if (not phase_1_is_union(self.inner) and np.any(phases == 1) and np.any(phases != 1)
-                and self.thickness < 0.5 * float(sampled_spacing(grid).min())):  # fmt: skip
-            warn_once(f"coating: the layer of {self.thickness:g} is thinner than half a voxel, and "
-                      "no voxel of this image is in it: give voxels of "
-                      f"{2.0 * self.thickness:g} or less")  # fmt: skip
+        taken = layer & (phases == host)  # by the coat, or by the core, that leaves the shell
+        out[taken] = own
+        if not np.any(taken if self.side == "outside" else (phases == 1) & ~taken):
+            self._tell_missing(phases, grid)
         return out
+
+    def _tell_missing(self, phases: np.ndarray, grid: Grid) -> None:
+        """A warning, for an image without a voxel in the layer, if the phases that the layer lies
+        between touch in it: the centres of their voxels are half a voxel from the interface."""
+        solid = phases == 1
+        beyond = phases == 0 if self.side == "outside" else ~solid
+        touching = []
+        for a in range(3):
+            lower, upper = (np.moveaxis(m, a, 0) for m in (solid, beyond))
+            if np.any((lower[1:] & upper[:-1]) | (upper[1:] & lower[:-1])):
+                touching.append(float(grid.spacing[a]))
+        if not touching or phase_1_is_union(self.inner):  # (whose distances are exact)
+            return
+        times = math.ceil(5.0 * min(touching) / self.thickness) / 10.0
+        warn_once(
+            f"coating: no voxel of this image is in the layer of {self.thickness:g}, thinner than "
+            f"half a voxel of {min(touching):g}: give voxels {times:g} times smaller"
+        )
 
     @property
     def _layer(self) -> tuple[int, int]:
@@ -456,14 +472,19 @@ class CoatedStructure(Microstructure):
             return phases, dist <= t if outside else dist < -t
         reach = t + 0.5 * float(sampled_spacing(grid).max())
         phases, around = phases_around(self.inner, grid, reach)
-        return phases[around.part], self._layer_in(phases == 1, around, t)
+        h = around.grid.spacing
 
-    def _layer_in(self, solid: np.ndarray, around: Around, t: float) -> np.ndarray:
-        """Whether each voxel of the part of a grid ``around`` it is as near to the phase 1 of
-        the structure (the voxels ``solid`` of this grid) as the thickness ``t`` of the layer, as
-        deep in it as the core. By slabs, so that a fine image takes little more memory than its
-        own."""
-        h, part, outside = around.grid.spacing, around.part, self.side == "outside"
+        def in_layer(solid: np.ndarray) -> np.ndarray:
+            far = distance_outside(~solid if outside else solid, h, False, t)
+            return far <= t if outside else far > t
+
+        return phases[around.part], self._by_slabs(in_layer, phases == 1, around, t)
+
+    def _by_slabs(self, values_of, solid: np.ndarray, around: Around, t: float) -> np.ndarray:
+        """``values_of(solid)`` on the part of a grid that the voxels ``solid`` (of the phase 1 of
+        the structure) lie ``around``, for values that depend on the voxels within ``t`` of an
+        interface: by slabs, so that a fine image takes little more memory than its own."""
+        h, part = around.grid.spacing, around.part
         reach = np.ceil((t + 0.5 * h.max()) / h).astype(int) + 1
         reach = np.minimum(reach, np.subtract(solid.shape, 1))
 
@@ -482,19 +503,31 @@ class CoatedStructure(Microstructure):
         for start in range(part[0].start, part[0].stop, step):
             slab = near(0, start, min(start + step, part[0].stop))
             voxels, middle = zip(slab, *others, strict=True)
-            mask = solid[np.ix_(*voxels)]
-            far = distance_outside(~mask if outside else mask, h, False, t)[middle]
-            layers.append(far <= t if outside else far > t)
+            layers.append(values_of(solid[np.ix_(*voxels)])[middle])
         return np.concatenate(layers)
 
     def _lookup(self, grid: Grid) -> np.ndarray:
-        """Whether each voxel of a grid is in the layer."""
-        return self._layer_on(grid)[1]
+        """How much farther from the phase 1 of the structure (deeper in it, for a shell) than the
+        thickness of the layer each voxel of a grid is, to be interpolated between them (float32).
+        The voxels of the other side of the interface are at a distance of zero, or of minus that
+        to it, up to a voxel, for a layer thinner than a voxel."""
+        h, t = np.asarray(grid.spacing, dtype=float), self._thickness_on(grid)
+        band, voxel = t + float(np.linalg.norm(h)), float(h.max())
+        phases, around = phases_around(self.inner, grid, band)
+
+        def beyond(solid: np.ndarray) -> np.ndarray:
+            here = ~solid if self.side == "outside" else solid
+            far = np.minimum(distance_outside(here, h, False, band), band)
+            if t < voxel:
+                far -= np.minimum(distance_outside(~here, h, False, voxel), voxel)
+            return (far - t).astype(np.float32)
+
+        return self._by_slabs(beyond, phases == 1, around, band)
 
     def _phases_without_functions(self, points: np.ndarray, spacing=None) -> np.ndarray:
         """The phases of the structure inside, at the points, and the layer: that of a structure
-        that is not a union of spheres and segments is the one of the voxels of an image, whose
-        distances make it."""
+        that is not a union of spheres and segments from the distances between the voxels of an
+        image, interpolated."""
         out = phases_of(self.inner, points, spacing).astype(np.uint8)
         host, own = self._layer
         at = np.flatnonzero(out == host)
@@ -507,9 +540,13 @@ class CoatedStructure(Microstructure):
         it."""
         if self.bores is not None:
             return self.bores.contains(points)
-        if not phase_1_is_union(self.inner):
-            return self._voxels_at(points, spacing)
         t = self.thickness
+        if not phase_1_is_union(self.inner):
+            # (the interface of the voxels is within one of the true one, on either of its sides: a
+            # layer thinner than a voxel would take all that lies between them)
+            beyond = self._voxels_at(points, spacing, linear=True)
+            near = (beyond <= 0.0) & (beyond >= -2.0 * t)
+            return near if self.side == "outside" else ~near
         dist = self._members.signed_distance(points, 1.5 * t)
         return dist <= t if self.side == "outside" else dist < -t
 
@@ -731,7 +768,8 @@ class Coating(Model):
     and hard-core spheres, fibres, strut lattices...) are coated exactly, and their
     members are hollowed one by one (each minus a thinner copy: bores join where members
     meet); other structures through the distance transform of their voxels, none of which is in
-    a layer thinner than half of one (a warning says so). A model of
+    a layer thinner than half of one (a warning says so in an image; at points and in a hierarchy
+    the distances are interpolated between the voxels, and the layer is there). A model of
     more than two phases keeps the others: the coating is laid on its phase 0 only, and has
     a phase of its own.
     """

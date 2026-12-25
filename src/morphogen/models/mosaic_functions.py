@@ -172,7 +172,7 @@ class MosaicRandomFunction(Microstructure):
     def _phases_on(self, grid: Grid) -> np.ndarray:
         return self._phases(self._field_on(grid))
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         return self._phases(self.values_at(points))
 
     def contains(self, points) -> np.ndarray:

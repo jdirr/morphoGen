@@ -453,7 +453,7 @@ class TPMSLayersStructure(Microstructure):
     def contains(self, points) -> np.ndarray:
         return self.level_set_at(points) <= 0.0
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phase of each point."""
         v, _ = self._at(points)
         return self._phases(v)

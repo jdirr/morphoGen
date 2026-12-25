@@ -819,7 +819,7 @@ class WoodCellStructure(Microstructure):
         """Labels at points of space (see the class)."""
         return self._evaluate(points)[0]
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """Phases at points of space: 0 lumens, 1 compound middle lamella, 2 S1, 3 S2,
         4 S3, 5 vessels."""
         return self._evaluate(points)[1]

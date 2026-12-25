@@ -334,7 +334,7 @@ class LatticeField(Microstructure):
         data = self._at_centres(grid, lambda p: self.level_at(p).astype(np.float32))
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phase of each point (uint8): the sign of the level set (two phases), or the
         phase of its cell."""
         if self.binary:

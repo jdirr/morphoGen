@@ -534,7 +534,7 @@ class CrossedLamellarStructure(Microstructure):
         mineral = np.where(loc["sign"] > 0, PLUS, MINUS).astype(np.uint8)
         return np.where(organic, np.uint8(ORGANIC), mineral)
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phases of points (uint8)."""
         return self._phase_of(self._locate(points))
 

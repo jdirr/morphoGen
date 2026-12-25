@@ -258,7 +258,7 @@ class ChocolateStructure(Microstructure):
 
     # -- point queries -------------------------------------------------------------------------
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phase of each point: that of the particle or bubble of its cell when it lies in
         it (for a particle: when its image by the inverse shrink lies in the same cell), the fat
         otherwise."""
@@ -715,7 +715,7 @@ class ChocolateBarStructure(Microstructure):
     def has_level_set(self) -> bool:
         return self.filling is None
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phase of each point: air (0) outside the bar, the chocolate (1) or the phase of
         the filling plus one inside."""
         p = self._in_box(points)

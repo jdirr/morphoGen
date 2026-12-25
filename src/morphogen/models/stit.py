@@ -506,7 +506,7 @@ class StitStructure(Microstructure):
         """The label of the cell of each point (its leaf)."""
         return self._locate(points)[0]
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phase of each point."""
         cells, nearest = self._locate(points)
         phase = np.empty(len(cells), dtype=np.uint8)
@@ -877,7 +877,7 @@ class StitCellsStructure(Microstructure):
             out[idx] = self.first[int(k)] + cells
         return out
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         cells = self.cells_at(points)
         phase = np.empty(len(cells), dtype=np.uint8)
         _kernels.phases(cells, self.keys, self.cum, phase)

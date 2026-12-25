@@ -358,7 +358,7 @@ class ImageStructure(Microstructure):
     def _centres(self, grid: Grid) -> np.ndarray:
         return grid.center_points()
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phase of each point."""
         return phase_of_least(self.phase_level_sets_at(points, 1.0))
 

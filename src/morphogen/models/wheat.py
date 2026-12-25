@@ -265,7 +265,7 @@ class EndospermStructure(VoxelFunctions):
             out[start : start + _CHUNK] = self._point_labels(pts[start : start + _CHUNK])
         return out
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phase of each point (uint8): that of its label."""
         return self.cell_phases[self.label_of(points)]
 

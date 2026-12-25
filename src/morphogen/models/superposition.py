@@ -161,7 +161,7 @@ class SuperposedStructure(VoxelFunctions):
             key = _mix(key ^ cell_identity(micro, pts) ^ salt)
         return key
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         u = (_mix(self.class_keys(points)) >> np.uint64(11)).astype(np.float64) * _UNIT
         phase = np.searchsorted(self.cum, u, side="right")
         return np.minimum(phase, len(self.cum) - 1).astype(np.uint8)

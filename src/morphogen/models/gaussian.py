@@ -269,7 +269,7 @@ class GaussianPhases(Microstructure):
     def _phases_on(self, grid: Grid) -> np.ndarray:
         return self._labels(self._on(grid))
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phase at points of space (rows)."""
         return self._labels([f.values_at(points) for f in self.fields])
 

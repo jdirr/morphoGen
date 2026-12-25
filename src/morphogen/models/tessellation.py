@@ -368,7 +368,7 @@ class Tessellation(Microstructure):
             data[inside] = self.boundary_phase
         return data
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phase of each point (uint8): that of its cell, or of the boundaries."""
         phase = self.cell_phases[self.cell_of(points)]
         if self.boundary_thickness > 0:

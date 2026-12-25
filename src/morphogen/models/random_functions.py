@@ -455,7 +455,7 @@ class RandomFunction(Microstructure):
             z[left] = np.minimum(np.maximum(self.floor, lo[left]), hi[left])
         return self.sign * z
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         return self._phases(self.values_at(points))
 
     def contains(self, points) -> np.ndarray:

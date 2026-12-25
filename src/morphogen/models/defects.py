@@ -319,7 +319,7 @@ class DefectivePolycrystal(VoxelFunctions):
             out[inside] = self.n_grains + holder[inside]
         return out
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phase of each point (uint8): that of its label."""
         return self.cell_phases[self.label_of(points)]
 

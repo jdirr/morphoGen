@@ -785,7 +785,8 @@ class TextileStructure(Microstructure):
         """The phase of each point (uint8)."""
         return self._points(points, 0.0)[0]
 
-    phases_at = phase_of
+    def phases_at(self, points, spacing=None) -> np.ndarray:
+        return self.phase_of(points)
 
     def label_of(self, points) -> np.ndarray:
         """The label of each point (int32): its segment, or the matrix."""

@@ -102,7 +102,7 @@ class MarkovJumpFunction(Microstructure):
             left[idx[take]] = False
         return z
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         return self._phases(self.values_at(points))
 
     def contains(self, points) -> np.ndarray:

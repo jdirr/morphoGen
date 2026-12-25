@@ -16,13 +16,19 @@ from abc import ABC, abstractmethod
 from typing import Any, ClassVar
 
 import numpy as np
+from scipy import ndimage
 
 from morphogen._utils import as_number, as_switch, is_list, is_number, to_jsonable, with_lists
 from morphogen._version import __version__
 from morphogen.distributions import Distribution, distribution_from_config
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
-from morphogen.models.implicit import fractions_on, function_of_voxels, phase_of_least
+from morphogen.models.implicit import (
+    fractions_on,
+    function_of_voxels,
+    in_the_box,
+    phase_of_least,
+)
 from morphogen.orientations import OrientationDistribution, orientation_from_config
 from morphogen.seeding import SeedLike
 
@@ -576,8 +582,8 @@ class Microstructure(ABC):
         its box. Exact for the structures that answer at points: by a lookup of their own, by
         :meth:`contains` (the phases 0 and 1), or as the phase of the least of
         :meth:`phase_level_sets_at`. The others are read in an image of them made once and kept,
-        of voxels of ``spacing`` (by default 1/128 of the longest edge of the domain; 0: of none,
-        NotImplementedError)."""
+        of voxels of ``spacing``, which serves for them alone (by default 1/128 of the longest edge
+        of the domain; 0: of none, NotImplementedError)."""
         points = self._in_box(points)
         phases = self.implicit_phases()
         if len(phases) == 1:
@@ -616,12 +622,12 @@ class Microstructure(ABC):
         """What the structure is read in at points, on a grid: its phases."""
         return self.voxelize(grid=grid).data
 
-    def _voxels_at(self, points: np.ndarray, spacing: float | None = None) -> np.ndarray:
+    def _voxels_at(self, points: np.ndarray, spacing: float | None = None, linear=False):
         """The values, in the image of the structure (:meth:`_lookup`), of the voxels that hold
-        points of its box (the nearest ones of points outside it). The image is kept for the
-        next points; where a block of it can be made alone (:meth:`_neighbourhood`), that around the
-        points is made instead, as long as these blocks are together less than half of the image:
-        a section and a zoom need no more."""
+        points of its box (the nearest ones of points outside it), or interpolated between their
+        centres (``linear``). The image is kept for the next points; where a block of it can be made
+        alone (:meth:`_neighbourhood`), that around the points is made instead, as long as these
+        blocks are together less than half of the image: a section and a zoom need no more."""
         if spacing is None:
             spacing = float(np.max(self.domain.lengths)) / 128.0
         spacing = float(np.min(spacing))
@@ -629,11 +635,16 @@ class Microstructure(ABC):
             raise NotImplementedError(f"{type(self).__name__}: its phases at points are those of "
                                       "the voxels of an image")  # fmt: skip
         grid = self.grid(voxel_size=spacing)
-        index = np.floor((points - grid.origin) / grid.spacing)
-        index = np.clip(index.astype(np.int64), 0, np.asarray(grid.shape) - 1)
+        places = (points - grid.origin) / grid.spacing - (0.5 if linear else 0.0)  # in voxels
+        index = np.floor(places).astype(np.int64)
+        if not (linear and self.domain.periodic):  # (else also between the voxels of two faces)
+            index = np.clip(index, 0, np.asarray(grid.shape) - 1)
         image = self.__dict__.get("_lookup_images", {}).get(spacing)
+        mode = "grid-wrap" if self.domain.periodic else "nearest"
         if image is None:
             first, end = index.min(axis=0), index.max(axis=0) + 1
+            if linear:
+                end = end + 1 if self.domain.periodic else np.minimum(end + 1, grid.shape)
             made, reach = self.__dict__.setdefault("_lookup_voxels", {}), self._neighbourhood(grid)
             if spacing not in made:
                 log.info("%s: no lookup of its phases at points, read in an image of %s voxels",
@@ -642,11 +653,13 @@ class Microstructure(ABC):
             size = int(np.prod(np.minimum(around, grid.shape)))
             made[spacing] = made.get(spacing, 0) + size
             if 2 * made[spacing] < grid.n_voxels:
-                image = self._lookup(grid.part(first, end))
-                index -= first
+                image = in_the_box(self._lookup, grid.part(first, end), self.domain)
+                index, places, mode = index - first, places - first, "nearest"
             else:
                 image = self._lookup(grid)
                 self.__dict__.setdefault("_lookup_images", {})[spacing] = image
+        if linear:
+            return ndimage.map_coordinates(image, places.T, order=1, mode=mode)
         return image[index[:, 0], index[:, 1], index[:, 2]]
 
     #: A bound of the slope of the functions of :meth:`phase_level_sets_at` (1 for signed

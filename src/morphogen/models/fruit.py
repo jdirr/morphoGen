@@ -259,7 +259,7 @@ class CellularStructure(Microstructure):
     def contains(self, points) -> np.ndarray:
         return self.phases_at(points) == 1
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         return phase_of_least(self.phase_level_sets_at(points, 1.0))
 
     def fractions(self, samples: int = 200_000, seed: int = 0) -> dict[int, float]:

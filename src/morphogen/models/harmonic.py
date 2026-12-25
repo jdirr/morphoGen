@@ -157,7 +157,7 @@ class HarmonicStructure(Microstructure):
             out[core] = found
         return out
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phase of each point (uint8): 1 in a core, 2 in a shell."""
         _, _, depth = self._where(points)
         return np.where(depth < self.shell, 2, 1).astype(np.uint8)

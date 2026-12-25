@@ -6993,7 +6993,7 @@ morphogen.models.chocolate.ChocolateBarStructure.level_set_at(self, points, reac
 morphogen.models.chocolate.ChocolateBarStructure.net_section(self)
 morphogen.models.chocolate.ChocolateBarStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.chocolate.ChocolateBarStructure.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.chocolate.ChocolateBarStructure.phases_at(self, points)
+morphogen.models.chocolate.ChocolateBarStructure.phases_at(self, points, spacing=None)
 morphogen.models.chocolate.ChocolateBarStructure.section(self, pixel, *, y=None, supersampling=4, grooves_down=True)
 morphogen.models.chocolate.ChocolateBarStructure.snap(self, materials=None, *, pixel, length=None, load='three_point', groove=None, span=None, inner_span=None, deflection=None, steps=60, plane='strain', y=None, **options)
 morphogen.models.chocolate.ChocolateBarStructure.summary(self)
@@ -7012,7 +7012,7 @@ morphogen.models.chocolate.ChocolateStructure.particle_sizes(self)
 morphogen.models.chocolate.ChocolateStructure.phase_fractions(self)
 morphogen.models.chocolate.ChocolateStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.chocolate.ChocolateStructure.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.chocolate.ChocolateStructure.phases_at(self, points)
+morphogen.models.chocolate.ChocolateStructure.phases_at(self, points, spacing=None)
 morphogen.models.chocolate.ChocolateStructure.summary(self)
 morphogen.models.chocolate.DENSITIES
 morphogen.models.chocolate.FACES
@@ -7053,7 +7053,7 @@ morphogen.models.coextrusion.CoextrudedStructure.n_filaments
 morphogen.models.coextrusion.CoextrudedStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.coextrusion.CoextrudedStructure.phase_level_sets_at(self, points, reach=inf)
 morphogen.models.coextrusion.CoextrudedStructure.phase_names
-morphogen.models.coextrusion.CoextrudedStructure.phases_at(self, points)
+morphogen.models.coextrusion.CoextrudedStructure.phases_at(self, points, spacing=None)
 morphogen.models.coextrusion.CoextrudedStructure.stages
 morphogen.models.coextrusion.CoextrudedStructure.summary(self)
 morphogen.models.coextrusion.CoextrudedStructure.twisted
@@ -7177,7 +7177,7 @@ morphogen.models.coupled_functions.CoupledAlternateStructure.level_set(self, sha
 morphogen.models.coupled_functions.CoupledAlternateStructure.level_set_at(self, points, reach=inf)
 morphogen.models.coupled_functions.CoupledAlternateStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.coupled_functions.CoupledAlternateStructure.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.coupled_functions.CoupledAlternateStructure.phases_at(self, points)
+morphogen.models.coupled_functions.CoupledAlternateStructure.phases_at(self, points, spacing=None)
 morphogen.models.coupled_functions.CoupledAlternateStructure.summary(self)
 morphogen.models.coupled_functions.CoupledAlternateStructure.values_at(self, points)
 morphogen.models.coupled_functions.OUTPUTS
@@ -7261,7 +7261,7 @@ morphogen.models.crossed_lamellar.CrossedLamellarStructure.level_set_at(self, po
 morphogen.models.crossed_lamellar.CrossedLamellarStructure.phase_fractions(self)
 morphogen.models.crossed_lamellar.CrossedLamellarStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.crossed_lamellar.CrossedLamellarStructure.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.crossed_lamellar.CrossedLamellarStructure.phases_at(self, points)
+morphogen.models.crossed_lamellar.CrossedLamellarStructure.phases_at(self, points, spacing=None)
 morphogen.models.crossed_lamellar.CrossedLamellarStructure.statistics(self)
 morphogen.models.crossed_lamellar.CrossedLamellarStructure.summary(self)
 morphogen.models.crossed_lamellar.HARMONICS
@@ -7295,7 +7295,7 @@ morphogen.models.deadleaves.DeadLeaves.level_set_at(self, points, reach=inf)
 morphogen.models.deadleaves.DeadLeaves.n_leaves
 morphogen.models.deadleaves.DeadLeaves.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.deadleaves.DeadLeaves.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.deadleaves.DeadLeaves.phases_at(self, points)
+morphogen.models.deadleaves.DeadLeaves.phases_at(self, points, spacing=None)
 morphogen.models.deadleaves.DeadLeaves.summary(self)
 morphogen.models.deadleaves.DeadLeavesModel(radius=None, phase_fractions=(0.5, 0.5), phase_radius=None, shape='sphere', aspect_ratio=1.0, orientation=Isotropic(), coverage=None, background=0, crystal_orientations=False, rank=1, *, anisotropy=None, cox=None, cox_phase=1, contrast=0.1)
 morphogen.models.deadleaves.DeadLeavesModel.active_phases(self)
@@ -7324,8 +7324,8 @@ morphogen.models.defects.DefectivePolycrystal.labels(self, shape=None, *, voxel_
 morphogen.models.defects.DefectivePolycrystal.n_grains
 morphogen.models.defects.DefectivePolycrystal.n_particles
 morphogen.models.defects.DefectivePolycrystal.orientations
-morphogen.models.defects.DefectivePolycrystal.phase_at(self, points)
-morphogen.models.defects.DefectivePolycrystal.phases_at(self, points)
+morphogen.models.defects.DefectivePolycrystal.phase_at(self, points, spacing=None)
+morphogen.models.defects.DefectivePolycrystal.phases_at(self, points, spacing=None)
 morphogen.models.defects.DefectivePolycrystal.summary(self)
 morphogen.models.defects.DefectivePolycrystalModel(grain_size=Constant(value=20.0), texture=None, defects=())
 morphogen.models.defects.DefectivePolycrystalModel.active_phases(self)
@@ -7457,7 +7457,7 @@ morphogen.models.foam_core.FoamCoreStructure.level_set_at(self, points, reach=in
 morphogen.models.foam_core.FoamCoreStructure.phase_fractions(self)
 morphogen.models.foam_core.FoamCoreStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.foam_core.FoamCoreStructure.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.foam_core.FoamCoreStructure.phases_at(self, points)
+morphogen.models.foam_core.FoamCoreStructure.phases_at(self, points, spacing=None)
 morphogen.models.foam_core.FoamCoreStructure.section_moments(self)
 morphogen.models.foam_core.FoamCoreStructure.statistics(self)
 morphogen.models.foam_core.FoamCoreStructure.summary(self)
@@ -7493,7 +7493,7 @@ morphogen.models.fruit.CellularStructure.level_set(self, shape=None, *, voxel_si
 morphogen.models.fruit.CellularStructure.level_set_at(self, points, reach=inf)
 morphogen.models.fruit.CellularStructure.n_cells
 morphogen.models.fruit.CellularStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
-morphogen.models.fruit.CellularStructure.phases_at(self, points)
+morphogen.models.fruit.CellularStructure.phases_at(self, points, spacing=None)
 morphogen.models.fruit.FruitTissue(cell_size=LogNormal(mean_value=150.0, std_value=40.0), wall_thickness=2.0, porosity=0.23, cavity_share=0.0, elongation=1.0, axis=0, sclereid_fraction=0.0, cluster_size=150.0, sclereid_size=30.0, sclereid_wall=10.0)
 morphogen.models.fruit.FruitTissue.active_phases(self)
 morphogen.models.fruit.FruitTissue.expected_count(self, domain)
@@ -7573,7 +7573,7 @@ morphogen.models.gaussian.GaussianPhases.level_set_at(self, points, reach=inf)
 morphogen.models.gaussian.GaussianPhases.lipschitz
 morphogen.models.gaussian.GaussianPhases.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.gaussian.GaussianPhases.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.gaussian.GaussianPhases.phases_at(self, points)
+morphogen.models.gaussian.GaussianPhases.phases_at(self, points, spacing=None)
 morphogen.models.gaussian.GaussianPhases.summary(self)
 morphogen.models.gaussian.K_CUTOFF
 morphogen.models.gaussian.MARGIN
@@ -7745,10 +7745,10 @@ morphogen.models.harmonic.HarmonicStructure.n_coarse
 morphogen.models.harmonic.HarmonicStructure.n_fine
 morphogen.models.harmonic.HarmonicStructure.n_grains
 morphogen.models.harmonic.HarmonicStructure.orientations
-morphogen.models.harmonic.HarmonicStructure.phase_at(self, points)
+morphogen.models.harmonic.HarmonicStructure.phase_at(self, points, spacing=None)
 morphogen.models.harmonic.HarmonicStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.harmonic.HarmonicStructure.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.harmonic.HarmonicStructure.phases_at(self, points)
+morphogen.models.harmonic.HarmonicStructure.phases_at(self, points, spacing=None)
 morphogen.models.harmonic.HarmonicStructure.shell_fraction(self, samples=200000, seed=0)
 morphogen.models.harmonic.HarmonicStructure.summary(self)
 morphogen.models.hierarchical.CONNECTIONS
@@ -7894,7 +7894,7 @@ morphogen.models.image.ImageStructure.level_set(self, shape=None, *, voxel_size=
 morphogen.models.image.ImageStructure.level_set_at(self, points, reach=inf)
 morphogen.models.image.ImageStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.image.ImageStructure.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.image.ImageStructure.phases_at(self, points)
+morphogen.models.image.ImageStructure.phases_at(self, points, spacing=None)
 morphogen.models.image.ImageStructure.summary(self)
 morphogen.models.image.ImageStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.image.WINDOWS
@@ -8051,7 +8051,7 @@ morphogen.models.lattice_field.LatticeField.lipschitz
 morphogen.models.lattice_field.LatticeField.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.lattice_field.LatticeField.phase_level_sets_at(self, points, reach=inf)
 morphogen.models.lattice_field.LatticeField.phase_names
-morphogen.models.lattice_field.LatticeField.phases_at(self, points)
+morphogen.models.lattice_field.LatticeField.phases_at(self, points, spacing=None)
 morphogen.models.lattice_field.LatticeField.shape
 morphogen.models.lattice_field.LatticeField.summary(self)
 morphogen.models.lattice_field.lattice_shape(domain, cell_size, dimension=3)
@@ -8163,7 +8163,7 @@ morphogen.models.markov_jump.MarkovJumpFunction.n_events
 morphogen.models.markov_jump.MarkovJumpFunction.n_phases
 morphogen.models.markov_jump.MarkovJumpFunction.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.markov_jump.MarkovJumpFunction.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.markov_jump.MarkovJumpFunction.phases_at(self, points)
+morphogen.models.markov_jump.MarkovJumpFunction.phases_at(self, points, spacing=None)
 morphogen.models.markov_jump.MarkovJumpFunction.summary(self)
 morphogen.models.markov_jump.MarkovJumpFunction.values_at(self, points)
 morphogen.models.mesh_particles.MeshParticles(domain, surfaces=(), **kwargs)
@@ -8213,7 +8213,7 @@ morphogen.models.mosaic_functions.MosaicRandomFunction.level_set_at(self, points
 morphogen.models.mosaic_functions.MosaicRandomFunction.n_terms
 morphogen.models.mosaic_functions.MosaicRandomFunction.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.mosaic_functions.MosaicRandomFunction.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.mosaic_functions.MosaicRandomFunction.phases_at(self, points)
+morphogen.models.mosaic_functions.MosaicRandomFunction.phases_at(self, points, spacing=None)
 morphogen.models.mosaic_functions.MosaicRandomFunction.summary(self)
 morphogen.models.mosaic_functions.MosaicRandomFunction.values_at(self, points)
 morphogen.models.mosaic_functions.level_functions(z, thresholds, phase)
@@ -8244,7 +8244,7 @@ morphogen.models.multivariate_functions.HybridTokensStructure.contains(self, poi
 morphogen.models.multivariate_functions.HybridTokensStructure.counts(self, grid)
 morphogen.models.multivariate_functions.HybridTokensStructure.implicit_phases(self)
 morphogen.models.multivariate_functions.HybridTokensStructure.n_phases
-morphogen.models.multivariate_functions.HybridTokensStructure.phases_at(self, points)
+morphogen.models.multivariate_functions.HybridTokensStructure.phases_at(self, points, spacing=None)
 morphogen.models.multivariate_functions.HybridTokensStructure.summary(self)
 morphogen.models.multivariate_functions.MULTI_COMBINATIONS
 morphogen.models.multivariate_functions.MultivariateFunction(radius, heights=(1.0, 1.0), combination='sup', primary='power', exponent=1.0, germs='points', intensity=None, coverage=None, single_intensities=None, thresholds=None, volume_fractions=None, rule='bits', supports='common', deposit_fraction=0.5, top=None)
@@ -8276,7 +8276,7 @@ morphogen.models.multivariate_functions.MultivariateRandomFunction.n_functions
 morphogen.models.multivariate_functions.MultivariateRandomFunction.n_phases
 morphogen.models.multivariate_functions.MultivariateRandomFunction.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.multivariate_functions.MultivariateRandomFunction.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.multivariate_functions.MultivariateRandomFunction.phases_at(self, points)
+morphogen.models.multivariate_functions.MultivariateRandomFunction.phases_at(self, points, spacing=None)
 morphogen.models.multivariate_functions.MultivariateRandomFunction.summary(self)
 morphogen.models.multivariate_functions.MultivariateRandomFunction.values_at(self, points)
 morphogen.models.multivariate_functions.RULES
@@ -8306,7 +8306,7 @@ morphogen.models.nested.ClusteredSpheres.implicit_phases(self)
 morphogen.models.nested.ClusteredSpheres.level_set_at(self, points, reach=inf)
 morphogen.models.nested.ClusteredSpheres.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.nested.ClusteredSpheres.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.nested.ClusteredSpheres.phases_at(self, points)
+morphogen.models.nested.ClusteredSpheres.phases_at(self, points, spacing=None)
 morphogen.models.nested.ClusteredSpheres.pointwise
 morphogen.models.nested.ClusteredSpheres.summary(self)
 morphogen.models.nested.ClusteredSpheres.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
@@ -8609,7 +8609,7 @@ morphogen.models.poisson_mosaic.PoissonMosaicStructure.level_set_at(self, points
 morphogen.models.poisson_mosaic.PoissonMosaicStructure.n_planes
 morphogen.models.poisson_mosaic.PoissonMosaicStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.poisson_mosaic.PoissonMosaicStructure.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.poisson_mosaic.PoissonMosaicStructure.phases_at(self, points)
+morphogen.models.poisson_mosaic.PoissonMosaicStructure.phases_at(self, points, spacing=None)
 morphogen.models.poisson_mosaic.PoissonMosaicStructure.summary(self)
 morphogen.models.poisson_mosaic.PoissonMosaicStructure.walls
 morphogen.models.poisson_mosaic.ball_volume(n)
@@ -8751,7 +8751,7 @@ morphogen.models.random_functions.RandomFunction.n_functions
 morphogen.models.random_functions.RandomFunction.n_phases
 morphogen.models.random_functions.RandomFunction.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.random_functions.RandomFunction.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.random_functions.RandomFunction.phases_at(self, points)
+morphogen.models.random_functions.RandomFunction.phases_at(self, points, spacing=None)
 morphogen.models.random_functions.RandomFunction.summary(self)
 morphogen.models.random_functions.RandomFunction.values_at(self, points)
 morphogen.models.random_functions.cross_covariogram(germs, h, r1, r2)
@@ -9007,7 +9007,7 @@ morphogen.models.sequential.ComponentSets.level_set(self, shape=None, *, voxel_s
 morphogen.models.sequential.ComponentSets.level_set_at(self, points, reach=inf)
 morphogen.models.sequential.ComponentSets.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.sequential.ComponentSets.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.sequential.ComponentSets.phases_at(self, points)
+morphogen.models.sequential.ComponentSets.phases_at(self, points, spacing=None)
 morphogen.models.sequential.ComponentSets.summary(self)
 morphogen.models.sequential.ConditionalDeadLeaves(coverage, radius=None, phase_radius=None, keep='first', *, output='colours')
 morphogen.models.sequential.ConditionalDeadLeaves.active_phases(self)
@@ -9179,7 +9179,7 @@ morphogen.models.stacking.StackedStructure.n_particles
 morphogen.models.stacking.StackedStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.stacking.StackedStructure.phase_level_sets_at(self, points, reach=inf)
 morphogen.models.stacking.StackedStructure.phase_names
-morphogen.models.stacking.StackedStructure.phases_at(self, points)
+morphogen.models.stacking.StackedStructure.phases_at(self, points, spacing=None)
 morphogen.models.stacking.StackedStructure.stages
 morphogen.models.stacking.StackedStructure.summary(self)
 morphogen.models.stacking.stack_sizes(side, stages, fractions, stack=3, particle='ball')
@@ -9280,7 +9280,7 @@ morphogen.models.stit.StitCellsStructure.implicit_phases(self)
 morphogen.models.stit.StitCellsStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.stit.StitCellsStructure.n_cells
 morphogen.models.stit.StitCellsStructure.n_classes
-morphogen.models.stit.StitCellsStructure.phases_at(self, points)
+morphogen.models.stit.StitCellsStructure.phases_at(self, points, spacing=None)
 morphogen.models.stit.StitCellsStructure.summary(self)
 morphogen.models.stit.StitStructure(domain, normals, offsets, children, keys, fractions=(0.5, 0.5), boundary_thickness=0.0, boundary_phase=0, cells=None, **kwargs)
 morphogen.models.stit.StitStructure.boundary_nodes(self)
@@ -9299,7 +9299,7 @@ morphogen.models.stit.StitStructure.n_cells
 morphogen.models.stit.StitStructure.nodes(self)
 morphogen.models.stit.StitStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.stit.StitStructure.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.stit.StitStructure.phases_at(self, points)
+morphogen.models.stit.StitStructure.phases_at(self, points, spacing=None)
 morphogen.models.stit.StitStructure.summary(self)
 morphogen.models.stit.StitStructure.walls
 morphogen.models.stit.StitTessellation(n_cells=None, intensity=None, surface_density=None, normals=Isotropic(), axes=None, phase_fractions=(0.5, 0.5), boundary_thickness=0.0, boundary_phase=None, initial='none', initial_density=0.0, initial_intensity=0.0, initial_radius=0.0, boundary_cells='divide', division='uniform', spread=0.1, lifetime='width')
@@ -9389,7 +9389,7 @@ morphogen.models.strand.StrandStructure.phase_level_set(self, phase, shape=None,
 morphogen.models.strand.StrandStructure.phase_level_sets_at(self, points, reach=inf)
 morphogen.models.strand.StrandStructure.phase_names
 morphogen.models.strand.StrandStructure.phase_of(self, points)
-morphogen.models.strand.StrandStructure.phases_at(self, points)
+morphogen.models.strand.StrandStructure.phases_at(self, points, spacing=None)
 morphogen.models.strand.StrandStructure.polylines(self)
 morphogen.models.strand.StrandStructure.segments(self)
 morphogen.models.strand.StrandStructure.solid_phases
@@ -9427,7 +9427,7 @@ morphogen.models.superposition.SuperposedStructure.class_keys(self, points)
 morphogen.models.superposition.SuperposedStructure.contains(self, points)
 morphogen.models.superposition.SuperposedStructure.implicit_phases(self)
 morphogen.models.superposition.SuperposedStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
-morphogen.models.superposition.SuperposedStructure.phases_at(self, points)
+morphogen.models.superposition.SuperposedStructure.phases_at(self, points, spacing=None)
 morphogen.models.superposition.SuperposedStructure.summary(self)
 morphogen.models.superposition.SuperposedTessellation(components, phase_fractions=(0.5, 0.5))
 morphogen.models.superposition.SuperposedTessellation.active_phases(self)
@@ -9519,7 +9519,7 @@ morphogen.models.swelling.SwellingStructure.level_set_at(self, points, reach=inf
 morphogen.models.swelling.SwellingStructure.phase_fractions(self)
 morphogen.models.swelling.SwellingStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.swelling.SwellingStructure.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.swelling.SwellingStructure.phases_at(self, points)
+morphogen.models.swelling.SwellingStructure.phases_at(self, points, spacing=None)
 morphogen.models.swelling.SwellingStructure.row_geometry(self)
 morphogen.models.swelling.SwellingStructure.statistics(self)
 morphogen.models.swelling.SwellingStructure.summary(self)
@@ -9561,7 +9561,7 @@ morphogen.models.tessellation.Tessellation.n_cells
 morphogen.models.tessellation.Tessellation.n_grains
 morphogen.models.tessellation.Tessellation.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.tessellation.Tessellation.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.tessellation.Tessellation.phases_at(self, points)
+morphogen.models.tessellation.Tessellation.phases_at(self, points, spacing=None)
 morphogen.models.tessellation.Tessellation.summary(self)
 morphogen.models.tessellation.Voronoi(n_cells=None, intensity=None, phase_fractions=None, crystal_orientations=False, boundary_thickness=0.0, boundary_phase=None, germs='poisson', interaction_radius=None, interaction=0.0, dpp_range=0.9, interaction_radii=None, interactions=None, softness=0.5, saturation=2, kernel='gaussian', kernel_shape=1.0, directing=None, outside_ratio=0.0, stealthiness=0.3, *, texture=None, anisotropy=None)
 morphogen.models.tessellation.Voronoi.generate(self, domain, seed=None)
@@ -9601,7 +9601,7 @@ morphogen.models.tesserae.TesseraeStructure.n_labels
 morphogen.models.tesserae.TesseraeStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.tesserae.TesseraeStructure.phase_level_sets_at(self, points, reach=inf)
 morphogen.models.tesserae.TesseraeStructure.phases(self, points)
-morphogen.models.tesserae.TesseraeStructure.phases_at(self, points)
+morphogen.models.tesserae.TesseraeStructure.phases_at(self, points, spacing=None)
 morphogen.models.tesserae.TesseraeStructure.summary(self)
 morphogen.models.tesserae.TileCells(germs, weights, lengths, periodic, origin=(0.0, 0.0))
 morphogen.models.tesserae.TileCells.areas(self, joint_width)
@@ -9640,7 +9640,7 @@ morphogen.models.textile.TextileStructure.phase_level_set(self, phase, shape=Non
 morphogen.models.textile.TextileStructure.phase_level_sets_at(self, points, reach=inf)
 morphogen.models.textile.TextileStructure.phase_names
 morphogen.models.textile.TextileStructure.phase_of(self, points)
-morphogen.models.textile.TextileStructure.phases_at(self, points)
+morphogen.models.textile.TextileStructure.phases_at(self, points, spacing=None)
 morphogen.models.textile.TextileStructure.sampled(self, points=200000, seed=0)
 morphogen.models.textile.TextileStructure.summary(self)
 morphogen.models.textile.TextileStructure.volumes(self)
@@ -9770,7 +9770,7 @@ morphogen.models.tissue.TissueStructure.level_set_at(self, points, reach=inf)
 morphogen.models.tissue.TissueStructure.lipschitz
 morphogen.models.tissue.TissueStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.tissue.TissueStructure.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.tissue.TissueStructure.phases_at(self, points=None, *, t=None)
+morphogen.models.tissue.TissueStructure.phases_at(self, points=None, spacing=None, *, t=None)
 morphogen.models.tissue.TissueStructure.phases_at_time(self, t)
 morphogen.models.tissue.TissueStructure.summary(self)
 morphogen.models.tissue.grow(phi, spacing, rate, duration, periodic=True, samples=40)
@@ -9812,7 +9812,7 @@ morphogen.models.tpms.TPMSLayersStructure.level_set(self, shape=None, *, voxel_s
 morphogen.models.tpms.TPMSLayersStructure.level_set_at(self, points, reach=inf)
 morphogen.models.tpms.TPMSLayersStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.tpms.TPMSLayersStructure.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.tpms.TPMSLayersStructure.phases_at(self, points)
+morphogen.models.tpms.TPMSLayersStructure.phases_at(self, points, spacing=None)
 morphogen.models.tpms.TPMSLayersStructure.summary(self)
 morphogen.models.tpms.TPMSStructure(domain, surface, variant, level, cell_size, *, levels=None, gradient_axis=0, cells_around=None, cylinder_axis=2, cylinder_center=None, **kwargs)
 morphogen.models.tpms.TPMSStructure.contains(self, points)
@@ -9834,8 +9834,8 @@ morphogen.models.transformed.TransformedStructure.label_of(self, points)
 morphogen.models.transformed.TransformedStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.transformed.TransformedStructure.n_labels
 morphogen.models.transformed.TransformedStructure.orientations
-morphogen.models.transformed.TransformedStructure.phase_at(self, points)
-morphogen.models.transformed.TransformedStructure.phases_at(self, points)
+morphogen.models.transformed.TransformedStructure.phase_at(self, points, spacing=None)
+morphogen.models.transformed.TransformedStructure.phases_at(self, points, spacing=None)
 morphogen.models.transformed.TransformedStructure.summary(self)
 morphogen.models.transformed.assign_constituents(rng, volumes, fractions)
 morphogen.models.transformed.build(domain, parents, parent_g, constituents, rng)
@@ -9874,7 +9874,7 @@ morphogen.models.tubules.TubuleStructure.level_set_at(self, points, reach=inf)
 morphogen.models.tubules.TubuleStructure.phase_fractions(self)
 morphogen.models.tubules.TubuleStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.tubules.TubuleStructure.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.tubules.TubuleStructure.phases_at(self, points)
+morphogen.models.tubules.TubuleStructure.phases_at(self, points, spacing=None)
 morphogen.models.tubules.TubuleStructure.statistics(self)
 morphogen.models.tubules.TubuleStructure.summary(self)
 morphogen.models.tubules.Tubules(tubule_size, tubule_fraction=0.3, aspect_ratio=1.0, lumen_ratio=0.3, lamellae=1, lamella_angles=(0.0,), sectors=8, matrix_angle=90.0, gradient=0.0, axis=2)
@@ -9925,9 +9925,9 @@ morphogen.models.wheat.EndospermStructure.labels(self, shape=None, *, voxel_size
 morphogen.models.wheat.EndospermStructure.n_cells
 morphogen.models.wheat.EndospermStructure.n_granules
 morphogen.models.wheat.EndospermStructure.orientations
-morphogen.models.wheat.EndospermStructure.phase_at(self, points)
+morphogen.models.wheat.EndospermStructure.phase_at(self, points, spacing=None)
 morphogen.models.wheat.EndospermStructure.phase_fractions(self, samples=200000, seed=0)
-morphogen.models.wheat.EndospermStructure.phases_at(self, points)
+morphogen.models.wheat.EndospermStructure.phases_at(self, points, spacing=None)
 morphogen.models.wheat.EndospermStructure.pore_label
 morphogen.models.wheat.EndospermStructure.summary(self)
 morphogen.models.wheat.EndospermStructure.wall_label
@@ -9973,7 +9973,7 @@ morphogen.models.wood.WoodCellStructure.n_vessels
 morphogen.models.wood.WoodCellStructure.phase_fractions(self)
 morphogen.models.wood.WoodCellStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.wood.WoodCellStructure.phase_level_sets_at(self, points, reach=inf)
-morphogen.models.wood.WoodCellStructure.phases_at(self, points)
+morphogen.models.wood.WoodCellStructure.phases_at(self, points, spacing=None)
 morphogen.models.wood.WoodCellStructure.summary(self)
 morphogen.models.wood.WoodCells(arrangement='rectangular', cell_size=30.0, middle_lamella=0.26, s1_thickness=0.16, s2_thickness=1.5, s3_thickness=0.12, mfa=10.0, s1_angle=-70.0, s3_angle=70.0, file_shift=None, ring_width=None, latewood_fraction=0.3, latewood_size=0.4, latewood_wall=2.0, ray_fraction=0.0, ray_width=1, ray_cells=None, ray_cell_height=None, ray_stacking='regular', ray_wall=1.0, vessel_fraction=0.0, vessel_size=(251.0, 320.8), axis=2)
 morphogen.models.wood.WoodCells.active_phases(self)

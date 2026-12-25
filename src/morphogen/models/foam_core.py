@@ -788,7 +788,7 @@ class FoamCoreStructure(Microstructure):
             q = lower + np.mod(q - lower, lengths)
         return q - self.centre
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phases of points (uint8)."""
         return self._evaluate(self._section_points(points), "phase")
 

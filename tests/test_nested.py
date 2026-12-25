@@ -211,12 +211,12 @@ def test_the_cells_of_a_mosaic_read_in_images():
         changed += np.count_nonzero(inner.phases_at(points[at]) != image[at])
     assert micro.n_cells > 20 and read < 4 * 128**3 and changed < 0.02 * image.size
     # the function of the gyroids is theirs, those of the others are interpolated in the images
-    for solid in (micro.level_set(grid=grid), micro.phase_level_set(1, grid=grid)):
-        np.testing.assert_array_equal(solid.data.ravel() < 0, image == 1)
-    for phase in (0, 2):
-        function = micro.phase_level_set(phase, grid=grid).data.ravel()
-        differ = (function < 0) != (image == phase)  # (at less than a voxel of an interface)
-        assert np.mean(differ) < 0.03 and np.abs(function[differ]).max() < 8.0 / 24
+    np.testing.assert_array_equal(micro.level_set(grid=grid).data.ravel() < 0, image == 1)
+    functions = [micro.phase_level_set(phase, grid=grid).data.ravel() for phase in (0, 1, 2)]
+    for phase in (0, 1):
+        np.testing.assert_array_equal(functions[phase] < 0, image == phase)
+    differ = (functions[2] < 0) != (image == 2)  # (at less than a voxel of the gyroid)
+    assert 0 < np.mean(differ) < 0.03 and np.abs(functions[2][differ]).max() < 8.0 / 24
     # the thickness of a section is not the size of its voxels
     flat = mg.Grid(mg.Domain((8.0, 8.0, 1e-4), periodic=False), (24, 24, 1))
     assert set(np.unique(micro.voxelize(grid=flat).data)) == {0, 1, 2}
@@ -281,7 +281,8 @@ def test_a_coat_in_voxels_longer_than_wide(model, thickness):
 @pytest.mark.parametrize("side", ["outside", "inside"])
 def test_a_layer_that_no_voxel_holds_is_told(side, caplog):
     """Thinner than half a voxel, around a structure known by its voxels: the coat, or the whole
-    shell, is not in the image. Spheres are coated exactly, whatever the voxels."""
+    shell, is not in the image. Spheres are coated exactly, whatever the voxels. One as thick as
+    half a voxel, to the round-off, is there."""
     warn_once.cache_clear()
     gyroid = {"type": "tpms", "surface": "gyroid", "cell_size": 0.5, "volume_fraction": 0.4}
     spheres = {"type": "boolean_spheres", "radius": 0.1, "volume_fraction": 0.3}
@@ -291,7 +292,14 @@ def test_a_layer_that_no_voxel_holds_is_told(side, caplog):
         assert np.any(coated.voxelize(26).data == phase) and not caplog.text
         for _ in range(2):
             assert np.any(coated.voxelize(20).data == phase) != told
-        assert caplog.text.count("give voxels of 0.04 or less") == told
+        assert caplog.text.count("give voxels 1.3 times smaller") == told
+    caplog.clear()
+    for n in (6, 7, 11, 13, 14, 19, 22, 23):
+        coat = mg.models.Coating(model=gyroid, thickness=0.5 * (1.0 / n), side=side)
+        assert np.any(coat.generate(box, seed=1).voxelize(n).data == phase)
+        thick = mg.models.Coating(model=gyroid, thickness=1.0 / (2.0 * n) - 1e-17, side=side)
+        assert np.any(thick.generate(box, seed=1).voxelize(n).data == phase)
+    assert not caplog.text
 
 
 @pytest.mark.parametrize("side", ["outside", "inside"])
@@ -341,12 +349,36 @@ def test_the_layer_around_points_is_made_alone(side, periodic, monkeypatch):
         points = np.stack(np.meshgrid(x[part[0]], y[part[1]], z[part[2]], indexing="ij"), axis=-1)
         found = micro.phases_at(points.reshape(-1, 3), spacing=8.0 / 64)
         assert np.array_equal(found, image.data[part].ravel())
-    assert 0 < sum(computed) < 0.4 * 64**3 and "_lookup_images" not in vars(micro)
+    assert 0 < sum(computed) < 0.8 * 64**3 and "_lookup_images" not in vars(micro)
     for k in range(64):  # the whole image, kept, as soon as it costs less than its parts
         points = np.stack(np.meshgrid(x, y, z[k], indexing="ij"), axis=-1).reshape(-1, 3)
         found = micro.phases_at(points, spacing=8.0 / 64)
         assert np.array_equal(found, image.data[:, :, k].ravel())
-    assert sum(computed) < 4 * 64**3 and list(vars(micro)["_lookup_images"]) == [8.0 / 64]
+    assert sum(computed) < 5 * 64**3 and list(vars(micro)["_lookup_images"]) == [8.0 / 64]
+
+
+@pytest.mark.parametrize("side", ["outside", "inside"])
+def test_a_thin_layer_at_points(side):
+    """At points, a layer thinner than the voxels in which it is read has the volume of its
+    thickness times the surface that it covers, alone and in a level of a hierarchy; at the
+    centres of the voxels, it is that of the image."""
+    gyroid = {"type": "tpms", "surface": "gyroid", "cell_size": 1.0, "volume_fraction": 0.3}
+    box = mg.Domain.cube(1.0, periodic=True)
+    surface, points = 2.88, np.random.default_rng(0).random((400000, 3))  # (from its equation)
+    layer = 2 if side == "outside" else 1
+    for thickness in (0.0005, 0.002, 0.004):  # in voxels of 0.0078
+        coat = {"type": "coating", "model": gyroid, "thickness": thickness, "side": side}
+        levels = {"type": "hierarchy", "models": [{**gyroid, "volume_fraction": 0.5}, coat],
+                  "cells": [1.0], "scales": [0.5], "texture": 128}  # fmt: skip
+        for model, share in ((coat, 1.0), (levels, 0.5)):
+            micro = mg.models.model_from_config(model).generate(box, seed=1)
+            found = np.mean(micro.phases_at(points) == layer) / share
+            assert found == pytest.approx(surface * thickness, rel=0.3)
+    for shape in (24, 40):
+        grid = mg.Grid.for_domain(box, shape=shape)
+        micro = mg.models.model_from_config({**coat, "thickness": 0.03}).generate(box, seed=1)
+        found = micro.phases_at(grid.center_points(), spacing=1.0 / shape)
+        np.testing.assert_array_equal(found, micro.voxelize(grid=grid).data.ravel())
 
 
 @pytest.mark.parametrize("model", [

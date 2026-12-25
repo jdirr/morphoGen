@@ -518,7 +518,7 @@ class TissueStructure(LatticeField):
         final = self._interpolated("final", points)
         return {MEDIUM: final, SCAFFOLD: -initial, TISSUE: np.maximum(-final, initial)}
 
-    def phases_at(self, points=None, *, t: float | None = None) -> np.ndarray:
+    def phases_at(self, points=None, spacing=None, *, t: float | None = None) -> np.ndarray:
         """The phase of each point (rows; uint8), from the signs of the interpolated
         distances. A number, or ``t``, is still read as a time, with a FutureWarning: the
         phases of the cells then are those of :meth:`phases_at_time`."""

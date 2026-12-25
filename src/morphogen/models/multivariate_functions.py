@@ -253,7 +253,7 @@ class MultivariateRandomFunction(Microstructure):
             out[i] = z
         return out
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         return phase_codes(self.values_at(points), self.thresholds, self.rule)
 
     def contains(self, points) -> np.ndarray:
@@ -1099,7 +1099,7 @@ class HybridTokensStructure(VoxelFunctions):
     def _phases_on(self, grid: Grid) -> np.ndarray:
         return self._phase(*self.counts(grid))
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         return self._phase(*self._counts_at(points))
 
     def contains(self, points) -> np.ndarray:

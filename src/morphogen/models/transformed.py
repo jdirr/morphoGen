@@ -292,7 +292,7 @@ class TransformedStructure(VoxelFunctions):
         out[idx[plate]] = t[f"{key}_label"][colony[plate]]
         return out
 
-    def phases_at(self, points) -> np.ndarray:
+    def phases_at(self, points, spacing=None) -> np.ndarray:
         """The phase of each point (uint8): that of its label."""
         return self.label_phase[self.label_of(points)]
 

@@ -246,11 +246,9 @@ def test_the_contract_of_every_structure(case):
     # the phases of the part printed or exported
     assert micro.solid_phases == (1,) or set(micro.solid_phases) <= set(phases) - {0}
     # the phase of a point, and phase 1
-    options = {}
-    if {case, name} & set(IMAGES):  # (the image of the test itself)
-        options = {"spacing": 8.0 / N}
-    elif name == "hierarchy":  # its image stops at the levels that its voxels resolve
-        options = {"depth": micro.resolved_depth(8.0 / N)}
+    options = {"spacing": 8.0 / N}  # the image of the test itself, for those read in an image
+    if name == "hierarchy":  # its image stops at the levels that its voxels resolve
+        options["depth"] = micro.resolved_depth(8.0 / N)
     found = micro.phases_at(points, **options)
     assert found.dtype == np.uint8
     np.testing.assert_array_equal(found, phase)
@@ -436,13 +434,15 @@ def test_a_structure_without_point_queries_is_read_in_an_image_once(caplog):
         "coated: no lookup of its phases at points, read in an image of 32 x 32 x 32 voxels"
     ]
     np.testing.assert_array_equal(found, again)
-    # the gyroid as it is, and the layer alone as the image has it
-    inside = micro.inner.contains(points)
-    index = np.floor(points / 0.25).astype(int)
-    near = micro.voxelize(shape=32).data[index[:, 0], index[:, 1], index[:, 2]] > 0
-    np.testing.assert_array_equal(found, np.where(inside, 1, np.where(near, 2, 0)))
-    # a shell, whose core is read so
+    # the gyroid as it is, and the layer by the distances of the voxels of the image, interpolated
+    # between their centres: nearer to the voxels eight times finer than those of the image are
     shell = mg.models.CoatedStructure(micro.domain, micro.inner, 0.3, "inside", 2, 3)
-    deep = shell.voxelize(shape=32).data[index[:, 0], index[:, 1], index[:, 2]] == 3
-    found = shell.phases_at(points, spacing=0.25)
-    np.testing.assert_array_equal(found, np.where(inside, np.where(deep, 3, 1), 0))
+    inside = micro.inner.contains(points)
+    for layered in (micro, shell):
+        found, fine, coarse = (
+            layered.phases_at(points, spacing=0.25),
+            layered.voxelize(shape=256).data[tuple(np.floor(points * 32.0).astype(int).T)],
+            layered.voxelize(shape=32).data[tuple(np.floor(points * 4.0).astype(int).T)],
+        )
+        np.testing.assert_array_equal(found != 0 if layered is shell else found == 1, inside)
+        assert np.mean(found != fine) < 0.6 * np.mean(coarse != fine)
