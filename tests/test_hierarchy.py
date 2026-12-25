@@ -370,6 +370,142 @@ def test_the_branches_of_a_tree_exactly():
     assert {"branch_0_E3", "level_1_E2"} <= set(law.entries())
 
 
+def test_the_branches_of_the_last_level():
+    """They were announced, homogenized by levels, and shown nowhere: layers normal to x in the
+    phase 0 of the layers of the last level, in images, at points and level by level."""
+    branch = {"model": layers(0, 0.4), "fill": 0, "level": 1, "cell": 1.0, "scale": 0.5,
+              "pores": 3}  # fmt: skip
+    model = Hierarchy(models=[layers(0, 0.5), layers(2, 0.5)], cells=[1.0], scales=[0.5],
+                      branches=[branch])  # fmt: skip
+    tree = model.generate(mg.Domain.cube(1.0, periodic=True), seed=4)
+    assert tree.implicit_phases() == [0, 1, 3] and set(model.active_phases()) == {0, 1, 3}
+    points = np.random.default_rng(5).uniform(0.0, 1.0, (20000, 3))
+    found, chain = tree.phases_at(points), tree.phases_at(points, depth=1)
+    inside = (tree.phases_at(points, depth=0) == 1) & (chain == 0)  # the void of the last level
+    assert set(chain) == {0, 1} and set(found[inside]) == {1, 3}
+    np.testing.assert_array_equal(found[~inside], chain[~inside])
+    # the cells of the branch have an edge of 1/4: 8 voxels at 32 along the box, 6 at 24
+    assert [tree.resolved_depth(1 / n) for n in (12, 16, 24, 32)] == [0, 1, 1, 2]
+    assert set(np.unique(tree.voxelize(24).data)) == {0, 1}
+    image = tree.voxelize(40).data
+    law = homogenize_levels(tree, TREE | {0: TREE[4]}, properties=("conductivity_tensor",),
+                            shape=20)  # fmt: skip
+    exact = {0: 0.5, 1: 0.25 + 0.25 * 0.4, 3: 0.25 * 0.6}
+    for phase, fraction in exact.items():
+        assert law.effective.fractions[phase] == pytest.approx(fraction, abs=1e-12)
+        assert np.mean(image == phase) == pytest.approx(fraction, abs=1e-12)
+    assert set(np.unique(tree.zoom(40)[-1]["phases"])) >= {1, 3}  # (its section is normal to y)
+
+
+@pytest.mark.parametrize(
+    ("numbers", "last"),
+    [
+        ({"maps": [{0: 2, 1: 3}, {0: 4, 1: 5}]}, {4, 5}),
+        ({"pores": [2, 3], "fills": [1, 0]}, {1, 3}),
+    ],
+)
+def test_the_sections_of_the_levels(numbers, last):
+    """The section of each level goes through what it fills, whatever the numbers that its phases
+    have in the hierarchy: that of the last level shows its two phases."""
+    model = Hierarchy(models=[layers(0, 0.5), layers(1, 0.5), layers(2, 0.5)], cells=[1.0, 1.0],
+                      scales=[0.2, 0.2], **numbers)  # fmt: skip
+    for seed in range(1, 7):
+        sections = model.generate(mg.Domain.cube(1.0, periodic=True), seed=seed).zoom(40)
+        assert [s["level"] for s in sections] == [0, 1, 2]
+        assert set(np.unique(sections[-1]["phases"])) >= last
+
+
+def distance_to(phases, spacing):
+    """The signed distances of the centres of cubic voxels to those of the other side of a set
+    (inside: negative) of a periodic image."""
+    from scipy import ndimage
+
+    n = phases.shape[0]
+    tiled = np.tile(phases, (3, 3, 3))[(slice(n // 2, 5 * n // 2),) * 3]
+    out = ndimage.distance_transform_edt(~tiled) - ndimage.distance_transform_edt(tiled)
+    return spacing * out[(slice(n // 2, 3 * n // 2),) * 3]
+
+
+def test_the_function_of_every_phase():
+    """A tree of layers whose phases are in several places that touch: the function of each phase
+    is negative in it alone, at points and on grids, and about the distance to its boundary: zero
+    nowhere else, not on the faces between two of its places."""
+    maps = [{0: 1, 1: 2}]  # the phase 1 in both levels and in the branch, beside one another
+    branch = {"model": layers(2, 0.5), "fill": 0, "level": 0, "cell": 1.0, "phases": {0: 4}}
+    model = Hierarchy(models=[layers(0, 0.5), layers(1, 0.5)], cells=[1.0], maps=maps,
+                      branches=[branch])  # fmt: skip
+    tree = model.generate(mg.Domain.cube(1.0, periodic=True), seed=4)
+    assert tree.implicit_phases() == [1, 2, 4]
+    assert model.level_set_of_phase_1 and not model.has_level_set
+    points = np.random.default_rng(6).uniform(0.0, 1.0, (5000, 3))
+    found, functions = tree.phases_at(points), tree.phase_level_sets_at(points)
+    assert list(functions) == [1, 2, 4]
+    for phase, values in functions.items():
+        np.testing.assert_array_equal(values < 0, found == phase)
+        near = tree.phase_level_sets_at(points, 0.05, phases=[phase])[phase]
+        np.testing.assert_allclose(near, np.clip(values, -0.05, 0.05), atol=1e-12)
+        assert np.abs(values).max() > 0.05
+    image = tree.voxelize(48).data
+    for phase in (1, 2, 4):
+        field = tree.phase_level_set(phase, 48).data
+        np.testing.assert_array_equal(field < 0, image == phase)
+        # to a voxel, the distance to the boundary of the union of its places, up to the band and
+        # to the factor of the corners (the largest of the distances to their two faces)
+        inside, exact = -field[image == phase], -distance_to(image == phase, 1 / 48)[image == phase]
+        exact = np.minimum(exact, 4 / 48)
+        assert np.all(inside < exact + 1 / 48) and np.all(inside > exact / 2**0.5 - 1 / 48)
+    np.testing.assert_array_equal(tree.level_set(48).data, tree.phase_level_set(1, 48).data)
+    with pytest.raises(ValueError, match="phase 3: the phases of this structure"):
+        tree.phase_level_set(3, 24)
+
+
+def test_the_functions_of_levels_finer_than_the_voxels():
+    """As the image: the phase that the level fills; the others are nowhere. Refused where the
+    hierarchy does not have that phase, which none of its functions would hold."""
+    box = mg.Domain.cube(1.0, periodic=True)
+    own = Hierarchy(models=[layers(0, 0.5), layers(1, 0.5)], cells=[1.0], scales=[0.1],
+                    pores=[2]).generate(box, seed=4)  # fmt: skip
+    assert own.implicit_phases() == [0, 1, 2] and set(np.unique(own.voxelize(20).data)) == {0, 1}
+    assert np.all(own.phase_level_set(2, 20).data > 0)
+    np.testing.assert_array_equal(own.phase_level_set(1, 20).data < 0, own.voxelize(20).data == 1)
+    other = Hierarchy(models=[layers(0, 0.5), layers(1, 0.5)], cells=[1.0], scales=[0.1],
+                      pores=[2], maps=[{1: 3}]).generate(box, seed=4)  # fmt: skip
+    assert other.implicit_phases() == [0, 2, 3]
+    with pytest.raises(NotImplementedError, match="voxels too large for the levels"):
+        other.phase_level_set(2, 20)
+    assert np.any(other.phase_level_set(1, 20, depth=0).data < 0)
+    assert np.any(other.phase_level_set(2, 100).data < 0)
+
+
+def test_a_level_whose_functions_are_those_of_grids():
+    """Such a level has no functions at points, which the hierarchy says as the structure alone
+    does; on a grid it is read in an image as fine as the grid, whatever the texture: the signs of
+    its functions are the phases of the voxels."""
+    cells = [{"type": "voronoi", "n_cells": 6}, {"type": "voronoi", "n_cells": 10}]
+    classes = {"type": "superposed_tessellation", "components": cells}
+    model = Hierarchy(models=[classes, layers(0, 0.5)], cells=[1.0], texture=8)
+    micro = model.generate(mg.Domain.cube(1.0, periodic=True), seed=1)
+    with pytest.raises(NotImplementedError):
+        micro.level_set_at([[0.5, 0.5, 0.5]])
+    phases = micro.voxelize(24).data
+    for phase in micro.implicit_phases():
+        inside = micro.phase_level_set(phase, 24).data < 0
+        assert np.array_equal(inside, phases == phase)
+
+
+def test_a_hierarchy_in_a_union():
+    """Of three phases, by its phase 1 (refused, or accepted and stopped at the end)."""
+    three = {"type": "hierarchy", "models": [layers(0, 0.5), layers(1, 0.5)], "cells": [1.0],
+             "pores": [2]}  # fmt: skip
+    both = {"type": "combination", "operation": "union", "models": [three, layers(2, 0.25)]}
+    model = mg.models.model_from_config(both)
+    assert model.has_level_set
+    micro = model.generate(mg.Domain.cube(1.0, periodic=True), seed=4)
+    image = micro.voxelize(24).data
+    np.testing.assert_array_equal(micro.level_set(24).data < 0, image == 1)
+    assert image.mean() == pytest.approx(1 - 0.75 * 0.75, abs=0.05)
+
+
 def test_a_branch_that_is_a_hierarchy():
     """A branch that is a hierarchy itself (layers normal to z whose phase 1 is filled by
     layers normal to x): its phases at points, and its law the iterated lamination of its

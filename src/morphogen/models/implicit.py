@@ -165,22 +165,24 @@ def point_functions(micro) -> bool:
     return True
 
 
-def phase_function(micro, phase: int, reach: float, spacing: float):
+def phase_function(micro, phase: int, reach: float, spacing: float | None = None):
     """The function of a phase of a structure, to be called with points (rows): its own there,
     exact within ``reach`` (``level_set_at`` for phase 1, which some know without the others),
     or for the structures whose functions are those of grids that of an image of it, made at the
-    first call in voxels of ``spacing`` at most and interpolated between their centres."""
-    image = _ImageOfFunction(micro, phase, spacing)
+    first call in voxels of ``spacing`` at most and interpolated between their centres (without a
+    ``spacing``: NotImplementedError)."""
+    image = None if spacing is None else _ImageOfFunction(micro, phase, spacing)
 
     def function(points) -> np.ndarray:
         points = np.asarray(points, dtype=float).reshape(-1, 3)
-        if image.data is None:
+        if image is None or image.data is None:
             try:
                 if phase == 1:
                     return np.asarray(micro.level_set_at(points, reach), dtype=float)
                 return micro.phase_level_sets_at(points, reach)[phase]
             except NotImplementedError:
-                pass
+                if image is None:
+                    raise
         return image(points)
 
     return function

@@ -34,8 +34,17 @@ phase that a finer level fills keep that phase (its material: the effective law 
 levels below). The function of phase 1 of a hierarchy of two phases whose levels fill
 their phase 1 is the largest of the functions of the levels at the local coordinates,
 in the units of the domain, `φ(x) = max_k S_k φ_k(y_k)` (each where the levels above hold
-the point): the intersection of their phases 1. A level whose model has no point queries
-is read on the voxels of an image of its cell (its `texture`).
+the point): the intersection of their phases 1; that of its phase 0, the opposite. In the
+other hierarchies a phase may be in several places `j`: the phases of the levels and of the
+branches that nothing fills and that take its number. The function `φ_pj` of a place is the
+same maximum over the levels down to it, those in the global frame being read beyond what
+they fill too. Out of the phase `p` its function is the least of them, `F_p = min_j φ_pj`,
+and in it `−min_{q ≠ p} F_q`: `min_j φ_pj` would vanish on the faces between two of its
+places that touch, which are no boundary. A level whose model has no point queries is read
+on the voxels of an image of its cell: `texture` of them along its longest edge, or as fine as
+those of the grid, up to `256³`. So are, on a grid, the functions of the levels that have them
+on grids only (superposed tessellations, plates of alloys); the exact meshes, which ask them
+at points, refuse these.
 
 **Theory.** The levels are independent (each translated at random): the volume fraction
 of the phase 1 of a hierarchy whose levels fill their phase 1 is the product `p = Π_k
@@ -81,7 +90,9 @@ of a branch become phases of the hierarchy by its mapping (`maps`, `phases`: by 
 its own numbers, its phase 0 that of `pores`): the spheres of a Boolean model in a
 branch the voids of the hierarchy, its matrix the resin of the tows. A point of the
 phase `f` of level `a` takes the phase of the branch at its local coordinates, resolved
-from the depth `a + 1`. The homogenization of level `a` takes the effective law of each
+from the depth `a + 1`: the branches that fill phases of the last level are one depth more
+than the chain, which a voxel image resolves as it does a level, by the largest of their
+cells. The homogenization of level `a` takes the effective law of each
 branch (that of its cell; for a branch that is a hierarchy, that of its own levels) as
 the material of the phase it fills, turned in each element by the rotation of the
 branch: the grains of the solver are then the elements of each phase that a level or a
@@ -105,7 +116,12 @@ to y and whose phase 0 by layers normal to z (a branch) — the phases at points
 each, the realization written and read back, and the stiffness and the conductivity
 those of the iterated lamination of the two branches (`10⁻¹²`); a branch that is a
 hierarchy (layers of layers): the lamination of rank three (`10⁻¹²`); the phases of the
-levels renamed (`maps`, `phases`): the laminates of the renamed phases (`10⁻¹²`).
+levels renamed (`maps`, `phases`): the laminates of the renamed phases (`10⁻¹²`); a branch
+in the last level: the fractions of the phases in an image, those of the levels (`10⁻¹²`).
+A tree of layers whose phase 1 is in two places that touch: the function of each phase
+negative in it alone, at points and on grids, and within it, to a voxel, no more than the
+distance to its boundary and no less than `1/√2` of it (at the corners, the largest of the
+distances to their two faces).
 
 **Buckling, level by level** (`homogenization.hierarchy_buckling`). When every level is a
 lattice of struts and every level but the first lies along the struts above (the frame

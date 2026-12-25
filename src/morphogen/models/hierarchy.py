@@ -39,7 +39,7 @@ A branch is a model in its periodic cell that fills the phase ``fill`` of the le
 fills), at its ``scale``, in its ``frame``, its phase 0 given the phase ``pores`` — the
 tows of a fabric made of fibres and its matrix of a porous resin, the osteons of a bone
 and its interstitial lamellae. A branch, as any level, may be a hierarchy itself: the
-tree has any depth.
+tree has any depth. Those of the last level of the chain are one level more (``depth``).
 
 The phases: those of each level; the phase of the level above that a level fills is
 replaced by the phases of that level, its phase 0 (the pores of the level) given the
@@ -69,6 +69,7 @@ import itertools
 import logging
 import math
 from dataclasses import dataclass
+from functools import cached_property
 from typing import ClassVar
 
 import numpy as np
@@ -79,7 +80,13 @@ from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels import raster
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.implicit import band_of, fractions_on, phases_of, sampled_spacing
+from morphogen.models.implicit import (
+    band_of,
+    fractions_on,
+    phase_function,
+    phases_of,
+    sampled_spacing,
+)
 from morphogen.orientations import euler_to_matrix, orthonormal_basis
 from morphogen.seeding import SeedLike, make_rng, seed_from_description
 
@@ -300,22 +307,43 @@ class _Elements:
 
 
 class _Reader:
-    """The phases of a realization at points (a structure without point queries is read in an
-    image of it, of ``texture`` voxels along the longest edge of its box) and its function of
-    phase 1, repeated periodically."""
+    """The phases of a realization and their functions at points, repeated periodically. A
+    structure that does not know them there is read in an image of it: of ``texture`` voxels along
+    the longest edge of its box, or for a grid as fine as its voxels (``spacing``, in the units of
+    the structure), down to those of 256^3 in the box."""
 
     def __init__(self, micro: Microstructure, texture: int) -> None:
         self.micro = micro
-        self.spacing = float(np.max(micro.domain.lengths)) / int(texture)
+        self.coarsest = float(np.max(micro.domain.lengths)) / int(texture)
+        self.finest = float(micro.domain.volume) ** (1.0 / 3.0) / 256.0
 
-    def __call__(self, points: np.ndarray) -> np.ndarray:
-        return phases_of(self.micro, points, self.spacing).astype(np.uint8)
+    def _voxels(self, spacing: float) -> float:
+        return min(self.coarsest, max(spacing, self.finest))
 
-    def level_set(self, points: np.ndarray) -> np.ndarray:
-        pts = np.asarray(points, dtype=float).reshape(-1, 3)
-        if self.micro.domain.periodic:
-            pts = self.micro.domain.wrap(pts)
-        return np.asarray(self.micro.level_set_at(pts), dtype=float)
+    def __call__(self, points: np.ndarray, spacing: float = np.inf) -> np.ndarray:
+        return phases_of(self.micro, points, self._voxels(spacing)).astype(np.uint8)
+
+    @cached_property
+    def phases(self) -> list[int]:
+        return self.micro.implicit_phases()
+
+    def function(self, phase: int, reach: float, spacing: float | None = None):
+        """The function of a phase, to be called with points: exact within ``reach`` of its
+        boundary (in a periodic cell, within half its smallest edge at most), infinite where there
+        is none (the only phase of the structure, or one that it does not have). Without the
+        ``spacing`` of a grid, NotImplementedError for the structures whose functions are those of
+        grids only."""
+        if phase not in self.phases or len(self.phases) == 1:
+            value = -np.inf if phase in self.phases else np.inf
+            return lambda points: np.full(len(points), value)
+        voxels = None if spacing is None else self._voxels(spacing)
+        box = self.micro.domain
+        if not box.periodic:
+            return phase_function(self.micro, phase, reach, voxels)
+        if np.isfinite(reach):  # (else that of the kind: all of the cell, or a part of it)
+            reach = min(reach, 0.5 * float(box.lengths.min()))
+        function = phase_function(self.micro, phase, reach, voxels)
+        return lambda points: function(box.wrap(points))
 
 
 # -- the levels ------------------------------------------------------------------------------
@@ -491,24 +519,32 @@ class HierarchicalStructure(Microstructure):
         """The size of a unit of each level in the units of the domain (1 for the first)."""
         return np.cumprod([1.0] + [lv.scale for lv in self.levels])
 
+    def _depth(self, depth: int | None = None) -> int:
+        """``depth``, or the one that shows everything: :attr:`depth`, one more for the branches
+        that fill phases of the last level of the chain."""
+        deepest = max([self.depth, *(b.at + 1 for b in self.branches)])
+        return deepest if depth is None else max(0, min(int(depth), deepest))
+
     def resolved_depth(self, spacing: float) -> int:
         """The deepest level whose cell, and those of the levels above it, spans
         :data:`RESOLVED` voxels of edge ``spacing`` or more: the depth of the voxel images
-        and of the grids of the functions of the phases."""
-        sizes = self.sizes()
-        depth = 0
-        for k, level in enumerate(self.levels, start=1):
-            if float(level.cell.min()) * sizes[k] < RESOLVED * float(spacing):
-                break
-            depth = k
-        return depth
+        and of the grids of the functions of the phases. The branches of the last level of the
+        chain are one more, resolved with the largest of their cells."""
+        cells = [float(level.cell.min()) * size
+                 for level, size in zip(self.levels, self.sizes()[1:], strict=True)]  # fmt: skip
+        last = [float(b.level.cell.min()) * b.level.scale * self.sizes()[-1]
+                for b in self.branches if b.at == self.depth]  # fmt: skip
+        for depth, cell in enumerate([*cells, *([max(last)] if last else [])]):
+            if cell < RESOLVED * float(spacing):
+                return depth
+        return self._depth()
 
     def _depth_of(self, grid: Grid, depth: int | None) -> int:
         if depth is not None:
-            return max(0, min(int(depth), self.depth))
+            return self._depth(depth)
         spacing = float(sampled_spacing(grid).max())
         resolved = self.resolved_depth(spacing)
-        if resolved < self.depth:
+        if resolved < self._depth():
             log.info(
                 "hierarchy: the levels below %d are finer than the voxels (%.4g): their "
                 "phase is the one they fill (depth: %d)", resolved, spacing, resolved,
@@ -540,32 +576,40 @@ class HierarchicalStructure(Microstructure):
         y = np.einsum("nij,nj->ni", g, pts - origin) / level.scale
         return y + level.shifts[element]
 
-    def phases_at(self, points, depth: int | None = None) -> np.ndarray:
+    def phases_at(self, points, depth: int | None = None, spacing: float = np.inf) -> np.ndarray:
         """The phase of the hierarchy at each point (rows of ``points``), resolved down to
         the level ``depth`` (all of them by default): the points of the phase that the
-        next level fills keep that phase (the levels below, homogenized)."""
+        next level fills keep that phase (the levels below, homogenized). ``spacing``: the voxels,
+        in the units of the domain, of the images of the levels without point queries, if finer
+        than those of the ``texture``."""
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
-        depth = self.depth if depth is None else max(0, min(int(depth), self.depth))
+        depth = self._depth(depth)
         out = np.empty(len(pts), dtype=np.uint8)
         for start in range(0, len(pts), _CHUNK):
-            out[start : start + _CHUNK] = self._phases(pts[start : start + _CHUNK], depth)
+            out[start : start + _CHUNK] = self._phases(pts[start : start + _CHUNK], depth, spacing)
         return out
 
-    def _phases(self, pts: np.ndarray, depth: int) -> np.ndarray:
-        raw = np.asarray(self._readers[0](pts), dtype=np.uint8)  # the phases of the level
-        phase = raw.copy()
-        index, local = np.arange(len(pts)), pts
-        reached = [(index, local, raw)]  # the points of each level of the chain
-        for k in range(1, depth + 1):
-            level = self.levels[k - 1]
-            keep = raw == level.fill
-            index, local = index[keep], local[keep]
-            if not index.size:
+    def _reached(self, pts: np.ndarray, depth: int, spacing: float = np.inf) -> list[tuple]:
+        """The points that each level of the chain holds, down to ``depth`` or to the last level
+        that holds some: their indices, their coordinates in the level and the phases there of
+        its model."""
+        sizes = self.sizes()
+        out = [(np.arange(len(pts)), pts, self._readers[0](pts, spacing))]
+        for k in range(1, min(depth, self.depth) + 1):
+            index, local, raw = out[-1]
+            keep = raw == self.levels[k - 1].fill
+            if not np.any(keep):
                 break
-            local = self.local(k, local)
-            raw = np.asarray(self._readers[k](local), dtype=np.uint8)
+            local = self.local(k, local[keep])
+            out.append((index[keep], local, self._readers[k](local, spacing / sizes[k])))
+        return out
+
+    def _phases(self, pts: np.ndarray, depth: int, spacing: float) -> np.ndarray:
+        sizes = self.sizes()
+        reached = self._reached(pts, depth, spacing)
+        phase = reached[0][2].copy()
+        for level, (index, _, raw) in zip(self.levels, reached[1:], strict=False):
             phase[index] = level.relabel(raw)
-            reached.append((index, local, raw))
         for branch, reader in zip(self.branches, self._branch_readers, strict=True):
             if branch.at >= min(depth, len(reached)):  # (not resolved at this depth)
                 continue
@@ -573,8 +617,8 @@ class HierarchicalStructure(Microstructure):
             keep = raw == branch.level.fill
             if not np.any(keep):
                 continue
-            values = np.asarray(reader(self._to_cell(branch.level, branch.at, local[keep])),
-                                dtype=np.uint8)  # fmt: skip
+            values = reader(self._to_cell(branch.level, branch.at, local[keep]),
+                            spacing / (sizes[branch.at] * branch.level.scale))  # fmt: skip
             phase[index[keep]] = branch.level.relabel(values)
         return phase
 
@@ -605,7 +649,9 @@ class HierarchicalStructure(Microstructure):
             raise ValueError("supersampling must be an integer between 1 and 6")
 
         def phases_on(grid):
-            return self._at_centres(grid, lambda p: self.phases_at(p, depth), np.uint8, _CHUNK)
+            spacing = float(sampled_spacing(grid).min())
+            return self._at_centres(grid, lambda p: self.phases_at(p, depth, spacing), np.uint8,
+                                    _CHUNK)  # fmt: skip
 
         data = phases_on(grid) if ss == 1 else fractions_on(phases_on, grid, ss)
         name = "phase" if ss == 1 else "fraction"
@@ -647,30 +693,33 @@ class HierarchicalStructure(Microstructure):
         centre = self.domain.lower + 0.5 * lengths
         axes = np.eye(3)[plane]
         size = float(lengths[plane].max())
+        shown = [*range(self.depth), None]  # (the last level with its branches)
         out = []
         for k in range(self.depth + 1):
             t = (np.arange(n) + 0.5) / n - 0.5
             a, b = np.meshgrid(t * size, t * size, indexing="ij")
             points = centre + a[..., None] * axes[0] + b[..., None] * axes[1]
-            phases = self.phases_at(points.reshape(-1, 3), k).reshape(n, n)
+            phases = self.phases_at(points.reshape(-1, 3), shown[k]).reshape(n, n)
             out.append({"level": k, "centre": centre.copy(), "axes": axes.copy(),
                         "size": size, "phases": phases})  # fmt: skip
             if k == self.depth:
                 break
             level = self.levels[k]
-            filled = phases == level.fill
-            if filled.any():  # the most interior point of an element of the filled phase
-                owners = np.full(filled.shape, -1, dtype=np.int64)
-                if self.levels[k].rotations is not None:  # (where its elements meet, each
-                    local = points[filled]  # its own part)
-                    for j in range(1, k + 1):
-                        local = self.local(j, local)
+            owners = np.full(n * n, -2, dtype=np.int64)  # (-2: out of the phase that it fills)
+            reached = self._reached(points.reshape(-1, 3), k)
+            if len(reached) == k + 1:
+                index, local, raw = reached[k]
+                held = raw == level.fill
+                owners[index[held]] = -1
+                if level.rotations is not None:  # (where its elements meet, each its own part)
                     box = self.parts[k].domain
-                    owners[filled] = self.elements(k).of(box.wrap(local) if box.periodic
-                                                         else local)[0]  # fmt: skip
+                    local = box.wrap(local[held]) if box.periodic else local[held]
+                    owners[index[held]] = self.elements(k).of(local)[0]
+            owners = owners.reshape(n, n)
+            if np.any(owners > -2):  # the most interior point of an element of the filled phase
                 best, where = -1.0, None
-                for owner in np.unique(owners[filled]):
-                    mask = filled & (owners == owner)
+                for owner in np.unique(owners[owners > -2]):
+                    mask = owners == owner
                     depth = ndimage.distance_transform_edt(np.pad(mask, 1))[1:-1, 1:-1]
                     if depth.max() > best:
                         best = float(depth.max())
@@ -679,78 +728,167 @@ class HierarchicalStructure(Microstructure):
             frame = self.frame_at(centre, k + 1)
             axes = frame[[0, 2]]
             size = float(cells * level.cell.min() * sizes[k + 1])
-            # the plane, shifted along its normal within a cell, that cuts the most of the
-            # structure of its level (its members in the plane rather than across it)
+            # the plane, shifted along its normal within a cell, that cuts the most of the phase
+            # that the next level fills (of the last level, of its phases but 0): the members in
+            # the plane rather than across it
             step = float(level.cell.min() * sizes[k + 1])
             t = (np.arange(32) + 0.5) / 32 - 0.5
             a, b = np.meshgrid(t * size, t * size, indexing="ij")
             flat = (a[..., None] * axes[0] + b[..., None] * axes[1]).reshape(-1, 3)
             best, shift = -1, 0.0
             for offset in (np.arange(8) / 8 - 0.5) * step:
-                probe = centre + offset * frame[1] + flat
-                count = int(np.count_nonzero(self.phases_at(probe, k + 1) != 0))
+                reached = self._reached(centre + offset * frame[1] + flat, k + 1)
+                raw = reached[k + 1][2] if len(reached) == k + 2 else np.zeros(0)
+                seen = raw != 0 if k + 1 == self.depth else raw == self.levels[k + 1].fill
+                count = int(np.count_nonzero(seen))
                 if count > best:
                     best, shift = count, offset
             centre = centre + shift * frame[1]
         return out
 
-    def implicit_phases(self) -> list[int]:
-        out: set[int] = set()
-        for a, part in enumerate(self.parts):
-            raw = set(part.implicit_phases())
-            if a < len(self.levels):  # (filled by the next level of the chain)
-                raw.discard(self.levels[a].fill)
-            raw -= {b.level.fill for b in self.branches if b.at == a}
-            out |= {self.levels[a - 1].label(p) if a else p for p in raw}
-        for b in self.branches:
-            out |= {b.level.label(p) for p in b.part.implicit_phases()}
-        return sorted(out)
+    def _tree(self, depth: int | None = None) -> list[tuple[int, Level | None, _Reader]]:
+        """The levels down to ``depth``, those of the chain, then the branches: the place in this
+        list of the one that each fills (-1: the first), its :class:`Level` and its reader."""
+        chain = zip(range(-1, self.depth), [None, *self.levels], self._readers, strict=True)
+        twigs = [(b.at, b.level, r) for b, r in zip(self.branches, self._branch_readers,
+                                                    strict=True)]  # fmt: skip
+        return [node for node in [*chain, *twigs] if node[0] < self._depth(depth)]
 
-    def _binary(self) -> bool:
-        return not self.branches and self.implicit_phases() == [0, 1] and all(
-            lv.fill == 1 and lv.pores == 0 and not lv.mapping for lv in self.levels
-        ) and all(p.implicit_phases() == [0, 1] for p in self.parts)  # fmt: skip
+    @staticmethod
+    def _places(tree) -> dict[int, list[tuple[int, int]]]:
+        """Where each phase of the hierarchy is: ``(i, q)``, the phase ``q`` of the level ``i`` of
+        the ``tree``, which no other fills."""
+        filled = {(at, level.fill) for at, level, _ in tree[1:]}
+        out: dict[int, list[tuple[int, int]]] = {}
+        for i, (_, level, reader) in enumerate(tree):
+            for q in reader.phases:
+                if (i, q) not in filled:
+                    out.setdefault(level.label(q) if i else q, []).append((i, q))
+        return dict(sorted(out.items()))
+
+    def implicit_phases(self) -> list[int]:
+        return list(self._places(self._tree()))
 
     @property
     def lipschitz(self) -> float:
-        return max(float(getattr(p, "lipschitz", 1.0)) for p in self.parts)
+        parts = [*self.parts, *(b.part for b in self.branches)]
+        return max(float(getattr(p, "lipschitz", 1.0)) for p in parts)
+
+    def _functions(self, tree, places, reach: float, beyond: bool, spacing: float | None):
+        """The function of the union of the ``places`` of each phase (:meth:`_places`), to be
+        called with points: the least of theirs, each the largest of those of its phase and of the
+        phases that hold it above, at the local coordinates of each: down to the first one that
+        does not hold the point, or ``beyond`` it too, within ``reach`` (the levels in the global
+        frame: the others have no coordinates out of the elements that turn them)."""
+        own: dict = {}  # the function of each phase of each level: one for all the calls
+
+        def functions(points: np.ndarray) -> dict[int, np.ndarray]:
+            held = {0: (np.full(len(points), -np.inf), np.arange(len(points)), points, 1.0)}
+
+            def function(i: int, phase: int) -> np.ndarray:
+                above, index, local, size = holding(i)
+                if (i, phase) not in own:
+                    voxels = None if spacing is None else spacing / size
+                    own[i, phase] = tree[i][2].function(phase, reach / size, voxels)
+                out = above.copy()
+                out[index] = np.maximum(above[index], size * own[i, phase](local))
+                return out
+
+            def holding(i: int) -> tuple:
+                """The function of what holds a level, the points in it, their coordinates in the
+                cell of the level, and the size of its units."""
+                if i not in held:
+                    at, level, _ = tree[i]
+                    above = function(at, level.fill)
+                    _, index, local, size = held[at]
+                    inside = above[index] < (reach if beyond and level.rotations is None else 0.0)
+                    local = self._to_cell(level, at, local[inside])
+                    held[i] = above, index[inside], local, size * level.scale
+                return held[i]
+
+            return {p: np.minimum.reduce([function(*place) for place in found])
+                    for p, found in places.items()}  # fmt: skip
+
+        return functions
+
+    def _phase_functions(self, phases, reach: float, depth: int | None, spacing=None):
+        """The functions of ``phases`` (None: of all), to be called with points
+        (:meth:`phase_level_sets_at`; with the ``spacing`` of a grid, :meth:`phase_level_set`)."""
+        tree = self._tree(depth)
+        places = self._places(tree)
+        asked = [int(p) for p in (places if phases is None else phases)]
+        shown = [p for p in asked if p in places]  # (the others: of levels too deep)
+        alone = {p for p, found in places.items() if len(found) == 1}
+        needed = {p: places[p] for p in (shown if alone.issuperset(shown) else places)}
+        one = min(alone, key=lambda p: p != 1) if len(places) == 2 and alone else None
+        if one is not None:  # (one function for both phases)
+            needed = {one: places[one]}
+        functions = self._functions(tree, needed, reach, one is None, spacing)
+
+        def of(phase: int, found: dict, points: np.ndarray) -> np.ndarray:
+            if phase not in places or len(places) == 1:  # (nowhere, or everywhere)
+                return np.full(len(points), -np.inf if phase in places else np.inf)
+            if one is not None:
+                return found[one] if phase == one else -found[one]
+            if phase in alone:
+                return found[phase]
+            others = np.minimum.reduce([found[p] for p in found if p != phase])
+            return np.where(found[phase] < 0, -others, found[phase])
+
+        def at(points: np.ndarray) -> dict[int, np.ndarray]:
+            found = functions(points) if shown and len(places) > 1 else {}
+            return {p: np.clip(of(p, found, points), -reach, reach) for p in asked}
+
+        return at
+
+    def phase_level_sets_at(
+        self, points, reach: float = np.inf, depth: int | None = None, phases=None
+    ) -> dict[int, np.ndarray]:
+        """The functions of the phases at points (of ``phases``: of some of them), in the units of
+        the domain, down to ``depth`` (all the levels by default). A phase in one place: the
+        largest of the functions of the levels down to it, at the local coordinates of each. A
+        phase in several places, which may touch: out of it the least of theirs, in it the opposite
+        of the least of those of the other phases, which vanishes on the boundary of their union
+        alone (but on the faces of the elements that turn a level: the frames, and the functions,
+        change there). Of two phases, one of them in one place, as those of levels that fill their
+        phases 1: its function, of the levels that hold each point, and its opposite.
+        NotImplementedError where the functions of a level are those of grids only
+        (:meth:`phase_level_set` reads them in an image of its cell)."""
+        pts = np.asarray(points, dtype=float).reshape(-1, 3)
+        functions = self._phase_functions(phases, reach, depth)
+        blocks = range(0, max(len(pts), 1), _CHUNK)
+        found = [functions(pts[start : start + _CHUNK]) for start in blocks]
+        return {p: np.concatenate([values[p] for values in found]) for p in found[0]}
 
     def level_set_at(self, points, reach: float = np.inf, depth: int | None = None) -> np.ndarray:
-        """The function of phase 1 at points: the largest of the functions of the levels
-        at the local coordinates of each (in the units of the domain), each where the
-        levels above hold the point — the intersection of the phases 1 of the levels,
-        down to ``depth`` (all by default), for the hierarchies of two phases whose levels
-        fill their phase 1."""
-        if not self._binary():
-            raise NotImplementedError("the function of phase 1 of a hierarchy of two phases")
-        pts = np.asarray(points, dtype=float).reshape(-1, 3)
-        depth = self.depth if depth is None else max(0, min(int(depth), self.depth))
-        sizes = self.sizes()
-        phi = np.asarray(self._readers[0].level_set(pts), dtype=float)
-        index, local = np.flatnonzero(phi < 0), pts[phi < 0]
-        for k in range(1, depth + 1):
-            if not index.size:
-                break
-            local = self.local(k, local)
-            values = np.asarray(self._readers[k].level_set(local), dtype=float) * sizes[k]
-            phi[index] = np.maximum(phi[index], values)
-            keep = values < 0
-            index, local = index[keep], local[keep]
-        if np.isfinite(reach):
-            phi = np.clip(phi, -reach, reach)
-        return phi
+        """The function of phase 1 at points (:meth:`phase_level_sets_at`)."""
+        return self.phase_level_sets_at(points, reach, depth, phases=[1])[1]
+
+    def phase_level_set(self, phase: int, shape=None, *, voxel_size=None, grid: Grid | None = None,
+                        depth: int | None = None) -> VoxelImage:  # fmt: skip
+        """The function of a phase at the centres of the voxels, clipped to a band of four of
+        them, down to ``depth`` (that of the voxel image of the grid by default). The levels whose
+        functions are those of grids only are read in an image of their cell, as fine as the grid
+        and of ``texture`` voxels along its longest edge at least (256^3 at most)."""
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        phase, own, down = int(phase), self.implicit_phases(), self._depth_of(grid, depth)
+        shown = list(self._places(self._tree(down)))
+        if phase not in {*own, *shown}:
+            raise ValueError(f"phase {phase}: the phases of this structure are {own}")
+        filled = sorted(set(shown) - set(own))
+        if depth is None and filled:
+            raise NotImplementedError(f"the functions of the phases {own} on voxels too large for "
+                                      f"the levels of the hierarchy below {down}, which fill the "
+                                      f"phases {filled}: give smaller ones")  # fmt: skip
+        spacing = float(sampled_spacing(grid).min())
+        functions = self._phase_functions([phase], band_of(grid), down, spacing)
+        data = self._at_centres(grid, lambda p: functions(p)[phase], np.float32, _CHUNK)
+        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None,
                   depth: int | None = None) -> VoxelImage:  # fmt: skip
-        """The function of phase 1 at the centres of the voxels, down to ``depth`` (that of
-        the voxel image of the grid by default)."""
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        depth = self._depth_of(grid, depth)
-        band = band_of(grid)
-        data = self._at_centres(
-            grid, lambda p: self.level_set_at(p, band, depth), np.float32, _CHUNK
-        )
-        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
+        """The function of phase 1 (:meth:`phase_level_set`)."""
+        return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid, depth=depth)
 
     # -- description --------------------------------------------------------------------------
 
@@ -853,7 +991,10 @@ class Hierarchy(Model):
         kind="int")  # fmt: skip
     ratio: float = param(0.1, doc="The scale of each copy of the last level in the one above")
     texture: int = param(
-        32, doc="Voxels along the cell of a level whose model has no point queries", kind="int"
+        32,
+        doc="Voxels along the cell of a level whose model has no point queries (on a grid, "
+        "as many as its voxels where they are finer)",
+        kind="int",
     )
     branches: tuple | None = param(
         None, doc="Other models filling other phases of the levels (a tree): mappings of a "
@@ -986,16 +1127,31 @@ class Hierarchy(Model):
     def supports_periodic(self) -> bool:
         return self.models[0].supports_periodic if self.models else True
 
+    @property
+    def level_set_of_phase_1(self) -> bool:
+        return 1 in self.active_phases()
+
     def active_phases(self) -> dict[int, str]:
-        out = dict(self.models[0].active_phases())
-        for model, level in self.levels():
-            out.pop(level.fill, None)
-            for phase, name in model.active_phases().items():
-                out.setdefault(level.label(phase), f"{name} ({model.name})")
-        for _, model, level in self.branch_levels():
-            out.pop(level.fill, None)
-            for phase, name in model.active_phases().items():
-                out.setdefault(level.label(phase), f"{name} ({model.name})")
+        return self._phases(lambda model: model.active_phases())
+
+    @property
+    def next_phase(self) -> int:
+        """The one after those that the models of the levels count (:attr:`next_phase`)."""
+        return max(self._phases(lambda m: {k: "" for k in (*m.active_phases(), m.next_phase - 1)
+                                           if k < m.next_phase})) + 1  # fmt: skip
+
+    def _phases(self, of) -> dict[int, str]:
+        """The phases of the hierarchy, from those of the model of each level (``of(model)``): all
+        but those that a level or a branch fills, by their level (the pores of a level below may
+        have the number of a phase that is filled above)."""
+        chain = [(k, *below) for k, below in enumerate(self.levels())]
+        below = [*chain, *self.branch_levels()]
+        filled = {(at, level.fill) for at, _, level in below}
+        out = {k: name for k, name in of(self.models[0]).items() if (0, k) not in filled}
+        for i, (_, model, level) in enumerate(below, start=1):
+            for phase, name in of(model).items():
+                if (i, phase) not in filled:
+                    out.setdefault(level.label(phase), f"{name} ({model.name})")
         return dict(sorted(out.items()))
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> HierarchicalStructure:
