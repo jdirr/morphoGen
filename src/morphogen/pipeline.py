@@ -881,7 +881,10 @@ def _voxel_outputs(
         if out.periodic_equations and image.periodic and out.mesh_phases is None:
             io.write_periodic_equations(outdir / f"{stem}_equations.inp", mesh)
     if out.surface:
-        _surface_outputs(micro, out, grid, stem, outdir, several, vox)
+        try:
+            _surface_outputs(micro, out, volume, stem, outdir, several, vox)
+        except ValueError as error:
+            raise ValueError(f"{stem}: outputs.surface: {error}") from None
     return image, labels
 
 
@@ -1099,24 +1102,32 @@ def _coextrusion(micro, cfg: RunConfig, stem: str, outdir: Path) -> dict:
     return values
 
 
-def _surface_outputs(micro, out, grid, stem: str, outdir: Path, several: bool, vox) -> None:
+def _surface_outputs(micro, out, volume, stem: str, outdir: Path, several: bool, vox) -> None:
     """The closed surfaces of a realization: by default, that of the phase 1 of two phases,
     or of each phase but the last; with ``outputs.surface.phases``, the bodies of the
     phases asked for (``all``: every phase), which tile the box
-    (:func:`morphogen.mesh.surface.phase_surfaces`). STL: a file per surface; 3MF and
+    (:func:`morphogen.mesh.surface.phase_surfaces`). A phase of the model that this realization
+    does not have (rare inclusions, none of which was drawn in it) has no surface, unless it is
+    asked for by its number, which is an error. STL: a file per surface; 3MF and
     STEP: one file of all the bodies, each phase a body of its own material; 3DM (Rhino):
     one file of the bodies on their layers and the axes of the members of the structure
     (:func:`morphogen.io.rhino.member_axes`)."""
     from morphogen.io.printing import write_3mf, write_step
 
-    phases = out.surface_phases
+    grid, phases = volume.grid(), out.surface_phases
+    single = phases is None and not several
+    if isinstance(phases, list):
+        chosen = [int(k) for k in phases]
+    else:  # (by default, each phase but the last)
+        every = micro.implicit_phases()[: None if phases else -1]
+        chosen = [k for k in every if single or np.any(volume.data == k)]
+        for k in sorted(set(every).difference(chosen)):
+            log.warning("%s: no voxel in phase %d: no surface of it", stem, k)
     if phases is not None:
-        chosen = micro.implicit_phases() if phases == "all" else [int(k) for k in phases]
         bodies = phase_surfaces(micro, chosen, grid)
         names = {k: micro.model.active_phases().get(k, f"phase {k}") if micro.model else
                  f"phase {k}" for k in chosen}  # fmt: skip
     elif several:  # the surface of each phase but the last (that of the others together)
-        chosen = micro.implicit_phases()[:-1]
         with phases_kept():
             bodies = {k: surface_mesh(micro.phase_level_set(k, grid=grid)) for k in chosen}
         names = {k: f"phase {k}" for k in chosen}
@@ -1126,7 +1137,6 @@ def _surface_outputs(micro, out, grid, stem: str, outdir: Path, several: bool, v
         except NotImplementedError:
             field = micro.voxelize(grid=grid, supersampling=max(2, vox.supersampling))
         bodies, names = {1: surface_mesh(field)}, {1: "solid"}
-    single = phases is None and not several
     for fmt in out.surface:
         if fmt == "3mf":
             write_3mf(outdir / f"{stem}.3mf", [(names[k], b) for k, b in bodies.items()],

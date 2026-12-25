@@ -201,3 +201,35 @@ def test_surface_outputs_of_a_run(tmp_path):
     ):
         with pytest.raises(ConfigError, match=message):
             load_config({**base, "outputs": {"directory": str(tmp_path), "surface": bad}})
+
+
+def test_the_surfaces_of_a_phase_that_a_realization_lacks(tmp_path, caplog):
+    """Rare inclusions, of which some realizations have none: the surfaces of their other phases,
+    and a word on it; a phase asked for by its number, an error that says where."""
+    gyroid = {"type": "tpms", "surface": "gyroid", "cell_size": 1.0, "volume_fraction": 0.5}
+    rare = {"type": "boolean_spheres", "radius": 0.15, "volume_fraction": 0.014}
+    base = {
+        "model": {"type": "combination", "operation": "inclusions", "models": [gyroid, rare]},
+        "domain": {"size": 1.0, "periodic": True},
+        "voxels": {"shape": 16},
+        "realizations": 4,
+        "seed": 4,
+    }
+    held, folder = {}, tmp_path / "all"
+    outputs = {"directory": str(folder), "name": "g", "image": ["npy"],
+               "surface": {"formats": ["stl"], "phases": "all"}}  # fmt: skip
+    with caplog.at_level("WARNING", logger="morphogen"):
+        pipeline.run(load_config({**base, "outputs": outputs}))
+    for path in folder.rglob("g_????.npy"):
+        held[path.stem] = {int(k) for k in np.unique(np.load(path))}
+    assert len(held) == 4 and {frozenset(v) for v in held.values()} == {
+        frozenset({0, 1}), frozenset({0, 1, 2})}  # fmt: skip
+    for stem, phases in held.items():
+        written = {int(p.stem[-1]) for p in folder.rglob(f"{stem}_phase?.stl")}
+        assert written == phases
+        assert (f"{stem}: no voxel in phase 2" in caplog.text) == (2 not in phases)
+    outputs = {"directory": str(tmp_path / "one"), "name": "g",
+               "surface": {"formats": ["stl"], "phases": [2]}}  # fmt: skip
+    without = min(stem for stem, phases in held.items() if 2 not in phases)
+    with pytest.raises(ValueError, match=f"{without}: outputs.surface: phase 2: no surface"):
+        pipeline.run(load_config({**base, "outputs": outputs}))

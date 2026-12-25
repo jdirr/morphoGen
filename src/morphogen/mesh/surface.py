@@ -296,5 +296,8 @@ def phase_surfaces(micro, phases, grid: Grid) -> dict[int, SurfaceMesh]:
         zero = data == 0.0
         data[zero & (owner == i)] = -tiny
         data[zero & (owner != i)] = tiny
+        if not np.any(data < 0.0):
+            raise ValueError(f"phase {k}: no surface in this image (a phase absent, or thinner "
+                             "than the voxels: give smaller ones)")  # fmt: skip
         out[k] = surface_mesh(fields[k].with_data(data), closed=True, caps="centres")
     return out
