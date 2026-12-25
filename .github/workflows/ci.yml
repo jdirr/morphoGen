@@ -31,7 +31,8 @@ jobs:
   structure:
     # what the long jobs would only tell at their end: the layers of the packages, the public
     # interface, the pages, the change log and the recipe that follow the code (the files that
-    # python tools/refresh.py writes)
+    # python tools/refresh.py writes), the choices of the front ends, and the keys of the
+    # configurations that no test gives
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -42,9 +43,9 @@ jobs:
       - name: The tests of the structure
         run: |
           cd tests && python -m pytest -q -p no:cacheprovider --rootdir .. -c ../pyproject.toml \
-            -n auto test_architecture.py test_changelog.py test_doc_pages.py \
+            -n auto test_architecture.py test_changelog.py test_choices.py test_doc_pages.py \
             test_gallery.py test_jit.py test_public_api.py test_release.py \
-            test_running.py test_theory_notes.py
+            test_running.py test_theory_notes.py test_config_cli.py::test_every_key_is_tried
 
   docs:
     runs-on: ubuntu-latest

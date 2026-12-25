@@ -68,15 +68,15 @@ line at the end of a list that all share:
   [docs/configuration.md](docs/configuration.md#command-line) for a command; `TABLE` in
   `morphogen.homogenization._properties` and `PROPERTIES` in `morphogen.cli.homogenize` for a
   property of `homogenize()`, whose own options are parameters of this function, fields of `Run`
-  and of `HomogenizationSpec`, and keys of `tests/configurations.yaml`. Put the line of a new one
-  beside its nearest relative, not at the end. Two branches that still meet there each add their
-  lines: keep both.
+  and of `HomogenizationSpec`; `tests/configurations.yaml` for a key of a configuration that no
+  template gives. Put the line of a new one beside its nearest relative, not at the end. Two
+  branches that still meet there each add their lines: keep both.
 * What a command writes, `tests/public_api.txt` or the drawing of the map, is written again
   after a merge (`python tools/refresh.py`) rather than merged by hand: the conflicts in it
   go with it. The command reads the code: settle the conflicts of the lists above first.
 
 The tests check these rules (`tests/test_theory_notes.py`, `test_changelog.py`,
-`test_doc_pages.py`).
+`test_doc_pages.py`; `test_every_key_is_tried` in `test_config_cli.py` for the keys).
 
 Code, comments and documentation are in English. Where morphoGen meets another code
 (Z-set, MFront, Abaqus, AMITEX_FFTP), the order of the tensor components on each side is

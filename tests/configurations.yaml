@@ -379,6 +379,9 @@ optimization: {objective: bulk_modulus, volume_fraction: 0.5, grid: [16, 16, 1],
                evolution_rate: 0.02, iterations: 2, penalty: 3.0, move: 0.2,
                material: {bulk: 1.0, shear: 0.5}}
 ---
+optimization: {objective: bulk_modulus, volume_fraction: 0.5, grid: [16, 16, 1], method: tobs,
+               flip_limit: 0.05, relaxation: 0.02, window: 3, iterations: 2}
+---
 optimization: {objective: poisson_ratio, volume_fraction: 0.5, grid: [16, 16, 1],
                min_stiffness: 0.05, iterations: 2}
 ---

@@ -751,8 +751,9 @@ python tools/refresh.py                  # the files written from the code, writ
 * **The structure.** `test_architecture.py` keeps the layers, the map and what a command
   loads; `test_jit.py` the caches of the compiled kernels; `test_theory_notes.py`,
   `test_changelog.py` and `test_doc_pages.py` the rules that keep branches written side by
-  side apart. The job `structure` of the continuous integration runs them first, in a few
-  minutes.
+  side apart. The job `structure` of the continuous integration runs them first, with the
+  choices of the front ends and the list of the keys that the tests give
+  (`test_every_key_is_tried`), in a few minutes.
 * **Continuous integration** (`.github/workflows/ci.yml`) runs ruff, builds the
   documentation with its warnings as errors, and runs the tests against the built wheel
   on Linux, Windows and macOS. The slow tier runs in the jobs of one of them (Ubuntu,
