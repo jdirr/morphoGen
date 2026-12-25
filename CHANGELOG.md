@@ -29,6 +29,14 @@ What changed from one version of morphoGen to the next, newest first.
   exact for the discrete tensor, without an adjoint solve) and of the volumes
   (`volume_sensitivity`). A laminate: its exact derivatives to 10⁻⁸; a gyroid sheet with
   curved elements: within 0.3 % of the differences of meshes made afresh.
+* Geometrically nonlinear frames of struts (`morphogen.lattices.NonlinearFrame`;
+  [theory notes](docs/theory.md) §350): corotational Timoshenko beams on the frames of the
+  buckling analysis, large rotations, rigid, stiffened or pinned joints, paths of prescribed
+  displacements through buckling and beyond (a predictor, descent steps and a line search
+  on the energy keep them on stable equilibria), imperfections of buckling modes, and the
+  strains of the struts, rotations of the nodes and deflections that Latture et al. (2018)
+  measured; their octet trusses in compression reproduced with their beam models, and
+  compared, sharp and filleted, with the continuum at finite strains.
 * Fillets at the nodes of strut lattices (`strut_lattice` `fillet`;
   [theory notes](docs/theory.md) §349): the smooth union of the struts by the polynomial
   smooth minimum of Quilez, of a width over their radius (`morphogen.models.fillets`:
@@ -77,7 +85,8 @@ What changed from one version of morphoGen to the next, newest first.
 * Medit files are written several times faster (a block of rows formatted at once), which
   speeds up every mesh that MMG makes.
 * The public interface gains the modules `morphogen.models.trees`,
-  `morphogen.models.fillets`, `morphogen.models.implicit_particles` (`ImplicitShape` and `ImplicitParticleStructure` in
+  `morphogen.models.fillets`, `morphogen.lattices.nonlinear`,
+  `morphogen.models.implicit_particles` (`ImplicitShape` and `ImplicitParticleStructure` in
   `morphogen.models`), `morphogen.optimization.shape` and `morphogen.lattices.tolerances`
   (`ToleranceStudy` in `morphogen.lattices`), the method
   `Microstructure.implicit_tree`, the fields `faces`, `face_leaves` and `leaf_names` and the

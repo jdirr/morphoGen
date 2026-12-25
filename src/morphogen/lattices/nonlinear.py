@@ -1,0 +1,583 @@
+"""Geometrically nonlinear frames of struts: large rotations, buckling and what follows it,
+along paths of prescribed displacements (theory.md §350).
+
+**The beams** are those of :mod:`morphogen.lattices.buckling`: each strut cut into Timoshenko
+beams of circular section after its stiffened ends at its joints (:func:`mesh_frame`).
+
+**Kinematics** (corotational: Crisfield 1990; Battini and Pacoste 2002). Each node carries
+its position ``x = X + u`` and a rotation ``R`` (from the initial configuration). A beam of
+initial length ``L₀`` and axes ``E₀`` (along it, then two across) follows a frame ``Rr``:
+its first axis along the chord of its ends, ``r₁ = (x₂ - x₁) / l``, its third normal to
+``r₁`` and to the mean ``q`` of the second axes of its ends, ``R₁ e₂`` and ``R₂ e₂``. The
+rotations of the ends from that frame, ``R̄ᵢ = Rrᵀ Rᵢ E₀``, are small when the strains are:
+their vectors ``θ̄ᵢ`` (twist along the beam, bending about its two other axes) and the
+stretch ``l - L₀`` are its natural deformations, whose energy is that of the linear beam,
+
+    W = EA (l - L₀)² / 2L₀ + GJ (θ̄₂ₓ - θ̄₁ₓ)² / 2L₀
+        + Σ_(y, z) EI ((4 + φ)(θ̄₁² + θ̄₂²) + 2 (2 - φ) θ̄₁ θ̄₂) / 2L₀ (1 + φ),
+
+``φ = 12 EI / κGA L₀²`` (0 for Euler-Bernoulli beams). Rigid motions leave it unchanged,
+however large; the large rotations are those of the frames.
+
+**Forces and tangent.** The nodal forces and the tangent stiffness of a beam are the
+gradient and the Hessian of its energy with respect to its twelve degrees of freedom: the
+translations of its ends and the rotations of their frames, ``Rᵢ ← exp(δωᵢ) Rᵢ`` (spins in
+the global axes). They are taken by central differences of the energy, steps of 10⁻⁴ of
+the length of the beam and 10⁻⁴ rad: the energy is smooth, the errors are of the order of
+10⁻⁸ of the stiffness, and the tangent is symmetric (the Hessian of the energy in the chart
+of the spins at the current state, in which Newton's corrections are taken).
+
+**Joints.** The struts meeting at a node share its rotation (rigid joints, their stiffened
+ends as the joints of :func:`mesh_frame` say), or, at pinned nodes, each keeps its own:
+the pins hold the translations only. A strut pinned at both ends would spin freely about its
+axis: a spring of 10⁻³ of its torsional stiffness holds the spin of the frame of one of its
+beams, measured from its initial second axis carried by the least rotation of its initial
+axis onto its chord (no moment in bending, however large).
+
+**Paths.** Some components of the displacements are held (``fixed``), others driven in
+proportion to a factor ``λ`` (``driven``; :meth:`NonlinearFrame.components` reads them from
+lattice conditions). Each step of ``λ`` starts from the linear response of the last tangent
+to the increments of the driven components (a predictor), then takes Newton's corrections
+that lower the energy (those of ``K + μ I`` for the least ``μ`` when ``K`` is not positive
+definite) along a line search on it, so that the path stays on stable equilibria: started
+from the last state with the driven nodes moved alone, plain Newton found the unstable
+branches of an imperfect column. A step that does not converge is halved, and steps grow
+back after easy ones; the reactions of the driven components are the forces of the path.
+An imperfect frame starts from its nodes moved by buckling modes
+(:meth:`NonlinearFrame.imperfect`, :meth:`NonlinearFrame.buckling_modes`): ``Σ β αⁱ φᵢ``.
+The strains of its struts, the rotations of its nodes and the deflections of its struts are
+measured as Latture et al. (2018) measure theirs (:func:`strut_strains`,
+:func:`node_rotations`, :func:`deflection`).
+"""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+
+import numpy as np
+import scipy.sparse as sp
+import scipy.sparse.linalg as spla
+from scipy.spatial.transform import Rotation
+
+from morphogen.lattices.analysis import local_axes
+from morphogen.lattices.buckling import StrutFrame, mesh_frame, section_stiffness
+from morphogen.lattices.joints import END_FRACTION, PENALTY_FACTOR
+
+#: The relative steps of the differences: of the length of a beam, and in radians
+STEP = 1e-4
+#: The springs against the spin of the struts pinned at both ends, a share of ``GJ / L``
+PIN_SPRING = 1e-3
+#: The joints of the nonlinear frames: those of :func:`mesh_frame`, and pins
+JOINTS = ("penalized", "rigid", "none", "pinned")
+
+
+def _rotations(vectors) -> np.ndarray:
+    """The rotation matrices of rotation vectors (rows)."""
+    return Rotation.from_rotvec(np.asarray(vectors, dtype=float).reshape(-1, 3)).as_matrix()
+
+
+def _vectors(matrices) -> np.ndarray:
+    """The rotation vectors of rotation matrices."""
+    return Rotation.from_matrix(np.asarray(matrices, dtype=float).reshape(-1, 3, 3)).as_rotvec()
+
+
+def natural(x1, x2, r1, r2, axes, length):
+    """The natural deformations of beams (see the module): their stretches ``l - L₀`` and
+    the rotation vectors of their ends from their frames (k x 3 each), from the positions
+    of their ends, their rotations (k x 3 x 3) and their initial ``axes`` (k x 3 x 3, rows
+    along, across, across) and lengths; and the spin of their frames about their axes, from
+    their initial second axes carried by the least rotation of their initial axes onto
+    their chords (zero in any bending)."""
+    d = x2 - x1
+    ln = np.linalg.norm(d, axis=1)
+    e1 = d / ln[:, None]
+    e2 = axes[:, 1]
+    q = 0.5 * (np.einsum("kij,kj->ki", r1, e2) + np.einsum("kij,kj->ki", r2, e2))
+    e3 = np.cross(e1, q)
+    e3 /= np.linalg.norm(e3, axis=1)[:, None]
+    frame = np.stack([e1, np.cross(e3, e1), e3], axis=1)  # rows: the axes of the frame
+    start = np.einsum("kab,kbc,kdc->kad", frame, r1, axes)  # R̄ = Rrᵀ R E₀ (in its axes)
+    end = np.einsum("kab,kbc,kdc->kad", frame, r2, axes)
+    # the spin: the initial second axis carried by the least rotation from e₁⁰ to e₁
+    e10 = axes[:, 0]
+    c = np.einsum("ki,ki->k", e10, e1)
+    k = np.cross(e10, e1)
+    carried = (e2 * c[:, None] + np.cross(k, e2) + k * (np.einsum("ki,ki->k", k, e2)
+               / (1.0 + c))[:, None])  # Rodrigues, the axis k unnormalized  # fmt: skip
+    spin = np.arctan2(np.einsum("ki,ki->k", np.cross(carried, frame[:, 1]), e1),
+                      np.einsum("ki,ki->k", carried, frame[:, 1]))  # fmt: skip
+    return ln - length, _vectors(start), _vectors(end), spin
+
+
+def energy(stretch, start, end, length, ea, ei, gj, phi, spin=None, hold=None):
+    """The energy of beams of their natural deformations (see the module), and of the
+    springs ``hold`` (per beam) against the ``spin`` of the frames of some of them."""
+    w = 0.5 * ea / length * stretch**2 + 0.5 * gj / length * (end[:, 0] - start[:, 0]) ** 2
+    if hold is not None:
+        w = w + 0.5 * hold * spin**2
+    scale = 0.5 * ei / (length * (1.0 + phi))
+    for c in (1, 2):
+        a, b = start[:, c], end[:, c]
+        w = w + scale * ((4.0 + phi) * (a * a + b * b) + 2.0 * (2.0 - phi) * a * b)
+    return w
+
+
+def _patterns():
+    """The perturbations of the differences (rows of 12: ±1 on one or two degrees of
+    freedom) and their roles: the base state, the ``±e_i`` and the ``±e_i ± e_j``."""
+    rows = [np.zeros(12)]
+    single = {}
+    for i in range(12):
+        for s in (1.0, -1.0):
+            v = np.zeros(12)
+            v[i] = s
+            single[(i, s)] = len(rows)
+            rows.append(v)
+    double = {}
+    for i in range(12):
+        for j in range(i + 1, 12):
+            for si in (1.0, -1.0):
+                for sj in (1.0, -1.0):
+                    v = np.zeros(12)
+                    v[i], v[j] = si, sj
+                    double[(i, j, si, sj)] = len(rows)
+                    rows.append(v)
+    return np.asarray(rows), single, double
+
+
+PATTERNS, _SINGLE, _DOUBLE = _patterns()
+
+
+@dataclass
+class FramePath:
+    """A path of a nonlinear frame: the factors ``lam`` of its driven displacements, the
+    reactions of the driven components (``force``: their sum along the driving), the
+    translations (steps x nodes x 3) and the rotation vectors of the rotations (steps x
+    owners x 3) of each converged step, its Newton ``iterations`` and ``info``."""
+
+    lam: np.ndarray
+    force: np.ndarray
+    translations: np.ndarray
+    rotations: np.ndarray
+    iterations: np.ndarray
+    info: dict = field(default_factory=dict)
+
+
+class NonlinearFrame:
+    """A frame of struts in large rotations (see the module): its beams (:func:`mesh_frame`,
+    ``elements`` per strut, ``joints`` one of :data:`JOINTS` and their ``rule``, ``factor``
+    and ``fraction``), ``shear`` deformations or not (``"cowper"``, ``"none"``)."""
+
+    def __init__(self, frame: StrutFrame, elements: int = 8, *, joints: str = "rigid",
+                 rule="angle", factor: float = PENALTY_FACTOR,
+                 fraction: float = END_FRACTION, shear="cowper"):  # fmt: skip
+        if joints not in JOINTS:
+            raise ValueError(f"joints: one of {', '.join(JOINTS)}, got {joints!r}")
+        if frame.links:
+            raise ValueError("nonlinear frames: no rigid nodes (links)")
+        self.frame = frame
+        self.joints = joints
+        self._elements, self._rule, self._factor, self._fraction = elements, rule, factor, fraction
+        mesh = mesh_frame(frame, elements, joints="none" if joints == "pinned" else joints,
+                          rule=rule, factor=factor, fraction=fraction)  # fmt: skip
+        self.mesh = mesh
+        ea, ei, gj, kga, _ = section_stiffness(mesh.radius, mesh.bore, mesh.young,
+                                               mesh.poisson, shear)  # fmt: skip
+        self.X = mesh.nodes.copy()
+        self.elements = mesh.elements
+        self.EA, self.EI, self.GJ = ea, ei, gj
+        self.kGA = kga
+        self._geometry()
+        # the rotations: one per node, or one per end of a beam at a pinned node
+        n, m = mesh.n_nodes, len(mesh.elements)
+        owner = mesh.elements.copy()
+        pinned = np.zeros(n, dtype=bool)
+        if joints == "pinned":
+            pinned[: frame.n_nodes] = True
+        ends = np.argwhere(pinned[mesh.elements])
+        owner[ends[:, 0], ends[:, 1]] = n + np.arange(len(ends))
+        self.owner = owner
+        self.n_owners = n + len(ends)
+        self.pinned_ends = len(ends)
+        self.n_dofs = 3 * n + 3 * self.n_owners
+        t = 3 * mesh.elements[:, :, None] + np.arange(3)
+        r = 3 * n + 3 * owner[:, :, None] + np.arange(3)
+        self.dofs = np.concatenate([t[:, 0], r[:, 0], t[:, 1], r[:, 1]], axis=1)  # m x 12
+        used = np.zeros(self.n_owners, dtype=bool)
+        used[owner.ravel()] = True
+        self.unused = (3 * n + 3 * np.flatnonzero(~used)[:, None] + np.arange(3)).ravel()
+        # the struts pinned at both ends spin freely about their axes: a spring on the spin of
+        # the frame of one of their beams holds them
+        self.hold = np.zeros(m)
+        if joints == "pinned":
+            first = np.array([np.flatnonzero(mesh.strut == k)[0] for k in range(frame.n_struts)])
+            self.hold[first] = (
+                PIN_SPRING
+                * gj[first]
+                / np.linalg.norm(
+                    mesh.nodes[mesh.elements[first, 1]] - mesh.nodes[mesh.elements[first, 0]],
+                    axis=1,
+                )
+            )
+        self._rows = np.repeat(self.dofs, 12, axis=1).ravel()
+        self._cols = np.tile(self.dofs, (1, 12)).ravel()
+
+    def _geometry(self):
+        """The initial axes and lengths of the beams, and their shear parameters."""
+        vectors = self.X[self.elements[:, 1]] - self.X[self.elements[:, 0]]
+        self.axes, self.L0 = local_axes(vectors)
+        self.phi = (np.zeros(len(self.L0)) if self.kGA is None
+                    else 12.0 * self.EI / (self.kGA * self.L0**2))  # fmt: skip
+
+    @property
+    def n_nodes(self) -> int:
+        return len(self.X)
+
+    def imperfect(self, modes, amplitude: float, ratio: float = 0.5) -> NonlinearFrame:
+        """The frame from its nodes moved by modes (k x nodes x 3 or 6: their translations,
+        each scaled to a largest translation of 1) weighted ``amplitude ratioⁱ``: the
+        imperfect frame of Latture et al. (2018), in place."""
+        modes = np.asarray(modes, dtype=float)
+        shift = np.zeros_like(self.X)
+        for i, mode in enumerate(modes):
+            t = mode[:, :3]
+            top = float(np.abs(t).max())
+            if top > 0:
+                shift += amplitude * ratio**i * t / top
+        self.X = self.X + shift
+        self._geometry()
+        return self
+
+    # -- the energy and its derivatives -----------------------------------------------------
+
+    def _state(self, u, rot):
+        """The positions of the ends of the beams and the rotations of their ends."""
+        e = self.elements
+        x = self.X + u
+        return x[e[:, 0]], x[e[:, 1]], rot[self.owner[:, 0]], rot[self.owner[:, 1]]
+
+    def element_energy(self, u, rot) -> np.ndarray:
+        x1, x2, r1, r2 = self._state(u, rot)
+        stretch, start, end, spin = natural(x1, x2, r1, r2, self.axes, self.L0)
+        return energy(stretch, start, end, self.L0, self.EA, self.EI, self.GJ, self.phi, spin,
+                      self.hold)  # fmt: skip
+
+    def derivatives(self, u, rot, tangent: bool = True, chunk: int = 48):
+        """The energy, the nodal forces (n_dofs) and the tangent (sparse, n_dofs²) of the
+        frame at the translations ``u`` (nodes x 3) and rotations ``rot`` (owners x 3 x
+        3), by the differences of the module."""
+        x1, x2, r1, r2 = self._state(u, rot)
+        m = len(self.L0)
+        h = np.empty((m, 12))
+        h[:, [0, 1, 2, 6, 7, 8]] = STEP * self.L0[:, None]
+        h[:, [3, 4, 5, 9, 10, 11]] = STEP
+        rows = PATTERNS if tangent else PATTERNS[: 1 + 24]
+        values = np.empty((m, len(rows)))
+        for lo in range(0, len(rows), chunk):
+            p = rows[lo : lo + chunk]
+            k = len(p)
+            dx1 = p[None, :, 0:3] * h[:, None, 0:3]
+            dx2 = p[None, :, 6:9] * h[:, None, 6:9]
+            turn1 = _rotations(p[:, 3:6] * STEP).reshape(k, 3, 3)
+            turn2 = _rotations(p[:, 9:12] * STEP).reshape(k, 3, 3)
+            a1 = (x1[:, None] + dx1).reshape(-1, 3)
+            a2 = (x2[:, None] + dx2).reshape(-1, 3)
+            b1 = np.einsum("pij,mjk->mpik", turn1, r1).reshape(-1, 3, 3)
+            b2 = np.einsum("pij,mjk->mpik", turn2, r2).reshape(-1, 3, 3)
+            rep = np.repeat(np.arange(m), k)
+            stretch, start, end, spin = natural(a1, a2, b1, b2, self.axes[rep], self.L0[rep])
+            w = energy(stretch, start, end, self.L0[rep], self.EA[rep], self.EI[rep],
+                       self.GJ[rep], self.phi[rep], spin, self.hold[rep])  # fmt: skip
+            values[:, lo : lo + k] = w.reshape(m, k)
+        w0 = values[:, 0]
+        grad = np.empty((m, 12))
+        for i in range(12):
+            grad[:, i] = (values[:, _SINGLE[(i, 1.0)]] - values[:, _SINGLE[(i, -1.0)]]) / (
+                2 * h[:, i]
+            )
+        forces = np.zeros(self.n_dofs)
+        np.add.at(forces, self.dofs.ravel(), grad.ravel())
+        total = float(w0.sum())
+        if not tangent:
+            return total, forces, None
+        hess = np.empty((m, 12, 12))
+        for i in range(12):
+            hess[:, i, i] = (values[:, _SINGLE[(i, 1.0)]] - 2 * w0
+                             + values[:, _SINGLE[(i, -1.0)]]) / h[:, i] ** 2  # fmt: skip
+            for j in range(i + 1, 12):
+                pp, pm = values[:, _DOUBLE[(i, j, 1.0, 1.0)]], values[:, _DOUBLE[(i, j, 1.0, -1.0)]]
+                mp, mm = (
+                    values[:, _DOUBLE[(i, j, -1.0, 1.0)]],
+                    values[:, _DOUBLE[(i, j, -1.0, -1.0)]],
+                )
+                v = (pp - pm - mp + mm) / (4 * h[:, i] * h[:, j])
+                hess[:, i, j] = hess[:, j, i] = v
+        k = sp.csr_matrix((hess.ravel(), (self._rows, self._cols)),
+                          shape=(self.n_dofs, self.n_dofs))  # fmt: skip
+        return total, forces, k.tocsr()
+
+    @staticmethod
+    def _descent(kff, residual):
+        """Newton's correction ``-K⁻¹ r``, or, when it does not lower the energy (the
+        tangent not positive definite), that of ``K + μ I`` for the least ``μ`` (by
+        factors of 10) that does."""
+        diag = float(np.abs(kff.diagonal()).max())
+        eye = sp.identity(kff.shape[0], format="csc")
+        mu = 0.0
+        for _ in range(16):
+            try:
+                c = spla.spsolve((kff + mu * eye).tocsc(), -residual)
+            except Exception:  # a singular matrix
+                c = None
+            if c is not None and np.all(np.isfinite(c)) and float(residual @ c) < 0.0:
+                return c
+            mu = 1e-8 * diag if mu == 0.0 else 10.0 * mu
+        return None
+
+    # -- conditions and imperfections ---------------------------------------------------------
+
+    def components(self, conditions) -> tuple[dict, dict]:
+        """The degrees of freedom held (``fixed`` conditions: at zero) and driven
+        (``displacement`` conditions: their values for ``λ = 1``) by lattice conditions
+        (:mod:`morphogen.lattices.conditions`; no forces)."""
+        from morphogen.lattices.buckling import _select
+        from morphogen.lattices.conditions import loads_of
+
+        base = self.frame.base if self.frame.base is not None else self.frame
+        fixed, driven = {}, {}
+        for load in loads_of(conditions):
+            if load.kind not in ("fixed", "displacement"):
+                raise ValueError(f"{load.label}: paths of prescribed displacements only")
+            nodes = _select(load.where, base, self.frame.n_nodes)
+            if not len(nodes):
+                raise ValueError(f"{load.label}: selects no node ({load.where.describe()})")
+            for c, v in load.prescribed().items():
+                if c >= 3 and self.joints == "pinned":
+                    raise ValueError(f"{load.label}: the rotations of pinned nodes are theirs")
+                for node in nodes:
+                    d = self.dof(int(node), int(c))
+                    if load.kind == "fixed" or float(v) == 0.0:
+                        fixed[d] = 0.0
+                    else:
+                        driven[d] = float(v)
+        return fixed, driven
+
+    def buckling_modes(self, conditions, modes: int = 3, *, elements=None, rule="angle",
+                       factor: float = PENALTY_FACTOR, fraction: float = END_FRACTION):  # fmt: skip
+        """The lowest linear buckling modes of the frame under the conditions (``modes`` x
+        nodes x 6, :func:`~morphogen.lattices.buckling.linear_buckling` on the same beams;
+        pinned joints: those of rigid ones)."""
+        from morphogen.lattices.buckling import linear_buckling
+
+        joints = "none" if self.joints == "pinned" else self.joints
+        k = self._elements if elements is None else int(elements)
+        result = linear_buckling(self.frame, conditions, modes=modes, elements=k, joints=joints,
+                                 rule=self._rule, factor=self._factor,
+                                 fraction=self._fraction)  # fmt: skip
+        if result.mesh.n_nodes != self.n_nodes:
+            raise ValueError("buckling modes: the beams differ from those of the frame")
+        return result.modes, result.factors
+
+    # -- paths -------------------------------------------------------------------------------
+
+    def dof(self, node: int, component: int) -> int:
+        """The degree of freedom of a translation (``component`` 0 to 2) or a rotation (3 to
+        5) of a node (its own rotation; at pinned nodes, none)."""
+        if component < 3:
+            return 3 * int(node) + int(component)
+        return 3 * self.n_nodes + 3 * int(node) + int(component) - 3
+
+    def path(self, fixed: dict, driven: dict, final: float, *, steps: int = 40,
+             tol: float = 1e-8, max_newton: int = 20, max_cuts: int = 12,
+             grow: float = 4.0, stop=None, monitor=None) -> FramePath:  # fmt: skip
+        """The path of the frame from rest to ``λ = final``: the degrees of freedom of
+        ``fixed`` held at their values, those of ``driven`` at ``λ`` times theirs (a
+        rotation prescribed so turns about its fixed axis by that total), in
+        ``steps`` steps at first; Newton's method until the free forces fall below ``tol``
+        times the largest force of the frame (and the corrections of the translations below
+        ``tol`` of its size); the steps grow up to ``grow`` times the first; ``stop(λ,
+        force)`` may end it early (the force: the sum of the reactions of the driven
+        components times their unit values), and ``monitor(λ, force, iterations)`` hears of
+        each step."""
+        t0 = time.perf_counter()
+        n_dofs = self.n_dofs
+        held = dict(fixed)
+        for d in self.unused:
+            held.setdefault(int(d), 0.0)
+        drive = np.zeros(n_dofs)
+        for d, v in driven.items():
+            drive[int(d)] = float(v)
+        prescribed = np.zeros(n_dofs, dtype=bool)
+        prescribed[list(held)] = True
+        prescribed[drive != 0] = True
+        free = np.flatnonzero(~prescribed)
+        base = np.zeros(n_dofs)
+        for d, v in held.items():
+            base[d] = v
+        n = self.n_nodes
+        u = np.zeros((n, 3))
+        rot = np.repeat(np.eye(3)[None], self.n_owners, axis=0)
+        size = float(np.linalg.norm(self.X.max(axis=0) - self.X.min(axis=0)))
+        lam, dlam = 0.0, final / steps
+        out_lam, out_force, out_u, out_it = [0.0], [0.0], [u.copy()], [0]
+        out_rot = [np.zeros((self.n_owners, 3))]
+        cuts, easy = 0, 0
+        applied = np.zeros(n_dofs)  # the prescribed values reached (rotations: their totals)
+
+        def apply(v_u, v_rot, delta):
+            """The state moved by the increments ``delta`` (n_dofs)."""
+            nu = v_u + delta[: 3 * n].reshape(n, 3)
+            spins = delta[3 * n :].reshape(-1, 3)
+            nr = np.einsum("kij,kjl->kil", _rotations(spins), v_rot)
+            return nu, nr
+
+        tangent = None  # the tangent of the last converged state, for the predictor
+        while lam < final - 1e-12 * abs(final):
+            target = min(final, lam + dlam)
+            want = base + target * drive
+            delta = np.zeros(n_dofs)
+            delta[prescribed] = want[prescribed] - applied[prescribed]
+            if tangent is not None:  # the predictor: the linear response to the increments
+                fixed_part = delta[prescribed]
+                rhs = -(tangent[free][:, prescribed] @ fixed_part)
+                guess = spla.spsolve(tangent[free][:, free].tocsc(), rhs)
+                if np.all(np.isfinite(guess)):
+                    delta[free] = guess
+            trial_u, trial_rot = apply(u, rot, delta)
+            converged = False
+            scale = None
+            step_norm = np.inf
+            for it in range(1, max_newton + 1):
+                w, forces, k = self.derivatives(trial_u, trial_rot)
+                top = max(float(np.abs(forces).max()), 1e-300)
+                scale = top if scale is None else max(scale, top)
+                residual = forces[free]
+                if it > 1 and np.abs(residual).max() <= tol * scale and step_norm <= tol * size:
+                    converged = True
+                    break
+                correction = self._descent(k[free][:, free].tocsc(), residual)
+                if correction is None:
+                    break
+                # the line search on the energy: a stable equilibrium, not a saddle
+                alpha, slope = 1.0, float(residual @ correction)
+                full = np.zeros(n_dofs)
+                full[free] = correction
+                for _ in range(12):
+                    cand_u, cand_rot = apply(trial_u, trial_rot, alpha * full)
+                    wc = float(self.element_energy(cand_u, cand_rot).sum())
+                    if wc <= w + 1e-4 * alpha * slope + 1e-13 * abs(w):
+                        break
+                    alpha *= 0.5
+                trial_u, trial_rot = cand_u, cand_rot
+                moved = full[: 3 * n] * alpha  # the translations: the rotations of soft
+                step_norm = float(np.abs(moved).max())  # twists may wander within noise
+            if not converged:
+                cuts += 1
+                if cuts > max_cuts:
+                    break
+                dlam *= 0.5
+                easy = 0
+                continue
+            u, rot, lam = trial_u, trial_rot, target
+            applied = want
+            tangent = k
+            force = float(forces @ drive)
+            out_lam.append(lam)
+            out_force.append(force)
+            out_u.append(u.copy())
+            out_rot.append(_vectors(rot))
+            out_it.append(it)
+            easy += 1
+            if easy >= 2 and it <= 5:
+                dlam = min(dlam * 1.5, final / steps * grow)
+                easy = 0
+            if monitor is not None:
+                monitor(lam, force, it)
+            if stop is not None and stop(lam, force):
+                break
+        return FramePath(np.asarray(out_lam), np.asarray(out_force), np.asarray(out_u),
+                         np.asarray(out_rot), np.asarray(out_it),
+                         {"seconds": round(time.perf_counter() - t0, 2), "cuts": cuts,
+                          "dofs": n_dofs, "beams": len(self.L0)})  # fmt: skip
+
+
+# -- measures of the deformed struts ----------------------------------------------------------
+
+
+def state(frame: NonlinearFrame, path: FramePath, step: int):
+    """The translations (nodes x 3) and rotations (owners x 3 x 3) of a step of a path."""
+    return path.translations[step], _rotations(path.rotations[step])
+
+
+def strut_strains(frame: NonlinearFrame, path: FramePath, step: int, *, clear: float = 2.0,
+                  middle: float = 0.1) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
+    """The axial and bending strains of each strut at a step, as Latture et al. (2018)
+    measure them: the change of length of its axis away from its nodes (its parts within
+    ``clear`` radii of them left out), and its mean curvature over its middle (``middle``
+    of its length left out at each end) times its radius."""
+    u, rot = state(frame, path, step)
+    mesh = frame.mesh
+    x1, x2, r1, r2 = frame._state(u, rot)
+    _, start, end, _ = natural(x1, x2, r1, r2, frame.axes, frame.L0)
+    curvature = np.linalg.norm(end[:, 1:] - start[:, 1:], axis=1) / frame.L0
+    axial = np.zeros(frame.frame.n_struts)
+    bending = np.zeros(frame.frame.n_struts)
+    x = frame.X + u
+    for k in range(frame.frame.n_struts):
+        chain = mesh.chain(k)
+        p0 = frame.X[chain]
+        s = np.linalg.norm(p0 - p0[0], axis=1)
+        length = s[-1]
+        radius = float(frame.frame.radii[k])
+        keep = (s >= clear * radius - 1e-9) & (s <= length - clear * radius + 1e-9)
+        if keep.sum() >= 2:
+            a, b = np.flatnonzero(keep)[[0, -1]]
+            before = np.linalg.norm(np.diff(p0[a : b + 1], axis=0), axis=1).sum()
+            after = np.linalg.norm(np.diff(x[chain][a : b + 1], axis=0), axis=1).sum()
+            axial[k] = after / before - 1.0
+        beams = np.flatnonzero(mesh.strut == k)
+        mid = 0.5 * (frame.X[frame.elements[beams, 0]] + frame.X[frame.elements[beams, 1]])
+        t = np.linalg.norm(mid - frame.X[chain[0]], axis=1) / length
+        inner = beams[(t >= middle) & (t <= 1.0 - middle)]
+        if len(inner):
+            w = frame.L0[inner]
+            bending[k] = radius * float((curvature[inner] * w).sum() / w.sum())
+    return axial, bending
+
+
+def node_rotations(frame: NonlinearFrame, path: FramePath, step: int) -> np.ndarray:
+    """The rotation vectors of the nodes of the frame at a step (at pinned nodes, the mean
+    of those of the ends of their struts)."""
+    rv = path.rotations[step]
+    n = frame.frame.n_nodes
+    if frame.joints != "pinned":
+        return rv[:n]
+    out = np.zeros((n, 3))
+    count = np.zeros(n)
+    for end in (0, 1):
+        nodes = frame.elements[:, end]
+        own = frame.owner[:, end]
+        sel = nodes < n
+        np.add.at(out, nodes[sel], rv[own[sel]])
+        np.add.at(count, nodes[sel], 1.0)
+    return out / np.maximum(count, 1.0)[:, None]
+
+
+def deflection(frame: NonlinearFrame, path: FramePath, step: int, strut: int):
+    """The deflection of a strut at a step: the distances of its axis from the chord of its
+    deformed ends (positions along the chord, and deviations, as vectors), its initial
+    length."""
+    u = path.translations[step]
+    chain = frame.mesh.chain(strut)
+    x = frame.X[chain] + u[chain]
+    chord = x[-1] - x[0]
+    length = float(np.linalg.norm(frame.X[chain[-1]] - frame.X[chain[0]]))
+    e = chord / np.linalg.norm(chord)
+    rel = x - x[0]
+    along = rel @ e
+    return along, rel - along[:, None] * e[None, :], length
+
+
+__all__ = ["JOINTS", "FramePath", "NonlinearFrame", "deflection", "energy", "natural",
+           "node_rotations", "state", "strut_strains"]  # fmt: skip

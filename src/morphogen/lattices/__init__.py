@@ -33,6 +33,9 @@ stiffened joints, decomposed into their cells, reduced and optimized.
 * :mod:`~morphogen.lattices.buckling`: the linear buckling of a finite structure (a lattice
   column between plates, say), and the level that governs each mode: the structure as a
   whole, a level of its hierarchy or its struts, in the bulk or near its boundaries;
+* :mod:`~morphogen.lattices.nonlinear`: frames in large rotations (corotational beams):
+  their paths through buckling and beyond, the strains of their struts and the rotations of
+  their nodes;
 * :mod:`~morphogen.lattices.hierarchy`: hierarchical structures with the levels of their
   members: lattices whose struts are lattice beams, and fractal frames;
 * :mod:`~morphogen.lattices.run`: the configuration files of ``morphogen lattice``.
@@ -96,6 +99,7 @@ from morphogen.lattices.decomposition import Decomposition, DecompositionResult,
 from morphogen.lattices.grading import Expression, Gradient
 from morphogen.lattices.hierarchy import LatticeBeam, fractal_column, nested_lattice
 from morphogen.lattices.joints import Joints, joint_lengths
+from morphogen.lattices.nonlinear import FramePath, NonlinearFrame
 from morphogen.lattices.optimization import (
     OptimizationResult,
     RadiusOptimization,
@@ -122,6 +126,7 @@ __all__ = [
     "Decomposition",
     "DecompositionResult",
     "Expression",
+    "FramePath",
     "Gradient",
     "Homogenized",
     "Joints",
@@ -131,6 +136,7 @@ __all__ = [
     "Load",
     "ModeReport",
     "NodeSelection",
+    "NonlinearFrame",
     "OptimizationResult",
     "RadiusOptimization",
     "Roughness",

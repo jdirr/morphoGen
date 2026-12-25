@@ -35956,6 +35956,137 @@ radius of the struts. Linear elasticity only: the buckling, bending and nodal ro
 that Latture et al. measured, and the peak stress some 20 % higher with fillets, are not
 modelled.
 
+## 350. Large rotations of strut frames: buckling and what follows it (`lattices.nonlinear`)
+
+**Why.** The frames of §209 and the buckling of §218 are linear: they give the loads at
+which a structure buckles, not what it carries afterwards, nor the bending of its struts
+and the rotations of its nodes on the way. Latture et al. (2018) measured these in the
+compression of octet trusses with and without fillets (§349), and computed them with beam
+models; §349 compared only their linear part.
+
+**Kinematics** (corotational: Crisfield 1990; Battini and Pacoste 2002). The beams are those
+of §218 (each strut cut into Timoshenko beams after its stiffened ends). Each node carries
+its position and a rotation $R$; a beam follows a frame whose first axis is the chord of
+its ends and whose third is normal to it and to the mean of the second axes of its ends.
+The rotations of its ends from that frame, $\bar\theta_i$, and its stretch $l - L_0$ are its
+natural deformations, small when its strains are, whatever its rigid motion; their energy
+is that of the linear beam,
+
+$$W = \frac{EA}{2L_0}(l - L_0)^2 + \frac{GJ}{2L_0}(\bar\theta_{2x} - \bar\theta_{1x})^2
++ \sum_{y,z}\frac{EI}{2L_0(1+\phi)}\big((4+\phi)(\bar\theta_1^2 + \bar\theta_2^2)
++ 2(2-\phi)\bar\theta_1\bar\theta_2\big).$$
+
+**Forces and tangent.** The gradient and the Hessian of $W$ with respect to the twelve
+degrees of freedom of a beam (the translations of its ends and the rotations of their
+frames, $R \leftarrow \exp(\delta\omega)R$), by central differences of steps $10^{-4}$ of
+its length and $10^{-4}$ rad: the energy is smooth, the errors of the order of $10^{-8}$ of
+the stiffness, and the tangent symmetric. At rest it is the stiffness of the linear
+Timoshenko beam within $1.1\cdot10^{-8}$ (the tests). One tangent of 1280 beams takes 1 s.
+
+**Joints.** The struts at a node share its rotation (rigid joints; their stiffened ends as
+§209 and §218 say: penalized, rigid over a length, or none), or, at pinned nodes, each
+keeps its own. A strut pinned at both ends would spin freely about its axis: a spring of
+$10^{-3}\,GJ/L$ holds the spin of the frame of one of its beams, measured from its initial
+second axis carried by the least rotation of its initial axis onto its chord, so that it
+resists no bending, however large. (A spring on the whole rotation of the pinned ends, the
+first version, resisted the turning of the struts by 2 % of the force of a snapping
+truss.)
+
+**Paths.** Components of the displacements held, others driven in proportion to $\lambda$;
+each step starts from the linear response of the last tangent to the increments of the
+driven components (a predictor), and takes Newton's corrections that lower the energy (of
+$K + \mu I$ for the least $\mu$ when $K$ is not positive definite), along a line search on
+it: the path stays on stable equilibria. Plain Newton, started from the last state with
+the driven node moved alone, found the unstable branches of an imperfect column: its bow
+reversed, or straightened under compression. Imperfections: buckling modes $\phi_i$ of
+§218 on the same beams, the nodes moved by $\sum_i\beta\alpha^i\phi_i$.
+
+**Checks** (the tests). A cantilever turned at its end by a full turn bends into a circle,
+its moment $EI\theta/L$ all along, its end back at the clamp; half-way, its end lies where
+the polygon of its 12 chords inscribed in the half circle puts it (0.16 % beyond the arc
+with 16 beams). An imperfect pinned column (a bow of $L/1000$, 16 beams) under end
+shortening: its load 0.952, 0.986, 0.994 and 1.002 times Euler's at shortenings of 0.1, 0.5,
+1 and 2 % of its length, its bow growing on its own side to 0.088 $L$, as the elastica
+gives for 2 % ($\Delta/L \approx (\pi w/2L)^2$). Two shallow pinned bars pushed through
+their line snap: the force of the truss of their axial forces, past its limit point and
+back through zero, within $10^{-4}$ of its peak, the bars straight.
+
+**Latture et al.'s trusses with their beam models.** Their {2FCC}$^2$ truss (§349; $E_0$ =
+2.56 GPa, $\nu$ = 0.376 from their $G_0$ = 0.93 GPa), ten beams per strut, between
+frictionless platens (the normal displacement of the nodes of the two faces prescribed, the
+rigid motions held at two nodes, as theirs); imperfections of its three lowest buckling
+modes, the first of 50 µm at most (their printing resolution), weighted 1, 1/2 and 1/4;
+the stress on the envelope of the nodes ($2a \times a$):
+
+| Nodes | Modulus | Buckling (linear) | Stress: peak or at 0.05 | Their models |
+|---|---|---|---|---|
+| pinned | 24.1 MPa | | 0.409 MPa at 0.028, 0.363 at 0.05 | about 0.4 MPa, from 0.02 (pin-ended struts: 0.35) |
+| rigid | 24.7 MPa | 0.0309 | 0.783 MPa | about 0.8 MPa, struts buckling from 0.032 |
+| rigid, rigid segments of $r$ | 27.5 MPa | 0.0331 | 0.911 MPa | about 1 MPa, from 0.035; the modulus measured, 27 MPa |
+
+The effective length factors $\sqrt{\sigma_{\rm pinned}/\sigma}$: 0.72 for rigid nodes, 0.67
+with the segments (theirs, 0.71 and 0.63). In the linear range, the struts along [110] and
+[101] shorten by 0.28 and 0.34 $\varepsilon_1$ on average and those along [011], normal to
+the load, stretch by 0.34 $\varepsilon_1$ (their analysis: $\mp1/3$), the most strained of
+these, at the edges, by 0.50 $\varepsilon_1$ ("50 % greater than the nominal value", their
+model; they measured about 2/3). At the plateau of the rigid nodes the largest tension of
+a strut is 0.018, in an edge strut normal to the load (their model, 0.018; measured,
+0.025); the nodes of the top face turn by up to 7.7° (their figure 9: 7 to 8° by 0.04 in
+their model and measured without fillets, 3° with); the corner strut of the top face deflects by
+0.023 $l$ in its plane and 0.054 $l$ out of it (their figure 8: 0.04 $l$ in their model,
+0.058 and 0.033 measured without and with fillets). A path takes 3 to 7 minutes.
+
+**The continuum** (finite strains, §33, Hencky elasticity). Their truss as tested in §349
+(cut through the nodes at the platens, free on its four other faces), sharp and with
+fillets of width $2r$, meshed by stuffing (§348) with 10-node elements of $r$ (93,696 and
+102,448 elements), the imperfections of the frame's modes carried onto it (each node by
+the mode of the nearest point of the axes, its translation and its rotation); the faces
+on the platens bonded to them (every component of the macroscopic strain prescribed: one
+solve per Newton iteration, where leaving the lateral strains free took five more), 40
+steps to 0.05 in 18 minutes:
+
+| | Modulus | Stress at 0.03 | at 0.04 | at 0.05 |
+|---|---|---|---|---|
+| sharp | 32.5 MPa | 0.927 MPa | 1.110 MPa | 1.152 MPa |
+| fillets of width $2r$ | 35.4 MPa | 1.009 MPa | 1.257 MPa | 1.328 MPa |
+| ratio | 1.087 | 1.088 | 1.132 | 1.152 |
+
+The frames with the same bonded platens: rigid nodes 29.1 MPa and 0.873 MPa at 0.05; rigid
+segments of $r$, 32.5 MPa and 1.022 MPa; of $2r$, 36.7 MPa and 1.215 MPa. The sharp truss
+has the modulus of the frame with segments of $r$ and the plateau of one with segments of
+about $1.7r$, where struts meeting at 60° part ($r/\tan 30°$ = $1.73r$); with fillets, both
+beyond $2r$. Fillets raise the plateau of buckling by 13 to 15 %, more than the modulus
+(8.7 %): as Latture et al. read their tests, they stiffen the nodes in bending; they
+measured a peak 20 % higher. Bonded platens hold the struts of the faces: both trusses
+come out stiffer and stronger than between the frictionless platens of the frames (32.5
+against 25.7 MPa for the linear sharp truss).
+
+**With plasticity.** The resin as elastic and perfectly plastic at its strength, $\sigma_0$ =
+52 MPa (von Mises, in the logarithmic strains; the only strength Latture et al. give), the
+same trusses and platens (17 and 11 minutes):
+
+| Strain | 0.025 | 0.030 | 0.035 | 0.040 | 0.050 | Peak |
+|---|---|---|---|---|---|---|
+| sharp | 0.783 | 0.777 | 0.641 | 0.583 | 0.516 | 0.880 MPa at 0.029 |
+| fillets of width $2r$ | 0.850 | 0.878 | 0.716 | 0.648 | 0.560 | 0.949 MPa at 0.029 |
+| ratio | 1.086 | 1.129 | 1.117 | 1.112 | 1.085 | 1.078 |
+
+The creases of the sharp nodes yield from a strain of 0.021 (0.67 MPa: 52 MPa over the
+stress concentration of about 80 that the linear analysis of §349 found), the filleted
+nodes from 0.024; the plateau of buckling becomes a peak at 0.029, the struts bent past it
+yield in turn, and the stress falls to less than half of the elastic one at 0.05: the
+peaked curves of the tests. Fillets raise the peak by 8 % and the stress after it by 9 to
+13 %; Latture et al. measured 20 %, the unfilleted trusses softening from a strain of 0.01
+where the filleted ones held to 0.02, both peaking at 0.038 where their struts broke (0.65
+and 0.80 MPa). The model peaks earlier and higher (its platens bonded), and its sharp nodes
+yield little earlier than the filleted ones: the brittleness of the resin at the creases,
+its curve before its strength and the fracture of the struts are not in it.
+
+*Limits.* The frames are elastic (no yield or fracture in their beams); the imperfections,
+their amplitude and the platens (frictionless or bonded, the tests' between) are
+assumptions; the continuum, at elements of $r$, has two elements across a strut, and the
+plasticity of its resin is a guess from one strength.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -38691,6 +38822,10 @@ See [specification.md](specification.md#14-references). In addition:
   prisms and hexahedra into tetrahedra. *Proc. 8th International Meshing Roundtable*,
   195–204.
 * Quilez, I. (2013). Smooth minimum. https://iquilezles.org/articles/smin/
+* Crisfield, M. A. (1990). A consistent co-rotational formulation for non-linear,
+  three-dimensional, beam-elements. *Comput. Methods Appl. Mech. Eng.* 81, 131–150.
+* Battini, J.-M., Pacoste, C. (2002). Co-rotational beam elements with warping effects in
+  instability problems. *Comput. Methods Appl. Mech. Eng.* 191, 1755–1789.
 * Latture, R. M., Rodriguez, R. X., Holmes, L. R., Zok, F. W. (2018). Effects of nodal
   fillets and external boundaries on compressive response of an octet truss. *Acta Mater.*
   149, 78–87.

@@ -5300,6 +5300,7 @@ morphogen.lattices: BucklingResult
 morphogen.lattices: Decomposition
 morphogen.lattices: DecompositionResult
 morphogen.lattices: Expression
+morphogen.lattices: FramePath
 morphogen.lattices: Gradient
 morphogen.lattices: Homogenized
 morphogen.lattices: Joints
@@ -5309,6 +5310,7 @@ morphogen.lattices: Level
 morphogen.lattices: Load
 morphogen.lattices: ModeReport
 morphogen.lattices: NodeSelection
+morphogen.lattices: NonlinearFrame
 morphogen.lattices: OptimizationResult
 morphogen.lattices: RadiusOptimization
 morphogen.lattices: Roughness
@@ -5573,6 +5575,25 @@ morphogen.lattices.joints.end_directions(vectors)
 morphogen.lattices.joints.end_pairs(struts, groups=None)
 morphogen.lattices.joints.joint_lengths(nodes, struts, radii, *, kind='penalized', rule='angle', factor=1.5, fraction=0.9, groups=None, vectors=None)
 morphogen.lattices.joints.length_derivatives(joints, lengths)
+morphogen.lattices.nonlinear.FramePath(lam, force, translations, rotations, iterations, info=<factory>)
+morphogen.lattices.nonlinear.JOINTS
+morphogen.lattices.nonlinear.NonlinearFrame(frame, elements=8, *, joints='rigid', rule='angle', factor=1.5, fraction=0.9, shear='cowper')
+morphogen.lattices.nonlinear.NonlinearFrame.buckling_modes(self, conditions, modes=3, *, elements=None, rule='angle', factor=1.5, fraction=0.9)
+morphogen.lattices.nonlinear.NonlinearFrame.components(self, conditions)
+morphogen.lattices.nonlinear.NonlinearFrame.derivatives(self, u, rot, tangent=True, chunk=48)
+morphogen.lattices.nonlinear.NonlinearFrame.dof(self, node, component)
+morphogen.lattices.nonlinear.NonlinearFrame.element_energy(self, u, rot)
+morphogen.lattices.nonlinear.NonlinearFrame.imperfect(self, modes, amplitude, ratio=0.5)
+morphogen.lattices.nonlinear.NonlinearFrame.n_nodes
+morphogen.lattices.nonlinear.NonlinearFrame.path(self, fixed, driven, final, *, steps=40, tol=1e-08, max_newton=20, max_cuts=12, grow=4.0, stop=None, monitor=None)
+morphogen.lattices.nonlinear.PIN_SPRING
+morphogen.lattices.nonlinear.STEP
+morphogen.lattices.nonlinear.deflection(frame, path, step, strut)
+morphogen.lattices.nonlinear.energy(stretch, start, end, length, ea, ei, gj, phi, spin=None, hold=None)
+morphogen.lattices.nonlinear.natural(x1, x2, r1, r2, axes, length)
+morphogen.lattices.nonlinear.node_rotations(frame, path, step)
+morphogen.lattices.nonlinear.state(frame, path, step)
+morphogen.lattices.nonlinear.strut_strains(frame, path, step, *, clear=2.0, middle=0.1)
 morphogen.lattices.optimization.Evaluation(x, objective, gradient, density, density_gradient, cell_radii, result=None)
 morphogen.lattices.optimization.METHODS
 morphogen.lattices.optimization.OBJECTIVES
