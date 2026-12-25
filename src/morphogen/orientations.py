@@ -33,9 +33,9 @@ import numpy as np
 
 from morphogen._utils import as_number, as_numbers, unit_vector
 
-#: Angles of the uniform grid of [0, pi/2] on which functions of the angle between an axis
-#: and a direction are tabulated when a law has more axes than that (:func:`angle_weights`)
-ANGLE_GRID = 193
+#: Angles of [0, pi/2], closer to each other near 0, at which functions of the angle between an
+#: axis and a direction are tabulated when a law has more axes than that (:func:`angle_weights`)
+ANGLE_GRID = 0.5 * np.pi * np.linspace(0.0, 1.0, 193) ** 2
 
 
 def uniform_unit_vectors(rng: np.random.Generator, n: int) -> np.ndarray:
@@ -421,34 +421,44 @@ def half_sphere(n: int = 6) -> tuple[np.ndarray, np.ndarray]:
     return _about((0.0, 0.0, 1.0), c, w, 2 * n)
 
 
+def directions_of(orientation: OrientationDistribution) -> tuple[np.ndarray, np.ndarray]:
+    """Directions of a half sphere and their weights (summing to 1), for the mean over the
+    directions of a function that varies fast near the axes of ``orientation``: 12 azimuths
+    times 24 cosines to its main axis (the one that stands apart from the two others), half
+    of them gathered about this axis and half about the plane normal to it."""
+    u, w = orientation.quadrature()
+    u = u.reshape(-1, 3)
+    values, vectors = np.linalg.eigh((w[:, None] * u).T @ u)
+    axis = vectors[:, 2 if values[2] - values[1] >= values[1] - values[0] else 0]
+    t, w = _legendre(12)
+    near = 0.5 * t**4
+    return _about(axis, np.concatenate([near, 1.0 - near]), np.tile(2.0 * t**3 * w, 2), 12)
+
+
 def angle_weights(orientation: OrientationDistribution, direction=None, n: int = 24, *,
                   grid: bool = False):  # fmt: skip
     """The angles ``b`` in [0, pi/2] between the axes of ``orientation`` and ``direction``
     (between undirected lines) and their weights, so that ``sum(w f(b))`` approximates
-    ``E[f(b)]``: 128 Gauss-Legendre nodes of ``cos b`` in [0, 1] for isotropic axes or
-    without a direction (a direction uniform on the sphere); otherwise the angles of the
-    axes of the quadrature of the law, gathered on the :data:`ANGLE_GRID` nodes of a
-    uniform grid of [0, pi/2] when there are more, or always with ``grid`` (the weight of
-    an angle shared by the two nodes about it, in proportion to their nearness: linear
-    interpolation of ``f``)."""
+    ``E[f(b)]``: 128 Gauss-Legendre nodes of ``(1 - cos b)^(1/4)`` in [0, 1] for isotropic
+    axes or without a direction (a direction uniform on the sphere), as the fibres that
+    share a long distance are those along it; otherwise the angles of the axes of the
+    quadrature of the law, gathered on the nodes of :data:`ANGLE_GRID` when there are more,
+    or always with ``grid`` (the weight of an angle shared by the two nodes about it, in
+    proportion to their nearness: linear interpolation of ``f``)."""
     if (direction is None or isinstance(orientation, Isotropic)) and not grid:
-        c, w = _legendre(128)
-        return np.arccos(c), w
+        t, w = _legendre(128)
+        return 2.0 * np.arcsin(t * t / math.sqrt(2.0)), 4.0 * t**3 * w
     if direction is None:
         orientation, direction = Isotropic(), (0.0, 0.0, 1.0)
     d = unit_vector(direction, "direction")
     u, w = orientation.quadrature(n)
     angle = np.arccos(np.clip(np.abs(u.reshape(-1, 3) @ d), 0.0, 1.0))
-    if len(angle) <= ANGLE_GRID and not grid:
+    if len(angle) <= len(ANGLE_GRID) and not grid:
         return angle, w
-    grid = np.linspace(0.0, 0.5 * np.pi, ANGLE_GRID)
-    pos = angle / grid[1]
-    i = np.minimum(pos.astype(np.int64), ANGLE_GRID - 2)
-    frac = pos - i
-    out = np.zeros(ANGLE_GRID)
-    np.add.at(out, i, w * (1.0 - frac))
-    np.add.at(out, i + 1, w * frac)
-    return grid, out
+    i = np.clip(np.searchsorted(ANGLE_GRID, angle) - 1, 0, len(ANGLE_GRID) - 2)
+    frac = (angle - ANGLE_GRID[i]) / (ANGLE_GRID[i + 1] - ANGLE_GRID[i])
+    out = np.bincount(i, w * (1.0 - frac), len(ANGLE_GRID))
+    return ANGLE_GRID, out + np.bincount(i + 1, w * frac, len(ANGLE_GRID))
 
 
 def orientation_tensors(axes, weights=None) -> tuple[np.ndarray, np.ndarray]:

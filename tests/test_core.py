@@ -184,19 +184,39 @@ def test_the_largest_values_of_a_law_are_counted(law):
     assert np.sum(law.quadrature(512)[1]) == pytest.approx(1.0)
 
 
+def _listed(sizes) -> dist.Discrete:
+    return dist.Discrete(tuple(sizes), (1.0,) * len(sizes))
+
+
 def test_long_lists_of_sizes_are_grouped():
     """Thousands of measured sizes, in the integrals over their pairs: 64 at the most, that keep
     their number, mean, variance and third moment; a short list keeps its own values."""
     rng = np.random.default_rng(2)
+    ranks = {"by ranks": lambda x, w: np.cumsum(w) / np.sum(w), "by ratios": None}
     for sizes in (rng.lognormal(0.0, 1.0, 3000), np.append(rng.uniform(0.0, 1.0, 500), 1000.0)):
-        x, w = dist.grouped_sizes(dist.Discrete(tuple(sizes), (1.0,) * len(sizes)), 32)
-        assert len(x) <= 64 and np.all(np.diff(x) >= 0.0) and np.all(w > 0.0)
-        assert x[0] >= sizes.min() * (1.0 - 1e-12) and x[-1] <= sizes.max() * (1.0 + 1e-12)
-        for k in range(7):  # the square of the volume, nearly all in the largest
-            precision = 1e-12 if k < 4 else 2e-4
-            assert np.sum(w * x**k) == pytest.approx(np.mean(sizes**k), rel=precision)
-    x, w = dist.grouped_sizes(dist.Discrete((2.0, 1.0, 2.0), (1.0, 1.0, 2.0)), 32)
+        for place in ranks.values():
+            x, w = dist.grouped_sizes(_listed(sizes), 32, 64, place)
+            assert 2 < len(x) <= 64 and np.all(np.diff(x) >= 0.0) and np.all(w > 0.0)
+            assert x[0] >= sizes.min() * (1.0 - 1e-12) and x[-1] <= sizes.max() * (1.0 + 1e-12)
+            for k in range(7 if place is None else 4):  # the square of the volume at last
+                precision = 1e-12 if k < 4 else 2e-4
+                assert np.sum(w * x**k) == pytest.approx(np.mean(sizes**k), rel=precision)
+    x, w = dist.grouped_sizes(_listed((2.0, 1.0, 2.0, 2.0)), 32, 64)
     assert x.tolist() == [1.0, 2.0] and w.tolist() == [0.25, 0.75]
+
+
+def test_what_a_law_has_beyond_a_value():
+    """``E(X - x)+``: every value of a list, the closed forms of a uniform and an exponential law,
+    ``E[X] - x`` below the least value, zero beyond the largest."""
+    at = np.array([0.0, 0.05, 0.3, 0.8, 2.5])
+    values = np.random.default_rng(1).uniform(0.1, 1.0, 300)
+    exact = np.maximum(values[:, None] - at, 0.0).mean(axis=0)
+    np.testing.assert_allclose(dist.mean_beyond(_listed(values))(at), exact, atol=1e-15)
+    np.testing.assert_allclose(dist.mean_beyond(dist.Constant(0.5))(at), np.maximum(0.5 - at, 0.0))
+    uniform = 0.5 * np.maximum(1.0 - at, 0.0) ** 2
+    np.testing.assert_allclose(dist.mean_beyond(dist.Uniform(0.0, 1.0))(at), uniform, atol=1e-5)
+    exponential = dist.mean_beyond(dist.Gamma(1.0, 1.0))(at)
+    np.testing.assert_allclose(exponential, np.exp(-at), atol=2e-5)
 
 
 def test_distribution_config_parsing():

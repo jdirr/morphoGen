@@ -10,7 +10,13 @@ import numpy as np
 
 from morphogen import theory
 from morphogen._utils import check_fraction, check_positive, exactly_one
-from morphogen.distributions import Constant, Distribution, grouped_sizes
+from morphogen.distributions import (
+    Constant,
+    Distribution,
+    grouped_sizes,
+    mean_beyond,
+    sorted_sizes,
+)
 from morphogen.domain import Domain
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Model, param, register
@@ -18,9 +24,6 @@ from morphogen.models.union import PrimitiveUnion
 from morphogen.orientations import Isotropic, OrientationDistribution, angle_weights
 from morphogen.primitives import Segments, Spheres
 from morphogen.seeding import SeedLike, make_rng
-
-#: Pairs of a lag and a length computed at once in the covariogram of the round-capped fibres
-_PAIRS = 1 << 17
 
 
 def _germ_window(domain: Domain, extent: float, name: str) -> Domain:
@@ -149,15 +152,17 @@ class BooleanSpheres(Model):
         return 1.0 - 2.0 * q + big_q
 
     def integral_range(self) -> float:
-        """A3 = int (C(h) - p^2) dh / (p (1 - p)) of the indicator of the union."""
-        theta = self.theta
-        q = math.exp(-theta * self.mean_grain_volume)
-        p = 1.0 - q
+        """A3 = int (C(h) - p^2) dh / (p (1 - p)) of the indicator of the union, by the mean square
+        volume of the spheres (:func:`morphogen.theory.boolean_integral_range`)."""
+        theta, volume = self.theta, self.mean_grain_volume
+        r, w = self.radius.quadrature(256)
+        square = (4.0 / 3.0 * math.pi) ** 2 * float(w @ r**6)
 
-        def f(h):
-            return q * q * math.expm1(theta * float(self._mean_covariogram(h)))
+        def mean_of(function, h):
+            return function(theta * self._mean_covariogram(h))
 
-        return theory.radial_integral(f, 2.0 * self.radius.upper()) / (p * q)
+        scale, reach = float(w @ r), 2.0 * self.radius.upper()
+        return theory.boolean_integral_range(theta, volume, square, mean_of, scale, reach)
 
 
 @register
@@ -262,32 +267,16 @@ class BooleanCylinders(Model):
     def _covariogram(self, h, angle) -> np.ndarray:
         """``E_{r,l}[K]`` at the distances ``h`` and angles ``angle`` to the axis
         (broadcasting): ``(l - h cos b)+ lens(h sin b)`` for cylinders, the expectations over
-        the lengths and the radii apart; for spherocylinders the covariogram of each pair of a
-        length and a radius, but of the lengths beyond ``h cos b`` at once: what they have more
-        only adds the lens of cylinders."""
-        along, across = h * np.cos(angle), h * np.sin(angle)
-        rs, wr = grouped_sizes(self.radius, 96)
-        ls, wl = grouped_sizes(self.length, 96, most=32)
-        if self.caps == "flat":
-            reach = sum(w * np.maximum(x - along, 0.0) for x, w in zip(ls, wl, strict=True))
-            lens = sum(
-                w * theory.disk_intersection_area(across, x) for x, w in zip(rs, wr, strict=True)
-            )
-            return reach * lens
-        along, across = np.broadcast_arrays(np.abs(along), across)
-        shape, along, across = along.shape, along.ravel(), across.ravel()
-        out = np.zeros(along.shape)
-        for r, w in zip(rs, wr, strict=True):
-            near = np.flatnonzero((across < 2.0 * r) & (along < ls[-1] + 2.0 * r))
-            for some in np.array_split(near, 1 + len(near) * len(ls) // _PAIRS):
-                a, d = along[some], across[some]
-                beyond = ls - a[:, None]  # what the axis has beyond its translate
-                k = np.maximum(beyond, 0.0) @ wl * theory.disk_intersection_area(d, r)
-                k += (beyond >= 0.0) @ wl * theory.spherocylinder_covariogram(a, d, r, a)
-                i, j = np.nonzero((beyond < 0.0) & (beyond > -2.0 * r))  # the facing caps alone
-                caps = wl[j] * theory.spherocylinder_covariogram(a[i], d[i], r, ls[j])
-                out[some] += w * (k + np.bincount(i, caps, minlength=len(a)))
-        return out.reshape(shape)
+        the lengths and the radii apart; of every pair of them for spherocylinders
+        (:func:`morphogen.theory.mean_spherocylinder_covariogram`)."""
+        along, across = np.abs(h * np.cos(angle)), h * np.sin(angle)
+        if self.caps == "round":
+            radii = grouped_sizes(self.radius, 96, most=128)
+            lengths = sorted_sizes(self.length, 256)
+            return theory.mean_spherocylinder_covariogram(along, across, radii, lengths)
+        radii = zip(*self.radius.quadrature(96), strict=True)
+        lens = sum(w * theory.disk_intersection_area(across, r) for r, w in radii)
+        return mean_beyond(self.length)(along) * lens
 
     def mean_covariogram(self, h, direction=None) -> np.ndarray:
         """``E[K(h)] = E|K ∩ (K + h)|``, the mean geometric covariogram of the fibres over
@@ -311,15 +300,20 @@ class BooleanCylinders(Model):
         )
 
     def integral_range(self) -> float:
-        """``A3 = int (C(h) - p^2) dh / (p q)`` over the space: ``4 pi int h^2 (C̄(h) - p^2)
-        dh / (p q)``, ``C̄`` the covariance averaged over the directions (96 Gauss-Legendre
-        distances up to the largest extent of a fibre); the mean volume of the fibres
-        weighted by their volumes, ``E[V^2] / E[V]``, as ``p -> 0``."""
-        theta = self.theta
-        q = math.exp(-theta * self.mean_grain_volume)
-        p = 1.0 - q
-        reach = self.length.upper() + 2.0 * self.radius.upper()
-        x, w = np.polynomial.legendre.leggauss(96)
-        h, w = 0.5 * reach * (x + 1.0), 0.5 * reach * w
-        centred = self.covariance(h) - p * p
-        return float(np.sum(w * 4.0 * math.pi * h * h * centred) / (p * q))
+        """``A3 = int (C(h) - p^2) dh / (p q)`` over the space, by the mean square volume of the
+        fibres (:func:`morphogen.theory.boolean_integral_range`); their mean volume weighted by
+        their volumes, ``E[V^2] / E[V]``, as ``p -> 0``."""
+        theta, volume = self.theta, self.mean_grain_volume
+        (r, w), (length, wl) = self.radius.quadrature(256), self.length.quadrature(256)
+        square = math.pi**2 * float(w @ r**4) * float(wl @ length**2)
+        if self.caps == "round":
+            square += 8.0 / 3.0 * math.pi**2 * float(w @ r**5) * float(wl @ length)
+            square += 16.0 / 9.0 * math.pi**2 * float(w @ r**6)
+
+        def mean_of(function, h):
+            return theory.mean_over_directions(
+                function, theta, self._covariogram, h, self.orientation
+            )
+
+        scale, reach = 2.0 * float(w @ r), self.length.upper() + 2.0 * self.radius.upper()
+        return theory.boolean_integral_range(theta, volume, square, mean_of, scale, reach)

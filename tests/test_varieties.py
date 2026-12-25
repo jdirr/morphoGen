@@ -119,6 +119,43 @@ def test_dense_germs_in_closed_form(points):
         assert theory["specific_surface"] == pytest.approx(surface, rel=1e-4)
 
 
+@pytest.mark.parametrize("points", (10.0, 100.0))
+def test_one_large_radius_among_many(points):
+    """999 radii near 1 and one of 30 on planes of dense germs: the large balls alone decide beyond
+    the offset 1.3, below which every point is covered: the closed form above, of their germs."""
+    density, radii = 0.01, np.append(np.random.default_rng(7).lognormal(0.0, 0.1, 999), 30.0)
+    x = 30.0 * math.sqrt(math.pi * points / 1000.0)
+    dawson = float(special.dawsn(x))
+    theory = BooleanVarieties(variety="points_on_planes", point_density=points, density=density,
+                              radius=Discrete(tuple(radii), (1.0,) * 1000)).theory()  # fmt: skip
+    psi = -math.log1p(-theory["volume_fraction"])
+    assert psi == pytest.approx(density * 60.0 * (1.0 - dawson / x), rel=1e-5)
+    slope = theory["specific_surface"] * math.exp(psi)
+    assert slope == pytest.approx(density * 4.0 * x * dawson, rel=1e-4)
+
+
+@pytest.mark.parametrize("size", (0.0, 0.7))
+def test_measured_radii_on_the_lines_of_planes(size):
+    """2,000 radii on points of lines in planes: the sum over a square net of the offsets of the
+    planes and of the lines in them, the chords read in a table. A ball without end is hit."""
+    density, lines, points = 0.05, 0.8, 1.5
+    radii = np.random.default_rng(9).lognormal(0.0, 0.4, 2000)
+    reach = radii + size
+    top, n = reach.max(), 1500
+    table = np.linspace(0.0, top, 3001)
+    chords = 2.0 * np.sqrt(np.maximum(reach**2 - table[:, None] ** 2, 0.0)).mean(axis=1)
+    offsets = (np.arange(n) + 0.5) * top / n
+    apart = np.hypot(offsets[:, None], offsets)
+    met = -np.expm1(-points * np.interp(apart, table, chords, right=0.0))
+    planes = -np.expm1(-lines * 2.0 * top / n * met.sum(axis=1))
+    psi = density * 2.0 * top / n * planes.sum()
+    model = BooleanVarieties(variety="points_on_lines_in_planes", density=density,
+                             radius=Discrete(tuple(radii), (1.0,) * 2000), line_density=lines,
+                             point_density=points)  # fmt: skip
+    capacity = model.choquet_capacity("ball", [size, np.inf])
+    assert capacity[0] == pytest.approx(-math.expm1(-psi), rel=2e-4) and capacity[1] == 1.0
+
+
 @pytest.mark.parametrize("variety", varieties.VARIETIES)
 def test_the_sizes_of_the_balls_are_computed_together(variety, monkeypatch):
     """The capacities at many sizes, whatever their shape, are those at each of them."""

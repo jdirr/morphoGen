@@ -84,11 +84,21 @@ integrals over the law of `R`:
 The integrals are computed by Gauss–Legendre on pieces that end at each of the radii that stand
 for their law (§1, random radii). On each piece `[a, b]`, the substitution `t = b − (b − a) s⁴`
 smooths the square-root endpoints of the chords, and gathers the offsets near `b`: everywhere else
-dense germs are met with near certainty. Lists of more than 64 measured radii are grouped as in §1.
-The volume fraction is `T(B_0)`. The specific surface `T'(0)` is `ψ'(0) e^{−ψ(0)}`, the derivative
-taken under the integrals: `d/dr 2√((R+r)² − t²) = 2(R+r)/√((R+r)² − t²)`. The variance of the
-volume fraction scales as that of the first flats (§6.13.5): `γ = 2/3` on lines of space, `1/3` in
-planes, `1/2` in the plane.
+dense germs are met with near certainty. More than 48 radii are cut into 24 cells of two sizes each
+(§1, lists of measured sizes), equal steps of the mean of two numbers that go from 0 to 1 at the
+largest radius: the share of `E[R²]` that the smaller ones bear, which counts where the germs are
+few, and the probability that no germ is met at the offset `t = R`, which the few largest radii
+decide where the germs are many.
+
+For points on lines in planes, the probability `G(u)` that a line at the distance `u` from the
+centre of the ball is met decreases with `u`, as the probability that a random radius `ρ` exceeds
+`u`. The inner integral is then a mean chord, `∫_ℝ G(√(t² + s²)) ds = E 2√(ρ² − t²)⁺`: the lines
+are met as those that meet discs of radius `ρ`, whose law is found once for every offset `t`.
+
+The volume fraction is `T(B_0)`. The specific surface `T'(0)` is `ψ'(0) e^{−ψ(0)}`. The integrals
+are analytic functions of `r`, and `ψ'(0)` is the imaginary part of `ψ(iε)/ε` for a tiny `ε`. The
+variance of the volume fraction scales as that of the first flats (§6.13.5): `γ = 2/3` on lines of
+space, `1/3` in planes, `1/2` in the plane.
 
 **Realizations.** The flats that hit a ball about the box, enlarged by the largest radius,
 are drawn exactly:
@@ -110,8 +120,14 @@ extruded along `z`.
 - For a constant radius, `ψ(0)` and `ψ'(0)` of the points on lines of space and on planes are
   integrals in closed form (with Dawson's function for the planes): the volume fraction to
   `10⁻⁶` and the specific surface to `10⁻⁴`, up to 1500 germs per radius.
-- For lists of 30 to 3000 measured radii, against integrals over every radius: `ψ(0)` and `ψ'(0)`
-  within `10⁻⁴` up to 10 germs per radius, and `10⁻³` for 100.
+- For lists of 25 to 1000 measured radii (lognormal, exponential, power law, in clusters, one radius
+  30 times the others, two coarse ones among fines a thousand times smaller) and 0.1 to 1000 germs
+  per mean radius, against integrals over every radius: `ψ(0)` and `ψ'(0)` within `4·10⁻⁵`.
+- For uniform, lognormal, gamma, Weibull and normal laws of the radii: within `10⁻⁴` up to 1 germ
+  per mean radius, `2·10⁻⁴` for 10 and `5·10⁻⁴` for 100, the largest differences for lognormal radii
+  whose standard deviation is their mean.
+- For points on lines in planes, against the double integral: within `5·10⁻⁵` for 1 to 45 radii, and
+  `7·10⁻⁴` for lognormal radii whose standard deviation is their mean.
 - For lines of space, the volume fraction, specific surface, capacities of balls and
   covariance equal those of `poisson_fibers`.
 - For strata and strips, `T(B_r)`, `Q(h)` on both sides of `2R` and the specific surface

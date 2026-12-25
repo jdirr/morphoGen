@@ -35,6 +35,14 @@ from morphogen._utils import as_number, as_numbers, check_keys, check_positive, 
 TAIL_QUANTILE = 1.0 - 1e-9
 
 
+@lru_cache(maxsize=32)
+def gauss_legendre(n: int) -> tuple[np.ndarray, np.ndarray]:
+    """The ``n`` nodes and weights of Gauss–Legendre on ``[-1, 1]``, computed once (read only)."""
+    x, w = np.polynomial.legendre.leggauss(n)
+    x.flags.writeable = w.flags.writeable = False
+    return x, w
+
+
 class Distribution(ABC):
     """Distribution of a positive random variable."""
 
@@ -165,7 +173,7 @@ class Uniform(Distribution):
         return self.high
 
     def quadrature(self, n=128):
-        x, w = np.polynomial.legendre.leggauss(n)
+        x, w = gauss_legendre(int(n))
         return self.low + (x + 1) * 0.5 * (self.high - self.low), 0.5 * w
 
     def cdf(self, x):
@@ -547,7 +555,7 @@ class LSW(Distribution):
         return self.mean_value * np.interp(rng.random(int(n)), c, u)
 
     def quadrature(self, n=128):
-        x, w = np.polynomial.legendre.leggauss(max(int(n), 64))
+        x, w = gauss_legendre(max(int(n), 64))
         u = 0.75 * (x + 1.0)
         w = 0.75 * w * _lsw_density(u)
         return self.mean_value * u, w / w.sum()
@@ -618,7 +626,7 @@ class PowerLaw(Distribution):
 
     def quadrature(self, n=128):
         """Gauss–Legendre nodes in ``ln x``, weighted by ``x^(1-a)``."""
-        t, w = np.polynomial.legendre.leggauss(max(int(n), 64))
+        t, w = gauss_legendre(max(int(n), 64))
         a, b = math.log(self.low), math.log(self.high)
         x = np.exp(a + 0.5 * (t + 1.0) * (b - a))
         w = w * x ** (1.0 - self.exponent)
@@ -686,20 +694,45 @@ class _Shifted(Distribution):
         return {"type": "shifted", "law": self.law.to_config(), "shift": self.shift}
 
 
-def grouped_sizes(law: Distribution, n: int, most: int = 64) -> tuple[np.ndarray, np.ndarray]:
-    """The rule of ``n`` nodes of a law, in increasing order, ``most`` of them at the most: for the
-    integrals whose cost grows with the square of their number. A longer rule, that of a list of
-    measured sizes, is cut into ``most / 2`` groups, equal shares of ``E[X^2]`` and of ``E[X^6]``
-    (the square of the volumes, which the few largest bear), each replaced by the two sizes that
-    have its number, its mean, its variance and its third moment."""
+def sorted_sizes(law: Distribution, n: int) -> tuple[np.ndarray, np.ndarray]:
+    """The rule of ``n`` nodes of a law, each value once, in increasing order."""
     x, w = law.quadrature(n)
     x, place = np.unique(x, return_inverse=True)
-    w = np.bincount(place, w)
+    return x, np.bincount(place, w)
+
+
+def mean_beyond(law: Distribution, n: int = 256):
+    """The function ``x -> E(X - x)+`` of a law, what its values have beyond ``x``: from every value
+    of a list, from ``n`` nodes otherwise."""
+    v, w = sorted_sizes(law, n)
+    number, total = (np.cumsum(k[::-1])[::-1] for k in (w, w * v))
+    values = total - v * number
+    return lambda x: np.where(x < v[0], total[0] - x, np.interp(x, v, values))
+
+
+def grouped_sizes(law: Distribution, n: int, most: int, place=None):
+    """The rule of ``n`` nodes of a law, or every value of a list, in increasing order, ``most`` of
+    them at the most: for the integrals whose cost grows with their number, or with its square. A
+    longer rule is cut into ``most / 2`` cells of two sizes each (:func:`merged_sizes`): equal steps
+    of ``place(sizes, weights)``, from 0 to 1 at the largest size; by default equal ratios, from the
+    least size or from the 256th part of the largest."""
+    x, w = sorted_sizes(law, n)
     if len(x) <= most:
         return x, w
-    shares = [np.cumsum(w * (x / x[-1]) ** k) for k in (2, 6)]
-    share = sum(s / s[-1] for s in shares) / len(shares)
-    _, group = np.unique((share * (most // 2) * (1.0 - 1e-12)).astype(int), return_inverse=True)
+    if place is None:
+        least = max(x[0], x[-1] / 256.0)
+        where = np.log(np.maximum(x / least, 1.0)) / math.log(x[-1] / least)
+    else:
+        where = place(x, w)
+    cell = np.minimum((most // 2) * where, most // 2 - 1).astype(int)
+    return merged_sizes(x, w, np.maximum.accumulate(cell))
+
+
+def merged_sizes(x, w, cell) -> tuple[np.ndarray, np.ndarray]:
+    """The sizes ``x``, increasing, of the weights ``w``: those of the same ``cell`` (whole numbers,
+    increasing) replaced by the two that have their number, their mean, their variance and their
+    third moment."""
+    _, group = np.unique(cell, return_inverse=True)
     weight = np.bincount(group, w)
     mean = np.bincount(group, w * x) / weight
     away = x - mean[group]
@@ -708,11 +741,9 @@ def grouped_sizes(law: Distribution, n: int, most: int = 64) -> tuple[np.ndarray
     skew = np.divide(third, 2.0 * variance, out=np.zeros_like(third), where=variance > 0.0)
     root = np.sqrt(skew**2 + variance)
     upper = np.divide(root - skew, 2.0 * root, out=np.zeros_like(root), where=root > 0.0)
-    sizes = np.concatenate([mean + skew - root, mean + skew + root])
-    weights = np.concatenate([weight * (1.0 - upper), weight * upper])
-    order = np.argsort(sizes)
-    order = order[weights[order] > 0.0]
-    return sizes[order], weights[order]
+    sizes = np.stack([mean + skew - root, mean + skew + root], axis=1).ravel()
+    weights = np.stack([weight * (1.0 - upper), weight * upper], axis=1).ravel()
+    return sizes[weights > 0.0], weights[weights > 0.0]
 
 
 def ks_statistic(values, law: Distribution) -> float:

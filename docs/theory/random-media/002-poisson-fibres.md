@@ -65,7 +65,8 @@ $h$ and $u$:
 * cylinders of radius $r$ and length $l$ (flat caps): $K(h) = (l - |h\cdot
   u|)_+\,\mathrm{lens}_r(|h \times u|)$ (Peyrega et al. 2009, eq. 15, their longitudinal
   covariogram of transversely isotropic wood fibres), the expectations over the lengths
-  and radii apart (the sums of §1 for random radii);
+  and radii apart: $E(l - a)_+$, what the lengths have beyond $a$, from every length of a list
+  or from 256 nodes of a law (`distributions.mean_beyond`), and the sums of §1 over the radii;
 * spherocylinders: a fibre is what two half-infinite fibres, one from each end, share.
   With $a = |h\cdot u|$ and $d = |h \times u|$ in units of $r$, the two halves that face
   each other in $K$ and $K + h$ share $(l - a)_+\,\mathrm{lens}(d) + g((a - l)_+, d)$, $g(c,
@@ -81,7 +82,11 @@ $h$ and $u$:
   \rho_2^2 - \rho_1^2}{2d\rho_2} - \frac12\sqrt{(\rho_1 + \rho_2 - d)(d + \rho_1 -
   \rho_2)(d - \rho_1 + \rho_2)(d + \rho_1 + \rho_2)}$ (the smaller disk when it lies in the
   other). It is tabulated once, by Gauss–Legendre over the pieces that end where the sections
-  become tangent, and read by a cubic spline, within $2\cdot10^{-5}$.
+  become tangent, and read by a cubic spline, within $2\cdot10^{-5}$. Its expectation takes every
+  pair of a radius and a length: 128 radii at the most, and for each of them the lengths within
+  a quarter of it of each other as two (§1, lists of measured sizes). The lengths beyond $a$ count
+  by their number and their sum, those down to $2r$ below it by the ends that face each other,
+  and the others not at all.
 
 The mean over the axes depends on the angle $b$ only (`orientations.angle_weights`). Every
 law has a quadrature (`quadrature(n)`, weights summing to 1): Gauss–Legendre in $\cos t$
@@ -90,22 +95,30 @@ u^2}$ of $|\cos t|$ at Gauss–Legendre nodes $u$ of [0, 1] for the β law, both
 angle of the girdle over $\pi/2 \pm 8\sigma$ weighted by its density; the quantiles $w =
 1 + \ln(u + (1 - u)e^{-2\kappa})/\kappa$ of $\cos t$ for von Mises–Fisher; azimuths in the
 plane; the rules of the components weighted for mixtures (the default of a new law:
-$8n^2$ axes drawn from a fixed seed). For isotropic axes $\cos b$ is uniform (128
-Gauss–Legendre nodes); otherwise the angles of the axes of the rule are gathered on a
-uniform grid of 193 angles of $[0, \pi/2]$ (linear interpolation), on which
+$8n^2$ axes drawn from a fixed seed). For isotropic axes $\cos b$ is uniform: 128
+Gauss–Legendre nodes of $(1 - \cos b)^{1/4}$, as the fibres that share a long distance are
+within the angle $2r/|h|$ of it. Otherwise the angles of the axes of the rule are gathered on
+193 angles of $[0, \pi/2]$, $b_i = \frac{\pi}{2}(i/192)^2$ (linear interpolation), on which
 $E_{r,l}[K(|h|\cos b, |h|\sin b)]$ is tabulated once. Without a direction, $Q$ (not $K$)
-is averaged over the directions of $h$ (72 of a half sphere): the covariance of a
-uniform direction, from which the integral range of Boolean fibres follows, $A_3 =
-\frac{4\pi}{pq}\int h^2(\bar C(h) - p^2)\,dh$ (96 distances up to the largest extent), which
-tends to $E[V^2]/E[V]$ as $p \to 0$ (to $5\cdot10^{-6}$ isotropic, $3$ to
-$7\cdot10^{-4}$ for a β law: the grid of angles); 22.85 for isotropic cylinders ($r = 1$,
-$l = 8$, 0.2), 26.61 spherocylinders. Checked: the moments $E[u_x^2]$, $E[u_z^2]$,
+is averaged over the directions of $h$ (12 azimuths times 24 cosines to the main axis of the
+law, half of them gathered about it and half about the plane normal to it,
+`orientations.directions_of`): the covariance of a uniform direction. The integral range of
+Boolean fibres is that of §1, the function $e^x - 1 - x$ averaged over the directions in the
+same way; it tends to $E[V^2]/E[V]$ as $p \to 0$ (to $5\cdot10^{-7}$); 22.85 for isotropic
+cylinders ($r = 1$, $l = 8$, 0.2), 26.61 spherocylinders, 23.2 and 27.1 aligned. Checked: the
+integral ranges, against integrations over 600 distances for isotropic, aligned, planar, β,
+von Mises–Fisher and girdle axes and lengths of 2 to 50 radii, within 0.01 % (0.05 % for round
+caps and lognormal radii and lengths whose standard deviations are their means); the covariance
+along the axis of aligned fibres, against closed forms, within $1.2\cdot10^{-5}$; that of isotropic
+lines up to 3000 radii, within 0.5 % of $C - p^2$; the mean covariograms of lists of 33 to 2000
+lengths, against the sums over every one, within $10^{-6}$ of the mean volume; the moments
+$E[u_x^2]$, $E[u_z^2]$,
 $E|u_xu_y|$ of every rule within $10^{-3}$ of $4\cdot10^5$ draws; $K(0) = V$; across the
 axis $l\,\mathrm{lens} + $ the covariogram of the ball, along it a capsule of length $l - a$
 then the lens of two balls (both to $10^{-12}$); every other shift within $2\cdot10^{-5}r^3$ of
 an adaptive integral of the lens of the sections, for lengths of 0, 0.4, 1.4 and 7 radii;
 $\int K(h)\,dh = V^2$ to $5\cdot10^{-6}$ (both caps); an oblique shift within
-0.04 % of $4\cdot10^6$ points drawn in the capsule; isotropic lines exactly as before.
+0.04 % of $4\cdot10^6$ points drawn in the capsule.
 Measured against realizations, the closed form evaluated at the fraction of each one
 (which removes the fluctuation of the number of fibres): spherocylinders ($r = 1$, $l =
 8$, 0.2, β = 0.3 about (1, 1, 1), four periodic boxes of $120^3$ voxels of 0.2), the

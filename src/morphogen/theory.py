@@ -10,6 +10,8 @@ import numpy as np
 import scipy
 from scipy import integrate, special
 
+from morphogen.distributions import merged_sizes
+
 #: Poisson-Voronoi tessellation in R^3 (intensity theta of germs):
 #: squared coefficient of variation of the cell volume (Gilbert 1962),
 VORONOI_VOLUME_CV2 = 0.1790
@@ -115,11 +117,43 @@ def spherocylinder_covariogram(along, across, radius, length):
     a, d, r, ell = np.broadcast_arrays(
         *(np.asarray(x, dtype=float) for x in (along, across, radius, length))
     )
-    a, d = np.abs(a) / r, d / r
-    ell = ell / r
+    unit = np.where(r > 0.0, r, 1.0)
+    a, d, ell = np.abs(a) / unit, d / unit, ell / unit
     caps = _facing_caps(np.maximum(a - ell, 0.0), d) - _facing_caps(a, d)
     ends = sphere_covariogram(np.hypot(a, d), 1.0) + caps
     return r**3 * (np.maximum(ell - a, 0.0) * disk_intersection_area(d, 1.0) + ends)
+
+
+def mean_spherocylinder_covariogram(along, across, radii, lengths):
+    """The mean of :func:`spherocylinder_covariogram` over independent ``radii`` and ``lengths``
+    (sizes, increasing, and their weights). For each radius, the lengths within a quarter of it of
+    each other count for two (:func:`morphogen.distributions.merged_sizes`): those beyond ``a`` by
+    their number and their sum, those down to two radii below it by the caps that face each other.
+    """
+    a, d = np.broadcast_arrays(np.abs(np.asarray(along, dtype=float)), across)
+    shape, a, d = a.shape, a.ravel(), d.ravel()
+    out = np.zeros(a.shape)
+    for r, weight in zip(*radii, strict=True):
+        near = np.flatnonzero((d < 2.0 * r) & (a < lengths[0][-1] + 2.0 * r))
+        out[near] += weight * r**3 * _mean_over_lengths(a[near] / r, d[near] / r, lengths, r)
+    return out.reshape(shape)
+
+
+def _mean_over_lengths(a, d, lengths, radius):
+    """The mean of :func:`spherocylinder_covariogram` over the ``lengths``, in ``radius`` units."""
+    x = lengths[0] / radius
+    x, w = merged_sizes(x, lengths[1], np.floor(4.0 * x))
+    number, total = (np.append(np.cumsum(k[::-1])[::-1], 0.0) for k in (w, w * x))
+    beyond = np.searchsorted(x, a)
+    out = (total[beyond] - a * number[beyond]) * disk_intersection_area(d, 1.0)
+    out += number[beyond] * _facing_caps(0.0, d) - _facing_caps(a, d)
+    out += sphere_covariogram(np.hypot(a, d), 1.0)
+    first = np.searchsorted(x, a - np.sqrt(np.maximum(4.0 - d * d, 0.0)), side="right")
+    for k in range(np.max(beyond - first, initial=0)):
+        some = np.flatnonzero(first + k < beyond)
+        i = first[some] + k
+        out[some] += w[i] * _facing_caps(a[some] - x[i], d[some])
+    return out
 
 
 def oriented_covariance(q: float, rate: float, covariogram, h, orientation, direction=None):
@@ -129,24 +163,42 @@ def oriented_covariance(q: float, rate: float, covariogram, h, orientation, dire
     ``h`` and the axis of a grain) its mean geometric covariogram over the sizes of the
     grains, averaged over the angles of :func:`morphogen.orientations.angle_weights`. Along
     ``direction`` (a vector), or, for isotropic axes, along any; without a direction, the
-    covariance of anisotropic axes averaged over the directions of ``h`` (72 directions of
-    a half sphere: 6 Gauss-Legendre cosines and 12 azimuths), the mean taken of ``Q``."""
-    from morphogen.orientations import ANGLE_GRID, Isotropic, angle_weights, half_sphere
+    covariance of anisotropic axes averaged over the directions of ``h``
+    (:func:`morphogen.orientations.directions_of`), the mean taken of ``Q``."""
+    big_q = q * q * mean_over_directions(np.exp, rate, covariogram, h, orientation, direction)
+    return 1.0 - 2.0 * q + big_q
 
-    h = np.asarray(h, dtype=float)
-    flat = np.abs(h.reshape(-1))
+
+def mean_over_directions(function, rate, covariogram, h, orientation, direction=None):
+    """The mean over the directions of ``h``, or the value along ``direction``, of ``function(rate
+    E_u[covariogram(|h|, b)])`` (:func:`oriented_covariance`)."""
+    from morphogen.orientations import ANGLE_GRID, Isotropic, angle_weights, directions_of
+
+    h = np.abs(np.asarray(h, dtype=float))
     if direction is not None or isinstance(orientation, Isotropic):
         b, w = angle_weights(orientation, direction)
-        big_q = q * q * np.exp(rate * (covariogram(flat[:, None], b[None, :]) @ w))
-    else:  # the mean over the directions of h: the angles on the grid
-        grid = np.linspace(0.0, 0.5 * np.pi, ANGLE_GRID)
-        table = covariogram(flat[:, None], grid[None, :])
-        big_q = np.zeros(len(flat))
-        for u, wu in zip(*half_sphere(6), strict=True):
-            big_q += (
-                wu * q * q * np.exp(rate * (table @ angle_weights(orientation, u, grid=True)[1]))
-            )
-    return (1.0 - 2.0 * q + big_q).reshape(h.shape)
+        return function(rate * (covariogram(h.reshape(-1, 1), b) @ w)).reshape(h.shape)
+    table = covariogram(h.reshape(-1, 1), ANGLE_GRID)  # the angles on the grid
+    rule = zip(*directions_of(orientation), strict=True)
+    along = ((w, table @ angle_weights(orientation, u, grid=True)[1]) for u, w in rule)
+    return sum(w * function(rate * mean) for w, mean in along).reshape(h.shape)
+
+
+def boolean_integral_range(rate, volume, square, mean_of, scale, reach) -> float:
+    """The integral range ``A3 = ∫ (C(h) - p²) dh / (p q) = q / p ∫ (e^x - 1) dh``, ``x = rate
+    E[K(h)]``, of a Boolean model of grains of the mean ``volume`` and mean ``square`` volume. The
+    integral of ``x`` is ``rate E[V²]``, whatever the shape of the grains and their axes. That of
+    ``e^x - 1 - x``, which vanishes like ``x²``, is taken over the distances ``h``: eight
+    Gauss-Legendre nodes in each of the pieces that end at ``scale``, ``2 scale``, ``4 scale``...
+    and ``reach``, the largest extent of a grain (``mean_of(f, h)``: the mean over the directions of
+    ``f(x)``)."""
+    ends = scale * 2.0 ** np.arange(max(math.ceil(math.log2(reach / scale)), 0) + 1)
+    ends = np.minimum(np.concatenate([[0.0], ends]), reach)
+    x, w = np.polynomial.legendre.leggauss(8)
+    h = (ends[:-1, None] + 0.5 * np.diff(ends)[:, None] * (x + 1.0)).ravel()
+    w = (0.5 * np.diff(ends)[:, None] * w).ravel() * 4.0 * math.pi * h * h
+    rest = float(w @ mean_of(lambda x: np.expm1(x) - x, h))
+    return (rate * square + rest) / math.expm1(rate * volume)
 
 
 def boolean_intensity(volume_fraction: float, mean_grain_volume: float) -> float:

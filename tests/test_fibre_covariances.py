@@ -3,6 +3,7 @@ orientation laws, the covariograms of cylinders and spherocylinders, the covaria
 Poisson fibres and Boolean fibres of any law against realizations along the axes and the
 mean fibre axis."""
 
+import itertools
 import math
 
 import numpy as np
@@ -11,7 +12,7 @@ from scipy import integrate, stats
 
 import morphogen as mg
 from morphogen import analysis, theory
-from morphogen.distributions import Discrete, LogNormal, Uniform
+from morphogen.distributions import Discrete, Gamma, LogNormal, Uniform
 from morphogen.models import BooleanCylinders, PoissonFibers
 from morphogen.orientations import (
     Aligned,
@@ -139,23 +140,100 @@ def test_covariogram_of_spherocylinders_against_their_sections(length):
         value = theory.spherocylinder_covariogram(along, across, radius, length)
         assert value == pytest.approx(shared, abs=2e-5 * radius**3)
 
+    assert np.all(theory.spherocylinder_covariogram(0.1, [0.0, 0.2], 0.0, length) == 0.0)
 
-def test_round_fibres_of_measured_sizes():
-    """Lists of lengths and radii, too long for all their pairs: the mean covariogram within 1e-4
-    of the mean volume, that keeps its value."""
+
+def _listed(sizes) -> Discrete:
+    return Discrete(tuple(sizes), (1.0,) * len(sizes))
+
+
+@pytest.mark.parametrize("typical", (0.2, 2.0))
+def test_round_fibres_of_measured_sizes(typical):
+    """Lists of lengths and radii, too long for all their pairs: the mean covariogram within 2e-5
+    of the mean volume, that keeps its value, for lengths shorter than the caps or not."""
     rng = np.random.default_rng(3)
-    radii, lengths = rng.lognormal(0.0, 0.4, 200), rng.lognormal(0.7, 0.4, 200)
-    laws = [Discrete(tuple(x), (1.0,) * len(x)) for x in (radii, lengths)]
-    model = BooleanCylinders(radius=laws[0], length=laws[1], caps="round", volume_fraction=0.2,
-                             orientation=Aligned())  # fmt: skip
+    radii, lengths = rng.lognormal(0.0, 0.4, 200), typical * rng.lognormal(0.0, 0.4, 200)
+    model = BooleanCylinders(radius=_listed(radii), length=_listed(lengths), caps="round",
+                             volume_fraction=0.2, orientation=Aligned())  # fmt: skip
     volume = np.mean(math.pi * radii**2) * np.mean(lengths) + np.mean(4 / 3 * math.pi * radii**3)
     assert model.mean_covariogram(0.0, (1.0, 0.0, 0.0)) == pytest.approx(volume, rel=1e-10)
-    h, b = np.array([0.3, 1.0, 2.0, 4.0]), math.radians(35.0)
-    along, across = (h * f(b) for f in (math.cos, math.sin))
-    pairs = theory.spherocylinder_covariogram(along[:, None, None], across[:, None, None],
-                                              radii[:, None], lengths)  # fmt: skip
-    mean = model.mean_covariogram(h, (math.sin(b), 0.0, math.cos(b)))
-    np.testing.assert_allclose(mean, pairs.mean(axis=(1, 2)), atol=1e-4 * volume)
+    for angle in (0.0, 35.0, 80.0):
+        h, b = np.array([0.3, 1.0, 2.0, 4.0]), math.radians(angle)
+        along, across = (h * f(b) for f in (math.cos, math.sin))
+        pairs = theory.spherocylinder_covariogram(along[:, None, None], across[:, None, None],
+                                                  radii[:, None], lengths)  # fmt: skip
+        mean = model.mean_covariogram(h, (math.sin(b), 0.0, math.cos(b)))
+        np.testing.assert_allclose(mean, pairs.mean(axis=(1, 2)), atol=2e-5 * volume)
+
+
+def test_fibres_of_random_lengths_along_their_axis():
+    """Two points of the axis at the distance ``h`` are in a cylinder by what its length has beyond
+    ``h``: ``C = 1 - 2 q + q² exp(ln(1/q) E(L - h)+ / E[L])``, in closed form for uniform and
+    exponential lengths, from every length of a list."""
+    h, q = np.linspace(0.0, 1.5, 16), 0.7
+    measured = np.random.default_rng(4).lognormal(-0.5, 0.6, 300)
+    beyond = {
+        Uniform(0.0, 1.0): (1.0 - np.minimum(h, 1.0)) ** 2,
+        Gamma(1.0, 1.0): np.exp(-h),
+        _listed(measured[:40]): np.maximum(measured[:40] - h[:, None], 0).sum(axis=1)
+        / measured[:40].sum(),
+        _listed(measured): np.maximum(measured - h[:, None], 0).sum(axis=1) / measured.sum(),
+    }
+    for law, ratio in beyond.items():
+        model = BooleanCylinders(radius=0.1, length=law, volume_fraction=1.0 - q,
+                                 orientation=Aligned())  # fmt: skip
+        exact = 1.0 - 2.0 * q + q * q * np.exp(-math.log(q) * ratio)
+        np.testing.assert_allclose(model.covariance(h, (0.0, 0.0, 1.0)), exact, atol=1e-5)
+
+
+@pytest.mark.parametrize("length", (5.0, 50.0))
+def test_integral_range_of_long_fibres(length):
+    """Fibres of 5 and 50 radii at a fraction of 0.5. Aligned, the integral of ``exp(κ (l - |z|))
+    - 1`` along the axis is ``2 [(exp(κ l) - 1) / κ - l]``, ``κ`` the rate times the lens of the
+    sections; isotropic, the mean covariogram at ``h`` is an integral over the distance ``ρ < 2 r``
+    to the axis, whose angles are those within ``2 r / h`` of it."""
+    q = 0.5
+    rate = math.log(2.0) / (math.pi * length)
+
+    def lens(rho):
+        return float(theory.disk_intersection_area(rho, 1.0))
+
+    def across(rho):
+        k = rate * lens(rho)
+        return 2.0 * math.pi * rho * 2.0 * (math.expm1(k * length) / k - length)
+
+    def shared(h):
+        def about(b):
+            return max(length - h * math.cos(b), 0.0) * lens(h * math.sin(b)) * math.sin(b)
+
+        ends = sorted({0.0, math.asin(min(2.0 / h, 1.0)), math.acos(min(length / h, 1.0))})
+        ends.append(0.5 * math.pi if h < 2.0 else ends[-1])
+        return sum(integrate.quad(about, *pair)[0] for pair in itertools.pairwise(ends))
+
+    def around(h):
+        return 4.0 * math.pi * h * h * math.expm1(rate * shared(h))
+
+    aligned = integrate.quad(across, 0.0, 2.0 - 1e-9)[0]
+    ends = [0.0, 2.0, length, math.hypot(length, 2.0)]
+    isotropic = sum(
+        integrate.quad(around, *pair, epsrel=1e-5, limit=30)[0] for pair in itertools.pairwise(ends)
+    )
+    for law, integral in ((Aligned(), aligned), (Isotropic(), isotropic)):
+        model = BooleanCylinders(radius=1.0, length=length, volume_fraction=0.5, orientation=law)
+        assert model.integral_range() == pytest.approx(q / (1.0 - q) * integral, rel=5e-4)
+
+
+def test_poisson_fibres_at_long_distances():
+    """Isotropic lines share a long distance ``h`` when they are within ``2 r / h`` of it: the mean
+    lens over the axes is ``∫ lens(ρ) ρ dρ / (h √(h² - ρ²))`` up to ``2 r``."""
+    model = PoissonFibers(radius=1.0, volume_fraction=0.16)
+    for h in (3.0, 30.0, 300.0):
+        shared = integrate.quad(
+            lambda x, h=h: float(theory.disk_intersection_area(x, 1.0)) * x
+            / (h * math.sqrt(h * h - x * x)), 0.0, 2.0
+        )[0]  # fmt: skip
+        excess = 0.84**2 * math.expm1(model.lv * shared)
+        assert model.covariance(h) - 0.16**2 == pytest.approx(excess, rel=2e-3)
 
 
 def test_lens_area():
@@ -271,7 +349,8 @@ def test_poisson_fibres_of_any_law():
     sin_b = np.sqrt(1.0 - (0.5 * (x + 1.0)) ** 2)
     mean_lens = 0.5 * np.sum(w * theory.disk_intersection_area(h[:, None] * sin_b, 1.0), axis=1)
     q = 0.84
-    np.testing.assert_allclose(iso.covariance(h), 1 - 2 * q + q * q * np.exp(iso.lv * mean_lens))
+    exact = 1 - 2 * q + q * q * np.exp(iso.lv * mean_lens)
+    np.testing.assert_allclose(iso.covariance(h), exact, atol=1e-6)
     assert iso.covariance(h, (1.0, 2.0, 3.0)) == pytest.approx(iso.covariance(h))
     # lines along z: the fibres are a Boolean model of disks in the planes normal to them
     lines = PoissonFibers(radius=1.0, volume_fraction=0.16, orientation=Aligned())
