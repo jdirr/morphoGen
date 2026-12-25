@@ -55,6 +55,7 @@ from scipy.linalg import eigh, null_space
 
 from morphogen.homogenization.panels import (
     _basis,
+    _condensed,
     _converged,
     _edges,
     _lowest,
@@ -417,14 +418,10 @@ class Panel:
         factors (``kind`` ``"buckling"``; NaN where no more buckle) or its squared
         frequencies."""
         if kind == "buckling":
-            pre = self._static(loads)
-            z = self._reduction()
-            k = z.T @ self.stiffness() @ z
-            g = z.T @ self.geometric(pre) @ z
+            k, g, _ = self._condensed(self._static(loads))
             n = k.shape[0]
             count = min(int(modes), n)
-            mu = eigh(-0.5 * (g + g.T), 0.5 * (k + k.T), eigvals_only=True,
-                      subset_by_index=(n - count, n - 1))[::-1]  # fmt: skip
+            mu = eigh(-g, k, eigvals_only=True, subset_by_index=(n - count, n - 1))[::-1]
             if mu[0] <= 0.0:
                 raise ValueError("buckling: nothing compresses the panel (no mode buckles)")
             return np.where(mu > 0.0, 1.0 / np.where(mu > 0.0, mu, 1.0), np.nan)
@@ -861,19 +858,25 @@ class Panel:
         loads = _loads(loads, keywords)
         return self._following(loads, "buckling", modes)._buckling(loads, modes, grid)
 
+    def _condensed(self, pre: PanelState):
+        """The buckling of the panel from the state ``pre`` condensed onto its deflection
+        (:func:`~morphogen.homogenization.panels._condensed`: its geometric stiffness holds
+        the deflection alone), its rigid motions in the plane left out."""
+        self._reduction()  # (a panel held out of its plane)
+        return _condensed(self.stiffness(), self.geometric(pre), self._block("w"),
+                          self._rigid_inplane)  # fmt: skip
+
     def _buckling(self, loads: Loads, modes: int, grid: int) -> PanelBuckling:
         pre = self._static(loads)
-        z = self._reduction()
-        k = z.T @ self.stiffness() @ z
-        g = z.T @ self.geometric(pre) @ z
-        mu, vectors = eigh(-0.5 * (g + g.T), 0.5 * (k + k.T))
+        k, g, expand = self._condensed(pre)
+        mu, vectors = eigh(-g, k)
         floor = 1e-10 * max(float(np.abs(mu).max()), 1e-300)
         keep = np.flatnonzero(mu > floor)[::-1][: int(modes)]
         if keep.size == 0:
             raise ValueError("buckling: nothing compresses the panel (no mode buckles)")
         factors = np.full(int(modes), np.nan)
         factors[: keep.size] = 1.0 / mu[keep]
-        vectors = z @ vectors[:, keep]
+        vectors = expand(vectors[:, keep])
         shapes, x, y = self._shapes(vectors, grid)
         for k_, s in enumerate(shapes):  # (each mode its largest deflection positive)
             sign = 1.0 if s.ravel()[np.argmax(np.abs(s))] >= 0.0 else -1.0

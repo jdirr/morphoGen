@@ -176,9 +176,12 @@ What changed from one version of morphoGen to the next, newest first.
   exact, against a converged Ritz for clamped edges, the transverse shear, `D16`, `D26` and
   the coupling), within 1.6 × 10⁻⁴ of the converged factor on all of them; the 90° panel
   above now within 10⁻⁴ of Whitney's factor without the shear, 0.5 % below it with it, at
-  every `a/b`. A call takes 0.05 to 0.9 s from `a/b` = 1 to 10 for that stack (clamped, up
-  to 2.6 s), as the matrices are now assembled field by field (0.07 s before at every size;
-  24 polynomials along both edges took 4 to 7 s). Square panels keep ten polynomials along
+  every `a/b`. A call takes 0.016 to 0.15 s from `a/b` = 1 to 10 for that stack (clamped, up
+  to 0.34 s; 0.07 s before at every size, and 24 polynomials along both edges took 4 to
+  7 s): the matrices are sums of Kronecker products of integrals along `x` and along `y`
+  (the plate is the same over the panel), and the buckling is condensed onto the deflection
+  (exactly, as its geometric stiffness holds the deflection alone: the load factors those of
+  the whole problem to 1.2 × 10⁻¹²), its eigenproblem of a third or a fifth of the unknowns. Square panels keep ten polynomials along
   each edge (up to four half-waves of the deflection alone, three with the shear or the
   coupling), their results the same to round-off; the results of the theory notes and of the
   pages do not change (their panels are square or nearly so, or give their order). The
@@ -202,13 +205,12 @@ What changed from one version of morphoGen to the next, newest first.
   fourth load factor of a square 90° panel, clamped, was 2.1 % above with the orders of its
   critical mode, the sixth frequency of a long panel 0.86 %; the defaults come within 8.1 ×
   10⁻⁵ of every mode asked on the 192 panels of a second study. A call asking several modes
-  takes several solves (the four load factors of a square panel 0.16 s, where one takes
-  0.03 s; 2.2 s at `a/b` = 8); one mode asked keeps the rule, and `LaminateDesign(...,
+  takes several solves (the four load factors of a square panel 0.07 s, where one takes
+  0.016 s; 0.49 s at `a/b` = 8); one mode asked keeps the rule, and `LaminateDesign(...,
   buckling="ritz")` asks one. `PanelModes.orders` gives the orders a call took, and
   `panel_orders(..., modes=..., vibrations=...)` those it starts from. The shells' modes
   name their panel (`PanelBuckling.panel`), and `path` takes the coefficients of any of a
-  panel's own. The Legendre polynomials are evaluated by their recurrences, a call of ten
-  polynomials along each edge 30 % faster.
+  panel's own. The Legendre polynomials are evaluated by their recurrences.
 * The references of the [theory notes](docs/theory.md) listed 21 works twice, as each
   section adds its own to the list: 11 in the same words, 9 written otherwise (an ampersand
   between the authors, the journal in full, a reprint or the sections of a book left out),

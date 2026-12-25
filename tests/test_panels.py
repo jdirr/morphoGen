@@ -8,6 +8,7 @@ Johansen's yield lines against the closed forms of their mechanisms."""
 
 import numpy as np
 import pytest
+from scipy.linalg import eigh
 
 from helpers import box_mesh
 from morphogen.homogenization.materials import Material
@@ -290,7 +291,8 @@ SQUARES = {
 def test_square_panels_keep_their_basis():
     """Square panels and near-square ones keep their ten polynomials along each edge where
     those converge the modes asked: the default is the order 10, its results those of
-    morphoGen 1.5.0. Where they do not (the three lowest frequencies of the ±45° stack,
+    morphoGen 1.5.0 (the load factors to 1e-10, their eigenproblem condensed onto the
+    deflection). Where they do not (the three lowest frequencies of the ±45° stack,
     partly clamped, the second 5e-5 off), the order 10 still gives those of 1.5.0, and the
     default, of more polynomials, a converged Ritz within 1e-4."""
     for (name, edges, kind, forces), values in SQUARES.items():
@@ -301,7 +303,7 @@ def test_square_panels_keep_their_basis():
         if kind == "buckling":
             found = panel_buckling(plate, (5.0, 5.0), edges, forces, modes=2).values
             ten = panel_buckling(plate, (5.0, 5.0), edges, forces, modes=2, order=10).values
-            tol = 1e-12
+            tol = 1e-10  # (condensed onto the deflection: the round-off of its Schur complement)
         elif kind == "frequencies":
             found = panel_frequencies(plate, (5.0, 5.0), edges, modes=3).values
             ten = panel_frequencies(plate, (5.0, 5.0), edges, modes=3, order=10).values
@@ -319,7 +321,7 @@ def test_square_panels_keep_their_basis():
     plate = _laminate("90").stiffness()
     assert panel_orders(plate, (6.0, 5.0)) == (10, 10)  # (a/b = 1.2)
     found = panel_buckling(plate, (6.0, 5.0), "SSSS", (-1.0, 0.0, 0.0), modes=2).values
-    assert found == pytest.approx([364.9124288619512, 529.0514603865208], rel=1e-12)
+    assert found == pytest.approx([364.9124288619512, 529.0514603865208], rel=1e-10)
 
 
 def test_clamped_and_coupled_long_panels():
@@ -405,6 +407,36 @@ def test_the_orders_follow_the_modes_asked():
         assert found.orders[0] > one.orders[0]
         assert found.values == pytest.approx(exact, rel=1e-4), (name, size, kind)
         assert np.abs(rule / exact - 1).max() > 1e-3
+
+
+def test_the_buckling_condensed_onto_the_deflection():
+    """The eigenproblem of the buckling condensed onto the deflection (the Schur complement
+    of the rotations of the shear and of the displacements of the plane) gives the load
+    factors of the whole problem to round-off, its geometric stiffness holding the
+    deflection alone: a thin cross-ply with its transverse shear, the ±45° stack under a
+    shear, and an unsymmetric cross-ply free in its plane (its rigid motions there left
+    out) under two compressions and under a shear."""
+    from morphogen.homogenization.panels import _loading, _Panel
+
+    thin = Laminate([(GRAPHITE, a) for a in (0.0, 90.0)], symmetric=True).stiffness()
+    coupled = Laminate([(GRAPHITE, a) for a in (0.0, 90.0) * 4]).stiffness()
+    cases = [(thin, (20.0, 5.0), "CCCC", (-1.0, 0.0, 0.0), None),
+             (_laminate("45").stiffness(), (10.0, 5.0), "SCSC", (0.0, 0.0, -1.0), None),
+             (coupled, (10.0, 5.0), "SSSS", (-1.0, -0.5, 0.0), None),
+             (coupled, (10.0, 5.0), "CCCC", (0.0, 0.0, -1.0), None)]  # fmt: skip
+    for plate, size, edges, forces, held in cases:
+        found = panel_buckling(plate, size, edges, forces, modes=4, held=held)
+        load, holds = _loading(plate, forces, None, None, held)
+        panel = _Panel(plate, size, edges, order=found.orders, shear=True, held=holds)
+        g = panel.geometric(load)
+        w = panel._slice("w")
+        assert np.abs(g).sum() == pytest.approx(np.abs(g[w, w]).sum(), rel=1e-15)
+        z = panel.free()
+        k = panel.stiffness() if z is None else z.T @ panel.stiffness() @ z
+        g = g if z is None else z.T @ g @ z
+        mu = eigh(-g, 0.5 * (k + k.T), eigvals_only=True)
+        whole = 1.0 / np.sort(mu[mu > 1e-10 * np.abs(mu).max()])[::-1][:4]
+        assert found.values == pytest.approx(whole, rel=1e-10)
 
 
 # -- the load: compressions with a tension across them, shears ------------------------------

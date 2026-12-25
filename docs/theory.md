@@ -16082,9 +16082,28 @@ checked as above on every eigenvalue asked. One mode asked keeps the rule (the
 `buckling="ritz"` of the designs of §230 asks one). `PanelModes.orders` gives the orders a
 call took; `panel_orders(..., modes=..., vibrations=...)` those it starts from. A call
 asking several modes takes several solves: the four load factors of the square 90° panel
-0.16 s (clamped 0.49 s), where one takes 0.03 s, 0.66 s at $a/b = 4$ and 2.2 s at $a/b = 8$;
-its six frequencies 0.16 s, 0.44 s and 1.7 s. The Legendre polynomials are evaluated by
-their recurrences (ten along each edge: 0.031 s a call, 0.045 s before).
+with its shear 0.071 s (clamped 0.15 s), where one takes 0.016 s, 0.19 s at $a/b = 4$ and
+0.49 s at $a/b = 8$ (clamped 0.29 s and 0.91 s); its six frequencies 0.10 s, 0.26 s and
+1.1 s.
+
+**The solver.** The plate is the same over the panel, so its matrices are sums of Kronecker
+products of integrals along x and along y, $\int f_i(x) g_j(y) f_k(x) g_l(y) = \int f_i f_k\,
+\mathrm dx \int g_j g_l\, \mathrm dy$, the Legendre polynomials evaluated by their
+recurrences ($P_{k+1}$, $P'_{k+1}$ and $P''_{k+1}$ from those of $k$ and $k - 1$); the
+matrices are those of the products at the points of the quadrature to $2 \times 10^{-15}$.
+The buckling is condensed onto the deflection: its geometric stiffness holds $w$ alone, so
+the rotations of the shear and the displacements of the plane (their rigid motions in the
+plane left out, for a panel free there) are eliminated exactly by the Schur complement
+$K_{ww} - K_{wr} K_{rr}^{-1} K_{rw}$, whose eigenproblem has $n_x n_y$ unknowns, a third or a
+fifth of them; the load factors are those of the whole problem to round-off ($1.2 \times
+10^{-12}$ at most on thin plates with their shear, whose stiff shear $K_{rr}$ holds), the
+modes' other unknowns $-K_{rr}^{-1} K_{rw} \varphi_w$. The vibrations keep all their
+unknowns: the rotary inertia and the plane carry mass, so no condensation is exact there. A
+call of the 90° stack with its shear under $N_{11}$, one mode asked, simply supported, takes
+0.016, 0.020, 0.041, 0.053, 0.10 and 0.15 s at $a/b$ = 1, 2, 4, 5, 8 and 10, and clamped 0.013
+to 0.34 s (59 polynomials): 2 to 6 times less than with the whole problem and the products
+at the points of the quadrature (0.035 s and 0.13 s at $a/b$ = 1 and 4, 2.3 s at $a/b = 10$
+clamped).
 
 **The convergence.** The rule comes from the least orders along the length that bring the
 critical load factor within $10^{-3}$ and $10^{-4}$ of the converged one, on 686 panels:
@@ -16107,14 +16126,7 @@ on all of them, where ten polynomials were off by up to 320 % (all 90°, clamped
 shear, $a/b = 10$, 27 half-waves). The deflection and the vibrations of a long panel
 converge with them: at $a/b = 8$, ten polynomials left the deflection of a 90°-rich stack
 1.9 % short of Navier's and its six lowest frequencies $1.1 \times 10^{-3}$ off, its 25
-polynomials within $10^{-6}$. A call of the defaults takes, for the 90° stack with its shear
-under $N_{11}$, simply supported, 0.05, 0.06, 0.16, 0.22, 0.56 and 0.91 s at $a/b$ = 1, 2,
-4, 5, 8 and 10 (0.07 s at every $a/b$ with ten polynomials, 4 to 7 s with 24 along both
-edges), and clamped 0.04 to 2.6 s (59 polynomials). The matrices are assembled field by
-field (the products of the functions of two fields only), faster than before for ten
-polynomials, their results the same to round-off ($2 \times 10^{-15}$ for the load factors;
-$3 \times 10^{-8}$ for the frequencies with the transverse shear, whose small rotary inertia
-leaves the mass ill-conditioned).
+polynomials within $10^{-6}$. The costs of the defaults are those of the solver above.
 
 Under loads, the rule with the load and its check on 584 more panels:
 - 240 simply supported, of Kirchhoff and Love, of four stacks of 16 plies (all 0°, all 90°,
@@ -16138,9 +16150,9 @@ frequencies, against a Ritz of 12 and 10 polynomials more along and across: ever
 asked within $8.1 \times 10^{-5}$, where the orders of the critical mode left them up to 2.1 %
 above (the load factors) and 0.86 % (the frequencies).
 
-A call took 0.23 s at the median on those; the slowest, the quasi-isotropic stack clamped at
-$a/b = 4$ with its shear under a tension across twice the compression, takes 5.8 s (31 × 14
-polynomials), and a square panel under a shear alone 0.16 s, where a compression takes 0.05 s.
+The slowest of those, the quasi-isotropic stack clamped at $a/b = 4$ with its shear under a
+tension across twice the compression, takes 1.0 s (31 × 14 polynomials), and a square ±45°
+panel, clamped, under a shear alone 0.045 s, where a compression takes 0.014 s.
 
 **The prestress.** Uniform: the membrane forces given, applied along edges that move in
 the plane, or those of the panel held in its plane by all its edges (S or C) under a
@@ -27487,8 +27499,11 @@ plate that cannot widen).
 $$K_G = \int_\Omega \nabla w\cdot N(x, y)\,\nabla w\;\mathrm d\Omega,$$
 
 and the factors of `(K + λ K_G) φ = 0` (`−K_G φ = μ K φ`, `λ = 1/μ` of the positive `μ`) are
-the buckling loads of the panel, the loads times them; its natural frequencies solve
-`(K + K_G) φ = ω² M φ`, loaded or not, `M` that of the moments of the mass (§132).
+the buckling loads of the panel, the loads times them, condensed onto the deflection as in
+§132 (`K_G` holds `w` alone: the Schur complement of the displacements of the plane and of
+the rotations, their rigid motions in the plane left out, exact to round-off; the modes'
+other unknowns recovered); its natural frequencies solve `(K + K_G) φ = ω² M φ`, loaded or
+not, `M` that of the moments of the mass (§132), with all their unknowns.
 
 **Checked** (`tests/test_shells_panel.py`). The plate of one cell everywhere gives the
 panels of §132 to round-off (the buckling of a plate of Kirchhoff and Love and of
