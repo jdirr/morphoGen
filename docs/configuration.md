@@ -943,15 +943,16 @@ realizations every iteration (two to five times the cost), so that the design me
 model through many realizations rather than fitting a few: its realizations that it never
 saw come closer to those that trained it, for the mean and for the worst alike.
 
-An optimization directory always contains `history.csv` (objective,
-volume, change, projection sharpness, solver iterations per iteration) and
-`optimization.json` (settings, homogenized tensors of the density and thresholded
-designs, `tensor` and `binary_tensor`, their compliances `compliance` and
-`binary_compliance` with their `notation` for the elastic designs, engineering
-constants, convergence, versions, the number of hinges, and the
-constants of the design voxelized `outputs.check_refinement` times finer from its level
-set), and for a design of intensity `<name>_model.json`, the model designed. The design itself
-is in the files that `outputs` asks for:
+An optimization directory always contains `history.csv` (objective, volume, change,
+projection sharpness, solver iterations per iteration; for a design with a `min_stiffness`
+or a `max_conductivity`, `constraint`, the largest of these, relative to its bound: met at
+zero and below) and `optimization.json` (settings, homogenized tensors of the density and
+thresholded designs, `tensor` and `binary_tensor`, their compliances `compliance` and
+`binary_compliance` with their `notation` for the elastic designs, engineering constants,
+convergence, versions, the number of hinges, and the constants of the design voxelized
+`outputs.check_refinement` times finer from its level set), and for a design of intensity
+`<name>_model.json`, the model designed. The design itself is in the files that `outputs`
+asks for:
 
 * `outputs.geometry`: `<name>.json`, the design as a `LatticeField`, the units kept by a design of
   units, or the first realization that trained a design of intensity;
