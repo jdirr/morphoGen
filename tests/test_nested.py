@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 import morphogen as mg
+from morphogen._utils import warn_once
 from morphogen.analysis.fractal import box_counting
 from morphogen.models.hierarchical import FCC_NODES, frame
 
@@ -275,6 +276,22 @@ def test_a_coat_in_voxels_longer_than_wide(model, thickness):
         shares.append(np.mean(image == 2))
     fine = np.mean(micro.voxelize(shape=160).data == 2)
     assert shares == pytest.approx([fine] * 5, rel=0.35)  # (0.4 is the side of some voxels)
+
+
+@pytest.mark.parametrize("side", ["outside", "inside"])
+def test_a_layer_that_no_voxel_holds_is_told(side, caplog):
+    """Thinner than half a voxel, around a structure known by its voxels: the coat, or the whole
+    shell, is not in the image. Spheres are coated exactly, whatever the voxels."""
+    warn_once.cache_clear()
+    gyroid = {"type": "tpms", "surface": "gyroid", "cell_size": 0.5, "volume_fraction": 0.4}
+    spheres = {"type": "boolean_spheres", "radius": 0.1, "volume_fraction": 0.3}
+    box, phase = mg.Domain.cube(1.0, periodic=True), 2 if side == "outside" else 1
+    for inner, told in ((spheres, False), (gyroid, True)):
+        coated = mg.models.Coating(model=inner, thickness=0.02, side=side).generate(box, seed=1)
+        assert np.any(coated.voxelize(26).data == phase) and not caplog.text
+        for _ in range(2):
+            assert np.any(coated.voxelize(20).data == phase) != told
+        assert caplog.text.count("give voxels of 0.04 or less") == told
 
 
 @pytest.mark.parametrize("side", ["outside", "inside"])

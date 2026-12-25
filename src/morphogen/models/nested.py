@@ -24,7 +24,7 @@ from typing import ClassVar
 import numpy as np
 
 from morphogen import theory
-from morphogen._utils import as_integer, check_fraction, check_positive, is_list
+from morphogen._utils import as_integer, check_fraction, check_positive, is_list, warn_once
 from morphogen.distributions import Constant, Distribution
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
@@ -426,6 +426,11 @@ class CoatedStructure(Microstructure):
         phases, layer = self._layer_on(grid)
         out, (host, own) = phases.astype(np.uint8, copy=True), self._layer
         out[(phases == host) & layer] = own
+        if (not phase_1_is_union(self.inner) and np.any(phases == 1) and np.any(phases != 1)
+                and self.thickness < 0.5 * float(sampled_spacing(grid).min())):  # fmt: skip
+            warn_once(f"coating: the layer of {self.thickness:g} is thinner than half a voxel, and "
+                      "no voxel of this image is in it: give voxels of "
+                      f"{2.0 * self.thickness:g} or less")  # fmt: skip
         return out
 
     @property
@@ -725,7 +730,8 @@ class Coating(Model):
     phase ``core_phase`` (0: hollow members). Unions of spheres and segments (Boolean
     and hard-core spheres, fibres, strut lattices...) are coated exactly, and their
     members are hollowed one by one (each minus a thinner copy: bores join where members
-    meet); other structures through the distance transform of their voxels. A model of
+    meet); other structures through the distance transform of their voxels, none of which is in
+    a layer thinner than half of one (a warning says so). A model of
     more than two phases keeps the others: the coating is laid on its phase 0 only, and has
     a phase of its own.
     """
