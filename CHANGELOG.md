@@ -158,6 +158,12 @@ What changed from one version of morphoGen to the next, newest first.
   counted about the other gene. It is mirrored about its last gene now. The results of the
   theory notes do not change (§230: the stacks of ±45° pairs have the same bending stiffness
   either way; §231: the wall of the tank is unsymmetric).
+* The references of the [theory notes](docs/theory.md) listed 21 works twice, as each
+  section adds its own to the list: 11 in the same words, 9 written otherwise (an ampersand
+  between the authors, the journal in full, a reprint or the sections of a book left out),
+  and Levin (1967) once in English and once in Russian, now one entry with both. A test
+  checks that no work is listed twice, its authors, year and title compared without their
+  punctuation.
 
 ## 1.5.0 (2026-12-24)
 

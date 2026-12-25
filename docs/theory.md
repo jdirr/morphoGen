@@ -36490,7 +36490,7 @@ See [specification.md](specification.md#14-references). In addition:
 * Lemaitre, J., Chaboche, J.-L. (1990). *Mechanics of Solid Materials*. Cambridge
   University Press.
 * Levin, V. M. (1967). On the coefficients of thermal expansion of heterogeneous
-  materials. *Mech. Solids* 2, 58–61.
+  materials. *Mech. Solids* 2, 58–61 (in Russian: *Mekh. Tverd. Tela* 2, 88–94).
 * Lloyd, S. P. (1982). Least squares quantization in PCM. *IEEE Trans. Inf. Theory* 28,
   129–137.
 * Murray, C. D. (1926). The physiological principle of minimum work. I. The vascular
@@ -37009,8 +37009,6 @@ See [specification.md](specification.md#14-references). In addition:
   Nachr.* 122, 205–214.
 * Turing, A. M. (1952). The chemical basis of morphogenesis. *Phil. Trans. R. Soc. Lond.
   B* 237, 37–72.
-* Kendall, W. S., Thönnes, E. (1999). Perfect simulation in stochastic geometry. *Pattern
-  Recognit.* 32, 1569–1586.
 * Cochelin, E., Borit, F., Guipont, V., Jeandin, M., Decker, L., Jeulin, D. (1997).
   Application of lattice-gas models to plasma spraying. *Surface Modification Technologies
   XI*, 21–30.
@@ -37113,11 +37111,7 @@ See [specification.md](specification.md#14-references). In addition:
   deformation of rubbery materials. *Trans. Soc. Rheol.* 6, 223–251.
 * Bourdin, B., Francfort, G. A., Marigo, J.-J. (2000). Numerical experiments in revisited
   brittle fracture. *J. Mech. Phys. Solids* 48, 797–826.
-* Cohen, A. (1991). A Padé approximant to the inverse Langevin function. *Rheol. Acta*
-  30, 270–273.
 * Coussy, O. (2004). *Poromechanics*. Wiley.
-* de Vree, J. H. P., Brekelmans, W. A. M., van Gils, M. A. J. (1995). Comparison of
-  nonlocal approaches in continuum damage mechanics. *Comput. Struct.* 55, 581–588.
 * Demiray, H. (1972). A note on the elasticity of soft biological tissues. *J. Biomech.*
   5, 309–311.
 * Dormieux, L., Kondo, D., Ulm, F.-J. (2006). *Microporomechanics*. Wiley.
@@ -37139,8 +37133,6 @@ See [specification.md](specification.md#14-references). In addition:
 * Joannopoulos, J. D., Johnson, S. G., Winn, J. N., Meade, R. D. (2008). *Photonic
   Crystals: Molding the Flow of Light*, 2nd ed. Princeton University Press.
 * Kilian, H.-G. (1981). Equation of state of real networks. *Polymer* 22, 209–217.
-* Levin, V. M. (1967). Thermal expansion coefficients of heterogeneous materials. *Mekh.
-  Tverd. Tela* 2, 88–94.
 * Li, J. Y., Dunn, M. L. (1998). Micromechanics of magnetoelectroelastic composite
   materials: average fields and effective behavior. *J. Intell. Mater. Syst. Struct.* 9,
   404–416.
@@ -37254,8 +37246,6 @@ See [specification.md](specification.md#14-references). In addition:
   Numer. Math.* 20, 21–37.
 * Irwin, G. R. (1962). Crack-extension force for a part-through crack in a plate. *J.
   Appl. Mech.* 29, 651–654.
-* Kassir, M. K., Sih, G. C. (1966). Three-dimensional stress distribution around an
-  elliptical crack under arbitrary loadings. *J. Appl. Mech.* 33, 601–611.
 * Ciarlet, P. G., Raviart, P.-A. (1972). Interpolation theory over curved elements, with
   applications to finite element methods. *Comput. Methods Appl. Mech. Eng.* 1, 217–249.
 * Lenoir, M. (1986). Optimal isoparametric finite elements and error estimates for
@@ -37285,7 +37275,6 @@ See [specification.md](specification.md#14-references). In addition:
 * Wang, Z.-P., Poh, L. H., Dirrenberger, J., Zhu, Y., Forest, S. (2017). Isogeometric
   shape optimization of smoothed petal auxetic structures via computational periodic
   homogenization. *Comput. Methods Appl. Mech. Eng.* 323, 250–271.
-* Eshelby, J. D. (1975). The elastic energy-momentum tensor. *J. Elast.* 5, 321–335.
 * Vigdergauz, S. (1994). Two-dimensional grained composites of extreme rigidity. *J. Appl.
   Mech.* 61, 390–394.
 * Cherepanov, G. P. (1974). Inverse problems of the plane theory of elasticity. *J. Appl.
@@ -37302,8 +37291,6 @@ See [specification.md](specification.md#14-references). In addition:
 * Taylor, M., Francesconi, L., Gerendás, M., Shanian, A., Carson, C., Bertoldi, K.
   (2014). Low porosity metallic periodic structures with negative Poisson's ratio.
   *Adv. Mater.* 26, 2365–2370.
-* Kirsch, G. (1898). Die Theorie der Elastizität und die Bedürfnisse der
-  Festigkeitslehre. *Z. Ver. Dtsch. Ing.* 42, 797–807.
 * Dimitriadis, E. K., Horkay, F., Maresca, J., Kachar, B., Chadwick, R. S. (2002).
   Determination of elastic moduli of thin layers of soft material using the atomic force
   microscope. *Biophys. J.* 82, 2798–2810.
@@ -37507,17 +37494,12 @@ See [specification.md](specification.md#14-references). In addition:
   spectral method. *Phys. Rev. E* 60, 3564–3572.
 * Bendsøe, M. P., Sigmund, O. (1999). Material interpolation schemes in topology
   optimization. *Archive of Applied Mechanics* 69, 635–654.
-* Bruns, T. E., Tortorelli, D. A. (2001). Topology optimization of non-linear elastic
-  structures and compliant mechanisms. *Computer Methods in Applied Mechanics and
-  Engineering* 190, 3443–3459.
 * Geiss, M. J., Boddeti, N., Weeger, O., Maute, K., Dunn, M. L. (2019). Combined
   level-set-XFEM-density topology optimization of four-dimensional printed structures
   undergoing large deformation. *Journal of Mechanical Design* 141, 051405.
 * Hamel, C. M., Roach, D. J., Long, K. N., Demoly, F., Dunn, M. L., Qi, H. J. (2019).
   Machine-learning based design of active composite structures for 4D printing. *Smart
   Materials and Structures* 28, 065005.
-* Hosea, M. E., Shampine, L. F. (1996). Analysis and implementation of TR-BDF2. *Applied
-  Numerical Mathematics* 20, 21–37.
 * Irons, B. M., Tuck, R. C. (1969). A version of the Aitken accelerator for computer
   iteration. *International Journal for Numerical Methods in Engineering* 1, 275–277.
 * Küttler, U., Wall, W. A. (2008). Fixed-point fluid–structure interaction solvers with
@@ -37539,9 +37521,6 @@ See [specification.md](specification.md#14-references). In addition:
   blunting crack tip. *Journal of the Mechanics and Physics of Solids* 37, 317–350.
 * Tibbits, S. (2014). 4D printing: multi-material shape change. *Architectural Design* 84,
   116–121.
-* Wang, F., Lazarov, B. S., Sigmund, O. (2011). On projection methods, convergence and
-  robust formulations in topology optimization. *Structural and Multidisciplinary
-  Optimization* 43, 767–784.
 * Blacklock, M., Bale, H., Begley, M. R., Cox, B. N. (2012). Generating virtual textile
   composite specimens using statistical data from micro-computed tomography: 1D tow
   representations for the Binary Model. *J. Mech. Phys. Solids* 60, 451–470.
@@ -37717,7 +37696,6 @@ See [specification.md](specification.md#14-references). In addition:
 * Yang, N., Quan, Z., Zhang, D., Tian, Y. (2014). Multi-morphology transition
   hybridization CAD design of minimal surface porous structures for use in tissue
   engineering. *Comput.-Aided Des.* 56, 11–21.
-* Ericson, C. (2005). *Real-Time Collision Detection*. Morgan Kaufmann, San Francisco.
 * Lorensen, W. E., Cline, H. E. (1987). Marching cubes: a high resolution 3D surface
   construction algorithm. *Comput. Graph.* 21, 163–169.
 * 3MF Consortium (2022). *3D Manufacturing Format, core specification and reference
@@ -38021,8 +37999,6 @@ See [specification.md](specification.md#14-references). In addition:
 * Gilbert, E. G., Johnson, D. W., Keerthi, S. S. (1988). A fast procedure for computing
   the distance between complex objects in three-dimensional space. *IEEE J. Robot. Autom.*
   4, 193–203.
-* Lifshitz, I. M., Slyozov, V. V. (1961). The kinetics of precipitation from
-  supersaturated solid solutions. *J. Phys. Chem. Solids* 19, 35–50.
 * Wagner, C. (1961). Theorie der Alterung von Niederschlägen durch Umlösen
   (Ostwald-Reifung). *Z. Elektrochem.* 65, 581–591.
 
@@ -38077,8 +38053,6 @@ See [specification.md](specification.md#14-references). In addition:
   *J. Phys. A* 30, 1415–1444.
 * Kachanov, M. (1992). Effective elastic properties of cracked solids: critical review of
   some basic concepts. *Appl. Mech. Rev.* 45, 304–335.
-* Newman, M. E. J., Ziff, R. M. (2001). Fast Monte Carlo algorithm for site or bond
-  percolation. *Phys. Rev. E* 64, 016706.
 * Priest, S. D. (1993). *Discontinuity Analysis for Rock Engineering*. Chapman & Hall.
 
 * Dyskin, A. V., Estrin, Y., Kanel-Belov, A. J., Pasternak, E. (2001). Toughening by
@@ -38094,8 +38068,6 @@ See [specification.md](specification.md#14-references). In addition:
 * Kanel-Belov, A. J., Dyskin, A. V., Estrin, Y., Pasternak, E., Ivanov-Pogorelov, I. A.
   (2010). Interlocking of convex polyhedra: towards a geometric theory of fragmented solids.
   *Moscow Math. J.* 10, 337–342.
-* Sutherland, I. E., Hodgman, G. W. (1974). Reentrant polygon clipping. *Commun. ACM* 17,
-  32–42.
 
 * Alexander, S. (1998). Amorphous solids: their structure, lattice dynamics and elasticity.
   *Phys. Rep.* 296, 65–236.
@@ -38115,8 +38087,6 @@ See [specification.md](specification.md#14-references). In addition:
   96–108.
 * Satake, M. (1982). Fabric tensor in granular materials. In Vermeer, P. A., Luger, H. J.
   (eds.), *Deformation and Failure of Granular Materials*, 63–68. Balkema.
-* Torquato, S., Truskett, T. M., Debenedetti, P. G. (2000). Is random close packing of spheres
-  well defined? *Phys. Rev. Lett.* 84, 2064–2067.
 * Torquato, S., Uche, O. U., Stillinger, F. H. (2006). Random sequential addition of hard
   spheres in high Euclidean dimensions. *Phys. Rev. E* 74, 061308.
 
@@ -38221,8 +38191,6 @@ See [specification.md](specification.md#14-references). In addition:
 * Alderson, A. et al. (2010). Elastic constants of 3-, 4- and 6-connected chiral and
   anti-chiral honeycombs subject to uniaxial in-plane loading. *Compos. Sci. Technol.* 70,
   1042–1048.
-* Gibson, L. J. & Ashby, M. F. (1997). *Cellular Solids: Structure and Properties*, 2nd ed.
-  Cambridge University Press.
 * Grima, J. N., Gatt, R., Alderson, A. & Evans, K. E. (2005). On the potential of connected
   stars as auxetic systems. *Mol. Simul.* 31, 925–935.
 * Ha, C. S., Plesha, M. E. & Lakes, R. S. (2016). Chiral three-dimensional lattices with
@@ -38230,8 +38198,6 @@ See [specification.md](specification.md#14-references). In addition:
 * Larsen, U. D., Sigmund, O. & Bouwstra, S. (1997). Design and fabrication of compliant
   micromechanisms and structures with negative Poisson's ratio. *J. Microelectromech. Syst.*
   6, 99–106.
-* Masters, I. G. & Evans, K. E. (1996). Models for the elastic deformation of honeycombs.
-  *Compos. Struct.* 35, 403–422.
 * Prall, D. & Lakes, R. S. (1997). Properties of a chiral honeycomb with a Poisson's ratio of
   -1. *Int. J. Mech. Sci.* 39, 305–314.
 * Smith, C. W., Grima, J. N. & Evans, K. E. (2000). A novel mechanism for generating auxetic
@@ -38245,8 +38211,6 @@ See [specification.md](specification.md#14-references). In addition:
 
 * Attard, D. & Grima, J. N. (2008). Auxetic behaviour from rotating rhombi. *Phys. Status
   Solidi B* 245, 2395–2404.
-* Bertoldi, K., Reis, P. M., Willshaw, S. & Mullin, T. (2010). Negative Poisson's ratio
-  behavior induced by an elastic instability. *Adv. Mater.* 22, 361–366.
 * Grima, J. N., Alderson, A. & Evans, K. E. (2005). Auxetic behaviour from rotating rigid
   units. *Phys. Status Solidi B* 242, 561–575.
 * Grima, J. N. & Evans, K. E. (2006). Auxetic behavior from rotating triangles. *J. Mater.
@@ -38722,9 +38686,6 @@ See [specification.md](specification.md#14-references). In addition:
   *Proc. 5th Int. Conf. Learn. Represent. (ICLR)*.
 * Maddison, C. J., Mnih, A., Teh, Y. W. (2017). The concrete distribution: a continuous
   relaxation of discrete random variables. *Proc. 5th Int. Conf. Learn. Represent. (ICLR)*.
-* Lin, P.-A., Ren, S., Piland, J., Collins, L. M., Zauscher, S., Ke, Y., Arya, G. (2026). Deep
-  inverse design of patchy particles for mesoscale assembly of superlattices. *npj Comput.
-  Mater.*, doi:10.1038/s41524-026-02424-z.
 * Weeks, J. D., Chandler, D., Andersen, H. C. (1971). Role of repulsive forces in determining
   the equilibrium structure of simple liquids. *J. Chem. Phys.* 54, 5237–5247.
 * Leimkuhler, B., Matthews, C. (2013). Rational construction of stochastic numerical methods
@@ -38810,8 +38771,6 @@ See [specification.md](specification.md#14-references). In addition:
   316 stainless steel at elevated temperatures. *Mechanical Behaviour and Nuclear
   Applications of Stainless Steel at Elevated Temperatures*, The Metals Society, London,
   203–210.
-* Armstrong, P. J., Frederick, C. O. (1966). A mathematical representation of the
-  multiaxial Bauschinger effect. CEGB Report RD/B/N731.
 * Chaboche, J.-L. (1986). Time-independent constitutive theories for cyclic plasticity.
   *Int. J. Plast.* 2, 149–188.
 * Bannantine, J. A., Socie, D. F. (1991). A variable amplitude multiaxial fatigue life
@@ -38853,10 +38812,6 @@ See [specification.md](specification.md#14-references). In addition:
   The role of node fillet, unit-cell size and strut orientation on the fatigue strength of
   Ti-6Al-4V lattice materials additively manufactured via laser powder bed fusion. *Int. J.
   Fatigue* 142, 105946.
-* Murchio, S., Dallago, M., Zanini, F., Carmignato, S., Zappini, G., Berto, F., Maniglio,
-  D., Benedetti, M. (2021). Additively manufactured Ti–6Al–4V thin struts via laser powder
-  bed fusion: effect of building orientation on geometrical accuracy and mechanical
-  properties. *J. Mech. Behav. Biomed. Mater.* 119, 104495.
 * Le, V.-D., Pessard, E., Morel, F., Prigent, S. (2020). Fatigue behaviour of additively
   manufactured Ti-6Al-4V alloy: the role of defects on scatter and statistical size
   effect. *Int. J. Fatigue* 140, 105811.
