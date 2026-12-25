@@ -2532,11 +2532,14 @@ class _PathSolver:
                     probe = evaluate(q + 0.1 * d_lam * q_f, lam + 0.1 * d_lam,
                                      0.1 * abs(d_lam) * duration, 0)  # fmt: skip
                     if probe is not None:
+                        work["current"] = 0.0  # (the response of the tangent itself)
                         _, ahead = solutions(None, True, self.tol)
                         energy = dissipating(ahead)
                         scale_w = abs(float(np.dot(reached_total, direction))) + 1e-300
-                        sign = (math.copysign(1.0, energy) if abs(energy) > 1e-9 * scale_w
-                                else math.copysign(1.0, d_lam))  # fmt: skip
+                        # (a shifted response, stiffer, would misjudge the energy: the
+                        # direction of the last step then)
+                        exact = work["current"] == 0.0 and abs(energy) > 1e-9 * scale_w
+                        sign = math.copysign(1.0, energy if exact else d_lam)
                         probed = (ahead, sign)
                         log.info("arc length: step from load factor %.6g not converged: "
                                  "the tangent ahead, the load factor %s", lam,
