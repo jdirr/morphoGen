@@ -913,6 +913,11 @@ _MICRO_WINDOW = 4
 #: compare its residuals, and the local iterations of the planes resolve their stresses
 #: to 1e-10 of their strength, no further
 _CUT = 1e-3
+#: The shifts of the tangents (shares of their diagonals) tried in turn by the arc length
+#: where its iterative solves fail (an indefinite tangent), and the iterations of the
+#: first, unshifted try
+_SHIFTS = (0.0, 1e-3, 1e-2, 1e-1, 1.0)
+_QUICK = 300
 #: The largest systems of the fields of the microdamage and of the nonlocal damage factorized
 #: (sparse LU); larger ones by conjugate gradients
 _SMOOTH_DIRECT = 30000
@@ -2401,14 +2406,25 @@ class _PathSolver:
             return 0.5 * (work_done - float(np.dot(reached_e, change)))
 
         def solutions(r_q, first: bool, eta: float):
-            """``δq_r`` (None without ``r_q``) and ``δq_f`` of the tangent of the arrays."""
-            solver = disc.linearize(tangent, wts, first, symmetric)
-            work["linearizations"] += 1
+            """``δq_r`` (None without ``r_q``) and ``δq_f`` of the tangent of the arrays.
+            Past a point where the structure snaps the tangent may be indefinite (the mode
+            of the snap), and the iterative solves fail: they are then those of ``K + μ
+            diag(K)``, ``μ`` from 10⁻³ up by tens until they converge (a damped Newton
+            iteration; the residual, and the equilibrium reached, stay those of ``K``)."""
             g, _ = disc.coupling(tangent, wts, driven)
             force = times(g, direction[driven])
-            q_f, info = solver.solve(-force, tol=self.tol)
-            work["solves"] += 1
-            work["lin"] += info.iterations
+            for shift in _SHIFTS:
+                solver = disc.linearize(tangent, wts, first, symmetric, shift=shift)
+                work["linearizations"] += 1
+                cap = _QUICK if shift == 0.0 and disc.iterative else None
+                q_f, info = solver.solve(-force, tol=self.tol, maxiter=cap)
+                work["solves"] += 1
+                work["lin"] += info.iterations
+                if info.residual <= 100.0 * self.tol or not disc.iterative:
+                    break
+                log.info("arc length: an indefinite tangent at load factor %.6g: the shift "
+                         "%g", lam, max(10.0 * shift, _SHIFTS[1]))  # fmt: skip
+            work["shift"] = max(work.get("shift", 0.0), shift)
             if r_q is None:
                 return None, q_f
             q_r, info = solver.solve(-r_q, tol=eta)
@@ -2569,7 +2585,7 @@ class _PathSolver:
         result.info.update(control="arc length", load_factor=np.array(lams), ended=ended,
                            evaluations=work["evaluations"],
                            linearizations=work["linearizations"],
-                           linear_solves=work["solves"])  # fmt: skip
+                           linear_solves=work["solves"], shift=work.get("shift", 0.0))  # fmt: skip
         if micro is not None:
             key = getattr(micro, "key", "microdamage")
             result.info[f"{key}_passes"] = micro.passes
@@ -2997,7 +3013,10 @@ class _FEPaths(_PointArrays):
             self._unit = unit
         return self._unit
 
-    def linearize(self, tangent, wts, first: bool, symmetric: bool | None = None):
+    def linearize(self, tangent, wts, first: bool, symmetric: bool | None = None,
+                  shift: float = 0.0):  # fmt: skip
+        """The solver of the reduced tangent; ``shift``: of ``K + shift diag(K)``, a new
+        hierarchy built (the iterations of the arc length where ``K`` is indefinite)."""
         self._fill(tangent, wts, self.data)
         k = sp.csr_matrix((self.data, self.indices, self.indptr), shape=(self.n_dofs, self.n_dofs))
         self._k = k
@@ -3008,6 +3027,10 @@ class _FEPaths(_PointArrays):
         else:
             kqq = self.problem._regularized(self._plan(self.data))
         symmetric = self.problem.symmetrize if symmetric is None else symmetric
+        if shift > 0.0:
+            kqq = (kqq + sp.diags(shift * np.abs(kqq.diagonal()))).tocsr()
+            self.solver = self.problem._linear_solver(kqq, self.t_mat, self.rep, symmetric)
+            return self.solver
         # the preconditioner of the last step is kept while it serves (its sweeps take
         # the values of each tangent): built again at the start of a step once it is worn
         if self.solver is None or (first and self.solver.worn()):

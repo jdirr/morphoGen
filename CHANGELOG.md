@@ -172,7 +172,9 @@ What changed from one version of morphoGen to the next, newest first.
   proportional path of strains is an unknown of each step, under Crisfield's constraint on
   the fluctuation (the affine part would hide a strut that snaps), through limit points and
   snap-backs; after a failure at a kink (a law that starts to soften), the step starts
-  again from the tangent ahead, in the direction along which it dissipates.
+  again from the tangent ahead, in the direction along which it dissipates; where the
+  tangent is indefinite (past a snap) and multigrid fails, its iterations solve a shifted
+  tangent, the equilibria unchanged.
 * A nonlocal ductile damage (`DuctileDamage(length=...)`): Lemaitre's damage grows at its
   point without bound, the source of an implicit-gradient field that degrades the stress,
   settled between the equilibria of each step on meshes; the energy to break a bar no

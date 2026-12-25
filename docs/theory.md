@@ -37233,8 +37233,13 @@ unloads. After a failure the step is taken again from the tangent a tenth of the
 predictor ahead, in the direction along which it dissipates (Gutiérrez 2004: the sign of
 `½ (Σ₀·ΔE − E₀·ΔΣ)`, positive forward along a branch that softens or hardens, zero along
 an elastic one); a step that turns back against its predictor (the other point of the arc)
-is taken again with half the arc. The path ends at `λ = 1`, below a share of its peak
-stress (a broken structure), or where no arc is found.
+is taken again with half the arc. Past a point where the structure snaps, the tangent is
+indefinite (the mode of the snap) and the conjugate gradients of multigrid fail (to
+MINRES, and then to their 2,000 iterations: half an hour a solve on the trusses below):
+the iterations then solve `K + μ diag(K)`, `μ` from 10⁻³ up by tens until they converge,
+a damped Newton iteration whose residual, and the equilibrium it reaches, stay those of
+`K`. The path ends at `λ = 1`, below a share of its peak stress (a broken structure), or
+where no arc is found.
 
 **The nonlocal damage** (an implicit gradient: Peerlings et al. 1996; Engelen, Geers &
 Baaijens 2003). With a `length` `ℓ`, the damage of Lemaitre's law (§83) grows at its point
@@ -37255,7 +37260,9 @@ prescribed strain no equilibrium is found past the peak, along its arc length th
 goes past it and back in displacement (a snap-back) to the stress of a broken bar. The
 work to break it, 8.9 × 10⁻⁴ and 1.0 × 10⁻³ on meshes of 40 and 80 elements along it
 (`ℓ` = 0.4, 4 and 8 elements); a local damage breaks it within one element, for 1.2 and
-1.8 × 10⁻⁴, a share that goes with the mesh.
+1.8 × 10⁻⁴, a share that goes with the mesh. Solved by multigrid, the same bar needs the
+shift past its peak (10⁻³), for the peak and the work of the direct solver within 10⁻⁴
+and 0.2 %.
 
 
 *Limits.* The constraint is global: a crack that runs in a few elements of a large
