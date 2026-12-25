@@ -78,6 +78,12 @@ with them.
   built, at R = 0.1 by default) and their S–N curves fitted with the run-outs kept, per study
   and pooled (:func:`~morphogen.validation.am_coupons.strengths`), against which the struts
   of the case study of the fatigue of titanium lattices are set;
+* :mod:`morphogen.validation.printed_polycarbonate`: the sheets of polycarbonate that NIST
+  printed with all their beads parallel (AMB2018-03, Cole et al. 2020): their pores by
+  tomography and their tension at 0, 45 and 90 degrees from the beads
+  (:data:`~morphogen.validation.printed_polycarbonate.TENSION`), the elastic constants that
+  these tests give and the moduli of a periodic cell of beads against them
+  (:func:`~morphogen.validation.printed_polycarbonate.compare_moduli`);
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented

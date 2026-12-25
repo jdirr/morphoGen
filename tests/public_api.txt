@@ -11267,6 +11267,12 @@ morphogen.validation.polyurethane.TensileCurve.stretch
 morphogen.validation.polyurethane.fetch_polyurethane_curves(directory, *, timeout=60.0)
 morphogen.validation.polyurethane.polyurethane_curves()
 morphogen.validation.polyurethane.prepare_polyurethane_curves(directory, output=None, *, block=4)
+morphogen.validation.printed_polycarbonate.PORES
+morphogen.validation.printed_polycarbonate.PRINTED_POLYCARBONATE
+morphogen.validation.printed_polycarbonate.TENSION
+morphogen.validation.printed_polycarbonate.TensileTests(angle, young, strength, poisson, elongation)
+morphogen.validation.printed_polycarbonate.compare_moduli(stiffness, young, *, polymer='moulded', numerical=0.0, tests=None)
+morphogen.validation.printed_polycarbonate.orthotropic_constants(tests=None)
 morphogen.validation.redenbach.CELLS
 morphogen.validation.redenbach.FACES
 morphogen.validation.redenbach.FACE_EDGES
