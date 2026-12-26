@@ -1,5 +1,5 @@
-"""The fibres of two public sets of scans measured by morphoGen, against what their authors
-published (:mod:`morphogen.validation.fibre_scans`).
+"""The fibres of public scans measured by morphoGen: two sets against what their authors
+published, and a set of synthetic scans against the truth (:mod:`morphogen.validation.fibre_scans`).
 
 1. **Jeppesen et al. (2021)**: the orientation of the fibres of a pultruded and a pre-preg
    carbon fibre composite (2.87 µm), by the structure tensor
@@ -13,15 +13,20 @@ published (:mod:`morphogen.validation.fibre_scans`).
    * their Table 2 computed again from their own centre lines;
    * the fibres of their analysed region (600 x 600 pixels, 900 slices) tracked by
      templates, processed and turned as they do theirs, and the angles of Table 2.
+3. **Creveling et al. (2019)**, synthetic scans of plies at 0, +/-45 and +45/-60 degrees, fibres
+   4.1 to 17 pixels across, the place and the size of each known in every slice: the fibres
+   tracked by templates and by the sections of a threshold; how many of the sections are found,
+   how many of the fibres are followed whole, and by how much the centres and the radii are off.
 
-The data (about 5.3 GB) are fetched at run time and checked against their sums into the
+The data (about 5.7 GB) are fetched at run time and checked against their sums into the
 data directory; the results go to the output directory as JSON (those of earlier runs kept,
 so that parts can be run apart).
 
 Usage: python examples/fibre_scans.py [data directory] [output directory] [--skip-jeppesen]
-       [--skip-emerson-tracking]
-       (about 35 minutes: 12 and 8 minutes for the scans of Jeppesen et al., 13 for the
-       tracking of Emerson et al.'s region; the data fetched once)
+       [--skip-emerson] [--skip-emerson-tracking] [--skip-creveling]
+       (about 50 minutes: 12 and 8 minutes for the scans of Jeppesen et al., 13 for the
+       tracking of Emerson et al.'s region, 15 for the scans of Creveling et al.; the data
+       fetched once)
 """
 
 import json
@@ -29,6 +34,7 @@ import sys
 import time
 from pathlib import Path
 
+from morphogen.image import VoxelImage
 from morphogen.morphology.fibre_tracking import track_fibres
 from morphogen.validation import fibre_scans as fs
 
@@ -75,44 +81,64 @@ if "--skip-jeppesen" not in sys.argv:
         save()
         del volume, mask
 
-paths = fs.fetch_emerson(data / "emerson")
-image, marks = fs.emerson_test_slice(paths["scans"])
-v = fs.EMERSON["voxel"]
-r = 0.5 * fs.EMERSON["diameter"]
-from morphogen.image import VoxelImage  # noqa: E402
-
-slice_image = VoxelImage(image[:, :, None], spacing=(v, v, v))
-rates = {}
-for label, kwargs in (("sections", {}), ("templates", {"detect": "templates"}),
-                      ("templates, radius given", {"detect": "templates", "radius": r}),
-                      ("likelihood", {"detect": "templates", "score": "likelihood",
-                                      "radius": r})):  # fmt: skip
-    tracks = track_fibres(slice_image, **kwargs)
-    rates[label] = fs.detection_rate(tracks.centre / v - 0.5, marks, tolerance=0.5 * r / v,
-                                     margin=2.0 * r / v, shape=image.shape)  # fmt: skip
-    print(f"Emerson et al. (2017), test slice, {label}: {rates[label]}")
-results["emerson_test_slice"] = rates
-save()
-
-theirs = fs.emerson_orientation(fs.emerson_centre_lines(paths["centre_lines"]), processed=True)
-results["emerson_their_lines"] = theirs
-show("Emerson et al. (2017), Table 2 from their centre lines", theirs, theirs["paper"])
-save()
-
-if "--skip-emerson-tracking" not in sys.argv:
-    t = time.time()
-    scan = fs.emerson_scan(paths["scans"])
-    tracks = track_fibres(scan, axis=2, detect="templates")
-    ours = fs.emerson_orientation(tracks)
-    ours["tracks"] = tracks.count
-    ours["stitches"] = tracks.stitches
-    ours["seconds"] = time.time() - t
-    results["emerson_tracked"] = ours
-    show(
-        f"Emerson et al. (2017), Table 2 from morphoGen's tracks ({tracks.count} tracks)",
-        ours,
-        ours["paper"],
-    )
+if "--skip-emerson" not in sys.argv:
+    paths = fs.fetch_emerson(data / "emerson")
+    image, marks = fs.emerson_test_slice(paths["scans"])
+    v = fs.EMERSON["voxel"]
+    r = 0.5 * fs.EMERSON["diameter"]
+    slice_image = VoxelImage(image[:, :, None], spacing=(v, v, v))
+    rates = {}
+    for label, kwargs in (("sections", {}), ("templates", {"detect": "templates"}),
+                          ("templates, radius given", {"detect": "templates", "radius": r}),
+                          ("likelihood", {"detect": "templates", "score": "likelihood",
+                                          "radius": r})):  # fmt: skip
+        tracks = track_fibres(slice_image, **kwargs)
+        rates[label] = fs.detection_rate(tracks.centre / v - 0.5, marks, tolerance=0.5 * r / v,
+                                         margin=2.0 * r / v, shape=image.shape)  # fmt: skip
+        print(f"Emerson et al. (2017), test slice, {label}: {rates[label]}")
+    results["emerson_test_slice"] = rates
     save()
+
+    theirs = fs.emerson_orientation(fs.emerson_centre_lines(paths["centre_lines"]), processed=True)
+    results["emerson_their_lines"] = theirs
+    show("Emerson et al. (2017), Table 2 from their centre lines", theirs, theirs["paper"])
+    save()
+
+    if "--skip-emerson-tracking" not in sys.argv:
+        t = time.time()
+        scan = fs.emerson_scan(paths["scans"])
+        tracks = track_fibres(scan, axis=2, detect="templates")
+        ours = fs.emerson_orientation(tracks)
+        ours["tracks"] = tracks.count
+        ours["stitches"] = tracks.stitches
+        ours["seconds"] = time.time() - t
+        results["emerson_tracked"] = ours
+        show(
+            f"Emerson et al. (2017), Table 2 from morphoGen's tracks ({tracks.count} tracks)",
+            ours,
+            ours["paper"],
+        )
+        save()
+
+if "--skip-creveling" not in sys.argv:
+    archive = fs.fetch_creveling(data / "creveling")
+    kept = ("rate", "false", "sections", "fibres", "whole", "mixed", "scatter", "radius",
+            "radius_error")  # fmt: skip
+    found = results.setdefault("creveling", {})
+    print("Creveling et al. (2019): sections found, false; fibres whole; tracks; scatter of the "
+          "centres (pixels); radius over the true one")  # fmt: skip
+    for name in fs.CREVELING:
+        scan, truth = fs.creveling_stack(archive, name)
+        for detect in ("templates", "sections"):
+            t = time.time()
+            tracks = track_fibres(scan, axis=2, detect=detect)
+            got = fs.compare_tracks(tracks, truth)
+            row = {k: got[k] for k in kept} | {"tracks": tracks.count, "seconds": time.time() - t}
+            found[f"{name}, {detect}"] = row
+            print(f"  {name:24s} {detect:9s} {row['rate']:.4f} {row['false']:.4f}  "
+                  f"{row['whole']:.4f} of {row['fibres']:4d}  {row['tracks']:5d}  "
+                  f"{row['scatter']:.3f}  {row['radius']:.3f}  {row['seconds']:4.0f} s",
+                  flush=True)  # fmt: skip
+        save()
 
 print(f"done in {time.time() - start:.0f} s; results in {out / 'fibre_scans.json'}")
