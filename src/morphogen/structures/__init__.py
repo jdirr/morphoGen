@@ -15,6 +15,10 @@ morphoGen, or filled with that architecture.
 * :mod:`~morphogen.structures.thermal`: the conduction of heat in the part, steady or
   transient (the θ-method), under temperatures, fluxes, exchanges with a fluid and sources;
   its temperature strains the part;
+* :mod:`~morphogen.structures.grains`: the grains of a part of a polycrystal, the stress of
+  each from the homogenized analysis (the grains are not meshed), and the law of the largest;
+* :mod:`~morphogen.structures.resolved`: the analysis grain by grain, on a mesh that follows
+  the grain boundaries (:mod:`morphogen.mesh.grains`);
 * :mod:`~morphogen.structures.exports`: the fields for ParaView (VTU, XDMF), and the
   inputs of Abaqus, CalculiX and Code_Aster with the homogenized anisotropic material; the
   analysis solved by CalculiX, its results for ParaView with the script that shows them,
@@ -43,6 +47,7 @@ Typical use::
 from morphogen.structures.conditions import (
     Condition,
     Selection,
+    centrifugal,
     displacement,
     fixed,
     force,
@@ -51,6 +56,16 @@ from morphogen.structures.conditions import (
     traction,
 )
 from morphogen.structures.exports import CalculixCheck, solve_with_calculix
+from morphogen.structures.grains import (
+    GrainStresses,
+    LargestGrain,
+    PartGrains,
+    graded_size,
+    grain_stresses,
+    largest_grain,
+    neighbour_scatter,
+    part_grains,
+)
 from morphogen.structures.material import (
     CellFields,
     EffectiveMaterial,
@@ -59,6 +74,7 @@ from morphogen.structures.material import (
     von_mises,
 )
 from morphogen.structures.problem import StructuralProblem, StructuralResult, analyze
+from morphogen.structures.resolved import GrainProblem, analyze_grains, resolved_stresses
 from morphogen.structures.thermal import (
     ThermalCondition,
     ThermalProblem,
@@ -75,6 +91,10 @@ __all__ = [
     "CellFields",
     "Condition",
     "EffectiveMaterial",
+    "GrainProblem",
+    "GrainStresses",
+    "LargestGrain",
+    "PartGrains",
     "Selection",
     "StructuralProblem",
     "StructuralResult",
@@ -82,16 +102,24 @@ __all__ = [
     "ThermalProblem",
     "ThermalResult",
     "analyze",
+    "analyze_grains",
+    "centrifugal",
     "conduct",
     "convection",
     "displacement",
     "effective_material",
     "fixed",
     "force",
+    "graded_size",
+    "grain_stresses",
     "gravity",
     "heat_flux",
     "heat_source",
+    "largest_grain",
+    "neighbour_scatter",
+    "part_grains",
     "pressure",
+    "resolved_stresses",
     "rotation_matrix",
     "solve_with_calculix",
     "temperature",

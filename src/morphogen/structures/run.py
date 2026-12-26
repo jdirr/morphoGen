@@ -77,6 +77,33 @@ the analysis. Example::
       conditions:
         - {type: fixed, plane: {x: min}}
 
+**A part made of grains.** The ``polycrystal`` of a material has the elasticity of its
+``crystal`` (a material of the library or a mapping) and its texture: uniform, or the
+``orientations`` of a sample (a list of Euler angles in degrees, or a text file of three
+columns); its effective behaviour is the self-consistent one. ``grains`` then draws the
+grains in the part and gives the stress of each
+(:mod:`morphogen.structures.grains`): their ``size`` (a mean diameter, or ``{surface, core,
+depth}``: finer near the surface), ``seed``, ``hard_core``, the interactions of the
+``neighbours`` (true by default), the ``measure`` ranked (``von_mises``, ``principal``, or the
+resolved shear stress of a family of slip systems), and ``largest`` (true by default: the law
+of the largest over the parts that one can draw). With ``resolved: true`` (or ``{per_diameter:
+4}``, the elements across a grain) the mesh follows the grains and each has its crystal
+(:mod:`morphogen.structures.resolved`). Results: ``grains`` in ``structure.json`` and
+the table ``structure_grains.csv``. Example::
+
+    structure:
+      part: {box: {size: [20, 10, 4]}, holes: [{center: [10, 5], radius: 2, axis: z}]}
+      unit: millimeter
+      mesh: {size: 1.0, order: 2}
+      material:
+        polycrystal:
+          crystal: {cubic: [259.6e3, 179.0e3, 109.6e3]}
+        density: 8.2e-9
+      grains: {size: 1.0, seed: 1, measure: octahedral}
+      conditions:
+        - {type: fixed, plane: {x: min}}
+        - {type: centrifugal, value: {rpm: 26000, axis: z, center: [-100, 5, 2]}}
+
 ``run: [calculix]`` solves the analysis with CalculiX in ``calculix/``
 (:func:`~morphogen.structures.exports.solve_with_calculix`: ``structure.inp``, its
 results ``structure.frd`` and ``structure.dat``, ``structure.vtu`` and ``structure.pvd``
@@ -99,10 +126,12 @@ from morphogen.config import ConfigError, _check_keys, read_config_file
 
 #: The keys of the section ``structure`` and of its parts
 SECTION = {"part", "unit", "file_unit", "angle", "mesh", "material", "materials", "conditions",
-           "solver", "local", "fill", "integration", "thermal"}  # fmt: skip
+           "solver", "local", "fill", "integration", "thermal", "grains"}  # fmt: skip
 MESH = {"size", "order", "min_size", "curvature", "optimize"}
 MATERIAL = {"architecture", "stiffness", "density", "rotation", "units", "name", "expansion",
-            "conductivity", "capacity"}  # fmt: skip
+            "conductivity", "capacity", "polycrystal"}  # fmt: skip
+POLYCRYSTAL = {"crystal", "orientations", "weights", "aspect", "axis"}
+GRAINS = {"size", "seed", "hard_core", "neighbours", "measure", "largest", "resolved", "count"}
 ARCHITECTURE = {"model", "volume_fraction", "solid", "materials", "units", "cell_size",
                 "voxels", "method", "mesh_size", "seed", "tolerance", "thermal",
                 "capacity"}  # fmt: skip
@@ -143,6 +172,7 @@ class StructureConfig:
     run: list = field(default_factory=list)
     source: dict = field(default_factory=dict)
     thermal: dict | None = None
+    grains: dict | None = None
 
 
 def _library_strength(spec, units) -> float | None:
@@ -197,6 +227,15 @@ def structure_material(spec):
         if density is not None:
             out.density = float(density)
         return out
+    if "polycrystal" in spec:
+        poly = dict(spec.pop("polycrystal"))
+        if spec:
+            raise ValueError(f"material: unknown keys {sorted(spec)} beside polycrystal")
+        _check_keys("material.polycrystal", poly, POLYCRYSTAL, {"crystal"})
+        if rotation is not None:
+            raise ValueError("material.polycrystal: its orientations in the axes of the part "
+                             "(no rotation)")  # fmt: skip
+        return _polycrystal(poly, density, name, lib.Units.parse(units))
     capacity = spec.pop("capacity", None)
     if "stiffness" in spec:
         stiffness = spec.pop("stiffness")
@@ -216,6 +255,20 @@ def structure_material(spec):
     material = Material.from_config(named, units=lib.Units.parse(units))
     return EffectiveMaterial.from_material(material, rotation=rotation, capacity=capacity,
                                            name=name or "material")  # fmt: skip
+
+
+def _polycrystal(spec: dict, density, name, units):
+    """The effective material of the ``polycrystal`` of a configuration."""
+    from morphogen.homogenization.localization import Polycrystal
+    from morphogen.homogenization.materials import Material
+
+    angles = spec.get("orientations")
+    if isinstance(angles, (str, Path)):
+        angles = np.loadtxt(angles, usecols=(0, 1, 2), ndmin=2)
+    options = {k: spec[k] for k in ("weights", "aspect", "axis") if k in spec}
+    crystal = Material.from_config(spec["crystal"], units=units)
+    return Polycrystal(crystal, angles, density=density, name=name or "polycrystal",
+                       **options).effective()  # fmt: skip
 
 
 def _named_capacity(solid, materials, units):
@@ -308,6 +361,9 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
         _check_keys("structure.local", local, LOCAL)
     else:
         local = None
+    grains = _grains_config(sec.get("grains"), conditions, material, materials)
+    for spec in [material] if material is not None else list(materials.values()):
+        _resolve_orientations(spec, base)
     fill = sec.get("fill")
     if fill is not None:
         fill = dict(fill)
@@ -345,7 +401,45 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
                            local=local, fill=fill, integration=integration,
                            directory=directory, fields=fields, solvers=solvers,
                            name=str(out.get("name", "structure")), base=base,
-                           source=data, run=runs, thermal=thermal)  # fmt: skip
+                           source=data, run=runs, thermal=thermal, grains=grains)  # fmt: skip
+
+
+def _resolve_orientations(spec: dict, base: Path) -> None:
+    """The path of the orientations of a polycrystal from the directory of the file."""
+    poly = spec.get("polycrystal")
+    if isinstance(poly, dict) and isinstance(poly.get("orientations"), str):
+        path = Path(poly["orientations"])
+        spec["polycrystal"] = {**poly, "orientations": path if path.is_absolute() else base / path}
+
+
+def _grains_config(spec, conditions, material, materials) -> dict | None:
+    """The validated section ``grains`` (see the module), or None."""
+    if spec is None or spec is False:
+        return None
+    spec = dict(spec)
+    _check_keys("structure.grains", spec, GRAINS, {"size"})
+    if not conditions:
+        raise ConfigError("structure.grains: with the conditions of an analysis")
+    given = [material] if material is not None else list(materials.values())
+    if sum("polycrystal" in m for m in given) != 1:
+        raise ConfigError("structure.grains: one material with its polycrystal")
+    size = spec["size"]
+    if isinstance(size, dict):
+        _check_keys("structure.grains.size", size, {"surface", "core", "depth"},
+                    {"surface", "core", "depth"})  # fmt: skip
+        values = [float(v) for v in size.values()]
+    else:
+        values = [float(size)]
+    if not all(v > 0 for v in values):
+        raise ConfigError("structure.grains.size: positive")
+    resolved = spec.get("resolved", False)
+    if isinstance(resolved, dict):
+        _check_keys("structure.grains.resolved", resolved, {"per_diameter", "size", "curvature"})
+    elif resolved:
+        resolved = {}
+    else:
+        resolved = None
+    return {**spec, "resolved": resolved, "measure": str(spec.get("measure", "von_mises"))}
 
 
 def _thermal_config(spec, stressed: bool) -> dict | None:
@@ -384,6 +478,10 @@ def _thermal_config(spec, stressed: bool) -> dict | None:
 
 
 def _check_material(spec: dict, where: str) -> None:
+    if "polycrystal" in spec:
+        _check_keys(where, spec, MATERIAL)
+        _check_keys(f"{where}.polycrystal", dict(spec["polycrystal"] or {}), POLYCRYSTAL,
+                    {"crystal"})  # fmt: skip
     if "architecture" in spec:
         _check_keys(where, spec, MATERIAL)
         arch = dict(spec["architecture"] or {})
@@ -500,7 +598,20 @@ def run_structure(cfg: StructureConfig, *, log=None) -> tuple[dict, Path]:
         _fill(cfg, solids, body, outdir, files, summary, say)
         return _finish(cfg, summary, files, outdir, t0)
     stressed = heat is not None and cfg.thermal["stresses"]
-    problem = StructuralProblem(
+    grains, kind = None, StructuralProblem
+    if cfg.grains is not None:
+        grains, mesh = _draw_grains(cfg, mesh, materials, say)
+        if cfg.grains["resolved"] is not None:
+            from morphogen.structures.resolved import GrainProblem
+
+            if stressed:
+                raise ValueError(
+                    "structure.grains.resolved: without the thermal section (the "
+                    "conduction is computed on the mesh of the part)"
+                )
+            kind = GrainProblem
+            summary["mesh"] = mesh.summary()
+    problem = kind(
         mesh,
         materials,
         cfg.conditions,
@@ -512,11 +623,14 @@ def run_structure(cfg: StructureConfig, *, log=None) -> tuple[dict, Path]:
     if local.get("strength") is not None:
         strength = float(local["strength"])
     say("solving")
-    result = problem.solve(solver=cfg.solver.get("method", "auto"),
-                           tolerance=float(cfg.solver.get("tolerance", 1e-10)),
-                           local=cfg.local is not None, points=int(local.get("points", 3)),
-                           candidates=int(local.get("candidates", 64)),
-                           strength=strength)  # fmt: skip
+    options = {"solver": cfg.solver.get("method", "auto"),
+               "tolerance": float(cfg.solver.get("tolerance", 1e-10))}  # fmt: skip
+    if kind is StructuralProblem:
+        options.update(local=cfg.local is not None, points=int(local.get("points", 3)),
+                       candidates=int(local.get("candidates", 64)), strength=strength)  # fmt: skip
+    result = problem.solve(**options)
+    if grains is not None:
+        summary["grains"] = _grain_results(cfg, result, grains, outdir, files, say)
     for fmt in cfg.fields:
         files[fmt] = str(write_fields(outdir / f"{cfg.name}.{fmt}", result))
     for solver in cfg.solvers:
@@ -538,6 +652,55 @@ def run_structure(cfg: StructureConfig, *, log=None) -> tuple[dict, Path]:
         files["calculix_run"] = {k: str(v) for k, v in check.files.items()}
     _fill(cfg, problem.materials, body, outdir, files, summary, say)
     return _finish(cfg, summary, files, outdir, t0)
+
+
+def _draw_grains(cfg: StructureConfig, mesh, materials, say):
+    """The grains of a configuration drawn in the part, and the mesh of the analysis (that of
+    the part, or one that follows the grains)."""
+    from morphogen.homogenization.localization import Polycrystal
+    from morphogen.structures.grains import HARD_CORE, graded_size, part_grains
+    from morphogen.structures.problem import solid_materials
+
+    spec = cfg.grains
+    solids = [k for k, m in enumerate(solid_materials(mesh, materials))
+              if isinstance(m.cell, Polycrystal)]  # fmt: skip
+    polycrystal = solid_materials(mesh, materials)[solids[0]].cell
+    size = spec["size"]
+    size = graded_size(mesh, **size) if isinstance(size, dict) else float(size)
+    grains = part_grains(mesh, size, polycrystal=polycrystal, solids=solids,
+                         hard_core=float(spec.get("hard_core", HARD_CORE)),
+                         seed=spec.get("seed"))  # fmt: skip
+    say(f"the grains: {len(grains)}, of mean diameter {grains.diameters.mean():.4g}")
+    if spec["resolved"] is None:
+        return grains, mesh
+    from morphogen.mesh.grains import grain_mesh
+
+    say("meshing the grains")
+    made = grain_mesh(mesh, grains, order=int(cfg.mesh.get("order", 1)), **spec["resolved"])
+    say(f"the mesh of the grains: {made.mesh.n_elements} elements, {made.mesh.n_nodes} nodes")
+    return grains, made
+
+
+def _grain_results(cfg: StructureConfig, result, grains, outdir: Path, files: dict, say) -> dict:
+    """The stresses of the grains of a configuration, written as a table; their summary."""
+    from morphogen.structures.grains import grain_stresses, largest_grain
+    from morphogen.structures.resolved import resolved_stresses
+
+    spec = cfg.grains
+    measure, count = spec["measure"], int(spec.get("count", 10))
+    if spec["resolved"] is not None:
+        stresses = resolved_stresses(result)
+    else:
+        say("the stresses of the grains")
+        stresses = grain_stresses(result, grains, neighbours=bool(spec.get("neighbours", True)))
+    out = stresses.summary(count)
+    out["measure"] = measure
+    out["highest"] = stresses.highest(count, measure)
+    if spec["resolved"] is None and spec.get("largest", True):
+        law = largest_grain(result, grains, measure=measure)
+        out["largest"] = {f"q{q}": float(law.quantile(q / 100)) for q in (5, 50, 95)}
+    files["grains"] = str(stresses.write(outdir / f"{cfg.name}_grains.csv"))
+    return out
 
 
 def _fill(cfg: StructureConfig, materials: list, body, outdir: Path, files: dict,
@@ -601,6 +764,8 @@ def _finish(cfg: StructureConfig, summary: dict, files: dict, outdir: Path,
 
 __all__ = [
     "FILL_FORMATS",
+    "GRAINS",
+    "POLYCRYSTAL",
     "RUNS",
     "THERMAL",
     "TRANSIENT",

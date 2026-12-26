@@ -35,7 +35,13 @@ units of its material, forces of their product):
     traction ``F / A``), or shared equally by the nodes of a point;
 ``gravity``
     the acceleration ``value`` (a vector) acting on the mass of the part (the density of
-    its materials), selecting nothing.
+    its materials), selecting nothing;
+``centrifugal``
+    the part turning at the speed ``value`` (radians per unit of time) about an ``axis``
+    through the point ``center`` (the origin by default): the force ``ρ ω² r`` per unit of
+    volume, ``r`` the vector from the axis, selecting nothing. ``value`` may be a mapping
+    ``{speed: 100, axis: z, center: [0, 0, 0]}``, or ``{rpm: 3000, axis: z}`` in turns per
+    minute when the unit of time is the second.
 """
 
 from __future__ import annotations
@@ -45,7 +51,8 @@ from dataclasses import dataclass
 import numpy as np
 
 #: The kinds of conditions
-KINDS = ("fixed", "displacement", "pressure", "traction", "force", "gravity")
+KINDS = ("fixed", "displacement", "pressure", "traction", "force", "gravity",
+         "centrifugal")  # fmt: skip
 #: The keys of a selection
 SELECTION_KEYS = ("faces", "names", "plane", "box", "sphere", "normal", "angle", "point", "line")
 #: The keys of the nodes of a line (``line``)
@@ -266,6 +273,31 @@ class Selection:
         return nodes[keep]
 
 
+def _rotation_of(value) -> dict:
+    """The speed (radians per unit of time), the unit axis and the centre of a rotation."""
+    if not isinstance(value, dict):
+        raise ValueError("centrifugal: a mapping {speed: ..., axis: ..., center: ...}")
+    given = dict(value)
+    speed, rpm = given.pop("speed", None), given.pop("rpm", None)
+    axis, center = given.pop("axis", None), given.pop("center", (0.0, 0.0, 0.0))
+    if given:
+        raise ValueError(f"centrifugal: unknown keys {sorted(given)}")
+    if (speed is None) == (rpm is None):
+        raise ValueError("centrifugal: speed (radians per unit of time) or rpm")
+    if axis is None:
+        raise ValueError("centrifugal: its axis (x, y, z or a vector)")
+    speed = float(speed) if rpm is None else float(rpm) * np.pi / 30.0
+    vector = np.eye(3)[_axis(axis)] if isinstance(axis, str) else np.asarray(axis, dtype=float)
+    centre = np.asarray(center, dtype=float)
+    if vector.shape != (3,) or not np.linalg.norm(vector) > 0.0 or centre.shape != (3,):
+        raise ValueError("centrifugal: an axis (x, y, z or a nonzero vector) and a center of "
+                         "three coordinates")  # fmt: skip
+    if not np.isfinite(speed) or not np.all(np.isfinite(centre)):
+        raise ValueError("centrifugal: finite values")
+    unit = vector / np.linalg.norm(vector)
+    return {"speed": speed, "axis": tuple(unit.tolist()), "center": tuple(centre.tolist())}
+
+
 @dataclass(frozen=True)
 class Condition:
     """A boundary condition or a load (see the module): its ``kind`` among
@@ -282,9 +314,9 @@ class Condition:
     def __post_init__(self):
         if self.kind not in KINDS:
             raise ValueError(f"condition: one of {', '.join(KINDS)}, got {self.kind!r}")
-        if self.kind == "gravity":
+        if self.kind in ("gravity", "centrifugal"):
             if self.where is not None:
-                raise ValueError("gravity: acts on the whole part (no selection)")
+                raise ValueError(f"{self.kind}: acts on the whole part (no selection)")
         elif self.where is None:
             raise ValueError(f"{self.kind}: what it acts on (faces, plane, box, point...)")
         comps = tuple(sorted({int(c) for c in self.components}))
@@ -311,6 +343,8 @@ class Condition:
                                      "or a mapping {x: ...}")  # fmt: skip
         elif self.kind == "pressure":
             object.__setattr__(self, "value", float(value))
+        elif self.kind == "centrifugal":
+            object.__setattr__(self, "value", _rotation_of(value))
         else:
             vector = np.asarray(value, dtype=float).ravel()
             if vector.shape != (3,) or not np.all(np.isfinite(vector)):
@@ -367,6 +401,9 @@ class Condition:
         out = {"type": self.kind, "name": self.label}
         if self.value is not None:
             out["value"] = list(self.value) if isinstance(self.value, tuple) else self.value
+            if self.kind == "centrifugal":
+                out["value"] = {k: list(v) if isinstance(v, tuple) else v
+                                for k, v in self.value.items()}  # fmt: skip
         if self.kind in ("fixed", "displacement"):
             out["components"] = ["xyz"[c] for c in self.components]
         if self.where is not None:
@@ -404,6 +441,13 @@ def force(where, value, name: str = "") -> Condition:
 def gravity(value, name: str = "") -> Condition:
     """The acceleration of gravity acting on the mass of the part."""
     return Condition("gravity", value, None, name=name)
+
+
+def centrifugal(speed: float, axis="z", center=(0.0, 0.0, 0.0), name: str = "") -> Condition:
+    """The part turning at ``speed`` (radians per unit of time) about an ``axis`` (``x``,
+    ``y``, ``z`` or a vector) through ``center``."""
+    value = {"speed": speed, "axis": axis, "center": center}
+    return Condition("centrifugal", value, None, name=name)
 
 
 __all__ = [
