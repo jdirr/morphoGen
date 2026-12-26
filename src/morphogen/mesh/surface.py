@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from numba import njit
 
 from morphogen.domain import Grid
 from morphogen.image import VoxelImage
@@ -31,6 +32,98 @@ class SurfaceMesh:
         """Enclosed volume (divergence theorem; positive for outward-oriented surfaces)."""
         v = self.vertices[self.faces]
         return float(np.einsum("ij,ij->i", v[:, 0], np.cross(v[:, 1], v[:, 2])).sum() / 6.0)
+
+    def voxelize(self, voxel_size: float, *, margin: int = 1, box=None) -> VoxelImage:
+        """The solid that a closed surface encloses, on cubic voxels: an image of 1 where the
+        centre of the voxel is inside (its winding number is not zero) and 0 elsewhere. The box
+        is that of the surface, its centre kept, with ``margin`` empty voxels on each side, or
+        ``box``: its lower corner and its upper one, rounded up to whole voxels.
+
+        A line of voxel centres along the third axis crosses the triangles whose projections
+        hold it; each crossing adds the side on which its triangle faces to the winding number
+        beyond it. A point on the shared edge of two projections belongs to one of them (the
+        top-left rule of rasterization), so that a closed surface leaves no line open. The
+        faces are counter-clockwise seen from outside, or all the reverse."""
+        size = float(voxel_size)
+        if not size > 0 or margin < 0:
+            raise ValueError("voxelize: a positive voxel size and a margin not negative")
+        v = np.asarray(self.vertices, dtype=float)
+        used = v[np.unique(self.faces)]
+        low, high = (used.min(axis=0), used.max(axis=0)) if box is None else np.asarray(box, float)
+        n = np.maximum(np.ceil((high - low) / size - 1e-9).astype(int), 1)
+        if box is None:
+            low = 0.5 * (low + high) - 0.5 * n * size
+        else:
+            margin = 0
+        n = n + 2 * margin
+        origin = low - margin * size
+        delta = np.zeros(tuple(n), dtype=np.int32)
+        opened = np.zeros((n[0], n[1]), dtype=np.int32)
+        _crossings((v - origin) / size, np.asarray(self.faces, dtype=np.int64), delta, opened)
+        if opened.any():
+            raise ValueError(f"voxelize: the surface is open on {np.count_nonzero(opened)} lines")
+        solid = np.cumsum(delta, axis=2) != 0
+        return VoxelImage(solid.astype(np.uint8), spacing=(size,) * 3, origin=tuple(origin))
+
+
+@njit(cache=True)
+def _crossings(points, faces, delta, opened):  # pragma: no cover - compiled
+    """The crossings of the lines of voxel centres along the third axis with the triangles, in
+    units of voxels from the corner of the box: the side of each is added to ``delta`` at the
+    first centre beyond it, and to the sum ``opened`` of its line (zero for a closed surface)."""
+    nx, ny, nz = delta.shape
+    for f in range(faces.shape[0]):
+        a, b, c = faces[f, 0], faces[f, 1], faces[f, 2]
+        ax, ay, az = points[a, 0], points[a, 1], points[a, 2]
+        bx, by, bz = points[b, 0], points[b, 1], points[b, 2]
+        cx, cy, cz = points[c, 0], points[c, 1], points[c, 2]
+        twice = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+        if twice == 0.0:
+            continue
+        side = -1 if twice > 0 else 1  # facing up: leaving the solid
+        if twice < 0:  # counter-clockwise in the plane
+            bx, by, bz, cx, cy, cz = cx, cy, cz, bx, by, bz
+            twice = -twice
+        first = max(int(np.ceil(min(ax, bx, cx) - 0.5)), 0)
+        last = min(int(np.floor(max(ax, bx, cx) - 0.5)), nx - 1)
+        low = max(int(np.ceil(min(ay, by, cy) - 0.5)), 0)
+        high = min(int(np.floor(max(ay, by, cy) - 0.5)), ny - 1)
+        for i in range(first, last + 1):
+            x = i + 0.5
+            for j in range(low, high + 1):
+                y = j + 0.5
+                wa = _edge(bx, by, cx, cy, x, y)
+                wb = _edge(cx, cy, ax, ay, x, y)
+                wc = _edge(ax, ay, bx, by, x, y)
+                if wa < 0 or wb < 0 or wc < 0:
+                    continue
+                if (
+                    (wa == 0 and not _owned(bx, by, cx, cy))
+                    or (wb == 0 and not _owned(cx, cy, ax, ay))
+                    or (wc == 0 and not _owned(ax, ay, bx, by))
+                ):
+                    continue
+                z = (wa * az + wb * bz + wc * cz) / (wa + wb + wc)
+                opened[i, j] += side
+                k = max(int(np.ceil(z - 0.5)), 0)
+                if k < nz:
+                    delta[i, j, k] += side
+
+
+@njit(cache=True)
+def _edge(px, py, qx, qy, x, y):  # pragma: no cover - compiled
+    """Twice the area of the triangle of an edge and a point, the same to the last bit but for
+    its sign whichever way the edge runs."""
+    if px < qx or (px == qx and py < qy):
+        return (qx - px) * (y - py) - (qy - py) * (x - px)
+    return -((px - qx) * (y - qy) - (py - qy) * (x - qx))
+
+
+@njit(cache=True)
+def _owned(px, py, qx, qy):  # pragma: no cover - compiled
+    """Whether a counter-clockwise triangle holds the points of its edge from p to q: one of
+    the two triangles that share it does."""
+    return qy < py or (qy == py and qx < px)
 
 
 def _marching_cubes():

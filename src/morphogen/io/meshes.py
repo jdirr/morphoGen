@@ -11,6 +11,7 @@ of their rectangle.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import NamedTuple
 
@@ -1108,9 +1109,17 @@ def write_stl(path, surface: SurfaceMesh, *, name: str = "morphogen") -> Path:
 
 
 def read_stl(path) -> SurfaceMesh:
-    """Binary STL reader (vertices are not merged)."""
+    """STL reader, binary or text (the vertices are not merged: three for each triangle)."""
     raw = Path(path).read_bytes()
-    n = int(np.frombuffer(raw, dtype="<u4", count=1, offset=80)[0])
+    n = int(np.frombuffer(raw, dtype="<u4", count=1, offset=80)[0]) if len(raw) >= 84 else -1
+    if len(raw) != 84 + 50 * n and raw.lstrip()[:5].lower() == b"solid":
+        found = re.findall(rb"vertex\s+(\S+)\s+(\S+)\s+(\S+)", raw, re.IGNORECASE)
+        if not found or len(found) % 3:
+            raise ValueError(f"read_stl: {len(found)} vertices in the text of {Path(path).name}")
+        verts = np.array(found).astype(float)
+        return SurfaceMesh(verts, np.arange(len(verts)).reshape(-1, 3))
+    if n < 0 or len(raw) < 84 + 50 * n:
+        raise ValueError(f"read_stl: {Path(path).name} is cut short, or no STL file")
     record = np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("attr", "<u2")])
     data = np.frombuffer(raw, dtype=record, count=n, offset=84)
     verts = data["v"].reshape(-1, 3).astype(float)
