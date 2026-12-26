@@ -176,6 +176,7 @@ from morphogen.homogenization.panels import (
     panel_collapse,
     panel_deflection,
     panel_frequencies,
+    panel_orders,
 )
 from morphogen.homogenization.paths import LoadingPath, PathResult
 from morphogen.homogenization.periodic_element import (
@@ -304,6 +305,7 @@ __all__ = [
     "panel_collapse",
     "panel_deflection",
     "panel_frequencies",
+    "panel_orders",
     "path_beremin",
     "path_bifurcation",
     "path_fatigue",
