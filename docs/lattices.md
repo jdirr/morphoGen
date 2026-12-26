@@ -424,6 +424,11 @@ print(circles["thickness"].std(), circles["deviation"].mean())  # along the stru
 wavy = surface.replace(roughness=Roughness(0.016, modes=(3, 0)))  # long waves along it
 ```
 
+Two sets of settings come with the package: the defaults, for Ti-6Al-4V, and `SINTERED_PA12`, for
+polyamide 12 sintered by laser in layers of 0.1 mm, fitted on published tomographies. For a
+sintered polymer the surface is the small part of the loss; the [case study of its
+lattices](case_pa12_lattices.md) shows the large one.
+
 `effective_diameters` draws a strut at each angle, periodic along its axis, and gives the
 diameters a scan gives (the *volume* diameter `2√(V/πL)`, the *caliper* diameter or mean
 width, the *envelope* or largest width, the *inscribed* cylinder along the axis), the

@@ -2002,6 +2002,8 @@ class _Logarithmic:
             self.scalar = law.scalar
         if hasattr(law, "plastic_strain"):
             self.plastic_strain = law.plastic_strain
+        if hasattr(law, "heating"):
+            self.heating = law.heating
 
     def step(self, e_new, e_old, h_old, dt, dtemp: float = 0.0):
         from morphogen.learning.logarithmic import _measures, _pullback
@@ -2025,27 +2027,34 @@ class _Spec:
 
 
 def analytic(material) -> bool:
-    """Whether a material has a behaviour of this module, or a flow stress
-    (:mod:`morphogen.homogenization.flow_stress`)."""
+    """Whether a material has a behaviour of this module, a flow stress
+    (:mod:`morphogen.homogenization.flow_stress`), bricks (:mod:`morphogen.behaviours`) or the
+    law of a polymer (:mod:`morphogen.homogenization.thermoplastics`)."""
     return (
         material.viscoelasticity is not None
         or material.hyperelasticity is not None
         or material.damage is not None
         or material.flow_stress is not None
         or material.bricks is not None
+        or material.thermoplastic is not None
     )
 
 
 def analytic_model(material, *, finite: bool):
     """The law of the points of a material with a ``viscoelasticity``, a
-    ``hyperelasticity``, a ``damage``, a ``flow_stress`` or ``bricks``, in small strains or
-    (``finite``) for the Green-Lagrange strain and the second Piola-Kirchhoff stress: a
-    step ``(strain at the end, strain and state at the start, time step, change of
-    temperature) -> (stress, tangent, state)`` of all the points at once."""
+    ``hyperelasticity``, a ``damage``, a ``flow_stress``, ``bricks`` or a ``thermoplastic``,
+    in small strains or (``finite``) for the Green-Lagrange strain and the second
+    Piola-Kirchhoff stress: a step ``(strain at the end, strain and state at the start,
+    time step, change of temperature) -> (stress, tangent, state)`` of all the points at
+    once."""
     if material.bricks is not None:  # the compiled kernels of morphogen.behaviours
         from morphogen.behaviours.points import BrickLaw
 
         law = BrickLaw(material.bricks)
+        return _Logarithmic(law) if finite else law
+    if material.thermoplastic is not None:
+        alpha = material.expansion
+        law = material.thermoplastic.law_of(float(np.ravel(alpha)[0]) if alpha is not None else 0.0)
         return _Logarithmic(law) if finite else law
     bulk, shear = material.moduli()
     young, poisson = material.young, material.poisson

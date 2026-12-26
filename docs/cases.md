@@ -1,15 +1,16 @@
 # Case studies
 
-Eleven studies from start to end, each set against published work: two from industry,
+Thirteen studies from start to end, each set against published work: two from industry,
 where a lattice of titanium is sized and its fatigue is read from tests on specimens;
 two from research, where the classical laws of lattices and of packed beds are found
-again; and seven validations, where a model of fracture is compared with beams that
+again; and nine validations, where a model of fracture is compared with beams that
 were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
 V&V 20, fitted laws of a polymer with tests that they were not fitted to, the beam of a
 composite wing box with its bending and twist measured, the stiffness of a foam
-computed from its tomography with its compression tests, the tortuosity factors
-computed on the tomographies of battery electrodes with those measured on the
-electrodes, and the temperatures and the hardness of walls welded bead by bead with
+computed from its tomography with its compression tests, the lattices of one shape printed
+in polyamide at five sizes, learned laws with the loading paths and the network of others,
+the tortuosity factors computed on the tomographies of battery electrodes with those
+measured on the electrodes, and the temperatures and the hardness of walls welded bead by bead with
 those of walls that the model had not seen. Each page
 is a script in snippets that follow each other in one session, with the values that
 they print and the figures that they draw; the tests of morphoGen run them at smaller
@@ -179,6 +180,33 @@ that each wall holds.
 *Research. About ten minutes.*
 :::
 
+:::{container} gallery-card
+```{image} _static/cases/pa12_lattices_size.png
+:alt: the strength of struts and the modulus of cells of polyamide 12 over those of the bulk, against the diameter of the struts
+```
+
+**[Why small printed lattices are softer than they should be](case_pa12_lattices.md)** — one
+cell of laser-sintered polyamide 12 at five sizes, its struts and its lattices (Cobian et al.
+2024): the design computed and the largest cell on it, the smallest four times softer; the
+surface and the pores cleared, the loss found in 230 single struts, and most of it recovered in
+a block of a thousand cells.
+
+*Research. About two minutes.*
+:::
+
+:::{container} gallery-card
+```{image} _static/cases/learned_paths_cyclic.png
+:alt: the stress along two cyclic paths, by finite elements and by three learned laws
+```
+
+**[A learned law on the loading paths of others](case_learned_paths.md)** — the learned laws of
+morphoGen on 9,957 published paths of a fibre composite, against the network of their authors
+(Wu et al. 2020): 1 % on random walks after minutes of training, up to 37 % on cycles, and what
+the domain, the conformal band and a held strain say of it.
+
+*Research. About forty-five minutes, most of it training.*
+:::
+
 ::::
 
 The [benchmarks](benchmarks.md) go the other way: cases with references of known
@@ -199,4 +227,6 @@ case_wing_box
 case_alsi_foam
 case_electrodes
 case_waam_walls
+case_pa12_lattices
+case_learned_paths
 ```

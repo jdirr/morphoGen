@@ -257,6 +257,15 @@ The case studies that compare are written so that each step can be checked:
   hardness over many thermal cycles is a validation that fails: 49 to 74 HV off by published
   laws, 17 to 25 HV with one grain size fitted on a wall, where the profile measured on that
   wall, copied, is 14 to 23 HV off.
+* [Lattices of sintered polyamide 12](case_pa12_lattices.md): one cell at five sizes (Cobian et
+  al. 2024). The computed design agrees with the paper's own computation and with the
+  largest cell, whose modulus is 101 % of it; the smallest reaches 25 %. The comparison
+  therefore validates the model of the cell and rejects the bulk's modulus for thin struts: 230
+  tensions of single struts show the same loss.
+* [A learned law on the loading paths of others](case_learned_paths.md): the errors of a law on
+  the kind of path that trained it do not validate it for another. At 1 % on the random walks of
+  Wu et al. (2020), the recurrent law errs by 8 % on cycles within the same strains, and its
+  conformal band, exact on the walks, holds one cycle in twenty.
 * Multiaxial fatigue against three open records (`morphogen.validation.multiaxial_fatigue`,
   [theory notes](theory.md) §315 and §319): the benchmark of COST CA23109, the
   tension–torsion tests of Chen et al. (2024) and the tubes of 18Ni300 maraging steel built
