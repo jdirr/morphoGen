@@ -372,6 +372,9 @@ model = cracks.model()  # the model of cracked media with these sizes and direct
 `stiffness(thickness=..., depths=...)` solves cracks that do not cross the wall, which cost much less
 (§361). The [case study of thirteen walls](case_ded_walls.md) uses all of it on public scans.
 
+A straight wall scanned by its surface only (triangles, no grey levels) is measured by
+[`measure_wall`](printing.md#walls-as-deposited).
+
 ## Printability for additive manufacturing
 
 `morphogen.analysis.printability.printability(micro or image, build="+z", min_wall=...,

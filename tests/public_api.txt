@@ -55,6 +55,7 @@ morphogen.analysis: SkeletonTortuosity
 morphogen.analysis: Steinhardt
 morphogen.analysis: StraightenedWall
 morphogen.analysis: Unfolding
+morphogen.analysis: WallScan
 morphogen.analysis: betti_numbers
 morphogen.analysis: bond_order
 morphogen.analysis: bond_order_histograms
@@ -101,6 +102,7 @@ morphogen.analysis: mean_chord_length
 morphogen.analysis: mean_curvature_density
 morphogen.analysis: mean_intercept_length
 morphogen.analysis: measure
+morphogen.analysis: measure_wall
 morphogen.analysis: minkowski
 morphogen.analysis: minkowski_curves
 morphogen.analysis: morphological_covariance
@@ -422,6 +424,16 @@ morphogen.analysis.wall_scans.register_path(section, path, *, spacing=1.0, close
 morphogen.analysis.wall_scans.register_wall(volume, path, *, spacing=1.0, half_width, closed=True, mirror=True, slices=9, core=None)
 morphogen.analysis.wall_scans.smooth_face(face, spacing, *, width=1.0, closed=False)
 morphogen.analysis.wall_scans.straighten_wall(volume, path, *, spacing=1.0, half_width, step=None, closed=True, smooth=0.5, tilt=None, heights=None)
+morphogen.analysis.walls.WallScan(along, up, right, left, axes=<factory>, origin=<factory>, height=nan, length=nan, volume=nan)
+morphogen.analysis.walls.WallScan.coverage
+morphogen.analysis.walls.WallScan.equivalent_thickness(self, loading='tension', axis='up')
+morphogen.analysis.walls.WallScan.machined(self, clear=1.0)
+morphogen.analysis.walls.WallScan.profile(self)
+morphogen.analysis.walls.WallScan.residual(self, face='right', degree=2)
+morphogen.analysis.walls.WallScan.summary(self)
+morphogen.analysis.walls.WallScan.thickness
+morphogen.analysis.walls.WallScan.waviness(self, face='right', degree=2)
+morphogen.analysis.walls.measure_wall(surface, *, up=None, foot=None, lower=3.0, margin=15.0, top=4.0, cell=0.5, stray=1.0, height=None)
 morphogen.architecture.EXCEPTIONS
 morphogen.architecture.INTERFACE
 morphogen.architecture.LAYERS
@@ -5005,6 +5017,7 @@ morphogen.laminates.wwfe.envelope(lam, plane='sy-sx', directions=72, *, stage='f
 morphogen.laminates.wwfe.failure_stress(lam, stress, *, stage='first', criterion=None, temperature=0.0, **kwargs)
 morphogen.laminates.wwfe.laminate(name)
 morphogen.laminates.wwfe.scores(criterion=None, *, cooled=False, tests=None, **kwargs)
+morphogen.laser: CARBON_STEEL
 morphogen.laser: LOADINGS
 morphogen.laser: MEASURES
 morphogen.laser: METHODS
@@ -5013,6 +5026,7 @@ morphogen.laser: PATTERNS
 morphogen.laser: PRESETS
 morphogen.laser: Alloying
 morphogen.laser: BasePlate
+morphogen.laser: Bead
 morphogen.laser: Beam
 morphogen.laser: BendingResult
 morphogen.laser: CellEvaluation
@@ -5020,13 +5034,18 @@ morphogen.laser: CellGrid
 morphogen.laser: CellOptimization
 morphogen.laser: CellProblem
 morphogen.laser: CompactTension
+morphogen.laser: DepositionResult
+morphogen.laser: Fixture
 morphogen.laser: FlowLaw
 morphogen.laser: Fracture
 morphogen.laser: GaussianProcess
+morphogen.laser: GrowingPart
 morphogen.laser: LPlate
 morphogen.laser: LaserPath
 morphogen.laser: LaserTreatment
 morphogen.laser: Membrane
+morphogen.laser: MetalProperties
+morphogen.laser: MulticycleSteel
 morphogen.laser: OptimizationResult
 morphogen.laser: Parameter
 morphogen.laser: PeakHardening
@@ -5066,6 +5085,7 @@ morphogen.laser: distance_to_polyline
 morphogen.laser: failure_measures
 morphogen.laser: flow_parameters
 morphogen.laser: flow_plasticity
+morphogen.laser: follow
 morphogen.laser: grow_wall
 morphogen.laser: growing_wall_profile
 morphogen.laser: hca
@@ -5093,6 +5113,7 @@ morphogen.laser: sheet_tests
 morphogen.laser: sheet_volume
 morphogen.laser: sieverts_nitrogen
 morphogen.laser: spot_opening
+morphogen.laser: straight_wall
 morphogen.laser: tensile_test
 morphogen.laser: three_point_bending
 morphogen.laser: topology
@@ -5167,6 +5188,27 @@ morphogen.laser.cells.symmetrize(design, orbit)
 morphogen.laser.cells.topology(problem, density=None, *, budget=0.24, radius=1.5, q=2.0, beta=1.0, beta_max=16.0, iterations=40, move=0.15, tol=0.002, callback=None)
 morphogen.laser.cells.treatable(design, width=2)
 morphogen.laser.cells.wang_phases(critical=0.072)
+morphogen.laser.deposition.Bead(points, bottom, height, width, speed, power, pause=0.0)
+morphogen.laser.deposition.Bead.at(self, arc)
+morphogen.laser.deposition.Bead.duration
+morphogen.laser.deposition.Bead.length
+morphogen.laser.deposition.Bead.project(self, x, y)
+morphogen.laser.deposition.DepositionResult(times, temperatures, probes, starts, ends, peak, final, energy=<factory>)
+morphogen.laser.deposition.DepositionResult.at(self, times)
+morphogen.laser.deposition.DepositionResult.interpass
+morphogen.laser.deposition.Fixture(coefficient, temperature=None, where=None)
+morphogen.laser.deposition.GrowingPart(beads, *, substrate, properties=MetalProperties(conductivity=<function _eurocode_conductivity>, heat_capacity=<function _eurocode_capacity>, density=7850.0, latent_heat=270000.0, solidus=1450.0, liquidus=1520.0, convection=10.0, emissivity=0.7), centre=None, cell=None, across=1, per_layer=1, through=4, growth=1.3, fixture=None, symmetry=False, ambient=20.0, start=None, feed=None, radius=None, depth=None)
+morphogen.laser.deposition.GrowingPart.deposited_volume
+morphogen.laser.deposition.GrowingPart.n_cells
+morphogen.laser.deposition.GrowingPart.run(self, probes=None, *, dt=None, dt_max=5.0, ratio=1.25, cooling=0.0, substeps=4, tolerance=0.0001, iterations=12, callback=None)
+morphogen.laser.deposition.MetalProperties(conductivity=25.0, heat_capacity=600.0, density=7800.0, latent_heat=0.0, solidus=1450.0, liquidus=1500.0, convection=10.0, emissivity=0.0)
+morphogen.laser.deposition.MetalProperties.c(self, t)
+morphogen.laser.deposition.MetalProperties.enthalpy(self, t)
+morphogen.laser.deposition.MetalProperties.from_config(cls, data)
+morphogen.laser.deposition.MetalProperties.k(self, t)
+morphogen.laser.deposition.MetalProperties.with_(self, **changes)
+morphogen.laser.deposition.follow(model, result, probes=None)
+morphogen.laser.deposition.straight_wall(length, layers, *, height, width, speed, power, pause=0.0, alternate=True, centre=(0.0, 0.0))
 morphogen.laser.deposition_heat.BasePlate(capacity=inf, loss=0.0, resistance=0.0)
 morphogen.laser.deposition_heat.SensorFit(positions, uncertainty, diffusivity, thickness, loss_rate, rise, model, errors, cost)
 morphogen.laser.deposition_heat.SensorFit.absorptivity(self, power, rho_c)
@@ -5323,6 +5365,22 @@ morphogen.laser.metallurgy.andrews_ms(carbon, comp, nitrogen=0.0)
 morphogen.laser.metallurgy.maynier_hardness(carbon, comp, rate, *, nitrogen=0.0)
 morphogen.laser.metallurgy.model_from_config(data)
 morphogen.laser.metallurgy.sieverts_nitrogen(temperature, chromium=0.0, pressure=1.0)
+morphogen.laser.multicycle.MulticycleSteel(composition=<factory>, ac1=None, ac3=None, superheat=0.0, solidus=1480.0, first_grain=10.0, grain=None, matrix_hardness=None, km=0.011, tempering=<factory>, ambient=20.0, step_limit=10.0)
+morphogen.laser.multicycle.MulticycleSteel.a1
+morphogen.laser.multicycle.MulticycleSteel.a3
+morphogen.laser.multicycle.MulticycleSteel.austenite(self, peak, carbon)
+morphogen.laser.multicycle.MulticycleSteel.finish(self, state)
+morphogen.laser.multicycle.MulticycleSteel.fractions(self, state)
+morphogen.laser.multicycle.MulticycleSteel.hardness(self, state)
+morphogen.laser.multicycle.MulticycleSteel.initial_state(self, n)
+morphogen.laser.multicycle.MulticycleSteel.step(self, state, t_old, t_new, dt)
+morphogen.laser.multicycle.MulticycleSteel.treated(self, state)
+morphogen.laser.multicycle.astm_number(diameter)
+morphogen.laser.multicycle.bainite_start(carbon, comp)
+morphogen.laser.multicycle.continuous_cooling(model, rate, *, start=None, steps=400)
+morphogen.laser.multicycle.ferrite_grain(austenite_grain, rate, comp)
+morphogen.laser.multicycle.ferrite_pearlite_hardness(comp, grain, pearlite)
+morphogen.laser.multicycle.grange_ae(carbon, comp)
 morphogen.laser.patterns.LaserPath(tracks=<factory>)
 morphogen.laser.patterns.LaserPath.bounds(self)
 morphogen.laser.patterns.LaserPath.clipped_length(self, lo, hi)
@@ -11455,6 +11513,47 @@ morphogen.validation.tfel_mean_field.hill_tensors(aspects=(0.2, 1.0, 5.0), *, eu
 morphogen.validation.tfel_mean_field.self_consistent_polycrystals(n_grains=6, aspects=(1.0, 3.0), *, seed=3, axis=2)
 morphogen.validation.tfel_mean_field.tfel_version()
 morphogen.validation.tfel_mean_field.to_tfel(stiffness)
+morphogen.validation.waam_walls.COMPOSITIONS
+morphogen.validation.waam_walls.DOI
+morphogen.validation.waam_walls.EXCLUDED
+morphogen.validation.waam_walls.FILES
+morphogen.validation.waam_walls.FIRST_INDENTS
+morphogen.validation.waam_walls.LAYERS
+morphogen.validation.waam_walls.LAYER_HEIGHTS
+morphogen.validation.waam_walls.LENGTH
+morphogen.validation.waam_walls.LICENCE
+morphogen.validation.waam_walls.OFFSET
+morphogen.validation.waam_walls.PLATE
+morphogen.validation.waam_walls.RECORD
+morphogen.validation.waam_walls.SECTION
+morphogen.validation.waam_walls.SECTION_FROM_END
+morphogen.validation.waam_walls.SOURCE
+morphogen.validation.waam_walls.Wall(name, starts, durations, powers, directions, interpass, times, temperatures, heights, hardness, lines)
+morphogen.validation.waam_walls.Wall.compute(self, efficiency, support, *, probes=None, dt=1.0, cooling=None, dt_max=10.0, **options)
+morphogen.validation.waam_walls.Wall.dwell
+morphogen.validation.waam_walls.Wall.height
+morphogen.validation.waam_walls.Wall.layer_height
+morphogen.validation.waam_walls.Wall.part(self, efficiency, support, *, convection=8.0, properties=None, cell=6.0, **options)
+morphogen.validation.waam_walls.Wall.steel
+morphogen.validation.waam_walls.Wall.thermocouples
+morphogen.validation.waam_walls.Wall.used
+morphogen.validation.waam_walls.Wall.width
+morphogen.validation.waam_walls.calibrate(wall, *, start=(0.75, 20.0), **options)
+morphogen.validation.waam_walls.fetch(directory, names=None, *, timeout=120.0)
+morphogen.validation.waam_walls.hardness_error(wall, heights, hardness)
+morphogen.validation.waam_walls.hardness_profile(wall, history, *, grain=None, **options)
+morphogen.validation.waam_walls.layer_mean(wall, heights, hardness)
+morphogen.validation.waam_walls.measure_scan(path)
+morphogen.validation.waam_walls.prepare(directory, output=None)
+morphogen.validation.waam_walls.read_hardness(path)
+morphogen.validation.waam_walls.read_log(path)
+morphogen.validation.waam_walls.section_history(wall, efficiency, support, *, dt=0.25, cell=4.0, cooling=600.0, **options)
+morphogen.validation.waam_walls.section_points(wall, per_layer=2)
+morphogen.validation.waam_walls.thermal_errors(wall, result)
+morphogen.validation.waam_walls.transferred_profile(wall, step=2.0)
+morphogen.validation.waam_walls.waam_walls()
+morphogen.validation.waam_walls.wall_shapes()
+morphogen.validation.waam_walls.wall_widths(name)
 morphogen.validation.wing_box.BEND_TWIST
 morphogen.validation.wing_box.BRACKETS
 morphogen.validation.wing_box.BoxSection(mesh, wall, ply, angle, axes)

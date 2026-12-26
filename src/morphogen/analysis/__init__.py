@@ -139,6 +139,7 @@ from morphogen.analysis.wall_scans import (
     register_wall,
     straighten_wall,
 )
+from morphogen.analysis.walls import WallScan, measure_wall
 
 __all__ = [
     "MEASURES",
@@ -175,6 +176,7 @@ __all__ = [
     "Steinhardt",
     "StraightenedWall",
     "Unfolding",
+    "WallScan",
     "betti_numbers",
     "bond_order",
     "bond_order_histograms",
@@ -221,6 +223,7 @@ __all__ = [
     "mean_curvature_density",
     "mean_intercept_length",
     "measure",
+    "measure_wall",
     "minkowski",
     "minkowski_curves",
     "morphological_covariance",

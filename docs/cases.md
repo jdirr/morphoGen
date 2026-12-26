@@ -1,16 +1,17 @@
 # Case studies
 
-Eleven studies from start to end, each set against published work: two from industry,
+Twelve studies from start to end, each set against published work: two from industry,
 where a lattice of titanium is sized and its fatigue is read from tests on specimens;
 two from research, where the classical laws of lattices and of packed beds are found
 again; one from public tomographies, where the cracks that a record does not mention are
-found, measured and costed; and six validations, where a model of fracture is compared with beams that
+found, measured and costed; and seven validations, where a model of fracture is compared with beams that
 were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
 V&V 20, fitted laws of a polymer with tests that they were not fitted to, the beam of a
 composite wing box with its bending and twist measured, the stiffness of a foam
-computed from its tomography with its compression tests, and the tortuosity factors
+computed from its tomography with its compression tests, the tortuosity factors
 computed on the tomographies of battery electrodes with those measured on the
-electrodes. Each page
+electrodes, and the temperatures and the hardness of walls welded bead by bead with
+those of walls that the model had not seen. Each page
 is a script in snippets that follow each other in one session, with the values that
 they print and the figures that they draw; the tests of morphoGen run them at smaller
 sizes, so that they stay correct. Their data come from the papers cited on each page;
@@ -175,6 +176,20 @@ cost in stiffness, the walls as built against their drawing, where the thermocou
 the plate were, and the temperature of three builds predicted from a fourth.
 
 *Research. About a quarter of an hour; one scan of 0.4 GB fetched by range requests from Zenodo.*
+
+```{image} _static/cases/waam_walls_interpass.png
+:alt: the temperature of the plates of twelve welded walls as each layer starts, measured and computed
+```
+
+**[Twelve steel walls welded bead by bead, their heat, hardness and shape](case_waam_walls.md)**
+— the walls of an open repository of wire-arc additive manufacturing, with dwells of 0 to
+240 s between their layers: the heat of the growing wall calibrated on one of them and
+predicted on the others, within 15 K but for the two without a dwell; and their hardness by
+the metallurgy of many thermal cycles, which does no better than a copy of the
+profile measured on another wall. Their scans give the thickness, the waves and the flat plate
+that each wall holds.
+
+*Research. About ten minutes.*
 :::
 
 ::::
@@ -197,4 +212,5 @@ case_wing_box
 case_alsi_foam
 case_electrodes
 case_ded_walls
+case_waam_walls
 ```

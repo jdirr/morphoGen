@@ -32,6 +32,7 @@ value with the references it comes from ([theory notes](theory.md) §203):
 | `bjt` (`binder_jetting`, `mbj`): binder jetting of metals | BJT | 0.1 | 1 | 0.75 | 1.5 | 5 | 0.2 | - | none, the powder bed | loose powder |
 | `ded_lb_m_powder` (`ded`, `ded_powder`, `lmd`, `dmd`): laser directed energy deposition of metal powder | DED-LB/M | 0.4 | 1 | - | - | - | - | 72° | below the angle | air |
 | `ded_lb_m_wire` (`ded_wire`, `wire_laser`): laser directed energy deposition of metal wire | DED-LB/M | 1 | 2 | - | 4 | - | 2 | 70° | below the angle | air |
+| `ded_arc_m_wire` (`waam`, `ded_arc`, `wire_arc`): arc directed energy deposition of metal wire (wire-arc additive manufacturing) | DED-Arc/M | 1.5 | 5 | - | - | - | - | 45° | below the angle | air |
 
 Lengths in millimetres (µm where marked), angles from the plate; a dash: the process has
 no such limit, or no source gives one. What each value stands for, its conditions and its
@@ -47,6 +48,7 @@ range:
 * `bjt`: Stainless steels. Layers of 0.1 mm (35 to 140 µm). Walls of 1.0 mm for parts up to 76 mm (1.5 to 3.2 mm for larger parts), bosses of 0.75 mm; machines with fine powders build 0.1 to 0.2 mm. The powder carries the part while it is printed; in sintering, overhangs longer than their thickness sag, and the part shrinks by 15 to 20 % (scale it before the check). Sources: ISOASTM52900, Mostafaei2021, BlunkSeibel2024, ProtolabsPoster, HubsBJ, HPMetalJet.
 * `ded_lb_m_powder`: 316L, a spot of 3 mm and a bead of 2.93 mm; layers of 0.4 mm (0.2 to 0.5 mm). Walls of one bead; features of 0.38 to 1 mm with fine spots. Single beads lean to 72° from the plate with a three-axis head, walls of several beads to 77° to 81°; a tilting head lifts the limit. Lines 2.2 mm apart: beads overlapped by 25 %. Accuracy 0.5 to 1.0 mm. Sources: ISOASTM52926_4, Ahn2021, Belchou2022, DebRoy2018.
 * `ded_lb_m_wire`: Beads of 1 to 2 mm, layers of 0.6 to 1.2 mm. Holes of 4 mm along the build direction; across it, a teardrop or machining. No bridge: spans are built on supports of wire, machined off. Allow about 1.5 mm for machining. Sources: ISOASTM52926_4, Ahn2021, Meltio.
+* `ded_arc_m_wire`: Low-alloy steels, a wire of 1.2 mm and one bead per layer. Layers of 0.8 to 1.7 mm. Walls of 5 to 5.6 mm when each layer cools for 60 s or more before the next, 6 to 10 mm without a dwell, then thicker at the top than at the foot. Walls of one bead were built leaning to 30° from the plate and lower, without supports. The faces are wavy (0.3 to 0.6 mm, root mean square): the flat plate inside walls of 185 x 45 mm keeps 54 to 68 % of their thickness, so allow 1 to 1.5 mm per face for machining. Sources: ISOASTM52900, Pereira2022, WAAMRepository2025.
 
 The references, by their keys (the vendor documents read on 1 December 2026):
 
@@ -98,6 +100,7 @@ The references, by their keys (the vendor documents read on 1 December 2026):
 * ProtolabsPoster: Protolabs, Design rules for 3D printing (poster, 2023). https://www.protolabs.com/media/viknghfd/pl_3dp_design_rules_en.pdf (read on 1 December 2026)
 * PrusaModeling: Prusa Research, Modeling with 3D printing in mind. https://help.prusa3d.com/article/modeling-with-3d-printing-in-mind_164135 (read on 1 December 2026)
 * PrusaNozzles: Prusa Research, Creating profiles for different nozzles. https://help.prusa3d.com/article/creating-profiles-for-different-nozzles_127540 (read on 1 December 2026)
+* Pereira2022: A. Pereira, D. Carou, M. Fenollera, T. Prado, B. Gapiński, M. Wieczorowski, Experimental study on the manufacturing of steel inclined walls by directed energy deposition based on dimensional and 3D surface roughness measurements, Materials 15(14) (2022) 4994. doi:10.3390/ma15144994
 * Renishaw2017: M. Saunders, Design for metal AM: a beginner's guide, Renishaw, 2017. https://www.renishaw.com/resourcecentre/en/details/feature-article-design-for-metal-am-a-beginners-guide--111752 (read on 1 December 2026)
 * Seepersad2012: C.C. Seepersad, T. Govett, K. Kim, M. Lundin, D. Pinero, A designer's guide for dimensioning and tolerancing SLS parts, Proc. 23rd Annual Int. Solid Freeform Fabrication Symposium, Austin, 2012, pp. 921-931.
 * StratasysDfAM: Stratasys, Design guide for PolyJet additive manufacturing (DOC-01103, July 2020). https://support.stratasys.com/SupportCenter/HTML5UserGuides/Design_DFAM_Guide_July_2020/Responsive%20HTML5/DOC-01103_x_Design-PJ-AM-Guide-HTML/DfAM_Guide-Chapter/DfAM_Guide-Chapter.htm (read on 1 December 2026)
@@ -105,6 +108,7 @@ The references, by their keys (the vendor documents read on 1 December 2026):
 * Thomas2009: D. Thomas, The development of design rules for selective laser melting, PhD thesis, University of Wales Institute, Cardiff, 2009. doi:10.25401/cardiffmet.20974597
 * UZHDLP: University of Zurich, Additive Manufacturing Facility, Design guideline DLP, 18 December 2019. https://www.amf.uzh.ch/dam/jcr:87dd30e8-3207-475d-b967-c4ba4aa677e1/Design-Guideline-DLP.pdf (read on 1 December 2026)
 * Vayre2014: B. Vayre, Conception pour la fabrication additive, application à la technologie EBM, PhD thesis, Université de Grenoble, 2014. https://theses.hal.science/tel-01304269
+* WAAMRepository2025: AIMEN, Fraunhofer SCAI, EBAMS, Wire-arc Additive Manufacturing Open Repository, Zenodo, 2025. doi:10.5281/zenodo.17608626 (the scans of its walls measured by morphoGen)
 * Wu2020: Z. Wu, S.P. Narra, A. Rollett, Exploring the fabrication limits of thin-wall structures in a laser powder bed fusion process, Int. J. Adv. Manuf. Technol. 110(1-2) (2020) 191-207. doi:10.1007/s00170-020-05827-4
 * XometryPolyJet: N. Mroncz, PolyJet design tips, Xometry Pro, 8 July 2025. https://xometry.pro/en/articles/3d-printing-polyjet-design-tips/ (read on 1 December 2026)
 
@@ -125,7 +129,7 @@ mine = lpbf.replace("mm", min_wall=0.3, overhang=40)  # a machine of one's own
 ## The limits against the literature
 
 The limits above are design recommendations for usual conditions. What the peer-reviewed
-literature reports on them is in `morphogen.printing.literature`: 64 results from 34 journal
+literature reports on them is in `morphogen.printing.literature`: 68 results from 35 journal
 articles, theses and reviewed proceedings (no guide of a maker or a service bureau;
 gathered on 5 December 2026), each a value with its kind, its material, its conditions and
 its source. A result is a design rule of its authors (`recommended`), the extreme that was
@@ -162,6 +166,7 @@ refs = mg.printing.literature.literature_sources()  # the references by their ke
 | `bjt` | - | walls 1 (0.15 built after sintering), holes 1.5 (0.2 advised) | - | 0.1 (0.035) |
 | `ded_lb_m_powder` | - | walls 1 (0.46 to 0.49 built), overhangs at 72° (45° built) | - | 0.4 (0.18 to 0.2) |
 | `ded_lb_m_wire` | - | walls 2 (0.7 to 0.8 built by micro wire deposition) | - | 1 (0.3 to 0.375) |
+| `ded_arc_m_wire` | walls 5 (4.9 to 5.6 built) | overhangs at 45° (30° built) | - | 1.5 (0.8 to 1.3) |
 
 Lengths in millimetres, angles from the plate. The limits of the processes are kept as
 they are: most results were built with tuned parameters on one machine. A check of
@@ -235,6 +240,46 @@ image says the volume each fix changed.
 ```python
 image = mg.printing.make_printable(part, "pbf_lb_m", fixes=["walls", "trapped", "islands"])
 print(image.metadata["printable"]["volume_changes"])
+```
+
+## Walls as deposited
+
+A wall built bead by bead is not the plate that was drawn. `morphogen.analysis.walls` measures
+one on its scan, with its substrate or not ([theory notes](theory.md) §367): the positions of
+its two faces, its thickness and how it changes with the height, the thicknesses of the flat
+plates as stiff in tension and in bending, the waves of its faces, and the thickest flat plate
+that can be machined out of it:
+
+```python
+wall = mg.analysis.measure_wall(mg.io.read_stl("wall.stl"))  # millimetres
+print(wall.summary())  # height, thickness, waviness, machined...
+low, high = wall.equivalent_thickness("bending", axis="up")  # across the layers
+print(wall.machined()["thickness"])  # the flat plate inside
+```
+
+Twelve walls of steel welded by an arc are measured in a
+[case study](case_waam_walls.md): 4.9 to 6.9 mm thick, they hold a flat plate of 54 to 68 % of
+that thickness.
+
+### Walls drawn as built
+
+`DepositedWall` draws more walls like one that was measured, one bead thick: their mean
+thickness, the ripple of their layers and the random relief of each face.
+`DepositedWall.measured` identifies them on the faces of a wall, curved or not, [straightened out of
+its tomography](measures.md#cracks-found-in-the-tomography-of-a-wall). `COUPONS_316L` holds four
+walls of 316L stainless steel identified on public tomographies, two settings of a laser and a
+powder (§362):
+
+```python
+import numpy as np
+from morphogen.printing.deposited_walls import COUPONS_316L, section_moduli
+
+wall = COUPONS_316L[10]  # 850 W, 6 mm/s, layers of 0.69 mm
+wall.thickness, wall.right.rms, wall.left.rms  # 2.68 mm; outer and inner relief, mm
+image = wall.image(16.0, 14.0, 0.2, seed=0)  # voxels, periodic along and up the wall
+right, left, spacing = wall.faces(16.0, 14.0, 0.2, seed=0)
+even = section_moduli(left - right, 0.5 * (left + right))
+even["mean"], even["tension_along"], even["bending_up"]  # the even plates as stiff, mm
 ```
 
 ## STL and 3MF
@@ -319,26 +364,6 @@ the heights of its points (`spiral_turns`). `mg.io.read_automationml` reads the 
 planners of directed energy deposition write in AutomationML (`.aml`, IEC 62714) into the same
 layers and paths, with the speed and the power of each track, the dwells and the other
 parameters (§364).
-
-## Deposited walls as built
-
-A wall one bead thick is not the plate of its drawing: it is as thick as the melt pool, its
-faces carry the ripple of the layers and a random relief. `DepositedWall` draws such walls, and
-`DepositedWall.measured` identifies them on the faces of a [straightened
-scan](measures.md#cracks-found-in-the-tomography-of-a-wall). `COUPONS_316L` holds four walls of 316L
-stainless steel identified on public tomographies, two settings of a laser and a powder (§362):
-
-```python
-import numpy as np
-from morphogen.printing.deposited_walls import COUPONS_316L, section_moduli
-
-wall = COUPONS_316L[10]  # 850 W, 6 mm/s, layers of 0.69 mm
-wall.thickness, wall.right.rms, wall.left.rms  # 2.68 mm; outer and inner relief, mm
-image = wall.image(16.0, 14.0, 0.2, seed=0)  # voxels, periodic along and up the wall
-right, left, spacing = wall.faces(16.0, 14.0, 0.2, seed=0)
-even = section_moduli(left - right, 0.5 * (left + right))
-even["mean"], even["tension_along"], even["bending_up"]  # the even plates as stiff, mm
-```
 
 ## In configurations and on the command line
 
