@@ -1,17 +1,17 @@
 # Case studies
 
-Twelve studies from start to end, each set against published work: two from industry,
+Thirteen studies from start to end, each set against published work: two from industry,
 where a lattice of titanium is sized and its fatigue is read from tests on specimens;
 two from research, where the classical laws of lattices and of packed beds are found
-again; and eight validations, where a model of fracture is compared with beams that
+again; and nine validations, where a model of fracture is compared with beams that
 were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
 V&V 20, fitted laws of a polymer with tests that they were not fitted to, the beam of a
 composite wing box with its bending and twist measured, the stiffness of a foam
 computed from its tomography with its compression tests, the lattices of one shape printed
 in polyamide at five sizes, learned laws with the loading paths and the network of others,
-and the tortuosity factors
-computed on the tomographies of battery electrodes with those measured on the
-electrodes. Each page
+the tortuosity factors computed on the tomographies of battery electrodes with those
+measured on the electrodes, and the temperatures and the hardness of walls welded bead by bead with
+those of walls that the model had not seen. Each page
 is a script in snippets that follow each other in one session, with the values that
 they print and the figures that they draw; the tests of morphoGen run them at smaller
 sizes, so that they stay correct. Their data come from the papers cited on each page;
@@ -165,6 +165,22 @@ Bruggeman's relation, and the resolution and size of the volumes.
 :::
 
 :::{container} gallery-card
+```{image} _static/cases/waam_walls_interpass.png
+:alt: the temperature of the plates of twelve welded walls as each layer starts, measured and computed
+```
+
+**[Twelve steel walls welded bead by bead, their heat, hardness and shape](case_waam_walls.md)**
+— the walls of an open repository of wire-arc additive manufacturing, with dwells of 0 to
+240 s between their layers: the heat of the growing wall calibrated on one of them and
+predicted on the others, within 15 K but for the two without a dwell; and their hardness by
+the metallurgy of many thermal cycles, which does no better than a copy of the
+profile measured on another wall. Their scans give the thickness, the waves and the flat plate
+that each wall holds.
+
+*Research. About ten minutes.*
+:::
+
+:::{container} gallery-card
 ```{image} _static/cases/pa12_lattices_size.png
 :alt: the strength of struts and the modulus of cells of polyamide 12 over those of the bulk, against the diameter of the struts
 ```
@@ -210,6 +226,7 @@ case_polyurethane
 case_wing_box
 case_alsi_foam
 case_electrodes
+case_waam_walls
 case_pa12_lattices
 case_learned_paths
 ```

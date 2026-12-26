@@ -129,6 +129,34 @@ What changed from one version of morphoGen to the next, newest first.
   their nets for κ = 3, always from above), the member adding against the program of the
   whole ground structure, and in cells the bound of a uniform stress,
   `(|σ1| + |σ2| + |σ3|)/σ0`.
+* The heat of a part that grows bead by bead on a substrate, as in directed energy
+  deposition of a wire or a powder (`morphogen.laser.GrowingPart`, `Bead`, `straight_wall`,
+  `Fixture`, `MetalProperties`; [theory notes](docs/theory.md) §365): implicit finite
+  volumes in enthalpy on the cells deposited so far, with properties that depend on the
+  temperature (`CARBON_STEEL`, the laws of EN 1993-1-2), latent heat, radiation and a
+  fixture. It gives the temperature histories of chosen points, the interpass
+  temperatures, the peak temperatures and the balance of the energy; `follow` runs a model
+  of metallurgy along the histories.
+* The phases and the hardness of a low-alloy steel heated and cooled many times
+  (`morphogen.laser.MulticycleSteel`, `morphogen.laser.multicycle`;
+  [theory notes](docs/theory.md) §366): austenite at each heating and the growth of its
+  grains, ferrite, pearlite and bainite by the kinetics of Li et al. (1998), martensite and
+  its tempering, along any temperature history.
+* Twelve steel walls welded bead by bead, their temperatures and their hardness
+  (`morphogen.validation.waam_walls`, from the Wire-arc Additive Manufacturing Open
+  Repository, Zenodo 17608626, CC BY 4.0), and their [case study](docs/case_waam_walls.md).
+  Calibrated on one wall, the model of the heat predicts the temperatures between the layers
+  of the nine other walls with a dwell within 4 to 15 K, and misses the two walls without
+  one by 48 K. The hardness is not predicted: the published laws are 49 to 74 HV off, and
+  with one grain size fitted the model is no closer to the other walls than a copy of the
+  measured profile.
+* The shape of a deposited wall measured on its scan (`morphogen.analysis.measure_wall`,
+  `WallScan`; [theory notes](docs/theory.md) §367): the positions of its faces, its thickness,
+  the flat plates as stiff in tension and in bending, the waves of the faces and the thickest
+  flat plate inside. The twelve welded walls are 4.9 to 6.9 mm thick and hold a plate of 54 to
+  68 % of that; their measures are shipped (`waam_walls.wall_shapes`).
+* Wire-arc additive manufacturing among the processes of `morphogen.printing`
+  (`ded_arc_m_wire`, or `waam`), with four results of the literature on it.
 * The order of the paths of a toolpath (`toolpath(..., order="ranks")` or `"free"`,
   `Toolpath.ordered`; [printing](docs/printing.md#toolpaths), [theory notes](docs/theory.md)
   §203): the moves between the paths, which print nothing, are shortened by a search from
@@ -197,6 +225,9 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
+* `morphogen.io.calculix.read_frd` reads the binary results files of CalculiX. Files with
+  their coordinates in double precision, as CalculiX 2.22 writes them, were read as empty
+  without an error; a truncated file or an unknown format is now refused.
 * Whitney's buckling of a simply supported panel (`laminates.optimize.whitney_buckling`,
   the buckling of `LaminateDesign` and so of the genetic algorithm and of
   `enumerate_designs`) took the least of the modes of at most 8 half-waves each way, and

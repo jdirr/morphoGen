@@ -248,6 +248,13 @@ The case studies that compare are written so that each step can be checked:
   scans, the plates are isotropic in their plane within 10 %, where the tests find 32 to
   42 %; the walls of their ends that the platens touch make them read as anisotropic as the
   tests (0.44 to 1.58 over the placings), bracketing two plates of three, not the third.
+* [Twelve walls welded bead by bead](case_waam_walls.md): two numbers of the heat of a growing
+  wall fitted on one wall and judged on the eleven others. The temperatures between the
+  layers are predicted within 4 to 15 K on the nine with a dwell; on the two without one the
+  first layers warm the plate more than their logged power can, and the error is 48 K. The
+  hardness over many thermal cycles is a validation that fails: 49 to 74 HV off by published
+  laws, 17 to 25 HV with one grain size fitted on a wall, where the profile measured on that
+  wall, copied, is 14 to 23 HV off.
 * [Lattices of sintered polyamide 12](case_pa12_lattices.md): one cell at five sizes (Cobian et
   al. 2024). The computed design agrees with the paper's own computation and with the
   largest cell, whose modulus is 101 % of it; the smallest reaches 25 %. The comparison
