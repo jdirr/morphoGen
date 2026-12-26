@@ -19,6 +19,7 @@ import json
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from pathlib import Path
 
 from morphogen.io.meshes import read_stl
@@ -60,7 +61,7 @@ if __name__ == "__main__":
             f"{k} {v:.3f}" for k, v in results["scales"][name].items()))  # fmt: skip
     jobs = [(paths, name, voxel, seat) for voxel, seat in ((0.33, 0.5), (0.33, 1.0), (0.25, 0.5))
             for name in fc.FOAMS]  # fmt: skip
-    with ProcessPoolExecutor(4) as pool:
+    with ProcessPoolExecutor(4, mp_context=get_context("spawn")) as pool:
         copies = pool.map(compared, [(paths, name) for name in ("copy A", "copy B")])
         loads = pool.map(crushed, jobs)
         for name, motion, same in copies:
@@ -69,7 +70,8 @@ if __name__ == "__main__":
             print(f"{name} on the cast foam: correlation {motion['correlation']:.3f}, size "
                   f"{motion['size']:.4f}, overlap {same['overlap']:.3f}, volume x "
                   f"{same['ratio']:.3f}, {1e3 * same['apart']:.0f} um thicker (spread "
-                  f"{1e3 * same['spread']:.0f})")  # fmt: skip
+                  f"{1e3 * same['spread']:.0f}), {100 * same['beyond']:.1f} % of the surface "
+                  "beyond 0.5 mm")  # fmt: skip
         for name, voxel, seat, touched, found in loads:
             measured = fc.FOAMS[name]["load"]
             strength = fc.METAL["yield"] * measured / found["peak"]

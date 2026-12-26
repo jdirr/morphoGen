@@ -18,9 +18,11 @@ VPSC, so that the two models differ by the neighbours of the grains alone (each 
 medium there, among its own neighbours here). Nothing is fitted.
 
 **The comparison.** :func:`pole_figures` gives the figures of a set of orientations on the points
-of those measured; :func:`compare` compares the changes from the sheet as received, predicted and
-measured: how alike their patterns are (``correlation``) and the share of the change predicted
-that took place (``pace``: below one, the model turns the texture too fast).
+of those measured, each pole spread by a kernel of 4 degrees, the width that best gives back the
+figures of the sheet as received from its orientations. :func:`compare` compares the changes from
+the sheet as received, predicted and measured: how alike their patterns are (``correlation``) and
+the share of the change predicted that took place (``pace``: below one, the model turns the
+texture too fast). The pace depends on the width of the kernel, the correlation hardly.
 
 Creuziger, A., Hu, L., Gnäupel-Herold, T., Rollett, A. D. (2014). Crystallographic texture
 evolution in 1008 steel sheet during multi-axial tensile strain paths. *Integr. Mater. Manuf.
@@ -159,7 +161,7 @@ def stretch(data: SheetTextures, path: str, strains, *, n: int = 10, steps: int 
 
 
 def pole_figures(orientations, like: list[MeasuredPoleFigure], *, weights=None,
-                 halfwidth: float = 5.5, symmetric: bool = True) -> list[np.ndarray]:  # fmt: skip
+                 halfwidth: float = 4.0, symmetric: bool = True) -> list[np.ndarray]:  # fmt: skip
     """The densities of the poles of ``orientations`` on the points of the measured figures
     ``like``, each pole spread by a kernel of ``halfwidth`` degrees; ``symmetric``: with the
     mirrors of a rolled sheet, as the measured figures were given."""

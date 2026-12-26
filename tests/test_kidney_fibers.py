@@ -148,10 +148,8 @@ def test_the_model():
     # a window of a larger packing
     window = model.generate(Domain((1.0, 15.0, 15.0)), seed=1)
     assert window.voxelize((1, 300, 300)).data.mean() == pytest.approx(0.5, abs=0.06)
-    assert (
-        KidneyFibers(number=0, radius=0.5, axis=0).generate(domain).voxelize((1, 9, 9)).data.sum()
-        == 0
-    )
+    none = KidneyFibers(number=0, radius=0.5, axis=0).generate(domain)
+    assert none.voxelize((1, 9, 9)).data.sum() == 0
     counted = KidneyFibers(number=40, radius=0.5, axis=0)
     assert counted.generate(domain, seed=2).summary()["fibres"] == 40
     assert counted.theory(domain)["volume_fraction"] == pytest.approx(40 * math.pi / 4 / 225)
@@ -164,7 +162,7 @@ def test_what_it_refuses():
         with pytest.raises(ValueError, match=match):
             KidneyFibers(**{"radius": 0.5, "volume_fraction": 0.5, **wrong})
     with pytest.raises(ValueError, match="reach"):
-        KidneyFibers(radius=0.5, volume_fraction=0.5).generate(
+        KidneyFibers(radius=0.5, volume_fraction=0.5, aspect_ratio=2.2).generate(
             Domain((2.5, 2.5, 1.0), periodic=True)
         )
     with pytest.raises(ValueError, match="radius of the arc"):

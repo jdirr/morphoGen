@@ -20,8 +20,8 @@ on the original; :func:`likeness` how much of the metal of the two then coincide
 closes the periodic cell of its axis, nothing around it) with an elastic and perfectly plastic
 metal, in small strains, up to its limit load. The paper gives no strength of the metal: that of
 the wrought alloy in its peak-aged temper (:data:`METAL`) is taken for the cast foam, which was
-solution treated and aged; a load in proportion to the strength, the measured load of a printed
-copy tells the strength of its metal instead.
+solution treated and aged. The load is in proportion to the strength, so that the measured load of
+a printed copy gives the strength that its metal would have if it did not break.
 
 Matheson, K. E., Cross, K. K., Nowell, M. M., Spear, A. D. (2017). A multiscale comparison of
 stochastic open-cell aluminum foam produced via conventional and additive-manufacturing routes.
@@ -179,9 +179,10 @@ def register(copy, original, *, step: float = 0.2, blur: float = 0.25,
 def likeness(copy, original, motion: dict) -> dict[str, float]:
     """The metal of ``copy``, moved by :func:`register`, against that of ``original``, on the
     voxels of the latter: the ``overlap`` (twice the metal common to both over the sum of the
-    two), the ``ratio`` of their volumes and the mean distance (mm) from the surface of the
-    original to that of the copy, ``apart``, positive where the copy is thicker, with its
-    standard deviation, ``spread``."""
+    two), the ``ratio`` of their volumes, and the distance (mm) from the surface of the original
+    to that of the copy, positive where the copy is thicker: the share of the surface where it is
+    ``beyond`` 0.5 mm (metal that one of the two lacks), and its mean ``apart`` and standard
+    deviation ``spread`` over the rest."""
     from scipy import ndimage
 
     h = original.spacing[0]
@@ -198,9 +199,10 @@ def likeness(copy, original, motion: dict) -> dict[str, float]:
 
     skin = a & ~ndimage.binary_erosion(a)
     thicker = distance(b)[skin] - distance(a)[skin]
+    near = np.abs(thicker) <= 0.5
     return {"overlap": 2.0 * float((a & b).sum()) / float(a.sum() + b.sum()),
-            "ratio": float(b.sum() / a.sum()), "apart": float(thicker.mean()),
-            "spread": float(thicker.std())}  # fmt: skip
+            "ratio": float(b.sum() / a.sum()), "apart": float(thicker[near].mean()),
+            "spread": float(thicker[near].std()), "beyond": float(1.0 - near.mean())}  # fmt: skip
 
 
 def contact(image, depth: float) -> tuple[float, float]:

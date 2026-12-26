@@ -2817,8 +2817,10 @@ morphogen.homogenization.fft.FFTThermalProblem(image, materials, bc='periodic', 
 morphogen.homogenization.fft.FourierPreconditioner(shape, ka, kb, coef_a, coef_b, nd)
 morphogen.homogenization.fft.FourierPreconditioner.from_element(cls, shape, k_ref, nd)
 morphogen.homogenization.fft.reference_moduli(matrices, isotropic)
+morphogen.homogenization.fft_nonlinear.FACTOR_SHIFT
 morphogen.homogenization.fft_nonlinear.INTEGRATIONS
-morphogen.homogenization.fft_nonlinear.NonlinearFFTProblem(image, materials, bc='periodic', *, tol=1e-08, maxiter=None, reference=None, grains=None, orientations=None, newton_tol=1e-06, max_newton=25, max_cuts=10, kinematics='small', integration='bbar', device='cpu', tangent='auto', scheme='newton', acceleration=5)
+morphogen.homogenization.fft_nonlinear.NonlinearFFTProblem(image, materials, bc='periodic', *, tol=1e-08, maxiter=None, reference=None, grains=None, orientations=None, newton_tol=1e-06, max_newton=25, max_cuts=10, kinematics='small', integration='bbar', device='cpu', tangent='auto', scheme='newton', acceleration=5, preconditioner='fourier')
+morphogen.homogenization.fft_nonlinear.PRECONDITIONERS
 morphogen.homogenization.finite.MACRO
 morphogen.homogenization.finite.cauchy(pk1, hg)
 morphogen.homogenization.finite.gradient_of(e)
@@ -4432,6 +4434,11 @@ morphogen.io.opensg.read_opensg_output(path)
 morphogen.io.opensg.run_opensg(path, *, opensg=None, timeout=None)
 morphogen.io.opensg.voigt_rotation(r)
 morphogen.io.opensg.write_opensg(path, mesh, materials, *, model='solid', refined=False, axis=2, reference=None, origin=None, aperiodic=False)
+morphogen.io.popla.MeasuredPoleFigure(title, indices, polar, azimuth, density)
+morphogen.io.popla.MeasuredPoleFigure.areas(self)
+morphogen.io.popla.MeasuredPoleFigure.directions(self)
+morphogen.io.popla.read_grains(source)
+morphogen.io.popla.read_pole_figures(source)
 morphogen.io.printing.BALLS
 morphogen.io.printing.BEAM
 morphogen.io.printing.COLORS
@@ -6177,6 +6184,7 @@ morphogen.mesh.surface.SurfaceMesh(vertices, faces)
 morphogen.mesh.surface.SurfaceMesh.area(self)
 morphogen.mesh.surface.SurfaceMesh.face_normals(self)
 morphogen.mesh.surface.SurfaceMesh.volume(self)
+morphogen.mesh.surface.SurfaceMesh.voxelize(self, voxel_size, *, margin=1, box=None)
 morphogen.mesh.surface.merge_vertices(surface, tolerance=1e-09)
 morphogen.mesh.surface.node_grid(grid)
 morphogen.mesh.surface.phase_surfaces(micro, phases, grid)
@@ -6448,6 +6456,7 @@ morphogen.models: ImageStructure
 morphogen.models: InfluenceTessellation
 morphogen.models: Interlocking
 morphogen.models: IteratedDeadLeaves
+morphogen.models: KidneyFibers
 morphogen.models: Kirigami
 morphogen.models: KirigamiSheet
 morphogen.models: Laguerre
@@ -7796,6 +7805,16 @@ morphogen.models.iterated_leaves.IteratedDeadLeaves.same_class_probability(self,
 morphogen.models.iterated_leaves.IteratedDeadLeaves.theory(self, domain=None)
 morphogen.models.iterated_leaves.OUTPUTS
 morphogen.models.iterated_leaves.iterated_covariogram(r, k)
+morphogen.models.kidney_fibers.GROWTH
+morphogen.models.kidney_fibers.KidneyFibers(radius=Constant(value=0.5), volume_fraction=None, number=None, aspect_ratio=1.9, bend=85.0, axis=2, min_gap=0.0, max_sweeps=100000)
+morphogen.models.kidney_fibers.KidneyFibers.expected_count(self, domain)
+morphogen.models.kidney_fibers.KidneyFibers.generate(self, domain, seed=None)
+morphogen.models.kidney_fibers.KidneyFibers.section(self, radius=1.0)
+morphogen.models.kidney_fibers.KidneyFibers.theory(self, domain=None)
+morphogen.models.kidney_fibers.RANDOM_LIMIT
+morphogen.models.kidney_fibers.SMALLEST_BEND
+morphogen.models.kidney_fibers.START_FRACTION
+morphogen.models.kidney_fibers.kidney(radius, aspect_ratio, bend)
 morphogen.models.kirigami.Kirigami(string='P8x16S1/2O0[H12@0,0;V12@0,1/2]N9E4', length=None, width=None, cut_width=0.2, overcut=1.0, axis=2)
 morphogen.models.kirigami.Kirigami.design
 morphogen.models.kirigami.Kirigami.expected_count(self, domain)
@@ -8882,6 +8901,7 @@ morphogen.models.shapes.ShapeTable.lipschitz
 morphogen.models.shapes.ShapeTable.of(cls, dimension, period, shapes, matrix=False)
 morphogen.models.shapes.ShapeTable.to_dict(self)
 morphogen.models.shapes.annulus(centre, inner, outer, hole=False)
+morphogen.models.shapes.arc(centre, radius, direction, half_angle, thickness, hole=False)
 morphogen.models.shapes.box(centre, half, rotation=None, rounding=0.0, hole=False)
 morphogen.models.shapes.capsule(a, b, radius, hole=False)
 morphogen.models.shapes.cylinder(centre, axis, radius, half_length, hole=False)
@@ -9866,7 +9886,7 @@ morphogen.morphology.fibre_tracking.MEMORY
 morphogen.morphology.fibre_tracking.MERGED_AREA
 morphogen.morphology.fibre_tracking.SCORES
 morphogen.morphology.fibre_tracking.model_centrelines(micro, heights)
-morphogen.morphology.fibre_tracking.track_fibres(image, *, axis=2, phase=None, threshold=None, denoise=0.0, separate=True, prominence=None, min_pixels=4, max_shift=None, max_gap=2, assignment='optimal', stitch=None, detect='sections', radius=None, score='contrast', min_score=None)
+morphogen.morphology.fibre_tracking.track_fibres(image, *, axis=2, phase=None, threshold=None, denoise=0.0, separate=True, prominence=None, min_pixels=4, max_shift=None, first_shift=None, max_gap=2, assignment='optimal', stitch=None, detect='sections', radius=None, score='contrast', min_score=None)
 morphogen.morphology.identification.CANDIDATES
 morphogen.morphology.identification.Candidate(name, model, predicted, score, note='')
 morphogen.morphology.identification.Candidate.total
@@ -10945,6 +10965,21 @@ morphogen.validation.battery_electrodes.VOXEL
 morphogen.validation.battery_electrodes.fetch(electrodes, directory, *, omegas=(0.01, 0.99), timeout=120.0)
 morphogen.validation.battery_electrodes.material(electrode)
 morphogen.validation.battery_electrodes.read_volume(path, electrode=None)
+morphogen.validation.carbon_ply.FIBRE
+morphogen.validation.carbon_ply.FILAMENT
+morphogen.validation.carbon_ply.PIXEL
+morphogen.validation.carbon_ply.PLY
+morphogen.validation.carbon_ply.RECORD
+morphogen.validation.carbon_ply.RESIN
+morphogen.validation.carbon_ply.RESIN_SHEAR
+morphogen.validation.carbon_ply.ROWS
+morphogen.validation.carbon_ply.fetch(directory, *, timeout=120.0)
+morphogen.validation.carbon_ply.fibre()
+morphogen.validation.carbon_ply.micrograph(path)
+morphogen.validation.carbon_ply.ply(fraction, aspect_ratio, bend, *, seed=0, fibres=80, pixels=400, resin=(3.803, 0.39), tol=1e-05)
+morphogen.validation.carbon_ply.round_fibres(fraction, resin=(3.803, 0.39))
+morphogen.validation.carbon_ply.sections(grey, pixel=0.2990936555891239, *, threshold=100.0, smallest=3.5, largest=42.0, filament=37.453183520599254)
+morphogen.validation.carbon_ply.widened(aspect_ratio, area, to)
 morphogen.validation.comparison.ValidationComparison(simulated, measured, numerical=0.0, inputs=0.0, data=0.0)
 morphogen.validation.comparison.ValidationComparison.consistent(self, coverage=2.0)
 morphogen.validation.comparison.ValidationComparison.error
@@ -10998,6 +11033,8 @@ morphogen.validation.dvc_challenge.fetch(names, directory, *, timeout=600.0, lar
 morphogen.validation.dvc_challenge.noise_results(path)
 morphogen.validation.dvc_challenge.paper_axes(vector)
 morphogen.validation.dvc_challenge.volumes(path, *, names=None)
+morphogen.validation.fibre_scans.CREVELING
+morphogen.validation.fibre_scans.CREVELING_FILE
 morphogen.validation.fibre_scans.EMERSON
 morphogen.validation.fibre_scans.EMERSON_FILES
 morphogen.validation.fibre_scans.EMERSON_URL
@@ -11006,11 +11043,14 @@ morphogen.validation.fibre_scans.JEPPESEN_FILES
 morphogen.validation.fibre_scans.JEPPESEN_MARGIN
 morphogen.validation.fibre_scans.JEPPESEN_REACH
 morphogen.validation.fibre_scans.JEPPESEN_RECORD
+morphogen.validation.fibre_scans.compare_tracks(tracks, truth, *, tolerance=0.5, margin=2.0, min_slices=10, share=0.95)
+morphogen.validation.fibre_scans.creveling_stack(path, name, *, slices=None)
 morphogen.validation.fibre_scans.detection_rate(found, reference, *, tolerance, margin=0.0, shape=None)
 morphogen.validation.fibre_scans.emerson_centre_lines(path)
 morphogen.validation.fibre_scans.emerson_orientation(lines, *, processed=False, depth=None, difference=None)
 morphogen.validation.fibre_scans.emerson_scan(path, *, region=True)
 morphogen.validation.fibre_scans.emerson_test_slice(path)
+morphogen.validation.fibre_scans.fetch_creveling(directory, *, timeout=600.0)
 morphogen.validation.fibre_scans.fetch_emerson(directory, *, timeout=600.0)
 morphogen.validation.fibre_scans.fetch_jeppesen(directory, samples=('pultruded', 'prepreg'), *, timeout=600.0)
 morphogen.validation.fibre_scans.jeppesen_mask(volume, *, threshold=None, bins=1024)
@@ -11018,6 +11058,36 @@ morphogen.validation.fibre_scans.jeppesen_orientation(volume, mask, sample, *, b
 morphogen.validation.fibre_scans.jeppesen_volume(path, sample)
 morphogen.validation.fibre_scans.read_txm(path, *, images=None, rows=None, columns=None)
 morphogen.validation.fibre_scans.streamed_members(path, prefixes=('',))
+morphogen.validation.foam_crush.DIAMETER
+morphogen.validation.foam_crush.FOAMS
+morphogen.validation.foam_crush.HEIGHT
+morphogen.validation.foam_crush.METAL
+morphogen.validation.foam_crush.RECORD
+morphogen.validation.foam_crush.contact(image, depth)
+morphogen.validation.foam_crush.crush(image, strain=0.012, *, seat=0.5, steps=5, strength=None, platen=2, tol=0.0001)
+morphogen.validation.foam_crush.fetch(directory, *, timeout=600.0)
+morphogen.validation.foam_crush.foam(surface, factor, voxel, *, margin=1)
+morphogen.validation.foam_crush.likeness(copy, original, motion)
+morphogen.validation.foam_crush.register(copy, original, *, step=0.2, blur=0.25, turns=90)
+morphogen.validation.foam_crush.scales(surface, density)
+morphogen.validation.grain_strains.GrainStrains(orientations, centroids, strains, stresses, confidence, macro_stress, macro_strain, constants, points, point_grains, shift)
+morphogen.validation.grain_strains.GrainStrains.count
+morphogen.validation.grain_strains.GrainStrains.mapped
+morphogen.validation.grain_strains.LOADS
+morphogen.validation.grain_strains.RATIO
+morphogen.validation.grain_strains.RECORD
+morphogen.validation.grain_strains.SLIP
+morphogen.validation.grain_strains.UNLOADING
+morphogen.validation.grain_strains.cell(data, spacing=0.02, *, near=True, sides=3)
+morphogen.validation.grain_strains.compare(predicted, found, select=None, *, against=None, samples=2000, seed=0)
+morphogen.validation.grain_strains.elastic(data, spacing=0.02, *, near=True, tol=1e-05)
+morphogen.validation.grain_strains.fetch(directory, *, timeout=600.0)
+morphogen.validation.grain_strains.measured(data, load, component=1)
+morphogen.validation.grain_strains.plastic(data, load=3, spacing=0.03, *, rate=1e-06, increments=6, scale=1.0)
+morphogen.validation.grain_strains.plastic_strain(data, load=3)
+morphogen.validation.grain_strains.read(path)
+morphogen.validation.grain_strains.slip_strengths(rate=1e-06)
+morphogen.validation.grain_strains.uniform_stress(data)
 morphogen.validation.heather.ARCHIVE
 morphogen.validation.heather.MD5
 morphogen.validation.heather.MEMBER
@@ -11283,6 +11353,18 @@ morphogen.validation.redenbach.fit_foam(moments, law, *, means_only=False, steps
 morphogen.validation.redenbach.model_moments(law, fraction, c)
 morphogen.validation.redenbach.polynomial(law, characteristic, fraction, c)
 morphogen.validation.redenbach.scale_free(law, fraction, c)
+morphogen.validation.steel_texture.CRYSTAL
+morphogen.validation.steel_texture.LEVELS
+morphogen.validation.steel_texture.PATHS
+morphogen.validation.steel_texture.RECORD
+morphogen.validation.steel_texture.SheetTextures(start, figures, orientations, weights, strains, vpsc)
+morphogen.validation.steel_texture.compare(predicted, before, figures, start)
+morphogen.validation.steel_texture.deformation(path, strains, steps)
+morphogen.validation.steel_texture.fetch(directory, *, timeout=600.0)
+morphogen.validation.steel_texture.material(active=4.0)
+morphogen.validation.steel_texture.pole_figures(orientations, like, *, weights=None, halfwidth=4.0, symmetric=True)
+morphogen.validation.steel_texture.read(path)
+morphogen.validation.steel_texture.stretch(data, path, strains, *, n=10, steps=16, seed=0, tol=0.001)
 morphogen.validation.tfel_mean_field.COPPER
 morphogen.validation.tfel_mean_field.Case(name, difference, tolerance, morphogen, tfel, seconds)
 morphogen.validation.tfel_mean_field.Case.passed

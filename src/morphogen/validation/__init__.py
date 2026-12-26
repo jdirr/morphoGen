@@ -89,7 +89,22 @@ with them.
   :func:`~morphogen.validation.fibre_scans.fetch_emerson`) and read (Zeiss TXM files, an
   archive cut before its directory), the settings of their notebooks and the values of their
   papers, against which :mod:`morphogen.analysis.fibre_orientation` and
-  :mod:`morphogen.morphology.fibre_tracking` are checked;
+  :mod:`morphogen.morphology.fibre_tracking` are checked; and the synthetic scans of plies of
+  Creveling et al. (2019) at NIST, whose fibres are known one by one
+  (:func:`~morphogen.validation.fibre_scans.fetch_creveling`,
+  :func:`~morphogen.validation.fibre_scans.compare_tracks`);
+* :mod:`morphogen.validation.grain_strains`: the elastic strains of the grains of a Ti-7Al
+  specimen under load, measured by high-energy X-ray diffraction (Turner et al. 2016), against
+  those computed on the same grains, elastic and with slip;
+* :mod:`morphogen.validation.carbon_ply`: a carbon-fibre ply from the published constants of its
+  resin and its bean-shaped fibres, their sections measured on a public micrograph, against the
+  tests of the ply;
+* :mod:`morphogen.validation.steel_texture`: the pole figures of a 1008 steel sheet stretched
+  along five paths, measured by neutron diffraction (Creuziger et al. 2014), against crystal
+  plasticity in the full field and against the self-consistent model of the authors;
+* :mod:`morphogen.validation.foam_crush`: an open-cell aluminium foam and two printed copies of
+  it, scanned and crushed by Matheson et al. (2017): their scale, their likeness and the loads
+  of their first collapse;
 * :mod:`morphogen.validation.holdout`: models judged on the data that they were not fitted
   to, a group of tests held out at a time (:func:`cross_validate`), and the range of
   stretch over which a fitted law stays a stable material (:func:`stable_range`);

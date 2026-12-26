@@ -21,6 +21,7 @@ import json
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from pathlib import Path
 
 import numpy as np
@@ -62,7 +63,7 @@ if __name__ == "__main__":
     }
     jobs = [(name, seed, *case) for name, case in cases.items() for seed in range(SEEDS)]
     runs: dict = {name: [] for name in cases}
-    with ProcessPoolExecutor(4) as pool:
+    with ProcessPoolExecutor(4, mp_context=get_context("spawn")) as pool:
         for name, found in pool.map(run, jobs):
             runs[name].append(found)
     rows = {"measured": {k: v[0] for k, v in cp.PLY.items()},

@@ -83,7 +83,8 @@ class KidneyFibers(Model):
     a disc of ``radius`` (a number, or a law: one per fibre), its developed length
     ``aspect_ratio`` times its thickness, and its arc turns by ``bend`` degrees (at most 180, and
     ``2 (aspect_ratio - 1)`` radians: no thicker than its radius of curvature); 1, a disc; a bend
-    of 0, a capsule.
+    of 0, a capsule. The defaults are those measured on the fibres of a ply
+    (:mod:`morphogen.validation.carbon_ply`).
 
     The sections, their directions uniform, are placed one after another at a fraction of 0.2,
     then shaken, each moved and turned at random where it comes no closer than ``min_gap`` to
@@ -108,10 +109,10 @@ class KidneyFibers(Model):
     volume_fraction: float | None = param(None, doc="Volume fraction of fibres", kind="fraction")
     number: int | None = param(None, doc="Number of fibres in the generation box", kind="int")
     aspect_ratio: float = param(
-        2.2, doc="Developed length of the section over its thickness (1: a disc)"
+        1.9, doc="Developed length of the section over its thickness (1: a disc)"
     )
     bend: float = param(
-        80.0, doc="Angle by which the section turns from one end to the other (0: a capsule)",
+        85.0, doc="Angle by which the section turns from one end to the other (0: a capsule)",
         unit="deg",
     )  # fmt: skip
     axis: int = param(2, doc="Axis of the fibres (0: x, 1: y, 2: z)", kind="int")
