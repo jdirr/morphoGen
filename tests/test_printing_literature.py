@@ -170,6 +170,8 @@ def test_the_processes_against_the_literature():
     assert verdicts["bjt", "min_wall"] == "stricter"
     assert verdicts["pbf_lb_p", "min_strut"] == "laxer"
     assert verdicts["mex", "bridge"] == "within"
+    assert verdicts["ded_arc_m_wire", "min_wall"] == "within"  # walls of 5.6 mm were built
+    assert verdicts["ded_arc_m_wire", "overhang"] == "stricter"  # walls at 30° were built
     assert set(verdicts.values()) <= set(lit.VERDICTS)
     # the limits of every process, compared in micrometres
     walls = {c.criterion: c for c in compare_literature("lpbf", unit="um")}
