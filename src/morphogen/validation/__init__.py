@@ -94,6 +94,12 @@ with them.
   (PRISMS Center, University of Michigan), their folders listed and their files fetched one
   by one and checked (:func:`~morphogen.validation.materials_commons.fetch`), without the
   archives of tens of gigabytes that the site offers;
+* :mod:`morphogen.validation.prisms_fatigue`: the polycrystals of aluminium 7075-T6 cycled by
+  PRISMS-Fatigue (Yaghoobi et al. 2021), fetched at run time from that site
+  (:func:`~morphogen.validation.prisms_fatigue.read`): their slips, against whose published
+  extremes the fatigue indicators of :mod:`morphogen.homogenization.fatigue_indicators` are
+  set, and the same grains cycled by morphoGen
+  (:func:`~morphogen.validation.prisms_fatigue.simulate`);
 * :mod:`morphogen.validation.holdout`: models judged on the data that they were not fitted
   to, a group of tests held out at a time (:func:`cross_validate`), and the range of
   stretch over which a fitted law stays a stable material (:func:`stable_range`);

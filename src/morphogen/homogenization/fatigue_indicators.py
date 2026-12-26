@@ -4,7 +4,7 @@ of the grains where a fatigue crack forms, and the extreme values of a polycryst
 A crack of high-cycle fatigue starts in the few grains that slip most. Their *fatigue
 indicator parameters* (FIP) rank them, and rank microstructures against each other; they
 are driving forces, not lives (McDowell & Dunne 2010). The definitions are those of
-PRISMS-Fatigue (Yaghoobi et al. 2021; Stopka et al. 2022), written here from the papers:
+PRISMS-Fatigue (Yaghoobi et al. 2021; Stopka et al. 2021), written here from the papers:
 
 *The indicator* of a slip system, at every element (:func:`fatemi_socie_indicator`): the
 crystallographic form of Fatemi and Socie's parameter,
@@ -137,9 +137,15 @@ class SlipHistory(Mapping):
         self.times = tuple(float(t) for t in np.atleast_1d(np.asarray(times, dtype=float)))
         self.states: dict[float, SlipState] = {}
         self._width = max(c.n_slip for c in crystals)
+        self._start()
+
+    def _start(self) -> None:
+        """No slip yet: the beginning of a path."""
+        self.states.clear()
+        self._last = 0.0
         self._parts = []
-        for row, crystal in enumerate(crystals):
-            points = np.flatnonzero((problem.kind == CRYSTAL) & (problem.pmat == row))
+        for row, crystal in enumerate(self.problem.behaviours.crystals):
+            points = np.flatnonzero((self.problem.kind == CRYSTAL) & (self.problem.pmat == row))
             if points.size and crystal.n_slip:
                 recovery = crystal.params_array()[: crystal.n_slip, 4]
                 zero = np.zeros((points.size, crystal.n_slip))
@@ -159,7 +165,10 @@ class SlipHistory(Mapping):
 
     def __call__(self, step) -> None:
         """The slips of a converged step (a :class:`~morphogen.homogenization.nonlinear.
-        StepState`)."""
+        StepState`); one that does not follow the last begins another run."""
+        if step.time <= self._last:
+            self._start()
+        self._last = step.time
         state, sigma, grads = step.disc.host(step.state, step.sigma, step.grads)
         for part in self._parts:
             crystal, points, recovery, alpha, cumulated, slips = part

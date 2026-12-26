@@ -152,6 +152,9 @@ def test_voxels_without_crystals():
     assert np.array_equal(np.isfinite(slips).all(axis=1), labels.ravel() == 1)
     assert np.array_equal(np.isfinite(history[1.0].normal_stress[:, 0]), labels.ravel() == 1)
     assert np.nanmax(np.abs(slips)) > 1e-3
+    # the same history, given to another run, starts again
+    problem.run({"times": [0.0, 1.0], "increments": 6, "strain": {"11": 0.008}}, monitor=history)
+    assert np.allclose(history[1.0].slips, slips, rtol=0, atol=1e-12, equal_nan=True)
 
 
 def test_the_indicator():
