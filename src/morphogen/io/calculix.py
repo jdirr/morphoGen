@@ -26,8 +26,8 @@ convergence); its output goes to ``<job>.log``, and a run fails on its ``*ERROR`
 messages. ``threads`` sets ``OMP_NUM_THREADS`` and the ``CCX_NPROC_*`` variables of its
 assembly and solvers.
 
-**The results file** (:class:`FrdResults`) is in the ASCII format of CGX, the
-post-processor of CalculiX: its header (``1U`` records: the program, its version, the
+**The results file** (:class:`FrdResults`) is in the format of CGX, the post-processor of
+CalculiX, ASCII or binary: its header (``1U`` records: the program, its version, the
 date), the nodes (``2C``: number and coordinates), the elements (``3C``: number, CGX type,
 group, material and nodes) and blocks of nodal results (``100C``), each of one field
 (``DISP``, ``STRESS``, ``TOSTRAIN``, ``FORC``, ``NDTEMP``, ``PE``, ``ERROR``...) for one
@@ -36,7 +36,11 @@ the frequency of a mode (modal ones), the parameters before it (``1P`` records: 
 ``MODE``...). The components of a field are listed by ``-5`` records, those computed by
 CGX (the ``ALL`` of a vector) having no values. The numbers stand in fixed columns, 12
 characters a value (six significant digits; two negative numbers touch), the node and
-element numbers in 10 (long format) or 5 (short format). Stresses and strains are
+element numbers in 10 (long format) or 5 (short format). In a binary file the records that
+open the blocks stay in text, their last number the format of what follows: 32-bit
+integers, and values in single (2) or double precision (3), one record after the other
+with no ``-3`` record to close them (CalculiX writes the coordinates in double precision
+and the fields in single). Each block is read by its own format. Stresses and strains are
 symmetric tensors in the order XX, YY, ZZ, XY, YZ, ZX, the strains with tensor shear
 components; CalculiX extrapolates the stresses and strains of the integration points of
 each element to its nodes and averages them over the elements of each node.
@@ -359,9 +363,63 @@ class FrdResults:
 
 
 def _format(line: str) -> int:
-    """The format of a block of nodes, elements or results: 0 short, 1 long, 2 binary."""
+    """The format of a block of nodes, elements or results: 0 short, 1 long, 2 binary
+    (single precision), 3 binary (double precision)."""
     tail = line[36:].split()
     return int(tail[-1]) if tail and tail[-1].lstrip("-").isdigit() else 1
+
+
+class _FrdFile:
+    """The bytes of a results file, read forward: a line, the lines of a block of text up to
+    its ``-3`` record, or the records of a binary block."""
+
+    def __init__(self, path: Path):
+        self.path, self.data, self.at = path, path.read_bytes(), 0
+
+    def __bool__(self) -> bool:
+        return self.at < len(self.data)
+
+    def line(self) -> str:
+        end = self.data.find(b"\n", self.at)
+        end = len(self.data) if end < 0 else end
+        text = self.data[self.at : end].decode("latin-1").rstrip("\r")
+        self.at = end + 1
+        return text
+
+    def peek(self) -> str:
+        at = self.at
+        text = self.line()
+        self.at = at
+        return text
+
+    def block(self) -> list[str]:
+        if self.data.startswith(b" -3", self.at):
+            self.line()
+            return []
+        end = self.data.find(b"\n -3", self.at)
+        end = len(self.data) if end < 0 else end
+        lines = self.data[self.at : end].decode("latin-1").splitlines()
+        self.at = end + 1
+        if self:
+            self.line()
+        return lines
+
+    def records(self, dtype, count: int) -> np.ndarray:
+        """``count`` binary records of ``dtype`` (little-endian: the machines of CalculiX)."""
+        dtype = np.dtype(dtype)
+        if self.at + count * dtype.itemsize > len(self.data):
+            raise ValueError(f"{self.path}: a binary block cut short (the file is truncated)")
+        out = np.frombuffer(self.data, dtype, count, self.at)
+        self.at += count * dtype.itemsize
+        return out
+
+    def values(self, fmt: int, count: int, width: int) -> tuple[np.ndarray, np.ndarray]:
+        """The numbers of ``count`` nodes and their ``width`` values."""
+        real = {2: "<f4", 3: "<f8"}.get(fmt)
+        if real is None:
+            raise ValueError(f"{self.path}: a block of an unknown format, {fmt} (0 to 3)")
+        rows = self.records([("node", "<i4"), ("values", real, (width,))], count)
+        return rows["node"].astype(np.int64), rows["values"].astype(np.float64)
 
 
 def _numbers(text: str, width: int) -> list[int]:
@@ -388,11 +446,29 @@ def _number(text: str) -> float:
         return float("nan")
 
 
+def _count(line: str) -> int:
+    """The number of nodes or elements of a ``2C`` or ``3C`` record."""
+    words = line[6:].split()
+    return int(words[0]) if words and words[0].isdigit() else 0
+
+
+def _binary_elements(file: _FrdFile, count: int, elements: dict) -> None:
+    """The records of a binary block of elements: number, type, group, material, nodes."""
+    for _ in range(count):
+        number, etype, group, material = file.records("<i4", 4).tolist()
+        if etype not in FRD_ELEMENTS:
+            raise ValueError(f"{file.path}: the element {number} of an unknown type, {etype}")
+        elements["ids"].append(number)
+        elements["types"].append(etype)
+        elements["groups"].append(group)
+        elements["materials"].append(material)
+        elements["nodes"].append(file.records("<i4", FRD_ELEMENTS[etype][1]).tolist())
+
+
 def read_frd(path) -> FrdResults:
-    """Read a results file of CalculiX (``.frd``, ASCII; see the module)."""
+    """Read a results file of CalculiX (``.frd``, ASCII or binary; see the module)."""
     path = Path(path)
-    with open(path, encoding="latin-1") as f:
-        lines = f.read().splitlines()
+    file = _FrdFile(path)
     header: dict = {}
     node_ids = np.zeros(0, dtype=np.int64)
     points = np.zeros((0, 3))
@@ -400,9 +476,8 @@ def read_frd(path) -> FrdResults:
     frames: list[FrdFrame] = []
     keys: dict = {}
     parameters: dict = {}
-    n, i = len(lines), 0
-    while i < n:
-        line = lines[i]
+    while file:
+        line = file.line()
         code, kind = line[:5].strip(), line[5:6]
         if code == "9999":
             break
@@ -416,39 +491,32 @@ def read_frd(path) -> FrdResults:
                 header[words[0]] = words[1].strip() if len(words) > 1 else ""
             elif text:  # the heading of the analysis (the first line after *HEADING)
                 header.setdefault("HEADING", text)
-            i += 1
         elif code == "1" and kind == "C":
             header.setdefault("MODEL", line[6:].strip())
-            i += 1
         elif code == "1" and kind == "P":
             words = line[6:].split()
             if words:
                 parameters[words[0]] = words[1:]
-            i += 1
         elif code == "2" and kind == "C":
             fmt = _format(line)
-            if fmt == 2:
-                raise ValueError(f"{path}: a binary results file (write it in ASCII)")
+            if fmt > 1:
+                node_ids, points = file.values(fmt, _count(line), 3)
+                continue
             width = 10 if fmt == 1 else 5
             ids, texts = [], []
-            i += 1
-            while i < n and not lines[i].startswith(" -3"):
-                record = lines[i]
+            for record in file.block():
                 if record.startswith(" -1"):
                     ids.append(int(record[3 : 3 + width]))
                     texts.append(record[3 + width :])
-                i += 1
-            i += 1
             node_ids = np.asarray(ids, dtype=np.int64)
             points = _values(texts, 3) if texts else np.zeros((0, 3))
         elif code == "3" and kind == "C":
             fmt = _format(line)
-            if fmt == 2:
-                raise ValueError(f"{path}: a binary results file (write it in ASCII)")
+            if fmt > 1:
+                _binary_elements(file, _count(line), elements)
+                continue
             width = 10 if fmt == 1 else 5
-            i += 1
-            while i < n and not lines[i].startswith(" -3"):
-                record = lines[i]
+            for record in file.block():
                 if record.startswith(" -1"):
                     head = record[3:]
                     number = int(head[:width])
@@ -460,15 +528,11 @@ def read_frd(path) -> FrdResults:
                     elements["nodes"].append([])
                 elif record.startswith(" -2") and elements["nodes"]:
                     elements["nodes"][-1].extend(_numbers(record[3:], width))
-                i += 1
-            i += 1
         elif code == "100" and kind == "C":
             setname = line[6:12].strip()
             value = _number(line[12:24])
             ictype = int(line[56:58]) if line[56:58].strip() else 0
             fmt = int(line[73:75]) if line[73:75].strip() else 1
-            if fmt == 2:
-                raise ValueError(f"{path}: a binary results file (write it in ASCII)")
             width = 10 if fmt == 1 else 5
             step_words = parameters.get("STEP", [])
             step = int(step_words[2]) if len(step_words) > 2 else 1
@@ -483,34 +547,34 @@ def read_frd(path) -> FrdResults:
                                        kind=FRD_KINDS.get(ictype, f"type {ictype}"),
                                        value=value, mode=mode, parameters=extra))  # fmt: skip
             frame = frames[keys[key]]
-            i += 1
             name, components, computed = "", [], []
-            ids, texts = [], []
-            while i < n and not lines[i].startswith(" -3"):
-                record = lines[i]
-                tag = record[:3]
-                if tag == " -4":
+            while file and file.peek()[:3] in (" -4", " -5"):
+                record = file.line()
+                if record[:3] == " -4":
                     name = record[5:13].strip()
-                elif tag == " -5":
+                else:
                     label = record[5:13].strip()
                     exist = int(record[33:38]) if record[33:38].strip() else 0
                     (computed if exist == 1 else components).append(label)
-                elif tag == " -1":
-                    ids.append(int(record[3 : 3 + width]))
-                    texts.append(record[3 + width :])
-                elif tag == " -2" and texts:  # the values that follow, from a full width
-                    padded = _WIDTH * -(-len(texts[-1]) // _WIDTH)
-                    texts[-1] = texts[-1].ljust(padded) + record[3 + width :]
-                i += 1
-            i += 1
             count = len(components)
-            values = _values(texts, count) if texts and count else np.zeros((len(ids), count))
+            if fmt > 1:
+                nodes = int(line[24:36]) if line[24:36].strip() else len(node_ids)
+                ids, values = file.values(fmt, nodes, count)
+            else:
+                ids, texts = [], []
+                for record in file.block():
+                    tag = record[:3]
+                    if tag == " -1":
+                        ids.append(int(record[3 : 3 + width]))
+                        texts.append(record[3 + width :])
+                    elif tag == " -2" and texts:  # the values that follow, from a full width
+                        padded = _WIDTH * -(-len(texts[-1]) // _WIDTH)
+                        texts[-1] = texts[-1].ljust(padded) + record[3 + width :]
+                values = _values(texts, count) if texts and count else np.zeros((len(ids), count))
             frame.blocks[name] = FrdBlock(name=name, components=tuple(components),
                                           nodes=np.asarray(ids, dtype=np.int64), values=values,
                                           computed=tuple(computed))  # fmt: skip
             parameters = {}
-        else:
-            i += 1
     return FrdResults(
         path=path,
         node_ids=node_ids,

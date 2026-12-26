@@ -563,6 +563,44 @@ evidence:
     source: Demir2018
     confidence: medium
 
+  # -- arc directed energy deposition of wire ------------------------------------------------
+  - process: ded_arc_m_wire
+    criterion: min_wall
+    kind: built
+    value: [4.9 mm, 5.6 mm]
+    material: ER70S-6
+    conditions: one bead at 6 mm/s, 5 layers (4.9 mm) or 36 with 60 s of cooling between
+      them (5.6 mm); 9.6 mm without cooling
+    source: Pereira2022
+    confidence: high
+  - process: ded_arc_m_wire
+    criterion: overhang
+    kind: built
+    value: 30
+    material: ER70S-6
+    conditions: walls of one bead, 70 mm long, programmed at 60°, 45° and 30° from the plate
+      and measured at 58.1°, 43.8° and 30.1°, without supports nor turning the plate; one
+      programmed at 0° was built too (2.5°), rougher below
+    source: Pereira2022
+    confidence: high
+  - process: ded_arc_m_wire
+    criterion: layer
+    kind: built
+    value: [0.8 mm, 1.3 mm]
+    material: ER70S-6
+    conditions: the height of vertical walls over their 36 to 45 layers, the lowest without
+      cooling between them, the highest with 60 s
+    source: Pereira2022
+    confidence: high
+  - process: ded_arc_m_wire
+    criterion: roughness
+    kind: built
+    value: [20.3 um, 26.1 um]
+    material: ER70S-6
+    conditions: Sa of the faces of a vertical wall
+    source: Pereira2022
+    confidence: high
+
 sources:
   Ameen2018: "W. Ameen, A. Al-Ahmari, M.K. Mohammed, S.H. Mian, Manufacturability of overhanging holes using electron beam melting, Metals 8(6) (2018) 397. doi:10.3390/met8060397"
   Arputharaj2024: "J.D. Arputharaj, S. Nafisi, Additive manufacturing of continuous wave and pulsed wave L-PBF Ti64 thin cross sections, Prog. Addit. Manuf. (2024). doi:10.1007/s40964-024-00804-9"
@@ -585,6 +623,7 @@ sources:
   Macdonald2017: "N.P. Macdonald, J.M. Cabot, P. Smejkal, R.M. Guijt, B. Paull, M.C. Breadmore, Comparing microfluidic performance of three-dimensional (3D) printing platforms, Anal. Chem. 89(7) (2017) 3858-3866. doi:10.1021/acs.analchem.7b00136"
   Mazur2016: "M. Mazur, M. Leary, S. Sun, M. Vcelka, D. Shidid, M. Brandt, Deformation and failure behaviour of Ti-6Al-4V lattice structures manufactured by selective laser melting (SLM), Int. J. Adv. Manuf. Technol. 84 (2016) 1391-1411."
   ONeill2017: "P. O'Neill, L. Jolivet, N.J. Kent, D. Brabazon, Physical integrity of 3D printed parts for use as embossing tools, Adv. Mater. Process. Technol. 3(3) (2017) 308-317."
+  Pereira2022: "A. Pereira, D. Carou, M. Fenollera, T. Prado, B. Gapiński, M. Wieczorowski, Experimental study on the manufacturing of steel inclined walls by directed energy deposition based on dimensional and 3D surface roughness measurements, Materials 15(14) (2022) 4994. doi:10.3390/ma15144994"
   Ponche2012: "R. Ponche, J.-Y. Hascoët, O. Kerbrat, P. Mognol, A new global approach to design for additive manufacturing, Virtual Phys. Prototyp. 7(2) (2012) 93-105. doi:10.1080/17452759.2012.679499"
   Ponche2014: "R. Ponche, O. Kerbrat, P. Mognol, J.-Y. Hascoët, A novel methodology of design for Additive Manufacturing applied to Additive Laser Manufacturing process, Robot. Comput.-Integr. Manuf. 30(4) (2014) 389-398."
   Smith2016: "C.J. Smith, F. Derguti, E. Hernández Nava et al., Dimensional accuracy of Electron Beam Melting (EBM) additive manufacture with regard to weight optimized truss structures, J. Mater. Process. Technol. 229 (2016) 128-138. doi:10.1016/j.jmatprotec.2015.08.028"
