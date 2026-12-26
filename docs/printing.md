@@ -48,7 +48,7 @@ range:
 * `bjt`: Stainless steels. Layers of 0.1 mm (35 to 140 µm). Walls of 1.0 mm for parts up to 76 mm (1.5 to 3.2 mm for larger parts), bosses of 0.75 mm; machines with fine powders build 0.1 to 0.2 mm. The powder carries the part while it is printed; in sintering, overhangs longer than their thickness sag, and the part shrinks by 15 to 20 % (scale it before the check). Sources: ISOASTM52900, Mostafaei2021, BlunkSeibel2024, ProtolabsPoster, HubsBJ, HPMetalJet.
 * `ded_lb_m_powder`: 316L, a spot of 3 mm and a bead of 2.93 mm; layers of 0.4 mm (0.2 to 0.5 mm). Walls of one bead; features of 0.38 to 1 mm with fine spots. Single beads lean to 72° from the plate with a three-axis head, walls of several beads to 77° to 81°; a tilting head lifts the limit. Lines 2.2 mm apart: beads overlapped by 25 %. Accuracy 0.5 to 1.0 mm. Sources: ISOASTM52926_4, Ahn2021, Belchou2022, DebRoy2018.
 * `ded_lb_m_wire`: Beads of 1 to 2 mm, layers of 0.6 to 1.2 mm. Holes of 4 mm along the build direction; across it, a teardrop or machining. No bridge: spans are built on supports of wire, machined off. Allow about 1.5 mm for machining. Sources: ISOASTM52926_4, Ahn2021, Meltio.
-* `ded_arc_m_wire`: Low-alloy steels, a wire of 1.2 mm and one bead per layer. Layers of 0.8 to 1.7 mm. Walls of 5 to 5.6 mm when each layer cools for 60 s or more before the next, 6 to 10 mm without a dwell, then thicker at the top than at the foot. Walls of one bead were built leaning to 30° from the plate and lower, without supports. The faces are wavy (0.3 to 0.6 mm, root mean square): the flat plate inside walls of 185 x 45 mm keeps 54 to 68 % of their thickness, so allow 1 to 1.5 mm per face for machining. Sources: ISOASTM52900, Pereira2022, WAAMRepository2025.
+* `ded_arc_m_wire`: Low-alloy steels, a wire of 1.2 mm and one bead per layer. Layers of 0.8 to 1.7 mm (1 to 2 mm is usual). Walls of 5 to 5.6 mm when each layer cools for 60 s or more before the next, 6 to 10 mm without a dwell, then thicker at the top than at the foot; 2.5 mm built in mild steel by cold metal transfer. Walls of one bead were built leaning to 30° from the plate and lower, without supports; so were horizontal features, out of position, best at a travel speed of 0.2 m/min and unacceptable at 0.5 m/min. The faces are wavy (0.3 to 0.6 mm, root mean square): the flat plate inside walls of 185 x 45 mm keeps 54 to 68 % of their thickness, so allow 1 to 1.5 mm per face for machining. Sources: ISOASTM52900, Pereira2022, Williams2016, WAAMRepository2025.
 
 The references, by their keys (the vendor documents read on 1 December 2026):
 
@@ -109,6 +109,7 @@ The references, by their keys (the vendor documents read on 1 December 2026):
 * UZHDLP: University of Zurich, Additive Manufacturing Facility, Design guideline DLP, 18 December 2019. https://www.amf.uzh.ch/dam/jcr:87dd30e8-3207-475d-b967-c4ba4aa677e1/Design-Guideline-DLP.pdf (read on 1 December 2026)
 * Vayre2014: B. Vayre, Conception pour la fabrication additive, application à la technologie EBM, PhD thesis, Université de Grenoble, 2014. https://theses.hal.science/tel-01304269
 * WAAMRepository2025: AIMEN, Fraunhofer SCAI, EBAMS, Wire-arc Additive Manufacturing Open Repository, Zenodo, 2025. doi:10.5281/zenodo.17608626 (the scans of its walls measured by morphoGen)
+* Williams2016: S.W. Williams, F. Martina, A.C. Addison, J. Ding, G. Pardal, P. Colegrove, Wire + Arc Additive Manufacturing, Mater. Sci. Technol. 32(7) (2016) 641-647. doi:10.1179/1743284715Y.0000000073
 * Wu2020: Z. Wu, S.P. Narra, A. Rollett, Exploring the fabrication limits of thin-wall structures in a laser powder bed fusion process, Int. J. Adv. Manuf. Technol. 110(1-2) (2020) 191-207. doi:10.1007/s00170-020-05827-4
 * XometryPolyJet: N. Mroncz, PolyJet design tips, Xometry Pro, 8 July 2025. https://xometry.pro/en/articles/3d-printing-polyjet-design-tips/ (read on 1 December 2026)
 
@@ -129,9 +130,9 @@ mine = lpbf.replace("mm", min_wall=0.3, overhang=40)  # a machine of one's own
 ## The limits against the literature
 
 The limits above are design recommendations for usual conditions. What the peer-reviewed
-literature reports on them is in `morphogen.printing.literature`: 68 results from 35 journal
+literature reports on them is in `morphogen.printing.literature`: 71 results from 36 journal
 articles, theses and reviewed proceedings (no guide of a maker or a service bureau;
-gathered on 5 December 2026), each a value with its kind, its material, its conditions and
+gathered in December 2026), each a value with its kind, its material, its conditions and
 its source. A result is a design rule of its authors (`recommended`), the extreme that was
 built (`built`: the thinnest wall, the narrowest channel, the lowest strut...), what failed
 (`failed`) or a relation (`law`); it bears on a limit of the processes, or on a topic beside
@@ -166,7 +167,7 @@ refs = mg.printing.literature.literature_sources()  # the references by their ke
 | `bjt` | - | walls 1 (0.15 built after sintering), holes 1.5 (0.2 advised) | - | 0.1 (0.035) |
 | `ded_lb_m_powder` | - | walls 1 (0.46 to 0.49 built), overhangs at 72° (45° built) | - | 0.4 (0.18 to 0.2) |
 | `ded_lb_m_wire` | - | walls 2 (0.7 to 0.8 built by micro wire deposition) | - | 1 (0.3 to 0.375) |
-| `ded_arc_m_wire` | walls 5 (4.9 to 5.6 built) | overhangs at 45° (30° built) | - | 1.5 (0.8 to 1.3) |
+| `ded_arc_m_wire` | walls 5 (4.9 to 5.6 built, 2.5 for a cone) | overhangs at 45° (30° built) | - | 1.5, within (1 to 2 advised) |
 
 Lengths in millimetres, angles from the plate. The limits of the processes are kept as
 they are: most results were built with tuned parameters on one machine. A check of

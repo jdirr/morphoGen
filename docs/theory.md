@@ -23301,7 +23301,7 @@ unsupported, island, narrow pore, trapped void, undrained void), for a viewer.
 
 **The literature.** The values of the processes are recommendations; the file
 `printing/data/literature.yaml` holds what the peer-reviewed literature reports on them,
-68 results from 35 journal articles, theses and reviewed proceedings (no guide of a maker or
+71 results from 36 journal articles, theses and reviewed proceedings (no guide of a maker or
 a bureau), each with its kind (a design rule of its authors, the extreme that was built,
 what failed, a law), its material, its conditions and the confidence with which it was
 read. A limit $v$ that is a smallest size or angle is set against the results on its

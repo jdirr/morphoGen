@@ -7,7 +7,7 @@
 # processes.yaml) and how surely the value was read in it: high, in the full text or the
 # abstract of the source; medium, in a citing article or a review, or once in an excerpt.
 # Only journal articles, theses and reviewed proceedings are cited; no value comes from a
-# maker's or a service bureau's guide. Gathered on 5 December 2026.
+# maker's or a service bureau's guide. Gathered in December 2026.
 #
 # The kinds:
 #   recommended  a design rule of the authors (for a layer, the layer of their process);
@@ -574,6 +574,15 @@ evidence:
     source: Pereira2022
     confidence: high
   - process: ded_arc_m_wire
+    criterion: min_wall
+    kind: built
+    value: 2.5 mm
+    material: mild steel
+    conditions: a truncated cone 0.4 m wide built by cold metal transfer at 2.6 kg/h, for a
+      wall of 2 mm once machined
+    source: Williams2016
+    confidence: high
+  - process: ded_arc_m_wire
     criterion: overhang
     kind: built
     value: 30
@@ -593,6 +602,14 @@ evidence:
     source: Pereira2022
     confidence: high
   - process: ded_arc_m_wire
+    criterion: layer
+    kind: recommended
+    value: [1 mm, 2 mm]
+    material: metals
+    conditions: the normal layers of the process, in a review by one of its laboratories
+    source: Williams2016
+    confidence: high
+  - process: ded_arc_m_wire
     criterion: roughness
     kind: built
     value: [20.3 um, 26.1 um]
@@ -600,6 +617,15 @@ evidence:
     conditions: Sa of the faces of a vertical wall
     source: Pereira2022
     confidence: high
+  - process: ded_arc_m_wire
+    criterion: roughness
+    kind: built
+    value: 0.5 mm
+    material: metals
+    conditions: the waviness, not defined further, of walls of one bead with layers of 1 to
+      2 mm, about, after a study of Ti-6Al-4V by plasma
+    source: Williams2016
+    confidence: medium
 
 sources:
   Ameen2018: "W. Ameen, A. Al-Ahmari, M.K. Mohammed, S.H. Mian, Manufacturability of overhanging holes using electron beam melting, Metals 8(6) (2018) 397. doi:10.3390/met8060397"
@@ -629,5 +655,6 @@ sources:
   Smith2016: "C.J. Smith, F. Derguti, E. Hernández Nava et al., Dimensional accuracy of Electron Beam Melting (EBM) additive manufacture with regard to weight optimized truss structures, J. Mater. Process. Technol. 229 (2016) 128-138. doi:10.1016/j.jmatprotec.2015.08.028"
   Strano2013: "G. Strano, L. Hao, R.M. Everson, K.E. Evans, Surface roughness analysis, modelling and prediction in selective laser melting, J. Mater. Process. Technol. 213(4) (2013) 589-597. doi:10.1016/j.jmatprotec.2012.11.011"
   Wang2016: "D. Wang, S. Mai, D. Xiao, Y. Yang, Surface quality of the curved overhanging structure manufactured from 316-L stainless steel by SLM, Int. J. Adv. Manuf. Technol. 86 (2016) 781. doi:10.1007/s00170-015-8216-6"
+  Williams2016: "S.W. Williams, F. Martina, A.C. Addison, J. Ding, G. Pardal, P. Colegrove, Wire + Arc Additive Manufacturing, Mater. Sci. Technol. 32(7) (2016) 641-647. doi:10.1179/1743284715Y.0000000073"
   Yang2021: "X. Yang, W. Ma, W. Gu, Z. Zhang, B. Wang, Y. Wang, S. Liu, Multi-scale microstructure high-strength titanium alloy lattice structure manufactured via selective laser melting, RSC Adv. 11(37) (2021) 22734-22743. doi:10.1039/d1ra02355a"
   Zhong2024: "H.Z. Zhong, H.X. Mo et al., Design of conformal lattice metamaterials for additive manufacturing, Curr. Opin. Solid State Mater. Sci. (2024) 101162. doi:10.1016/j.cossms.2024.101162"

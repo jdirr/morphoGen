@@ -361,8 +361,16 @@ for name, wall in walls.items():
 * **A flat plate keeps 54 to 68 % of the thickness.** It is the thickest one with parallel faces
   inside the wall, over some 160 mm by 40 mm, one point in a thousand left as a mark. The
   deepest troughs of the waves set it: with the bow of the wall taken off, it changes by 0.2 mm
-  at the most. Allow 1 to 1.5 mm per face
-  to machine such walls.
+  at the most. Allow 1 to 1.5 mm per face to machine such walls.
+
+A review of the process by one of its laboratories
+([Williams et al. 2016](https://doi.org/10.1179/1743284715Y.0000000073)) gives waves of about
+0.5 mm for walls of one bead, without saying how they are measured. It holds that at medium
+rates of deposition (3 kg/h for steel; 2.3 here) the metal bought stays under 1.5 times that of
+the part: on their thickness alone, these walls ask for 1.5 to 1.9 times that of their plate. The
+one wall whose thickness it gives, a cone of 2.5 mm, was meant for 2 mm once machined, 0.25 mm off
+each face. That would not clean the walls of this page, which need 0.4 to 1.2 mm per face even
+with a tenth of the points left as marks.
 
 For the stiffness, by contrast, the waves matter little: the plate as stiff in tension or in
 bending is within 5 % of the mean thickness (`tension_low` to `bending_high`).
