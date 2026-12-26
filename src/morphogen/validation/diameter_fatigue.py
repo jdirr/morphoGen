@@ -53,7 +53,7 @@ Each prediction has an interval at 95 % from those of what it is made of, and is
 the measured strength through the interval of their difference (Zou & Donner 2008,
 :attr:`Prediction.difference`).
 
-Typical use (the workbooks are fetched once; the profiles of the likelihood take a minute)::
+Typical use (the workbooks are fetched once; the profiles of the likelihood take two minutes)::
 
     from morphogen.validation import diameter_fatigue as df
 
@@ -553,7 +553,7 @@ def explain(fits, *, draws: int = 20000, seed: int = 0) -> Explanations:
     ``fits`` of the groups ``"5.0"``, ``"2.5"``, ``"1.5"`` and ``"relieved"``
     (:func:`fit`); the intervals of the laws of the mean stress by ``draws`` of the strengths and
     of the residual stresses (normal, of the ± of the paper) from ``seed``. The profiles of the
-    likelihood take about a minute."""
+    likelihood take one to two minutes."""
     names = ("5.0", "2.5", "1.5", "relieved")
     measured = {name: strength(fits[name]) for name in names}
     out, weakest = [], {}
