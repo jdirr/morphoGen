@@ -620,18 +620,23 @@ morphogen.behaviours: Hill
 morphogen.behaviours: Isotropic
 morphogen.behaviours: Kelvin
 morphogen.behaviours: Linear
+morphogen.behaviours: LogNormal
+morphogen.behaviours: LogUniform
 morphogen.behaviours: Mechanism
 morphogen.behaviours: Mises
+morphogen.behaviours: Normal
 morphogen.behaviours: Norton
 morphogen.behaviours: NortonExp
 morphogen.behaviours: OhnoWang
 morphogen.behaviours: Plastic
+morphogen.behaviours: Posterior
 morphogen.behaviours: Power
 morphogen.behaviours: Prager
 morphogen.behaviours: Response
 morphogen.behaviours: ShearBulk
 morphogen.behaviours: StrainHardening
 morphogen.behaviours: Table
+morphogen.behaviours: Uniform
 morphogen.behaviours: Voce
 morphogen.behaviours: calibrate
 morphogen.behaviours: creep
@@ -639,6 +644,8 @@ morphogen.behaviours: cyclic
 morphogen.behaviours: discover
 morphogen.behaviours: elasticity_from_config
 morphogen.behaviours: history
+morphogen.behaviours: infer
+morphogen.behaviours: infer_behaviour
 morphogen.behaviours: mechanism_from_config
 morphogen.behaviours: relaxation
 morphogen.behaviours: shear
@@ -826,6 +833,23 @@ morphogen.behaviours.points.BrickLaw(behaviour)
 morphogen.behaviours.points.BrickLaw.plastic_strain(self, h)
 morphogen.behaviours.points.BrickLaw.scalar(self, h)
 morphogen.behaviours.points.BrickLaw.step(self, e_new, e_old, h_old, dt, dtemp=0.0)
+morphogen.behaviours.posterior.LogNormal(median, factor)
+morphogen.behaviours.posterior.LogUniform(low, high)
+morphogen.behaviours.posterior.NOISE
+morphogen.behaviours.posterior.Normal(mean, std, low=-inf, high=inf)
+morphogen.behaviours.posterior.Posterior(names, samples, log_likelihood, log_density, run, log_evidence, log_evidence_error, rhat, evaluations, steps=<factory>)
+morphogen.behaviours.posterior.Posterior.best(self)
+morphogen.behaviours.posterior.Posterior.correlation(self)
+morphogen.behaviours.posterior.Posterior.mean(self)
+morphogen.behaviours.posterior.Posterior.predict(self, model, q=(0.05, 0.5, 0.95), *, draws=200, seed=0)
+morphogen.behaviours.posterior.Posterior.quantile(self, q)
+morphogen.behaviours.posterior.Posterior.std(self)
+morphogen.behaviours.posterior.Posterior.table(self)
+morphogen.behaviours.posterior.Uniform(low, high)
+morphogen.behaviours.posterior.gaussian(predictions, data, noise, scale)
+morphogen.behaviours.posterior.infer(model, data, priors, *, noise=0.05, scale=None, vectorized=False, **options)
+morphogen.behaviours.posterior.infer_behaviour(law, experiments, priors=None, *, free=None, bounds=None, span=1.0, points=10, noise=None, **options)
+morphogen.behaviours.posterior.sample(log_likelihood, priors, *, particles=500, runs=4, moves=100, share=0.5, forget=0.5, workers=1, vectorized=False, seed=0, callback=None)
 morphogen.behaviours.rheology.ELEMENTS
 morphogen.behaviours.rheology.Element(kind, values, label='')
 morphogen.behaviours.rheology.Parallel(items)
@@ -3143,7 +3167,7 @@ morphogen.homogenization.magnetoelastic.field_stiffening(mesh, materials, applie
 morphogen.homogenization.magnetoelastic.magnetoelastic_laminate(materials, fractions, gradient, field, *, normal=2, vacuum=1.2566370614359173e-06, tol=1e-14)
 morphogen.homogenization.magnetoelastic.magnetoelastic_response(mesh, materials, gradients, fields, *, stresses=None, inductions=None, vacuum=1.2566370614359173e-06, tol=1e-09, maxiter=25)
 morphogen.homogenization.magnetoelastic.magnetostriction(mesh, materials, applied, *, specimen='rod', axis=2, vacuum=1.2566370614359173e-06, tol=1e-09, maxiter=25)
-morphogen.homogenization.materials.Material(young=None, poisson=None, conductivity=None, void=False, stiffness=None, conductivities=None, symmetry='isotropic', expansion=None, density=None, plasticity=None, crystal_plasticity=None, mfront=None, porous_plasticity=None, learned=None, electrical_conductivity=None, permittivity=None, permeability=None, diffusivity=None, refractive_index=None, coupling=None, viscoelasticity=None, hyperelasticity=None, damage=None, swelling=None, magnetization=None, ferromagnet=None, flow_stress=None, bricks=None)
+morphogen.homogenization.materials.Material(young=None, poisson=None, conductivity=None, void=False, stiffness=None, conductivities=None, symmetry='isotropic', expansion=None, density=None, plasticity=None, crystal_plasticity=None, mfront=None, porous_plasticity=None, learned=None, electrical_conductivity=None, permittivity=None, permeability=None, diffusivity=None, refractive_index=None, coupling=None, viscoelasticity=None, hyperelasticity=None, damage=None, swelling=None, magnetization=None, ferromagnet=None, flow_stress=None, bricks=None, thermoplastic=None)
 morphogen.homogenization.materials.Material.analytic
 morphogen.homogenization.materials.Material.anisotropic(cls, stiffness=None, *, conductivity=None, expansion=None)
 morphogen.homogenization.materials.Material.bulk
@@ -3681,6 +3705,18 @@ morphogen.homogenization.strands.screw(strain, length)
 morphogen.homogenization.strands.strand_cell(layers, materials, length=None, **kwargs)
 morphogen.homogenization.strands.strand_mechanics(layers, materials, *, length=None, friction=0.0, tension=0.0001, elements_per_lay=24, contact_stiffness=1.0, curvature=None, steps=10, cycle=False, progress=None)
 morphogen.homogenization.strands.thin_rod_strand(geometry, materials)
+morphogen.homogenization.thermoplastics.POLYMERS
+morphogen.homogenization.thermoplastics.Thermoplastic(young, poisson, branches=(), shear=(), bulk=(), scaling=None, sharpness=100.0, compression=None, tension=None, exponent=1.0, plastic_poisson=0.5, beta=None, viscosity=0.0, rate_exponent=1.0, kinematic=(), temperature=296.15, reference=None, wlf=None, softening=<factory>, mullins=0.0, heat_capacity=None, viscous_heat=True, convolution='exact')
+morphogen.homogenization.thermoplastics.Thermoplastic.from_config(cls, spec)
+morphogen.homogenization.thermoplastics.Thermoplastic.initial_moduli(self)
+morphogen.homogenization.thermoplastics.Thermoplastic.law_of(self, expansion=0.0)
+morphogen.homogenization.thermoplastics.Thermoplastic.relaxation(self, times, temperature=None)
+morphogen.homogenization.thermoplastics.Thermoplastic.shift(self, temperature)
+morphogen.homogenization.thermoplastics.Thermoplastic.springs(self)
+morphogen.homogenization.thermoplastics.Thermoplastic.to_config(self)
+morphogen.homogenization.thermoplastics.Thermoplastic.uniaxial(self, strain, times, *, finite=True, temperature=None, expansion=0.0)
+morphogen.homogenization.thermoplastics.Thermoplastic.yield_stresses(self, strain=0.0, temperature=None)
+morphogen.homogenization.thermoplastics.UniaxialTest(times, strain, stress, transverse, plastic_strain, heating)
 morphogen.homogenization.tortuosity.Tortuosity(porosity, diffusivity, connected, iterations=<factory>, residual=<factory>, balance=<factory>)
 morphogen.homogenization.tortuosity.Tortuosity.anisotropy(self, axis=2)
 morphogen.homogenization.tortuosity.Tortuosity.bruggeman(self, axis)
@@ -5450,6 +5486,7 @@ morphogen.laser.structures.graded(a, b, element, *, focus=(), fine=None, growth=
 morphogen.laser.structures.l_mesh(size=40.0, arm=16.0, *, element=1.0, fine=0.25, growth=1.2)
 morphogen.laser.structures.load_test(membrane, fixed, moved, direction, *, length, section, max_disp, step=0.004, max_step=0.02, drop=0.05, tol=1e-05, max_iterations=20, max_steps=400, failure_margin=None, record_history=False, monitors=None, keep_fields=True, erosion=False, max_breaks=2000, until=None)
 morphogen.laser.structures.pin_springs(domain, stiffness)
+morphogen.lattices: SINTERED_PA12
 morphogen.lattices: AsBuilt
 morphogen.lattices: BeamModel
 morphogen.lattices: BeamResult
@@ -11092,6 +11129,33 @@ morphogen.validation.comparison.compare(simulated, measured, *, numerical=0.0, i
 morphogen.validation.comparison.input_uncertainty(sensitivities, uncertainties)
 morphogen.validation.comparison.numerical_uncertainty(gci, value, *, coverage=2.0)
 morphogen.validation.comparison.trajectory_errors(reference, other)
+morphogen.validation.composite_paths.ARCHIVE
+morphogen.validation.composite_paths.LICENCE
+morphogen.validation.composite_paths.MATERIALS
+morphogen.validation.composite_paths.MD5
+morphogen.validation.composite_paths.MEMBERS_SHA256
+morphogen.validation.composite_paths.PAPER
+morphogen.validation.composite_paths.PathSet(name, ids, strain, stress)
+morphogen.validation.composite_paths.PathSet.dataset(self, points=None, *, padding='end')
+morphogen.validation.composite_paths.PathSet.lengths
+morphogen.validation.composite_paths.PathSet.mask(self, points=None, *, padding='end')
+morphogen.validation.composite_paths.PathSet.subset(self, index)
+morphogen.validation.composite_paths.PublishedNetwork(layers, start=-1.0)
+morphogen.validation.composite_paths.PublishedNetwork.hidden
+morphogen.validation.composite_paths.PublishedNetwork.n_parameters
+morphogen.validation.composite_paths.PublishedNetwork.predict(self, strain, times=None)
+morphogen.validation.composite_paths.SETS
+morphogen.validation.composite_paths.SIZE
+morphogen.validation.composite_paths.SOURCES
+morphogen.validation.composite_paths.STRAINS
+morphogen.validation.composite_paths.STRESSES
+morphogen.validation.composite_paths.URL
+morphogen.validation.composite_paths.fetch_composite_paths(directory, *, paths=None, timeout=600.0)
+morphogen.validation.composite_paths.mean_squared_error(predicted, stress, mask=None)
+morphogen.validation.composite_paths.published_network(archive)
+morphogen.validation.composite_paths.read_paths(archive, name='random', *, number=None)
+morphogen.validation.composite_paths.relative_errors(predicted, stress, mask)
+morphogen.validation.composite_paths.split(n, *, training=0.3, validation=0.05, calibration=0.0, seed=0)
 morphogen.validation.delamination.ARM
 morphogen.validation.delamination.CASES
 morphogen.validation.delamination.Case(name, kind, ratio, toughness, precrack, lever, measured, their_model, their_journal)
@@ -11462,6 +11526,24 @@ morphogen.validation.ply_cracking.compare_stiffness(tested, *, part=1.0)
 morphogen.validation.ply_cracking.fetch(directory, *, timeout=120.0)
 morphogen.validation.ply_cracking.predict_growth(tested, levels)
 morphogen.validation.ply_cracking.specimens(directory)
+morphogen.validation.polyamide_lattices.BULK
+morphogen.validation.polyamide_lattices.CELLS
+morphogen.validation.polyamide_lattices.CUBIC_DIAGONAL
+morphogen.validation.polyamide_lattices.LATTICES
+morphogen.validation.polyamide_lattices.PORE
+morphogen.validation.polyamide_lattices.POROSITY
+morphogen.validation.polyamide_lattices.RATE
+morphogen.validation.polyamide_lattices.SOURCES
+morphogen.validation.polyamide_lattices.STRUT_DIAMETERS
+morphogen.validation.polyamide_lattices.STRUT_LENGTH
+morphogen.validation.polyamide_lattices.Test(name, kind, diameter, direction, rate, modulus, strength, strain)
+morphogen.validation.polyamide_lattices.cell_image(per_diameter=8, *, margin=2)
+morphogen.validation.polyamide_lattices.fetch(directory, *, timeout=120.0)
+morphogen.validation.polyamide_lattices.measure(strain, stress)
+morphogen.validation.polyamide_lattices.pa12_tests(kind=None)
+morphogen.validation.polyamide_lattices.prepare_tests(archive, output=None)
+morphogen.validation.polyamide_lattices.read_tests(archive)
+morphogen.validation.polyamide_lattices.steepest(strain, stress, *, width=0.01, below=0.08)
 morphogen.validation.polyurethane.BLOCK
 morphogen.validation.polyurethane.POLYURETHANE
 morphogen.validation.polyurethane.POLYURETHANE_FILES

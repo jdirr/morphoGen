@@ -248,6 +248,37 @@ What changed from one version of morphoGen to the next, newest first.
   by the FFT solver rank their grains as published (0.998) with median ratios of 0.997 to
   1.008, the highest grain 14 and 22 % low in two of them, probably for want of a backstress
   that saturates.
+* The behaviour of thermoplastic polymers, viscoelastic and viscoplastic
+  (`Material(thermoplastic=...)`, `morphogen.homogenization.thermoplastics`; [theory
+  notes](docs/theory.md) §376), after Nguyen et al. (2016): Maxwell branches in volume and
+  in shear, yield stresses of their own in tension and in compression, a flow that depends
+  on the pressure and on the rate, a kinematic hardening. It works in small and finite
+  strains, at a material point, by finite elements and on voxels. Two published sets
+  describe laser-sintered polyamide 12 along its layers' normal and across it
+  (`pa12_vertical`, `pa12_horizontal`; Wu et al. 2023). `identify_references` finds its
+  parameters by their names, and `Thermoplastic.uniaxial` runs a tension or a compression
+  in about a millisecond.
+* Its thermomechanical extension (§377), after Jinaga et al. (2025): moduli that change
+  with the strain and its sign, relaxation times and yield stresses that follow the
+  temperature, Mullins' softening under cycles, and self-heating. The published
+  `polypropylene` (−10 °C to 70 °C) and thermoplastic `polyurethane` come with it.
+* Bayesian calibration (`morphogen.behaviours.posterior`; §378; a section of [the
+  guide](docs/bricks.md)): `infer_behaviour` gives the distribution of the parameters of a
+  behaviour of bricks given its tests, `infer` that of any model, by sequential Monte
+  Carlo, with priors `Uniform`, `LogUniform`, `Normal` and `LogNormal`, a noise given or
+  inferred, the evidence of the model and the agreement of independent runs.
+* A case study, [why small printed lattices are softer than they should
+  be](docs/case_pa12_lattices.md): one cell of sintered polyamide 12 at five sizes, its
+  struts and its lattices (Cobian et al. 2024; §379). `morphogen.validation.
+  polyamide_lattices` ships what morphoGen measured on the 256 published curves, and
+  fetches them. `morphogen.lattices.SINTERED_PA12` holds the settings of such struts as
+  built.
+* A case study, [a learned law on the loading paths of
+  others](docs/case_learned_paths.md) (§380): the laws of `morphogen.learning` trained on the
+  9,957 published paths of a fibre composite of Wu et al. (2020), against the network of the
+  paper. They err by 1 % on random walks and by 5 to 8 % on cycles, which neither the domain nor
+  the conformal band signals. `morphogen.validation.composite_paths` fetches the paths and
+  that network.
 
 ### Changed
 
