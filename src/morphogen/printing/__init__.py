@@ -11,6 +11,9 @@ toolpaths of parts; with them, the checks of printability and the fixes of
   materials and sources), each limit of a process against it (:func:`compare_literature`),
   and its laws: the roughness of the steps of the layers (:func:`stair_step_roughness`,
   :func:`surface_roughness`), the tracks of a deposited wall (:func:`deposited_wall`);
+* :mod:`~morphogen.printing.deposited_walls`: walls of directed energy deposition as built
+  (:class:`DepositedWall`), the relief of their faces identified in a scan, drawn with the
+  same statistics, and what it does to their stiffness (:func:`section_moduli`);
 * :func:`printability`: what a process cannot build in a part, on its voxels and exactly
   for the struts of lattices (a :class:`~morphogen.analysis.printability.Printability`,
   its findings and the map of the voxels at fault); :func:`build_directions` ranks the
@@ -59,6 +62,7 @@ from morphogen.printing.asbuilt import (
     as_built_part,
     compensated_channel,
 )
+from morphogen.printing.deposited_walls import DepositedWall, FaceRelief, section_moduli
 from morphogen.printing.literature import (
     Comparison,
     Evidence,
@@ -85,7 +89,9 @@ __all__ = [
     "LABELS",
     "Channel",
     "Comparison",
+    "DepositedWall",
     "Evidence",
+    "FaceRelief",
     "Finding",
     "Printability",
     "Process",
@@ -108,6 +114,7 @@ __all__ = [
     "printability",
     "process_kind",
     "resolve_process",
+    "section_moduli",
     "self_supported",
     "sources",
     "stair_step_roughness",
