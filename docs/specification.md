@@ -258,7 +258,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-E24 | A command of Autodesk Fusion and Rhino that fills a body with a morphoGen architecture | S | Done |
 | FR-E25 | CAD files read as the envelope of a part (STEP, IGES, BREP, meshes) with their units and faces; CATIA and SolidWorks parts through these programs | S | Done |
 | FR-E26 | Surfaces of directional properties written for ParaView (VTP, VTU, PLY) | S | Done |
-| FR-E27 | Printing by a process: the limits of ten additive manufacturing processes (ISO/ASTM 52900) with their sources, the checks and fixes of a part, toolpaths, 3MF beam lattices, slices and toolpaths | S | Done |
+| FR-E27 | Printing by a process: the limits of ten additive manufacturing processes (ISO/ASTM 52900) with their sources, the checks and fixes of a part, toolpaths and the order of their paths that shortens the travels, 3MF beam lattices, slices and toolpaths | S | Done |
 | FR-E28 | The periodic equations of the cell of an oblique lattice for Abaqus and CalculiX (a reference node per period, the dual basis for stresses) and the table of the links of its nodes | S | Done |
 | FR-E29 | The open-source chain of a structural analysis: the part meshed by Gmsh, solved by CalculiX, its results read and turned into the files of ParaView with the script that draws it in bands of stress and animates it, CalculiX checked against morphoGen on the same mesh | S | Done |
 | FR-E30 | Benchmarks open to other codes: cases given by their exact geometry, their inputs for other codes (voxels, periodic meshes, studies of Code_Aster, cases of OpenFOAM), reference values with their uncertainties, results files and their check against the references (`morphogen benchmark`) | S | Done |
@@ -786,6 +786,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.128 | 2026-12-25 | Orientation volumes of DREAM.3D and their grains (`io.dream3d`), and the printed legs of AM Bench measured in three dimensions (`validation.ambench_volumes`; theory notes §354): on the real grains, IN625 yields 1.040 times as much across the build direction as along it and IN718 0.962 times; Young's modulus of IN718 along it is 207 GPa for 123.6 GPa reported by AMB2025-02, below the softest direction of the crystal, on curves that bend from the first load. Requirement FR-E35 |
 | 2.129 | 2026-12-25 | The grains of a metal printed by laser, grown from its scan (`models.laser_grains`), against the maps of IN625 of AM Bench 2022 (`validation.ambench_grains`): FR-G131 |
 | 2.130 | 2026-12-25 | Young's modulus of the sintered polyamide 12 of AM Bench 2018 from its pores (`validation.ambench_polyamide`): FR-H115 |
+| 2.143 | 2026-12-25 | The order of the paths of a toolpath that shortens the travels between them (`toolpath(..., order=)`, `Toolpath.ordered`), and their length (`Toolpath.travel`): nearest path, 2-opt and moves of short runs, the contours before the hatches or the infill, rank by rank or mixed; never below the shortest order of small sets of paths, the travel that of the G-code read back (FR-E27 widened; theory notes §203) |
 
 ## 14. References
 
