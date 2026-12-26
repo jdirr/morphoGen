@@ -219,12 +219,14 @@ The case studies that compare are written so that each step can be checked:
   characterization. The reading of one number moves the peak by two thirds, far more than
   the grids; with the beams' own modulus, the peak lies within twice the validation
   uncertainty, and the deflection at the peak, compared in the same way, does not.
-* [Mixed-mode cracks in mortar](case_mixed_mode.md): the two tests of the same benchmark,
-  a notched section driven by the edges that image correlation measured, image after
+* [Mixed-mode cracks in mortar](case_mixed_mode.md): five tests of the same benchmark,
+  notched sections driven by the edges that image correlation measured, image after
   image, through tension, shear and rotation. The model over-predicts the peak shear of
-  the first propagation by a quarter in both tests: within twice the validation
-  uncertainty in the first, only because the modulus of the mortar is uncertain, and
-  beyond it in the second. Its cracks carry no shear once open, so the later steps, where
+  the first propagation by a quarter in the first two tests; three more, compared since,
+  give +14, −16 and −15 %, so that the quarter was no bias of the model. Four of the five
+  comparisons lie within twice the validation uncertainty, but no single modulus of the mortar
+  closes the five errors, and the other uncertainties do not cover what it leaves: something
+  that differs from one test to the next is missing from the budget. Its cracks carry no shear once open, so the later steps, where
   the cracks of the block are sheared, are out of its reach.
 * [A polyurethane adhesive](case_polyurethane.md): calibration is not validation. Four
   hyperelastic laws fitted to tension curves are scored on the coupons, the strain rates
@@ -289,6 +291,19 @@ The case studies that compare are written so that each step can be checked:
   the struts, the reading of the field and the alloys of the studies, whose medians part
   by a factor of three; the scaffolds and lattices that the record holds among its coupons
   are left out as documented.
+* [The fatigue of printed 316L against its
+  diameter](theory.md#389-the-random-fatigue-limit-and-the-fatigue-of-printed-316l-against-its-diameter-homogenizationrandom_fatigue_limit-validationdiameter_fatigue)
+  (`morphogen.validation.diameter_fatigue`, [theory notes](theory.md) §389): the published
+  analysis of 129 ultrasonic tests at 5.0, 2.5 and 1.5 mm found again by the random fatigue
+  limit, 89.2, 99.2 and 121.5 MPa at 10⁸ cycles for 89.5, 98.7 and 123.0 in its table (122.0
+  in its abstract). The likelihoods that the authors' calculator shows come out within 0.002
+  once the quantiles of the limit and of the error are added as it adds them. Predicted from
+  the other groups, the 1.5 mm (median 122 MPa, 104 to 137) are given 104 MPa by the weakest
+  link on the areas, 129 by the residual stress on a line calibrated on relieved specimens,
+  149 by both, 154 and 164 by the formulas of Smith, Watson and Topper and of Goodman and
+  121 by that of Gerber, chosen after them. The size accounts for most of what parts the
+  diameters but not for the scatter of the thinnest, and the residual stress of the 2.5 mm,
+  which would tell the two explanations apart, was not measured.
 * Critical distances against the notched specimens of COST CA23109
   (`morphogen.validation.notched_fatigue`, [theory notes](theory.md) §320 and §321): the
   elastic fields of round bars under tension, torsion and bending and of plates in their
@@ -313,6 +328,17 @@ The case studies that compare are written so that each step can be checked:
   known. A law of Paris fitted to the counts at two levels of stress predicts those at the
   others within 0.066 and 0.075 cracks per mm for the thick laminate, whose coupons scatter by
   0.04 to 0.07, and 0.175 for the thin one; it does not carry over from one to the other.
+* The fatigue indicators of polycrystals against PRISMS-Fatigue
+  (`morphogen.validation.prisms_fatigue`, [theory notes](theory.md) §388): its open dataset of
+  aluminium 7075-T6, 90 volumes of 29³ voxels cycled at ±0.7 %. From the published slips, the
+  ten highest of some 7 400 grains per texture fall on the published figure within 1.2 %, but
+  two of the rolled texture (3.6 and 2.7 % above it: equidistant voxels that the rounding of
+  the reference splits); the extremes extrapolated to a volume of 41 000 grains hold the
+  published highest grain in five intervals of six. Four volumes cycled by the FFT solver, one
+  cycle, nothing fitted: the peak and valley stresses within 1 %, the grains ranked as
+  published (0.998) with a median ratio of 0.997 to 1.008; the highest grain 1 and 2 % high in two
+  volumes and 14 and 22 % low in the two others, probably because the published backstress
+  saturates and morphoGen's does not. Computations against computations: no crack, no life.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out

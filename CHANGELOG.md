@@ -279,6 +279,68 @@ What changed from one version of morphoGen to the next, newest first.
   its edges. The law of growth fitted at two levels of stress predicts the others nearly within
   the scatter of the coupons for the thick 90° block, less well for the thin one, and does not
   carry over from one thickness to the other.
+* Published datasets of Materials Commons, the repository of the PRISMS Center, read file by
+  file (`morphogen.validation.materials_commons`: `folder`, `fetch`, `content`, `licence`):
+  the site offers a dataset as one archive, of 40 GB for a set of tomographies, its interface
+  for programs each of its files alone, without an account. Each file is checked against the
+  size and the MD5 sum that the dataset publishes.
+* Three more tests of the CARPIUC benchmark (Poncelet 2019) in
+  `morphogen.validation.mixed_mode_tests`: two notched blocks turned or pulled while
+  sheared, one sheared then pulled. The case study of [mixed-mode
+  cracks](docs/case_mixed_mode.md) compares them in the terms of V&V 20 and corrects its
+  conclusion: the model does not over-predict the peak shear by a quarter, as the first two
+  tests let think; the five errors are +25, +26, +14, −16 and −15 %, and scatter more than
+  their uncertainties allow with one modulus for the batch ([theory notes](docs/theory.md)
+  §224).
+* Seventeen printed steel lattices against the surfaces they were printed from
+  (`morphogen.validation.printed_lattices`, [theory notes](docs/theory.md) §387): the
+  tomographies of the dataset LatticeAlign (Amano 2026) fetched slice by slice, laid on their
+  design (`place`), and how far their surfaces stand from it by the direction they face
+  (`deviations`, `slope_profile`, `fit_law`), the build direction found from the scan. The
+  measures of the seventeen are in the package (`measured_lattices`) and give the surface as
+  built of each steel (`steel_surface`, an `AsBuilt`): the 4340 cubes are 3 to 8 % lighter than
+  drawn, the 316L ones 4 to 19 % heavier. The law of a steel, fitted on two kinds of cells,
+  gives the stiffness of the third as its scans do within 4 % (4340) and 8 % (316L) root mean
+  square, where the design as drawn is 13 to 17 % off.
+* The interfaces of a mixture that coarsens against published simulations
+  (`morphogen.validation.coarsening`, [theory notes](docs/theory.md) §390): the length, the
+  mean curvature, the genus and the autocorrelations of a composition
+  (`interface_statistics`), and those that Andrews, Voorhees & Thornton (2020) published
+  (`coarsened_mixture`).
+* The random fatigue limit (`morphogen.homogenization.random_fatigue_limit`; [theory
+  notes](docs/theory.md) §389): the model of Pascual and Meeker (1999),
+  `ln N = β0 + β1 ln(S − γ) + e` with a fatigue limit `γ` of each specimen, Weibull,
+  lognormal, normal, constant or none, fitted by maximum likelihood with the run-outs kept
+  (`fit_random_limit`, `RandomLimit`, `RandomLimitFit`): strengths at a life with their
+  quantiles, mean and scatter over the specimens, intervals by the profile of the
+  likelihood, specimens of several sizes by the weakest link; and the staircase of Dixon and
+  Mood (`staircase`). Checked against the preprint of Pascual and Meeker on their laminate
+  panels, to the digits printed.
+* The fatigue of 316L printed by laser powder bed fusion against its diameter
+  (`morphogen.validation.diameter_fatigue`; [theory notes](docs/theory.md) §389): the
+  strengths at 10⁸ cycles of Trombley et al. (2025) at 5.0, 2.5 and 1.5 mm found again from
+  their tests, read at run time from Materials Commons (dataset 2564, no licence stated:
+  never shipped), with the calculator of the authors; and the size effect predicted, group
+  from group, by the weakest link on the areas and the volumes, by the residual stress as a
+  mean stress (Goodman, Gerber, Smith–Watson–Topper, a line calibrated on relieved
+  specimens) and by both, with intervals (`explain`), and what the data cannot tell. A
+  paragraph on it in [the fatigue of titanium lattices](docs/case_fatigue.md), section 5.
+* Fatigue indicator parameters of crystal plasticity
+  (`morphogen.homogenization.fatigue_indicators`; §388): the net slips and the stresses normal
+  to the slip planes at the peak and the valley of a cycle, kept along the paths of the finite
+  element and FFT solvers (`SlipHistory`); the crystallographic parameter of Fatemi and Socie
+  (`fatemi_socie_indicator`, `cycle_indicators`); its means over the slip bands of the grains
+  of a voxel image, their sub-bands and the grains (`SlipBands`), the highest grains of an
+  ensemble; Gumbel's and Fréchet's laws of the extremes (`fit_extremes`, `ExtremeValueLaw`)
+  by maximum likelihood, by the highest values of a sample and by the plotted line, and what
+  they give over larger volumes. The steps given to a `monitor` carry the internal variables
+  (`StepState.state`).
+* The published volumes of PRISMS-Fatigue (`morphogen.validation.prisms_fatigue`; §388):
+  aluminium 7075-T6 cycled at ±0.7 %, fetched at run time from Materials Commons. From their
+  slips, the highest of 22 269 grains fall on the published figure; four of the volumes cycled
+  by the FFT solver rank their grains as published (0.998) with median ratios of 0.997 to
+  1.008, the highest grain 14 and 22 % low in two of them, probably for want of a backstress
+  that saturates.
 
 ### Changed
 
@@ -390,6 +452,15 @@ What changed from one version of morphoGen to the next, newest first.
   and Levin (1967) once in English and once in Russian, now one entry with both. A test
   checks that no work is listed twice, its authors, year and title compared without their
   punctuation.
+* The patterns of spinodal decomposition older than the age 9.6 (`coarsening` of `Spinodal`,
+  `cahn_hilliard` with its default steps) had wrinkled interfaces and coarsened too slowly: the
+  time steps grew up to `1/ω_m`, where the linear stabilization of the scheme slows the short
+  waves by several times. The spread of the mean curvature of the interfaces, scaled by their
+  length, was 0.43 at the age 160 for 0.32 published (Andrews, Voorhees & Thornton 2020). The
+  steps stop at `0.2/ω_m` now (`LONGEST_STEP`, [theory notes](docs/theory.md) §390). The same
+  seed gives another pattern past that age: at the default age, 10, no voxel of a pattern of
+  48³ changes, at the age 20 2.6 % of them; the pattern is longer by 4 % at the age 30 and by
+  15 % at 160.
 
 ## 1.5.0 (2026-12-24)
 

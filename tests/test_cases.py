@@ -68,6 +68,10 @@ PAGES = {
         "RUNS = {1: np.arange(2, 668, 2), 2: np.arange(1, 228)}": "RUNS = "
         "{1: np.r_[np.arange(30, 667, 30), 666], 2: np.r_[np.arange(10, 227, 10), 227]}",
         "STRIDE = 5  # images per step, about": "STRIDE = 150  # images per step, about",
+        "MORE_RUNS = {3: np.arange(1, 281), 4: np.arange(1, 92), 5: np.arange(1, 335)}  # every "
+        "image": "MORE_RUNS = {3: np.array([70, 120, 280]), 4: np.array([91]), "
+        "5: np.array([127, 334])}",
+        "COARSER = 5  # images per step of the runs on the finer grid": "COARSER = 9",
     },
     POLYURETHANE: {"STRETCH = np.linspace(1.0, 2.0, 1001)": "STRETCH = np.linspace(1.0, 2.0, 201)"},
     WING_BOX: {
@@ -301,7 +305,8 @@ def test_mixed_mode_case_snippets(tmp_path, monkeypatch):
     """The mixed-mode tests of mortar driven by their measured edges, at a few steps: the
     elastic pre-tests read a modulus near that of the benchmark, the two tests run through,
     the comparison of V&V 20 of each has all its parts, the numerical one from the grids, the
-    steps and the tolerance, the data one the uncertainty of the load cell."""
+    steps and the tolerance, the data one the uncertainty of the load cell; the three more
+    tests are compared at their measured peaks in the same terms."""
     ns = _run(MIXED_MODE, tmp_path, monkeypatch)
     assert 15.0 < ns["together"] < 35.0 and len(ns["moduli"]) == 4
     for images, forces, result, steps in ns["curves"].values():
@@ -314,7 +319,18 @@ def test_mixed_mode_case_snippets(tmp_path, monkeypatch):
         assert set(effects) == {"f_t", "G_F", "E", "faces"}
         assert out["u_D"] == pytest.approx(0.08)
         assert out["u_val"] >= max(out["u_num"], out["u_input"], out["u_D"]) > 0.0
-    for name in ("loading", "forces", "cracks", "validation"):
+    peaks = {3: 6.8439, 4: 4.4918, 5: 5.6009}
+    assert set(ns["checks"]) == set(ns["later"]) == set(peaks)
+    for number, (numerics, effects, comparison) in ns["checks"].items():
+        out = comparison.to_dict()
+        assert set(numerics) == {"grid", "tolerance"}
+        assert set(effects) == {"f_t", "G_F", "E", "faces"} and effects["E"] > 0.0
+        assert out["measured"] == pytest.approx(peaks[number])
+        images, forces, result, steps = ns["later"][number]
+        assert forces.shape[0] == len(images) + 1 and np.all(np.isfinite(forces))
+        assert set(result.snapshots) == set(steps)
+    assert set(ns["asked"]) == set(ns["errors"]) == {1, 2, 3, 4, 5}
+    for name in ("loading", "forces", "cracks", "validation", "more"):
         assert (tmp_path / f"mixed_mode_{name}.png").is_file(), name
 
 

@@ -175,7 +175,7 @@ def test_the_raw_files_fetched_and_checked(tmp_path, monkeypatch):
 # -- the mixed-mode tests ----------------------------------------------------------------------
 
 
-def test_the_two_mixed_mode_tests():
+def test_the_first_two_mixed_mode_tests():
     """The tests shipped: every correlated image of each (668 and 228) from the unloaded
     reference, times growing by 50 and 100 s, the edges of the two faces, the residuals of
     their affine fits those of the correlation's noise in test 1 and nil in test 2 (its files
@@ -183,7 +183,7 @@ def test_the_two_mixed_mode_tests():
     machine, the peaks of the shear of the first propagations (4.08 and 4.18 kN), the
     provenance and the licence."""
     tests = mixed_mode_tests()
-    assert sorted(tests) == [1, 2]
+    assert sorted(tests) == [1, 2, 3, 4, 5]
     for number, images, period in ((1, 668, 50.0), (2, 228, 100.0)):
         test = tests[number]
         assert len(test.time) == len(test.image) == images and test.steps == images - 1
@@ -213,7 +213,38 @@ def test_the_two_mixed_mode_tests():
     assert MIXED_MODE_TESTS["mortar"] == MORTAR_BEAMS["mortar"]
     assert all(1 <= page <= 8 for page in MIXED_MODE_TESTS["pages"].values())
     text = (Path(mixed_mode.__file__).parent / "data" / "mixed_mode_tests.csv").read_text()
-    assert len(text.encode()) < 200_000 and "CC BY 4.0" in text and "3233491" in text
+    assert len(text.encode()) < 300_000 and "CC BY 4.0" in text
+    assert all(str(record) in text for record in mixed_mode.RAW_RECORDS.values())
+
+
+def test_the_three_more_mixed_mode_tests():
+    """The tests of the two later records: every correlated image of each (281, 92 and 335), a
+    reference at rest, the residuals of the edges within the noise of the correlation, the
+    peaks of the shear force, the tensile force that the record of NP2 repeats from the shear
+    left out, no torque, the notches of each."""
+    tests = mixed_mode_tests()
+    names = {number: test.name for number, test in tests.items()}
+    assert names == {1: "IT3", 2: "IT2", 3: "IT1", 4: "P4", 5: "NP2"}
+    peaks = {3: (6.8439, 68), 4: (4.4917, 85), 5: (5.6010, 127)}
+    for number, images, period, first in ((3, 281, 100, 0), (4, 92, 50, 760), (5, 335, 50, 0)):
+        test = tests[number]
+        assert len(test.time) == len(test.image) == images and test.image[0] == first
+        steps = np.diff(test.time[1:])
+        assert np.all(steps > 0.0) and np.median(steps) == period
+        for edge in test.edges.values():
+            assert edge.shape == (images, 4) and np.all(edge[0] == 0.0)
+        residuals = np.concatenate(list(test.residuals.values()))
+        assert 0.5e-3 < np.median(residuals) < 2.7e-3 and residuals.max() < 5e-3
+        assert np.all(test.force[0, :1] == 0.0) and np.all(np.isnan(test.torque))
+        peak, image = peaks[number]
+        assert np.nanmax(test.force[:, 0]) == pytest.approx(peak, abs=1e-4)
+        assert np.nanargmax(test.force[:, 0]) == image
+        length = test.notches["length"]
+        assert (test.phases(2.5) == 0).sum() == 2 * 2 * length / 2.5
+    assert np.all(np.isnan(tests[5].force[:, 1])) and np.isfinite(tests[5].force[:, 0]).sum() == 334
+    assert np.nanmax(tests[4].force[:, 1]) == pytest.approx(14.7643)
+    for number, record in mixed_mode.RAW_RECORDS.items():
+        assert any(f"zenodo.{record}" in source for source in MIXED_MODE_TESTS["sources"]), number
 
 
 def test_the_sections_and_the_motions_of_the_mixed_mode_tests():
@@ -260,14 +291,18 @@ def _edge_file(images: list[int], y: np.ndarray, table: np.ndarray, noise: float
     return "\n".join(lines) + "\n"
 
 
+#: The images between two correlated ones of the small tests
+STRIDES = {1: 10, 2: 20, 3: 20, 4: 10, 5: 10}
+
+
 def _raw_tests(folder, steps: int = 6) -> dict:
-    """Raw files of two small tests in ``folder``: the tables of their edges and their
+    """Raw files of five small tests in ``folder``: the tables of their edges and their
     forces."""
     from scipy.io import savemat
 
     y = np.linspace(-92.0, 92.0, 41)
     truth = {}
-    for number, stride in ((1, 10), (2, 20)):
+    for number, stride in STRIDES.items():
         images = [31 + stride * k for k in range(steps)]
         for face in (1, 2):
             for edge in ("top", "bottom"):
@@ -276,31 +311,48 @@ def _raw_tests(folder, steps: int = 6) -> dict:
                 rates = [2e-3, 1e-3 * face, 1e-6, -3e-6 * number]
                 table[1:] = scale * np.outer(np.arange(1, steps + 1), rates)
                 text = _edge_file(images, y, table, 1e-3 if number == 1 else 0.0, face == 1)
+                if number == 4:  # its reference is a photograph, once misspelt
+                    head = "fphoto_21HAUT" if face == 2 else "photo_21HAUT"
+                    text = "\n".join([head, *text.splitlines()[1:]]) + "\n"
                 name = mixed_mode.RAW_FILES[f"test{number}_face{face}_{edge}"][0]
                 (folder / name).write_bytes(text.encode("latin-1"))
                 truth[number, face, edge] = table
         forces = np.column_stack(
             [np.linspace(0.0, 2.5, steps - 1), np.linspace(0.0, -4.0, steps - 1)]
         )
-        if number == 1:
+        if number == 3:
+            rows = [r"{\rtf1\ansi\ansicpg1252", r"{\fonttbl\f0 Helvetica;}", r"\f0 \cf0 shear \\"]
+            rows += [f"{f:.6f}\t   {g:.6f}\\" for f, g in forces] + ["}"]
+            (folder / "IT1_forces.rtf").write_text("\n".join(rows), encoding="latin-1")
+        elif number in (4, 5):
+            if number == 5:  # the tensile force of the record repeats the shear force
+                forces[:, 1] = forces[:, 0]
+            rows = ["Shear_force    Tensile_force"] + [f"  {f:.6f} {g:.6f} " for f, g in forces]
+            name = mixed_mode.RAW_FILES[f"test{number}_forces"][0]
+            (folder / name).write_text("\n".join(rows), encoding="latin-1")
+            if number == 5:
+                forces[:, 1] = np.nan
+        elif number == 1:
             rows = ["Shear_force             Tensile_force"]
             rows += [f"{f:.6f}\t{g:.6f}".replace(".", ",") for f, g in forces] + ["", ""]
             (folder / "Test1_Forces.txt").write_text("\n".join(rows), encoding="latin-1")
         else:
             savemat(folder / "Test2_Forces.mat", {"cons": forces})
         truth[number, "forces"] = forces
-        time = np.arange(0.0, 5.0 * images[-1] + 10.0, 1.0)
-        torques = np.column_stack([time, 1e-4 * time, 0 * time, 0 * time])
-        np.savetxt(folder / f"Test{number}_Torques.txt", torques, fmt="%.7e")
+        if number < 3:
+            time = np.arange(0.0, 5.0 * images[-1] + 10.0, 1.0)
+            torques = np.column_stack([time, 1e-4 * time, 0 * time, 0 * time])
+            np.savetxt(folder / f"Test{number}_Torques.txt", torques, fmt="%.7e")
     return truth
 
 
 def test_the_processing_of_the_raw_files_of_the_mixed_mode_tests(tmp_path):
-    """Raw files of two small tests, read and processed: the affine motion of each edge found
+    """Raw files of five small tests, read and processed: the affine motion of each edge found
     again within the rounding of the file (0.01 µm), the residual of the noise added to the
     nodes, the times of the images, the forces with empty fields past their last, the torque
-    interpolated; the text read back as written; files that are not those of the tests
-    refused."""
+    interpolated where there is one; the reference that is a photograph and the forces in rich
+    text read, the tensile force that repeats the shear left out; the text read back as
+    written; files that are not those of the tests refused."""
     truth = _raw_tests(tmp_path)
     raw = mixed_mode.read_raw_edge(tmp_path / "Test1_Face_2_BC_top.txt")
     assert raw["image"][0] == 0 and list(raw["image"][1:3]) == [31, 41]
@@ -308,10 +360,11 @@ def test_the_processing_of_the_raw_files_of_the_mixed_mode_tests(tmp_path):
     text = prepare_mixed_mode_tests(tmp_path, tmp_path / "out.csv")
     assert (tmp_path / "out.csv").read_text(encoding="utf-8") == text
     tests = mixed_mode._parse(text)
-    for number in (1, 2):
+    for number, stride in STRIDES.items():
         test = tests[number]
-        assert test.steps == 6 and test.time[0] == 0.0 and test.time[1] == 150.0
-        assert np.allclose(np.diff(test.time[1:]), 50.0 * number)
+        start = (21, 100.0) if number == 4 else (0, 0.0)
+        assert (test.image[0], test.time[0]) == start and test.steps == 6
+        assert test.time[1] == 150.0 and np.allclose(np.diff(test.time[1:]), 5.0 * stride)
         for face in (1, 2):
             for edge in ("top", "bottom"):
                 table = truth[number, face, edge]
@@ -322,9 +375,12 @@ def test_the_processing_of_the_raw_files_of_the_mixed_mode_tests(tmp_path):
                     assert np.all((residual > 0.5e-3) & (residual < 2.5e-3))
                 else:
                     assert np.all(residual < 1e-5)
-        assert np.allclose(test.force[:5], truth[number, "forces"], atol=1e-4)
+        assert np.allclose(test.force[:5], truth[number, "forces"], atol=1e-4, equal_nan=True)
         assert np.all(np.isnan(test.force[5:]))
-        assert np.allclose(test.torque, 1e-4 * test.time, atol=1e-4)
+        if number < 3:
+            assert np.allclose(test.torque, 1e-4 * test.time, atol=1e-4)
+        else:
+            assert np.all(np.isnan(test.torque))
     with pytest.raises(ValueError, match="not a file of boundary"):
         (tmp_path / "bad.txt").write_text("photo_31 nr1\n1 2 3\n", encoding="latin-1")
         mixed_mode.read_raw_edge(tmp_path / "bad.txt")
@@ -341,8 +397,8 @@ def test_the_processing_of_the_raw_files_of_the_mixed_mode_tests(tmp_path):
 
 
 def test_the_raw_files_of_the_mixed_mode_tests_fetched_and_checked(tmp_path, monkeypatch):
-    """The twelve raw files downloaded once from Zenodo, each checked against its MD5 sum: a
-    file of the right sum kept without a download, one of a wrong sum refused."""
+    """The 27 raw files downloaded once from the three records of Zenodo, each checked against
+    its MD5 sum: a file of the right sum kept without a download, one of a wrong sum refused."""
     payload = {file: f"{name}\n".encode() for name, (file, _) in mixed_mode.RAW_FILES.items()}
     sums = {name: (file, hashlib.md5(payload[file]).hexdigest())
             for name, (file, _) in mixed_mode.RAW_FILES.items()}  # fmt: skip
@@ -355,10 +411,11 @@ def test_the_raw_files_of_the_mixed_mode_tests_fetched_and_checked(tmp_path, mon
 
     monkeypatch.setattr(mixed_mode.urllib.request, "urlopen", urlopen)
     paths = fetch_mixed_mode_tests(tmp_path)
-    assert len(paths) == 12 and len(asked) == 12 and all(p.is_file() for p in paths)
-    assert all("zenodo.org/api/records/3233491/files/" in url for url in asked)
+    assert len(paths) == len(asked) == 27 and all(p.is_file() for p in paths)
+    records = [url.split("zenodo.org/api/records/")[1].split("/files/")[0] for url in asked]
+    assert records == ["3233491"] * 12 + ["2625006"] * 5 + ["2624327"] * 10
     fetch_mixed_mode_tests(tmp_path)
-    assert len(asked) == 12
+    assert len(asked) == 27
     first = sorted(sums)[0]
     sums[first] = (sums[first][0], "0" * 32)
     with pytest.raises(OSError, match="MD5"):
