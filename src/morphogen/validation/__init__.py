@@ -95,6 +95,11 @@ with them.
   archive cut before its directory), the settings of their notebooks and the values of their
   papers, against which :mod:`morphogen.analysis.fibre_orientation` and
   :mod:`morphogen.morphology.fibre_tracking` are checked;
+* :mod:`morphogen.validation.ply_cracking`: the cross-ply laminates of TU Delft whose 90° plies
+  crack in fatigue (Li et al. 2022), fetched at run time
+  (:func:`~morphogen.validation.ply_cracking.fetch`), and a coupon of NASA (Chiachío et al.
+  2014): their stiffness at the density of cracks measured, and the growth of the cracks,
+  against :mod:`morphogen.laminates.cracking`;
 * :mod:`morphogen.validation.materials_commons`: the published datasets of Materials Commons
   (PRISMS Center, University of Michigan), their folders listed and their files fetched one
   by one and checked (:func:`~morphogen.validation.materials_commons.fetch`), without the

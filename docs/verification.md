@@ -311,6 +311,16 @@ The case studies that compare are written so that each step can be checked:
   torsions (median 0.96), its multiaxial tests and its plates on the safe side (0.14 to 0.48,
   0.39); the notched strengths of Ti-6Al-4V at 2 × 10⁶ cycles lie within 2 to 33 % of the
   paper's, on the safe side.
+* Cracked cross-ply laminates against the coupons of TU Delft (Li, Benedictus & Zarouchas 2022)
+  and a coupon of NASA (`morphogen.validation.ply_cracking`, [theory notes](theory.md) §368 and
+  §369). From the density of cracks counted, nothing fitted, the modulus of the six `[0/90₂]s`
+  coupons is found within 0.5 to 1.5 points while their cracks multiply, and up to 2.8 points
+  too high once they are saturated; 16 of 19 `[0₂/90₄]s` coupons, which delaminate, lie between
+  the laminate with its cracks alone and the one delaminated throughout as on its edges, 4 points
+  apart. NASA's coupon is 5.3 points softer than its cracks alone make it, its delaminations not
+  known. A law of Paris fitted to the counts at two levels of stress predicts those at the
+  others within 0.066 and 0.075 cracks per mm for the thick laminate, whose coupons scatter by
+  0.04 to 0.07, and 0.175 for the thin one; it does not carry over from one to the other.
 * The fatigue indicators of polycrystals against PRISMS-Fatigue
   (`morphogen.validation.prisms_fatigue`, [theory notes](theory.md) §388): its open dataset of
   aluminium 7075-T6, 90 volumes of 29³ voxels cycled at ±0.7 %. From the published slips, the
