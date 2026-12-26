@@ -21,7 +21,7 @@ them by these numbers (§75); by theme:
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification, [§334](#334-porous-plasticity-of-a-hill-matrix-homogenizationporous) Porous plasticity of a Hill matrix |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
-| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz |
+| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz, [§389](#389-the-random-fatigue-limit-and-the-fatigue-of-printed-316l-against-its-diameter-homogenizationrandom_fatigue_limit-validationdiameter_fatigue) The random fatigue limit, and the fatigue of printed 316L against its diameter |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
@@ -32805,7 +32805,7 @@ the test passed by a line and failed by a curved set of tests.
 
 *Limits.* The scatter is the same at all stresses (no heteroscedastic model); the knee
 is given, not fitted; the random fatigue-limit model of Pascual and Meeker (1999), which
-lets each specimen have its own endurance, is not implemented.
+lets each specimen have its own endurance, is that of §389.
 
 ## 314. Multiaxial criteria in finite life (`homogenization.fatigue.FiniteLife`)
 
@@ -36536,6 +36536,210 @@ scan laid on the design; a strained scan without a law (no deviation left); one 
 profiles; a cell moved by a law; the slices fetched, binned and read back; the measures shipped,
 their profiles fitted again, the two steels on either side of their design in all their lattices.
 
+## 389. The random fatigue limit, and the fatigue of printed 316L against its diameter (`homogenization.random_fatigue_limit`, `validation.diameter_fatigue`)
+
+**The model.** Tests that go on to 10⁸ cycles bend towards a level below which specimens do
+not fail, and their lives scatter the more as the stress nears it; the line of §313 has
+neither. Pascual and Meeker (1999) give each specimen a fatigue limit $\gamma$ of its own:
+
+$$
+\ln N = \beta_0 + \beta_1 \ln(S - \gamma) + \varepsilon, \quad S > \gamma; \qquad
+N = \infty, \quad S \le \gamma,
+$$
+
+$\beta_1 < 0$, $\varepsilon$ of scale $\sigma$ and $\gamma$ independent of it, of a Weibull
+law ($\ln\gamma$ of the smallest extreme value, of scale $\eta$ and modulus $k$), lognormal
+or normal (`LIMIT_LAWS`); $\varepsilon$ is normal or of the smallest extreme value. One
+limit for all (the curve of Stromeyer 1914) and none (Basquin's line: $m = -\beta_1$,
+$a = \beta_0/\ln 10$, $s = \sigma/\ln 10$ of §313) are nested in it. A failure enters the
+likelihood by the density of its $w = \ln N$, a run-out by the probability of a longer life,
+both averaged over the limits that the specimen may have had, $v = \ln\gamma$ of scale
+$\tau = 1/k$:
+
+$$
+f(w; S) = \int_{-\infty}^{\ln S} \frac{1}{\sigma}\,\varphi_\varepsilon\!\left(
+\frac{w - \beta_0 - \beta_1 \ln(S - e^v)}{\sigma}\right) \frac{1}{\tau}\,
+\varphi_\gamma\!\left(\frac{v - \ln\eta}{\tau}\right) dv .
+$$
+
+The product of the two peaks, whose widths may differ by orders of magnitude ($\sigma \to 0$
+is an estimate that data do give), is integrated by Gauss's rule of eight points between
+knots at fixed quantiles of both. The maximum is climbed from the best of a grid of limits,
+spreads and scatters (`fit_random_limit`). A Weibull modulus is sought over 1: under it the
+density of the limits is infinite at 0, and without scatter a test whose limit would be 0
+makes the likelihood infinite.
+
+**Strengths.** The stress that a specimen survives for $N$ cycles is
+$X = \gamma + \exp((\ln N - \beta_0 - \varepsilon)/\beta_1)$: its mean and its standard
+deviation over the specimens are closed forms, its quantiles roots of the survival. The
+interval of a quantile is that of the profile of the likelihood
+(`RandomLimitFit.strength_interval`): the values whose best fit loses less than
+$\chi^2_1(0.95)/2 = 1.92$ of log-likelihood; so is that of the spread $1/k$
+(`spread_interval`). The profile has branches, the scatter put on the lives or on the
+limits, and is climbed from several starts. A chain of $r$ independent links, each with its
+own $\gamma$ and $\varepsilon$, survives with the probability of one link to the power $r$
+(Weibull 1939): the argument `size`. The Weibull limits keep their modulus and have their
+scale multiplied by $r^{-1/k}$; the interval of a strength at another size holds the
+uncertainty of the modulus.
+
+**The staircase** (`staircase`; Dixon & Mood 1948). With $n_i$ the numbers of the less
+frequent event at the levels $S_0 + i d$, $F = \sum n_i$, $A = \sum i n_i$ and
+$B = \sum i^2 n_i$, the mean strength is $S_0 + d(A/F \pm 1/2)$ (plus if the event is the
+run-out) and its deviation over the specimens $1.62\, d\, ((FB - A^2)/F^2 + 0.029)$ where
+that ratio exceeds 0.3; under it the staircase does not give the deviation (0.53 $d$ is the
+convention). The standard error is that of the information of the tests on the mean.
+
+*Checked.* The likelihood against adaptive integration within $10^{-6}$. Without a limit,
+§313; as the limit or its spread vanishes, the nested laws. The 125 tests of a laminate
+panel (Shimokawa & Hamaguchi 1987) that Pascual and Meeker analyse, against their preprint:
+the parameters and the likelihoods of the four pairs of Weibull and lognormal laws to all
+the digits printed (the two mixed pairs of its Table 1 read as the law of the life, then
+that of the limit), the lives that 95 % of the panels outlast (6,136, 2,963, 884, 144 and 38
+thousand cycles from 270 to 380 MPa with lognormal laws), and the interval of the spread of
+lognormal limits, 0.017 to 0.053. Those tests are copied nowhere in the repository; its test
+reads the lives at the printed parameters. The parameters of samples of 600 tests drawn from
+three pairs of laws. The interval of a strength without a limit against its closed form. The
+interval at 95 % of the median strength at 10⁸ cycles, on samples drawn from a law near that
+of the 5.0 mm below: it holds the true value in 58 of 60 samples of 40 tests (a median width
+of 8.6 MPa for 90), but in 50 of 57 samples of eight tests (three more had too few failures
+to be fitted), four of the seven misses being samples that the fit passes through with
+neither scatter nor spread: read the intervals of the small groups with that in mind.
+Staircases of ten tests with steps of 10 MPa, drawn 4,000 times from normal strengths of
+deviation 5 and 10 MPa: a bias of the mean of 0.1 MPa, its scatter 2.6 and 4.5 MPa where the
+standard errors are 2.8 and 3.6 on average, and a deviation given by 12 and 45 % of them
+only.
+
+**The tests of 316L.** Trombley, Birnbaum and Allison (2025) tested specimens of 316L melted
+by laser on a powder bed, built upright, at 20 kHz and $R = -1$: 5.0, 2.5 and 1.5 mm in
+diameter as built (straight gauges of 15, 8 and 5 mm), and three groups of eight of 5.0 mm,
+with 75 µm of their surface ground off, with their whole contour ground off, or relieved of
+their stresses at 650 °C. The paper is CC BY 4.0 and its tables are in the module. The page
+of its data (Materials Commons, dataset 2564) states no licence: they are read at run time
+(`fetch`, `tests`, `calculator`), never shipped. They hold 129 tests of the as-built groups
+(the paper counts 130; one record has a single cycle at 0 kHz, which the authors' own fits
+leave out), 36 tests of 5.0 mm that the paper does not describe, and none of the groups of
+eight, which are read here off its Figs. 8 and 9.
+
+Strengths at 10⁸ cycles in MPa, with Weibull limits: mean ± standard deviation over the
+specimens, then the median and the spread with their intervals at 95 %.
+
+| group | tests (run-outs) | the paper | here | median | spread $1/k$ |
+|---|---|---|---|---|---|
+| 5.0 mm | 45 (5) | 89.5 ± 5.7 | 89.2 ± 6.6 | 90.1 (83.9 to 95.4) | 0.061 (0.040 to 0.098) |
+| 2.5 mm | 40 (6) | 98.7 ± 7.0 | 99.2 ± 11.1 | 100.4 (81.1 to 107.4) | 0.100 (0.026 to 0.458) |
+| 1.5 mm | 44 (15) | 123.0 ± 26.1 | 121.5 ± 32.8 | 122.3 (103.6 to 136.7) | 0.248 (0.147 to 0.468) |
+| 5.0 mm, relieved | 8 (4) | 116.0 ± 4.9 | 115.6 ± 4.9 | 116.3 (106.3 to 123.0) | 0.034 (0.013 to 0.236) |
+| 5.0 mm, surface off | 8 (2) | 170.0 ± 12.9 | 172.7 ± 11.7 | 174.3 (49 to 249) | not determined |
+| 5.0 mm, contour off | 7 of 8 (3) | 179.0 ± 3.8 | 180.0 ± 2.3 | 180.4 (177.1 to 183.4) | 0.010 (0 to 0.031) |
+
+The groups of eight are small: the tests with the surface ground off do not fix the strength
+(their likelihood has a second maximum, higher by 0.5 in its logarithm, at the bound of a
+modulus of 1, where the median is 95 MPa; the one in the table is near the paper's).
+
+Four remarks on the numbers of the paper.
+
+* Its "±" is the scatter of the specimens, not the uncertainty of their mean, which the
+  intervals give.
+* For the 1.5 mm its Table 7 has 123.0 ± 26.1 MPa and its abstract 122.0 ± 32.8: the second
+  is that of the fit saved with the data, and of the fit here.
+* The calculator saved with the data adds the quantiles of $\gamma$ and of $\varepsilon$ at
+  one same probability, where the model draws the two independently. Written that way
+  (`Calculator`), the logarithms of the likelihood that its three workbooks show come out
+  within 0.002; at the same parameters the model of Pascual and Meeker has the same
+  likelihood for the 1.5 mm, and logarithms lower by 2.4 and 2.6 for the 2.5 and 5.0 mm. The
+  two are one law where $\sigma$ vanishes, as for the 1.5 mm; the means hardly differ, the
+  scatters of the other two diameters do (7.0 MPa for 5.1 at 2.5 mm, 5.7 for 5.4 at 5.0 mm,
+  at the same parameters).
+* Its values by the staircase, 91.0 ± 7.0, 97.0 ± 6.4 and 122.5 ± 6.6 MPa, are the mean and
+  the deviation of the stresses of the tests (`staircase_levels`, to the digit). Dixon and
+  Mood's means are 91.0, 97.0 and 125.0 MPa, with standard errors of 2.7, 2.6 and 3.0; none
+  of the three staircases spreads enough to give the scatter of the strength.
+
+The 36 other tests of 5.0 mm have a median of 89.9 MPa (82.3 to 97.6), as those of the
+paper, and a spread of 0.102 (0.063 to 0.143).
+
+**What explains the diameters?** Each explanation predicts a group from others (`explain`),
+with nothing fitted to the group predicted. The interval of the measured strength less the
+predicted one follows from theirs (Zou & Donner 2008); an explanation is *out* where it
+leaves 0 out. Medians at 10⁸ cycles in MPa:
+
+| explanation | from | to | predicted | measured | difference |
+|---|---|---|---|---|---|
+| weakest link, areas | 5.0 | 2.5 | 97.5 (93.0 to 103.1) | 100.4 | 2.8 (−17.2 to 11.2) |
+| weakest link, areas | 5.0 | 1.5 | 103.5 (98.7 to 110.6) | 122.3 | 18.8 (−1.3 to 33.9) |
+| weakest link, areas | 1.5 | 5.0 | 70.7 (42.0 to 92.6) | 90.1 | 19.4 (−3.4 to 48.6) |
+| weakest link, volumes | 5.0 | 2.5 | 101.7 (97.2 to 108.2) | 100.4 | −1.4 (−21.7 to 7.0) |
+| weakest link, volumes | 5.0 | 1.5 | 111.6 (105.2 to 122.5) | 122.3 | 10.7 (−11.0 to 26.4) |
+| weakest link, volumes | 1.5 | 5.0 | 53.4 (27.2 to 77.4) | 90.1 | 36.7 (11.9 to 63.4), *out* |
+| Goodman | 5.0 | relieved | 139.2 (122.9 to 157.3) | 116.3 | −22.9 (−43.6 to −5.3), *out* |
+| Goodman | 5.0 | 1.5 | 163.7 (142.9 to 186.2) | 122.3 | −41.4 (−70.7 to −16.1), *out* |
+| Smith, Watson and Topper | 5.0 | relieved | 127.3 (116.0 to 138.5) | 116.3 | −11.0 (−26.0 to 2.1) |
+| Smith, Watson and Topper | 5.0 | 1.5 | 154.2 (137.8 to 171.2) | 122.3 | −31.9 (−57.2 to −10.1), *out* |
+| Gerber | 5.0 | relieved | 115.0 (104.7 to 125.8) | 116.3 | 1.3 (−13.4 to 13.6) |
+| Gerber | 5.0 | 1.5 | 121.1 (110.0 to 132.4) | 122.3 | 1.2 (−20.7 to 19.3) |
+| Haigh's line | 5.0, relieved | 1.5 | 129.3 (113.4 to 144.9) | 122.3 | −7.0 (−31.4 to 14.4) |
+| Haigh's line and areas | 5.0, relieved | 1.5 | 148.6 (129.3 to 171.1) | 122.3 | −26.3 (−55.6 to −2.3), *out* |
+| Gerber and areas | 5.0 | 1.5 | 139.2 (125.1 to 157.1) | 122.3 | −16.9 (−42.8 to 3.2) |
+
+* *The weakest link*: the crevices of the surface are the links, as many as the area
+  $\pi d L$ of the gauge has, in the ratios 1, 1/3.75 and 1/10. From the 5.0 mm it has the
+  order right and the strength of the 2.5 mm, and less than half of the gain of the 1.5 mm,
+  at the edge of the interval. It also wants one modulus for all, where the 5.0 mm give 16
+  (10 to 25) and the 1.5 mm 4.0 (2.1 to 6.8). One law for the 129 tests with the ratios of
+  the areas (`pooled`) has a log-likelihood of −155.3, against −192.4 with no effect of the
+  size and −134.9 for three laws apart, of ten more parameters ($p = 10^{-5}$; −155.1 with
+  the volumes): the size as such explains two thirds of the difference between no effect and
+  three laws apart, not all of it. With lognormal limits these are −147.5, −188.2 and −135.1
+  ($p = 0.006$; −150.2 with the volumes), three quarters of it. The predictions hang on the
+  law and on the batch: from the 5.0 mm to the 1.5 mm, lognormal limits give 110.9 MPa
+  (102.3 to 124.3) where their fit measures 121.9, and the modulus of the other tests of
+  5.0 mm 111.9 (104.3 to 122.3). The fillets and the standing wave change the ratio of the
+  areas from 10 to 8.9 (`stressed_sizes`) and the prediction by less than 1 %.
+* *The residual stress* at the surface, 292 ± 13 MPa (5.0 mm), 143 ± 11 (relieved) and 69 ±
+  17 (1.5 mm), is read as a mean stress, with the tensile strength of 565 MPa. The relieved
+  group is the control: the same diameter with another residual stress. Goodman's line
+  promises the control twice the gain that it had, and Smith, Watson and Topper's formula
+  too much as well. Gerber's parabola gives the control and the 1.5 mm; it was added once
+  the other two had been seen to overshoot, so that its agreement describes these data more
+  than it predicts them. The line of Haigh through the 5.0 mm and the control, 0.18 MPa of
+  strength lost per MPa of residual stress (0.10 to 0.26), was chosen before, and gives the
+  1.5 mm within its interval.
+* *Both together* overshoot the 1.5 mm, by 26 MPa from Haigh's line and by 17 MPa from
+  Gerber's parabola, the second within its interval.
+* *The defects.* By Murakami's power −1/6 of the square root of the area (Murakami & Endo
+  1994), the lack-of-fusion defects that start the cracks without the contour (11,335 µm² on
+  average, against 3,803 µm² under the ground surface) would cost 9 % of the strength at the
+  same place; the strengths are 179 and 170 MPa. And the size of the defects alone would
+  have to grow 47 times, to a square root of the area of nearly 3 mm, to bring the 170 MPa
+  of the ground surface down to the 90 MPa of the surface as built.
+
+**What the data cannot tell.** The residual stress and the weakest link both raise the
+strength as the diameter falls, and three diameters do not part them: each alone reaches the
+1.5 mm within the uncertainties, for some choice of its law. The 2.5 mm would part them, had
+its residual stress been measured. For its strength the laws of the mean stress need 234 to
+261 MPa at its surface (164 to 359 with the uncertainties), where the interpolation in the
+diameter between 69 and 292 MPa has 133 MPa, which would make it hold 116 to 118 MPa in
+place of 100; the weakest link needs no residual stress there. That interpolation is a
+guess, not a measurement. Neither says why the 1.5 mm scatter four times as much as the
+5.0 mm: one law whose strengths are scaled by a free factor for each diameter has a
+log-likelihood of −156.8 against the −134.9 of three laws apart ($p = 6\cdot10^{-7}$). The
+paper traces that scatter to two run-outs at 160 MPa. The residual stresses are those of one
+or two specimens of each kind, the 1.5 mm measured after its fracture; each diameter has its
+own length of gauge and its own thermal history; the anneal may have changed more than the
+residual stress. And the residual stress is not the largest effect of the surface: grinding
+75 µm off uncovers metal where the profile of the 5.0 mm has some 500 MPa of tension
+(`RESIDUAL_PROFILES`; it was not measured again after the grinding), and nearly doubles the
+strength. Of 23 comparisons at 95 % (`explain` has those left out of the table), one is
+expected out by chance.
+
+*Limits.* Few specimens: 40 to 45 at each diameter, 5 to 15 of them run-outs, and eight in
+the other groups, whose intervals are as wide as the table shows. The intervals of the
+profile are asymptotic, and those of the differences take the two strengths as independent
+and their errors as normal on each side. The tests of the groups of eight are read off
+figures, one of them missing. The residual stress is taken as uniform and unrelaxed at its
+value at the surface. The tensile strength is that of the paper's own tests, not of each
+group.
+
 ## 390. A mixture that coarsens, against published simulations (`validation.coarsening`, `models.spinodal`)
 
 Scaled by its length `L = 1/S_V`, the inverse of the area of its interfaces per unit volume, a
@@ -38963,7 +39167,7 @@ See [specification.md](specification.md#14-references). In addition:
 * Owen, D. B. (1968). A survey of properties and applications of the noncentral
   t-distribution. *Technometrics* 10, 445–478.
 * Pascual, F. G., Meeker, W. Q. (1999). Estimating fatigue curves with the random
-  fatigue-limit model. *Technometrics* 41, 277–290.
+  fatigue-limit model. *Technometrics* 41, 277–289.
 * Hobbacher, A. F., Baumgartner, J. (2024). *Recommendations for Fatigue Design of Welded
   Joints and Components*, 3rd ed. IIW Collection, Springer, Cham.
 * CEN (2025). EN 1993-1-9:2025, *Eurocode 3: Design of steel structures, Part 1-9:
@@ -39344,3 +39548,21 @@ See [specification.md](specification.md#14-references). In addition:
 * Poncelet, M. (2019). Concrete mixed mode fracture test CARPIUC Benchmark, "Interactive
   loadings" IT1, IT2 & IT3 and "Predefined loadings" NP2 & P4. Zenodo,
   doi:10.5281/zenodo.2625006 and 10.5281/zenodo.2624327.
+* Dixon, W. J., Mood, A. M. (1948). A method for obtaining and analyzing sensitivity data.
+  *J. Am. Stat. Assoc.* 43, 109–126.
+* Murakami, Y., Endo, M. (1994). Effects of defects, inclusions and inhomogeneities on
+  fatigue strength. *Int. J. Fatigue* 16, 163–182.
+* Shimokawa, T., Hamaguchi, Y. (1987). Statistical evaluation of fatigue life and fatigue
+  strength in circular-holed notched specimens of a carbon eight-harness-satin/epoxy
+  laminate. In: Tanaka, T., Nishijima, S., Ichikawa, M. (eds) *Statistical Research on
+  Fatigue and Fracture*. Elsevier, London, 159–176.
+* Stromeyer, C. E. (1914). The determination of fatigue limits under alternating stress
+  conditions. *Proc. R. Soc. Lond. A* 90, 411–425.
+* Trombley, M., Birnbaum, A., Allison, J. (2025). The influence of section diameter on the
+  ultrasonic fatigue response of 316L stainless steel manufactured via laser powder bed
+  fusion. *Sci. Rep.* 15, 13385. doi:10.1038/s41598-025-97031-1; data: Materials Commons,
+  doi:10.13011/m3-c93d-z035.
+* Weibull, W. (1939). *A Statistical Theory of the Strength of Materials*.
+  Ingeniörsvetenskapsakademiens Handlingar 151, Stockholm.
+* Zou, G. Y., Donner, A. (2008). Construction of confidence limits about effect measures: a
+  general approach. *Stat. Med.* 27, 1693–1702.

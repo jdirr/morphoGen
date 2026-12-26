@@ -78,6 +78,11 @@ with them.
   built, at R = 0.1 by default) and their S–N curves fitted with the run-outs kept, per study
   and pooled (:func:`~morphogen.validation.am_coupons.strengths`), against which the struts
   of the case study of the fatigue of titanium lattices are set;
+* :mod:`morphogen.validation.diameter_fatigue`: the fatigue of 316L printed by laser at three
+  diameters (Trombley et al. 2025), its tests fetched at run time from Materials Commons
+  (:func:`~morphogen.validation.diameter_fatigue.fetch`), its published strengths found again
+  by the random fatigue limit, and its size effect predicted by the weakest link, by the
+  residual stress and by both (:func:`~morphogen.validation.diameter_fatigue.explain`);
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented

@@ -284,6 +284,19 @@ The case studies that compare are written so that each step can be checked:
   the struts, the reading of the field and the alloys of the studies, whose medians part
   by a factor of three; the scaffolds and lattices that the record holds among its coupons
   are left out as documented.
+* [The fatigue of printed 316L against its
+  diameter](theory.md#389-the-random-fatigue-limit-and-the-fatigue-of-printed-316l-against-its-diameter-homogenizationrandom_fatigue_limit-validationdiameter_fatigue)
+  (`morphogen.validation.diameter_fatigue`, [theory notes](theory.md) §389): the published
+  analysis of 129 ultrasonic tests at 5.0, 2.5 and 1.5 mm found again by the random fatigue
+  limit, 89.2, 99.2 and 121.5 MPa at 10⁸ cycles for 89.5, 98.7 and 123.0 in its table (122.0
+  in its abstract). The likelihoods that the authors' calculator shows come out within 0.002
+  once the quantiles of the limit and of the error are added as it adds them. Predicted from
+  the other groups, the 1.5 mm (median 122 MPa, 104 to 137) are given 104 MPa by the weakest
+  link on the areas, 129 by the residual stress on a line calibrated on relieved specimens,
+  149 by both, 154 and 164 by the formulas of Smith, Watson and Topper and of Goodman and
+  121 by that of Gerber, chosen after them. The size accounts for most of what parts the
+  diameters but not for the scatter of the thinnest, and the residual stress of the 2.5 mm,
+  which would tell the two explanations apart, was not measured.
 * Critical distances against the notched specimens of COST CA23109
   (`morphogen.validation.notched_fatigue`, [theory notes](theory.md) §320 and §321): the
   elastic fields of round bars under tension, torsion and bending and of plates in their

@@ -3523,6 +3523,29 @@ morphogen.homogenization.postprocess.notation(stiffness)
 morphogen.homogenization.postprocess.solid_fraction(fractions, materials)
 morphogen.homogenization.postprocess.spatial_modulus(stiffness, directions)
 morphogen.homogenization.postprocess.sphere_directions(count=2000)
+morphogen.homogenization.random_fatigue_limit.FLOOR
+morphogen.homogenization.random_fatigue_limit.LIFE_LAWS
+morphogen.homogenization.random_fatigue_limit.LIMIT_LAWS
+morphogen.homogenization.random_fatigue_limit.RandomLimit(intercept, slope, scatter, limit=0.0, spread=0.0, limit_law='weibull', life_law='lognormal')
+morphogen.homogenization.random_fatigue_limit.RandomLimit.life(self, stress, survival=0.5, *, size=1.0)
+morphogen.homogenization.random_fatigue_limit.RandomLimit.limit_quantile(self, survival=0.5)
+morphogen.homogenization.random_fatigue_limit.RandomLimit.log_likelihood(self, stress, cycles, runout=None, *, size=1.0)
+morphogen.homogenization.random_fatigue_limit.RandomLimit.modulus
+morphogen.homogenization.random_fatigue_limit.RandomLimit.sample(self, stress, *, stop=None, size=1, seed=0)
+morphogen.homogenization.random_fatigue_limit.RandomLimit.strength(self, cycles, survival=0.5, *, size=1.0)
+morphogen.homogenization.random_fatigue_limit.RandomLimit.strength_moments(self, cycles)
+morphogen.homogenization.random_fatigue_limit.RandomLimit.survival(self, cycles, stress, *, size=1.0)
+morphogen.homogenization.random_fatigue_limit.RandomLimitFit(model, log_likelihood, stress, cycles, runout, size)
+morphogen.homogenization.random_fatigue_limit.RandomLimitFit.aic
+morphogen.homogenization.random_fatigue_limit.RandomLimitFit.failures
+morphogen.homogenization.random_fatigue_limit.RandomLimitFit.parameters
+morphogen.homogenization.random_fatigue_limit.RandomLimitFit.runouts
+morphogen.homogenization.random_fatigue_limit.RandomLimitFit.spread_interval(self, confidence=0.95)
+morphogen.homogenization.random_fatigue_limit.RandomLimitFit.strength(self, cycles, survival=0.5, *, size=1.0)
+morphogen.homogenization.random_fatigue_limit.RandomLimitFit.strength_interval(self, cycles, survival=0.5, confidence=0.95, *, size=1.0)
+morphogen.homogenization.random_fatigue_limit.Staircase(mean, deviation, error, step, count, failures, valid)
+morphogen.homogenization.random_fatigue_limit.fit_random_limit(stress, cycles, runout=None, *, limit_law='weibull', life_law='lognormal', size=1.0, starts=4)
+morphogen.homogenization.random_fatigue_limit.staircase(stress, failed, *, step=None)
 morphogen.homogenization.sn_curves.CHARACTERISTIC
 morphogen.homogenization.sn_curves.E739(intercept, slope, scatter, count, levels, replication, confidence, intercept_interval, slope_interval, linearity, limit, mean, squares)
 morphogen.homogenization.sn_curves.E739.band(self, stress)
@@ -10975,6 +10998,52 @@ morphogen.validation.delamination.bk_exponent(cases=(Case(name='DCB', kind='dcb'
 morphogen.validation.delamination.predict(case, *, size=0.5, eta=None, steps=30, control=None)
 morphogen.validation.delamination.predict_t300(*, size=0.5, steps=30, control=None)
 morphogen.validation.delamination.table(cases=(Case(name='DCB', kind='dcb', ratio=0.0, toughness=0.969, precrack=32.9, lever=None, measured=147.11, their_model=153.27, their_journal=155.3), Case(name='MMB 20 %', kind='mmb', ratio=0.2, toughness=1.103, precrack=33.7, lever=109.4, measured=108.09, their_model=86.95, their_journal=99.9), Case(name='MMB 50 %', kind='mmb', ratio=0.5, toughness=1.131, precrack=34.1, lever=44.4, measured=275.35, their_model=236.6, their_journal=274.5), Case(name='MMB 80 %', kind='mmb', ratio=0.8, toughness=1.376, precrack=31.4, lever=28.4, measured=518.66, their_model=479.86, their_journal=502.0), Case(name='ENF', kind='enf', ratio=1.0, toughness=1.719, precrack=39.3, lever=None, measured=733.96, their_model=695.94, their_journal=697.6)), **options)
+morphogen.validation.diameter_fatigue.ABSTRACT_1_5
+morphogen.validation.diameter_fatigue.CALCULATOR_FILES
+morphogen.validation.diameter_fatigue.CYCLES
+morphogen.validation.diameter_fatigue.Calculator(intercept, slope, scatter, limit, modulus, shown=nan, mean=nan, deviation=nan)
+morphogen.validation.diameter_fatigue.Calculator.log_likelihood(self, tests)
+morphogen.validation.diameter_fatigue.Calculator.strength_moments(self, cycles=100000000.0)
+morphogen.validation.diameter_fatigue.DATASET
+morphogen.validation.diameter_fatigue.DOI
+morphogen.validation.diameter_fatigue.Estimate(value, low, high)
+morphogen.validation.diameter_fatigue.Estimate.draws(self, count, rng)
+morphogen.validation.diameter_fatigue.Explanations(measured, predictions, slope, needed=<factory>)
+morphogen.validation.diameter_fatigue.Explanations.find(self, explanation, target, source=None)
+morphogen.validation.diameter_fatigue.FIGURE_TESTS
+morphogen.validation.diameter_fatigue.FLANGE
+morphogen.validation.diameter_fatigue.GAUGES
+morphogen.validation.diameter_fatigue.GROUPS
+morphogen.validation.diameter_fatigue.Group(diameter, condition, strength, staircase, residual=None, sa=nan, sz=nan, defect=nan)
+morphogen.validation.diameter_fatigue.LICENCE
+morphogen.validation.diameter_fatigue.MEAN_STRESS_LAWS
+morphogen.validation.diameter_fatigue.PAPER_DOI
+morphogen.validation.diameter_fatigue.Prediction(explanation, source, target, predicted, measured)
+morphogen.validation.diameter_fatigue.Prediction.difference
+morphogen.validation.diameter_fatigue.Prediction.excluded
+morphogen.validation.diameter_fatigue.RESIDUAL_PROFILES
+morphogen.validation.diameter_fatigue.SOURCES
+morphogen.validation.diameter_fatigue.STAIRCASES
+morphogen.validation.diameter_fatigue.TENSILE
+morphogen.validation.diameter_fatigue.TESTS_FILE
+morphogen.validation.diameter_fatigue.Test(specimen, diameter, series, number, stress, cycles, runout, frequency=nan)
+morphogen.validation.diameter_fatigue.YIELD
+morphogen.validation.diameter_fatigue.YOUNG
+morphogen.validation.diameter_fatigue.calculator(path, diameter=None)
+morphogen.validation.diameter_fatigue.corrected(amplitude, mean, to, law)
+morphogen.validation.diameter_fatigue.explain(fits, *, draws=20000, seed=0)
+morphogen.validation.diameter_fatigue.fetch(directory, *, calculators=True, timeout=300.0)
+morphogen.validation.diameter_fatigue.fit(tests, **options)
+morphogen.validation.diameter_fatigue.haigh(first, second, to)
+morphogen.validation.diameter_fatigue.murakami_ratio(first, second)
+morphogen.validation.diameter_fatigue.pooled(tests, *, by='area', **options)
+morphogen.validation.diameter_fatigue.series(tests, diameter, *, as_built=True)
+morphogen.validation.diameter_fatigue.staircase_levels(stress)
+morphogen.validation.diameter_fatigue.staircase_tests(tests, diameter)
+morphogen.validation.diameter_fatigue.strength(fit, *, size=1.0, cycles=100000000.0)
+morphogen.validation.diameter_fatigue.stressed_sizes(diameter, modulus=None, *, density=7.9e-09, frequency=19500.0)
+morphogen.validation.diameter_fatigue.tests(path)
+morphogen.validation.diameter_fatigue.weakest_link(fits, source, target, *, by='area', gauge=True)
 morphogen.validation.digital_rocks.ARNS
 morphogen.validation.digital_rocks.BOUNDARIES
 morphogen.validation.digital_rocks.FONTAINEBLEAU_SHAPE
