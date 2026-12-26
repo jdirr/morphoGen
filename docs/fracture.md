@@ -44,7 +44,7 @@ correlation reduces to). Each step gives the force and the moment that each set 
 field at the steps asked; the pixels near the driven nodes do not break (`guard`), as the
 benchmarks with measured edges recommend. The
 [case study of the mixed-mode tests](case_mixed_mode.md) drives a notched section by the
-edges measured in two tests of mortar under tension, shear and rotation.
+edges measured in five tests of mortar under tension, shear and rotation.
 
 ## Cohesive zones and cracks
 
@@ -465,3 +465,35 @@ from a sharp and a blunt notch predict its tests of tension and torsion in phase
 ratios of 1.0 to 1.3, where the stress at the root predicts lives 4 to 17 times too short;
 in one steel the length of torsion is nearly ten times that of tension, in another one
 length serves both.
+
+**Which grains slip most** (§388). In a polycrystal of crystal plasticity, the *fatigue
+indicator parameters* of PRISMS-Fatigue rank the grains where a crack may form, and polycrystals
+against each other; they are driving forces, not lives. `SlipHistory` keeps the slips and the
+stresses normal to the slip planes at the peak and the valley of a cycle, `SlipBands` averages
+the indicator over the slip bands of the grains, and the highest grains follow a law of extremes:
+
+```python
+from morphogen.homogenization import NonlinearFFTProblem
+from morphogen.homogenization.fatigue_indicators import (
+    SlipBands,
+    SlipHistory,
+    cycle_indicators,
+    fit_extremes,
+    highest,
+)
+
+problem = NonlinearFFTProblem(image, materials, grains=grains, orientations=angles)
+history = SlipHistory(problem, times=(3.0, 5.0))  # the last peak and the last valley
+problem.run(path, monitor=history)
+fips = cycle_indicators(history[3.0], history[5.0], yield_stress=517.0)  # voxels x systems
+normals = materials[1].crystal_plasticity.systems()[0]
+sub_bands = SlipBands(grains, angles, normals).sub_band_maxima(fips)  # a value per grain
+fit = fit_extremes(highest(sub_bands, 50), "gumbel", "largest")
+fit.largest(volume=10.0)  # the median highest grain of ten times the volume
+```
+
+From the slips published with PRISMS-Fatigue (aluminium 7075-T6), the highest grains of
+22 269 come out on its figures; cycled by morphoGen, the grains of four of its volumes have the
+published indicators within a few per cent (rank correlation 0.998), except the highest of two
+of them, 14 and 22 % low, probably because the crystal plasticity has no backstress that
+saturates like the published one.

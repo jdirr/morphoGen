@@ -96,12 +96,12 @@ uncertainty of its grids, of its inputs and of the data, and what the comparison
 ```
 
 **[Mixed-mode cracks in mortar, driven by their measured edges](case_mixed_mode.md)** —
-the two tests of the CARPIUC benchmark: a notched section whose edges follow those
+five tests of the CARPIUC benchmark: a notched section whose edges follow those
 measured by image correlation, image after image, through tension, shear and rotation;
 its forces and cracks against the measured ones, and the comparison of V&V 20 of the
 peak shear of the first propagation of each test.
 
-*Research. About fifteen minutes.*
+*Research. About twenty-five minutes.*
 :::
 
 :::{container} gallery-card

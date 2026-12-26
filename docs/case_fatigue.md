@@ -422,6 +422,21 @@ whose medians alone part by a factor of three. Nor can coupons cycled in tension
 whether cycles in compression crack the struts along the load of the cubic cell, which
 parts the reading by tension from those of shear.
 
+The effect of the diameter has been tested in another alloy: 316L melted by laser on a
+powder bed, built upright and tested as built, in tension and compression (R = −1) to
+10⁸ cycles (Trombley et al. 2025; [theory notes](theory.md) §389). There the thinner
+specimens are the stronger: a median of 90 MPa at a diameter of 5.0 mm, 100 at 2.5 mm and
+122 at 1.5 mm. So thinness as such need not cost strength to a strut, and the loss found
+above is not to be put down to it without other evidence. But the thinnest specimens scatter
+the most, and the stress that 95 % of them survive is no higher than that of the thick ones,
+66 MPa (38 to 89) against 77 (67 to 85): it is the weakest struts, not the median one, that
+a lattice depends on. The gain has two candidate causes that the tests cannot part, a
+smaller stressed surface and a smaller residual stress in tension at the surface, and
+neither carries over to a lattice as it stands: many struts together have a large surface,
+and their residual stresses are those of their own building and heat treatment. The tests
+stop at 1.5 mm, in upright specimens; they give no factor to correct a coupon of Ti-6Al-4V
+into a strut.
+
 ## 6. What the case leaves out
 
 The fields are those of perfect cells: the struts of the specimens are rough, wavy and
@@ -469,6 +484,9 @@ struts bend ([the sizing case](case_implant.md), §6), it would crack as the oth
 * Z. Zhang, Z. Xu, Fatigue database of additively manufactured alloys, *Scientific Data* 10
   (2023) 249, doi:10.1038/s41597-023-02150-x; the data: figshare,
   doi:10.6084/m9.figshare.22337629.v2.
+* M. Trombley, A. Birnbaum, J. Allison, The influence of section diameter on the ultrasonic
+  fatigue response of 316L stainless steel manufactured via laser powder bed fusion,
+  *Scientific Reports* 15 (2025) 13385, doi:10.1038/s41598-025-97031-1.
 
 The coupons of §5, in the order of their DOIs:
 
