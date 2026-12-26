@@ -42,6 +42,10 @@ samples):
   hatches, each line joined to the next into a polyline where its end lies within two
   spacings of the start of the next and the move between them stays inside.
 
+The paths of a layer are printed as traced unless ``order`` is given: the moves between
+them, which print nothing (:meth:`Toolpath.travel`), are then shortened, as they can be
+longer than the paths themselves in a lattice (:meth:`Toolpath.ordered`).
+
 Lengths are in the unit of the part (``Domain.unit``, ``unit=`` otherwise, millimetres by
 default); the limits of the process (:mod:`morphogen.printing.processes`), in metres, are
 converted. The profiles carry the parameters of the Toolpath extension of 3MF in its units
@@ -57,13 +61,15 @@ from __future__ import annotations
 import itertools
 import math
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
 from scipy import ndimage
+from scipy.spatial import cKDTree
 
 from morphogen.image import VoxelImage
+from morphogen.kernels import travel as _travel
 from morphogen.printing.processes import Process, get_process, length_unit
 
 #: The most samples of the grid of a layer (the resolution is coarsened beyond).
@@ -87,6 +93,11 @@ PROFILE_PARAMETERS = {
 }  # fmt: skip
 #: The kinds of processes and the profiles of their contours and fillings.
 KINDS = {"laser": ("contour", "hatch"), "extrusion": ("perimeter", "infill")}
+#: The orders of the paths that shorten the travels (:meth:`Toolpath.ordered`).
+ORDERS = ("ranks", "free")
+#: The search of an order: the points looked at around each end of a path, the most sweeps
+#: over a layer, the most changes of the points where its loops are entered.
+_NEIGHBOURS, _SWEEPS, _PASSES = 8, 100, 10
 
 
 @dataclass
@@ -129,6 +140,12 @@ class ToolpathLayer:
             )
         return total
 
+    def travel(self) -> float:
+        """The length of the moves of the layer that print nothing, straight from the end
+        of each path to the start of the next: the contours, the hatches, the polylines, in
+        that order."""
+        return _between(*_ends(self))
+
     def points(self) -> np.ndarray:
         """All the points of the layer, ``(n, 2)``."""
         parts = [np.asarray(c, dtype=float).reshape(-1, 2) for c in self.contours]
@@ -160,6 +177,39 @@ class Toolpath:
     def length(self) -> float:
         """The length of all the paths (:meth:`ToolpathLayer.length`)."""
         return float(sum(lay.length() for lay in self.layers))
+
+    def travel(self) -> float:
+        """The length of the moves that print nothing, in the plane: those of the layers
+        (:meth:`ToolpathLayer.travel`) and those from the end of a layer to the start of the
+        next."""
+        ends = [_ends(lay) for lay in self.layers]
+        if not ends:
+            return 0.0
+        return _between(*(np.concatenate(points) for points in zip(*ends, strict=True)))
+
+    def ordered(self, order: str = "ranks") -> Toolpath:
+        """The same paths in an order that shortens the travels: from each path to the
+        nearest one left, then runs of paths reversed or put elsewhere as long as that
+        shortens the way (:mod:`morphogen.kernels.travel`), each layer from the end of the
+        one before. The travel is never longer than that of this toolpath, but not proven
+        the shortest.
+
+        The contours are still traced before the hatches or the infill, wound as they
+        were: each may start at another of its points (the seam of a bead moves). Hatches
+        and polylines may be run from their other end, so that the hatches no longer follow
+        a zig-zag. ``order``: ``"ranks"`` keeps the contours rank by rank, from the boundary
+        inwards, as they are traced; ``"free"`` lets those of all ranks mix, which is
+        shorter with several contours or perimeters.
+
+        The order of the paths of a beam also sets where its heat accumulates, which is
+        not looked at here."""
+        _check_order(order)
+        layers, position = [], None
+        for lay in self.layers:
+            lay, position = _ordered_layer(lay, order, position)
+            layers.append(lay)
+        new = replace(self, layers=layers)
+        return new if new.travel() < self.travel() else self
 
     def bounds(self) -> tuple[np.ndarray, np.ndarray]:
         """The lower and upper corners of the box of the toolpath: x and y of its points
@@ -223,6 +273,117 @@ class Toolpath:
         return (f"<Toolpath {self.kind}: {len(self.layers)} layers of {self.layer:.4g} "
                 f"{self.unit}, {contours} contours, {hatches} hatches, {polylines} polylines, "
                 f"length {self.length():.6g} {self.unit}>")  # fmt: skip
+
+
+# -- the order of the paths ----------------------------------------------------------------
+
+
+def _check_order(order: str) -> None:
+    if order not in ORDERS:
+        raise ValueError(f"toolpath: order is one of {', '.join(ORDERS)}, got {order!r}")
+
+
+def _ends(layer: ToolpathLayer) -> tuple[np.ndarray, np.ndarray]:
+    """The starts and the ends of the paths of a layer, ``(n, 2)``, as they are printed."""
+    loops = [np.asarray(c, dtype=float).reshape(-1, 2) for c in layer.contours if len(c)]
+    lines = [np.asarray(p, dtype=float).reshape(-1, 2) for p in layer.polylines if len(p)]
+    hatches = np.asarray(layer.hatches, dtype=float).reshape(-1, 2, 2)
+    corners = np.array([c[0] for c in loops]).reshape(-1, 2)
+    starts = [corners, hatches[:, 0], np.array([p[0] for p in lines]).reshape(-1, 2)]
+    ends = [corners, hatches[:, 1], np.array([p[-1] for p in lines]).reshape(-1, 2)]
+    return np.concatenate(starts), np.concatenate(ends)
+
+
+def _between(starts: np.ndarray, ends: np.ndarray) -> float:
+    """The length of the moves from the end of each path to the start of the next."""
+    return float(np.linalg.norm(starts[1:] - ends[:-1], axis=1).sum())
+
+
+def _neighbours(a: np.ndarray, b: np.ndarray, closed: np.ndarray) -> np.ndarray:
+    """The points near the entry (row ``2 i``) and the exit (``2 i + 1``) of each path, as
+    :func:`morphogen.kernels.travel.improve` reads them."""
+    points = np.stack([a, b], axis=1).reshape(-1, 2)
+    ids = np.flatnonzero(~(np.repeat(closed, 2) & (np.arange(len(points)) % 2 == 1)))
+    count = min(_NEIGHBOURS + 1, len(ids))
+    near = np.full((len(points), count), -1, dtype=np.int64)
+    found = cKDTree(points[ids]).query(points[ids], k=count)[1].reshape(len(ids), count)
+    near[ids] = ids[found]
+    return near
+
+
+def _shortened(paths: list[np.ndarray], closed: bool, start: np.ndarray):
+    """Paths, all closed or all open, in an order that shortens the moves from ``start``
+    through them: their indices, the vertex where each is entered (0 or the last one for an
+    open path) and the point where the last one ends."""
+    n = len(paths)
+    parts = paths if closed else [p[[0, -1]] for p in paths]
+    points = np.ascontiguousarray(np.concatenate(parts))
+    offsets = np.concatenate([[0], np.cumsum([len(p) for p in parts])])
+    loops = np.full(n, closed)
+    # from the nearest path to the nearest path, or as they are when that is shorter
+    traced = (np.arange(n), offsets[:-1].copy())
+    count = 0 if closed else min(_NEIGHBOURS, len(points))
+    near = np.empty((len(points), count), dtype=np.int64)
+    if count:
+        near[:] = cKDTree(points).query(points, k=count)[1].reshape(len(points), count)
+    ways = [_travel.nearest(points, offsets, loops, start, near), traced]
+    exits = [e if closed else 2 * offsets[o] + 1 - e for o, e in ways]
+    sequences = [
+        (np.vstack([start, points[e]]), np.vstack([start, points[x]]))
+        for (_, e), x in zip(ways, exits, strict=True)
+    ]
+    k = int(np.argmin([_travel.length(a, b) for a, b in sequences]))
+    (order, entry), (a, b) = ways[k], sequences[k]
+    tol = 1e-9 * max(float(np.ptp(points, axis=0).max()), 1e-300)
+    for _ in range(_PASSES):
+        fixed = np.full(n + 1, closed)
+        fixed[0] = True  # the starting point
+        near = _neighbours(a, b, fixed)
+        items, flipped = _travel.improve(a, b, fixed, near, tol, _SWEEPS)
+        order, entry = order[items[1:] - 1], entry[items[1:] - 1]
+        if not closed:
+            turned = flipped[items[1:]]
+            entry = np.where(turned, 2 * offsets[order] + 1 - entry, entry)
+            break
+        if _travel.enter(a, b, order, points, offsets, loops, entry) <= n * tol:
+            break
+    first = np.where(entry > offsets[order], entry - offsets[order], 0)
+    if not closed:
+        first = np.where(first > 0, -1, 0)
+    return order, first, b[-1]
+
+
+def _ordered_layer(layer: ToolpathLayer, order: str, position):
+    """A layer with its paths ordered (:meth:`Toolpath.ordered`) from ``position`` (None:
+    the start of its first path), and where it ends."""
+    starts, _ = _ends(layer)
+    if not len(starts):
+        return layer, position
+    if position is None:
+        position = starts[0]
+    loops = [np.asarray(c, dtype=float).reshape(-1, 2) for c in layer.contours]
+    ranks = np.asarray(layer.ranks or [0] * len(loops), dtype=np.int64)
+    kept = np.array([k for k, c in enumerate(loops) if len(c)], dtype=np.int64)
+    groups = [kept[ranks[kept] == r] for r in np.unique(ranks[kept])]
+    if order == "free" and groups:
+        groups = [kept]
+    contours, new_ranks = [], []
+    for group in groups:
+        which, first, position = _shortened([loops[k] for k in group], True, position)
+        for k, vertex in zip(group[which], first, strict=True):
+            contours.append(np.roll(loops[k], -vertex, axis=0))
+            new_ranks.append(int(ranks[k]))
+    hatches = np.asarray(layer.hatches, dtype=float).reshape(-1, 2, 2)
+    if len(hatches):
+        which, first, position = _shortened(list(hatches), False, position)
+        hatches = np.where((first < 0)[:, None, None], hatches[which, ::-1], hatches[which])
+    lines = [np.asarray(p, dtype=float).reshape(-1, 2) for p in layer.polylines if len(p)]
+    if lines:
+        which, first, position = _shortened(lines, False, position)
+        lines = [lines[k][::-1] if f < 0 else lines[k] for k, f in zip(which, first, strict=True)]
+    ranks_ = None if layer.ranks is None else new_ranks
+    return replace(layer, contours=contours, hatches=hatches, polylines=lines,
+                   ranks=ranks_), position  # fmt: skip
 
 
 # -- the section of the part in a layer ----------------------------------------------------
@@ -693,6 +854,7 @@ def toolpath(
     resolution: float | None = None,
     solid=1,
     kind: str | None = None,
+    order: str | None = None,
 ) -> Toolpath:
     """The toolpath of a part (a realization, or a voxel image of it: a phase image or a
     level set, traced on its own voxels) for ``process`` (a
@@ -736,7 +898,13 @@ def toolpath(
     kind
         ``"laser"`` (contours and hatches of a beam) or ``"extrusion"`` (perimeters and
         infill of beads), by default that of the process (:func:`process_kind`).
+    order
+        None (the default): the paths of a layer in the order they are traced. ``"ranks"``
+        or ``"free"``: in one that shortens the travels between them, the contours still
+        rank by rank from the boundary inwards or not (:meth:`Toolpath.ordered`).
     """
+    if order is not None:
+        _check_order(order)
     proc = process if isinstance(process, Process) else get_process(process)
     kind = kind or process_kind(proc)
     if kind not in KINDS:
@@ -807,4 +975,5 @@ def toolpath(
             return values <= -clip_level + 0.5 * min(hx, hy)
 
         lay.polylines = _joined(segments, line, line_spacing, inside)
-    return Toolpath(unit=unit, layer=thickness, layers=layers, profiles=profile_map, kind=kind)
+    path = Toolpath(unit=unit, layer=thickness, layers=layers, profiles=profile_map, kind=kind)
+    return path if order is None else path.ordered(order)

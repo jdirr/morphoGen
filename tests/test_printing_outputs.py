@@ -91,7 +91,7 @@ def test_outputs_of_a_run(tmp_path):
             "name": "part",
             "surface": ["stl", "3mf"],
             "beams": True,
-            "toolpath": {"layer": 0.2},
+            "toolpath": {"layer": 0.2, "order": "ranks"},
         },
     }  # fmt: skip
     path = tmp_path / "run.yaml"
