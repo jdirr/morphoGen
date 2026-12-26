@@ -44,7 +44,7 @@ correlation reduces to). Each step gives the force and the moment that each set 
 field at the steps asked; the pixels near the driven nodes do not break (`guard`), as the
 benchmarks with measured edges recommend. The
 [case study of the mixed-mode tests](case_mixed_mode.md) drives a notched section by the
-edges measured in two tests of mortar under tension, shear and rotation.
+edges measured in five tests of mortar under tension, shear and rotation.
 
 ## Cohesive zones and cracks
 
