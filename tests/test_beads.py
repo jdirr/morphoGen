@@ -157,6 +157,92 @@ def test_stiffness_along_the_beads_is_their_fraction():
     assert fraction == 1.0 and e["E1"] == pytest.approx(1.0) and e["E3"] == pytest.approx(1.0)
 
 
+BONDS = [{"bonded_width": 0.4, "bonded_height": 0.15}, {"bonded_width": 0.3},
+         {"bonded_width": 0.5, "bonded_height": 0.25},
+         {"bonded_height": 0.2, "rounding": 0.6}]  # fmt: skip
+
+
+@pytest.mark.parametrize("bonds", BONDS)
+@pytest.mark.parametrize("lines", [
+    {"angles": (0,)}, {"angles": (0,), "stagger": 0.5}, {"angles": (45, -45)},
+    {"angles": (0, 90), "gap": 0.25}, {"angles": (0,), "gap": -0.05},
+])  # fmt: skip
+def test_volume_fractions_of_bonded_beads(lines, bonds):
+    model = PrintedBeads(width=0.5, height=0.25, **lines, **bonds)
+    cell = model.cell()
+    image = model.generate(cell).voxelize(voxel_size=0.0125)
+    assert image.data.mean() == pytest.approx(model.theory(cell)["volume_fraction"], abs=0.006)
+    without = PrintedBeads(width=0.5, height=0.25, rounding=model.rounding, **lines)
+    assert model.theory()["volume_fraction"] >= without.theory()["volume_fraction"] - 1e-12
+    assert np.all(image.data >= without.generate(cell).voxelize(voxel_size=0.0125).data)
+
+
+def test_bonds_beside_the_flats():
+    """What a bond fills: between two beads of a layer up to its height, over the width of
+    one between two layers, and nothing on the free sides of the beads."""
+    h, w = 0.25, 0.5
+    ends = np.array([[[0, y, z], [2, y, z]] for y in (1.0, 1.5) for z in (0.5, 0.75)], dtype=float)
+    ends[:, 1, 0] += 1.0
+    options = {"rounding": 1.0, "bonded_width": 0.4, "bonded_height": 0.15}
+    beads = BeadStructure(BOX, ends[:, 0], ends[:, 1], w, h, **options)
+    plain = BeadStructure(BOX, ends[:, 0], ends[:, 1], w, h)
+    joint, layers = [1.5, 1.25, 0.5 + 0.07], [1.5, 1.0 + 0.19, 0.625]
+    points = [joint, [1.5, 1.25, 0.5 + 0.08], layers, [1.5, 1.0 + 0.21, 0.625],
+              [1.5, 1.0 - 0.248, 0.5 + 0.07], [1.5, 1.0 - 0.19, 0.75 + 0.1249]]  # fmt: skip
+    assert beads.contains(points).tolist() == [True, False, True, False, False, False]
+    assert not plain.contains(points).any()
+    # a path cut in two segments has no bond with itself
+    cut = BeadStructure(
+        BOX, [[1, 1.5, 1], [2, 1.5, 1]], [[2, 1.5, 1], [3, 1.5, 1]], w, h, **options
+    )
+    line = BeadStructure(BOX, [[1, 1.5, 1]], [[3, 1.5, 1]], w, h)
+    assert np.array_equal(cut.voxelize(voxel_size=0.02).data, line.voxelize(voxel_size=0.02).data)
+    again = Microstructure.from_dict(beads.to_dict())
+    assert np.array_equal(
+        again.voxelize(voxel_size=0.05).data, beads.voxelize(voxel_size=0.05).data
+    )
+    with pytest.raises(ValueError, match="bonded_width"):
+        PrintedBeads(width=w, height=h, bonded_width=0.6)
+    with pytest.raises(ValueError, match="bonded_height"):
+        BeadStructure(BOX, ends[:, 0], ends[:, 1], w, h, bonded_height=-0.1)
+
+
+def test_functions_and_labels_of_bonded_beads():
+    """The functions of the phases have the signs of the image, each bead keeps its half of a
+    bond, and no slope is above the bound given to the meshes."""
+    start = [[0.5, 1.2, 0.5], [0.5, 1.7, 0.5], [2.0, 0.5, 0.75]]
+    end = [[3.5, 1.2, 0.5], [3.5, 1.7, 0.5], [2.0, 2.5, 0.75]]
+    beads = BeadStructure(BOX, start, end, 0.5, 0.25, phase=[1, 2, 2], bonded_width=0.4,
+                          bonded_height=0.2)  # fmt: skip
+    voxel = 0.02
+    image, labels = beads.voxelize(voxel_size=voxel).data, beads.labels(voxel_size=voxel).data
+    assert np.array_equal(beads.cell_phases[labels], image)
+    for phase in (0, 1, 2):
+        values = beads.phase_level_set(phase, voxel_size=voxel).data
+        assert np.mean((values <= 0) != (image == phase)) < 2e-3
+        for axis in range(3):  # near the surfaces
+            step = np.abs(np.diff(values, axis=axis)) / voxel
+            near = np.minimum(*(np.abs(np.delete(values, k, axis=axis)) for k in (0, -1)))
+            assert step[near < 3 * voxel].max() <= beads.lipschitz + 0.01
+    points = beads.grid(voxel_size=voxel).center_points()
+    assert np.array_equal(beads.phase_of(points), image.ravel())
+    bond = beads.contains([[1.0, 1.44, 0.59], [1.0, 1.46, 0.59]])
+    assert bond.all()
+    assert beads.label_of([[1.0, 1.44, 0.59], [1.0, 1.46, 0.59]]).tolist() == [0, 1]
+
+
+def test_the_rounding_that_leaves_the_voids():
+    model = PrintedBeads(width=0.5, height=0.25, angles=(0,))
+    exact = rounding_for_voids(0.05, 0.5, 0.25)
+    assert model.with_voids(0.05).rounding == pytest.approx(exact)
+    bonded = PrintedBeads(width=0.5, height=0.25, bonded_width=0.4, bonded_height=0.15)
+    found = bonded.with_voids(0.05)
+    assert found.rounding > exact and found.bonded_width == 0.4
+    assert found.theory()["volume_fraction"] == pytest.approx(0.95)
+    with pytest.raises(ValueError, match="leave from"):
+        bonded.with_voids(0.2)
+
+
 def test_the_solid_of_a_toolpath():
     path = toolpath(solid((8.0, 6.0, 0.8)), FFF, perimeters=1, infill=1.0, resolution=0.05)
     beads = printed_solid(path, separate=True)
@@ -172,6 +258,21 @@ def test_the_solid_of_a_toolpath():
     assert np.mean(printed_solid(sparse).voxelize(voxel_size=0.05).data) < 0.6 * fraction
     with pytest.raises(ValueError, match="extrusion"):
         printed_solid(toolpath(solid((1.0, 1.0, 0.1)), "pbf_lb_m"))
+
+
+def test_the_bonds_of_a_toolpath():
+    """The paths of a part: more solid with wider bonds, within the envelope of the beads."""
+    path = toolpath(solid((3.0, 3.0, 0.8)), FFF, unit="mm", infill=0.5, pattern="grid")
+    plain = printed_solid(path)
+    width, height = plain.width.max(), plain.height.max()
+    some = printed_solid(path, bonded_width=0.8 * width, bonded_height=0.5 * height)
+    whole = printed_solid(path, bonded_width=10 * width, bonded_height=10 * height)
+    assert np.array_equal(whole.bonds()[0], whole.width)  # at most the size of each bead
+    images = [np.asarray(b.voxelize(voxel_size=0.02).data) for b in (plain, some, whole)]
+    assert np.all(images[1] >= images[0]) and np.all(images[2] >= images[1])
+    assert images[0].mean() < images[1].mean() < images[2].mean()
+    sharp = printed_solid(path, rounding=0.0).voxelize(voxel_size=0.02).data
+    assert np.all(images[2] <= sharp)
 
 
 def test_the_solid_of_a_file_of_gcode(tmp_path):

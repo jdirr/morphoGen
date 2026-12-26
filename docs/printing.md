@@ -288,7 +288,9 @@ stay; `concentric`, the outline repeated inwards. All lay the density `infill`. 
 how far the lines enter the last perimeter: 1 (the default) to its axis, 0 beside it.
 `printed_solid` gives back the solid that the beads leave, gaps included, of a toolpath or
 of a file of G-code, whose bead widths are found from the filament pushed: a morphology like
-any other, to measure, mesh or homogenize (§373).
+any other, to measure, mesh or homogenize (§373). `bonded_width` and `bonded_height` say how
+far the beads fuse with the layers above and below and with their neighbours; by default they
+hold along the flats that touch.
 
 ```python
 import numpy as np

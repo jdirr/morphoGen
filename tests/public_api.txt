@@ -6754,10 +6754,13 @@ morphogen.models.base.model_from_config(cfg)
 morphogen.models.base.param(default=<dataclasses._MISSING_TYPE object>, *, doc, kind='float', unit='', kw_only=False)
 morphogen.models.base.register(cls)
 morphogen.models.base.register_kind(cls)
-morphogen.models.beads.BeadStructure(domain, start, end, width, height, *, rounding=1.0, phase=1, names=None, **kwargs)
+morphogen.models.beads.BeadStructure(domain, start, end, width, height, *, rounding=1.0, phase=1, names=None, bonded_width=None, bonded_height=None, **kwargs)
+morphogen.models.beads.BeadStructure.bonded
+morphogen.models.beads.BeadStructure.bonds(self)
 morphogen.models.beads.BeadStructure.cell_phases
 morphogen.models.beads.BeadStructure.contains(self, points)
 morphogen.models.beads.BeadStructure.deposited_volume(self)
+morphogen.models.beads.BeadStructure.flats(self)
 morphogen.models.beads.BeadStructure.implicit_phases(self)
 morphogen.models.beads.BeadStructure.label_of(self, points)
 morphogen.models.beads.BeadStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
@@ -6777,13 +6780,14 @@ morphogen.models.beads.BeadStructure.summary(self)
 morphogen.models.beads.BeadStructure.thin_gaps(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.beads.BeadStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.beads.KINDS
-morphogen.models.beads.PrintedBeads(width=0.4, height=0.2, pattern='lines', infill=1.0, gap=None, angles=None, stagger=0.0, rounding=1.0, tolerance=0.05)
+morphogen.models.beads.PrintedBeads(width=0.4, height=0.2, pattern='lines', infill=1.0, gap=None, angles=None, stagger=0.0, rounding=1.0, bonded_width=None, bonded_height=None, tolerance=0.05)
 morphogen.models.beads.PrintedBeads.cell(self, *, unit='')
 morphogen.models.beads.PrintedBeads.directions
 morphogen.models.beads.PrintedBeads.generate(self, domain, seed=None)
 morphogen.models.beads.PrintedBeads.spacing
 morphogen.models.beads.PrintedBeads.straight
 morphogen.models.beads.PrintedBeads.theory(self, domain=None)
+morphogen.models.beads.PrintedBeads.with_voids(self, voids)
 morphogen.models.beads.TOLERANCE
 morphogen.models.beads.bead_area(width, height, rounding=1.0)
 morphogen.models.beads.bead_width(area, height, rounding=1.0)
@@ -10310,7 +10314,7 @@ morphogen.printing: stair_step_roughness
 morphogen.printing: surface_roughness
 morphogen.printing: toolpath
 morphogen.printing: write_part
-morphogen.printing.beads.printed_solid(path, *, domain=None, width=None, height=None, rounding=1.0, separate=False, filament=1.75)
+morphogen.printing.beads.printed_solid(path, *, domain=None, width=None, height=None, rounding=1.0, bonded_width=None, bonded_height=None, separate=False, filament=1.75)
 morphogen.printing.literature.ANGLES
 morphogen.printing.literature.CONFIDENCE
 morphogen.printing.literature.Comparison(process, criterion, value, unit, verdict, evidence)
@@ -11338,7 +11342,7 @@ morphogen.validation.printed_bars.SECTIONS
 morphogen.validation.printed_bars.SPAN
 morphogen.validation.printed_bars.WIDTH
 morphogen.validation.printed_bars.archives(directory)
-morphogen.validation.printed_bars.bar_section(orientation, gap, *, size=(6.0, 4.0), voxels=8, rounding=0.5, overlap=0.0, poisson=0.36)
+morphogen.validation.printed_bars.bar_section(orientation, gap, *, size=(6.0, 4.0), voxels=8, rounding=0.5, overlap=0.0, poisson=0.36, bonded_width=None, bonded_height=None)
 morphogen.validation.printed_bars.bead_modulus(modulus=2242, rounding=0.5)
 morphogen.validation.printed_bars.coupons(directory, test='D638')
 morphogen.validation.printed_bars.pull(sample, axis, area, *, tol=0.001)

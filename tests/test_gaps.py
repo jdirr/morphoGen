@@ -3,6 +3,7 @@ BeadStructure.thin_gaps): where they are, their widths and normals; the stiffnes
 touching beads, which an image alone gives too large; and the runs of a configuration."""
 
 import logging
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -13,6 +14,7 @@ from morphogen.config import load_config
 from morphogen.homogenization import VOID, Material, homogenize
 from morphogen.homogenization.gaps import gap_sample
 from morphogen.homogenization.postprocess import engineering_constants
+from morphogen.models.beads import BeadStructure
 
 W, H, R = 0.5, 0.25, 0.8  # a bead, and its rounding
 SOLID = {0: VOID, 1: Material(young=1.0, poisson=0.36, conductivity=1.0)}
@@ -31,7 +33,7 @@ def constants(**sample):
 
 def test_the_gap_between_two_corners():
     beads, n = cell(), 40
-    width, normal = beads.thin_gaps((1, n, n // 2))
+    width, normal, _ = beads.thin_gaps((1, n, n // 2))
     image = np.asarray(beads.voxelize((1, n, n // 2)).data)
     crossed = np.argwhere(width > 0)
     assert len(crossed) and np.all(image[width > 0] == 1)
@@ -77,6 +79,87 @@ def test_a_slit_thinner_than_a_voxel():
     found = homogenize(**sample, properties=("conductivity_tensor",), tol=1e-6)
     k = np.diag(found["conductivity_tensor.periodic"]["tensor"])
     assert k[1] < 0.01 and k[0] > 0.99 and k[2] > 0.99
+
+
+def across(voxels=32, **kwargs):
+    e = constants(**gap_sample(cell(**kwargs), SOLID, (1, voxels, voxels // 2)))
+    return np.array([e["E1"], e["E2"], e["E3"]])
+
+
+def test_stiffness_of_the_bonds():
+    """The bonds carry the load across the beads: those of a layer along the axis 2, those of
+    the layers along the axis 3, and none of them changes the modulus along the beads much."""
+    flat = across()
+    none = across(bonded_width=0.0, bonded_height=0.0)
+    assert none[1] < 0.01 and none[2] < 0.01 and none[0] == pytest.approx(flat[0], rel=0.01)
+    less = across(bonded_height=0.5 * (1 - R) * H)  # a joint open beyond half of the flats
+    assert less[1] < 0.95 * flat[1] and less[2] == pytest.approx(flat[2], rel=0.01)
+    more = across(bonded_height=0.5 * H)
+    assert more[1] > 1.1 * flat[1] and more[2] == pytest.approx(flat[2], rel=0.03)
+    wide = across(bonded_width=0.9 * W)
+    assert wide[2] > 1.1 * flat[2] and wide[1] == pytest.approx(flat[1], rel=0.05)
+    assert np.allclose(across(16, bonded_width=W, bonded_height=H), 1.0, atol=1e-4)
+
+
+@pytest.mark.parametrize("length", [0.02, 0.05])
+def test_widths_beside_curved_paths(length):
+    """Between two rings that touch, the gap between their arcs, however short the segments:
+    the nearest one of a path faces a voxel, not the next ones."""
+    box, start, end = mg.Domain(size=(4.0, 4.0, 0.5), periodic=False), [], []
+    for radius in (1.0, 1.0 + W):
+        turn = np.linspace(0.0, 2.0 * np.pi, round(2.0 * np.pi * radius / length) + 1)
+        ring = np.stack([2.0 + radius * np.cos(turn), 2.0 + radius * np.sin(turn),
+                         np.full(len(turn), 0.25)], axis=1)  # fmt: skip
+        start.append(ring[:-1])
+        end.append(ring[1:])
+    beads = BeadStructure(box, np.concatenate(start), np.concatenate(end), W, H)
+    width = beads.thin_gaps(voxel_size=0.025)[0]
+    height = beads.grid(voxel_size=0.025).center_points()[width.ravel() > 0, 2] - 0.25
+    arcs = 2.0 * (H / 2 - np.sqrt(H**2 / 4 - height**2))
+    assert len(arcs) > 1000
+    assert np.median(width[width > 0] / arcs) == pytest.approx(1.0, abs=0.05)
+    assert np.max(width[width > 0] / arcs) < 1.3
+
+
+def test_gaps_of_a_repeated_cell():
+    model = mg.models.PrintedBeads(width=W, height=H, rounding=0.5, bonded_width=0.1)
+    x, y, z = model.cell().size
+    one, two = (model.generate(mg.Domain(size=(n * x, y, z), periodic=True))
+                .thin_gaps(voxel_size=x / 24) for n in (1, 2))  # fmt: skip
+    # the directions have no sign, and two equal gaps in a voxel no order
+    for a, b in ((one[0], two[0]), (np.abs(one[2]), np.abs(two[2]))):
+        assert np.allclose(np.concatenate([a, a]), b, atol=1e-6)
+
+
+@pytest.mark.parametrize("lines", [{"angles": (0,), "stagger": 0.5}, {"angles": (0, 90)}])
+def test_layers_without_bonds_come_apart(lines):
+    """Joints and the gaps beside them leave no way through, whatever the layers."""
+
+    def moduli(**bonds):
+        model = mg.models.PrintedBeads(width=W, height=H, rounding=0.5, **lines, **bonds)
+        beads = model.generate(model.cell())
+        return constants(**gap_sample(beads, SOLID, voxel_size=H / 8))
+
+    flat, none = moduli(), moduli(bonded_width=0.0)
+    assert none["E3"] < 0.05 * flat["E3"]
+    assert none["E1"] == pytest.approx(flat["E1"], rel=0.05)
+
+
+def test_a_path_has_no_joint_with_itself():
+    """Neither between its segments, however short, nor where it crosses another one."""
+    box = mg.Domain(size=(3.0, 3.0, 0.6), periodic=False)
+    for length in (0.05, 0.2, 0.6):
+        turn = np.arange(0.0, 4.5, length)  # its ends apart
+        path = np.stack([1.5 + np.cos(turn), 1.5 + np.sin(turn), np.full(len(turn), 0.3)], axis=1)
+        for points in (path, path * [1.0, 0.0, 1.0] + [0.0, 1.5, 0.0]):
+            beads = BeadStructure(box, points[:-1], points[1:], W, H, rounding=0.5,
+                                  bonded_width=0.0, bonded_height=0.0)  # fmt: skip
+            assert not np.any(beads.thin_gaps(voxel_size=0.04)[0])
+    for pattern in ("grid", "triangles"):
+        model = mg.models.PrintedBeads(width=0.4, height=0.2, pattern=pattern, infill=0.4)
+        joint = replace(model, bonded_height=0.0)
+        widths = [m.generate(m.cell()).thin_gaps(voxel_size=0.04)[0] for m in (model, joint)]
+        assert np.array_equal(*widths)
 
 
 def test_what_is_refused():

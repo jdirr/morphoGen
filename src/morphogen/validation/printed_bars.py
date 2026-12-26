@@ -234,8 +234,9 @@ def coupons(directory, test: str = "D638") -> list[Coupon]:
 
 
 def bar_section(orientation: str, gap: float, *, size=(6.0, 4.0), voxels: int = 8,
-                rounding: float = ROUNDING, overlap: float = 0.0,
-                poisson: float = POISSON):  # fmt: skip
+                rounding: float = ROUNDING, overlap: float = 0.0, poisson: float = POISSON,
+                bonded_width: float | None = None,
+                bonded_height: float | None = None):  # fmt: skip
     """A period of the gauge length of a bar at ±45 degrees, printed and voxelized, ``voxels``
     across the height of a layer: its sample (the arguments of ``homogenize`` that
     :func:`~morphogen.homogenization.gaps.gap_sample` gives, for beads of unit modulus: the
@@ -244,7 +245,9 @@ def bar_section(orientation: str, gap: float, *, size=(6.0, 4.0), voxels: int = 
 
     ``orientation``: ``flat`` (the width ``size[0]`` in the plane of the layers, the thickness
     along the build), ``edge`` (the reverse) or ``upright`` (the bar along the build, its
-    contour around the whole section). The bars built lying are periodic along the build, two
+    contour around the whole section). ``bonded_width`` and ``bonded_height`` (mm): the bonds
+    of the beads with those of the next layers and of the same layer, by default along their
+    flats (:mod:`morphogen.models.beads`). The bars built lying are periodic along the build, two
     layers of their stack: their upper and lower faces are left out."""
     from morphogen.domain import Domain
     from morphogen.homogenization.gaps import gap_sample
@@ -273,7 +276,8 @@ def bar_section(orientation: str, gap: float, *, size=(6.0, 4.0), voxels: int = 
         lower, extent = (4.0 * period, -2 * h), (period, across + 4 * h)
     domain = Domain(size=(*extent, 2.0 * LAYER), origin=(*lower, 0.0), periodic=True, unit="mm")
     shape = (max(1, round(extent[0] / h)), max(1, round(extent[1] / h)), 2 * voxels)
-    beads = printed_solid(path, domain=domain, rounding=rounding)
+    beads = printed_solid(path, domain=domain, rounding=rounding, bonded_width=bonded_width,
+                          bonded_height=bonded_height)  # fmt: skip
     sample = gap_sample(beads, {0: VOID, 1: Material(young=1.0, poisson=poisson)}, shape)
     axis, area = (2, width * thickness) if upright else (0, across * 2.0 * LAYER)
     return sample, axis, area

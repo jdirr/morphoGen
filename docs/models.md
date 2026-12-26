@@ -2061,11 +2061,24 @@ which makes the beads look bonded too widely: the stiffness across them comes ou
 linear elasticity and conduction, the void empty). Take 8 voxels or more per layer: a contact
 thinner than a voxel is cut.
 
+Beads that touch are bonded over the flats of their sections. `bonded_width` (between layers)
+and `bonded_height` (between the beads of a layer) set other bonds, those seen on a
+micrograph for instance: larger, they fill the gap beside the contact; smaller, they leave the
+rest of the contact open, which only `gap_sample` sees. `with_voids` then finds the rounding
+that leaves the voids of the part:
+
+```python
+fused = mg.models.PrintedBeads(width=0.5, height=0.25, bonded_width=0.4, bonded_height=0.15)
+print(fused.with_voids(0.04).rounding)  # rounder than beads bonded over their flats alone
+```
+
 `BeadStructure` takes beads given by their segments, and
 [`printing.printed_solid`](printing.md#toolpaths) those of a toolpath or of the G-code of a
 slicer, with their perimeters. A bar holds its contour as well as its infill: against the
 tests of Forés-Garriga et al. (2020), the moduli of the sparse bars come within 16 % on
-average with it, nearly all too soft, and several times too low from the cell of the rasters alone (§375).
+average with it, nearly all too soft, and several times too low from the cell of the rasters
+alone (§375). Wider bonds at the same weight stiffen the bars printed upright by 11 to 16 % and
+hardly change the others.
 
 ## Wires of accumulative drawing and bundling
 

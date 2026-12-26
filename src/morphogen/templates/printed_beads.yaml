@@ -10,6 +10,8 @@ model:
   type: printed_beads
   width: 0.45                # mm, of a bead
   height: 0.2                # of a layer
+  # bonded_width: 0.3        # over which two layers are bonded (default: the flats that touch)
+  # bonded_height: 0.1       # over which two beads of a layer that touch are
   pattern: cubic             # or lines (with angles, gap or infill, stagger), grid, triangles,
                              # trihexagon, quarter_cubic, octet, gyroid
   infill: 0.2                # the density: the length of bead laid, times its width

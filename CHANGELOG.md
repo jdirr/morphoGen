@@ -15,7 +15,9 @@ What changed from one version of morphoGen to the next, newest first.
   file of G-code, whose bead widths it finds from the filament pushed.
   `homogenization.gaps.gap_sample` keeps, in the stiffness and the conductivity by the FFT, the
   gaps beside the contacts of the beads that are thinner than the voxels, which an image alone
-  closes; the runs of a configuration do it by themselves.
+  closes; the runs of a configuration do it by themselves. `bonded_width` and `bonded_height`
+  set how far touching beads fuse, beyond or short of the flats that touch, and
+  `PrintedBeads.with_voids` the rounding that then leaves the voids of a part.
 * Infill patterns of the toolpaths (`printing.toolpath(..., pattern=)`, `models.infills`;
   §374): `lines`, `grid`, `triangles`, `trihexagon`, `cubic`, `quarter_cubic`, `octet`,
   `gyroid` and `concentric` beside the zig-zag, which stays the default, all laying the

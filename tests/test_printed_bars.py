@@ -8,6 +8,7 @@ import zipfile
 import numpy as np
 import pytest
 
+from morphogen.models.beads import PrintedBeads
 from morphogen.validation import printed_bars as pb
 
 DATA = os.environ.get("MORPHOGEN_PRINTED_BARS", "")
@@ -45,8 +46,8 @@ def test_the_moduli_of_bars_on_their_edge():
 
 @pytest.mark.slow
 @pytest.mark.parametrize(("orientation", "gap", "key", "size", "expected"), [
-    ("flat", 0.25, "EX", 6.0, 765.0), ("flat", 0.75, "EX", 6.0, 550.0),
-    ("flat", 0.25, "flat", 10.0, 644.0), ("upright", 0.25, "EZ", 6.0, 1256.0),
+    ("flat", 0.25, "EX", 6.0, 766.0), ("flat", 0.75, "EX", 6.0, 551.0),
+    ("flat", 0.25, "flat", 10.0, 644.0), ("upright", 0.25, "EZ", 6.0, 1257.0),
 ])  # fmt: skip
 def test_the_moduli_of_the_sparse_bars(orientation, gap, key, size, expected):
     """Those of the table of the theory notes, 11 to 37 % below the tests."""
@@ -54,6 +55,25 @@ def test_the_moduli_of_the_sparse_bars(orientation, gap, key, size, expected):
     computed = moduli["tension"] * pb.bead_modulus()
     assert computed == pytest.approx(expected, rel=0.04)  # eight voxels a layer in the notes
     assert 0.6 < computed / pb.PAPER[gap][key][0] < 0.95
+
+
+WIDE = {"rounding": 1.0, "bonded_width": 0.454, "bonded_height": 0.200}  # of theory notes 375
+
+
+def test_wider_bonds_leave_the_same_voids():
+    beads = PrintedBeads(width=pb.WIDTH, height=pb.LAYER, rounding=pb.ROUNDING)
+    voids = 1.0 - beads.theory()["volume_fraction"]
+    assert voids == pytest.approx(0.027, abs=1e-3)
+    wide = PrintedBeads(width=pb.WIDTH, height=pb.LAYER, **WIDE)
+    assert 1.0 - wide.theory()["volume_fraction"] == pytest.approx(voids, abs=1e-3)
+
+
+@pytest.mark.slow
+def test_the_modulus_of_a_bar_with_wider_bonds():
+    """Upright, the load crosses the bonds between the layers: 13 % stiffer in the notes."""
+    section = pb.bar_section("upright", 0.25, size=(6.0, 4.0), voxels=6, **WIDE)
+    computed = pb.pull(*section, tol=2e-3)["tension"] * pb.bead_modulus()
+    assert computed == pytest.approx(1416.0, rel=0.04)
 
 
 def test_what_is_refused(tmp_path):

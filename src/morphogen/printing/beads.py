@@ -107,6 +107,8 @@ def printed_solid(
     width: float | None = None,
     height: float | None = None,
     rounding: float = 1.0,
+    bonded_width: float | None = None,
+    bonded_height: float | None = None,
     separate: bool = False,
     filament: float = 1.75,
 ) -> BeadStructure:
@@ -125,6 +127,10 @@ def printed_solid(
         for G-code the thickness of the layers and the width of the filament pushed.
     rounding
         The rounding of their sections: 1 for half-round sides, 0 for a rectangle
+        (:mod:`morphogen.models.beads`).
+    bonded_width, bonded_height
+        The width over which the beads of two layers are bonded and the height over which those
+        of a layer that touch are, at most those of each bead: by default the flats that touch
         (:mod:`morphogen.models.beads`).
     separate
         Whether the perimeters are the phase 1 and the infill the phase 2 (toolpaths);
@@ -162,5 +168,6 @@ def printed_solid(
         z, w, h, phase = z[kept], w[kept], h[kept], phase[kept]
     names = {v: k for k, v in KINDS.items()} if separate else None
     return BeadStructure(domain, np.column_stack([a, z]), np.column_stack([b, z]), w, h,
-                         rounding=rounding, phase=phase if separate else 1, names=names,
+                         rounding=rounding, bonded_width=bonded_width,
+                         bonded_height=bonded_height, phase=phase if separate else 1, names=names,
                          metadata={"source": "toolpath"})  # fmt: skip
