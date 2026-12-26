@@ -355,7 +355,8 @@ for cubic crystals), mean orientations, pole figures in multiples of a random te
 inverse pole figures and their colours; EBSD maps read and written (`.ang`, `.ctf`, with
 the axes of each acquisition system), their grains, and the polycrystal of a map for
 every solver (the model `ebsd`); the texture of a map given to the cells of a
-tessellation of space (`texture: {type: measured, file: map.ctf}`); `morphogen texture`
+tessellation of space (`texture: {type: measured, file: map.ctf}`); the volumes of serial
+sectioning written by DREAM.3D, and their grains (`morphogen.io.dream3d`); `morphogen texture`
 for the numbers, the tables and the figures of a map. Along a loading path in finite
 strains, the lattices that slip turns (`PathResult.texture`, the `orientation` of a
 material point), checked against Schmid and Boas in single slip and against the fibres of

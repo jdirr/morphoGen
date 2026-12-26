@@ -539,6 +539,7 @@ def behaviour_table(
     rows, n_kin, porous_kin = [], 0, -1
     symmetric = True
     crystals: list[CrystalPlasticity] = []
+    grain_params: list[np.ndarray] = []  # of each crystal
     laws = []
     for p in np.unique(phase):
         m = materials[int(p)]
@@ -588,9 +589,16 @@ def behaviour_table(
             symmetric = False
         elif m.crystal_plastic:
             kind[sel] = CRYSTAL
-            pmat[sel] = len(crystals)
-            crystals.append(m.crystal_plasticity)
             par = m.crystal_plasticity.params_array()
+            if m.crystal_plasticity.hall_petch is None:
+                pmat[sel] = len(crystals)
+                crystals.append(m.crystal_plasticity)
+                grain_params.append(par)
+            else:  # the resistances of the systems of each grain: a crystal per orientation
+                grains, own = np.unique(table.mat[sel], return_inverse=True)
+                pmat[sel] = len(crystals) + own
+                crystals.extend([m.crystal_plasticity] * len(grains))
+                grain_params.extend(m.crystal_plasticity.grain_params(table.rotations[grains]))
             symmetric &= not finite and bool(np.all((par[:, 1] == 0.0) | (par[:, 2] == 0.0)))
             # the twins slow each other and the systems of a cleavage plane soften together
             symmetric &= not m.crystal_plasticity.extended
@@ -609,7 +617,7 @@ def behaviour_table(
     cp_n = np.zeros(n_cp, dtype=np.int64)
     for c, cp in enumerate(crystals):
         ns = cp.n_systems
-        cp_par[c, :ns, :CP_KIND] = cp.params_array()
+        cp_par[c, :ns, :CP_KIND] = grain_params[c]
         if cp_par.shape[2] > CP_KIND:
             cp_par[c, :ns, CP_KIND:] = cp.kinds_array()
         cp_h[c, :ns, :ns] = cp.interaction_matrix()

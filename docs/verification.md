@@ -296,6 +296,38 @@ The case studies that compare are written so that each step can be checked:
   torsions (median 0.96), its multiaxial tests and its plates on the safe side (0.14 to 0.48,
   0.39); the notched strengths of Ti-6Al-4V at 2 × 10⁶ cycles lie within 2 to 33 % of the
   paper's, on the safe side.
+* The pores of printed Ti-6Al-4V in fatigue (`morphogen.validation.ambench_fatigue`,
+  [theory notes](theory.md) §352), the benchmark AMB2025-03 of AM Bench 2025: from the tests of
+  the bars whose pores were closed and the scans of four porous bars, the pore that broke each
+  ranks 1st, 1st, 1st and 10th of 2,223 to 4,554, their stresses at their lives are predicted
+  at +10, −4, +3 and −9 %, and the median S–N curve of the porous bars 6 to 13 % below that of
+  NIST (within 4 % from the pores of the fracture surfaces). The answers were known when the
+  model was chosen: this is a check, not a blind prediction. Paris' law from the pores alone
+  gives lives 38 times too short.
+* The tensile anisotropy of printed IN625 (`morphogen.validation.ambench_anisotropy`, [theory
+  notes](theory.md) §353), the benchmark AMB2022-04-MaTTO of AM Bench 2022: with one
+  resistance calibrated along the build direction, the yield across it is predicted 9 % low.
+  Its ratio to that along it is 1.035 by texture and 1.041 with slip resistances that follow
+  the size of the grains along each slip direction, for 1.142 measured; the mean of tension and
+  compression gives 1.059. The model has no internal stresses, which the difference between
+  tension and compression points to. Young's moduli come out 11 to 21 % high.
+* Printed IN625 and IN718 on their real grains (`morphogen.validation.ambench_volumes`, [theory
+  notes](theory.md) §354), from the volumes of AM Bench: IN625 yields 1.040 ± 0.004 times as
+  much across the build direction as along it, IN718 0.962 ± 0.006 times (not tested). Young's
+  modulus of IN718 along it comes out at 207 GPa for 123.6 ± 5.9 reported by AMB2025-02, a value
+  below the softest direction of the crystal (140 GPa): the curves of the tests bend from the
+  first load, from 146 GPa to 110 GPa at 550 MPa, which the model without internal stresses does
+  not reproduce. The grains found agree with those that NIST published for 99.6 % of the pairs of
+  neighbouring voxels.
+* [The grains of printed IN625, grown from the scan](theory.md) (§355): the melt pool of single
+  tracks measured by NIST, and no other data, give the columns and the `<100>` texture of the two
+  scans of AMB2022-04, but grains a third to twice too wide and about twice too tall. One density
+  of nuclei, fitted, brings the six mean intercepts within about a fifth of the measured ones; the
+  texture of the X scan stays too weak along the tracks.
+* [The stiffness of the sintered polyamide 12 of AM Bench 2018](theory.md) (§356), a negative
+  result: with the pores measured by tomography, the modulus across the layers would be 0.86 of
+  that in them, for 0.98 measured, and the four bars are 6 to 22 % stiffer than computed: the
+  polymer between the pores seems stiffer than the melt-pressed reference, within its spread.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out
