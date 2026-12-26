@@ -424,8 +424,12 @@ class RandomLimit:
 
 # -- the fit -------------------------------------------------------------------------------------
 
-_BOUNDS = {"slope": (math.log(0.05), math.log(200.0)), "scatter": (math.log(FLOOR), math.log(20.0)),
-           "spread": (math.log(FLOOR), math.log(3.0))}  # fmt: skip
+_BOUNDS = {"slope": (math.log(0.05), math.log(200.0)), "scatter": (math.log(FLOOR), math.log(20.0))}
+#: The largest spread sought, by law. A Weibull law of a modulus under 1 has an infinite density
+#: at 0: without scatter, a test whose limit would be 0 makes the likelihood infinite
+_WIDEST = {"weibull": 1.0, "lognormal": 3.0, "normal": 3.0}
+#: Scatters and spreads from which the profiles of the likelihood are climbed too
+_BRANCHES = ((0.02, 0.3), (0.3, 0.03), (0.1, 0.1))
 
 
 @dataclass
@@ -512,15 +516,21 @@ class RandomLimitFit:
         if law not in ("none", "constant"):
             relative = best.spread / best.limit if law == "normal" else best.spread
             start.append(math.log(relative))
-            bounds.append(_BOUNDS["spread"])
-        start = np.clip(np.array(start), *np.array(bounds).T)
+            bounds.append(_bounds(law)[-1])
+        starts = [np.clip(np.array(start), *np.array(bounds).T)]
+        for scatter, spread in _BRANCHES:
+            other = starts[0].copy()
+            other[1] = math.log(scatter)
+            if law not in ("none", "constant"):
+                other[3] = math.log(spread)
+            starts.append(other)
         threshold = math.sqrt(stats.chi2.ppf(confidence, 1))
-        return tuple(self._end(objective, start, bounds, at, side, threshold) for side in (-1, 1))
+        return tuple(self._end(objective, starts, bounds, at, side, threshold) for side in (-1, 1))
 
     def spread_interval(self, confidence: float = 0.95) -> tuple[float, float]:
         """The interval of the spread of the fatigue limits (of the inverse of their Weibull
         modulus) at the ``confidence``, by the profile of the likelihood; its lower end is 0
-        where one limit for all is within it."""
+        where one limit for all is within it, its upper end 1 where a Weibull modulus of 1 is."""
         if self.model.limit_law in ("constant", "none"):
             raise ValueError("RandomLimitFit.spread_interval: a law of the limits with a spread")
         relative = self.model.limit_law == "normal"
@@ -536,27 +546,40 @@ class RandomLimitFit:
         at = math.exp(theta[-1])
         bounds = _bounds(best.limit_law)[:-1]
         threshold = math.sqrt(stats.chi2.ppf(confidence, 1))
+        starts = [theta[:-1]]
+        for scatter, _ in _BRANCHES:
+            starts.append(starts[0].copy())
+            starts[-1][2] = math.log(scatter)
+        limits = (FLOOR, _WIDEST[best.limit_law])
         ends = [
-            self._end(objective, theta[:-1], bounds, at, side, threshold, limits=(FLOOR, 3.0))
+            self._end(objective, starts, bounds, at, side, threshold, limits=limits)
             for side in (-1, 1)
         ]
         ends[0] = 0.0 if ends[0] <= FLOOR else ends[0]
         factor = best.limit if relative else 1.0
         return ends[0] * factor, ends[1] * factor
 
-    def _end(self, objective, start, bounds, at: float, side: int, threshold: float,
+    def _end(self, objective, starts, bounds, at: float, side: int, threshold: float,
              limits=(0.0, math.inf)) -> float:  # fmt: skip
         """The value on one ``side`` of ``at`` where the signed root of the likelihood ratio
-        reaches ``threshold``: a secant on it, nearly linear in the logarithm of the value."""
-        state = {"theta": np.asarray(start, dtype=float)}
+        reaches ``threshold``: a secant on it, nearly linear in the logarithm of the value. The
+        profile has several branches, the scatter put on the lives or on the limits: where the
+        last best fit gives a value out of the interval, the other ``starts`` are tried."""
+        state = {"theta": np.asarray(starts[0], dtype=float)}
         options = {"ftol": 1e-9, "gtol": 1e-5, "eps": 1e-6}
 
         def root(log_value: float) -> float:
-            found = optimize.minimize(objective, state["theta"], args=(math.exp(log_value),),
-                                      method="L-BFGS-B", bounds=bounds,
-                                      options=options)  # fmt: skip
-            state["theta"] = found.x
-            return math.sqrt(max(2.0 * (found.fun + self.log_likelihood), 0.0)) - threshold
+            best = None
+            for theta in (state["theta"], *starts[1:]):
+                found = optimize.minimize(objective, theta, args=(math.exp(log_value),),
+                                          method="L-BFGS-B", bounds=bounds,
+                                          options=options)  # fmt: skip
+                if best is None or found.fun < best.fun:
+                    best = found
+                if 2.0 * (best.fun + self.log_likelihood) < threshold**2:
+                    break
+            state["theta"] = best.x
+            return math.sqrt(max(2.0 * (best.fun + self.log_likelihood), 0.0)) - threshold
 
         inner, below = math.log(at), -threshold
         step = 0.02
@@ -622,7 +645,8 @@ def _coordinates(model: RandomLimit, scale: float) -> np.ndarray:
 
 
 def _bounds(limit_law: str) -> list[tuple[float, float]]:
-    out = [(-200.0, 400.0), _BOUNDS["slope"], _BOUNDS["scatter"], (-9.0, 2.0), _BOUNDS["spread"]]
+    spread = (math.log(FLOOR), math.log(_WIDEST.get(limit_law, 1.0)))
+    out = [(-200.0, 400.0), _BOUNDS["slope"], _BOUNDS["scatter"], (-9.0, 2.0), spread]
     return out[: {"none": 3, "constant": 4}.get(limit_law, 5)]
 
 
@@ -641,7 +665,8 @@ def fit_random_limit(stress, cycles, runout=None, *, limit_law: str = "weibull",
     fatigue limit (:data:`LIMIT_LAWS`) and the ``life_law`` at a given limit
     (:data:`LIFE_LAWS`). ``size``, one per test, fits the weakest link to specimens of several
     sizes together: the model is that of a specimen of size 1. The likelihood may have several
-    maxima: it is climbed from the best ``starts`` of a grid of limits and spreads."""
+    maxima: it is climbed from the best ``starts`` of a grid of limits and spreads. A Weibull
+    modulus is sought over 1: under it, the likelihood has no maximum."""
     s, n, censored = _tests(stress, cycles, runout, "fit_random_limit")
     if limit_law not in LIMIT_LAWS or life_law not in LIFE_LAWS:
         raise ValueError(f"fit_random_limit: laws among {LIMIT_LAWS} and {LIFE_LAWS}")
@@ -660,7 +685,7 @@ def fit_random_limit(stress, cycles, runout=None, *, limit_law: str = "weibull",
     # the starts: for each spread and scatter, the best of a grid of limits
     lowest = float(s[failed].min())
     shares = (0.0,) if limit_law == "none" else (0.3, 0.6, 0.8, 0.9, 0.97, 1.03, 1.12)
-    spreads = (0.0,) if limit_law in ("none", "constant") else (0.02, 0.07, 0.2)
+    spreads = (0.0,) if limit_law in ("none", "constant") else (0.02, 0.07, 0.2, 0.6)
     candidates: dict[tuple, tuple] = {}
     for share in shares:
         limit = share * lowest
