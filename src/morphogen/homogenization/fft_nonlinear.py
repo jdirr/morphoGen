@@ -151,6 +151,33 @@ class _FourierInverse:
         return x, SolveInfo(self.method, b.size, 0, 0.0, 0.0, time.perf_counter() - t0)
 
 
+#: Preconditioners of the linearized equilibria (:class:`NonlinearFFTProblem`)
+PRECONDITIONERS = ("fourier", "factorized")
+#: The shift of the factorized elastic stiffness, a share of its mean diagonal: it keeps the
+#: factorization definite where parts float, and only preconditions
+FACTOR_SHIFT = 1e-8
+
+
+class _FactorizedInverse:
+    """The inverse of the elastic stiffness of the voxels that carry a material, assembled and
+    factorized once (:func:`~morphogen.homogenization.voxel_fe.voxel_stiffness`), applied to the
+    nodal forces of the grid: the nodes that the pores alone touch are left at rest."""
+
+    def __init__(self, problem: NonlinearFFTProblem):
+        import scipy.sparse as sp
+
+        from morphogen.homogenization.voxel_fe import spd_lu, voxel_stiffness
+
+        matrix, self.dofs = voxel_stiffness(problem.shape, problem.mat, problem.element_matrices, 3)
+        shift = FACTOR_SHIFT * float(matrix.diagonal().mean())
+        self.factors = spd_lu(matrix + sp.diags(np.full(self.dofs.size, shift)))
+
+    def __call__(self, forces) -> np.ndarray:
+        out = np.zeros_like(forces)
+        out[self.dofs] = self.factors.solve(np.ascontiguousarray(forces[self.dofs]))
+        return out
+
+
 class _VoxelPaths(_PointArrays):
     """Discretization of the loading paths on the voxels (see
     :class:`~morphogen.homogenization.nonlinear._PathSolver`): the periodic nodal
@@ -179,7 +206,10 @@ class _VoxelPaths(_PointArrays):
 
     def _buffers(self, n_pts: int, nc: int) -> None:
         """The preconditioner and the work arrays of ``n_pts`` points (``nc`` components)."""
-        self.precondition = FourierPreconditioner.from_element(self.shape, self.reference, 3)
+        if self.problem.preconditioner == "factorized":
+            self.precondition = _FactorizedInverse(self.problem)
+        else:
+            self.precondition = FourierPreconditioner.from_element(self.shape, self.reference, 3)
         self.work = np.zeros((n_pts, nc))
         # F-bar: the gradients of the points and the stresses of their behaviours
         keep = self.finite and self.bbar
@@ -322,6 +352,12 @@ class NonlinearFFTProblem(_PathSolver, FFTElasticProblem):
     space (the basic scheme of Moulinec & Suquet in the form of the displacement; no
     tangent applied, no Krylov iteration in a cell without pores), accelerated by Anderson
     to the depth ``acceleration`` (0: the plain fixed point); on the CPU.
+    ``preconditioner``: ``"fourier"`` (the homogeneous reference medium), or ``"factorized"``:
+    the elastic stiffness of the voxels of the materials, assembled and factorized once, for
+    slender phases in much void — open foams, lattices — on which the reference medium takes
+    thousands of iterations (Newton's method, on the CPU; the memory and the time of the
+    factorization grow steeply with the fraction of the voxels that are not void:
+    :mod:`morphogen.homogenization.voxel_fe`).
     """
 
     def __init__(
@@ -344,9 +380,13 @@ class NonlinearFFTProblem(_PathSolver, FFTElasticProblem):
         tangent: str = "auto",
         scheme: str = "newton",
         acceleration: int = 5,
+        preconditioner: str = "fourier",
     ):
         if integration not in INTEGRATIONS:
             raise ValueError(f"integration: one of {INTEGRATIONS}, got {integration!r}")
+        if preconditioner not in PRECONDITIONERS:
+            raise ValueError(f"preconditioner: one of {PRECONDITIONERS}, got {preconditioner!r}")
+        self.preconditioner = preconditioner
         self.integration = integration
         super().__init__(
             image,
@@ -363,6 +403,8 @@ class NonlinearFFTProblem(_PathSolver, FFTElasticProblem):
                            acceleration)  # fmt: skip
         if scheme == "fixed_point" and self.device == "gpu":
             raise ValueError("scheme 'fixed_point': on the CPU (device='cpu')")
+        if preconditioner == "factorized" and (self.device == "gpu" or scheme != "newton"):
+            raise ValueError("preconditioner 'factorized': Newton's method, on the CPU")
         self.materials = materials
         self._smoothing: dict = {}  # the Fourier symbols of the equation of the microdamage
         self.groups: tuple[int, ...] = ()
