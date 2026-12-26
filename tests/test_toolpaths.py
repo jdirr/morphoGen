@@ -3,7 +3,8 @@ at the beam compensation from the faces, hatches filling it, turned by 67 degree
 layer to the next, in a zig-zag), of a hollow cylinder (two loops wound opposite ways, no
 hatch in the hole), of a strut lattice (a loop per strut cut), of an extrusion (perimeters
 and an infill of the density asked); voxel images and parts without an implicit function;
-the 3MF packages of toolpaths read back."""
+the travels between the paths, and their order that shortens them, against the shortest of
+small sets of paths; the 3MF packages of toolpaths read back."""
 
 import numpy as np
 import pytest
@@ -13,7 +14,7 @@ from morphogen.io.printing import check_3mf, read_3mf
 from morphogen.mesh.surface import SurfaceMesh
 from morphogen.models.base import Microstructure
 from morphogen.printing.processes import Process
-from morphogen.printing.toolpaths import Toolpath, process_kind, toolpath
+from morphogen.printing.toolpaths import Toolpath, ToolpathLayer, process_kind, toolpath
 
 #: A powder bed process (lengths in metres): layers of 50 µm, a spot of 80 µm, hatches
 #: 100 µm apart
@@ -238,6 +239,145 @@ def test_extrusion_perimeters_and_infill():
             points = np.concatenate(lay.polylines)
             assert points.min() >= 1.5 * bead - 1e-9
             assert points[:, 0].max() <= 10 - 1.5 * bead + 1e-9
+
+
+# -- the order of the paths --------------------------------------------------------------------
+
+
+def lattice(size=6.0, height=0.4) -> Implicit:
+    """The vertical struts of a square lattice, one of them hollow: many small sections."""
+
+    def function(p):
+        d = np.hypot(*(p[:, :2] % 1.0 - 0.5).T) - 0.3
+        hollow = np.all(np.floor(p[:, :2]) == 2, axis=1)
+        return np.where(hollow, np.maximum(d, -d - 0.25), d)
+
+    return Implicit(mg.Domain(size=(size, size, height), periodic=False, unit="mm"), function)
+
+
+def shortest(paths, closed, start) -> float:
+    """The shortest travel from ``start`` through small sets of paths, open ones run either
+    way, closed ones entered at any vertex: every order (dynamic programming over the sets
+    of paths done, Held & Karp)."""
+    entries = [p if closed else p[[0, -1]] for p in paths]
+    exits = [p if closed else p[[-1, 0]] for p in paths]
+    full = (1 << len(paths)) - 1
+    best = {(1 << i, i): np.linalg.norm(e - start, axis=1) for i, e in enumerate(entries)}
+    for done in range(1, full):  # a set comes after its subsets
+        for i in range(len(paths)):
+            if (done, i) not in best:
+                continue
+            for j in range(len(paths)):
+                if done >> j & 1:
+                    continue
+                gaps = np.linalg.norm(exits[i][:, None] - entries[j][None], axis=2)
+                ways = (best[done, i][:, None] + gaps).min(axis=0)
+                key = (done | 1 << j, j)
+                best[key] = np.minimum(best.get(key, np.inf), ways)
+    return min(float(best[full, i].min()) for i in range(len(paths)))
+
+
+def test_travel_of_a_layer_and_of_a_toolpath():
+    square = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+    hatches = np.array([[[0.0, 3.0], [4.0, 3.0]], [[4.0, 4.0], [0.0, 4.0]]])
+    line = np.array([[0.0, 9.0], [5.0, 9.0], [5.0, 11.0]])
+    low = ToolpathLayer(ztop=1.0, contours=[square], hatches=hatches, polylines=[line])
+    # from the first point of the square, where it closes: 3, then 1 and 5
+    assert low.travel() == pytest.approx(9.0)
+    high = ToolpathLayer(ztop=3.0, contours=[square + 5.0])
+    assert high.travel() == 0.0
+    empty = ToolpathLayer(ztop=2.0)
+    assert Toolpath("mm", 1.0, [low]).travel() == pytest.approx(9.0)
+    # to the next layer from (5, 11) to (5, 5), an empty one between them
+    assert Toolpath("mm", 1.0, [low, empty, high]).travel() == pytest.approx(15.0)
+    assert Toolpath("mm", 1.0, []).travel() == Toolpath("mm", 1.0, [empty]).travel() == 0.0
+
+
+@pytest.mark.parametrize("closed", [False, True])
+def test_order_against_the_shortest(closed):
+    """Up to 6 paths drawn at random, after a layer that ends at a given point: the travel
+    found is never below the shortest one, equal to it in most cases, and never longer than
+    as traced."""
+    rng = np.random.default_rng(4)
+    ratios = []
+    for _ in range(40):
+        paths = []
+        for _ in range(rng.integers(2, 7)):
+            angles = np.linspace(0, 2 * np.pi, rng.integers(3, 7), endpoint=False)
+            ring = rng.uniform(0.1, 0.7) * np.c_[np.cos(angles), np.sin(angles)]
+            paths.append(5 * rng.random(2) + ring if closed else 5 * rng.random((3, 2)))
+        start = 5 * rng.random(2)
+        before = ToolpathLayer(ztop=1.0, contours=[np.tile(start, (3, 1))])
+        layer = ToolpathLayer(ztop=2.0, **{"contours" if closed else "polylines": paths})
+        traced = Toolpath("mm", 1.0, [before, layer])
+        found = traced.ordered().travel()
+        assert found <= traced.travel()
+        ratios.append(found / shortest(paths, closed, start))
+    ratios = np.array(ratios)
+    assert ratios.min() > 1 - 1e-9 and ratios.max() < 1.3
+    assert np.mean(ratios < 1 + 1e-9) > 0.6
+
+
+def same_paths(a: ToolpathLayer, b: ToolpathLayer) -> None:
+    """Whether two layers hold the same paths: loops up to their first point, wound the
+    same way, of the same rank; lines up to their direction."""
+
+    def loops(layer):
+        out = []
+        for rank, c in zip(layer.ranks, layer.contours, strict=True):
+            first = np.lexsort(c.T)[0]
+            out.append((rank, *np.roll(c, -first, axis=0).ravel()))
+        return sorted(out)
+
+    def lines(paths):
+        return sorted(min(tuple(p.ravel()), tuple(p[::-1].ravel())) for p in paths)
+
+    assert loops(a) == loops(b)
+    assert lines(a.hatches) == lines(b.hatches) and lines(a.polylines) == lines(b.polylines)
+    assert (a.ztop, a.angle) == (b.ztop, b.angle)
+
+
+@pytest.mark.parametrize("process, options", [(LASER, {"contours": 2}), (FFF, {"hatch": 0.1})])
+def test_ordered_toolpaths_keep_their_paths(process, options):
+    traced = toolpath(lattice(), process, layer=0.1, **options)
+    ranks = toolpath(lattice(), process, layer=0.1, order="ranks", **options)
+    free = traced.ordered("free")
+    for tp in (ranks, free):
+        assert tp.kind == traced.kind and tp.profiles == traced.profiles
+        assert tp.length() == pytest.approx(traced.length())
+        for a, b in zip(traced.layers, tp.layers, strict=True):
+            same_paths(a, b)
+    # the contours rank by rank, or not
+    assert all(lay.ranks == sorted(lay.ranks) for lay in ranks.layers)
+    assert any(lay.ranks != sorted(lay.ranks) for lay in free.layers)
+    # the lines of a lattice cross its struts one after the other: most of the travel goes
+    assert ranks.travel() < 0.5 * traced.travel()
+    assert free.travel() < ranks.travel()
+    # as traced by default, untouched by the order; the same order again
+    again = toolpath(lattice(), process, layer=0.1, **options)
+    for a, b, c in zip(traced.layers, again.layers, traced.ordered("free").layers, strict=True):
+        for x, y in zip(a.contours, b.contours, strict=True):
+            np.testing.assert_array_equal(x, y)
+        np.testing.assert_array_equal(a.hatches, b.hatches)
+        same_paths(a, c)
+    assert traced.ordered("free").travel() == free.travel()
+
+
+def test_order_of_simple_parts_and_errors():
+    # a zig-zag through a box leaves little to shorten; never longer
+    box = toolpath(solid((2.0, 1.5, 0.2)), LASER)
+    assert box.ordered().travel() <= box.travel()
+    # layers without ranks or without paths
+    dots = [np.array([[0.0, 0.0], [0.1, 0.0], [0.0, 0.1]]) + np.array([x, 0]) for x in (0, 5, 1)]
+    layers = [ToolpathLayer(ztop=1.0, contours=dots), ToolpathLayer(ztop=2.0)]
+    new = Toolpath("mm", 1.0, layers).ordered()
+    assert new.layers[0].ranks is None
+    np.testing.assert_allclose([c[:, 0].min() for c in new.layers[0].contours], [0.0, 1.0, 5.0])
+    assert new.travel() == pytest.approx(5.0)  # 9 as traced
+    with pytest.raises(ValueError, match="order is one of ranks, free"):
+        toolpath(solid((1.0, 1.0, 0.1)), LASER, order="shortest")
+    with pytest.raises(ValueError, match="order is one of ranks, free"):
+        box.ordered("nearest")
 
 
 # -- voxels ------------------------------------------------------------------------------------

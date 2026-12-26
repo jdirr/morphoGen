@@ -129,6 +129,15 @@ What changed from one version of morphoGen to the next, newest first.
   their nets for κ = 3, always from above), the member adding against the program of the
   whole ground structure, and in cells the bound of a uniform stress,
   `(|σ1| + |σ2| + |σ3|)/σ0`.
+* The order of the paths of a toolpath (`toolpath(..., order="ranks")` or `"free"`,
+  `Toolpath.ordered`; [printing](docs/printing.md#toolpaths), [theory notes](docs/theory.md)
+  §203): the moves between the paths, which print nothing, are shortened by a search from
+  nearest path to nearest path, then 2-opt and moves of short runs of paths. The contours
+  stay before the hatches or the infill, rank by rank from the boundary inwards or mixed.
+  `Toolpath.travel` and `ToolpathLayer.travel` give the length of these moves: for a bcc
+  lattice of 10 mm by laser, 277 m as traced and 54 m once ordered, for 136 m of contours
+  and hatches. By default the paths are printed as traced, as before. In a configuration:
+  `outputs.toolpath: {order: ranks}`.
 * Published datasets of Materials Commons, the repository of the PRISMS Center, read file by
   file (`morphogen.validation.materials_commons`: `folder`, `fetch`, `content`, `licence`):
   the site offers a dataset as one archive, of 40 GB for a set of tomographies, its interface
