@@ -10415,19 +10415,23 @@ morphogen.printing.toolpaths.INFILL_START
 morphogen.printing.toolpaths.KINDS
 morphogen.printing.toolpaths.LASER_ROTATION
 morphogen.printing.toolpaths.MAX_SAMPLES
+morphogen.printing.toolpaths.ORDERS
 morphogen.printing.toolpaths.PROFILE_PARAMETERS
 morphogen.printing.toolpaths.SPOT_SAMPLES
 morphogen.printing.toolpaths.Toolpath(unit, layer, layers, profiles=<factory>, kind='laser')
 morphogen.printing.toolpaths.Toolpath.bounds(self)
 morphogen.printing.toolpaths.Toolpath.length(self)
+morphogen.printing.toolpaths.Toolpath.ordered(self, order='ranks')
 morphogen.printing.toolpaths.Toolpath.to_slices(self)
+morphogen.printing.toolpaths.Toolpath.travel(self)
 morphogen.printing.toolpaths.Toolpath.write(self, path, *, mesh=None, title=None, metadata=None, seed=None, **options)
 morphogen.printing.toolpaths.Toolpath.zbottom
 morphogen.printing.toolpaths.ToolpathLayer(ztop, contours=<factory>, hatches=<factory>, polylines=<factory>, angle=0.0, contour_profile='contour', hatch_profile='hatch', polyline_profile='infill', ranks=None)
 morphogen.printing.toolpaths.ToolpathLayer.length(self)
 morphogen.printing.toolpaths.ToolpathLayer.points(self)
+morphogen.printing.toolpaths.ToolpathLayer.travel(self)
 morphogen.printing.toolpaths.process_kind(process)
-morphogen.printing.toolpaths.toolpath(obj, process, *, unit=None, layer=None, hatch=None, angle=None, contours=1, offset=None, perimeters=2, infill=None, profiles=None, resolution=None, solid=1, kind=None)
+morphogen.printing.toolpaths.toolpath(obj, process, *, unit=None, layer=None, hatch=None, angle=None, contours=1, offset=None, perimeters=2, infill=None, profiles=None, resolution=None, solid=1, kind=None, order=None)
 morphogen.results.MARKERS
 morphogen.results.OPERATORS
 morphogen.results.OTHER
