@@ -145,3 +145,14 @@ runs `morphogen run --task-id auto` (the index of the array, read from the sched
 with `--resume`: a task resubmitted after a time limit only runs the realizations
 without a record. A script that runs realizations in processes (`jobs > 1` in Python)
 must guard its entry point with `if __name__ == "__main__":`.
+
+One analysis too large for a machine is another matter: that of a part (`morphogen
+structure`) can be shared between the ranks of MPI, each holding some subdomains of its mesh
+([large parts](structures.md#large-parts-and-clusters)). On a configuration with a section
+`structure`, `submit` writes one MPI job instead of an array, `--tasks` its number of ranks:
+
+```bash
+mpirun -n 32 morphogen structure part.yaml --mpi
+morphogen submit part.yaml --scheduler slurm --tasks 32 --time 01:00:00 --memory 4G \
+    --setup "module load openmpi" --launcher "srun -n {ranks}" --submit
+```

@@ -717,22 +717,27 @@ def _draw_grains(cfg: StructureConfig, mesh, materials, say):
 
 def _grain_results(cfg: StructureConfig, result, grains, outdir: Path, files: dict, say) -> dict:
     """The stresses of the grains of a configuration, written as a table; their summary."""
-    from morphogen.structures.grains import grain_stresses, largest_grain
+    from morphogen.structures.grains import grain_stresses, largest_grain, neighbour_scatter
     from morphogen.structures.resolved import resolved_stresses
 
     spec = cfg.grains
     measure, count = spec["measure"], int(spec.get("count", 10))
+    neighbours = bool(spec.get("neighbours", True))
     if spec["resolved"] is not None:
         stresses = resolved_stresses(result)
     else:
         say("the stresses of the grains")
-        stresses = grain_stresses(result, grains, neighbours=bool(spec.get("neighbours", True)))
+        stresses = grain_stresses(result, grains, neighbours=neighbours)
     out = stresses.summary(count)
     out["measure"] = measure
     out["highest"] = stresses.highest(count, measure)
     if spec["resolved"] is None and spec.get("largest", True):
-        law = largest_grain(result, grains, measure=measure)
+        # as the stresses above: with the scatter that the neighbours add, or without
+        cells = [m.cell for m in result.problem.materials if hasattr(m.cell, "localize")]
+        scatter = neighbour_scatter(cells[0]) if neighbours else 0.0
+        law = largest_grain(result, grains, measure=measure, scatter=scatter)
         out["largest"] = {f"q{q}": float(law.quantile(q / 100)) for q in (5, 50, 95)}
+        out["largest"]["scatter"] = scatter
     files["grains"] = str(stresses.write(outdir / f"{cfg.name}_grains.csv"))
     return out
 

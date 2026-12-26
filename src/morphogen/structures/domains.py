@@ -1,5 +1,5 @@
 """The analysis of a part shared between the processes of a cluster: its mesh is cut into
-subdomains, each factorized on its own, and the forces between them are solved for.
+subdomains, each factorized on its own, and the forces between them are solved for::
 
     result = analyze(mesh, material, conditions, solver="feti")            # on the threads here
     result = analyze(mesh, material, conditions, solver=Domains(count=32))
@@ -7,6 +7,7 @@ subdomains, each factorized on its own, and the forces between them are solved f
     def main(comm):                                         # mpirun -n 32 python part.py
         ...
         return analyze(mesh, material, conditions, solver=Domains(comm=comm))
+
     result = run_on_ranks(main)
 
 The memory and the time of a factorization grow faster than the size of a mesh in space, and
@@ -24,7 +25,7 @@ preconditioner deals with them. A grain of more than half a subdomain is cut all
 elements of a subdomain hold together by faces: its rigid motions are the six that its
 conditions leave free.
 
-**The solver** is the FETI method (Farhat & Roux 1991; Farhat, Chen & Mandel 1995). The
+**The solver** is the FETI method (Farhat & Roux 1991; Farhat, Mandel & Roux 1994). The
 subdomains, torn apart, are held together by forces ``λ`` between each pair of them,
 
     K_s u_s = f_s + B_sᵀ λ,        Σ_s B_s u_s = 0,
@@ -35,7 +36,7 @@ subdomain, balanced by ``λ``. With ``F = Σ_s B_s K_s⁺ B_sᵀ`` and ``G = [B_
 whose preconditioner is ``Σ_s B̃_s S_s B̃_sᵀ``, with ``S_s`` the stiffness of the interface of the
 subdomain (its Schur complement) and ``B̃_s`` shared in proportion to the stiffnesses of the
 subdomains on both sides (Rixen & Farhat 1999). The projection solves a small problem on all
-the subdomains at once, so that the number of iterations does not grow with them.
+the subdomains at once, so that the number of iterations grows little with them.
 
 **Several directions at once.** Each term of the preconditioner is a direction of its own.
 Where the subdomains differ (long interfaces, stiff and soft grains, nearly incompressible
@@ -73,13 +74,14 @@ from numba import njit
 from scipy.sparse.csgraph import connected_components
 
 from morphogen._sparse import spd_lu
+from morphogen.settings import without_blas_threads
 
 __all__ = ["Domains", "partition", "run_on_ranks"]
 
 log = logging.getLogger(__name__)
 
 #: Unknowns of a subdomain, about, when their number is not given
-UNKNOWNS = 15_000
+UNKNOWNS = 10_000
 #: The ways to choose the directions of an iteration
 DIRECTIONS = ("adaptive", "single", "all")
 #: The clusters of elements of a subdomain (of a part that is not cut into grains)
@@ -1000,6 +1002,7 @@ def _stalls(course: list) -> bool:
 # -- the work of the ranks -------------------------------------------------------------------
 
 
+@without_blas_threads  # (those of the subdomains, or of the ranks, take the cores)
 def _work(pieces, around, groups, owner, comm, options: Domains, tolerance: float) -> tuple:
     """The work of a rank on its pieces: their displacements and forces, the course."""
     ranks = _Alone() if comm is None else _Ranks(comm, owner)

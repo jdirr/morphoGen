@@ -456,6 +456,7 @@ __all__ = [
     "SELECTION_KEYS",
     "Condition",
     "Selection",
+    "centrifugal",
     "displacement",
     "fixed",
     "force",

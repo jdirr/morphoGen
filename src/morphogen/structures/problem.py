@@ -799,8 +799,8 @@ class StructuralProblem:
         :mod:`morphogen.structures.domains`, on the threads of a machine or the ranks of a
         cluster), and its relative ``tolerance``; ``local``: the local stresses of the
         architecture at the ``points`` most loaded points (of the ``candidates`` elements of
-        the largest von Mises stress), against the ``strength`` of its solid (by default the yield stress
-        of its plasticity, when it has one)."""
+        the largest von Mises stress), against the ``strength`` of its solid (by default the
+        yield stress of its plasticity, when it has one)."""
         from morphogen.homogenization.fe import GAUSS, _elastic_fields
 
         t0 = time.perf_counter()

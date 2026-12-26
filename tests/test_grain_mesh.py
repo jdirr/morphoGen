@@ -255,6 +255,9 @@ def test_a_configuration(tmp_path, resolved):
     grains = summary["grains"]
     assert grains["measure"] == "octahedral" and "octahedral" in grains["highest"][0]
     assert ("largest" in grains) is not resolved
+    if not resolved:  # the law of the largest has the scatter of the neighbours, as the grains
+        law = grains["largest"]
+        assert 0.05 < law["scatter"] < 0.15 and law["q5"] < law["q50"] < law["q95"]
     table = (folder / "structure_grains.csv").read_text().splitlines()
     assert len(table) == grains["grains"] + 1
     assert (folder / "structure.vtu").exists()

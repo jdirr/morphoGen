@@ -5,7 +5,8 @@ the temperature.
 A physical alternative to the power law and the saturating hardening of
 :class:`~morphogen.homogenization.crystal.CrystalPlasticity` (its ``dislocations``), after
 Bovet, Chiaruttini & Vattré (2026) and the models of dislocation densities that it gathers
-(Orowan 1940; Kocks & Mecking 1981, 2003; Teodosiu & Sidoroff 1976). On a slip system ``s``:
+(Orowan 1940; Teodosiu & Sidoroff 1976; Mecking & Kocks 1981; Kocks & Mecking 2003). On a
+slip system ``s``:
 
 * the rate of slip is that of Orowan, ``dgamma/dt = rho b v sign(tau)``;
 * the density grows as dislocations are stored over their mean free path and falls as they

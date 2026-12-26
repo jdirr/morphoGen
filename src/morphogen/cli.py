@@ -3519,6 +3519,19 @@ def cmd_structure(args) -> int:
         print(f"  local stress of {point['solid']} at ({at}): peak {point['local_peak']:.6g} "
               f"(99 % {point['local_p99']:.6g}) for {point['macro_von_mises']:.6g} "
               f"macroscopic{extra}")  # fmt: skip
+    if "grains" in summary:
+        g = summary["grains"]
+        print(f"{g['grains']} grains of mean diameter {g['mean_diameter']:.4g}, "
+              f"{g['surface_grains']} at the surface; von Mises stress of the grains "
+              f"{g['von_mises']['mean']:.6g} on average, "
+              f"{g['von_mises']['max']:.6g} at most")  # fmt: skip
+        for grain in g["highest"][:3]:
+            at = ", ".join(f"{v:.4g}" for v in grain["centre"])
+            print(f"  grain {grain['grain']} at ({at}): {g['measure']} {grain[g['measure']]:.6g}")
+        if "largest" in g:
+            law = g["largest"]
+            print(f"  the largest of the parts that one can draw: {law['q50']:.6g} (median), "
+                  f"{law['q5']:.6g} to {law['q95']:.6g} (5 to 95 %)")  # fmt: skip
     if "fill" in summary:
         f = summary["fill"]
         print(f"filled part: fraction {f['fraction']:.4f} of the volume, files "
