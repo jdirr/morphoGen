@@ -248,6 +248,12 @@ The case studies that compare are written so that each step can be checked:
   scans, the plates are isotropic in their plane within 10 %, where the tests find 32 to
   42 %; the walls of their ends that the platens touch make them read as anisotropic as the
   tests (0.44 to 1.58 over the placings), bracketing two plates of three, not the third.
+* [Thin walls built by laser](case_ded_walls.md): the tomographies, toolpaths and process
+  logs of thirteen walls of 316L (Gonzalez-Val et al. 2021). What can be predicted is: the
+  layer that follows those from which the places of the thermocouples are found (14 to 24 °C
+  rms on rises of 83 to 94), and the plate of three builds from a fourth, within 7 °C for two
+  and 22 °C too cold for the third. The cracks of six walls and their cost in stiffness are measures
+  and computations without a test to set them against: the record has none.
 * [Twelve walls welded bead by bead](case_waam_walls.md): two numbers of the heat of a growing
   wall fitted on one wall and judged on the eleven others. The temperatures between the
   layers are predicted within 4 to 15 K on the nine with a dwell; on the two without one the

@@ -1,9 +1,10 @@
 # Case studies
 
-Eleven studies from start to end, each set against published work: two from industry,
+Twelve studies from start to end, each set against published work: two from industry,
 where a lattice of titanium is sized and its fatigue is read from tests on specimens;
 two from research, where the classical laws of lattices and of packed beds are found
-again; and seven validations, where a model of fracture is compared with beams that
+again; one from public tomographies, where the cracks that a record does not mention are
+found, measured and costed; and seven validations, where a model of fracture is compared with beams that
 were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
 V&V 20, fitted laws of a polymer with tests that they were not fitted to, the beam of a
 composite wing box with its bending and twist measured, the stiffness of a foam
@@ -164,6 +165,18 @@ Bruggeman's relation, and the resolution and size of the volumes.
 :::
 
 :::{container} gallery-card
+```{image} _static/cases/ded_walls_sheet.png
+:alt: the middle of a cracked wall straightened out of its tomography, and the cracks found in it
+```
+
+**[Thin walls built by laser, sound and cracked](case_ded_walls.md)** — thirteen walls of
+316L deposited by laser (Gonzalez-Val et al. 2021), six of them cracked, which their
+record does not say: the cracks counted, measured and followed through the thickness, their
+cost in stiffness, the walls as built against their drawing, where the thermocouples of
+the plate were, and the temperature of three builds predicted from a fourth.
+
+*Research. About a quarter of an hour; one scan of 0.4 GB fetched by range requests from Zenodo.*
+
 ```{image} _static/cases/waam_walls_interpass.png
 :alt: the temperature of the plates of twelve welded walls as each layer starts, measured and computed
 ```
@@ -198,5 +211,6 @@ case_polyurethane
 case_wing_box
 case_alsi_foam
 case_electrodes
+case_ded_walls
 case_waam_walls
 ```

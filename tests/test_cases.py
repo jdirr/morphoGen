@@ -1,7 +1,8 @@
 """The case studies of the documentation (docs/case_implant.md, docs/case_fatigue.md,
 docs/case_lattices.md, docs/case_packings.md, docs/case_mortar.md,
 docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_wing_box.md,
-docs/case_alsi_foam.md, docs/case_electrodes.md, docs/case_waam_walls.md) stay correct:
+docs/case_alsi_foam.md, docs/case_electrodes.md, docs/case_ded_walls.md,
+docs/case_waam_walls.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes, and
 come to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one. The
@@ -34,6 +35,7 @@ POLYURETHANE = DOCS / "case_polyurethane.md"
 WING_BOX = DOCS / "case_wing_box.md"
 ALSI_FOAM = DOCS / "case_alsi_foam.md"
 ELECTRODES = DOCS / "case_electrodes.md"
+DED_WALLS = DOCS / "case_ded_walls.md"
 WAAM_WALLS = DOCS / "case_waam_walls.md"
 #: The electrodes of the test of the case of the electrodes: a calendered and an uncalendered
 #: one of each material, those of its sections on the anisotropy and the resolution
@@ -87,6 +89,13 @@ PAGES = {
         "for factor in (3, 2, 1):": "for factor in (4, 2, 1):",
     },
     ELECTRODES: {"NAMES = list(be.ELECTRODES)": f"NAMES = {FOUR!r}", "EDGE = None": "EDGE = 64"},
+    DED_WALLS: {
+        "SPACING = 0.3  # mm": "SPACING = 0.6  # mm",
+        "for n in (7, 8, 10, 11, 12, 13):\n    m = dc.crack_map(n, joined=True)": "for n in (10,):"
+        "\n    m = dc.crack_map(n, joined=True)",
+        "for n in (7, 10):": "for n in (10,):",
+        "VOXEL = 0.1  # mm": "VOXEL = 0.25  # mm",
+    },
     WAAM_WALLS: {
         'for name in ("M1_0", "M1_30", "M1_90", "M1_120", "M1_240", "M2_60"):': "for name in "
         '("M1_90",):',
@@ -111,6 +120,9 @@ ALSI_FOAM_SCANS = {
 }
 #: The first snippet of the foam's page that reads the raw scans
 ALSI_FOAM_STOP = "af.fetch_scans(DATA, name)"
+#: The snippets of the case of the deposited walls that read the scan of a coupon run with
+#: ``MORPHOGEN_DED_COUPONS``, the folder to fetch it into; the others need no data
+DED_WALLS_STOP = "dc.fetch(DATA, COUPON)"
 #: The first snippet of the fatigue case that fetches the coupons of FatigueData-AM2022
 FATIGUE_STOP = "ac.fetch(DATA)"
 
@@ -148,6 +160,8 @@ def test_the_sizes_replaced_are_in_the_page(page):
         assert code.count(text) == 1, text
     if page == ALSI_FOAM:
         assert sum(ALSI_FOAM_STOP in block for block in _blocks(page)) == 1
+    if page == DED_WALLS:
+        assert sum(DED_WALLS_STOP in block for block in _blocks(page)) == 1
     if page == FATIGUE:
         assert sum(FATIGUE_STOP in block for block in _blocks(page)) == 1
 
@@ -455,6 +469,54 @@ def test_electrodes_case_snippets(tmp_path, monkeypatch):
 
 
 @pytest.mark.slow
+def test_ded_walls_case_snippets(tmp_path, monkeypatch):
+    """The walls built by laser, one cracked wall solved on coarse voxels: six coupons of
+    thirteen cracked, each far denser than any other, their cracks leaning where the travel is
+    always the same; most of them inside; the stiffness lost along the wall, more with the tips
+    of the cracks and more still through the wall, hardly any up it; the walls thicker than
+    drawn and their relief worth a few per cent; the thermocouples outside of the loop; the
+    plate of the coupons predicted from one. With ``MORPHOGEN_DED_COUPONS``, a folder for
+    0.4 GB, a coupon from its raw scan too: the map shipped, again."""
+    folder = os.environ.get("MORPHOGEN_DED_COUPONS")
+    more = {'DATA = "ded_coupons"': f"DATA = {folder!r}"} if folder else None
+    ns = _run(DED_WALLS, tmp_path, monkeypatch, more, until=None if folder else DED_WALLS_STOP)
+    dc, maps = ns["dc"], ns["maps"]
+    cracked = {n for n, c in dc.COUPONS.items() if c.cracked}
+    assert cracked == {7, 8, 10, 11, 12, 13} and all(a not in cracked for a, _ in dc.TWINS)
+    densest = max(m.density for n, m in maps.items() if n not in cracked)
+    lean = {}
+    for n in cracked:
+        assert maps[n].density > 5 * densest and len(maps[n]) > 5 * dc.MEASURED[n]["false"], n
+        lean[n] = np.average(maps[n].angles, weights=maps[n].lengths)
+        limits, thickness = dc.crack_depths(n)
+        assert np.median(np.diff(limits, axis=1)) < 2 / 3 * thickness, n
+        through = (limits[:, 0] <= -thickness / 2 + 0.15) & (limits[:, 1] >= thickness / 2 - 0.15)
+        assert through.mean() < 0.1, n
+        assert dc.COUPONS[n].alternate == (abs(lean[n]) < 2.0) and lean[n] > -1.0, n
+    seen, whole = ns["cost"][10, 1.0], ns["cost"][10, 1.24]
+    assert 0.7 < seen["young_along"] < 0.9 and whole["young_along"] < seen["young_along"] - 0.05
+    assert ns["sheet"]["young_along"] < seen["young_along"] - 0.05
+    assert min(seen["young_up"], whole["young_up"]) > 0.95
+    assert 1.3 < min(ns["thick"]) / 2.0 and max(ns["thick"]) / 2.0 < 1.6
+    closed = ns["closed"]
+    assert np.all(ns["even"] < closed["mean"]) and np.all(ns["even"] > 0.93 * closed["mean"])
+    for n in dc.LOGS:
+        fit = ns["fits"][n, "outside"]
+        assert 9.0 < fit.thickness < 14.0, n
+        away = fit.distances(ns["first"][n]["path"][:, 1:3])
+        assert np.all((away > 2.0) & (away < 9.0)), n
+    assert 300 < ns["capacity"] < 600 and 2.0 < ns["loss"] < 4.5
+    for n, most in ((4, 5.0), (5, 10.0), (10, 10.0), (11, 30.0)):
+        _, read, wall = ns["plate"](n, ns["capacity"], ns["loss"])
+        assert np.sqrt(np.mean((wall.plate - read)[3:] ** 2)) < most, n
+    for name in ("maps", "sensors", "plate", *(["sheet"] if folder else [])):
+        assert (tmp_path / f"ded_walls_{name}.png").is_file(), name
+    if folder:
+        assert ns["same"] < 0.05
+        profile = ns["profile"]  # rounded, not a slot
+        assert np.all(np.diff(profile) < 0.02) and profile[-1] < 0.8 * profile[0]
+
+
 def test_waam_walls_case_snippets(tmp_path, monkeypatch):
     """The welded walls, the hardness of three of them: the temperatures of the walls with a
     dwell predicted from one of them, those of the two others missed; the hardness missed by

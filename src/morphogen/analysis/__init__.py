@@ -19,6 +19,14 @@ from morphogen.analysis.correlation import (
     two_point_cluster,
 )
 from morphogen.analysis.covariance import AxisCovariance, AxisFunction, covariance, covariance_map
+from morphogen.analysis.crack_maps import (
+    CrackMap,
+    crack_limits,
+    false_cracks,
+    find_cracks,
+    opening_profile,
+    openings_through,
+)
 from morphogen.analysis.fibre_orientation import (
     FibreOrientation,
     fibre_orientation,
@@ -124,6 +132,13 @@ from morphogen.analysis.topology import (
     mean_curvature_density,
     section_euler_density,
 )
+from morphogen.analysis.wall_scans import (
+    PathFit,
+    StraightenedWall,
+    register_path,
+    register_wall,
+    straighten_wall,
+)
 from morphogen.analysis.walls import WallScan, measure_wall
 
 __all__ = [
@@ -135,6 +150,7 @@ __all__ = [
     "Betti",
     "Capacity",
     "Components",
+    "CrackMap",
     "DirectionalPercolation",
     "Fabric",
     "FibreOrientation",
@@ -145,6 +161,7 @@ __all__ = [
     "Minkowski",
     "MorphologicalCovariance",
     "Particles",
+    "PathFit",
     "PercolationAnisotropy",
     "PercolationExponent",
     "PercolationScaling",
@@ -157,6 +174,7 @@ __all__ = [
     "Sections",
     "SkeletonTortuosity",
     "Steinhardt",
+    "StraightenedWall",
     "Unfolding",
     "WallScan",
     "betti_numbers",
@@ -183,13 +201,16 @@ __all__ = [
     "covariance",
     "covariance_map",
     "covariance_minima",
+    "crack_limits",
     "crofton_weights",
     "dilation",
     "directional_percolation",
     "erosion",
     "euler_characteristic",
     "fabric_tensor",
+    "false_cracks",
     "fibre_orientation",
+    "find_cracks",
     "flooding_tree",
     "geodesic_distance",
     "geometric_tortuosity",
@@ -210,6 +231,8 @@ __all__ = [
     "nearest_motif",
     "nearest_tiling",
     "opening",
+    "opening_profile",
+    "openings_through",
     "order_descriptors",
     "orientation_average",
     "particle_sizes",
@@ -224,6 +247,8 @@ __all__ = [
     "radial_distribution",
     "rdf_peaks",
     "reference_tiling",
+    "register_path",
+    "register_wall",
     "rigidity_threshold",
     "saltykov_matrix",
     "scattering",
@@ -236,6 +261,7 @@ __all__ = [
     "solid_particles",
     "specific_surface",
     "steinhardt",
+    "straighten_wall",
     "structure_factor",
     "structure_tensor",
     "two_point_cluster",

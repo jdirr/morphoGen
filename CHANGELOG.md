@@ -187,8 +187,39 @@ What changed from one version of morphoGen to the next, newest first.
   the scatter of the coupons for the thick 90° block, less well for the thin one, and does not
   carry over from one thickness to the other.
 
+* Cracks measured in the tomography of a thin wall (`morphogen.analysis`; [theory
+  notes](docs/theory.md) §360; [the page of
+  measures](docs/measures.md#cracks-found-in-the-tomography-of-a-wall)). `register_wall` lays the
+  toolpath of a wall on its scan, `straighten_wall` samples the wall in its own frame
+  (`StraightenedWall`: its faces, its thickness, the flat sheet of its middle), and `find_cracks`
+  finds the cracks of the sheet, narrower than a voxel, with their lengths, angles and
+  openings (`CrackMap`); `false_cracks` counts what noise alone would give,
+  `openings_through` and `crack_limits` follow the cracks through the thickness. The map gives
+  its density, the model `cracks` fitted to it (`CrackMap.model`) and the stiffness left to
+  the wall (`CrackMap.stiffness`, §361): the cracks as they lie, through the wall or inside it,
+  by the FFT solver, extrapolated to cracks without width.
+* Deposited walls as built (`morphogen.printing.DepositedWall`, `FaceRelief`, `section_moduli`;
+  §362): the ripple of the layers and the random relief of each face, identified on the faces of
+  a straightened scan, drawn again as periodic walls and voxels, and the even plates of the
+  same stiffness; `COUPONS_316L`, four walls of 316L identified on public scans.
+* The heat of directed energy deposition (`morphogen.laser.deposition_heat`; §363): the
+  temperature of a plate under a beam that follows any path (`path_temperature`), the places of
+  thermocouples found from what they read during the first layers (`locate_sensors`), and a wall
+  that grows layer by layer on its plate (`grow_wall`, `BasePlate`; `growing_wall_profile` in
+  closed form).
+* Toolpaths of deposition (§364): `morphogen.io.read_automationml` reads those that planners write
+  in AutomationML (`.aml`), with their speeds, powers and dwells.
+* A case study, [thin walls built by laser, sound and cracked](docs/case_ded_walls.md), on
+  thirteen coupons of 316L (Gonzalez-Val et al. 2021, Zenodo, CC BY 4.0): six of them are
+  cracked, which their record does not say. `morphogen.validation.ded_coupons` reads their
+  toolpaths, tomographies and process logs out of their archive, and holds what morphoGen
+  measured in them.
+
 ### Changed
 
+* `read_gcode` cuts a wall deposited in one continuous spiral into its turns, one layer each
+  (`morphogen.io.gcode.spiral_turns`; §364): it returned a path at as many heights as points as so
+  many layers without a move. Each layer now has the `heights` of its points.
 * The DOI of version 1.5.0, 10.5281/zenodo.25597627, replaces that of 1.4.0 in
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 

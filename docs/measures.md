@@ -332,6 +332,49 @@ height is taken off so that it closes on itself, and the overlaps that the seams
 torus bring are removed. The cell is a periodic image of the region, not the region; its
 summary says what was moved or left out (§328).
 
+### Cracks found in the tomography of a wall
+
+A thin wall built along a curved path (a deposited wall, a tube) is a curved sheet in its
+scan. `register_wall` lays its toolpath on it, whatever the axes of the scan, and
+`straighten_wall` samples it in its own frame: along the path, across the wall and up.
+`faces` and `thickness` measure it at every point, and `sheet` averages the grey levels of
+its middle into a flat image, in which `find_cracks` finds the dark lines, narrower than a voxel
+or not, and measures their lengths, openings and angles (§360):
+
+```python
+import numpy as np
+import morphogen as mg
+
+# a tube 3 mm thick in voxels of 0.2 mm, three cracks across its wall
+h, turn = 0.2, np.linspace(0, 2 * np.pi, 200, endpoint=False)
+path = 12.0 * np.column_stack([np.cos(turn), np.sin(turn)])  # mm, that of the laser
+x, y, z = np.meshgrid(*(h * (np.arange(n) + 0.5) for n in (140, 140, 80)), indexing="ij")
+r, s = np.hypot(x - 14, y - 14), 12.0 * np.arctan2(y - 14, x - 14)
+scan = 1.0 * (np.abs(r - 12) < 1.5)
+for place, height, half in ((8.0, 6.0, 2.0), (20.0, 9.0, 1.5), (-15.0, 8.0, 2.5)):
+    scan[(np.abs(s - place) < 0.1) & (np.abs(z - height) < half)] *= 0.4
+scan += np.random.default_rng(0).normal(0.0, 0.1, scan.shape)  # the noise of the scan
+
+fit = mg.analysis.register_wall(scan, path, spacing=h, half_width=2.6)
+wall = mg.analysis.straighten_wall(scan, fit, spacing=h, half_width=2.6)
+np.nanmedian(wall.thickness())  # 3.0 mm
+cracks = mg.analysis.find_cracks(wall.sheet(), (wall.spacing[0], wall.spacing[2]), closed=True)
+len(cracks), cracks.lengths, cracks.density  # three; mm; the sum of a² over the area
+false = mg.analysis.false_cracks(wall.sheet(), (wall.spacing[0], wall.spacing[2]), cracks,
+                                 closed=True)  # fmt: skip
+cracks.moduli()["young_along"]  # the modulus left along the wall, without interactions
+solved = cracks.stiffness(0.2)  # with them, by the FFT solver
+model = cracks.model()  # the model of cracked media with these sizes and directions
+```
+
+`false_cracks` counts the *bright* lines found by the same search: what noise alone would give.
+`openings_through` and `crack_limits` follow each crack through the thickness, and
+`stiffness(thickness=..., depths=...)` solves cracks that do not cross the wall, which cost much less
+(§361). The [case study of thirteen walls](case_ded_walls.md) uses all of it on public scans.
+
+A straight wall scanned by its surface only (triangles, no grey levels) is measured by
+[`measure_wall`](printing.md#walls-as-deposited).
+
 ## Printability for additive manufacturing
 
 `morphogen.analysis.printability.printability(micro or image, build="+z", min_wall=...,
