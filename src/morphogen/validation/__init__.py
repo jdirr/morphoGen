@@ -106,6 +106,11 @@ with them.
   fetched at run time (:func:`~morphogen.validation.ambench_anisotropy.fetch`), and what
   texture and the size of the grains along the slip directions explain of its anisotropy
   (:mod:`morphogen.homogenization.polycrystal_yield` and the FFT solver);
+* :mod:`morphogen.validation.ambench_microtensile`: a specimen of the same alloy a few grains
+  across (AMB2022-04-MeTT), its scan and its map fetched at run time
+  (:func:`~morphogen.validation.ambench_microtensile.fetch`), pulled past its neck with the law
+  of the large bars and the strengths of its grains
+  (:func:`~morphogen.validation.ambench_microtensile.predict`);
 * :mod:`morphogen.validation.ambench_volumes`: the grains of printed IN625 and IN718 measured in
   three dimensions (AMB2018-01 and AMB2022-01), fetched at run time
   (:func:`~morphogen.validation.ambench_volumes.fetch`), their moduli and their yield by the FFT
