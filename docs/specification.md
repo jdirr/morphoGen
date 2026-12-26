@@ -259,7 +259,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-E24 | A command of Autodesk Fusion and Rhino that fills a body with a morphoGen architecture | S | Done |
 | FR-E25 | CAD files read as the envelope of a part (STEP, IGES, BREP, meshes) with their units and faces; CATIA and SolidWorks parts through these programs | S | Done |
 | FR-E26 | Surfaces of directional properties written for ParaView (VTP, VTU, PLY) | S | Done |
-| FR-E27 | Printing by a process: the limits of ten additive manufacturing processes (ISO/ASTM 52900) with their sources, the checks and fixes of a part, toolpaths, 3MF beam lattices, slices and toolpaths | S | Done |
+| FR-E27 | Printing by a process: the limits of ten additive manufacturing processes (ISO/ASTM 52900) with their sources, the checks and fixes of a part, toolpaths and the order of their paths that shortens the travels, 3MF beam lattices, slices and toolpaths | S | Done |
 | FR-E28 | The periodic equations of the cell of an oblique lattice for Abaqus and CalculiX (a reference node per period, the dual basis for stresses) and the table of the links of its nodes | S | Done |
 | FR-E29 | The open-source chain of a structural analysis: the part meshed by Gmsh, solved by CalculiX, its results read and turned into the files of ParaView with the script that draws it in bands of stress and animates it, CalculiX checked against morphoGen on the same mesh | S | Done |
 | FR-E30 | Benchmarks open to other codes: cases given by their exact geometry, their inputs for other codes (voxels, periodic meshes, studies of Code_Aster, cases of OpenFOAM), reference values with their uncertainties, results files and their check against the references (`morphogen benchmark`) | S | Done |
@@ -786,6 +786,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.136 | 2026-12-25 | Deposited walls as built (`printing.deposited_walls`): identified, drawn and their even plates (FR-G132; §362) |
 | 2.137 | 2026-12-25 | The heat of deposition (`laser.deposition_heat`): a plate under any path, thermocouples located, a wall that grows (FR-L15; §363) |
 | 2.138 | 2026-12-25 | AutomationML toolpaths and continuous spirals (`io.automationml`, `io.gcode.spiral_turns`; FR-E36; §364); the thirteen coupons of 316L of Gonzalez-Val et al. (2021) (`validation.ded_coupons`) and their case study |
+| 2.143 | 2026-12-25 | The order of the paths of a toolpath that shortens the travels between them (`toolpath(..., order=)`, `Toolpath.ordered`), and their length (`Toolpath.travel`): nearest path, 2-opt and moves of short runs, the contours before the hatches or the infill, rank by rank or mixed; never below the shortest order of small sets of paths, the travel that of the G-code read back (FR-E27 widened; theory notes §203) |
 
 ## 14. References
 
