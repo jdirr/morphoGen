@@ -6,6 +6,23 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Printed beads (`models.PrintedBeads`, the model `printed_beads`, and `BeadStructure`;
+  [theory notes](docs/theory.md) §373): the solid that the beads of material extrusion leave,
+  gaps included. Beads of a width and a height, their section a rectangle with rounded
+  corners, lie along rasters turned from layer to layer (density or air gap, stagger) or along
+  infill patterns, in periodic cells or free boxes. The volume fractions of the lines and of
+  the grid are exact. `printing.printed_solid` gives the same solid for a toolpath or for a
+  file of G-code, whose bead widths it finds from the filament pushed.
+* Infill patterns of the toolpaths (`printing.toolpath(..., pattern=)`, `models.infills`;
+  §374): `lines`, `grid`, `triangles`, `trihexagon`, `cubic`, `quarter_cubic`, `octet`,
+  `gyroid` and `concentric` beside the zig-zag, which stays the default, all laying the
+  density asked; and `overlap`, how far the infill enters the last perimeter (1, the
+  default, as before).
+* The bars of ULTEM 9085 of Forés-Garriga et al. (2020), solid and with air gaps, against their
+  beads (`validation.printed_bars`, §375): with a rounding and a modulus of the beads that come
+  from solid bars, the fifteen moduli of the sparse bars are found within 10 % on average
+  (−34 % to +9 %). `examples/infill_ranking.py` asks the table of Aktepe & Ergün (2026)
+  whether the infill patterns of PLA+ bars rank by stiffness.
 * Limit analysis of periodic cells: the domain of strength of cells of rigid and
   perfectly plastic phases (von Mises's or Drucker and Prager's criterion, pores) between
   a static and a kinematic bound, by second-order cone programs on the same mesh of

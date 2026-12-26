@@ -89,6 +89,12 @@ with them.
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented
   volumes, the nanoindentation of their walls, their compression tests with the strains of
   image correlation, and the authors' homogenization and simulated tests;
+* :mod:`morphogen.validation.printed_bars`: the bars of ULTEM 9085 that Forés-Garriga et al.
+  (2020) printed by material extrusion, solid and with air gaps, and tested in tension,
+  bending and shear: the moduli of the paper, the archives of the records read in place once
+  downloaded by hand (:func:`~morphogen.validation.printed_bars.coupons`), and the weights and
+  moduli computed from the beads of their toolpaths
+  (:func:`~morphogen.validation.printed_bars.pull`);
 * :mod:`morphogen.validation.fibre_scans`: the scans of carbon fibre composites of Jeppesen
   et al. (2021) on Zenodo and of Emerson et al. (2017) at DTU, fetched at run time
   (:func:`~morphogen.validation.fibre_scans.fetch_jeppesen`,

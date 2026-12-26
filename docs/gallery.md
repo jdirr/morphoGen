@@ -3639,6 +3639,32 @@ morphogen run part.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-printed-beads
+
+```{image} _static/gallery/printed_beads.png
+:alt: printed_beads
+:loading: lazy
+```
+
+**`printed_beads`** — The beads of a part printed by material extrusion along a cubic infill at 20 %: three families of lines in each layer, which shift with the height; one period of the pattern and its stiffness by FFT.
+
+*Needs scikit-image (extra `surface`).*
+
+```bash
+morphogen template printed_beads -o printed_beads.yaml
+morphogen run printed_beads.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/printed_beads.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-tpms-layers
 
 ```{image} _static/gallery/tpms_layers.png
