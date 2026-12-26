@@ -11,10 +11,10 @@ them by these numbers (§75); by theme:
 
 | Theme | Sections |
 |---|---|
-| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton, [§247](#247-packings-of-the-intact-grains-of-the-dead-leaves-modelsdead_leaves_packing) Packings of the intact grains of the dead leaves, [§248](#248-dead-leaves-of-rank-m-modelsdeadleaves-rank) Dead leaves of rank m, [§249](#249-sequential-cox-boolean-models-and-conditional-dead-leaves-modelssequential) Sequential Cox Boolean models and conditional dead leaves, [§250](#250-boolean-models-on-poisson-varieties-modelsvarieties) Boolean models on Poisson varieties, [§251](#251-boolean-models-of-several-components-modelsmulti_boolean) Boolean models of several components, [§252](#252-random-trees-modelsrandom_tree) Random trees, [§253](#253-boolean-models-of-polyhedra-the-poisson-boolean-model-and-random-parallelepipeds-modelspolyhedra) Boolean models of polyhedra, [§255](#255-matérns-hard-core-processes-modelshardcore) Matérn's hard-core processes, [§256](#256-stit-tessellations-cells-divided-until-time-1-poisson-polyhedra-not-face-to-face-modelsstit-kernelsstit) STIT tessellations, [§257](#257-cauwe-tessellations-poisson-planes-doubled-by-parallel-planes-modelscauwe) Cauwe tessellations, [§258](#258-zones-of-influence-of-other-distances-lp-metrics-geodesic-tessellations-johnsonmehl-germs-modelsgeodesic-kernelsgeodesic) Zones of influence of other distances, [§259](#259-superpositions-of-random-tessellations-modelssuperposition) Superpositions of random tessellations, [§260](#260-random-functions-of-primary-functions-boolean-dead-leaves-alternate-and-dilution-modelsrandom_functions-kernelsprimary) Random functions of primary functions, [§261](#261-random-tessellations-of-random-functions-modelsfunction_tessellation-kernelsprimaryinfluence) Random tessellations of random functions, [§262](#262-the-flowers-of-the-tessellations-of-random-functions-their-eroded-classes-and-their-two-scales-modelsfunction_tessellation-kernelsflowers) Flowers, eroded classes and two scales of the tessellations of random functions, [§263](#263-three-phase-media-by-a-boolean-random-function-of-flat-primary-functions-modelsthree_phase_boolean) Three-phase media by a Boolean random function, [§264](#264-images-in-transmission-of-thick-slices-a-dilution-random-function-of-chords-modelsthick_slice) Images in transmission of thick slices, [§265](#265-rough-surfaces-shot-peening-and-electro-discharge-texturing-examplesrough_surfacespy) Rough surfaces: shot peening and electro-discharge texturing, [§266](#266-multivariate-random-functions-and-hybrid-tokens-modelsmultivariate_functions) Multivariate random functions and hybrid tokens, [§267](#267-multiscale-sequential-and-restricted-random-functions-modelscox_functions-modelsmarkov_jump-modelsrestricted_functions-modelsrandom_functions) Multiscale, sequential and restricted random functions, [§268](#268-gibbs-determinantal-and-cox-germs-kernelspoint_processes-modelsgerm_grain) Gibbs, determinantal and Cox germs, [§271](#271-laguerre-cells-of-the-lp-metrics-and-crystals-growing-at-the-speeds-of-their-births-modelsgeodesic) Laguerre cells of the L^p metrics and crystals growing at the speeds of their births, [§272](#272-the-opening-size-distributions-of-poisson-polyhedra-and-of-cauwe-cells-modelspoisson_mosaic-modelscauwe) The opening size distributions of Poisson polyhedra and of Cauwe cells, [§273](#273-stit-tessellations-started-from-a-tessellation-modified-stits-and-the-trees-of-their-divisions-modelsstit) STITs started from a tessellation, modified STITs and their trees, [§274](#274-hierarchical-mosaics-modelshierarchical_mosaic) Hierarchical mosaics, [§275](#275-concrete-of-poisson-polyhedra-modelsconcrete) Concrete of Poisson polyhedra, [§276](#276-three-phases-of-truncated-gaussian-fields-modelsgaussian-theorybivariate_normal_box) Three phases of truncated Gaussian fields, [§277](#277-boolean-models-in-the-cells-of-a-tessellation-of-aggregates-of-randomized-polyhedra-and-of-several-components-on-varieties-modelshierarchical_boolean-modelsaggregates-modelspolyhedra-modelsmulti_boolean) Boolean models in the cells of a tessellation, of aggregates, of randomized polyhedra and of several components on varieties, [§278](#278-dead-leaves-of-rank-m-in-a-finite-fall-cox-dead-leaves-and-the-components-of-the-multi-component-sequential-cox-model-modelsdeadleaves-modelssequential) Dead leaves of rank m in a finite fall, Cox dead leaves and the components of the sequential Cox model, [§279](#279-other-gibbs-and-determinantal-germs-of-spheres-voronoi-and-laguerre-cells-kernelspoint_processes-modelsgerm_grain-modelstessellation) Other Gibbs and determinantal germs, [§281](#281-mosaic-random-functions-and-sums-of-poisson-mosaics-jeulin-2021-ch-8) Mosaic random functions and sums of Poisson mosaics, [§282](#282-multivariate-random-functions-of-own-supports-and-multivariate-alternate-functions-jeulin-2021-11621164-135) Multivariate random functions of own supports and multivariate alternate functions, [§283](#283-sequential-cox-boolean-random-functions-and-the-sequential-cox-mosaic-random-function-jeulin-2021-123) Sequential Cox Boolean random functions and the sequential Cox mosaic, [§284](#284-coupled-sequential-alternate-random-functions-jeulin-2021-1322) Coupled sequential alternate random functions, [§285](#285-rough-sheets-indentations-of-zero-volume-and-the-roughness-transfer-of-rolling-modelssheets) Rough sheets: indentations and the roughness transfer of rolling, [§286](#286-mixtures-of-particles-in-thick-slices-and-grains-turned-by-a-fisher-law-modelsthick_slice) Mixtures of particles in thick slices, [§287](#287-two-scale-tessellations-of-random-functions-the-probability-of-a-set-in-one-class-and-the-watershed-classes-modelsfunction_tessellation) Two-scale tessellations of random functions: P(K) and watershed classes, [§288](#288-the-covariance-of-the-poisson-cluster-random-set-modelsaggregates) The covariance of the Poisson cluster random set, [§289](#289-stits-started-from-the-cells-of-a-tessellation-leóns-boundary-rule-modelsstit) STITs started from the cells of a tessellation, León's boundary rule, [§290](#290-geodesic-laguerre-cells-and-a-less-anisotropic-lattice-distance-modelsgeodesic) Geodesic Laguerre cells and a less anisotropic lattice distance, [§291](#291-concrete-packed-by-sequential-absorption-modelsconcrete-modelsparticles) Concrete packed by sequential absorption, [§292](#292-iterated-dead-leaves-the-classes-of-a-tessellation-as-the-grains-of-the-next-modelsiterated_leaves-kernelsvoxel_leaves) Iterated dead leaves, [§293](#293-composite-dead-leaves-the-boundaries-of-a-dead-leaves-tessellation-dilated-by-a-ball-modelscomposite_leaves) Composite dead leaves, [§294](#294-colour-dead-leaves-whose-intensities-vary-in-time-modelscolour_leaves) Colour dead leaves whose intensities vary in time, [§295](#295-boolean-aggregates-of-boxes-modelsbox_aggregates) Boolean aggregates of boxes, [§296](#296-the-third-order-of-the-hierarchical-boolean-model-modelshierarchical_boolean) The third order of the hierarchical Boolean model |
-| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour, [§343](#343-layouts-of-trusses-plastic-design-on-ground-structures-its-members-added-latticeslayout) Layouts of trusses: plastic design on ground structures, [§387](#387-printed-lattices-against-their-design-by-tomography-validationprinted_lattices) Printed lattices against their design, by tomography |
-| Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs, [§322](#322-cells-of-a-target-conductivity-anisotropic-conductors-optimizationtopology) Cells of a target conductivity: anisotropic conductors, [§323](#323-designs-of-units-particles-fibres-and-grains-kept-or-removed-whole-optimizationunits) Designs of units: particles, fibres and grains kept or removed whole, [§342](#342-binary-designs-by-sequential-integer-linear-programs-tobs-optimizationtobs) Binary designs by sequential integer linear programs: TOBS, [§254](#254-reactiondiffusion-systems-of-random-media-automatakinetics-modelsautomata) Reaction–diffusion systems of random media, [§269](#269-lattice-gases-of-random-media-automatalattice_gas-modelslattice_gas) Lattice gases of random media, [§270](#270-walgraefs-model-the-weibull-law-and-flooding-trees-automatakinetics-distributions-analysisflooding) Walgraef's model, the Weibull law and flooding trees, [§280](#280-variants-of-the-aggregation-scatterers-and-the-coating-of-a-substrate-by-a-lattice-gas-automatalattice_gas-modelslattice_gas) Variants of the aggregation, scatterers and the coating of a substrate by a lattice gas, [§390](#390-a-mixture-that-coarsens-against-published-simulations-validationcoarsening-modelsspinodal) A mixture that coarsens, against published simulations |
-| Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
+| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton, [§247](#247-packings-of-the-intact-grains-of-the-dead-leaves-modelsdead_leaves_packing) Packings of the intact grains of the dead leaves, [§248](#248-dead-leaves-of-rank-m-modelsdeadleaves-rank) Dead leaves of rank m, [§249](#249-sequential-cox-boolean-models-and-conditional-dead-leaves-modelssequential) Sequential Cox Boolean models and conditional dead leaves, [§250](#250-boolean-models-on-poisson-varieties-modelsvarieties) Boolean models on Poisson varieties, [§251](#251-boolean-models-of-several-components-modelsmulti_boolean) Boolean models of several components, [§252](#252-random-trees-modelsrandom_tree) Random trees, [§253](#253-boolean-models-of-polyhedra-the-poisson-boolean-model-and-random-parallelepipeds-modelspolyhedra) Boolean models of polyhedra, [§255](#255-matérns-hard-core-processes-modelshardcore) Matérn's hard-core processes, [§256](#256-stit-tessellations-cells-divided-until-time-1-poisson-polyhedra-not-face-to-face-modelsstit-kernelsstit) STIT tessellations, [§257](#257-cauwe-tessellations-poisson-planes-doubled-by-parallel-planes-modelscauwe) Cauwe tessellations, [§258](#258-zones-of-influence-of-other-distances-lp-metrics-geodesic-tessellations-johnsonmehl-germs-modelsgeodesic-kernelsgeodesic) Zones of influence of other distances, [§259](#259-superpositions-of-random-tessellations-modelssuperposition) Superpositions of random tessellations, [§260](#260-random-functions-of-primary-functions-boolean-dead-leaves-alternate-and-dilution-modelsrandom_functions-kernelsprimary) Random functions of primary functions, [§261](#261-random-tessellations-of-random-functions-modelsfunction_tessellation-kernelsprimaryinfluence) Random tessellations of random functions, [§262](#262-the-flowers-of-the-tessellations-of-random-functions-their-eroded-classes-and-their-two-scales-modelsfunction_tessellation-kernelsflowers) Flowers, eroded classes and two scales of the tessellations of random functions, [§263](#263-three-phase-media-by-a-boolean-random-function-of-flat-primary-functions-modelsthree_phase_boolean) Three-phase media by a Boolean random function, [§264](#264-images-in-transmission-of-thick-slices-a-dilution-random-function-of-chords-modelsthick_slice) Images in transmission of thick slices, [§265](#265-rough-surfaces-shot-peening-and-electro-discharge-texturing-examplesrough_surfacespy) Rough surfaces: shot peening and electro-discharge texturing, [§266](#266-multivariate-random-functions-and-hybrid-tokens-modelsmultivariate_functions) Multivariate random functions and hybrid tokens, [§267](#267-multiscale-sequential-and-restricted-random-functions-modelscox_functions-modelsmarkov_jump-modelsrestricted_functions-modelsrandom_functions) Multiscale, sequential and restricted random functions, [§268](#268-gibbs-determinantal-and-cox-germs-kernelspoint_processes-modelsgerm_grain) Gibbs, determinantal and Cox germs, [§271](#271-laguerre-cells-of-the-lp-metrics-and-crystals-growing-at-the-speeds-of-their-births-modelsgeodesic) Laguerre cells of the L^p metrics and crystals growing at the speeds of their births, [§272](#272-the-opening-size-distributions-of-poisson-polyhedra-and-of-cauwe-cells-modelspoisson_mosaic-modelscauwe) The opening size distributions of Poisson polyhedra and of Cauwe cells, [§273](#273-stit-tessellations-started-from-a-tessellation-modified-stits-and-the-trees-of-their-divisions-modelsstit) STITs started from a tessellation, modified STITs and their trees, [§274](#274-hierarchical-mosaics-modelshierarchical_mosaic) Hierarchical mosaics, [§275](#275-concrete-of-poisson-polyhedra-modelsconcrete) Concrete of Poisson polyhedra, [§276](#276-three-phases-of-truncated-gaussian-fields-modelsgaussian-theorybivariate_normal_box) Three phases of truncated Gaussian fields, [§277](#277-boolean-models-in-the-cells-of-a-tessellation-of-aggregates-of-randomized-polyhedra-and-of-several-components-on-varieties-modelshierarchical_boolean-modelsaggregates-modelspolyhedra-modelsmulti_boolean) Boolean models in the cells of a tessellation, of aggregates, of randomized polyhedra and of several components on varieties, [§278](#278-dead-leaves-of-rank-m-in-a-finite-fall-cox-dead-leaves-and-the-components-of-the-multi-component-sequential-cox-model-modelsdeadleaves-modelssequential) Dead leaves of rank m in a finite fall, Cox dead leaves and the components of the sequential Cox model, [§279](#279-other-gibbs-and-determinantal-germs-of-spheres-voronoi-and-laguerre-cells-kernelspoint_processes-modelsgerm_grain-modelstessellation) Other Gibbs and determinantal germs, [§281](#281-mosaic-random-functions-and-sums-of-poisson-mosaics-jeulin-2021-ch-8) Mosaic random functions and sums of Poisson mosaics, [§282](#282-multivariate-random-functions-of-own-supports-and-multivariate-alternate-functions-jeulin-2021-11621164-135) Multivariate random functions of own supports and multivariate alternate functions, [§283](#283-sequential-cox-boolean-random-functions-and-the-sequential-cox-mosaic-random-function-jeulin-2021-123) Sequential Cox Boolean random functions and the sequential Cox mosaic, [§284](#284-coupled-sequential-alternate-random-functions-jeulin-2021-1322) Coupled sequential alternate random functions, [§285](#285-rough-sheets-indentations-of-zero-volume-and-the-roughness-transfer-of-rolling-modelssheets) Rough sheets: indentations and the roughness transfer of rolling, [§286](#286-mixtures-of-particles-in-thick-slices-and-grains-turned-by-a-fisher-law-modelsthick_slice) Mixtures of particles in thick slices, [§287](#287-two-scale-tessellations-of-random-functions-the-probability-of-a-set-in-one-class-and-the-watershed-classes-modelsfunction_tessellation) Two-scale tessellations of random functions: P(K) and watershed classes, [§288](#288-the-covariance-of-the-poisson-cluster-random-set-modelsaggregates) The covariance of the Poisson cluster random set, [§289](#289-stits-started-from-the-cells-of-a-tessellation-leóns-boundary-rule-modelsstit) STITs started from the cells of a tessellation, León's boundary rule, [§290](#290-geodesic-laguerre-cells-and-a-less-anisotropic-lattice-distance-modelsgeodesic) Geodesic Laguerre cells and a less anisotropic lattice distance, [§291](#291-concrete-packed-by-sequential-absorption-modelsconcrete-modelsparticles) Concrete packed by sequential absorption, [§292](#292-iterated-dead-leaves-the-classes-of-a-tessellation-as-the-grains-of-the-next-modelsiterated_leaves-kernelsvoxel_leaves) Iterated dead leaves, [§293](#293-composite-dead-leaves-the-boundaries-of-a-dead-leaves-tessellation-dilated-by-a-ball-modelscomposite_leaves) Composite dead leaves, [§294](#294-colour-dead-leaves-whose-intensities-vary-in-time-modelscolour_leaves) Colour dead leaves whose intensities vary in time, [§295](#295-boolean-aggregates-of-boxes-modelsbox_aggregates) Boolean aggregates of boxes, [§296](#296-the-third-order-of-the-hierarchical-boolean-model-modelshierarchical_boolean) The third order of the hierarchical Boolean model, [§347](#347-packings-of-non-convex-implicit-particles-modelsimplicit_particles) Packings of non-convex implicit particles |
+| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour, [§343](#343-layouts-of-trusses-plastic-design-on-ground-structures-its-members-added-latticeslayout) Layouts of trusses: plastic design on ground structures, [§346](#346-tolerances-of-printed-lattices-latticestolerances) Tolerances of printed lattices, [§349](#349-fillets-at-the-nodes-of-strut-lattices-modelsfillets-modelslattice) Fillets at the nodes of strut lattices, [§350](#350-large-rotations-of-strut-frames-buckling-and-what-follows-it-latticesnonlinear) Large rotations of strut frames, [§387](#387-printed-lattices-against-their-design-by-tomography-validationprinted_lattices) Printed lattices against their design, by tomography |
+| Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs, [§254](#254-reactiondiffusion-systems-of-random-media-automatakinetics-modelsautomata) Reaction–diffusion systems of random media, [§269](#269-lattice-gases-of-random-media-automatalattice_gas-modelslattice_gas) Lattice gases of random media, [§270](#270-walgraefs-model-the-weibull-law-and-flooding-trees-automatakinetics-distributions-analysisflooding) Walgraef's model, the Weibull law and flooding trees, [§280](#280-variants-of-the-aggregation-scatterers-and-the-coating-of-a-substrate-by-a-lattice-gas-automatalattice_gas-modelslattice_gas) Variants of the aggregation, scatterers and the coating of a substrate by a lattice gas, [§322](#322-cells-of-a-target-conductivity-anisotropic-conductors-optimizationtopology) Cells of a target conductivity: anisotropic conductors, [§323](#323-designs-of-units-particles-fibres-and-grains-kept-or-removed-whole-optimizationunits) Designs of units: particles, fibres and grains kept or removed whole, [§342](#342-binary-designs-by-sequential-integer-linear-programs-tobs-optimizationtobs) Binary designs by sequential integer linear programs: TOBS, [§345](#345-shape-sensitivities-on-conforming-meshes-optimizationshape) Shape sensitivities on conforming meshes, [§390](#390-a-mixture-that-coarsens-against-published-simulations-validationcoarsening-modelsspinodal) A mixture that coarsens, against published simulations |
+| Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements, [§344](#344-sharp-edges-and-named-faces-of-combinations-trees-of-smooth-leaves-modelstrees-meshconforming-meshsurface) Sharp edges and named faces of combinations, [§348](#348-meshes-of-two-phases-without-mmg-isosurface-stuffing-meshstuffing) Meshes of two phases without MMG: isosurface stuffing |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process, [§232](#232-from-images-to-models-the-imaging-the-global-envelope-test-spheres-from-their-sections-and-public-benchmarks-morphologyidentification-validationdigital_rocks-validationmechanical_mnist-validationheather) From images to models, [§238](#238-checks-of-the-boolean-hypothesis-on-the-capacities-of-an-image-morphologyboolean_checks) Checks of the Boolean hypothesis on the capacities of an image, [§242](#242-synthetic-images-of-structures-optics-partial-volumes-the-deformed-geometry-and-beads-imagingoptics-imagingrender-imagingdeformations) Synthetic images of structures, [§243](#243-series-for-digital-volume-correlation-and-their-ground-truth-imagingseries) Series for digital volume correlation and their ground truth, [§244](#244-the-texture-of-images-and-the-noise-floor-of-the-correlation-of-subsets-imagingautocorrelation-imagingregistration) The texture of images and the noise floor of the correlation of subsets, [§245](#245-digital-volume-correlation-subsets-on-a-grid-their-compatible-field-strains-and-series-imagingcorrelation) Digital volume correlation, [§246](#246-the-volumes-of-the-dvc-challenge-20-computed-again-validationdvc_challenge) The volumes of the DVC Challenge 2.0 computed again, [§301](#301-virtual-x-ray-tomography-attenuation-projections-photon-counts-and-reconstruction-imagingtomography) Virtual X-ray tomography |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
 | Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction, [§207](#207-the-periodic-element-of-a-cell-of-any-shape-its-couplings-and-its-meshes-homogenizationperiodic_element-meshperiodic) The periodic element of a cell of any shape, its couplings and its meshes, [§335](#335-mean-field-estimates-against-tfelmaterial-validationtfel_mean_field) Mean-field estimates against TFEL/Material, [§338](#338-limit-analysis-of-periodic-cells-the-static-and-kinematic-bounds-of-their-domains-of-strength-homogenizationlimit_analysis) Limit analysis of periodic cells, [§339](#339-plates-the-domain-of-strength-of-their-resultants-homogenizationlimit_analysis) Plates: the domain of strength of their resultants, [§340](#340-frames-of-struts-their-limit-analysis-homogenizationlimit_analysis) Frames of struts: their limit analysis |
@@ -36629,6 +36629,932 @@ $\sigma_{22} = -1/2$ has the density of the program to $10^{-12}$ and
 $C_{11} = E\rho_x = 1$, $C_{22} = 1/2$; that of a cube under the principal stresses 1, 2 and
 3, the density 6.
 
+## 344. Sharp edges and named faces of combinations: trees of smooth leaves (`models.trees`, `mesh.conforming`, `mesh.surface`)
+
+**Why.** A part is the solid $\max(s, \min(\varphi, -s-t, \ldots))$ of its shape, its infill,
+its shell, its skins and supports (§143); a combination of models the minimum, maximum or
+negation of their functions (§22). Where two of these functions meet, the function of the
+phase has a crease, which no sampling holds: the cut of §11 rounds the edge over a cell of
+the background grid, the adaptive octree of §94 refines along it down to its smallest
+cells and still rounds it, and the curved elements of §76 cannot recover it. §80 follows
+the sharp edges of unions of spheres and segments by their smooth pieces, whose order holds
+unions only; parts and combinations had no sharp edges at all.
+
+**The tree.** A combination by minima, maxima and negations is a tree (`Tree`): its leaves
+are smooth functions — the surface of the shape, a wall, a plate, a smooth piece (§80), the
+function of a model —, its root the function $F$ of the phase. A sharp minimum or maximum
+passes one of its arguments on, so that near a point of the boundary $F$ is the function of
+one leaf, the *active* one, carried to the root (the active zones of Rossignac and Voelcker
+1989). The *winning margin* of a leaf $v$ (Aebersold, Bräunlich and Fuge 2026, their eq. 1),
+
+$$m_v(x) = \min_{\Pi \ni v} s_\Pi\,\big(f_{c'}(x) - f_c(x)\big),$$
+
+over the minima and maxima $\Pi$ on the way of $v$ to the root, $f_c$ the value of the child
+of $\Pi$ on that way, $f_{c'}$ the minimum (the maximum) of its other children and $s_\Pi$ 1
+for a minimum, $-1$ for a maximum, is positive where $v$ is active and negative where it is
+not. The faces are where $f_v = 0$ and $m_v \ge 0$, a sharp edge where two margins vanish, a
+corner where three do. A face takes the name of its leaf, which follows from the tree and not
+from the geometry: the shell is the shell whatever its thickness (the persistent names of
+the paper's §3.2).
+
+**Signs and domination.** Whether a point is in the phase depends on the signs of the leaves
+alone: a minimum holds a point that one of its arguments holds, a maximum one that all hold,
+a negation one that its argument does not (`Tree.inside`). A leaf need not be cut where its
+sign changes nothing: where another argument of a minimum on its way holds the point
+($f_{c'} < 0$), or one of a maximum leaves it out ($f_{c'} > 0$), that argument decides the
+node and everything above it. The strength of the strongest such argument,
+
+$$d_v(x) = \max_{\Pi \ni v} \big(-s_\Pi f_{c'}(x)\big),$$
+
+positive where $v$ is *dominated* (`Tree.domination`), has the slope $L$ of the leaves at
+most: a tetrahedron whose four vertices have $d_v > L\,\ell + b/4$ ($\ell$ its longest
+edge, $b$ the band of the functions) is dominated throughout, robustly. The margin itself
+is no such test: two walls that each hold the other (the end wall of the shell inside a
+thicker skin) dominate each other in the sense of the margins, and leaving both uncut
+misplaced the solid along the base of a first part, under faces named after the wall.
+
+**Cuts.** The tetrahedra of the background mesh (the Kuhn grid of §11 or the octree of
+§94) are cut by the zero of each leaf in turn, without remeshing (MMG's level sets of
+several materials, as in §80), its function taken exactly at the vertices that the previous
+cuts made. A leaf is not cut in the tetrahedra where it is dominated throughout: its
+function is set to the band at their vertices alone, and the cut that the jump leaves lies
+in tetrahedra where the leaf decides nothing. MMG keeps in the reference of each tetrahedron
+a *state*, the side of each cut that holds it or none where it was not cut, numbered afresh
+after each cut: MMG allocates its tables of references by their values, and failed on a
+reference of $2^{31} - 10$, so that bits of the leaves in the references would have bound
+the trees to a few leaves. The tree classifies each tetrahedron by the sides of its cuts,
+and by the exact signs of the leaves at its centre where they were not cut. A face between
+the two phases lies on the leaf whose side changes across it (the most active by the
+margins at its centre, should several change); the lines where faces of two leaves meet are
+the sharp edges, given to MMG as ridges, and the mesh is remeshed once, its interfaces given
+the references 100 plus their leaf: `TetMesh.faces`, `face_leaves`, `leaf_names` and
+`named_faces()` (the solid of a part: its surfaces `shape`, `infill`, `shell`, `skin z0`
+... for its conditions), and `sharp`, `sharp_pieces` the leaves of each edge, which the
+curved elements of §76 follow. The octree resolves each leaf where it is not dominated: its
+tests skip the dominated samples (the jumps of the cuts, where a first version refined the
+octree of the Steinmetz solid below to 1.7 million tetrahedra and took five minutes). The
+cuts make more elements before the remeshing, which costs: a part with five leaves took
+86 s against 58 s with its edges rounded (and gave a third of the elements), and the writes
+of MMG's files were sped up meanwhile (a block of a mesh formatted at once rather than by
+rows: 1.9 s against 0.27 s for 570,000 tetrahedra).
+
+**The trees.** `PartStructure.implicit_tree`: the maximum of the shape (the surface of its
+cylinder, tube or sphere, `shape`, and the bore of a tube, `bore`; nothing for the box,
+which is the domain) and of the minimum of the infill (`infill`, the tree of its model:
+§80's pieces for a strut lattice) and of the walls: the shell (`shell`, `shell bore`, its
+walls at the faces of the domain `shell x0` ... `shell z1`, those that a skin or a support
+at least as thick holds left out), the skins (`skin z0`, `skin z1` along their axis) and
+the supports. `Combined.implicit_tree`: the minimum, maximum, maximum of the first and the
+negated minimum of the others, or negation of the trees of the components (`c0/...`):
+their own, their pieces, or their functions (`tree_of`). Inclusions and nested structures,
+of several phases, have none, nor the structures known on grids only. These trees hold the
+same points as the functions of their structures (20,000 random points of parts of each
+shape, and of the union, intersection and difference of a gyroid and two spheres).
+
+**Checks.** The Steinmetz solid, the intersection of two cylinders of radius $R$ at right
+angles, has the volume $16R^3/3$ and the area $16R^2$, its edges two ellipses of semi-axes
+$\sqrt2R$ and $R$ (15.281 $R$ in all); three cylinders meet in $8(2-\sqrt2)R^3$ of area
+$24(2-\sqrt2)R^2$. In a box of side $3R$, the solid alone (`phases="solid"`), elements of
+$0.25R$ (relative errors of the volume):
+
+| mesh | rounded edges | elements | sharp edges | elements |
+|---|---|---|---|---|
+| two cylinders, grid (§11), 4 nodes | -2.05 % | 9,227 | -0.78 % | 10,232 |
+| two cylinders, adaptive (§94), 4 nodes | -0.43 % | 39,723 | -0.45 % | 11,979 |
+| two cylinders, adaptive, 10 nodes curved | $-4.2\cdot10^{-5}$ | 39,723 | $-1.8\cdot10^{-6}$ | 11,979 |
+| two cylinders, adaptive, 10 nodes, elements of $0.125R$ | $-1.0\cdot10^{-5}$ | 109,227 | $-3.8\cdot10^{-7}$ | 52,057 |
+| three cylinders, grid, 4 nodes | -1.54 % | 9,741 | -0.61 % | 13,801 |
+| three cylinders, adaptive, 4 nodes | -0.41 % | 36,467 | -0.45 % | 13,155 |
+| three cylinders, adaptive, 10 nodes curved | $-4.2\cdot10^{-5}$ | 36,467 | $-9.6\cdot10^{-6}$ | 13,155 |
+| three cylinders, adaptive, 10 nodes, elements of $0.125R$ | $-1.2\cdot10^{-5}$ | 94,490 | $-6.4\cdot10^{-7}$ | 49,096 |
+
+On the grid the rounded edges cost the most, and the sharp ones remove most of the error.
+With 4-node elements on the adaptive route the flat facets lose as much as the rounded
+edges did: the sharp mesh is as near with a third of the elements, in a quarter of the time
+(10 s against 38 s for two cylinders), the octree no longer refining along the creases. The
+curved elements then reach the volume 23 times nearer (27 times with elements of half the
+size; 4 and 18 times for three cylinders, whose corners hold a few nodes back). The faces of
+the two cylinders carry their names, 8.15 and 7.83 for $8R^2$ each: about the two points
+where the cylinders touch, neither margin wins, and the faces there go to either. Its 243
+sharp edges have their nodes on both cylinders within $0.017R$, and their length is
+14.93 $R$: 2.3 % short, where the two ellipses cross at $(0, 0, \pm R)$ and the cylinders
+touch, so that the edge there is not sharp at all.
+
+A part — a gyroid of cell 2 and fraction 0.25 in a cylinder of radius 1.6 with a shell of
+0.3 and skins of 0.4, in a box of $4\times4\times2$, elements of 0.4 — against its voxels
+(160 × 160 × 80 with 27 samples each: 11.359):
+
+| | elements | 4 nodes | 10 nodes curved |
+|---|---|---|---|
+| rounded edges | 107,296 | +0.075 % | +0.35 % |
+| sharp edges | 36,254 | -0.59 % | -0.081 % |
+
+The rounded mesh refines along its creases, which its flat facets fill and cut alike, and its
+curved elements bulge there; the sharp one is coarser where nothing curves, and its curved
+elements hold the volume. Its faces are those of the shape, the infill, the shell and the
+two skins, all but 3 % of their nodes on their own leaf to $10^{-3}$, the rest held back by
+the curved elements near the edges; the walls of the shell inside the skins have no face.
+On a larger part (a cylinder of radius 2.6 in $6\times6\times4$, elements of 0.3, curved)
+the sharp mesh has 174,986 elements against 970,233, within 0.0004 % of the voxels against
+0.008 %, its least Jacobian 0.49 against 0.30, in 711 s against 611 s.
+
+**Surfaces.** The surfaces written for printing (§145, §203) come from marching cubes, which cut
+the edges off over a voxel, and the rims where the solid meets the faces of the box too.
+`sharpened` follows the feature meshing of the paper's §5.1: the vertices are moved onto
+$F = 0$ by three Newton steps and labelled by their active leaf; an edge of a triangle
+whose ends belong to two leaves $u$ and $v$ gets a point that starts where $m_u - m_v$
+changes sign along it (within its middle four fifths) and is moved onto both surfaces by
+Gauss-Newton steps of least norm; a triangle of three leaves gets a corner on the three,
+from its centre; the triangles are then split by templates — a triangle of two leaves into
+the triangle at its lone vertex and two beyond it, one of three into a fan of six — and
+the other vertices moved onto the surface of their own leaf, the moves that would turn a
+triangle over undone. The faces of the box are leaves too (the tree's intersection with
+the six half-spaces), so that the rims are sharp. The new points of an edge are shared by
+its two triangles. Two points of a triangle solved onto one point (an edge that passes
+through a vertex) pinched the surface into edges used twice in one direction, which 3MF
+refuses: such a point now stays where it started, on its own edge, and the surface stays
+closed and oriented. `part_surface` and `write_part` restore the edges by default
+(`sharp=False` keeps the marching cubes):
+
+| surface | cells | volume, marching cubes | volume, sharpened | area, marching cubes | area, sharpened |
+|---|---|---|---|---|---|
+| two cylinders | 24 | -0.80 % | -0.37 % | -0.98 % | -0.09 % |
+| two cylinders | 48 | -0.20 % | -0.084 % | -0.41 % | -0.02 % |
+| a cylinder cut by the box | 24 | -0.56 % | -0.25 % | -1.81 % | -0.09 % |
+| a cylinder cut by the box | 48 | -0.15 % | -0.056 % | -0.96 % | -0.02 % |
+
+The strut lattice of the printing tests (a BCC lattice of struts of 0.3, voxels of 0.1)
+goes from 134,420 to 171,456 triangles, closed and oriented, in a fraction of a second.
+
+*Limits.* The faces of the box are not leaves of the trees of the volume meshes: the rims of
+a part on them are ridges of the mesh, but the curved elements hold some of their nodes
+back (up to $0.06$ off the cylinder in the part above). A leaf keeps its own creases: a
+shape read from a surface (one interpolated distance), a polygon or a box with corners, a
+Voronoi foam. Trees have 64 leaves at most. The domination bound is conservative with coarse
+elements and steep leaves: such leaves are cut nearly everywhere, which costs time, not
+accuracy. Inclusions and nested structures of several phases are meshed as before.
+
+## 345. Shape sensitivities on conforming meshes (`optimization.shape`)
+
+**Why.** The designs of §18, §323 and §324 move voxels or whole units; the radii of the
+frames of §211 move beams. The parameters of an implicit geometry — the level of a TPMS
+(§140), the thickness of a shell or a skin (§143), the radius of a strut, a uniform
+offset of the surface as built (§226) — move its surfaces, and a property computed on a
+conforming mesh of it had no derivative with respect to them but finite differences of
+meshes made afresh, which remeshing makes noisy.
+
+**The velocity of the nodes.** Where a smooth leaf $f(x, \theta)$ of the function of the
+phase (§344; the function itself for the structures of one leaf) bounds it, its zero moves
+along $n = \nabla f/|\nabla f|$ at the speed
+
+$$V = -\frac{\partial f/\partial\theta}{|\nabla f|}.$$
+
+Each face $k$ of the interfaces of the mesh gives, at its centre, the condition
+$n_k\cdot v = V_k$ on the velocity $v$ of its nodes, and a node takes the least-squares
+velocity of least norm over the faces about it (`shape_velocity`; the paper of §344, its
+§5.1, as the derivative of the vertex of dual contouring): on a smooth surface the normal
+velocity, on a sharp edge the velocity that follows both faces, at a corner the three. The
+directions that the faces hardly see (an eigenvalue of $\sum_k n_k n_k^T$ below $10^{-3}$
+of the largest) are left out: a weight $10^{-3}$ on $|v|^2$ instead, as in the paper,
+shrank the speed of a node of $m$ faces by $10^{-3}/m$, $2\cdot10^{-4}$ on the laminate
+below. The mid-edge nodes of 10-node elements follow the faces of their edges.
+$\partial f/\partial\theta$ is $-1$ for a uniform offset of a phase whose leaves are
+distances, $-1$ on chosen leaves for their own thickness (`{"shell": -1}`), or the centred
+differences of the leaves of the structure made again at $\theta\pm\delta$
+(`parameter_speed`).
+
+**The derivative of a homogenized tensor.** $C_{ij} = a(u_i, u_j)/V$, with $u_i$ the
+nodal displacements of the unit strain $i$ (the temperatures of the unit gradient) and
+$a(u, w) = u\cdot K w$ the energy of the elements. Under the motion $x + \theta v$ of the
+nodes, $u_i = A_i(x) + w_i$, the affine part $A_i = E_i x$ moving with the nodes and the
+periodic fluctuation $w_i$ solving $P^T K u_i = 0$. Then
+
+$$\frac{dC_{ij}}{d\theta} = \frac{1}{V}\Big(u_i\cdot\frac{dK}{d\theta}u_j
++ (\dot A_i + P\dot w_i)\cdot K u_j + u_i\cdot K(\dot A_j + P\dot w_j)\Big),$$
+
+where $(P\dot w_i)\cdot K u_j = \dot w_i\cdot P^TKu_j = 0$, and $\dot A_i\cdot Ku_j =
+\sum_n E_i v_n\cdot(Ku_j)_n$ vanishes too: $Ku_j$ is zero at the inner nodes, and opposite
+at a node of a face and its images, which move alike. What is left is the energy of the
+elements alone, the fields held,
+
+$$\frac{dC_{ij}}{d\theta} = \frac{1}{V}u_i\cdot\frac{dK}{d\theta}u_j,$$
+
+taken by centred differences of the matrix assembled on the moved mesh (`fe.assemble`,
+with every element of §11 and §76: 4-node, curved 10-node, `bbar`), steps of $10^{-6}$ of
+the mean edge over the largest velocity: the derivative of the discrete tensor for that
+motion of the nodes, without an adjoint solve (`tensor_sensitivity`). Periodic conditions
+let the nodes of the faces slide along them as their images do (`held_velocity`: the
+normal component on a face zeroed, the images given their mean); kinematic ones hold
+them. Only the nodes of the interfaces move: the layer of elements about them carries the
+change, which converges to the shape derivative of the continuous problem as the mesh is
+refined.
+
+**Checks.** A layer of thickness $h_1 = 0.37$ in a periodic cube of side $L = 1$,
+$k_1 = 5$, $k_0 = 1$, offset by $\theta$ on both sides: $k_\parallel = (k_1h_1 +
+k_0h_0)/L$ changes at $2(k_1 - k_0)/L = 8$, $k_\perp = L/(h_1/k_1 + h_0/k_0)$ at
+$-2L(1/k_1 - 1/k_0)/(h_1/k_1 + h_0/k_0)^2 = 3.2283058$, the volume at $2L^2$. Plane
+interfaces are meshed exactly and the fields are linear, so that the discrete derivatives
+are exact: 8.00000003 and 3.2283058 with 4-node elements, 7.99999996 and 3.2282996 with
+10-node ones (whose tensor itself is off by $10^{-6}$), the volume 2.000000. The elastic
+tensor of the same layers against the centred differences of the moved mesh, solved
+again: $1.9\cdot10^{-8}$ of its largest derivative. The Steinmetz solid of §344 swells at
+$16R^2$ as both cylinders do: 15.972 from its mesh with elements of $0.25R$, whose area is
+15.981; one cylinder alone moves its sharp edges along the other, the median speed of
+their nodes 0.995 along the normal of the first and 0.018 along that of the second.
+
+A gyroid sheet of level 0.45 in a periodic cube of side 1 (elements of 0.1), against the
+centred differences of meshes made afresh at the levels $0.45 \pm 0.01$:
+
+| derivative of | 4 nodes | differences | 10 nodes curved | differences |
+|---|---|---|---|---|
+| volume | 0.6533 | 0.6572 | 0.6533 | 0.6523 |
+| mean conductivity | 0.4857 | 0.5059 | 0.4833 | 0.4846 |
+| bulk modulus | 0.2568 | 0.2715 | 0.2527 | 0.2534 |
+| $C_{44}$ | 0.1629 | 0.1776 | 0.1533 | 0.1535 |
+
+With 10-node elements they agree within 0.3 %. With 4-node ones the stiffness is 5 to 8 %
+low: a sheet four elements thick carries the change in its first layer, and the
+differences of the remeshed 4-node meshes are themselves biased by the elements they cut.
+Differentiated with respect to the volume fraction instead of the level, the sheet gave
+1.19 for the derivative of its volume: the model fits its level to the fraction by
+sampling, so that its level moves by steps that differ by half from one thousandth of the
+fraction to the next. The structures of a parameter computed so are differentiated with
+steps that average it out, or with respect to the parameter that sets their surface.
+
+**A design by the derivative.** The level of the sheet whose mean conductivity is 0.25, by
+Newton's method on the curved meshes, each step a mesh, a solve and its derivative (45 to
+80 s): from 0.45 ($k$ = 0.20111, $dk/dt$ = 0.4833) to 0.55116 ($k$ = 0.25155), then
+0.54813 ($k$ = 0.249998), two steps where bisection on meshes made afresh would take a
+dozen.
+*Limits.* The derivative is that of the discrete tensor of the mesh in hand, the nodes off
+the interfaces held: it does not see the remeshing, and on coarse 4-node meshes it differs
+from that of the continuous problem by the first layer of elements. Parameters that
+change the topology (a channel that closes, a strut that vanishes) have no derivative
+there. The structures are non-periodic through kinematic conditions only, their faces held.
+
+## 346. Tolerances of printed lattices (`lattices.tolerances`)
+
+**Why.** A lattice is printed with struts thicker or thinner than drawn (§226), and from one
+strut to the next. §211 optimizes the nominal radii; how loose the radii may be before the
+structure misses its requirement, and which family's tolerance matters, were not told.
+
+**The model.** The radius of strut $s$ of family $f$ is $r_s = r^0_s + \mu_f + \sigma_f u_s$,
+$u_s$ standard normal per strut (`per="strut"`) or per family (`"family"`, one deviation
+for all its struts), $\mu_f$ a mean deviation (the thickening as built), $\sigma_f$ the
+tolerance; radii below a tenth of the nominal are held there. The requirement is $g(r) =
+Q_{\max} - Q(r) > 0$, $Q$ the compliance of the frame of §209 or the magnitude of the mean
+displacement of nodes, whose exact derivatives with respect to every radius the frame gives
+(its adjoint state). $P_f = P(g \le 0)$ is estimated over $N$ samples drawn once (common
+random numbers), its indicator smoothed by a logistic function of width $\tau$:
+
+$$P_f \approx \frac1N\sum_i S\!\left(-\frac{g_i}{\tau}\right), \qquad
+\frac{\partial P_f}{\partial \sigma_f} = -\frac{1}{N\tau}\sum_i S'\!\left(-\frac{g_i}{\tau}\right)
+\sum_{s\in f}\frac{\partial g_i}{\partial r_s}u_{is},$$
+
+the pathwise estimator of Aebersold, Bräunlich and Fuge (2026, their eq. 5), and alike for
+$\mu_f$ ($\partial r_s/\partial\mu_f = 1$) and the nominal radii. The width is a tenth of
+the spread of the margins at the first evaluation, then kept: a width of 2 % of the limit,
+first tried, counted the samples near failure as failed, and gave 0.029 where no sample
+of 400 failed and FORM gave $2\cdot10^{-6}$. The likelihood ratio (Glynn 1990; the paper's
+eq. 6), $\partial P_f/\partial\sigma_f \approx \frac1N\sum_i \mathbb 1(g_i\le0)
+\sum_{s\in f}(u_{is}^2-1)/\sigma_f$, needs no derivative of $g$ and is computed beside it.
+FORM (Hasofer and Lind 1974) finds the point of $g = 0$ nearest the origin of the normal
+space by the iterations of Rackwitz and Fiessler (1978); on the convex compliance they fall
+into a cycle of two points of the same $\beta$ (4.5971 and 4.5982 here), and the line search
+of Zhang and Der Kiureghian (1995) on $|u|^2/2 + c|g|$, $c$ above $|u|/|\nabla g|$, ends it.
+$P_f \approx \Phi(-\beta)$ and $d\beta/d\sigma_f = (\partial g/\partial\sigma_f)/|\nabla_u g|$
+at the design point. The allocation maximizes $\sum_f \log\sigma_f$ under $P_f \le$ target by
+MMA on $\log\sigma$, with the smoothed estimate or with FORM ($\beta \ge -\Phi^{-1}$(target)).
+
+**A beam.** A beam of $6\times2\times2$ cells of BCC and cubic struts (radii 0.08 and 0.06,
+330 struts), in three-point bending, whose compliance may grow by 2 %, at the tolerances
+0.006 and 0.004:
+
+| | $P_f$ | $\partial P_f/\partial\sigma_{\rm bcc}$ | $\partial P_f/\partial\sigma_{\rm cubic}$ |
+|---|---|---|---|
+| 400 samples: smoothed, pathwise | 0.1005 | 19.6 | 48.7 |
+| 400 samples: count, likelihood ratio | 0.1025 ± 0.015 | -76 ± 57 | 24 ± 63 |
+| 2000 samples: smoothed, pathwise | 0.1028 | 16.6 | 44.8 |
+| 2000 samples: count, likelihood ratio | 0.1025 ± 0.0068 | -20 ± 23 | -3.7 ± 30 |
+| FORM ($\beta$ = 1.2228, 37 analyses) | 0.1107 | 12.1 | 39.5 |
+
+The likelihood ratio gives no usable derivative even from 2000 samples (the paper's Fig. 11
+in the same spirit), where the pathwise one does from 400. FORM, linear in the radii, misses
+the curvature of the compliance (which grows as the radius to the minus four): it places
+the failures 8 % more often, and its derivatives fall 12 to 27 % short. Its derivatives of
+$\beta$ agree with the centred differences of its index within 0.15 % (the point it settles
+at, $10^{-3}$ of $|u|$, being as precise); the pathwise ones with the centred differences of
+the smoothed estimate on the same samples within $10^{-4}$. The cubic struts matter more,
+three times per unit of tolerance: the bending is carried along the beam. With the lengths
+of the joints set by the largest radius about them (§209), the compliance has a kink where
+radii tie, as in the nominal design; independent deviations break the ties, and the
+margins are piecewise smooth. Without joints, FORM reaches the linear index ($\beta$ = 1.2,
+0.006 % off) in two iterations at tolerances of $10^{-5}$.
+
+For a target of 0.05, between $10^{-4}$ and 0.02: by Monte Carlo (2000 samples), 11
+iterations of MMA give the tolerances 0.00594 and 0.00278, where the smoothed estimate is
+0.0500 and the count 0.0465; by FORM, 14 iterations (in 400 s with these samples kept for
+the checks) give 0.00558 and 0.00255, where Monte Carlo finds 0.037 (0.032 counted): FORM,
+overestimating the failures of the convex compliance, asks for tolerances 6 to 8 % tighter.
+Both give the BCC struts about twice the tolerance of the cubic ones.
+
+*Limits.* The tolerances are normal and independent within a family (or shared by it); the
+deviations of real struts depend on their angle (§226), which ``mean`` and per-strut
+families would carry. Each sample is an analysis of the frame: the Monte Carlo estimate
+costs $N$ analyses per evaluation (0.016 s each here), FORM a few dozen.
+
+## 347. Packings of non-convex implicit particles (`models.implicit_particles`)
+
+**Why.** Particles are packed by their convex primitives (§176: GJK, random sequential
+addition, hard-particle Monte Carlo), or by clumps of them; rings, dumbbells and
+scanned grains are concave, and their clumps of spheres are approximations. An implicit
+function of the shape is enough for an exact test of overlap, and for a measure of
+interpenetration whose gradient moves the particles apart.
+
+**Shapes.** `ImplicitShape`: a function $f$ of the frame of the particle, negative inside, of
+slope at most $L$ (1 for a distance), within a ball of radius $\rho$: spheres, tori,
+dumbbells (with their volumes in closed form), the signed distance to a closed triangle
+surface interpolated on a grid (its slope taken as 1.5), or a function of one's own. A
+particle at $c$ turned by $R$ has $F(x) = f(R^\top(x - c))$.
+
+**A certified overlap test** (after Aebersold, Bräunlich and Fuge 2026, their §6). Two
+particles overlap where $\max(F_A, F_B) \le 0$ somewhere. An octree over the box common to
+their balls, its cells those of a lattice fixed in space whose finest side $s$ is the
+resolution, drops a cell of centre $x$ and half-diagonal $h$ as soon as $\max(F_A(x),
+F_B(x)) > L h$ (no point of it is then in both), and proves the overlap at the first centre
+in both. The cells left at the finest level count as overlapping: the test never misses an
+overlap, and calls overlapping the pairs nearer than $2Lh = \sqrt3 L s$. Against the exact
+clearance of 150 pairs of tori (major radius 1, minor 0.25) at random poses, the distance
+of their core circles sampled finely: no overlap missed, and no pair further apart than
+$\sqrt3 s$ called overlapping, at $s$ = 0.02. A ring threaded through another, offset by
+$d$, is told apart from 0.6 to 1.4 (clearance 0.1 to 0.5) and overlapping at 0.45 and 1.6.
+
+**Interpenetration.** Over the finest cells in both, the integrand of the paper,
+
+$$V = \sum_{\rm cells} s^3\,\frac{a\,b}{s\tanh((a+b)/s)} + s^3 D, \qquad a = (-F_A)^+,\ b = (-F_B)^+,$$
+
+$D$ the deepest point in both: it grows with the depth of the overlap, linearly for shallow
+ones ($ab/(a+b)$), and $s^3D$ tells the overlaps smaller than a cell. Its derivatives with
+respect to the translation and the rotation $\omega$ of either particle follow from
+$\partial a/\partial c_A = \nabla F_A$ and $\partial a/\partial\omega_A = (x - c_A)\times
+\nabla F_A$: those of the sum over cells that stay where they are as the particles move
+(the integrand vanishes where a cell enters or leaves the overlap). They agree with centred
+differences within $10^{-3}$, translations and rotations alike; the octree first built
+over the box of the pair, its cells moving with the particles, left them 0.6 % off. The
+derivatives with respect to A and B are equal and opposite within 2.6 % (the sum over a
+fixed lattice depends a little on where the pair stands).
+
+**Packings.** Random sequential addition keeps the particles at uniform random poses that
+overlap none placed before. Relaxation places all of them at once at half their size, moves
+the two particles of each overlapping pair apart by half its depth down the gradient of
+its interpenetration (translations and rotations measured at $\rho$, each move bounded),
+and, once none overlaps, grows them by 2 % and relaxes again up to their size (Lubachevsky
+and Stillinger 1990 for spheres; the force-biased fibres of §23 by Altendorf and Jeulin
+2011 and the spheres of §239 move by the depth of their overlaps as well). The pairs the test cannot tell apart overlap
+once thickened by the resolution, so that they too are pushed apart. Two rings whose cores
+cross can be caught where the pushes cancel: a pair that keeps overlapping for 25
+iterations loses one of its particles to a free place, if one is found at random. Tori
+(major radius 1, minor 0.25) in a periodic cube of side 6, at the resolution $\rho/20$:
+
+| | Particles | Fraction | Iterations | Time | Overlaps |
+|---|---|---|---|---|---|
+| Random sequential addition, 20,000 attempts | 27 | 0.154 | | 25 s | 0 |
+| Relaxation | 35 | 0.200 | 434 | 6–11 s | 0 |
+| Relaxation | 44 | 0.251 | 845 | 25–45 s | 0 |
+| Relaxation | 53 | 0.303 | 2000 (stopped) | 273 s | 0 at $s$ = 0.01; 97 pairs nearer than $\sqrt3\rho/20$ |
+
+Random sequential addition stalls at 0.154, the balls of the rings filling the box; the
+relaxation threads them through each other (links that random addition rarely finds). At
+0.30 no pair overlaps (checked at a resolution of 0.01), but 97 pairs are still nearer
+than its own resolution tells apart: it stopped short of its criterion. A batch of 16
+pairs at a time keeps the cells of deep overlaps within 0.2 GB, where all at once took 14
+GB.
+
+The realization gives the function of the union at any point, with the periodic images:
+the exact meshes of §94 cut it. Ten tori of a relaxed packing (fraction 0.19, periodic cube
+of side 4) at a size of 0.12: 1,748,843 elements in 525 s, the volume of the rings 0.63 %
+short (4-node elements, straight across the curvature of the rings).
+
+*Limits.* Particles of one shape in a realization; the relaxation is no dynamics (no
+gravity, no friction) and not a jamming protocol: its fractions are those it reached, not
+the densest ones. The overlap test costs a few octree levels per pair; RSA tries each
+candidate against its neighbours in turn.
+
+## 348. Meshes of two phases without MMG: isosurface stuffing (`mesh.stuffing`)
+
+**Why.** Every conforming mesh went through MMG (§11, §94), an executable that some
+platforms lack (no wheels for aarch64) and that takes a minute for a cell of a gyroid
+sheet. Isosurface stuffing (Labelle and Shewchuk 2007), which Aebersold, Bräunlich and Fuge
+(2026) use to mesh their solids, needs nothing but the function of the phase at points.
+
+**The lattice.** The body-centred cubic lattice of cubes of side $h$ (adjusted to divide
+the box, at least two cubes along each axis): the corners and the centres of the cubes,
+and the tetrahedra of two adjacent centres and an edge of the face between them, whose
+dihedral angles are all 60 or 90 degrees. On the faces of the box, where the neighbouring
+centre is missing, the halves of these tetrahedra end at the centre of the face: the box is
+filled exactly, and each face of the box is made of the four triangles of each face of a
+cube, alike on opposite faces. The edges between two centres or two corners are long
+($h$), the others short ($\sqrt3 h/2$; on the faces of the box, $h/2$ and $h/\sqrt2$).
+
+**Warping.** Along each edge whose ends lie on opposite sides of the surface ($\varphi$ of
+phase 1), the root by the Illinois method. A cut point nearer an end than $\alpha$ of the
+length of its edge violates that end. The vertices are taken one after the other (the
+paper's step 3): one still violated moves to the nearest cut point that violates it, onto
+the surface, and the cut points of all its edges go, so that no cut point is left on an edge
+of a warped vertex, as the proof of the bounds assumes. (Warping all the violated vertices
+at once, a first version, broke that assumption.) The thresholds are those of the paper's
+Table 1 that maximize the smallest angle while no tetrahedron of the lattice can turn
+inside out ("safe"): for one side of the surface, $\alpha_{\rm long}$ = 0.24999 and
+$\alpha_{\rm short}$ = 0.41189, the dihedral angles between 9.3171 and 161.6432 degrees;
+for both sides, 0.22383 and 0.39700, between 7.6872 and 168.0481 degrees, the tetrahedra
+whose four vertices are warped included, so that both phases are meshed compatibly. (A
+first version used the single-sided values for both phases and quoted the bounds of the
+"unsafe" row, 10.7843 to 164.7373 degrees.) The vertices of the faces of the box move
+within their faces only, those of its edges along them, and its corners stay: the box keeps
+its shape. When the cut points that violate such a vertex lie off its faces, they are held
+back to $\alpha$ of their edges from it: left there, they would lie in the part of the
+edge that the proof excludes, and slivers followed. (Snapping the vertex to the surface
+where it stands also kept the bounds, but made the solid of one phase touch the faces of
+the box at points that their periodic images lack.) The periodic images of a vertex are
+decided together.
+
+**Stencils.** Each tetrahedron is kept whole on its side, or cut into the part of each
+side: a tetrahedron, a pyramid or a prism, made of the vertices of that side, those on the
+surface and the cut points. One whose four vertices are on the surface goes to the side of
+its centre (with one side, dropped if its angles break the bounds, the paper's second
+option). Each face of the lattice has one long edge, and a quadrilateral on it is split by
+the paper's rules: along the diagonal from the cut point of the long edge when that edge
+is cut; when it is whole, by the parity rule ($a$, $b$ its ends, $c$ and $d$ the cut points
+across from them: $ac$ if $a$ exceeds $c$ in an odd number of coordinates, the long edge
+joining corners of the cubes, or in an even number, the long edge joining centres; else
+$bd$). These read the geometry of the face only: the two tetrahedra about it, and the
+opposite faces of a periodic box, split it alike. They leave the quadrilateral of a prism
+on the surface no choice: the two diagonals on the faces of a prism cut two and two turn the
+same way about it (the parity rule makes them miss each other, the cut long edges send
+both to their cut points), and the third must turn the other way for the prism to split
+into three tetrahedra, the same from both sides. The prisms and pyramids then split as
+their diagonals say: these are the paper's stencils. The halves of tetrahedra on the faces
+of the box, which the paper does not have, split their other quadrilaterals from their
+least vertex (Dompierre et al. 1999), by keys that the periodic images share, and a prism
+whose three diagonals turn the same way about it gets a vertex at its centre.
+
+**The bounds.** Every element whose tetrahedron of the lattice keeps off the faces of the
+box falls within the paper's bounds: on 60 planes, spheres and thin slabs (two parallel
+planes 0.03 to 0.15 apart) at random, in a unit box of cubes of 1/12, the 483,041 such
+elements of both phases lie within 14.57–149.73° and the 151,250 of one phase within
+18.52–149.31°; so do those of a sphere, a gyroid sheet and the packed rings below (the
+tests check 50,000). The elements at the faces of the box have no bound; they are measured.
+
+**A sphere** (radius 0.6, periodic cube of side 2; the tests):
+
+| Size | Elements | Phase 1 volume | Dihedral angles | Time |
+|---|---|---|---|---|
+| 0.2 | 13,584 | -2.90 % | 21.9–122.8° | 0.2 s |
+| 0.1 | 102,336 | -0.743 % | 21.4–137.8° | 0.9 s |
+| 0.05 | 795,024 | -0.174 % | 20.4–137.6° | 5.0 s |
+| 0.1, 10-node curved (§76) | 102,336 | -0.0007 % | | 1.9 s |
+
+The volume converges at second order (a ratio of 4 per halving), inscribed; the box is
+filled to $10^{-12}$; every face is shared by two elements or lies on the box; the faces of
+the box match. A sphere through the faces of the periodic box (its images on the other
+side) keeps the box and the matching, with one phase as with two.
+
+**A gyroid sheet** (level 0.45, cell of side 1, periodic; the solid alone, one side), against
+MMG:
+
+| Mesher, size | Elements | Dihedral angles (1 % below) | Off the faces of the box | Conductivity, 4-node | 10-node | Mesh |
+|---|---|---|---|---|---|---|
+| MMG, 0.1 | 72,641 | 4.3–166.2° (17.7°) | | 0.20339 | 0.20111 | 74 s |
+| MMG, 0.05 | 131,103 | 4.4–167.2° (21.7°) | | 0.20222 | 0.20111 | 108 s |
+| stuffing, 0.05 | 35,376 | 17.2–158.9° (21.8°) | 22.9–131.7° | 0.20335 | 0.20111 | 0.7 s |
+| stuffing, 0.035 | 95,784 | 15.3–162.1° (25.0°) | 19.5–138.3° | 0.20219 | 0.20111 | 1.7 s |
+
+The meshes agree on the conductivity to five digits with curved elements (and on the
+volume, 0.29090), stuffing 60 to 100 times faster, its worst angles three times wider than
+MMG's (the remeshing of MMG optimizes its mean quality, not its worst element). The paper's
+diagonals widened the worst angles off the faces of the box from 15.3–155.8° (the first
+version's diagonals from the least vertex) to 22.9–131.7° at 0.05.
+
+**The tori of §347** (ten rings of minor radius 0.25 packed at 0.19 in a periodic cube of
+side 4, both phases): at 0.12, 474,418 elements in 5 s, the rings -1.91 % (4-node) and
++0.039 % (10-node, 29 s), the elements off the faces of the box within 14.25–159.68°; at
+0.06, 3,784,516 elements in 35 s, -0.49 %, within 14.42–150.55°. The exact mesh of §94 took
+525 s for 1,748,843 elements and -0.63 %. Near the faces of the box, 2 elements of 108,239
+(13 of 582,812 at 0.06) fall outside the bounds, at 5.7° and 166.8° at worst. The first
+version had 61 elements of 469,519 outside them, 15 of them off the faces of the box.
+
+**Sharp edges** are rounded over a cube: the Steinmetz solid of §344 (two cylinders of
+radius 1 crossed, box of side 3) at 0.1 comes 0.14 % short with 4-node elements (341,328
+elements of both phases, 2 s), 0.0073 % with curved ones (8 s) and 0.0019 % at 0.05
+(2,667,584 elements, 59 s): no better than first order along its edges, where the meshes of
+§344 that follow them reach $1.8\cdot10^{-6}$ with 11,979 elements.
+
+*Limits.* Two phases, a uniform lattice (the paper's graded octree of the lattice is not
+built), sharp edges rounded over a cube, and no bound at the faces of the box, where the
+lattice is cut in halves and the vertices may not leave their faces.
+
+## 349. Fillets at the nodes of strut lattices (`models.fillets`, `models.lattice`)
+
+**Why.** The struts of §144 are round-ended cylinders whose union has concave creases where
+they meet: in a linear elastic solid the stresses there are singular (they grow without
+bound as the mesh refines), while printed nodes are rounded and designers round them on
+purpose. `fillet` rounds them by the smooth union of the struts, a width over their radius.
+
+**The smooth union.** The polynomial smooth minimum of Quilez (2013) of width $k$,
+
+$$\operatorname{smin}(a, b) = \min(a, b) - \frac{k h^3}{6},\qquad h = \frac{\max(k - |a - b|, 0)}{k},$$
+
+folded over the distances of a point to the struts in increasing order: a symmetric
+function of the struts, the plain union wherever no two distances lie within $k$ of each
+other (along the struts, away from the nodes). Each step is a convex combination of
+gradients, $(1 - h^2/2)\nabla a + (h^2/2)\nabla b$: the slope stays at most 1, so the meshers
+and the octrees of §347 take it as a distance. Each other distance within $k$ of the least
+lowers it by at most $k/6$: the more struts meet at a node, the more the node fills. Between
+two faces at right angles it leaves each face at $k$ from the crease and crosses the
+bisector at $(k/6, k/6)$, where the circular fillet of radius $k/(6 - 3\sqrt2) = 0.569k$
+crosses it: a flatter profile than that arc (after Aebersold, Bräunlich and Fuge 2026, who
+round their solids by smooth Booleans). The function of `FilletedUnion` is exact at any
+point (equal to the fold over all the struts and their periodic images, by the tests), its
+voxels the signs at their centres.
+
+**A density.** With a `volume_fraction`, the radii and the fillets scale together until the
+rounded union has it, counted at $2^{17}$ scrambled Sobol points: the counts at the centres
+of voxels, aligned with the struts of the octet, are off by percents (the same sharp octet
+of radius 0.0429: 0.0811 at $128^3$ voxels, 0.0853 at $86^3$, 0.0863 at $128^3$ supersampled
+twice, 0.0857 at $200^3$). At 0.1 the solve takes 13 s and holds to 0.3 % at $2^{20}$ other
+points.
+
+**An octet cell at a density of 0.1** (periodic, $E_s$ = 1, $\nu$ = 0.3), meshed by stuffing
+(§348) with curved 10-node elements, the solid alone; $\sigma_{\max}$ the largest von
+Mises stress of an element under the strain $\varepsilon_{11}$ = 1, over the mean stress
+$C_{11}$:
+
+| Fillet $k/r$ | Radius | Elements, $h$ = 0.025 / 0.0167 | $E_{100}$ | Zener ratio | $\sigma_{\max}/C_{11}$ |
+|---|---|---|---|---|---|
+| 0 (sharp) | 0.0465 | 94,860 / 302,208 | 0.01558 / 0.01536 | 1.87 / 1.86 | 41.6 / 50.3 |
+| 0.5 | 0.0446 | 91,632 / 287,364 | 0.01565 / 0.01562 | 1.87 / 1.86 | 44.4 / 53.2 |
+| 1 | 0.0426 | 89,424 / 296,112 | 0.01588 / 0.01586 | 1.86 / 1.86 | 45.0 / 42.6 |
+| 2 | 0.0384 | 86,976 / 279,432 | 0.01610 / 0.01610 | 1.84 / 1.84 | 38.6 / 39.4 |
+
+At equal density the fillets stiffen the cell (on the finer mesh, $E_{100}$ +1.7 % at half
+a radius, +3.3 % at one, +4.8 % at two: material moved from the struts into the nodes)
+and leave its anisotropy as it is. The peak stress of the sharp cell grows by 21 % from one
+mesh to the next, as at a singular crease (stuffing rounds the crease over a cube, and the
+cube shrinks), and its modulus moves by 1.4 %; so does the peak of the fillets of half a
+radius, whose width (0.022) the finer mesh barely resolves. Fillets of one and two radii
+hold, their moduli within 0.1 % and their peaks within 6 % from one mesh to the next; at two
+radii the peak is 22 % below that of the sharp cell on the finer mesh. Each cell: its
+density solved in 13 to 40 s, meshed in 6 to 92 s, solved in 46 to 178 s.
+
+**Against Latture et al. (2018).** They printed octet trusses {2FCC}$^2$ (2 × 2 × 1 cells,
+38 nodes, 128 struts 20 mm long and 1 mm in radius, $\ell/r$ = 20) in a stiff photopolymer
+($E_0$ = 2.56 GPa), with and without circular fillets of radius 2 mm at the nodes, and
+compressed them along $x$; their relative densities, about 0.082 and 0.090; their moduli,
+27 MPa for both ($E/E_0$ = 0.0105; $E/\bar\rho E_0$ ≈ 0.13 against the 1/9 of pin-jointed
+struts, which they put down to the size of the nodes); fracture in the struts normal to the
+load, those along the mid-plane and at the external edges the most strained, at the nodes
+without fillets and near the ends of the fillets with them.
+
+- *Geometry.* The union of their 128 struts fills 0.0814 of the envelope of the nodes
+  ($2^{22}$ Sobol points); the smooth union of width $k = 2r$, 0.0894: 9.9 % more, as their
+  fillets of radius $2r$ add 9.8 % (0.082 to 0.090). This width carries the material of
+  their fillets (the test checks both within 2 and 1 %).
+- *Stiffness.* Their truss as tested, cut through the nodes at the two faces it is pressed
+  on (frictionless platens: the normal displacement prescribed there) and free on its four
+  other faces (the box grown by $2r$ about them, no material on them), meshed by stuffing
+  with curved elements ($\nu$ = 0.35): $E/E_0$ = 0.01017, 0.01011 and 0.01003 at elements of
+  $r$, $0.7r$ and $0.5r$, 5 % below the 0.0105 measured; with the fillets, 0.01104 at $r$ and
+  $0.7r$: 9 % stiffer, for 8 % more material (the faces cut, its density on the envelope 0.0762
+  without and 0.0826 with). Latture et al. measured the same modulus for both; the model
+  sees the fillets stiffen the truss about as much as their material. (Their own beam models
+  needed rigid segments at the nodes to reach the filleted trusses' modulus.)
+- *Where the tension is.* The largest tension (the greatest principal stress over the
+  compressive stress on the envelope) lies in a strut normal to the load, on the mid-plane
+  normal to it, in every mesh of the sharp truss (at $0.7r$, in one that meets an external
+  edge, their first to break); it grows as the mesh refines, 66, 78 and 86 times the stress
+  at 2.8, 2.4 and $2.1r$ from the centre of a node: at the crease, singular. With the
+  fillets it holds, 57 and 60 at 3.0 and $3.1r$ from it: at the end of the fillet, where
+  their filleted trusses broke.
+
+The periodic octet of the same struts (cell of side 1, $r$ = 0.0354) has $E_{100}/\rho E_0$
+= 0.140, the bulk of the lattice stiffer than the 1/9 of pin joints as Latture et al.
+argue; its largest tension under compression along $x$, 75 and 81 times the stress at 2.3
+and $2.1r$ from a node, in a strut normal to the load. There the fold of width $2r$ fills
+its nodes of twelve struts far more than circular fillets would: 43 % more material, against
+9.9 % in their small truss, whose nodes have 3 to 12 struts (4 of the 38 have twelve), and
+$E_{100}/\rho E_0$ = 0.155, the largest tension 40 to 41 times the stress at 3.5 to $3.6r$.
+
+*Limits.* The fold is not a rolling-ball fillet: its profile is flatter, and nodes of many
+struts (twelve in the octet) fill more than nodes of few, so that a width matched to
+circular fillets in one lattice does not carry over to another. The width follows the mean
+radius of the struts. Linear elasticity only: the buckling, bending and nodal rotations
+that Latture et al. measured, and the peak stress some 20 % higher with fillets, are not
+modelled.
+
+## 350. Large rotations of strut frames: buckling and what follows it (`lattices.nonlinear`)
+
+**Why.** The frames of §209 and the buckling of §218 are linear: they give the loads at
+which a structure buckles, not what it carries afterwards, nor the bending of its struts
+and the rotations of its nodes on the way. Latture et al. (2018) measured these in the
+compression of octet trusses with and without fillets (§349), and computed them with beam
+models; §349 compared only their linear part.
+
+**Kinematics** (corotational: Crisfield 1990; Battini and Pacoste 2002). The beams are those
+of §218 (each strut cut into Timoshenko beams after its stiffened ends). Each node carries
+its position and a rotation $R$; a beam follows a frame whose first axis is the chord of
+its ends and whose third is normal to it and to the mean of the second axes of its ends.
+The rotations of its ends from that frame, $\bar\theta_i$, and its stretch $l - L_0$ are its
+natural deformations, small when its strains are, whatever its rigid motion; their energy
+is that of the linear beam,
+
+$$W = \frac{EA}{2L_0}(l - L_0)^2 + \frac{GJ}{2L_0}(\bar\theta_{2x} - \bar\theta_{1x})^2
++ \sum_{y,z}\frac{EI}{2L_0(1+\phi)}\big((4+\phi)(\bar\theta_1^2 + \bar\theta_2^2)
++ 2(2-\phi)\bar\theta_1\bar\theta_2\big).$$
+
+**Forces and tangent.** The gradient and the Hessian of $W$ with respect to the twelve
+degrees of freedom of a beam (the translations of its ends and the rotations of their
+frames, $R \leftarrow \exp(\delta\omega)R$), by central differences of steps $10^{-4}$ of
+its length and $10^{-4}$ rad: the energy is smooth, the errors of the order of $10^{-8}$ of
+the stiffness, and the tangent symmetric. At rest it is the stiffness of the linear
+Timoshenko beam within $1.1\cdot10^{-8}$ (the tests). One tangent of 1280 beams takes 1 s.
+
+**Joints.** The struts at a node share its rotation (rigid joints; their stiffened ends as
+§209 and §218 say: penalized, rigid over a length, or none), or, at pinned nodes, each
+keeps its own. A strut pinned at both ends would spin freely about its axis: a spring of
+$10^{-3}\,GJ/L$ holds the spin of the frame of one of its beams, measured from its initial
+second axis carried by the least rotation of its initial axis onto its chord, so that it
+resists no bending, however large. (A spring on the whole rotation of the pinned ends, the
+first version, resisted the turning of the struts by 2 % of the force of a snapping
+truss.)
+
+**Paths.** Components of the displacements held, others driven in proportion to $\lambda$;
+each step starts from the linear response of the last tangent to the increments of the
+driven components (a predictor), and takes Newton's corrections that lower the energy (of
+$K + \mu I$ for the least $\mu$ when $K$ is not positive definite), along a line search on
+it: the path stays on stable equilibria. Plain Newton, started from the last state with
+the driven node moved alone, found the unstable branches of an imperfect column: its bow
+reversed, or straightened under compression. Imperfections: buckling modes $\phi_i$ of
+§218 on the same beams, the nodes moved by $\sum_i\beta\alpha^i\phi_i$.
+
+**Checks** (the tests). A cantilever turned at its end by a full turn bends into a circle,
+its moment $EI\theta/L$ all along, its end back at the clamp; half-way, its end lies where
+the polygon of its 12 chords inscribed in the half circle puts it (0.16 % beyond the arc
+with 16 beams). An imperfect pinned column (a bow of $L/1000$, 16 beams) under end
+shortening: its load 0.952, 0.986, 0.994 and 1.002 times Euler's at shortenings of 0.1, 0.5,
+1 and 2 % of its length, its bow growing on its own side to 0.088 $L$, as the elastica
+gives for 2 % ($\Delta/L \approx (\pi w/2L)^2$). Two shallow pinned bars pushed through
+their line snap: the force of the truss of their axial forces, past its limit point and
+back through zero, within $10^{-4}$ of its peak, the bars straight.
+
+**Latture et al.'s trusses with their beam models.** Their {2FCC}$^2$ truss (§349; $E_0$ =
+2.56 GPa, $\nu$ = 0.376 from their $G_0$ = 0.93 GPa), ten beams per strut, between
+frictionless platens (the normal displacement of the nodes of the two faces prescribed, the
+rigid motions held at two nodes, as theirs); imperfections of its three lowest buckling
+modes, the first of 50 µm at most (their printing resolution), weighted 1, 1/2 and 1/4;
+the stress on the envelope of the nodes ($2a \times a$):
+
+| Nodes | Modulus | Buckling (linear) | Stress: peak or at 0.05 | Their models |
+|---|---|---|---|---|
+| pinned | 24.1 MPa | | 0.409 MPa at 0.028, 0.363 at 0.05 | about 0.4 MPa, from 0.02 (pin-ended struts: 0.35) |
+| rigid | 24.7 MPa | 0.0309 | 0.783 MPa | about 0.8 MPa, struts buckling from 0.032 |
+| rigid, rigid segments of $r$ | 27.5 MPa | 0.0331 | 0.911 MPa | about 1 MPa, from 0.035; the modulus measured, 27 MPa |
+
+The effective length factors $\sqrt{\sigma_{\rm pinned}/\sigma}$: 0.72 for rigid nodes, 0.67
+with the segments (theirs, 0.71 and 0.63). In the linear range, the struts along [110] and
+[101] shorten by 0.28 and 0.34 $\varepsilon_1$ on average and those along [011], normal to
+the load, stretch by 0.34 $\varepsilon_1$ (their analysis: $\mp1/3$), the most strained of
+these, at the edges, by 0.50 $\varepsilon_1$ ("50 % greater than the nominal value", their
+model; they measured about 2/3). At the plateau of the rigid nodes the largest tension of
+a strut is 0.018, in an edge strut normal to the load (their model, 0.018; measured,
+0.025); the nodes of the top face turn by up to 7.7° (their figure 9: 7 to 8° by 0.04 in
+their model and measured without fillets, 3° with); the corner strut of the top face deflects by
+0.023 $l$ in its plane and 0.054 $l$ out of it (their figure 8: 0.04 $l$ in their model,
+0.058 and 0.033 measured without and with fillets). A path takes 3 to 7 minutes.
+
+**The continuum** (finite strains, §33, Hencky elasticity). Their truss as tested in §349
+(cut through the nodes at the platens, free on its four other faces), sharp and with
+fillets of width $2r$, meshed by stuffing (§348) with 10-node elements of $r$ (93,696 and
+102,448 elements), the imperfections of the frame's modes carried onto it (each node by
+the mode of the nearest point of the axes, its translation and its rotation); the faces
+on the platens bonded to them (every component of the macroscopic strain prescribed: one
+solve per Newton iteration, where leaving the lateral strains free took five more), 40
+steps to 0.05 in 18 minutes:
+
+| | Modulus | Stress at 0.03 | at 0.04 | at 0.05 |
+|---|---|---|---|---|
+| sharp | 32.5 MPa | 0.927 MPa | 1.110 MPa | 1.152 MPa |
+| fillets of width $2r$ | 35.4 MPa | 1.009 MPa | 1.257 MPa | 1.328 MPa |
+| ratio | 1.087 | 1.088 | 1.132 | 1.152 |
+
+The frames with the same bonded platens: rigid nodes 29.1 MPa and 0.873 MPa at 0.05; rigid
+segments of $r$, 32.5 MPa and 1.022 MPa; of $2r$, 36.7 MPa and 1.215 MPa. The sharp truss
+has the modulus of the frame with segments of $r$ and the plateau of one with segments of
+about $1.7r$, where struts meeting at 60° part ($r/\tan 30°$ = $1.73r$); with fillets, both
+beyond $2r$. Fillets raise the plateau of buckling by 13 to 15 %, more than the modulus
+(8.7 %): as Latture et al. read their tests, they stiffen the nodes in bending; they
+measured a peak 20 % higher. Bonded platens hold the struts of the faces: both trusses
+come out stiffer and stronger than between the frictionless platens of the frames (32.5
+against 25.7 MPa for the linear sharp truss).
+
+**With plasticity.** The resin as elastic and perfectly plastic at its strength, $\sigma_0$ =
+52 MPa (von Mises, in the logarithmic strains; the only strength Latture et al. give), the
+same trusses and platens (17 and 11 minutes):
+
+| Strain | 0.025 | 0.030 | 0.035 | 0.040 | 0.050 | Peak |
+|---|---|---|---|---|---|---|
+| sharp | 0.783 | 0.777 | 0.641 | 0.583 | 0.516 | 0.880 MPa at 0.029 |
+| fillets of width $2r$ | 0.850 | 0.878 | 0.716 | 0.648 | 0.560 | 0.949 MPa at 0.029 |
+| ratio | 1.086 | 1.129 | 1.117 | 1.112 | 1.085 | 1.078 |
+
+The creases of the sharp nodes yield from a strain of 0.021 (0.67 MPa: 52 MPa over the
+stress concentration of about 80 that the linear analysis of §349 found), the filleted
+nodes from 0.024; the plateau of buckling becomes a peak at 0.029, the struts bent past it
+yield in turn, and the stress falls to less than half of the elastic one at 0.05: the
+peaked curves of the tests. Fillets raise the peak by 8 % and the stress after it by 9 to
+13 %; Latture et al. measured 20 %, the unfilleted trusses softening from a strain of 0.01
+where the filleted ones held to 0.02, both peaking at 0.038 where their struts broke (0.65
+and 0.80 MPa). The model peaks earlier and higher (its platens bonded), and its sharp nodes
+yield little earlier than the filleted ones: the brittleness of the resin at the creases,
+its curve before its strength and the fracture of the struts are not in it.
+
+**Struts that break: the frames.** With a rupture strain, a beam whose surface reaches it
+in tension (its stretch and, at its more bent end, its curvature times its radius) breaks
+after a step: it keeps $10^{-6}$ of its stiffnesses, and the frame finds its equilibrium
+again at the same displacements, until no other beam breaks. Two bars of lengths 1 and 2
+pulled together break in turn, the force falling to the share of the longer, then to
+nothing (the tests). Latture et al.'s trusses between frictionless platens, imperfect as
+above, with the strain at which their type III struts broke, 0.025:
+
+| Nodes | Peak | The first fractures | Their tests |
+|---|---|---|---|
+| rigid | 0.711 MPa at 0.031 | 7 type III struts, at their nodes; the load they shed breaks 14 more beams at that strain, and the frame finds no equilibrium | without fillets: 0.65 MPa at 0.038, type III edge struts first, at the nodes |
+| rigid segments of $r$ | 0.769 MPa at 0.030 | a type III strut, where the segment of its node ends; the others from 0.031 to 0.034, when the frame collapses | with fillets: 0.80 MPa at 0.038, near the end of the fillets |
+
+The struts break where they start to buckle (from 0.031 and 0.033, linear analysis): "the
+conditions for large-scale strut buckling and for onset of tensile strut fracture are
+nearly coincident", as Latture et al. found. They break at their ends, which the rotations
+of the nodes bend (up to 3.4 and 3.8°), stretched by 0.016 and 0.017 away from them (their
+model, 0.018; their tests, 0.023 to 0.031): the frames stretch these struts less than the
+tests, and their strength is that of the rupture strain chosen.
+
+**Frictionless platens and fracture: the continuum.** Mixed conditions along the path (the
+normal displacement of the faces of the box prescribed, the tangential free: frictionless
+platens on the faces of the truss, the only ones it touches; its translations along them
+and its rotation about their normal held at nodes of two of its corners, as Latture et
+al.'s). Held at two nodes nearly level, the rotation was held over no lever, and the
+iterations stalled on a rigid rotation: the supports are each the one that holds most
+firmly what the others leave free. The resin plastic at 52 MPa as above, breaking at its
+elongation at break, 6 %: the damage of Lemaitre (1985) beyond the plastic strain 0.04
+($= 0.06 - \sigma_0/E_0$), fast ($S = 10^{-3}$ MPa), driven by the positive principal
+stresses only (no closure: compression does not damage), breaks a point at a damage of
+0.05 (it keeps $10^{-6}$ of its stress, the damage of the stress following that of the law
+in 1 s). A bar of the resin pulled between the platens yields at 52 MPa and breaks at 6 %
+(within the step after it; the tests). The paths at the tests' rate, $10^{-4}$ s$^{-1}$,
+with a viscosity of Norton of 2000 MPa s (linear; an overstress of 2 MPa at the plastic
+rates of a hinge), meant to carry the iterations through the collapse of a strut: they
+stall there all the same (in the sharp truss at 0.037 without it, at 0.036 with it).
+
+Between frictionless platens (the resin perfectly plastic at 52 MPa, breaking at 6 %):
+
+| | Modulus | 0.01 | 0.02 | 0.03 | 0.035 | The end of the path |
+|---|---|---|---|---|---|---|
+| sharp | 25.9 MPa | 0.255 | 0.501 | 0.735 | 0.844 | 0.868 MPa at 0.036 |
+| fillets of width $2r$ | 28.2 MPa | 0.277 | 0.543 | 0.796 | 0.914 | 0.949 MPa at 0.038 |
+| ratio | 1.089 | 1.086 | 1.084 | 1.083 | 1.083 | 1.093 |
+
+The moduli now bracket the one measured (27 MPa; bonded platens, 32.5 and 35.4); the
+responses stay within 5 % of linear to 0.027 and 0.026. The paths end where the edge type III struts
+reach the strength of the resin in tension (axial strains of 0.019 to 0.024 against
+$\sigma_0/E_0$ = 0.0203; their tests, 0.023 to 0.031 at rupture) and the type II struts
+yield in compression (to $-0.019$): perfectly plastic, a strut there can only lose load (a
+neck, a hinge), and the solver, which follows stable equilibria, finds none beyond, with
+the viscosity or without it. The mode and the strain are those of the tests (tensile
+failure of the edge type III struts at 0.038), not the stresses (0.65 and 0.80 MPa); and no
+point breaks before: a perfectly plastic strut necks before it reaches its elongation at
+break.
+
+A thermoset resin does not neck: its stress rises to its strength at its break. With a
+yield at 60 % of the strength (31 MPa; Latture et al. give none) and a linear hardening to
+52 MPa at 6 % (524 MPa; the same damage at the plastic strain of the break, 0.0397):
+
+| | 0.01 | 0.02 | 0.03 | Peak | Type III struts at the peak |
+|---|---|---|---|---|---|
+| sharp | 0.255 | 0.500 | 0.657 | 0.662 MPa at 0.0325 | 0.024 |
+| fillets of width $2r$ | 0.277 | 0.542 | 0.693 | 0.710 MPa at 0.035 | 0.028 |
+| ratio | 1.086 | 1.084 | 1.055 | 1.073 | |
+| their tests | | | | 0.65 and 0.80 MPa at 0.038 | 0.024 to 0.026 and 0.023 to 0.031, at rupture |
+
+The sharp truss peaks as the tests did (0.66 MPa against 0.65), the filleted one does not
+(0.71 against 0.80): fillets raise the peak by 7 %, against the 20 % measured, and both
+trusses leave linearity alike (by 2 % at 0.0125, 5 % at 0.023), where the tests' trusses
+without fillets softened from 0.01 and those with them held to 0.02. At their peaks the
+edge type III struts are stretched as the tests' were when they broke, but no point has
+reached the break of the resin (those struts at plastic strains of 0.010 and 0.013, of the
+0.040 of the break): the peaks of the
+model are those of the yield and the buckling of its struts, which would break after
+them, where the tests' broke at them. The printed struts broke at strains (0.023 to 0.031)
+far below the elongation at break of the resin (6 %), as Latture et al. suspected of the
+steps of its layers. Over all the variants (elastic or plastic, platens bonded or
+frictionless, two resins) fillets stiffen the truss by 9 % and raise its stress at a given
+strain by 5 to 15 %; the tests found equal moduli and 20 % at the peak: what softens their
+sharp nodes from the start is not in these models.
+
+*Limits.* The beams of the frames are elastic, and break at a strain of their surface; the
+imperfections, their amplitude and the platens (frictionless or bonded, the tests' between)
+are assumptions; the continuum, at elements of $r$, has two elements across a strut, the
+curve of its resin is a guess from three numbers (a modulus, a strength, an elongation at
+break), its damage, local, breaks the points of one element at a time (its cracks are as
+wide as its elements), and its paths end where a strut collapses: Newton's method on its
+equilibria does not follow a strut that snaps, with the viscosity or without it.
+
+## 351. Paths by their arc length, and a nonlocal ductile damage (`homogenization.nonlinear`)
+
+**Why.** The paths of the trusses of §350 ended where a strut collapses: under its
+prescribed strain a structure that snaps has no equilibrium a step further (a snap-back),
+or none that Newton's method finds from the last one, and a viscosity of the material did
+not carry the iterations through. Their damage was local, its cracks one element wide, so
+that the energy to break them went with the mesh.
+
+**The arc length** (Riks 1979; Crisfield 1981; as the panels of §234). On a proportional
+path of strains, `E(λ) = E₀ + λ (E₁ − E₀)`, the load factor `λ` is an unknown of each
+step with the fluctuation `q`, under Crisfield's constraint on their increments over the
+step, `|Δq|² + ψ² Δλ² = Δs²`. It constrains the fluctuation, not the whole displacement:
+the affine part of a specimen between platens is the motion of the platens, as large in a
+step where a strut snaps as in any other, and it would hide the snap. `ψ` is the norm of
+the fluctuation of a unit load factor at rest (both count alike in the elastic steps); the
+first arc is that of a step of `1/n` along the elastic response, each next one the last
+one times `√(5/k)` after `k` iterations (Crisfield), within `[10⁻⁴, 4]` times the first.
+Each iteration solves `K δq + f δλ = −r` (`f = ∂r/∂λ`, the forces of the driven strains)
+by two solutions with the tangent, `K δq_r = −r` and `K δq_f = −f` (conjugate gradients
+and multigrid, as along the other paths), and takes the root `δλ` of the constraint that
+turns the increment least; where the correction misses the arc (after an update of a
+damage), Newton's step on the constraint, linearized at the increment. The predictor
+follows the tangent at the last equilibrium in the direction of the last step.
+
+That direction misleads at a kink, where a law starts to soften and the branch turns back
+by more than a right angle: from the peak of a bar whose section softens, the predictor
+went on loading, and Newton's iterations swung between a section that loads and one that
+unloads. After a failure the step is taken again from the tangent a tenth of the
+predictor ahead, in the direction along which it dissipates (Gutiérrez 2004: the sign of
+`½ (Σ₀·ΔE − E₀·ΔΣ)`, positive forward along a branch that softens or hardens, zero along
+an elastic one); a step that turns back against its predictor (the other point of the arc)
+is taken again with half the arc. Past a point where the structure snaps, the tangent is
+indefinite (the mode of the snap) and the conjugate gradients of multigrid fail (to
+MINRES, and then to their 2,000 iterations: half an hour a solve on the trusses below):
+the iterations then solve `K + μ diag(K)`, `μ` from 10⁻³ up by tens until they converge,
+a damped Newton iteration whose residual, and the equilibrium it reaches, stay those of
+`K`. The path ends at `λ = 1`, below a share of its peak stress (a broken structure), or
+where no arc is found.
+
+**The nonlocal damage** (an implicit gradient: Peerlings et al. 1996; Engelen, Geers &
+Baaijens 2003). With a `length` `ℓ`, the damage of Lemaitre's law (§83) grows at its point
+without bound, the source of a field `χ − ℓ²Δχ = D` with no flux through the boundaries,
+and the stress is degraded by `min(χ, 1 − residual)`: where the strain localizes, the
+field goes past 1 and the band breaks through, with the width that `ℓ` sets. (Smoothed
+instead, a damage capped at 1 left the centre of a band narrower than `ℓ` at about half,
+and the bar kept half its strength.) As the microdamage of the cleavage planes (§91), the
+equilibrium of a step is solved for a given field, the field becomes that of the damage
+reached (the element means of the points, solved by conjugate gradients with the diagonal
+on large meshes), and again until it settles; `S` sets the plastic strain over which a
+point is damaged, `S/Y`.
+
+**Checks** (the tests). A bar between frictionless platens that hardens follows its
+uniaxial curve within 10⁻⁵ along its arc length, its load factor growing to the end. A bar
+whose weak section (a yield of 0.9 against 2) breaks under the nonlocal damage: under its
+prescribed strain no equilibrium is found past the peak, along its arc length the path
+goes past it and back in displacement (a snap-back) to the stress of a broken bar. The
+work to break it, 8.9 × 10⁻⁴ and 1.0 × 10⁻³ on meshes of 40 and 80 elements along it
+(`ℓ` = 0.4, 4 and 8 elements; on 80 the path stops at 16 % of the peak, where its arcs fall
+below the smallest), moves by 6 % at most when the nodes are moved by 10⁻¹⁰. A local damage
+breaks it within one element, for a work that rounding chooses: the points of its uniform
+weak section break in an order that a move of the nodes of 10⁻¹² can change, and over moves
+of 10⁻¹⁰ the work spans 1.2 to 3.0 × 10⁻⁴ on 20 and 40 elements, 3 paths of 8 on 40
+elements stalling (on 40, 1.8 × 10⁻⁴ here and 2.8 × 10⁻⁴ on the continuous integration's
+machine). No bound holds for it, the ill-posedness that the length removes: the test bounds
+the nonlocal works alone. Solved by multigrid, the same bar needs the
+shift past its peak (10⁻³), for the peak and the work of the direct solver within 10⁻⁴
+and 0.2 %.
+
+
+**The trusses of §350** (frictionless platens, the hardening resin, the nonlocal damage
+over `ℓ = r`). Along their arc length the paths went past the points where their
+prescribed strain had stalled: the sharp truss to 0.0334 (0.655 MPa; it had stalled at
+0.0331), the filleted one past its peak to 0.0375 (0.703 MPa; at 0.0362). Past the peaks
+the tangents are indefinite, and the shifted solves took 20 to 40 minutes a step: the
+paths were not carried to fracture. Nor would that settle the rest of the comparison: the
+resin is a photopolymer cured by stereolithography (VisiJet SL Clear on a ProJet 6000, 50
+µm layers, a post-cure under ultraviolet light and no heat treatment; Latture et al.),
+known only by its datasheet (52 MPa, 2.56 GPa, 6 % at break, of bars printed apart), while
+its struts broke at axial strains of 0.023 to 0.031, pulled at 45° to their layers, whose
+steps the authors suspect; and the trusses had no plates, their nodes and face struts on
+the platens, where the model cuts them flat and keeps them in contact. The mismatch that
+remains is that of a material whose printed behaviour was not measured.
+
+*Limits.* The constraint is global: a crack that runs in a few elements of a large
+structure moves its norm little (the reason of the dissipation control of §329), and
+the arc length then needs small steps; the field of the nonlocal damage is settled by
+plain passes, and a crack that runs at a fixed arc may spend them.
+
 ## 365. The heat of a part that grows bead by bead (`laser.deposition`)
 
 In directed energy deposition a source (an arc, a laser, an electron beam) melts a wire or a
@@ -40262,6 +41188,33 @@ See [specification.md](specification.md#14-references). In addition:
 * Sivapuram, R., Picelli, R., Xie, Y. M. (2018). Topology optimization of binary
   microstructures involving various non-volume constraints. *Comput. Mater. Sci.* 154,
   405–425.
+* Rossignac, J. R., Voelcker, H. B. (1989). Active zones in CSG for accelerating boundary
+  evaluation, redundancy elimination, interference detection, and shading algorithms. *ACM
+  Trans. Graph.* 8, 51–87.
+* Aebersold, T., Bräunlich, G., Fuge, M. (2026). TorchCAD: a differentiable implicit
+  geometry kernel. Preprint, arXiv:2612.37246.
+* Hasofer, A. M., Lind, N. C. (1974). Exact and invariant second-moment code format.
+  *J. Eng. Mech. Div. ASCE* 100, 111–121.
+* Rackwitz, R., Fiessler, B. (1978). Structural reliability under combined random load
+  sequences. *Comput. Struct.* 9, 489–494.
+* Glynn, P. W. (1990). Likelihood ratio gradient estimation for stochastic systems.
+  *Commun. ACM* 33, 75–84.
+* Labelle, F., Shewchuk, J. R. (2007). Isosurface stuffing: fast tetrahedral meshes with good
+  dihedral angles. *ACM Trans. Graph.* 26, 57.
+* Dompierre, J., Labbé, P., Vallet, M.-G., Camarero, R. (1999). How to subdivide pyramids,
+  prisms and hexahedra into tetrahedra. *Proc. 8th International Meshing Roundtable*,
+  195–204.
+* Quilez, I. (2013). Smooth minimum. https://iquilezles.org/articles/smin/
+* Crisfield, M. A. (1990). A consistent co-rotational formulation for non-linear,
+  three-dimensional, beam-elements. *Comput. Methods Appl. Mech. Eng.* 81, 131–150.
+* Battini, J.-M., Pacoste, C. (2002). Co-rotational beam elements with warping effects in
+  instability problems. *Comput. Methods Appl. Mech. Eng.* 191, 1755–1789.
+* Latture, R. M., Rodriguez, R. X., Holmes, L. R., Zok, F. W. (2018). Effects of nodal
+  fillets and external boundaries on compressive response of an octet truss. *Acta Mater.*
+  149, 78–87.
+* Zhang, Y., Der Kiureghian, A. (1995). Two improved algorithms for reliability analysis.
+  In *Reliability and Optimization of Structural Systems* (Rackwitz, Augusti, Borri, eds.),
+  Chapman & Hall, 297–304.
 * Voller, V. R., Swaminathan, C. R. (1991). General source-based method for solidification
   phase change. *Numer. Heat Transfer B* 19, 175–189.
 * Kirkaldy, J. S., Venugopalan, D. (1984). Prediction of microstructure and hardenability in

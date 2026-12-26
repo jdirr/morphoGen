@@ -129,6 +129,99 @@ What changed from one version of morphoGen to the next, newest first.
   their nets for κ = 3, always from above), the member adding against the program of the
   whole ground structure, and in cells the bound of a uniform stress,
   `(|σ1| + |σ2| + |σ3|)/σ0`.
+* Sharp edges and named faces of the combinations of implicit functions: the function of a
+  part (its shape, infill, shell, skins and supports) or of a union, intersection,
+  difference or complement of models is a tree of smooth leaves
+  (`morphogen.models.trees.Tree`, `Leaf`, `tree_of`; `Microstructure.implicit_tree`), whose
+  winning margins (after Aebersold, Bräunlich and Fuge 2026), signs and dominations tell
+  which leaf bounds the phase where ([theory notes](docs/theory.md) §344). The conforming
+  meshes of parts and combinations, on the grid and on the exact route, cut the box by each
+  leaf in turn where it may decide the phase and keep the lines where two leaves meet as
+  sharp edges, which the curved 10-node elements follow; the faces of their interfaces are
+  named after their leaves (`TetMesh.faces`, `face_leaves`, `leaf_names`,
+  `TetMesh.named_faces()`: the shape, infill, shell and skins of a part, the components of
+  a combination). The Steinmetz solid of two cylinders: its volume within 1.8·10⁻⁶ with
+  curved elements, against 4.2·10⁻⁵ with the edges rounded and three times more elements.
+* Shape sensitivities on conforming meshes (`morphogen.optimization.shape`;
+  [theory notes](docs/theory.md) §345): the velocity of the nodes of the interfaces under a
+  parameter of the geometry (`shape_velocity`: a uniform offset of the phase, the leaves of
+  a part or of a combination by name, any parameter by the finite differences of its
+  structure, `parameter_speed`), which follows both faces of a sharp edge; the derivatives
+  of the homogenized stiffness and conductivity tensors of a finite element problem under
+  it (`tensor_sensitivity`: the energy of the elements of the moved mesh, the fields held,
+  exact for the discrete tensor, without an adjoint solve) and of the volumes
+  (`volume_sensitivity`). A laminate: its exact derivatives to 10⁻⁸; a gyroid sheet with
+  curved elements: within 0.3 % of the differences of meshes made afresh.
+* Geometrically nonlinear frames of struts (`morphogen.lattices.NonlinearFrame`;
+  [theory notes](docs/theory.md) §350): corotational Timoshenko beams on the frames of the
+  buckling analysis, large rotations, rigid, stiffened or pinned joints, paths of prescribed
+  displacements through buckling and beyond (a predictor, descent steps and a line search
+  on the energy keep them on stable equilibria), imperfections of buckling modes, and the
+  strains of the struts, rotations of the nodes and deflections that Latture et al. (2018)
+  measured; their octet trusses in compression reproduced with their beam models, and
+  compared, sharp and filleted, with the continuum at finite strains. Struts that break
+  (`NonlinearFrame.path(rupture=...)`, `NonlinearFrame.surface_strains`): a beam whose
+  surface reaches a rupture strain in tension keeps a residual of its stiffness, and the
+  frame finds its equilibrium again at the same displacements until no other breaks.
+  Latture et al.'s trusses rerun between frictionless platens, their resin plastic and
+  breaking: they fail as the tests did, by their edge struts normal to the load, at strains
+  of 0.030 to 0.038; fillets raise the peak by 7 to 9 % in the continuum, against the 20 %
+  measured.
+* Loading paths followed by their arc length (`NonlinearFEProblem.run(path,
+  control=ArcLength(...))`; [theory notes](docs/theory.md) §351): the load factor of a
+  proportional path of strains is an unknown of each step, under Crisfield's constraint on
+  the fluctuation (the affine part would hide a strut that snaps), through limit points and
+  snap-backs; after a failure at a kink (a law that starts to soften), the step starts
+  again from the tangent ahead, in the direction along which it dissipates; where the
+  tangent is indefinite (past a snap) and multigrid fails, its iterations solve a shifted
+  tangent, the equilibria unchanged (`LinearSolver.solve` takes a `maxiter`).
+* A nonlocal ductile damage (`DuctileDamage(length=...)`): Lemaitre's damage grows at its
+  point without bound, the source of an implicit-gradient field that degrades the stress,
+  settled between the equilibria of each step on meshes; the energy to break a bar no
+  longer goes with its elements.
+* Mixed boundary conditions along loading paths (`NonlinearFEProblem(mesh, materials,
+  "mixed")`; [theory notes](docs/theory.md) §350): on each face of the box the normal
+  displacement follows the macroscopic strain and the tangential one is free, so that a
+  specimen meshed in a box wider than itself is compressed between frictionless platens;
+  the rigid motions that its faces leave free are held at three nodes, each the one that
+  holds most firmly. Every component of such a path is a strain, its shears zero.
+* Fillets at the nodes of strut lattices (`strut_lattice` `fillet`;
+  [theory notes](docs/theory.md) §349): the smooth union of the struts by the polynomial
+  smooth minimum of Quilez, of a width over their radius (`morphogen.models.fillets`:
+  `FilletedUnion`, its function exact at any point, voxels, files), with lattices of a
+  given density whose fillets are counted in; checked against the octet trusses of Latture
+  et al. (2018), whose fillets of radius 2r hold the material of a width 2r.
+* Meshes of two phases without MMG (`morphogen.mesh.stuffed_mesh`;
+  [theory notes](docs/theory.md) §348): isosurface stuffing (Labelle and Shewchuk 2007) of
+  a body-centred cubic lattice that fills the box, its vertices near the surface warped
+  onto it one after the other with the thresholds of the paper for one phase or both, its
+  tetrahedra cut by the paper's stencils (its parity rule for the diagonals), conforming
+  across the surface and the periodic faces, the dihedral angles off the faces of the box
+  within the paper's bounds (9.3–161.6° for one phase, 7.7–168.0° for two), with 4-node or
+  curved 10-node elements, in seconds where MMG takes a minute or two, and
+  `dihedral_angles` to measure them.
+* Packings of non-convex particles given by implicit functions
+  (`morphogen.models.implicit_particles`; [theory notes](docs/theory.md) §347): shapes from
+  functions of their frames (spheres, tori, dumbbells, the distance to a closed triangle
+  surface, or one's own), a certified test of their overlaps by an octree pruned by the
+  slope of the functions (after Aebersold, Bräunlich and Fuge 2026), the smooth measure of
+  their interpenetration with its derivatives with respect to their translations and
+  rotations, packings by random sequential addition and by relaxation as they grow, and
+  the realization `ImplicitParticleStructure` (its function at any point, voxels, exact
+  meshes, files).
+* Tolerances of printed lattices (`morphogen.lattices.ToleranceStudy`;
+  [theory notes](docs/theory.md) §346): the probability that a lattice structure whose
+  struts are printed with random radii (a tolerance and a mean deviation per family, per
+  strut or shared by the family) misses a limit of its compliance or of a displacement, by
+  Monte Carlo with a smoothed indicator and its pathwise derivatives with respect to the
+  tolerances, the deviations and the nominal radii (`failure`; after Aebersold, Bräunlich
+  and Fuge 2026), beside the count of failures and the likelihood ratio, which is far
+  noisier; by FORM (`form`); and the loosest tolerances for a target probability
+  (`allocate`, by MMA or bisection).
+* The surfaces written for printing keep their sharp edges and their rims on the faces of
+  the box (`morphogen.mesh.surface.sharpened`, after the feature meshing of the same
+  paper): `part_surface(..., sharp=None)` and `write_part(..., sharp=None)` restore them
+  by default, closed and oriented; `sharp=False` keeps the surface of the marching cubes.
 * The heat of a part that grows bead by bead on a substrate, as in directed energy
   deposition of a wire or a powder (`morphogen.laser.GrowingPart`, `Bead`, `straight_wall`,
   `Fixture`, `MetalProperties`; [theory notes](docs/theory.md) §365): implicit finite
@@ -251,6 +344,21 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Changed
 
+* The conforming meshes of parts and of unions, intersections, differences and complements
+  of models follow their sharp edges by default (`sharp_edges=None`, as for the unions of
+  primitives); `sharp_edges=False` rounds them as before. Their meshes have fewer elements
+  at the same size, and take longer to make (86 s against 58 s for a gyroid part with a
+  shell and two skins).
+* Medit files are written several times faster (a block of rows formatted at once), which
+  speeds up every mesh that MMG makes.
+* The public interface gains the modules `morphogen.models.trees`,
+  `morphogen.models.fillets`, `morphogen.lattices.nonlinear`,
+  `morphogen.models.implicit_particles` (`ImplicitShape` and `ImplicitParticleStructure` in
+  `morphogen.models`), `morphogen.optimization.shape` and `morphogen.lattices.tolerances`
+  (`ToleranceStudy` in `morphogen.lattices`), the method
+  `Microstructure.implicit_tree`, the fields `faces`, `face_leaves` and `leaf_names` and the
+  method `named_faces` of `TetMesh`, the function `morphogen.mesh.surface.sharpened` and the
+  argument `sharp` of `part_surface` and `write_part` (`tests/public_api.txt`).
 * The DOI of version 1.5.0, 10.5281/zenodo.25597627, replaces that of 1.4.0 in
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 

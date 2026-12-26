@@ -222,6 +222,68 @@ def test_elastic_paths_match_condensation():
         assert res.iterations.tolist() == [1]
 
 
+def test_frictionless_platens():
+    """Mixed conditions along paths: a bar meshed in a box wider than itself, so that it
+    touches only the two faces normal to its axis, is compressed between frictionless
+    platens: a uniaxial stress, exactly (E e in small strains, E ln(l) / l of Hencky's law
+    in finite ones), where bonded platens (kubc) stiffen it; three supports hold the
+    motions that the platens leave free, none those of a box whose faces all carry
+    material. Pulled with the plasticity of a resin and the damage of Lemaitre beyond a
+    plastic strain, it yields, then breaks: no force is left. A path with a stress or a
+    shear is refused."""
+    from morphogen.homogenization.laws import DuctileDamage
+    from morphogen.mesh.tetra import TetMesh
+
+    length, half, wide = 4.0, 0.5, 0.8
+    bar = box_mesh((8, 2, 2), (0.0, -half, -half), (length, half, half), periodic=False,
+                   perturb=0.2)  # fmt: skip
+    mesh = TetMesh(bar.nodes, bar.elements, bar.phase, (0, -wide, -wide), (length, wide, wide))
+    elastic = Material(young=1000.0, poisson=0.3)
+    ratio = (wide / half) ** 2  # the area of the box over that of the bar
+
+    def pressed(strain):
+        return {"times": [0, 1], "increments": 4,
+                "strain": {"11": strain, "22": 0, "33": 0, "23": 0, "31": 0, "12": 0}}  # fmt: skip
+
+    for kinematics, strain, exact in (("small", -0.01, -10.0),
+                                      ("finite", -0.1, 1000.0 * np.log(0.9) / 0.9)):  # fmt: skip
+        free = NonlinearFEProblem(mesh, {0: elastic}, "mixed", kinematics=kinematics)
+        res = free.run(pressed(strain))
+        assert res.stress[-1, 0] * ratio == pytest.approx(exact, rel=1e-7)
+        bonded = NonlinearFEProblem(mesh, {0: elastic}, "kubc", kinematics=kinematics)
+        assert bonded.run(pressed(strain)).stress[-1, 0] * ratio < 1.03 * exact
+    held = free._held_motions(free._constraints(("mixed", "normal")).reshape(-1, 3))
+    assert sorted(c for _, c in held) == [1, 2, 2]  # along the platens; about their normal
+    # nodes of the platens a little off level (an imperfect specimen): the rotation is
+    # still held over the width of the bar, not over the step between two levels
+    rng = np.random.default_rng(0)
+    rough = mesh.nodes.copy()
+    on = (rough[:, 0] < 1e-9) | (rough[:, 0] > length - 1e-9)
+    rough[on, 1:] += 1e-4 * rng.uniform(-1, 1, (int(on.sum()), 2))
+    tilted = NonlinearFEProblem(TetMesh(rough, mesh.elements, mesh.phase, mesh.lower,
+                                        mesh.upper), {0: elastic}, "mixed")  # fmt: skip
+    held = tilted._held_motions(tilted._constraints(("mixed", "normal")).reshape(-1, 3))
+    levels = [rough[n, 1] for n, c in held if c == 2]
+    assert sorted(c for _, c in held) == [1, 2, 2] and abs(levels[0] - levels[1]) > half
+    whole = NonlinearFEProblem(bar, {0: elastic}, "mixed")
+    assert whole._held_motions(whole._constraints(("mixed", "normal")).reshape(-1, 3)) == []
+    for wrong in ({"times": [0, 1], "strain": {"11": -0.01}},
+                  {"times": [0, 1], "strain": {"11": -0.01, "22": 0, "33": 0, "23": 0,
+                                               "31": 0, "12": 0.01}}):  # fmt: skip
+        with pytest.raises(ValueError, match="mixed conditions along a path"):
+            free.run(wrong)
+    damage = DuctileDamage("lemaitre", S=1e-3, threshold=0.04, closure=0.0, critical=0.05)
+    resin = Material(young=2560.0, poisson=0.376, plasticity=Plasticity(yield_stress=52.0),
+                     damage=damage)  # fmt: skip
+    res = NonlinearFEProblem(mesh, {0: resin}, "mixed", kinematics="finite").run(
+        {"times": [0, 1], "increments": 20,
+         "strain": {"11": 0.08, "22": 0, "33": 0, "23": 0, "31": 0, "12": 0}})  # fmt: skip
+    nominal = res.stress[:, 0] * ratio
+    assert 49.0 < nominal.max() < 52.0  # (the yield stress of the logarithmic strain)
+    broken = int(np.argmax(res.plastic > 0.5))
+    assert 0.06 < res.strain[broken, 0] < 0.068 and abs(nominal[-1]) < 1e-3
+
+
 def test_plastic_laminate():
     """A periodic laminate of an elasto-viscoplastic and an elastic layer: the finite
     element solution is uniform in each layer and follows the exact laminate response
@@ -374,7 +436,7 @@ def test_homogenize_paths(tmp_path):
     image = mg.image.VoxelImage(np.zeros((4, 4, 4), dtype=np.uint8))
     with pytest.raises(ValueError, match="conforming mesh"):  # images: FFT, periodic only
         homogenize(image, mats, bcs=["kubc"], properties=[], paths=paths)
-    with pytest.raises(ValueError, match="antipodal or kinematic"):
+    with pytest.raises(ValueError, match="antipodal, kinematic \\(kubc\\) or mixed"):
         NonlinearFEProblem(mesh, mats, "subc")
     # command line, on a mesh file
     mesh_file = tmp_path / "box.vtu"

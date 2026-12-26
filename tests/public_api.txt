@@ -3044,7 +3044,7 @@ morphogen.homogenization.laws.Damage.damage(self, kappa, young)
 morphogen.homogenization.laws.Damage.from_config(cls, spec)
 morphogen.homogenization.laws.Damage.strains(self, young)
 morphogen.homogenization.laws.Damage.to_config(self)
-morphogen.homogenization.laws.DuctileDamage(law, S=None, s=1.0, threshold=0.0, closure=1.0, A=None, r=None, k=None, alpha=0.0, beta=0.0, critical=None, residual=1e-06, viscosity=0.0)
+morphogen.homogenization.laws.DuctileDamage(law, S=None, s=1.0, threshold=0.0, closure=1.0, A=None, r=None, k=None, alpha=0.0, beta=0.0, critical=None, residual=1e-06, viscosity=0.0, length=None)
 morphogen.homogenization.laws.DuctileDamage.creep_stress(self, stress)
 morphogen.homogenization.laws.DuctileDamage.release_rate(self, stress, young, poisson)
 morphogen.homogenization.laws.DuctileDamage.rupture_time(self, stress)
@@ -3303,6 +3303,7 @@ morphogen.homogenization.networks.scaled_frame(frame, scale, mode='modulus')
 morphogen.homogenization.networks.softening(frame, mode='modulus', cvs=(0.1, 0.2, 0.3), *, replicas=100, law='normal', axis=0, seed=None, callback=None)
 morphogen.homogenization.networks.softening_coefficients(frame, mode='modulus', axis=0)
 morphogen.homogenization.nonlinear.ASYMMETRY
+morphogen.homogenization.nonlinear.ArcLength(steps=None, iterations=5, weight=1.0, smallest=0.0001, largest=4.0, max_steps=2000, floor=None)
 morphogen.homogenization.nonlinear.Behaviours(kind, pmat, data, width, crystals=<factory>, mfront=<factory>, symmetric=True)
 morphogen.homogenization.nonlinear.Behaviours.nonlinear
 morphogen.homogenization.nonlinear.Extended(nodes, node=None, offset=None)
@@ -3617,7 +3618,7 @@ morphogen.homogenization.solvers.GMRES_DEFLATE
 morphogen.homogenization.solvers.GMRES_RESTART
 morphogen.homogenization.solvers.GMRES_STAGNATION
 morphogen.homogenization.solvers.LinearSolver(matrix, *, method='auto', tol=1e-08, maxiter=None, near_null=None, coarse=None, symmetric=True, dofs=None)
-morphogen.homogenization.solvers.LinearSolver.solve(self, rhs, x0=None, tol=None)
+morphogen.homogenization.solvers.LinearSolver.solve(self, rhs, x0=None, tol=None, maxiter=None)
 morphogen.homogenization.solvers.LinearSolver.updated(self, matrix, symmetric=None)
 morphogen.homogenization.solvers.LinearSolver.worn(self)
 morphogen.homogenization.solvers.METHODS
@@ -4521,13 +4522,13 @@ morphogen.io.printing.UNITS
 morphogen.io.printing.UNITS_3MF
 morphogen.io.printing.UNITS_STEP
 morphogen.io.printing.check_3mf(path)
-morphogen.io.printing.part_surface(obj, *, voxel_size=None, shape=None, solid=1)
+morphogen.io.printing.part_surface(obj, *, voxel_size=None, shape=None, solid=1, sharp=None)
 morphogen.io.printing.read_3mf(path)
 morphogen.io.printing.read_3mf_bodies(path)
 morphogen.io.printing.read_step_bodies(path)
 morphogen.io.printing.unit_3mf(unit)
 morphogen.io.printing.write_3mf(path, bodies=None, *, beams=None, slices=None, toolpath=None, unit='millimeter', colors=None, title=None, metadata=None, seed=None)
-morphogen.io.printing.write_part(obj, path, *, printability=None, beams=False, voxel_size=None, shape=None, solid=1, unit=None, title=None)
+morphogen.io.printing.write_part(obj, path, *, printability=None, beams=False, voxel_size=None, shape=None, solid=1, unit=None, title=None, sharp=None)
 morphogen.io.printing.write_step(path, bodies, *, unit='millimeter', name='morphoGen', kind='solid')
 morphogen.io.radioss.ANIM_ELEMENTS
 morphogen.io.radioss.ANIM_VECTORS
@@ -5457,6 +5458,7 @@ morphogen.lattices: BucklingResult
 morphogen.lattices: Decomposition
 morphogen.lattices: DecompositionResult
 morphogen.lattices: Expression
+morphogen.lattices: FramePath
 morphogen.lattices: Gradient
 morphogen.lattices: GroundStructure
 morphogen.lattices: Homogenized
@@ -5467,11 +5469,13 @@ morphogen.lattices: Level
 morphogen.lattices: Load
 morphogen.lattices: ModeReport
 morphogen.lattices: NodeSelection
+morphogen.lattices: NonlinearFrame
 morphogen.lattices: OptimizationResult
 morphogen.lattices: RadiusOptimization
 morphogen.lattices: Roughness
 morphogen.lattices: SchurSurrogate
 morphogen.lattices: StrutFrame
+morphogen.lattices: ToleranceStudy
 morphogen.lattices: TrussLayout
 morphogen.lattices: UnitCell
 morphogen.lattices: analyze
@@ -5777,6 +5781,26 @@ morphogen.lattices.layout.ground_structure_of(nodes, *, radius=None, periods=Non
 morphogen.lattices.layout.least_density(stress, tension=1.0, compression=None)
 morphogen.lattices.layout.truss_layout(ground, supports, loads, *, tension=1.0, compression=None, adding=True, start=None, tolerance=1e-06, fraction=0.05, iterations=500, method='highs-ipm')
 morphogen.lattices.layout.virtual_strains(ground, displacements, strains=None, bars=None)
+morphogen.lattices.nonlinear.FramePath(lam, force, translations, rotations, iterations, info=<factory>)
+morphogen.lattices.nonlinear.JOINTS
+morphogen.lattices.nonlinear.NonlinearFrame(frame, elements=8, *, joints='rigid', rule='angle', factor=1.5, fraction=0.9, shear='cowper')
+morphogen.lattices.nonlinear.NonlinearFrame.buckling_modes(self, conditions, modes=3, *, elements=None, rule='angle', factor=1.5, fraction=0.9)
+morphogen.lattices.nonlinear.NonlinearFrame.components(self, conditions)
+morphogen.lattices.nonlinear.NonlinearFrame.derivatives(self, u, rot, tangent=True, chunk=48)
+morphogen.lattices.nonlinear.NonlinearFrame.dof(self, node, component)
+morphogen.lattices.nonlinear.NonlinearFrame.element_energy(self, u, rot)
+morphogen.lattices.nonlinear.NonlinearFrame.imperfect(self, modes, amplitude, ratio=0.5)
+morphogen.lattices.nonlinear.NonlinearFrame.n_nodes
+morphogen.lattices.nonlinear.NonlinearFrame.path(self, fixed, driven, final, *, steps=40, tol=1e-08, max_newton=20, max_cuts=12, grow=4.0, stop=None, monitor=None, rupture=None, residual=1e-06)
+morphogen.lattices.nonlinear.NonlinearFrame.surface_strains(self, u, rot)
+morphogen.lattices.nonlinear.PIN_SPRING
+morphogen.lattices.nonlinear.STEP
+morphogen.lattices.nonlinear.deflection(frame, path, step, strut)
+morphogen.lattices.nonlinear.energy(stretch, start, end, length, ea, ei, gj, phi, spin=None, hold=None)
+morphogen.lattices.nonlinear.natural(x1, x2, r1, r2, axes, length)
+morphogen.lattices.nonlinear.node_rotations(frame, path, step)
+morphogen.lattices.nonlinear.state(frame, path, step)
+morphogen.lattices.nonlinear.strut_strains(frame, path, step, *, clear=2.0, middle=0.1)
 morphogen.lattices.optimization.Evaluation(x, objective, gradient, density, density_gradient, cell_radii, result=None)
 morphogen.lattices.optimization.METHODS
 morphogen.lattices.optimization.OBJECTIVES
@@ -5903,6 +5927,18 @@ morphogen.lattices.structure.gradient(**spec)
 morphogen.lattices.structure.lattice_structure(cells=(3, 3, 3), cell_size=1.0, families=('bcc',), radius=0.1, *, origin=(0.0, 0.0, 0.0), gradients=None, material=0, materials=())
 morphogen.lattices.structure.merge_points(points, tol)
 morphogen.lattices.structure.surface(height, *, axis='z', scale=1.0)
+morphogen.lattices.tolerances.Allocation(sigma, probability, crude, target, history=<factory>)
+morphogen.lattices.tolerances.FLOOR
+morphogen.lattices.tolerances.Failure(probability, d_sigma, sigma_error, d_mean, d_radii, crude, error, lr_sigma, lr_error, margins)
+morphogen.lattices.tolerances.Form(beta, probability, point, margin, d_sigma, iterations)
+morphogen.lattices.tolerances.OBJECTIVES
+morphogen.lattices.tolerances.ToleranceStudy(structure, conditions, material=None, *, limit, objective='compliance', where=None, component='z', families=None, per='strut', samples=400, seed=0, tau=None, smoothing=0.1, units=None, shear='cowper', joints='penalized', rule='angle')
+morphogen.lattices.tolerances.ToleranceStudy.allocate(self, target, bounds, *, method='monte carlo', sigma=None, mean=0.0, iterations=30, tol=0.001)
+morphogen.lattices.tolerances.ToleranceStudy.failure(self, sigma, mean=0.0, nominal=None)
+morphogen.lattices.tolerances.ToleranceStudy.form(self, sigma, mean=0.0, nominal=None, *, iterations=100, tol=0.001)
+morphogen.lattices.tolerances.ToleranceStudy.margin(self, radii)
+morphogen.lattices.tolerances.ToleranceStudy.n_families
+morphogen.lattices.tolerances.ToleranceStudy.radii(self, sigma, mean=0.0, nominal=None, u=None)
 morphogen.lattices.validation.beam_versus_solid(families, radii, material=None, *, units=None, joints=('none', 'penalized', 'rigid'), shear='cowper', shape=96, tol=1e-06)
 morphogen.lattices.validation.solid_stiffness(structure, material=None, *, units=None, shape=96, tol=1e-06)
 morphogen.learning: KINDS
@@ -6176,6 +6212,7 @@ morphogen.mesh: periodic_links
 morphogen.mesh: plane_mesh
 morphogen.mesh: polyhedral_mesh
 morphogen.mesh: random_germs
+morphogen.mesh: stuffed_mesh
 morphogen.mesh: surface_mesh
 morphogen.mesh: voxel_mesh
 morphogen.mesh: whole_cell_mesh
@@ -6188,12 +6225,15 @@ morphogen.mesh.cells.cell_lumens(micro)
 morphogen.mesh.cells.cells_mesh(micro, *, size, min_size=None, hausdorff=None, gradation=2.0, z=None, phases='all', order=1, curved=None, periodic=None, executable=None, workdir=None, timeout=None)
 morphogen.mesh.conforming.ImplicitBody(domain, function)
 morphogen.mesh.conforming.ImplicitBody.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.mesh.conforming.MAX_LEAVES
 morphogen.mesh.conforming.REF_INSIDE
 morphogen.mesh.conforming.REF_INTERFACE
+morphogen.mesh.conforming.REF_LEAF
 morphogen.mesh.conforming.REF_OUTSIDE
 morphogen.mesh.conforming.REF_PHASE
 morphogen.mesh.conforming.REF_PIECE
 morphogen.mesh.conforming.REF_SHARP
+morphogen.mesh.conforming.REF_TREE
 morphogen.mesh.conforming.SNAP
 morphogen.mesh.conforming.SNAP_SHARP
 morphogen.mesh.conforming.background_interpolation(values, lower, upper, points)
@@ -6301,6 +6341,10 @@ morphogen.mesh.polyhedra.periodic_cells(germs, weights=None, lower=(0.0, 0.0, 0.
 morphogen.mesh.polyhedra.power_complex(germs, weights=None, lower=(0.0, 0.0, 0.0), upper=(1.0, 1.0, 1.0), periodic=False, *, neighbours=30)
 morphogen.mesh.polyhedra.torus_classes(points, lower, size, tol)
 morphogen.mesh.regularize.regularize(cx, delta)
+morphogen.mesh.stuffing.ALPHAS
+morphogen.mesh.stuffing.BOUNDS
+morphogen.mesh.stuffing.dihedral_angles(mesh)
+morphogen.mesh.stuffing.stuffed_mesh(micro, *, size, phases='all', order=1, sides=None, alpha_long=None, alpha_short=None, iterations=30)
 morphogen.mesh.surface.SurfaceMesh(vertices, faces)
 morphogen.mesh.surface.SurfaceMesh.area(self)
 morphogen.mesh.surface.SurfaceMesh.face_normals(self)
@@ -6308,8 +6352,9 @@ morphogen.mesh.surface.SurfaceMesh.volume(self)
 morphogen.mesh.surface.merge_vertices(surface, tolerance=1e-09)
 morphogen.mesh.surface.node_grid(grid)
 morphogen.mesh.surface.phase_surfaces(micro, phases, grid)
+morphogen.mesh.surface.sharpened(surface, tree, *, spacing, box=None)
 morphogen.mesh.surface.surface_mesh(image, *, level=0.0, phase=1, closed=True, caps='box')
-morphogen.mesh.tetra.TetMesh(nodes, elements, phase, lower, upper, periodic=False, metadata=<factory>, cell=None, orientations=None, whole=False, outer=None, side=None, sharp=None, sharp_pieces=None)
+morphogen.mesh.tetra.TetMesh(nodes, elements, phase, lower, upper, periodic=False, metadata=<factory>, cell=None, orientations=None, whole=False, outer=None, side=None, sharp=None, sharp_pieces=None, faces=None, face_leaves=None, leaf_names=None)
 morphogen.mesh.tetra.TetMesh.boundary_faces(self, axis, side)
 morphogen.mesh.tetra.TetMesh.boundary_nodes(self)
 morphogen.mesh.tetra.TetMesh.box_volume
@@ -6323,6 +6368,7 @@ morphogen.mesh.tetra.TetMesh.matching_faces(self)
 morphogen.mesh.tetra.TetMesh.min_jacobian(self)
 morphogen.mesh.tetra.TetMesh.n_elements
 morphogen.mesh.tetra.TetMesh.n_nodes
+morphogen.mesh.tetra.TetMesh.named_faces(self)
 morphogen.mesh.tetra.TetMesh.order
 morphogen.mesh.tetra.TetMesh.outer_faces(self)
 morphogen.mesh.tetra.TetMesh.periodic_links(self)
@@ -6573,6 +6619,8 @@ morphogen.models: HybridTokens
 morphogen.models: HybridTokensStructure
 morphogen.models: ImageModel
 morphogen.models: ImageStructure
+morphogen.models: ImplicitParticleStructure
+morphogen.models: ImplicitShape
 morphogen.models: InfluenceTessellation
 morphogen.models: Interlocking
 morphogen.models: IteratedDeadLeaves
@@ -6855,6 +6903,7 @@ morphogen.models.base.Microstructure.image_metadata(self)
 morphogen.models.base.Microstructure.implicit_at(self, phase, points, band)
 morphogen.models.base.Microstructure.implicit_phases(self)
 morphogen.models.base.Microstructure.implicit_pieces(self, depth=0.0)
+morphogen.models.base.Microstructure.implicit_tree(self, depth=0.0)
 morphogen.models.base.Microstructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.base.Microstructure.level_set_at(self, points, reach=inf)
 morphogen.models.base.Microstructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
@@ -7101,6 +7150,7 @@ morphogen.models.combination.Combined(domain, operation, parts, inclusion_phases
 morphogen.models.combination.Combined.contains(self, points)
 morphogen.models.combination.Combined.has_labels
 morphogen.models.combination.Combined.implicit_phases(self)
+morphogen.models.combination.Combined.implicit_tree(self, depth=0.0)
 morphogen.models.combination.Combined.labels(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.combination.Combined.level_set(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.combination.Combined.level_set_at(self, points, reach=inf)
@@ -7391,6 +7441,17 @@ morphogen.models.fibers.excluded_volume(reach, length, length2, sine)
 morphogen.models.fibers.mean_sine(orientation, pairs=200000)
 morphogen.models.fibers.multivariate_von_mises_fisher_walk(rng, main, kappa1, kappa2, steps)
 morphogen.models.fibers.von_mises_fisher(rng, mean, kappa)
+morphogen.models.fillets.CHUNK
+morphogen.models.fillets.FilletedUnion(domain, spheres=None, segments=None, *, width, **kwargs)
+morphogen.models.fillets.FilletedUnion.contains(self, points)
+morphogen.models.fillets.FilletedUnion.implicit_pieces(self, depth=0.0)
+morphogen.models.fillets.FilletedUnion.level_set(self, shape=None, *, voxel_size=None, grid=None, band=None)
+morphogen.models.fillets.FilletedUnion.level_set_at(self, points, reach=inf)
+morphogen.models.fillets.FilletedUnion.signed_distance(self, points, band)
+morphogen.models.fillets.FilletedUnion.summary(self)
+morphogen.models.fillets.FilletedUnion.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.fillets.RIGHT_ANGLE_RADIUS
+morphogen.models.fillets.smooth_minimum(distances, width)
 morphogen.models.foam.DIMENSIONS
 morphogen.models.foam.DelaunayNetwork(n_points=None, intensity=None, radius=None, volume_fraction=None, node_ratio=1.0, regularity=0.0, relaxation=0, dimension=3, *, frame_stiffness=False)
 morphogen.models.foam.DelaunayNetwork.expected_count(self, domain)
@@ -7875,6 +7936,32 @@ morphogen.models.implicit.implicit_phases_of(micro)
 morphogen.models.implicit.lattice_boxes(centre, reach, grid, lengths=None, axes=(0, 1, 2))
 morphogen.models.implicit.ordered_cover(shape, band, objects, n_parts)
 morphogen.models.implicit.point_functions(micro)
+morphogen.models.implicit_particles.CHUNK
+morphogen.models.implicit_particles.ImplicitParticleStructure(domain, shape, centres, rotations, **kwargs)
+morphogen.models.implicit_particles.ImplicitParticleStructure.contains(self, points)
+morphogen.models.implicit_particles.ImplicitParticleStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.implicit_particles.ImplicitParticleStructure.level_set_at(self, points, reach=inf)
+morphogen.models.implicit_particles.ImplicitParticleStructure.lipschitz
+morphogen.models.implicit_particles.ImplicitParticleStructure.overlaps(self, *, resolution, gap=0.0)
+morphogen.models.implicit_particles.ImplicitParticleStructure.summary(self)
+morphogen.models.implicit_particles.ImplicitParticleStructure.volume_fraction(self)
+morphogen.models.implicit_particles.ImplicitParticleStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.implicit_particles.ImplicitShape(function, radius, lipschitz=1.0, name='function', parameters=<factory>, _volume=None)
+morphogen.models.implicit_particles.ImplicitShape.at(self, points)
+morphogen.models.implicit_particles.ImplicitShape.dumbbell(cls, radius, length, neck)
+morphogen.models.implicit_particles.ImplicitShape.from_surface(cls, surface, *, resolution=64, lipschitz=1.5)
+morphogen.models.implicit_particles.ImplicitShape.named(cls, name, **parameters)
+morphogen.models.implicit_particles.ImplicitShape.scaled(self, factor)
+morphogen.models.implicit_particles.ImplicitShape.sphere(cls, radius)
+morphogen.models.implicit_particles.ImplicitShape.torus(cls, major, minor)
+morphogen.models.implicit_particles.ImplicitShape.volume
+morphogen.models.implicit_particles.Interpenetration(value, depth, d_ca, d_wa, d_cb, d_wb)
+morphogen.models.implicit_particles.Packing(structure, fraction, method, attempts=0, iterations=0, energy=0.0, overlaps=0, history=<factory>)
+morphogen.models.implicit_particles.SHAPES
+morphogen.models.implicit_particles.interpenetration(shape, ca, ra, cb, rb, *, resolution, gap=0.0)
+morphogen.models.implicit_particles.overlapping(shape, ca, ra, cb, rb, *, resolution, gap=0.0)
+morphogen.models.implicit_particles.pack_particles(shape, domain, *, count=None, fraction=None, method='rsa', seed=None, resolution=None, gap=0.0, attempts=100000, iterations=1000, step=0.05, turn=0.1, start=0.5, growth=0.02, patience=25)
+morphogen.models.implicit_particles.random_rotations(count, rng)
 morphogen.models.interlocking.BLOCKS
 morphogen.models.interlocking.CLOSED
 morphogen.models.interlocking.Interlocking(block='tilted', tiling='square', tile_size=1.0, tilt=20.0, thickness=None, width=None, amplitude=None, joint=0.0, layers=1, offset=(0.0, 0.0))
@@ -7967,7 +8054,7 @@ morphogen.models.lattice.CELLS
 morphogen.models.lattice.CellSpec(cell='octet', struts=(), reinforcement=None, axis=2, curvature=0.0, segments=8)
 morphogen.models.lattice.CellSpec.plain
 morphogen.models.lattice.REINFORCEMENTS
-morphogen.models.lattice.StrutLattice(cell='octet', cell_size=1.0, strut_radius=None, volume_fraction=None, wall_thickness=None, rotation=None, radius_gradient=None, gradient_axis=0, struts=None, reinforcement=None, reinforcement_axis=2, curvature=0.0, arc_segments=8, *, anisotropy=None)
+morphogen.models.lattice.StrutLattice(cell='octet', cell_size=1.0, strut_radius=None, volume_fraction=None, wall_thickness=None, rotation=None, radius_gradient=None, gradient_axis=0, struts=None, reinforcement=None, reinforcement_axis=2, curvature=0.0, arc_segments=8, fillet=0.0, *, anisotropy=None)
 morphogen.models.lattice.StrutLattice.expected_count(self, domain)
 morphogen.models.lattice.StrutLattice.generate(self, domain, seed=None)
 morphogen.models.lattice.StrutLattice.length_density
@@ -8362,6 +8449,7 @@ morphogen.models.part.Part.surface(self, domain=None)
 morphogen.models.part.Part.theory(self, domain=None)
 morphogen.models.part.PartStructure(domain, infill, shape, *, axis=2, radius=0.0, inner_radius=0.0, center=None, surface=None, resolution=128, shell=0.0, skins=None, skin_axis=2, supports=None, support_axis=0, **kwargs)
 morphogen.models.part.PartStructure.contains(self, points)
+morphogen.models.part.PartStructure.implicit_tree(self, depth=0.0)
 morphogen.models.part.PartStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.part.PartStructure.level_set_at(self, points, reach=inf)
 morphogen.models.part.PartStructure.lipschitz
@@ -9787,6 +9875,28 @@ morphogen.models.transparent.TransparentDeadLeavesModel.same_leaf_probability(se
 morphogen.models.transparent.TransparentDeadLeavesModel.theory(self, domain=None)
 morphogen.models.transparent.TransparentDeadLeavesModel.value_variance
 morphogen.models.transparent.VALUES
+morphogen.models.trees.AXES
+morphogen.models.trees.Leaf(name, function, lipschitz=1.0)
+morphogen.models.trees.Leaf.at(self, points, band)
+morphogen.models.trees.OPERATIONS
+morphogen.models.trees.Tree(leaves, expression)
+morphogen.models.trees.Tree.active(self, values)
+morphogen.models.trees.Tree.at(self, points, band)
+morphogen.models.trees.Tree.combine(cls, operation, trees)
+morphogen.models.trees.Tree.domination(self, values)
+morphogen.models.trees.Tree.evaluate(self, values)
+morphogen.models.trees.Tree.inside(self, inside)
+morphogen.models.trees.Tree.leaf(cls, name, function, lipschitz=1.0)
+morphogen.models.trees.Tree.lipschitz
+morphogen.models.trees.Tree.margins(self, values)
+morphogen.models.trees.Tree.names
+morphogen.models.trees.Tree.negated(self)
+morphogen.models.trees.Tree.path(self, leaf)
+morphogen.models.trees.Tree.renamed(self, prefix)
+morphogen.models.trees.Tree.size
+morphogen.models.trees.Tree.values(self, points, band)
+morphogen.models.trees.plane(axis, offset, side)
+morphogen.models.trees.tree_of(micro, depth=0.0, name='')
 morphogen.models.tubules.JAMMING
 morphogen.models.tubules.LUMEN
 morphogen.models.tubules.MATRIX
@@ -10178,6 +10288,13 @@ morphogen.optimization.run.UNIT_SETTINGS
 morphogen.optimization.run.load_optimization_config(source, *, base_dir=None)
 morphogen.optimization.run.run_optimization(cfg, callback=None)
 morphogen.optimization.run.write_results(design, cfg)
+morphogen.optimization.shape.WEIGHT
+morphogen.optimization.shape.held_velocity(mesh, velocity, bc)
+morphogen.optimization.shape.interface_faces(mesh)
+morphogen.optimization.shape.parameter_speed(structure, theta, step)
+morphogen.optimization.shape.shape_velocity(mesh, micro, speed=-1.0, *, weight=0.001)
+morphogen.optimization.shape.tensor_sensitivity(problem, velocity, *, relative_step=1e-06)
+morphogen.optimization.shape.volume_sensitivity(mesh, velocity, phases=None)
 morphogen.optimization.tobs.SLACK
 morphogen.optimization.tobs.binary_step(x, objective, constraints=(), changes=(), flips=None, *, weights=None, time_limit=60.0)
 morphogen.optimization.tobs.relaxed_changes(values, limits, relaxation)

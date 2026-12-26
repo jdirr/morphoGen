@@ -24,11 +24,18 @@ stiffened joints, decomposed into their cells, reduced and optimized.
   build plate), their diameters as a scan measures them and their mechanical diameter,
   the structure whose struts bear as built and the offset that gives a cell its measured
   density;
+* :mod:`~morphogen.lattices.tolerances`: the tolerances of the radii of the struts as
+  printed: the probability that the structure misses its requirement, by smoothed Monte
+  Carlo with its pathwise derivatives and by FORM, and the tolerances allocated for a
+  target probability;
 * :mod:`~morphogen.lattices.validation`: the beam models of a cell against its solid,
   voxelized and homogenized;
 * :mod:`~morphogen.lattices.buckling`: the linear buckling of a finite structure (a lattice
   column between plates, say), and the level that governs each mode: the structure as a
   whole, a level of its hierarchy or its struts, in the bulk or near its boundaries;
+* :mod:`~morphogen.lattices.nonlinear`: frames in large rotations (corotational beams):
+  their paths through buckling and beyond, the strains of their struts and the rotations of
+  their nodes;
 * :mod:`~morphogen.lattices.hierarchy`: hierarchical structures with the levels of their
   members: lattices whose struts are lattice beams, and fractal frames;
 * :mod:`~morphogen.lattices.layout`: the layouts of trusses, the pin-jointed truss of least
@@ -105,6 +112,7 @@ from morphogen.lattices.layout import (
     least_density,
     truss_layout,
 )
+from morphogen.lattices.nonlinear import FramePath, NonlinearFrame
 from morphogen.lattices.optimization import (
     OptimizationResult,
     RadiusOptimization,
@@ -120,6 +128,7 @@ from morphogen.lattices.structure import (
     lattice_structure,
     surface,
 )
+from morphogen.lattices.tolerances import ToleranceStudy
 from morphogen.lattices.validation import beam_versus_solid, solid_stiffness
 
 __all__ = [
@@ -130,6 +139,7 @@ __all__ = [
     "Decomposition",
     "DecompositionResult",
     "Expression",
+    "FramePath",
     "Gradient",
     "GroundStructure",
     "Homogenized",
@@ -140,11 +150,13 @@ __all__ = [
     "Load",
     "ModeReport",
     "NodeSelection",
+    "NonlinearFrame",
     "OptimizationResult",
     "RadiusOptimization",
     "Roughness",
     "SchurSurrogate",
     "StrutFrame",
+    "ToleranceStudy",
     "TrussLayout",
     "UnitCell",
     "analyze",

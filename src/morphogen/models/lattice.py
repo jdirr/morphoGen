@@ -326,7 +326,9 @@ class StrutLattice(Model):
     adds the four ``edges`` of the cube along ``reinforcement_axis``, or its ``axis``
     from face to face (bcc-z, fcc-z, reinforced octet and octahedral cells), and
     ``curvature`` bends the struts inside the cell into circular arcs (the sagitta over
-    the length; a curved octahedron). Give the strut
+    the length; a curved octahedron); ``fillet`` rounds the creases where the struts meet
+    (the smooth union of :mod:`morphogen.models.fillets`, of that width over the radius).
+    Give the strut
     radius or the target relative density (solid volume fraction). With
     ``wall_thickness``, the struts are hollow tubes: their union minus the union of their
     bores (which join at the nodes).
@@ -402,6 +404,11 @@ class StrutLattice(Model):
         "(outward from the centre of the cell; inward if negative)",
     )
     arc_segments: int = param(8, doc="Straight pieces of each curved strut", kind="int")
+    fillet: float = param(
+        0.0,
+        doc="Fillets at the nodes: the width of the smooth union of the struts over their "
+        "(mean) radius (0: sharp creases where they meet)",
+    )
     anisotropy: Anisotropy | None = param(None, doc=ANISOTROPY, kind="anisotropy", kw_only=True)
 
     @property
@@ -431,6 +438,10 @@ class StrutLattice(Model):
             raise ValueError("curvature: the sagitta over the length, within (-0.5, 0.5)")
         if self.arc_segments < 2:
             raise ValueError("arc_segments: at least 2")
+        if not self.fillet >= 0.0:
+            raise ValueError("fillet: the width of the smooth union over the radius, at least 0")
+        if self.fillet > 0.0 and self.wall_thickness is not None:
+            raise ValueError("fillet: solid struts only (no wall_thickness)")
         check_positive(self.cell_size, "cell_size")
         if self.rotation is not None and len(self.rotation) != 3:
             raise ValueError("rotation: three Bunge angles (degrees)")
@@ -525,6 +536,43 @@ class StrutLattice(Model):
         return sizes.solve_scale(fraction, float(self.volume_fraction), guess, limit,
                                  1e-3 * guess)  # fmt: skip
 
+    def _filleted(self, domain: Domain, start, end, radii, metadata, seed_info):
+        """The struts joined by fillets (:mod:`morphogen.models.fillets`): with a volume
+        fraction, the radii (and the fillets with them) scaled so that the rounded union
+        has it, counted at 2¹⁷ scrambled Sobol points of the box (the centres of voxels,
+        aligned with the struts, are off by percents)."""
+        from morphogen.models.fillets import FilletedUnion
+
+        def union(s):
+            segments = Segments(start, end, s * radii, round_caps=True)
+            if not domain.periodic:
+                lo, hi = segments.bounds()
+                segments = segments.subset(np.all((hi >= domain.lower) & (lo <= domain.upper),
+                                                  axis=1))  # fmt: skip
+            width = self.fillet * s * float(np.mean(radii))
+            return FilletedUnion(domain, segments=segments, width=width, model=self,
+                                 seed=seed_info)  # fmt: skip
+
+        if self.volume_fraction is not None:
+            from scipy.stats import qmc
+
+            unit = qmc.Sobol(3, scramble=True, seed=0).random_base2(17)
+            points = domain.lower + unit * domain.lengths
+            band = float(np.mean(radii))
+
+            def fraction(s):
+                return float(np.mean(union(s).signed_distance(points, band) <= 0.0))
+
+            limit = 0.5 * self.cell_size / float(np.max(radii))
+            scale = sizes.solve_scale(fraction, float(self.volume_fraction), 1.0, limit, 1e-3)
+            metadata = {**metadata, "fillet_scale": scale}
+        else:
+            scale = 1.0
+        out = union(scale)
+        if metadata:
+            out.metadata["summary"] = metadata
+        return out
+
     def generate(self, domain: Domain, seed: SeedLike = None) -> PrimitiveUnion:
         rng, seed_info = make_rng(seed)
         a = self.cell_size
@@ -555,6 +603,8 @@ class StrutLattice(Model):
                 )
         else:
             radii = self._radii(domain, start, end)
+        if self.fillet > 0.0:
+            return self._filleted(domain, start, end, radii, metadata, seed_info)
         segments = Segments(start, end, radii, round_caps=True)
         if not domain.periodic:
             lo, hi = segments.bounds()

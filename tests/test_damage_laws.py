@@ -470,7 +470,7 @@ def test_damage_laws_of_configurations():
         ({**plastic, "damage": {"law": "lemaitre", "S": 2.0, "A": 3.0}}, "law kachanov"),
         ({**plastic, "damage": {"law": "lemaitre", "S": 2.0, "closure": 1.5}}, "closure"),
         ({**plastic, "damage": {"law": "lemaitre", "S": 2.0, "critical": 1.0}}, "critical"),
-        ({**plastic, "damage": {"law": "lemaitre", "S": 2.0, "length": 1.0}}, "unknown keys"),
+        ({**plastic, "damage": {"law": "lemaitre", "S": 2.0, "width": 1.0}}, "unknown keys"),
         ({**plastic, "damage": {"law": "gurson"}}, "damage.law"),
         ({"young": E, "poisson": NU, "damage": {"law": "mazars", "threshold": 1e-4}},
          "Mazars' law needs"),

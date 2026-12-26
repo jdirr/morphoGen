@@ -164,9 +164,13 @@ src/morphogen/
     lattice_field.py  LatticeField: a phase per cell of a regular lattice
     tiling_field.py   TilingField: a phase per cell of another tiling
     particles.py      ParticleStructure: convex particles and their clumps
+    implicit_particles.py  particles of implicit shapes, convex or not: overlaps,
+                      interpenetration, packings
     shapes.py         ShapeStructure: solids minus holes in a cell; the beams of the cell
     implicit.py       helpers of the implicit functions of the phases
     pieces.py         smooth pieces of unions, for meshes that follow sharp edges
+    fillets.py        FilletedUnion: struts joined by fillets (smooth union)
+    trees.py          trees of smooth leaves of combinations: margins, faces, sharp edges
     affine.py         the affine anisotropy of any model
     combination.py    set operations of models; inclusions in a matrix
     nested.py         models placed in or around the phases of others
@@ -180,6 +184,7 @@ src/morphogen/
     tetra.py          TetMesh: 4-node or 10-node tetrahedra of a box
     conforming.py     conforming_mesh: tetrahedra that follow the interfaces of the phases
     exact.py          meshes of the exact geometry, without a background grid
+    stuffing.py       meshes of two phases without MMG: isosurface stuffing
     octree.py         adaptive octrees of a box and their tetrahedra
     polyhedra.py      exact cells of Voronoi and Laguerre tessellations
     polycrystal.py    meshes of polycrystals, grain by grain
@@ -347,6 +352,9 @@ Nothing is discretized. Every kind implements:
   bounds their slope. The exact meshes and the curved elements use them;
 * `implicit_pieces(depth)`: the smooth pieces of unions of primitives, for meshes that
   follow sharp edges;
+* `implicit_tree(depth)`: the tree of smooth leaves of a part or of a combination of
+  models (`models.trees.Tree`), for meshes that follow the edges where two leaves meet and
+  name the faces after their leaves;
 * `contains(points)`: whether points lie in phase 1;
 * `to_dict()` and `Microstructure.from_dict()`: a JSON description with the model, the
   domain, the seed and the geometry. Regeneration from it is exact;
@@ -392,7 +400,8 @@ element.
   node off the middle of its edge curves the edge.
 * Meshes of polycrystals give the grain of each element (`cell`) and the Euler angles of
   the grains (`orientations`). Meshes that follow sharp edges list them (`sharp`,
-  `sharp_pieces`).
+  `sharp_pieces`); the meshes of trees also give the faces of their interfaces and the
+  leaf of each (`faces`, `face_leaves`, `leaf_names`, `named_faces()`).
 * `face_nodes`, `boundary_faces`, `periodic_pairs` and `matching_faces` describe the
   faces of the box. `quadratic`, `linear` and `subset` change the elements. `volumes`,
   `quality`, `phase_fractions` and `summary` measure the mesh.
