@@ -156,10 +156,12 @@ def test_grains_of_one_orientation_are_one_crystal(plate, alloy):
 
 
 def test_bounds_and_balance_of_the_resolved_part(plate, alloy):
-    """The compliance of the grains lies between those of the uniform stress and strain."""
+    """The energy of the grains lies between two bounds computed for the grains drawn (they
+    follow the mesh of the part, which differs between the platforms and versions of gmsh)."""
     _, _, made = plate
     stiffness = alloy.stiffnesses(made.mesh.orientations)
-    v = np.bincount(made.mesh.cell, made.mesh.volumes())
+    volumes = made.mesh.volumes()
+    v = np.bincount(made.mesh.cell, volumes)
     v /= v.sum()
     voigt = np.einsum("g,gij->ij", v, stiffness)
     held = [displacement({"plane": {"x": "min"}}, {"x": 0.0}),
@@ -167,8 +169,17 @@ def test_bounds_and_balance_of_the_resolved_part(plate, alloy):
             fixed({"point": [0, 0, 0]}, "yz"), fixed({"point": [0, 6, 0]}, "z")]  # fmt: skip
     result = analyze_grains(made, alloy, held)
     upper = analyze(made, EffectiveMaterial(voigt), held)
-    # displacements prescribed: the energy of the grains is below that of the mean stiffness
-    assert 0.85 * upper.strain_energy < result.strain_energy < upper.strain_energy
+    # displacements prescribed: the energy of the grains is below that of the mean stiffness,
+    # and above the work of any stress in equilibrium less its complementary energy: here the
+    # stress of the mean compliance
+    compliance = np.linalg.inv(stiffness)
+    reuss = np.linalg.inv(np.einsum("g,gij->ij", v, compliance))
+    even = analyze(made, EffectiveMaterial(reuss), held)
+    s = even.stress
+    complementary = 0.5 * np.einsum("e,ei,eij,ej", volumes, s, compliance[made.mesh.cell], s)
+    lower = 2.0 * even.strain_energy - complementary
+    assert 0.7 * upper.strain_energy < lower  # (bounds that say something)
+    assert lower < result.strain_energy < upper.strain_energy
     total = sum(np.asarray(r) for r in result.reactions.values())
     assert np.allclose(total, 0.0, atol=1e-6 * abs(result.reactions["displacement_1"][0]))
     grains = resolved_stresses(result, upper)
