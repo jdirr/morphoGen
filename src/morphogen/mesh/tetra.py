@@ -155,6 +155,13 @@ class TetMesh:
     #: (:meth:`~morphogen.models.base.Microstructure.implicit_pieces`)
     sharp: np.ndarray | None = None
     sharp_pieces: np.ndarray | None = None
+    #: meshes of the trees of combinations (:mod:`morphogen.models.trees`): the triangles of
+    #: the interfaces (corner nodes), the leaf that each lies on, and the names of the
+    #: leaves (:meth:`named_faces`); ``sharp_pieces`` then gives the two leaves of each
+    #: sharp edge
+    faces: np.ndarray | None = None
+    face_leaves: np.ndarray | None = None
+    leaf_names: tuple | None = None
     _cache: dict = field(default_factory=dict, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -197,6 +204,20 @@ class TetMesh:
                 self.sharp_pieces = np.ascontiguousarray(self.sharp_pieces, dtype=np.int64)
                 if self.sharp_pieces.shape != self.sharp.shape:
                     raise ValueError("sharp_pieces: two pieces per sharp edge")
+        if self.faces is not None:
+            self.faces = np.ascontiguousarray(self.faces, dtype=np.int64).reshape(-1, 3)
+            leaves = np.zeros(len(self.faces)) if self.face_leaves is None else self.face_leaves
+            self.face_leaves = np.ascontiguousarray(leaves, dtype=np.int64).reshape(-1)
+            if self.face_leaves.shape != (len(self.faces),):
+                raise ValueError("face_leaves: one leaf per face")
+        if self.leaf_names is not None:
+            self.leaf_names = tuple(str(name) for name in self.leaf_names)
+            if (
+                self.faces is not None
+                and self.face_leaves.size
+                and (self.face_leaves.min() < 0 or self.face_leaves.max() >= len(self.leaf_names))
+            ):
+                raise ValueError("face_leaves: the leaves are numbered after leaf_names")
 
     def _derived(self, nodes, elements, keep=None, numbers=None) -> TetMesh:
         """A mesh with new nodes and elements and the same attributes (elements
@@ -216,6 +237,11 @@ class TetMesh:
             there = (moved >= 0).all(axis=1)
             sharp = moved[there]
             sharp_pieces = None if sharp_pieces is None else sharp_pieces[there]
+        faces, face_leaves = self.faces, self.face_leaves
+        if faces is not None and numbers is not None:
+            moved = numbers[faces]
+            there = (moved >= 0).all(axis=1)
+            faces, face_leaves = moved[there], face_leaves[there]
         return TetMesh(
             nodes=nodes,
             elements=elements,
@@ -231,7 +257,25 @@ class TetMesh:
             side=None if self.side is None else self.side[sel],
             sharp=sharp,
             sharp_pieces=sharp_pieces,
+            faces=faces,
+            face_leaves=face_leaves,
+            leaf_names=self.leaf_names,
         )
+
+    def named_faces(self) -> dict[str, np.ndarray]:
+        """The triangles (corner nodes) of the faces of the interfaces of a mesh of a tree
+        (:mod:`morphogen.models.trees`), by the name of the leaf they lie on: the surface
+        of the shape of a part, its shell, its skins, the components of a combination;
+        empty for the other meshes. The faces of the box are those of
+        :meth:`boundary_faces`."""
+        if self.faces is None or self.leaf_names is None:
+            return {}
+        out = {}
+        for k, name in enumerate(self.leaf_names):
+            chosen = self.faces[self.face_leaves == k]
+            if len(chosen):
+                out[name] = chosen
+        return out
 
     @property
     def order(self) -> int:

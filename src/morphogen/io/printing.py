@@ -2189,19 +2189,38 @@ def unit_3mf(unit: str | None) -> str:
     return _unit(unit)[0] if unit else "millimeter"
 
 
-def part_surface(obj, *, voxel_size=None, shape=None, solid=1):
+def part_surface(obj, *, voxel_size=None, shape=None, solid=1, sharp: bool | None = None):
     """The closed surface of the solid of a part (a realization or a voxel image): the zero
     level set of the implicit function of its phase ``solid`` (of its voxels for an image,
-    or a realization without one), closed on the faces of the box."""
-    from morphogen.mesh.surface import surface_mesh
+    or a realization without one), closed on the faces of the box.
+
+    ``sharp``: the sharp edges of the solid restored on the surface
+    (:func:`~morphogen.mesh.surface.sharpened`): those where two leaves of its tree meet
+    (the infill and the shell of a part, the components of a combination, the primitives
+    of a union; :func:`~morphogen.models.trees.tree_of`) and its rims on the faces of the
+    box, which marching cubes cut off over a voxel. By default for the phase 1 of a
+    realization that gives its function at any point; false keeps the surface of the
+    marching cubes."""
+    from morphogen.mesh.surface import sharpened, surface_mesh
 
     if isinstance(obj, VoxelImage):
+        if sharp:
+            raise ValueError("sharp: the sharp edges of a realization, not of a voxel image")
         return surface_mesh(obj, phase=int(solid), closed=True)
     micro = obj
     if shape is None and voxel_size is None:
         shape = 64
     grid = micro.grid(shape, voxel_size=voxel_size)
     solid = int(solid)
+    tree = None
+    if sharp is None or sharp:
+        from morphogen.models.trees import tree_of
+
+        tree = tree_of(micro, 0.5 * float(np.max(grid.spacing))) if solid == 1 else None
+        if tree is None and sharp:
+            raise ValueError(
+                "sharp: the phase 1 of a realization whose function is known at any point"
+            )
     try:
         field = (
             micro.level_set(grid=grid) if solid == 1 else micro.phase_level_set(solid, grid=grid)
@@ -2209,7 +2228,12 @@ def part_surface(obj, *, voxel_size=None, shape=None, solid=1):
     except NotImplementedError:
         image = micro.voxelize(grid=grid)
         return surface_mesh(image, phase=solid, closed=True)
-    return surface_mesh(field, closed=True)
+    surface = surface_mesh(field, closed=True)
+    if tree is None:
+        return surface
+    domain = micro.domain
+    return sharpened(surface, tree, spacing=float(np.max(grid.spacing)),
+                     box=(domain.lower, domain.upper))  # fmt: skip
 
 
 def _settings(printability) -> tuple[dict, dict]:
@@ -2234,14 +2258,16 @@ def write_part(
     solid=1,
     unit: str | None = None,
     title: str | None = None,
+    sharp: bool | None = None,
 ):
     """Write a part, a realization or a voxel image, to ``path`` (``.stl`` or ``.3mf``):
 
     * its surface: the zero level set of the implicit function of the solid (the phase 1
       by default, ``solid``), meshed by marching cubes on a grid of ``voxel_size`` (or
       ``shape``; 64 voxels along the longest edge by default), closed on the faces of the
-      box, its triangles turned outward (the part is the box of the domain), one body
-      ``part`` of the 3MF package;
+      box, its triangles turned outward (the part is the box of the domain), its sharp
+      edges and its rims on the faces of the box restored (``sharp``, see
+      :func:`part_surface`), one body ``part`` of the 3MF package;
     * ``beams=True``: the struts of a union of spherocylinders (the strut lattices, open
       foams, networks and aperiodic tilings) as a beam lattice of 3MF, exact and compact,
       instead of their surface;
@@ -2301,7 +2327,8 @@ def write_part(
             raise ValueError("beams: the struts of a union of spherocylinders, as 3MF")
         written.insert(0, write_3mf(path, beams=part, unit=unit_3mf(unit), title=title))
         return written[0] if len(written) == 1 else written
-    mesh = part_surface(part, voxel_size=voxel_size, shape=shape, solid=solid)
+    mesh = part_surface(part, voxel_size=voxel_size, shape=shape, solid=solid,
+                        sharp=sharp if isinstance(part, Microstructure) else False)  # fmt: skip
     if len(mesh.faces) == 0:
         raise ValueError(f"{path.name}: the part has no solid to write")
     if suffix == ".stl":

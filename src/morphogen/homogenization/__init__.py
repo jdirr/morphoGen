@@ -45,14 +45,19 @@ the FFT solver of voxel images (:class:`NonlinearFFTProblem`); :func:`simulate_p
 integrates a material point. The stresses of the points along a cycle of a path are
 judged by criteria of multiaxial fatigue (:mod:`morphogen.homogenization.fatigue`:
 Crossland, Sines, Dang Van, Findley, Matake), at their limits or in finite life from S–N
-curves (:mod:`morphogen.homogenization.sn_curves`, fitted to tests whose run-outs are
-kept), or from their strains where they yield (:mod:`morphogen.homogenization.strain_life`:
-Smith–Watson–Topper, Fatemi–Socie, Brown–Miller), read over a critical distance where the
-stress peaks over a small volume (:mod:`morphogen.homogenization.critical_distance`), and
-those of a path by the criterion of cleavage of Beremin
-(:mod:`morphogen.homogenization.beremin`: the Weibull stress). Cells, plates and frames of
-rigid and perfectly plastic phases have their domains of strength bracketed by a static and
-a kinematic bound, by cone programs (:mod:`morphogen.homogenization.limit_analysis`).
+curves (:mod:`morphogen.homogenization.sn_curves`, fitted to tests whose run-outs are kept;
+with a fatigue limit of each specimen,
+:mod:`morphogen.homogenization.random_fatigue_limit`), or from their strains where they
+yield (:mod:`morphogen.homogenization.strain_life`: Smith–Watson–Topper, Fatemi–Socie,
+Brown–Miller), read over a critical distance where the stress peaks over a small volume
+(:mod:`morphogen.homogenization.critical_distance`), and those of a path by the criterion
+of cleavage of Beremin (:mod:`morphogen.homogenization.beremin`: the Weibull stress).
+The slip of a cycle ranks the grains of a polycrystal by fatigue indicator parameters, whose
+highest values follow the laws of extremes
+(:mod:`morphogen.homogenization.fatigue_indicators`).
+Cells, plates and frames of rigid and perfectly plastic phases have their domains of
+strength bracketed by a static and a kinematic bound, by cone programs
+(:mod:`morphogen.homogenization.limit_analysis`).
 
 Typical use::
 

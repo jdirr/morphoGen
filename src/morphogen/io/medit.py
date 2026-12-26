@@ -16,9 +16,14 @@ _BLOCKS = {
 
 
 def _write_block(f, name: str, data: np.ndarray, fmt: str) -> None:
+    """A block of rows of ``fmt`` (a format per column, or one for all), formatted at once:
+    the same text as ``numpy.savetxt``, several times faster on large meshes."""
     f.write(f"{name}\n{len(data)}\n")
     if len(data):
-        np.savetxt(f, data, fmt=fmt)
+        data = np.asarray(data)
+        columns = 1 if data.ndim == 1 else data.shape[1]
+        row = fmt if fmt.count("%") == columns else " ".join([fmt] * columns)
+        f.write(((row + "\n") * len(data)) % tuple(data.ravel().tolist()))
 
 
 def write_mesh(
@@ -83,6 +88,12 @@ def write_mesh(
     return path
 
 
+def _write_rows(f, values: np.ndarray, fmt: str) -> None:
+    """Values one per line, formatted at once."""
+    if len(values):
+        f.write(((fmt + "\n") * len(values)) % tuple(values.tolist()))
+
+
 def write_sol(path, values, dimension: int = 3) -> Path:
     """Scalar solution at the vertices (e.g. a level-set function, or the sizes of the
     elements) of a mesh of ``dimension`` 3 or 2."""
@@ -91,7 +102,7 @@ def write_sol(path, values, dimension: int = 3) -> Path:
     with open(path, "w", encoding="ascii", newline="\n") as f:
         f.write(f"MeshVersionFormatted 2\nDimension {int(dimension)}\nSolAtVertices\n"
                 f"{len(values)}\n1 1\n")  # fmt: skip
-        np.savetxt(f, values, fmt="%.17g")
+        _write_rows(f, values, "%.17g")
         f.write("End\n")
     return path
 
