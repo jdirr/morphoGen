@@ -38789,9 +38789,9 @@ a sum of terms in $R^{-3}$ and $R^{-5}$ (the pairs of Berveiller, Fassi-Fehri & 
 whole population as in Molinari & El Mouden 1996). The closed form is tested against the double
 integral. The balls have the volumes of the grains. Where two neighbours are nearer than the sum
 of their radii — grains are not balls — both radii of the $R^{-5}$ term are reduced until they
-touch; without this the estimate is worse than without neighbours. The sum runs over the grains
-within three mean diameters, and GMRES solves the six equations per grain in about ten
-iterations without storing the operator.
+touch: the error in the table below is 4.9 % without this reduction, and 13.5 % without the
+$R^{-5}$ term. The sum runs over the grains within three mean diameters, and GMRES solves the six
+equations per grain in about ten iterations without storing the operator.
 
 **Against full fields.** Periodic Voronoi polycrystals of a nickel alloy (259.6, 179.0 and
 109.6 GPa: anisotropy 2.7) in elastic tension, 250 grains on $48^3$ voxels, the FFT solver as the
