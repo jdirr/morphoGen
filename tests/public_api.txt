@@ -4798,6 +4798,25 @@ morphogen.laminates.clt.Layer(ply, angle=0.0)
 morphogen.laminates.clt.POSITIONS
 morphogen.laminates.clt.Progressive(first, events=<factory>, load_factor=0.0)
 morphogen.laminates.clt.Response(strains, curvatures, z, stress, ply_stress, thermal, ply_strain)
+morphogen.laminates.cracking.Block(ply, angle, bottom, top)
+morphogen.laminates.cracking.Block.central
+morphogen.laminates.cracking.Block.total
+morphogen.laminates.cracking.CrackGrowth(laminate, block=-1, delamination=0.0, *, temperature=0.0, densest=None, points=17, **options)
+morphogen.laminates.cracking.CrackGrowth.compliance(self, density)
+morphogen.laminates.cracking.CrackGrowth.cycles(self, density, N, ratio, coefficient, exponent, initial=0.0)
+morphogen.laminates.cracking.CrackGrowth.modulus(self, density)
+morphogen.laminates.cracking.CrackGrowth.release_rate(self, density, N)
+morphogen.laminates.cracking.CrackGrowth.under_cycles(self, cycles, N, ratio, coefficient, exponent, initial=0.0)
+morphogen.laminates.cracking.CrackGrowth.under_load(self, N, toughness)
+morphogen.laminates.cracking.CrackedLaminate(laminate, cracks, delaminations=None, **options)
+morphogen.laminates.cracking.CrackedLaminate.membrane(self)
+morphogen.laminates.cracking.CrackedLaminate.release_rate(self, block, N, temperature=0.0)
+morphogen.laminates.cracking.CrackedLaminate.strains(self, N, temperature=0.0)
+morphogen.laminates.cracking.FAR
+morphogen.laminates.cracking.GrowthFit(coefficient, exponent, errors, rms)
+morphogen.laminates.cracking.blocks(laminate)
+morphogen.laminates.cracking.fit_growth(tests, *, exponent=None, bounds=(0.0, 20.0))
+morphogen.laminates.cracking.opening_compliance(laminate, block=-1, density=0.0, delamination=0.0, *, degree=5, finest=0.002, growth=4.0)
 morphogen.laminates.delamination.DelaminationResult(displacement, force, crack, path)
 morphogen.laminates.delamination.DelaminationResult.peak
 morphogen.laminates.delamination.DelaminationResult.peak_before(self, crack)
@@ -11262,6 +11281,20 @@ morphogen.validation.patchy_assembly.rotations()
 morphogen.validation.patchy_assembly.snapshots(archive, names=None)
 morphogen.validation.patchy_assembly.targets(path)
 morphogen.validation.patchy_assembly.true_losses(data, designs, target, scale, *, family=('BO', 'VC'))
+morphogen.validation.ply_cracking.FILES
+morphogen.validation.ply_cracking.GrowthRow(specimen, fitted, bias, rms, stiffness_bias, stiffness_rms)
+morphogen.validation.ply_cracking.LEVELS
+morphogen.validation.ply_cracking.NASA_L1S19
+morphogen.validation.ply_cracking.RATIO
+morphogen.validation.ply_cracking.Specimen(laminate, level, number, density, stiffness=None, opened=None, pairs=None)
+morphogen.validation.ply_cracking.Specimen.at(self, cycles, quantity='stiffness', window=0.0)
+morphogen.validation.ply_cracking.Specimen.load
+morphogen.validation.ply_cracking.Specimen.stress
+morphogen.validation.ply_cracking.StiffnessRow(specimen, density, opened, measured, cracks, edges)
+morphogen.validation.ply_cracking.compare_stiffness(tested, *, part=1.0)
+morphogen.validation.ply_cracking.fetch(directory, *, timeout=120.0)
+morphogen.validation.ply_cracking.predict_growth(tested, levels)
+morphogen.validation.ply_cracking.specimens(directory)
 morphogen.validation.polyurethane.BLOCK
 morphogen.validation.polyurethane.POLYURETHANE
 morphogen.validation.polyurethane.POLYURETHANE_FILES

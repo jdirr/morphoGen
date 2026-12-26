@@ -1335,5 +1335,6 @@ def test_the_page_runs(tmp_path, monkeypatch):
         and round(tank.netting["hoop"] * 1e3, 2) == 12.59
     )
     assert round(tank.volume() * 1e3, 1) == 134.7 and round(tank.dome.height * 1e3) == 116
+    assert round(ns["stiffness_left"], 3) == 0.938  # of the cracked laminate
     burst = tank.burst()
     assert round(burst["first"] / 1e6, 1) == 66.8 and round(burst["last"] / 1e6, 1) == 157.6
