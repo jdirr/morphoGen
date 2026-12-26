@@ -21,6 +21,9 @@ filament-wound pressure vessels.
   interfaces that open between them (:class:`~morphogen.laminates.delamination.
   LaminatePlate`), the tests of delamination (double cantilever beam, end-notched flexure,
   mixed-mode bending) and their closed forms.
+* :mod:`morphogen.laminates.cracking`: the stiffness of laminates whose plies are cracked and
+  delaminated (:class:`~morphogen.laminates.cracking.CrackedLaminate`), and the growth of the
+  cracks under load and cycles (:class:`~morphogen.laminates.cracking.CrackGrowth`).
 
 The model ``composite_laminate`` (:class:`morphogen.models.CompositeLaminate`) makes a
 laminate a microstructure of morphoGen.

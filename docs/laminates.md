@@ -7,7 +7,9 @@ package computes:
 - its stresses, and the failure of its plies one by one;
 - its panels: buckling, vibrations, deflection;
 - the plies and the stacking sequence that a genetic algorithm chooses under loads, strengths
-  and rules of design, or that integer programming proves the best.
+  and rules of design, or that integer programming proves the best;
+- the stiffness that the cracks of its plies and their delaminations take, and the growth of
+  these cracks under load and cycles.
 
 It also designs filament-wound pressure vessels: the netting of their cylinder, their
 geodesic isotensoid domes and the burst of their wall. The model `composite_laminate` makes
@@ -179,7 +181,9 @@ one program, against the 1092 stacks of the enumeration.
   added and the program solved again (`proven.solver.modes` counts them). On a panel of
   42.5 × 5 in of 0° and 90° plies under `Nx`, the first optimum, all 90°, buckles in 15
   half-waves at 61 % of what the first rows give it; three modes added, the program proves
-  the optimum of the enumeration.
+  the optimum of the enumeration. The panels of Ritz (`Laminate.buckling`,
+  `buckling="ritz"`) take as many polynomials along the length of a long panel as its
+  half-waves, and those of each load case, need (theory notes, §132).
 - **What is not linear** in the plies, the strength of the load cases, the moduli of the
   membrane or `buckling="ritz"`, is checked on each optimum: one that fails is cut off and
   the program solved again, at most `cuts` times. Where the failure does not depend on the
@@ -427,9 +431,65 @@ the number of plies under them) and where they are bonded; `fracture.control.fol
 loads it by prescribed displacements and forces. `morphogen.validation.delamination`
 predicts the tests of AS4/PEEK and T300/977-2 of Camanho & Dávila (2002).
 
-## 9. What is checked
+## 9. Cracked plies
 
-`tests/test_laminates.py` checks (and `tests/test_delamination.py`, the last item):
+Plies across the load crack long before a laminate breaks, and delaminate from their cracks.
+`morphogen.laminates.cracking` takes their stiffness out by the density of the cracks and the
+share of the interfaces that is open, where the ply discount takes the whole ply out at once
+([theory notes](theory.md) §368). The laminate is symmetric, under membrane loads; its *blocks*
+are the runs of plies at the same angle, numbered from the face (`-1`: the middle one):
+
+```python
+from morphogen.laminates import Laminate
+from morphogen.laminates.cracking import CrackedLaminate, CrackGrowth, fit_growth
+
+hts = Ply.orthotropic(
+    "F6376C-HTS",
+    E1=142.0e3,
+    E2=9.1e3,
+    G12=5.2e3,
+    G23=3.5e3,
+    nu12=0.27,
+    thickness=0.125,
+    density=1.6e-9,
+)
+cross_ply = Laminate([(hts, 0.0)] * 2 + [(hts, 90.0)] * 4, symmetric=True)
+cracked = CrackedLaminate(cross_ply, {-1: 0.4}, {-1: 0.2})  # 0.4 cracks per mm, 20 % open
+stiffness_left = cracked.membrane()["Ex"] / cross_ply.membrane()["Ex"]
+cracked.release_rate(-1, [760.0, 0.0, 0.0])  # of new cracks between them, in kJ/m²
+```
+
+This laminate keeps 93.8 % of its modulus. The growth of the cracks follows a toughness under a
+load that rises, and a law of Paris on the energy they release under cycles, `dρ/dn = A ΔG^α`
+(§369). Its constants are fitted to counts of cracks, at two levels of load at least:
+
+```python
+growth = CrackGrowth(cross_ply)
+growth.under_load([900.0, 0.0, 0.0], toughness=0.5)  # cracks per mm
+law = {"ratio": 0.1, "coefficient": 7.5e-4, "exponent": 5.7}
+rho = growth.under_cycles([1e4, 1e5], [760.0, 0.0, 0.0], **law)
+growth.modulus(rho)  # over that of the sound laminate, along its fatigue life
+
+counts = {"growth": growth, "ratio": 0.1, "cycles": [5e3, 2e4, 5e4]}
+fit = fit_growth(
+    [
+        {**counts, "N": [760.0, 0.0, 0.0], "density": [0.10, 0.24, 0.30]},
+        {**counts, "N": [680.0, 0.0, 0.0], "density": [0.03, 0.10, 0.20]},
+    ]
+)
+fit.coefficient, fit.exponent, fit.rms
+```
+
+`morphogen.validation.ply_cracking` sets both against 26 coupons of TU Delft and one of NASA.
+Without delamination the modulus is found, nothing fitted, within 0.5 to 1.5 points while the
+cracks multiply; with it, most coupons lie between the laminate with its cracks alone and the
+one delaminated throughout as on its edges. The law of growth carries from one load to another,
+better where the 90° block is thick than where it is thin, but **not from one thickness of the
+block to another**: fit it on the laminate that it is to describe.
+
+## 10. What is checked
+
+`tests/test_laminates.py` checks (and the files named at the last items):
 - **Plies:** the stiffness of a ply and its turns, and the invariants of Tsai & Pagano as the
   means of `Qbar` over the angles.
 - **Laminates:**
@@ -479,6 +539,13 @@ predicts the tests of AS4/PEEK and T300/977-2 of Camanho & Dávila (2002).
   corrected beam theory, under the secant and the nonlinear measures of the dissipation
   (the forces of the latter nothing on an elastic laminate); and, slow, the five tests of
   AS4/PEEK against those measured.
+- **Cracked plies** (`tests/test_cracking.py`): homogeneous plates sheared along their cracks
+  against their exact modulus (elliptic integrals); the opening of an isolated crack against its
+  stress intensity; a laminate whose plies couple opening and sliding against scikit-fem's
+  elements; the turn of the laminate; many cracks and open interfaces against the ply that bears
+  its fibres alone; the energy against the difference of the compliances; the growth against the
+  equation marched in time. `tests/test_ply_cracking.py`: the coupons of TU Delft (fetched;
+  skipped without the network) and of NASA.
 - **The World-Wide Failure Exercise:** its laminae against the table of the paper, its
   laminates (thicknesses, balance, symmetry, the quasi-isotropic one isotropic), its cases,
   the envelopes of a lamina at its strengths, the residual stresses of the cure, the
@@ -494,6 +561,9 @@ predicts the tests of AS4/PEEK and T300/977-2 of Camanho & Dávila (2002).
 * Budiansky, B. (1983). Micromechanics. *Comput. Struct.* 16, 3–12.
 * Budiansky, B., Fleck, N. A. (1993). Compressive failure of fibre composites. *J. Mech.
   Phys. Solids* 41, 183–211.
+* Chiachío, J., Chiachío, M., Saxena, A., Sankararaman, S., Rus, G., Goebel, K. (2014).
+  Bayesian model selection and parameter estimation for fatigue damage progression models in
+  composites. *Int. J. Fatigue* 70, 361–373.
 * Cox, B. N., Flanagan, G. (1997). Handbook of analytical methods for textile composites.
   NASA CR-4750.
 * Dávila, C. G., Camanho, P. P. (2003). Failure criteria for FRP laminates in plane stress.
@@ -526,6 +596,9 @@ predicts the tests of AS4/PEEK and T300/977-2 of Camanho & Dávila (2002).
   continuous carbon fibre-reinforced composites and of carbon fibres. *Materials* 17, 34.
 * Le Riche, R., Haftka, R. T. (1993). Optimization of laminate stacking sequence for
   buckling load maximization by genetic algorithm. *AIAA J.* 31, 951–956.
+* Li, X., Benedictus, R., Zarouchas, D. (2022). Early fatigue damage accumulation of CFRP
+  cross-ply laminates considering size and stress level effects. *Int. J. Fatigue* 159,
+  106811.
 * Maurya, A., Tanneru, S. P., Rajan, S., Pereira, J. M. (2023). Experimental tests to
   characterize the behavior and properties of IM7-8552 composite. NASA/TM-20230001560.
 * Murphey, T. W., Peterson, M. E., Grigoriev, M. M. (2015). Large strain four-point bending

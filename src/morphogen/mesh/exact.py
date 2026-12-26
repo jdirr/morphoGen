@@ -1219,14 +1219,20 @@ def _adaptive_mesh(
             f"{type(micro).__name__}: no point-wise functions of its phases "
             "(phase_level_sets_at), so no adaptive mesh; see morphogen.mesh.exact.exact_mesh"
         ) from None
-    # the smooth pieces of the phases, whose sharp edges the mesh follows
-    pieces = None
+    # the smooth pieces of the phases, or the leaves of their tree, whose sharp edges the
+    # mesh follows
+    pieces = leaf_tree = None
     if sharp_edges is None or sharp_edges:
         found = getattr(micro, "implicit_pieces", lambda depth: None)(hausd)
-        if found is None and sharp_edges:
+        if found is None and not several:  # a combination: the tree of its leaves
+            leaf_tree = getattr(micro, "implicit_tree", lambda depth: None)(hausd)
+            if leaf_tree is not None and leaf_tree.size < 2:
+                leaf_tree = None
+        if found is None and leaf_tree is None and sharp_edges:
             raise ValueError(
-                f"sharp_edges: {type(micro).__name__} does not give the smooth pieces of its "
-                "phases (the unions of spheres and segments and their coatings do)"
+                f"sharp_edges: {type(micro).__name__} gives neither the smooth pieces of its "
+                "phases (the unions of spheres and segments and their coatings do) nor the "
+                "tree of its leaves (parts and combinations of models do)"
             )
         if found is not None:
             counts: dict[int, int] = {}
@@ -1268,9 +1274,14 @@ def _adaptive_mesh(
 
     def surfaces(points, r: float) -> list:
         """The functions that the octree resolves, exact within ``r``: those of the phases
-        cut, or of the smooth pieces."""
+        cut, of the smooth pieces, or of the leaves of the tree where they are not
+        dominated (NaN where they are, which no test splits)."""
         if pieces is not None:
             return [piece.at(points, r) for piece in pieces]
+        if leaf_tree is not None:
+            values = leaf_tree.values(points, r)
+            free = leaf_tree.domination(values) <= 0.5 * r
+            return list(np.where(free, values, np.nan))
         sets = phis(points, r)
         return [sets[k] for k in keys]
 
@@ -1327,10 +1338,11 @@ def _adaptive_mesh(
     on_faces = _on_faces(axes, lower, upper)
     moved = added = 0
     sharp = sharp_pieces = None
-    # several phases, or pieces: cut in turn without remeshing, then remeshed once
-    once = pieces is not None or several or at_once
+    # several phases, pieces or the leaves of a tree: cut in turn without remeshing, then
+    # remeshed once
+    once = pieces is not None or leaf_tree is not None or several or at_once
     t1 = time.perf_counter()
-    if (several or at_once) and pieces is None:
+    if (several or at_once) and pieces is None and leaf_tree is None:
         # the lines where three phases meet kept as ridges, the faces of the box cut by MMG
         # alike on opposite sides (see morphogen.mesh.conforming._mmg_pieces)
         data, _, _ = _mmg_pieces(
@@ -1352,6 +1364,30 @@ def _adaptive_mesh(
                 raise
             log.warning("adaptive mesh: the sharp edges could not be followed (%s); they are "
                         "rounded instead", str(error).splitlines()[0])  # fmt: skip
+            return _adaptive_mesh(
+                micro, size=size, hausdorff=hausdorff, min_size=min_size, gradation=gradation,
+                phases=phases, order=order, periodic=periodic, lipschitz=lipschitz,
+                project=project, remove_islands=remove_islands, ridges=ridges,
+                sharp_edges=False, retries=retries, executable=executable, workdir=workdir,
+                timeout=timeout, attempt=attempt, at_once=at_once,
+            )  # fmt: skip
+    elif leaf_tree is not None:
+        # the box cut by the zero of each leaf in turn where it is not dominated, the lines
+        # where two cuts meet kept as ridges, the faces named after their leaves (see
+        # morphogen.mesh.conforming._mmg_tree)
+        from morphogen.mesh.conforming import _mmg_tree
+
+        try:
+            data, sharp, sharp_pieces = _mmg_tree(
+                exe, nodes, tets, tri, tri_refs, leaf_tree, (lower, upper), axes, on_faces, reach,
+                size=size, min_size=hmin, hausdorff=hausd, gradation=gradation,
+                workdir=workdir, timeout=timeout,
+            )  # fmt: skip
+        except (RuntimeError, subprocess.TimeoutExpired) as error:
+            if sharp_edges:
+                raise
+            log.warning("adaptive mesh: the sharp edges of the tree could not be followed "
+                        "(%s); they are rounded instead", str(error).splitlines()[0])  # fmt: skip
             return _adaptive_mesh(
                 micro, size=size, hausdorff=hausdorff, min_size=min_size, gradation=gradation,
                 phases=phases, order=order, periodic=periodic, lipschitz=lipschitz,
@@ -1390,19 +1426,26 @@ def _adaptive_mesh(
     elements[flip] = elements[flip][:, [0, 2, 1, 3]]
     used, inverse = np.unique(elements, return_inverse=True)
     xyz, elements = xyz[used], inverse.reshape(elements.shape)
+    named = {}
     if sharp is not None:  # the sharp edges, between the nodes of the mesh
         numbers = np.full(len(nodes), -1, dtype=np.int64)
         numbers[used] = np.arange(len(used))
         there = (numbers[sharp] >= 0).all(axis=1)
         sharp, sharp_pieces = numbers[sharp[there]], sharp_pieces[there]
+        if leaf_tree is not None:  # the faces of the leaves
+            from morphogen.mesh.conforming import _tree_faces
+
+            named = _tree_faces(data, numbers, leaf_tree)
     projected, largest = 0, 0.0
     if project:
         # the nodes lie within a few Hausdorff distances of their surfaces: the functions
         # there (and as far as the moves allowed, a quarter of the size)
         near = min(reach, max(lip, 1.0) * max(8.0 * hausd, 2.0 * hmin, 0.3 * size))
         projected, largest, xyz = _onto_surfaces(
-            xyz, elements, phase, present, two, between, once, pieces, sharp, sharp_pieces,
-            near, on_faces, axes, lower, upper, tol, hausd, hmin, size,
+            xyz, elements, phase, present, two, between, once,
+            leaf_tree.leaves if leaf_tree is not None else pieces, sharp, sharp_pieces, near,
+            on_faces,
+            axes, lower, upper, tol, hausd, hmin, size,
         )  # fmt: skip
     metadata = {
         "mesher": "adaptive level set (octree, mmg3d -ls)",
@@ -1425,6 +1468,8 @@ def _adaptive_mesh(
     }
     if pieces is not None:
         metadata["sharp_edges"] = {"pieces": len(pieces), "edges": len(sharp), "depth": hausd}
+    elif leaf_tree is not None:
+        metadata["sharp_edges"] = {"leaves": leaf_tree.names, "edges": len(sharp), "depth": hausd}
     elif once:
         metadata["cut_once"] = True  # several phases, or the cut of two failed
     mesh = TetMesh(
@@ -1437,6 +1482,7 @@ def _adaptive_mesh(
         metadata=metadata,
         sharp=sharp,
         sharp_pieces=sharp_pieces,
+        **named,
     )
     if any(axes) and not mesh.matching_faces():
         if not once:  # the faces cut exactly before MMG: cut by MMG alike, as on the grid

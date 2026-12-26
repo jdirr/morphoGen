@@ -1,12 +1,13 @@
 """The runs of CalculiX and their results for ParaView (morphogen.io.calculix): results files
 written by CalculiX 2.24 (tests/calculix: a 20-node brick pressed on its top face, a
 15-node wedge loaded in four increments then its first two modes, a 10-node tetrahedron
-with a load at a middle node), read and turned into the files of ParaView; the script of
-ParaView; the runs through a stand-in of ccx; the command ``morphogen calculix``. ParaView
-draws the pictures where it is found."""
+with a load at a middle node), and the same in binary, read and turned into the files of
+ParaView; the script of ParaView; the runs through a stand-in of ccx; the command
+``morphogen calculix``. ParaView draws the pictures where it is found."""
 
 import json
 import shutil
+import struct
 import sys
 from pathlib import Path
 
@@ -274,3 +275,86 @@ def test_the_command(tmp_path, capsys, monkeypatch, stand_in):
     text = capsys.readouterr().out
     assert "CalculiX Version 2.24" in text and "total force of BOT" in text
     assert "pvpython" in text and (tmp_path / "pv" / "one_paraview.py").exists()
+
+
+def _binary(source: Path, target: Path, points: int, fields: int) -> Path:
+    """The ASCII results file ``source`` written as CalculiX writes a binary one: the text
+    of the records that open the blocks, the format (2: single, 3: double precision) in
+    their last column, then the packed numbers, without a ``-3`` record."""
+    frd = read_frd(source)
+    real = {2: "f", 3: "d"}
+    out, block = [], iter(b for f in frd.frames for b in f.blocks.values())
+    lines = source.read_text(encoding="latin-1").splitlines()
+    k = 0
+
+    def opening(line: str, fmt: int) -> bytes:
+        return (line[:73].ljust(74) + str(fmt)).encode("latin-1") + b"\n"
+
+    while k < len(lines):
+        line = lines[k]
+        code = line[:6].strip()
+        if code == "2C":
+            out.append(opening(line, points))
+            for number, x in zip(frd.node_ids, frd.points, strict=True):
+                out.append(struct.pack(f"<i3{real[points]}", number, *x))
+        elif code == "3C":
+            out.append(opening(line, 2))
+            for row in zip(frd.element_ids, frd.element_types, frd.groups, frd.materials,
+                           frd.connectivity, strict=True):  # fmt: skip
+                out.append(struct.pack(f"<4i{len(row[4])}i", *row[:4], *row[4]))
+        elif code == "100C":
+            out.append(opening(line, fields))
+            while lines[k + 1][:3] in (" -4", " -5"):
+                k += 1
+                out.append(lines[k].encode("latin-1") + b"\n")
+            this = next(block)
+            for number, row in zip(this.nodes, this.values, strict=True):
+                out.append(struct.pack(f"<i{len(row)}{real[fields]}", number, *row))
+        else:
+            out.append(line.encode("latin-1") + b"\n")
+            k += 1
+            continue
+        while not lines[k].startswith(" -3"):
+            k += 1
+        k += 1
+    target.write_bytes(b"".join(out))
+    return target
+
+
+@pytest.mark.parametrize(("points", "fields"), [(3, 2), (2, 3)])
+@pytest.mark.parametrize("name", sorted(p.name for p in DATA.glob("*.frd")))
+def test_binary_results_files(tmp_path, name, points, fields):
+    """The same file in text and in binary gives the same nodes, elements and fields."""
+    text = read_frd(DATA / name)
+    binary = read_frd(_binary(DATA / name, tmp_path / name, points, fields))
+    assert binary.header == text.header and len(binary.frames) == len(text.frames) > 0
+    np.testing.assert_array_equal(binary.node_ids, text.node_ids)
+    np.testing.assert_allclose(binary.points, text.points, rtol=1e-6)
+    np.testing.assert_array_equal(binary.element_types, text.element_types)
+    for a, b in zip(binary.connectivity, text.connectivity, strict=True):
+        np.testing.assert_array_equal(a, b)
+    for a, b in zip(binary.frames, text.frames, strict=True):
+        assert (a.step, a.increment, a.kind, a.value, a.mode) == (
+            b.step, b.increment, b.kind, b.value, b.mode)  # fmt: skip
+        assert list(a.blocks) == list(b.blocks)
+        for key, block in a.blocks.items():
+            assert block.components == b.blocks[key].components
+            np.testing.assert_array_equal(block.nodes, b.blocks[key].nodes)
+            np.testing.assert_allclose(block.values, b.blocks[key].values, rtol=1e-6)
+
+
+def test_binary_results_files_that_cannot_be_read(tmp_path):
+    """A truncated file and an unknown format are refused: never an empty result."""
+    name = sorted(p.name for p in DATA.glob("*.frd"))[0]
+    whole = _binary(DATA / name, tmp_path / name, 3, 2)
+    data = whole.read_bytes()
+    cut = tmp_path / "cut.frd"
+    first = data.index(b"\n", data.index(b"ALL", data.index(b"100CL")))
+    cut.write_bytes(data[: first + 30])  # in the second record of the displacements
+    with pytest.raises(ValueError, match="cut short"):
+        read_frd(cut)
+    at = data.index(b"    2C")
+    end = data.index(b"\n", at)
+    cut.write_bytes(data[: end - 1] + b"7" + data[end:])
+    with pytest.raises(ValueError, match="unknown format, 7"):
+        read_frd(cut)

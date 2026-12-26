@@ -424,6 +424,11 @@ print(circles["thickness"].std(), circles["deviation"].mean())  # along the stru
 wavy = surface.replace(roughness=Roughness(0.016, modes=(3, 0)))  # long waves along it
 ```
 
+Two sets of settings come with the package: the defaults, for Ti-6Al-4V, and `SINTERED_PA12`, for
+polyamide 12 sintered by laser in layers of 0.1 mm, fitted on published tomographies. For a
+sintered polymer the surface is the small part of the loss; the [case study of its
+lattices](case_pa12_lattices.md) shows the large one.
+
 `effective_diameters` draws a strut at each angle, periodic along its axis, and gives the
 diameters a scan gives (the *volume* diameter `2√(V/πL)`, the *caliper* diameter or mean
 width, the *envelope* or largest width, the *inscribed* cylinder along the axis), the
@@ -484,6 +489,30 @@ is about the mean of those that give the octet lattices of the group of the defa
 their measured densities (−0.007 to −0.032 mm, three seeds, voxels of 0.01 mm). The
 offset, the dross and the particles belong to a process: set them from scans of its
 struts, and the offset from the density of its lattices.
+
+Two steels have theirs, from the tomographies of seventeen lattices printed in 316L and 4340
+(cells of 5 mm; `validation.printed_lattices`):
+
+```python
+from morphogen.homogenization import Material
+from morphogen.lattices import as_built_stiffness
+from morphogen.validation.printed_lattices import measured_lattices, steel_surface
+
+cell = lattice_structure((1, 1, 1), 5.0, "octet", 0.3)  # struts of 0.6 mm
+solid = Material(young=200e3, poisson=0.3)
+for steel in ("316L", "4340"):
+    row = as_built_stiffness(cell, solid, steel_surface(steel), voxel_size=0.1)[0]
+    print(steel, row["density"], row["E1"], row["E3"])  # 7.6 and 5.4 GPa across the build
+
+row = measured_lattices()["4340", "Gyroid", 30]
+print(row["core"], row["law"])  # its density as built and as drawn, its law (µm)
+```
+
+The 316L surfaces stand some 20 µm outside the design, the 4340 ones 35 µm inside it, so that
+this cell, 6.0 GPa as drawn, comes out 27 % stiffer in one steel and 9 % softer in the other. The
+law of a steel fitted on two kinds of cells gives the stiffness computed on the scans of the
+third within 4 % (4340) and 8 % (316L) root mean square; no lattice was tested, and the dataset
+gives neither the powder nor the laser ([theory notes](theory.md) §387).
 
 Struts as measured bear less than the model gives them. The IN718 struts of Suard et al.
 (2021), drawn at 1 mm, upright and at 35.3° in layers of 40 µm, measure 0.98 and 1.05 mm
