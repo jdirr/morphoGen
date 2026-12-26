@@ -2292,6 +2292,7 @@ morphogen.homogenization: panel_buckling
 morphogen.homogenization: panel_collapse
 morphogen.homogenization: panel_deflection
 morphogen.homogenization: panel_frequencies
+morphogen.homogenization: panel_orders
 morphogen.homogenization: path_beremin
 morphogen.homogenization: path_bifurcation
 morphogen.homogenization: path_fatigue
@@ -3297,14 +3298,15 @@ morphogen.homogenization.packed_beds.kozeny_carman(porosity, specific_surface, c
 morphogen.homogenization.panels.EDGES
 morphogen.homogenization.panels.PanelCollapse(pressure, rotations, lines, signs, fans, field, x, y)
 morphogen.homogenization.panels.PanelDeflection(field, x, y, max, centre)
-morphogen.homogenization.panels.PanelModes(values, shapes, x, y)
-morphogen.homogenization.panels.panel_buckling(stiffness, size, edges='SSSS', resultants=None, *, temperature=None, content=None, held=None, modes=4, order=10, shear=True, grid=41)
+morphogen.homogenization.panels.PanelModes(values, shapes, x, y, orders=None)
+morphogen.homogenization.panels.panel_buckling(stiffness, size, edges='SSSS', resultants=None, *, temperature=None, content=None, held=None, modes=4, order=None, shear=True, grid=41)
 morphogen.homogenization.panels.panel_collapse(moment, size, edges='SSSS', *, hogging=None, corners='fans', grid=41)
-morphogen.homogenization.panels.panel_deflection(stiffness, size, edges='SSSS', pressure=1.0, *, order=10, shear=True, grid=41)
+morphogen.homogenization.panels.panel_deflection(stiffness, size, edges='SSSS', pressure=1.0, *, order=None, shear=True, grid=41)
 morphogen.homogenization.panels.panel_entries(result)
 morphogen.homogenization.panels.panel_entry_names(modes=3, frequencies=False)
-morphogen.homogenization.panels.panel_frequencies(stiffness, size, edges='SSSS', *, modes=6, order=10, shear=True, resultants=None, temperature=None, content=None, held=None, grid=41)
-morphogen.homogenization.panels.panel_result(stiffness, size, edges='SSSS', *, forces=None, temperature=None, content=None, held=None, modes=3, order=10)
+morphogen.homogenization.panels.panel_frequencies(stiffness, size, edges='SSSS', *, modes=6, order=None, shear=True, resultants=None, temperature=None, content=None, held=None, grid=41)
+morphogen.homogenization.panels.panel_orders(stiffness, size, edges='SSSS', order=None, *, shear=True, resultants=None, temperature=None, content=None, held=None, modes=1, vibrations=False)
+morphogen.homogenization.panels.panel_result(stiffness, size, edges='SSSS', *, forces=None, temperature=None, content=None, held=None, modes=3, order=None)
 morphogen.homogenization.panels.supports(edges)
 morphogen.homogenization.paths.LoadingPath(times, values, controls, temperature=(), increments=())
 morphogen.homogenization.paths.LoadingPath.at(self, t)
@@ -10508,7 +10510,7 @@ morphogen.shells.materials.plane_rotation(angle)
 morphogen.shells.panel.INPLANE
 morphogen.shells.panel.Loads(shortening=(0.0, 0.0), resultants=None, temperature=0.0, content=0.0, pressure=0.0, forces=())
 morphogen.shells.panel.Loads.empty(self)
-morphogen.shells.panel.Panel(plate, size, edges='SSSS', inplane='FFFF', *, order=10, points=None, shear=True, breaks=None)
+morphogen.shells.panel.Panel(plate, size, edges='SSSS', inplane='FFFF', *, order=None, points=None, shear=True, breaks=None)
 morphogen.shells.panel.Panel.buckling(self, loads=None, *, modes=4, grid=41, **keywords)
 morphogen.shells.panel.Panel.frequencies(self, loads=None, *, modes=6, grid=41, **keywords)
 morphogen.shells.panel.Panel.geometric(self, state)
@@ -10516,7 +10518,7 @@ morphogen.shells.panel.Panel.mass(self)
 morphogen.shells.panel.Panel.path(self, loads=None, *, until=1.0, increment=0.05, imperfection=None, steps=200, stop=None, tol=1e-08, iterations=15, max_length=None, growth=2.0, **keywords)
 morphogen.shells.panel.Panel.static(self, loads=None, **keywords)
 morphogen.shells.panel.Panel.stiffness(self)
-morphogen.shells.panel.PanelBuckling(factors, modes, shapes, x, y, prebuckling)
+morphogen.shells.panel.PanelBuckling(factors, modes, shapes, x, y, prebuckling, panel=None)
 morphogen.shells.panel.PanelPath(factors, states, centre, shortening, force, iterations, reason)
 morphogen.shells.panel.PanelPath.probe(self, x, y, name='w')
 morphogen.shells.panel.PanelState(panel, coefficients, factor=1.0, nonlinear=False, context=<factory>)

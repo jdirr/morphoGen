@@ -53,7 +53,16 @@ import numpy as np
 from numpy.polynomial import legendre
 from scipy.linalg import eigh, null_space
 
-from morphogen.homogenization.panels import _basis, _edges
+from morphogen.homogenization.panels import (
+    _basis,
+    _condensed,
+    _converged,
+    _edges,
+    _lowest,
+    _orders,
+    _soft,
+    _tensile,
+)
 from morphogen.shells.continuation import ContinuationPath, arc_length
 from morphogen.shells.fields import PlateField, plate_field
 from morphogen.shells.paths import evaluate
@@ -125,17 +134,18 @@ def _loads(loads, keywords: dict) -> Loads:
 
 
 class _FieldBasis:
-    """The functions of one field of a panel: the products of the ``n`` functions
-    ``ξ^p (1 - ξ)^q P_k(2ξ - 1)`` along ``x`` and along ``y`` (``powers``), then the
-    ``extras``: shapes ``1 - ξ`` or ``ξ`` along one axis, uniform along the other (the
+    """The functions of one field of a panel: the products of the ``nx`` functions
+    ``ξ^p (1 - ξ)^q P_k(2ξ - 1)`` along ``x`` and the ``ny`` along ``y`` (``powers``), then
+    the ``extras``: shapes ``1 - ξ`` or ``ξ`` along one axis, uniform along the other (the
     normal displacements of straight edges); its ``lift``: the prescribed part per unit
     load factor, ``Σ value × shape``."""
 
-    def __init__(self, n, powers_x, powers_y, a, b, extras=(), lift=()) -> None:
-        self.n, self.px, self.py, self.a, self.b = n, powers_x, powers_y, a, b
+    def __init__(self, orders, powers_x, powers_y, a, b, extras=(), lift=()) -> None:
+        self.nx, self.ny = orders
+        self.px, self.py, self.a, self.b = powers_x, powers_y, a, b
         self.extras = tuple(extras)  # ((axis, end), ...)
         self.lifts = tuple(lift)  # ((axis, end, value), ...)
-        self.count = n * n + len(self.extras)
+        self.count = self.nx * self.ny + len(self.extras)
 
     @staticmethod
     def _shape(end: int, xi: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -145,16 +155,16 @@ class _FieldBasis:
         """The functions (and derivatives ``x``, ``y``, ``xx``, ``yy``, ``xy``) at the
         points ``(x, y)``: ``{kind: (count, points)}``."""
         x, y = np.asarray(x, dtype=float).reshape(-1), np.asarray(y, dtype=float).reshape(-1)
-        a, b, n = self.a, self.b, self.n
-        fx = _basis(n, self.px, x / a)
-        fy = _basis(n, self.py, y / b)
+        a, b = self.a, self.b
+        fx = _basis(self.nx, self.px, x / a)
+        fy = _basis(self.ny, self.py, y / b)
         dx = (fx[0], fx[1] / a, fx[2] / a**2)
         dy = (fy[0], fy[1] / b, fy[2] / b**2)
         orders = {"v": (0, 0), "x": (1, 0), "y": (0, 1), "xx": (2, 0), "yy": (0, 2), "xy": (1, 1)}
         out = {}
         for kind in kinds:
             ox, oy = orders[kind]
-            main = np.einsum("ip,jp->jip", dx[ox], dy[oy]).reshape(n * n, -1)
+            main = np.einsum("ip,jp->jip", dx[ox], dy[oy]).reshape(self.nx * self.ny, -1)
             rows = [main]
             for axis, end in self.extras:
                 coordinate, length = (x, a) if axis == 0 else (y, b)
@@ -230,8 +240,10 @@ class PanelState:
 class PanelBuckling:
     """The buckling of a panel: its load ``factors`` (increasing; the loads times them
     buckle it), its modes (``modes``: the coefficient vectors, columns; ``shapes``: the
-    deflection of each on a grid, its largest magnitude one, at ``x`` and ``y``), and the
-    state before buckling under the loads (``prebuckling``, at the factor one)."""
+    deflection of each on a grid, its largest magnitude one, at ``x`` and ``y``), the
+    state before buckling under the loads (``prebuckling``, at the factor one) and the
+    ``panel`` whose functions the modes are of (the panel's own, or one of more
+    polynomials that the loads and the modes asked needed)."""
 
     factors: np.ndarray
     modes: np.ndarray = field(repr=False)
@@ -239,6 +251,7 @@ class PanelBuckling:
     x: np.ndarray = field(repr=False)
     y: np.ndarray = field(repr=False)
     prebuckling: PanelState = field(repr=False)
+    panel: Panel | None = field(default=None, repr=False)
 
 
 @dataclass
@@ -268,21 +281,35 @@ class Panel:
     :class:`~morphogen.shells.fields.PlateField`, a dict of :func:`~morphogen.
     homogenization.plates.plate_stiffness`, a function of the points or a list of
     :class:`~morphogen.shells.materials.Layer`) whose edges are ``edges`` out of the plane
-    and ``inplane`` in it (see the module); ``order`` Legendre polynomials along each edge
-    for each field, ``points`` Gauss points per interval of the quadrature (by default
-    ``order + 6``), the intervals split at the ``breaks`` of the field (and at ``breaks``:
-    ``{"x": [...], "y": [...]}``); ``shear``: the transverse shear of Reissner and
-    Mindlin, if the plate gives it."""
+    and ``inplane`` in it (see the module); ``order`` Legendre polynomials of each field
+    along each edge, a number for both or a pair (along x, along y), by default as many as
+    the half-waves of the modes need (:func:`~morphogen.homogenization.panels.
+    panel_orders`, of the stiffness of the plate at 8 x 8 points of the panel: the most
+    half-waves); ``points`` Gauss points per interval of the quadrature (by default the
+    order along the edge plus 6), the intervals split at the ``breaks`` of the field (and
+    at ``breaks``: ``{"x": [...], "y": [...]}``); ``shear``: the transverse shear of
+    Reissner and Mindlin, if the plate gives it.
+
+    By default (``order`` None) the orders follow the loads and the modes asked too:
+    :meth:`buckling`, :meth:`frequencies` and :meth:`path` take the membrane forces of the
+    state before buckling at the same 8 x 8 points, and where they buckle modes of more
+    half-waves than the panel's orders hold (a compression with a tension across it), they
+    solve a panel of the same plate, edges and quadrature with as many polynomials as those
+    need (:func:`~morphogen.homogenization.panels.panel_orders` of each point, the most
+    half-waves where the plate is nearly the most critical); where those forces have a
+    tension, or more than one mode is asked, with more along an edge until more change none
+    of the load factors (or the squared frequencies) asked by more than 5 x 10⁻⁵. That panel
+    is kept for the loads that need it, and their states and modes are its own
+    (``prebuckling.panel``, ``states[k].panel``). :meth:`static` keeps the panel's own
+    orders."""
 
     def __init__(self, plate, size, edges: str = "SSSS", inplane: str = "FFFF", *,
-                 order: int = 10, points: int | None = None, shear: bool = True,
+                 order=None, points: int | None = None, shear: bool = True,
                  breaks=None) -> None:  # fmt: skip
         ab = np.asarray(size, dtype=float).reshape(-1)
         if ab.size != 2 or not np.all(ab > 0.0) or not np.all(np.isfinite(ab)):
             raise ValueError("size: the edges a and b of the panel, positive")
-        if int(order) < 2:
-            raise ValueError("order: two polynomials at least along each edge")
-        self.a, self.b, self.n = float(ab[0]), float(ab[1]), int(order)
+        self.a, self.b = float(ab[0]), float(ab[1])
         self.plate: PlateField = plate_field(plate)
         self.edges = _edges(edges)
         text = str(inplane).upper()
@@ -291,13 +318,19 @@ class Panel:
                              + ", those of the edges x = 0, y = 0, x = a and y = b")  # fmt: skip
         self.inplane = text
         self.shear = bool(shear) and self.plate.has("shear_stiffness")
+        self.orders = self._orders(order)
+        # (the orders that follow the loads: the arguments of a panel of more polynomials,
+        # and those panels)
+        self._follows = order is None
+        self._arguments = {"inplane": text, "points": points, "shear": shear, "breaks": breaks}
+        self._grown: dict = {}
         # the quadrature
-        count = int(points) if points is not None else self.n + 6
+        counts = [int(points) if points is not None else n + 6 for n in self.orders]
         splits = {k: set(v) for k, v in dict(self.plate.breaks).items()}
         for k, v in dict(breaks or {}).items():
             splits.setdefault(k, set()).update(float(t) for t in v)
-        gx, wx = self._axis_rule(self.a, sorted(splits.get("x", ())), count)
-        gy, wy = self._axis_rule(self.b, sorted(splits.get("y", ())), count)
+        gx, wx = self._axis_rule(self.a, sorted(splits.get("x", ())), counts[0])
+        gy, wy = self._axis_rule(self.b, sorted(splits.get("y", ())), counts[1])
         xx, yy = np.meshgrid(gx, gy)  # (y major, x minor)
         self.qx, self.qy = xx.ravel(), yy.ravel()
         self.weights = np.outer(wy, wx).ravel()
@@ -326,6 +359,103 @@ class Panel:
         self._rigid_inplane, self._rigid_out = self._rigid_modes()
 
     # -- construction ----------------------------------------------------------------------
+
+    def _samples(self) -> tuple[np.ndarray, np.ndarray]:
+        """The 8 x 8 points of the panel at which its default orders are taken."""
+        u = (np.arange(8) + 0.5) / 8.0
+        xx, yy = np.meshgrid(u * self.a, u * self.b)
+        return xx.ravel(), yy.ravel()
+
+    def _orders(self, order, forces=None, modes: int = 1,
+                vibrations: bool = False) -> tuple[int, int]:  # fmt: skip
+        """The polynomials along x and along y: those of ``order``, or as many as the
+        half-waves of the modes of the plate need where it has the most of them (of 8 x 8
+        points of the panel; the more with the rotations of the shear, or where it couples
+        its membrane and its bending), those of the modes that the membrane ``forces`` at
+        those points buckle, and those of the ``modes`` asked (of its buckling or of its
+        ``vibrations``)."""
+        if order is not None:
+            return _orders(None, self.a, self.b, self.edges, order, False)
+        x, y = self._samples()
+        tensor = np.asarray(self.plate.at(x, y)["tensor"], dtype=float)
+        top = np.abs(tensor).max(axis=(1, 2))
+        coupled = bool(np.any(np.abs(tensor[:, :3, 3:]).max(axis=(1, 2)) > 1e-10 * top))
+        return _orders(tensor, self.a, self.b, self.edges, None, self.shear or coupled, forces,
+                       modes, vibrations)  # fmt: skip
+
+    def _following(self, loads: Loads, kind: str = "buckling", modes: int = 1) -> Panel:
+        """The panel that the ``loads`` and the ``modes`` asked need: this one, or, if its
+        orders are its defaults, one of the same plate, edges and quadrature with more
+        polynomials (kept for the loads that need it): the half-waves of the modes that the
+        membrane forces of the state before buckling buckle, and where they have a tension,
+        more than one mode is asked or the plate is soft in shear at the scale of the panel
+        (:func:`~morphogen.homogenization.panels._soft`), the orders from which more
+        polynomials along either edge change none of the ``modes`` lowest eigenvalues of the
+        ``kind`` (``"buckling"``: the load factors; ``"frequencies"``: the squared
+        frequencies) by more than 5 x 10⁻⁵ (:func:`~morphogen.homogenization.panels.
+        _converged`)."""
+        if not self._follows:
+            return self
+        forces = None
+        if not loads.empty():
+            x, y = self._samples()
+            forces = self._static(loads).resultants(x, y)["N"]
+        orders = self._orders(None, forces, modes, kind == "frequencies")
+        orders = (max(orders[0], self.orders[0]), max(orders[1], self.orders[1]))
+        soft = False
+        if self.shear:  # (a plate soft in shear at the scale of the panel: a sandwich)
+            data = self.plate.at(*self._samples())
+            soft = _soft(data["tensor"], data.get("shear_stiffness"), self.a, self.b, self.edges)
+        if int(modes) <= 1 and not _tensile(forces) and not soft:
+            return self._panel_of(orders)
+
+        def eigenvalues(orders):
+            return self._panel_of(orders)._eigenvalues(loads, kind, modes)
+
+        try:
+            values = eigenvalues(orders)
+        except ValueError:  # (nothing buckles the panel, or nothing holds it: the rule alone)
+            return self._panel_of(orders)
+        if not np.isfinite(_lowest(values)):
+            return self._panel_of(orders)
+        return self._panel_of(_converged(eigenvalues, orders, values))
+
+    def _eigenvalues(self, loads: Loads, kind: str, modes: int) -> np.ndarray:
+        """The ``modes`` lowest eigenvalues of the panel under the ``loads``: its load
+        factors (``kind`` ``"buckling"``; NaN where no more buckle) or its squared
+        frequencies."""
+        if kind == "buckling":
+            k, g, _ = self._condensed(self._static(loads))
+            n = k.shape[0]
+            count = min(int(modes), n)
+            mu = eigh(-g, k, eigvals_only=True, subset_by_index=(n - count, n - 1))[::-1]
+            if mu[0] <= 0.0:
+                raise ValueError("buckling: nothing compresses the panel (no mode buckles)")
+            return np.where(mu > 0.0, 1.0 / np.where(mu > 0.0, mu, 1.0), np.nan)
+        k = self.stiffness()
+        if not loads.empty():
+            k = k + self.geometric(self._static(loads))
+        m = self.mass()
+        z = np.eye(self.dofs)
+        if self._rigid_inplane.shape[1]:
+            z = null_space(self._rigid_inplane.T @ m)
+        k, m = z.T @ k @ z, z.T @ m @ z
+        return eigh(0.5 * (k + k.T), 0.5 * (m + m.T), eigvals_only=True,
+                    subset_by_index=(0, min(int(modes), k.shape[0]) - 1))  # fmt: skip
+
+    def _panel_of(self, orders: tuple[int, int]) -> Panel:
+        """This panel, or one of the same plate, edges and quadrature of other ``orders``
+        (kept)."""
+        if tuple(orders) == tuple(self.orders):
+            return self
+        panel = self._grown.get(orders)
+        if panel is None:
+            arguments = dict(self._arguments)
+            if arguments["points"] is not None:
+                arguments["points"] = max(int(arguments["points"]), max(orders) + 6)
+            panel = Panel(self.plate, (self.a, self.b), self.edges, order=orders, **arguments)
+            self._grown[orders] = panel
+        return panel
 
     @staticmethod
     def _axis_rule(length: float, cuts, count: int) -> tuple[np.ndarray, np.ndarray]:
@@ -378,14 +508,14 @@ class Panel:
         elif displaced == [1]:
             lift = [(axis, 1, -shortening)]
         powers = (pn, pt) if axis == 0 else (pt, pn)
-        return _FieldBasis(self.n, powers[0], powers[1], self.a, self.b, extras, lift)
+        return _FieldBasis(self.orders, powers[0], powers[1], self.a, self.b, extras, lift)
 
     def _bases(self, delta=(0.0, 0.0)) -> dict:
         out = {"u1": self._inplane_basis("u1", delta), "u2": self._inplane_basis("u2", delta)}
         names = ["w"] + (["t1", "t2"] if self.shear else [])
         for name in names:
             px, py = self._out_powers(name)
-            out[name] = _FieldBasis(self.n, px, py, self.a, self.b)
+            out[name] = _FieldBasis(self.orders, px, py, self.a, self.b)
         return out
 
     def _atoms(self) -> list[tuple[str, str]]:
@@ -651,8 +781,8 @@ class Panel:
             f[self._block("w")] += force * self.bases["w"].functions([x], [y], ("v",))["v"][:, 0]
         if loads.resultants is not None and any(loads.resultants):
             n11, n22, n12 = loads.resultants
-            gy, wy = self._axis_rule(self.b, (), self.n + 4)
-            gx, wx = self._axis_rule(self.a, (), self.n + 4)
+            gy, wy = self._axis_rule(self.b, (), self.orders[1] + 4)
+            gx, wx = self._axis_rule(self.a, (), self.orders[0] + 4)
             edges = ((np.zeros_like(gy), gy, wy, (-1.0, 0.0)),
                      (gx, np.zeros_like(gx), wx, (0.0, -1.0)),
                      (np.full_like(gy, self.a), gy, wy, (1.0, 0.0)),
@@ -708,8 +838,10 @@ class Panel:
 
     def static(self, loads: Loads | None = None, **keywords) -> PanelState:
         """The linear response of the panel to the ``loads`` (a :class:`Loads` or its
-        entries as keywords) at the load factor one."""
-        loads = _loads(loads, keywords)
+        entries as keywords) at the load factor one (on the panel's own orders)."""
+        return self._static(_loads(loads, keywords))
+
+    def _static(self, loads: Loads) -> PanelState:
         self._prepare(loads)
         z = self._reduction()
         k = self.stiffness()
@@ -731,24 +863,33 @@ class Panel:
         (:meth:`static`), its membrane forces at every point, and the lowest ``modes``
         load factors of ``(K + λ K_G) φ = 0`` with their modes."""
         loads = _loads(loads, keywords)
-        pre = self.static(loads)
-        z = self._reduction()
-        k = z.T @ self.stiffness() @ z
-        g = z.T @ self.geometric(pre) @ z
-        mu, vectors = eigh(-0.5 * (g + g.T), 0.5 * (k + k.T))
+        return self._following(loads, "buckling", modes)._buckling(loads, modes, grid)
+
+    def _condensed(self, pre: PanelState):
+        """The buckling of the panel from the state ``pre`` condensed onto its deflection
+        (:func:`~morphogen.homogenization.panels._condensed`: its geometric stiffness holds
+        the deflection alone), its rigid motions in the plane left out."""
+        self._reduction()  # (a panel held out of its plane)
+        return _condensed(self.stiffness(), self.geometric(pre), self._block("w"),
+                          self._rigid_inplane)  # fmt: skip
+
+    def _buckling(self, loads: Loads, modes: int, grid: int) -> PanelBuckling:
+        pre = self._static(loads)
+        k, g, expand = self._condensed(pre)
+        mu, vectors = eigh(-g, k)
         floor = 1e-10 * max(float(np.abs(mu).max()), 1e-300)
         keep = np.flatnonzero(mu > floor)[::-1][: int(modes)]
         if keep.size == 0:
             raise ValueError("buckling: nothing compresses the panel (no mode buckles)")
         factors = np.full(int(modes), np.nan)
         factors[: keep.size] = 1.0 / mu[keep]
-        vectors = z @ vectors[:, keep]
+        vectors = expand(vectors[:, keep])
         shapes, x, y = self._shapes(vectors, grid)
         for k_, s in enumerate(shapes):  # (each mode its largest deflection positive)
             sign = 1.0 if s.ravel()[np.argmax(np.abs(s))] >= 0.0 else -1.0
             vectors[:, k_] *= sign
             shapes[k_] = s * sign
-        return PanelBuckling(factors, vectors, shapes, x, y, pre)
+        return PanelBuckling(factors, vectors, shapes, x, y, pre, self)
 
     def _shapes(self, vectors: np.ndarray, count: int):
         x = np.linspace(0.0, self.a, int(count))
@@ -769,10 +910,12 @@ class Panel:
         not. The rigid motions in its plane that its edges allow are left out; a panel free
         to move out of its plane has those among them (zero frequencies)."""
         loads = _loads(loads, keywords)
+        return self._following(loads, "frequencies", modes)._frequencies(loads, modes, grid)
+
+    def _frequencies(self, loads: Loads, modes: int, grid: int) -> PanelBuckling:
+        pre = None if loads.empty() else self._static(loads)
         k = self.stiffness()
-        pre = None
-        if not loads.empty():
-            pre = self.static(loads)
+        if pre is not None:
             k = k + self.geometric(pre)
         m = self.mass()
         z = np.eye(self.dofs)
@@ -783,7 +926,8 @@ class Panel:
         values, vectors = eigh(0.5 * (k + k.T), 0.5 * (m + m.T), subset_by_index=(0, count - 1))
         vectors = z @ vectors
         shapes, x, y = self._shapes(vectors, grid)
-        return PanelBuckling(np.sqrt(np.clip(values, 0.0, None)), vectors, shapes, x, y, pre)
+        return PanelBuckling(np.sqrt(np.clip(values, 0.0, None)), vectors, shapes, x, y, pre,
+                             self)  # fmt: skip
 
     def _system(self, z: np.ndarray):
         """The residual, the tangent and the reference loads of the path in the reduced
@@ -810,12 +954,27 @@ class Panel:
         """The path of large deflection of the panel (von Kármán) under the ``loads``,
         their factor from zero to ``until``, by the arc-length method: ``increment`` the
         factor of the first step; ``imperfection``: the initial deflection ``w0``, a
-        function of the points, the coefficients of ``w`` (as those of a buckling mode,
-        ``buckling.modes[w block, k]``), or a number, the amplitude of the first buckling
-        mode under the same loads (its largest deflection); ``stop(state)``: stop after the
-        first state where it is true; ``steps``, ``tol``, ``iterations``, ``max_length``,
-        ``growth``: those of :func:`~morphogen.shells.continuation.arc_length`."""
+        function of the points, the coefficients of ``w`` or of all the unknowns (as those of
+        a buckling mode, ``buckling.modes[:, k]``, of this panel or of one of more
+        polynomials that it solved, ``buckling.panel``), or a number, the amplitude of the
+        first buckling mode under the same loads (its largest deflection); ``stop(state)``:
+        stop after the first state where it is true; ``steps``, ``tol``, ``iterations``,
+        ``max_length``, ``growth``: those of :func:`~morphogen.shells.continuation.
+        arc_length`."""
         loads = _loads(loads, keywords)
+        panel = self._following(loads, "buckling")
+        if imperfection is not None and not callable(imperfection) and np.ndim(imperfection):
+            # (coefficients: those of the panel whose functions they are of)
+            size = np.asarray(imperfection).size
+            for candidate in (panel, self, *self._grown.values()):
+                if size in (candidate.dofs, candidate.sizes["w"]):
+                    panel = candidate
+                    break
+        if panel is not self:
+            return panel.path(loads, until=until, increment=increment,
+                              imperfection=imperfection, steps=steps, stop=stop, tol=tol,
+                              iterations=iterations, max_length=max_length,
+                              growth=growth)  # fmt: skip
         w0 = None
         if imperfection is not None:
             if callable(imperfection):
