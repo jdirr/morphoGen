@@ -11,6 +11,11 @@ with them.
 * :mod:`morphogen.validation.polyurethane`: the uniaxial tension of eighteen dumb-bells of
   a polyurethane adhesive at three strain rates (:func:`polyurethane_curves`), shipped in
   the same way;
+* :mod:`morphogen.validation.polyamide_lattices`: lattices of laser-sintered polyamide 12 of
+  one shape at five sizes, their single cells and 230 of their struts (Cobian et al. 2024),
+  measured on the curves of their record
+  (:func:`~morphogen.validation.polyamide_lattices.pa12_tests`), shipped, and fetched and
+  measured again;
 * :mod:`morphogen.validation.digital_rocks`: the digital rock physics benchmark of Andrä
   et al. (2013), fetched at run time (:func:`fetch_digital_rocks`): the Fontainebleau
   sandstone, the sphere pack and the properties that its codes computed (``REFERENCES``);

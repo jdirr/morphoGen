@@ -248,6 +248,11 @@ The case studies that compare are written so that each step can be checked:
   scans, the plates are isotropic in their plane within 10 %, where the tests find 32 to
   42 %; the walls of their ends that the platens touch make them read as anisotropic as the
   tests (0.44 to 1.58 over the placings), bracketing two plates of three, not the third.
+* [Lattices of sintered polyamide 12](case_pa12_lattices.md): one cell at five sizes (Cobian et
+  al. 2024). The computed design agrees with the paper's own computation and with the
+  largest cell, whose modulus is 101 % of it; the smallest reaches 25 %. The comparison
+  therefore validates the model of the cell and rejects the bulk's modulus for thin struts: 230
+  tensions of single struts show the same loss.
 * Multiaxial fatigue against three open records (`morphogen.validation.multiaxial_fatigue`,
   [theory notes](theory.md) §315 and §319): the benchmark of COST CA23109, the
   tension–torsion tests of Chen et al. (2024) and the tubes of 18Ni300 maraging steel built

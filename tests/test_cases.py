@@ -1,7 +1,7 @@
 """The case studies of the documentation (docs/case_implant.md, docs/case_fatigue.md,
 docs/case_lattices.md, docs/case_packings.md, docs/case_mortar.md,
 docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_wing_box.md,
-docs/case_alsi_foam.md, docs/case_electrodes.md) stay correct:
+docs/case_alsi_foam.md, docs/case_electrodes.md, docs/case_pa12_lattices.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes, and
 come to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one. The
@@ -34,6 +34,7 @@ POLYURETHANE = DOCS / "case_polyurethane.md"
 WING_BOX = DOCS / "case_wing_box.md"
 ALSI_FOAM = DOCS / "case_alsi_foam.md"
 ELECTRODES = DOCS / "case_electrodes.md"
+PA12_LATTICES = DOCS / "case_pa12_lattices.md"
 #: The electrodes of the test of the case of the electrodes: a calendered and an uncalendered
 #: one of each material, those of its sections on the anisotropy and the resolution
 FOUR = ["1-UNCAL", "1-CAL", "6-UNCAL", "6-CAL"]
@@ -86,6 +87,10 @@ PAGES = {
         "for factor in (3, 2, 1):": "for factor in (4, 2, 1):",
     },
     ELECTRODES: {"NAMES = list(be.ELECTRODES)": f"NAMES = {FOUR!r}", "EDGE = None": "EDGE = 64"},
+    PA12_LATTICES: {
+        "PER_DIAMETER = 8": "PER_DIAMETER = 4",
+        "VOXEL = 0.03  # mm": "VOXEL = 0.05",
+    },
 }
 #: The foam's section on its anisotropy, which reads the raw scans (12 GB, fetched only with
 #: ``MORPHOGEN_ALSI_FOAM_SCANS``; otherwise its snippets stop before the first that fetches
@@ -444,3 +449,23 @@ def test_electrodes_case_snippets(tmp_path, monkeypatch):
         assert out["u_val"] >= max(out["u_num"], out["u_input"], out["u_D"]) > 0.0
     for name in ("electrodes_sections.png", "electrodes_tortuosity.png"):
         assert (tmp_path / name).is_file(), name
+
+
+def test_pa12_lattices_case_snippets(tmp_path, monkeypatch):
+    """The lattices of sintered polyamide: the moduli of the cells fall fourfold from the
+    largest to the smallest, the largest that of its design; the as-built struts have the
+    diameters of the tomographies; the strengths of the struts fall with their diameter, those
+    of the thickest upright ones near the bulk law; the skin of the oblique struts gives the
+    moduli of the cells within a fifth of the design's; the lattices keep more than their
+    cells."""
+    ns = _run(PA12_LATTICES, tmp_path, monkeypatch)
+    cells, struts = ns["cells"], ns["struts"]
+    assert cells[5.0] / cells[0.5] == pytest.approx(4.0, abs=0.1)
+    assert ns["design"] == pytest.approx(85.15, rel=0.15)  # 4 voxels across a strut
+    assert np.sqrt(np.mean(np.square(ns["gaps"]))) < 0.06
+    assert all(0.8 < r < 1.0 for r in struts["V", 1.5].values())
+    assert max(struts["T", 0.5].values()) < 0.25
+    assert 0.04 < ns["depths"]["V"][0] < 0.08 < ns["depths"]["T"][0] < 0.16
+    assert np.abs(ns["oblique"] - np.array(list(cells.values())) / 85.15).max() < 0.2
+    assert ns["lattice"] == pytest.approx(47.95, rel=0.06)
+    assert (tmp_path / "pa12_lattices_size.png").is_file()

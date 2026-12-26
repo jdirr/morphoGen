@@ -67,7 +67,8 @@ TRANSPORT_LAWS = {
 #: The physics of the linear problems: elasticity and the transport phenomena
 PHYSICS = ("elastic", *TRANSPORT)
 #: The behaviours of :mod:`morphogen.homogenization.laws` of a material
-_ANALYTIC = ("viscoelasticity", "hyperelasticity", "damage", "flow_stress", "bricks")
+_ANALYTIC = ("viscoelasticity", "hyperelasticity", "damage", "flow_stress", "bricks",
+             "thermoplastic")  # fmt: skip
 
 
 def transport_physics(physics: str) -> bool:
@@ -278,6 +279,10 @@ class Material:
     Behaviour`: an elasticity, mechanisms with their criteria, flows and isotropic and
     kinematic hardenings, Kelvin units and dashpots; or a rheological formula of springs,
     dashpots and sliders), its elastic parameters and thermal expansion those of its bricks.
+    ``thermoplastic`` gives it the viscoelastic, viscoplastic law of a polymer that depends on
+    the pressure and on the temperature (:class:`morphogen.homogenization.thermoplastics.
+    Thermoplastic`: its parameters or the name of a published polymer), its elastic
+    parameters those of its springs together (the instantaneous response).
     ``plasticity`` (isotropic materials) makes it yield along
     loading paths, ``porous_plasticity`` (isotropic materials) makes it a porous plastic
     material, ``crystal_plasticity`` makes it slip on the systems of its lattice,
@@ -321,12 +326,15 @@ class Material:
     ferromagnet: object | None = None
     flow_stress: object | None = None
     bricks: object | None = None
+    thermoplastic: object | None = None
 
     def __post_init__(self) -> None:
         if self.hyperelasticity is not None and self.young is None and not self.void:
             self._elasticity_of_the_law()
         if self.bricks is not None and not self.void:
             self._elasticity_of_the_bricks()
+        if self.thermoplastic is not None and not self.void:
+            self._elasticity_of_the_springs()
         others = [name for name in TRANSPORT.values() if name != "conductivity"]
         params = (self.young, self.poisson, self.conductivity, self.stiffness,
                   self.conductivities, self.refractive_index, self.magnetization,
@@ -517,6 +525,30 @@ class Material:
             elif not np.allclose(np.asarray(self.expansion, dtype=float), law.expansion):
                 raise ValueError("bricks: the expansion of the material is not that of its bricks")
 
+    def _elasticity_of_the_springs(self) -> None:
+        """Young's modulus and Poisson's ratio of a thermoplastic polymer (those of the
+        linear problems and of the reference media): its instantaneous ones at zero strain;
+        given beside the law, they must be its own."""
+        from morphogen.homogenization.thermoplastics import Thermoplastic
+
+        law = Thermoplastic.from_config(self.thermoplastic)
+        object.__setattr__(self, "thermoplastic", law)
+        young, poisson = young_poisson(*law.initial_moduli())
+        for name, value in (("young", young), ("poisson", poisson)):
+            own = getattr(self, name)
+            if own is None and self.stiffness is None:
+                object.__setattr__(self, name, float(value))
+            elif own is None or not math.isclose(own, value, rel_tol=1e-6):
+                raise ValueError(
+                    f"thermoplastic: the {name} of the material is not that of the springs of "
+                    f"its law together, {value:.6g}; leave young and poisson out"
+                )
+        if self.expansion is not None and np.ndim(self.expansion) > 0:
+            a = np.asarray(self.expansion, dtype=float)
+            a = np.diag(a) if a.ndim == 1 else a
+            if not np.allclose(a, a[0, 0] * np.eye(3), rtol=1e-9, atol=1e-15):
+                raise ValueError("thermoplastic: an isotropic thermal expansion")
+
     def _elasticity_of_the_law(self) -> None:
         """Young's modulus and Poisson's ratio of a hyperelastic material given by its
         law alone: those of its bulk and shear moduli at the natural state."""
@@ -542,28 +574,30 @@ class Material:
         from morphogen.behaviours.bricks import Behaviour
         from morphogen.homogenization import laws
         from morphogen.homogenization.flow_stress import FlowStress
+        from morphogen.homogenization.thermoplastics import Thermoplastic
 
         read = {"viscoelasticity": laws.Viscoelasticity.from_config,
                 "hyperelasticity": laws.Hyperelasticity.from_config,
                 "damage": laws.damage_from_config,
                 "flow_stress": FlowStress.from_config,
-                "bricks": Behaviour.from_config}  # fmt: skip
+                "bricks": Behaviour.from_config,
+                "thermoplastic": Thermoplastic.from_config}  # fmt: skip
         for name in given:
             object.__setattr__(self, name, read[name](getattr(self, name)))
         # a damage of Lemaitre or of Kachanov is that of the plasticity of the material
         coupled = isinstance(self.damage, laws.DuctileDamage)
         others = (None if coupled else self.plasticity, self.crystal_plasticity, self.mfront,
                   self.porous_plasticity, self.learned)  # fmt: skip
-        alone = (bool({"damage", "flow_stress", "bricks"} & set(given))) and len(given) > 1
-        if any(b is not None for b in others) or alone:
+        alone = {"damage", "flow_stress", "bricks", "thermoplastic"} & set(given)
+        if any(b is not None for b in others) or (alone and len(given) > 1):
             raise ValueError(
                 "give one behaviour: plasticity, porous_plasticity, crystal_plasticity, "
-                "mfront, learned, damage, flow_stress, bricks, or viscoelasticity and "
-                "hyperelasticity (alone or together); a damage of Lemaitre or of Kachanov "
-                "(damage.law) goes with a plasticity"
+                "mfront, learned, damage, flow_stress, bricks, thermoplastic, or "
+                "viscoelasticity and hyperelasticity (alone or together); a damage of "
+                "Lemaitre or of Kachanov (damage.law) goes with a plasticity"
             )
-        if self.bricks is not None:  # its elasticity: _elasticity_of_the_bricks
-            return
+        if self.bricks is not None or self.thermoplastic is not None:
+            return  # their elasticity: _elasticity_of_the_bricks and _of_the_springs
         if self.young is None:
             raise ValueError(f"{given[0]}: an isotropic elastic material (young and poisson)")
         if self.hyperelasticity is not None:
@@ -702,8 +736,9 @@ class Material:
     @property
     def analytic(self) -> bool:
         """Whether the material has a behaviour of :mod:`morphogen.homogenization.laws`
-        (viscoelasticity, hyperelasticity, damage) or a flow stress
-        (:mod:`morphogen.homogenization.flow_stress`)."""
+        (viscoelasticity, hyperelasticity, damage), a flow stress
+        (:mod:`morphogen.homogenization.flow_stress`), bricks (:mod:`morphogen.behaviours`)
+        or the law of a polymer (:mod:`morphogen.homogenization.thermoplastics`)."""
         return any(getattr(self, name) is not None for name in _ANALYTIC)
 
     @property
@@ -904,6 +939,8 @@ class Material:
         content of an absorbed species (likewise), ``density``, ``plasticity``
         (:meth:`~morphogen.homogenization.behaviours.Plasticity.from_config`), ``flow_stress``
         (:meth:`~morphogen.homogenization.flow_stress.FlowStress.from_config`),
+        ``thermoplastic`` (:meth:`~morphogen.homogenization.thermoplastics.Thermoplastic.
+        from_config`),
         ``porous_plasticity`` (:meth:`~morphogen.homogenization.porous.PorousPlasticity.
         from_config`), ``crystal_plasticity`` (:meth:`~morphogen.homogenization.crystal.
         CrystalPlasticity.from_config`), ``mfront`` (:meth:`~morphogen.homogenization.mfront.

@@ -738,6 +738,23 @@ def bending_diameters(image, material=None, *, tol: float = 1e-4) -> tuple[float
     )  # fmt: skip
 
 
+#: The struts of polyamide 12 sintered by laser in layers of 0.1 mm from a powder of 55 µm, then
+#: sandblasted (mm): the ``dross`` and the ``offset`` bring the struts of 0.7 to 1.5 mm to the
+#: diameters that Cobian et al. (2024, table 4) measured on their tomographies, to 0.05 mm (root
+#: mean square; the scatter of the struts); the spread of the powder, the coverage and the
+#: embedding are those of a sintered surface, which these diameters do not tell apart
+SINTERED_PA12 = AsBuilt(
+    layer=0.1,
+    powder=(0.04, 0.055, 0.075),
+    coverage=(0.3, 0.3, 0.3),
+    embedding=0.3,
+    dross=0.1,
+    dross_exponent=2.0,
+    beads=0.0,
+    offset=-0.015,
+)
+
+
 def effective_diameters(
     diameter: float,
     angles,
