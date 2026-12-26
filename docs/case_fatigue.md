@@ -429,7 +429,7 @@ specimens are the stronger: a median of 90 MPa at a diameter of 5.0 mm, 100 at 2
 122 at 1.5 mm. So thinness as such need not cost strength to a strut, and the loss found
 above is not to be put down to it without other evidence. But the thinnest specimens scatter
 the most, and the stress that 95 % of them survive is no higher than that of the thick ones,
-66 MPa (38 to 85) against 77 (67 to 85): it is the weakest struts, not the median one, that
+66 MPa (38 to 89) against 77 (67 to 85): it is the weakest struts, not the median one, that
 a lattice depends on. The gain has two candidate causes that the tests cannot part, a
 smaller stressed surface and a smaller residual stress in tension at the surface, and
 neither carries over to a lattice as it stands: many struts together have a large surface,

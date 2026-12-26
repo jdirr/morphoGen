@@ -33,7 +33,7 @@ ROWS = [
     _row("AM316-1.5-B1-30", 120.0, 1.2e8, "Yes"),
     _row("AM316-1.5-B1-32", 140.0, 3.0e6, "No"),
     _row("AM316-1.5-B1-31", 130.0, 1.0e8, "Yes"),
-    _row("AM316-1.5-B1-16", 130.0, 1.0, "No", 0.0),  # no test
+    _row("AM316-1.5-B1-9", 130.0, 1.0, "No", 0.0),  # no test
     _row("AM316-5.0-B1-31", 100.0, 7.0e6, "No"),
     _row("AM316-5.0-1VC1-2", 110.0, 2.0e6, "No"),
     [None, None, None, None],
@@ -243,10 +243,7 @@ def test_the_weakest_link_predicts_specimens_drawn_from_it(drawn):
     assert found.value == pytest.approx(fits["5.0"].strength(1e8, size=0.1), rel=1e-6)
     assert found.low < fits["1.5"].strength(1e8) < found.high
     assert found.value > 1.1 * fits["5.0"].strength(1e8)
-    # the fillets and the wave change little; the volume more than the area
-    assert df.weakest_link(fits, "5.0", "1.5", gauge=False).value == pytest.approx(
-        found.value, rel=0.02
-    )
+    # by the volume, more than by the area
     assert df.weakest_link(fits, "5.0", "1.5", by="volume").value > 1.05 * found.value
     with pytest.raises(ValueError, match="area"):
         df.weakest_link(fits, "5.0", "1.5", by="length")
@@ -261,6 +258,10 @@ def test_the_explanations_on_specimens_drawn_from_the_weakest_link(drawn):
     assert len(found.predictions) == 12 + 6 + 1 + 4
     assert not found.find("weakest link, area", "1.5", "5.0").excluded
     assert not found.find("weakest link, area", "2.5", "5.0").excluded
+    # the fillets and the standing wave change little
+    assert df.weakest_link(fits, "5.0", "1.5", gauge=False).value == pytest.approx(
+        found.find("weakest link, area", "1.5", "5.0").predicted.value, rel=0.02
+    )
     # the laws of the mean stress give the relieved specimens a gain that they do not have
     assert found.find("Goodman", "relieved").excluded
     assert found.slope.value == pytest.approx(0.0, abs=1e-9)
