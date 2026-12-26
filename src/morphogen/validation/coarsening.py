@@ -10,7 +10,7 @@ the standard deviation of the mean curvature ``H L`` over the interfaces, the ge
 constant mobility).
 
 :func:`interface_statistics` measures the same on a composition of :mod:`morphogen.models.spinodal`,
-a periodic grid of values from −1 to 1. Its derivatives are spectral. With the normal ``∇c/|∇c|``,
+a periodic grid of values from −1 to 1. Its derivatives are spectral. With the normal ``∇c/|∇c|``::
 
     H = (∇²c / |∇c| − ∇c · ∇∇c ∇c / |∇c|³) / 2,     K = ∇c · cof(∇∇c) ∇c / |∇c|⁴,
 
