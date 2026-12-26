@@ -26,8 +26,10 @@ the solid, and
 *The height of the beads.* That of the layers of a toolpath. In G-code the layers may differ (a
 thicker first one, supports, a line to purge the nozzle, a spiral): the paths are laid in the
 order of the file, and each bead goes from its top down to what lies under its path, the bed
-at the height 0 or the highest bead there under a twentieth of its length. A path over a void
-is as high as its layer.
+at the height 0 or the beads there. Where the path rests on several heights (sparse lines
+crossing those of the layer below, an infill laid every other layer), the height is that which
+gives the bead a width near those of the rest of the file. A path over a void is as high as its
+layer.
 
 *A period of a long part.* A periodic ``domain`` cuts a window out of the toolpath: its paths
 clipped to the window along the axes where they cross it. The gauge length of a test bar is
@@ -52,9 +54,12 @@ from morphogen.printing.toolpaths import Toolpath
 __all__ = ["printed_solid"]
 
 #: G-code: a bead is at most this many times wider than it is high
-_FLATTEST = 20.0
-#: G-code: a path rests on what lies under this share of its length
-_SHARE = 0.05
+_FLATTEST = 40.0
+#: G-code: a path rests on what lies under the first of these shares of its length, or of the
+#: others if its bead is then nearer in width to the others of the file, by more than the
+#: logarithm ``_DOUBT``
+_SHARES = (0.05, 0.002, 0.01, 0.25, 0.6)
+_DOUBT = 0.2
 _MAX_PIXELS = 2.0e7
 
 
@@ -88,12 +93,26 @@ def _from_toolpath(path: Toolpath, width, height):
     return out
 
 
+def _middle(values: np.ndarray, weights: np.ndarray, group: np.ndarray) -> np.ndarray:
+    """The median of the values by their weights in each group (numbered in turn from 0)."""
+    order = np.lexsort((values, group))
+    total = np.cumsum(weights[order])
+    last = np.cumsum(np.bincount(group)) - 1
+    before = np.concatenate([[0.0], total[last[:-1]]])
+    return values[order][np.searchsorted(total, 0.5 * (before + total[last]))]
+
+
 def _heights(a, b, offsets, top, area, width, rounding: float) -> np.ndarray:
     """The heights of the beads of the paths of a file, laid in its order: from its top, each
-    down to what its path rests on (the bed is at 0). A path that rests on nothing near, a
-    bridge or the first layer of a part above the bed, is as high as its layer."""
-    if width is None:
-        most = np.sqrt(area / (1.0 - (1.0 - 0.25 * math.pi) * rounding**2))  # as high as wide
+    down to what its path rests on (the bed is at 0). Where a path rests on several heights,
+    as sparse lines that cross those of the layer below here and there, the filament pushed
+    tells: the bead is as wide as the others of the file. A path that rests on nothing near, a
+    bridge or the first layer of a part above the bed, is as high as the rest of its layer or,
+    if all of it hangs, as wide as the beads of the layer above."""
+    round_off = (1.0 - 0.25 * math.pi) * rounding**2  # A = w h - round_off h^2
+    pushed = bool(np.all(area > 0.0))
+    if pushed:
+        most = np.sqrt(area / (1.0 - round_off))  # as high as wide
         least, radius = np.sqrt(area / _FLATTEST), 0.7 * np.sqrt(area)
     else:
         most = np.full(len(top), float(width))
@@ -102,27 +121,45 @@ def _heights(a, b, offsets, top, area, width, rounding: float) -> np.ndarray:
     extent = np.maximum(a, b).max(axis=0) + radius.max() - lower
     pixel = max(0.5 * float(np.median(radius)), math.sqrt(float(np.prod(extent)) / _MAX_PIXELS))
     shape = np.maximum(1, np.ceil(extent / pixel)).astype(np.int64)
-    rest = kernel.supports(a, b, offsets, top, radius, least, _SHARE, lower, pixel, shape)
-    height = top - rest
-    found = (height >= least * (1.0 - 1e-9)) & (height <= most * (1.0 + 1e-9))
+    shares = np.array(_SHARES if pushed else _SHARES[:1])
+    rest = kernel.supports(a, b, offsets, top, radius, least, shares, lower, pixel, shape)
+    heights = top[:, None] - rest
+    near = (heights >= least[:, None] * (1.0 - 1e-9)) & (heights <= most[:, None] * (1.0 + 1e-9))
+    found, height, usual = near[:, 0], heights[:, 0], None
+    length = np.add.reduceat(np.linalg.norm(b - a, axis=1), offsets[:-1])
+    if pushed and near.any():
+        wide = area[:, None] / heights.clip(1e-300) + round_off * heights
+        sure = near.all(axis=1) & (np.ptp(heights, axis=1) < 1e-6)
+        sure = sure if sure.any() else found if found.any() else near.any(axis=1)
+        usual = _middle(np.where(near, wide, 0.0)[sure].max(axis=1), length[sure],
+                        np.zeros(sure.sum(), int))[0]  # fmt: skip
+        miss = np.abs(np.log(wide / usual)) + _DOUBT * (np.abs(heights - heights[:, :1]) > 1e-6)
+        best = np.argmin(np.where(near, miss, np.inf), axis=1)
+        found, height = near.any(axis=1), np.take_along_axis(heights, best[:, None], 1)[:, 0]
     if found.all():
         return height
     tops, layer = np.unique(np.round(top, 6), return_inverse=True)
     layer = layer.ravel()
-    typical = np.full(len(tops), np.nan)
-    for k in np.unique(layer[found]):
-        typical[k] = np.median(height[found & (layer == k)])
-    # no path of a layer rests on another: from the layer below, that of a part above the bed
-    # being as high as the next
-    steps = np.diff(tops, prepend=0.0)
-    if len(tops) > 1:
-        steps[0] = min(steps[0], steps[1]) if steps[0] > 0.0 else steps[1]
-    elif np.isnan(typical[0]):
-        raise ValueError("printed_solid: a single layer, not on the bed: give the height of "
-                         "the beads")  # fmt: skip
-    if found.any():
-        steps = np.minimum(steps, np.median(height[found]))
-    return np.where(found, height, np.where(np.isnan(typical), steps, typical)[layer])
+    laid, group = np.unique(layer[found], return_inverse=True)  # the layers that rest on others
+    if usual is None:  # from the layer below; a part above the bed starts with its second step
+        steps = np.diff(tops, prepend=0.0)
+        if len(tops) > 1:
+            steps[0] = min(steps[0], steps[1]) if steps[0] > 0.0 else steps[1]
+        elif not len(laid):
+            raise ValueError("printed_solid: a single layer, not on the bed: give the height of "
+                             "the beads")  # fmt: skip
+        other = steps[layer]
+    else:  # as wide as the beads of the first layer above that rests on another
+        full = area[found] / height[found] + round_off * height[found]
+        wider = np.append(_middle(full, length[found], group.ravel()), usual)
+        wider = wider[np.searchsorted(laid, layer)]
+        root = np.sqrt(np.maximum(wider**2 - 4.0 * round_off * area, 0.0))
+        other = np.minimum(2.0 * area / (wider + root), most)
+    if len(laid):  # over a void, as high as the rest of its layer
+        typical = np.full(len(tops), np.nan)
+        typical[laid] = _middle(height[found], length[found], group.ravel())
+        other = np.where(np.isnan(typical[layer]), other, typical[layer])
+    return np.where(found, height, other)
 
 
 def _from_gcode(read: dict, width, height, filament: float, rounding: float):

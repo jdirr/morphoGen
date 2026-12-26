@@ -396,15 +396,16 @@ def thin_gaps(offsets, items, start, end, width, height, corner, reach, label, p
 
 
 @njit(cache=True)
-def supports(start, end, offsets, top, radius, least, share, lower, pixel, shape):
+def supports(start, end, offsets, top, radius, least, shares, lower, pixel, shape):
     """What each path rests on, the paths laid in turn on a map of the bed (its pixels
-    ``pixel`` wide): the greatest height ``t <= top[p] - least[p]`` that the ``share`` of its
-    length lies on, 0 for the bed. The path ``p`` has the segments ``offsets[p]`` to
-    ``offsets[p + 1]``, its top at ``top[p]``, and covers the pixels within ``radius[p]``. Each
-    pixel keeps the last two tops laid on it that differ by more than ``least``, so that the
-    beads of the same layer, or the turn of a spiral just laid, do not hide what is below."""
+    ``pixel`` wide): for each of the ``shares`` of its length, the greatest height ``t <= top[p]
+    - least[p]`` that this share lies on or above, 0 for the bed. The path ``p`` has the
+    segments ``offsets[p]`` to ``offsets[p + 1]``, its top at ``top[p]``, and covers the pixels
+    within ``radius[p]``. Each pixel keeps the last two tops laid on it that differ by more than
+    ``least``, so that the beads of the same layer, or the turn of a spiral just laid, do not
+    hide what is below."""
     over, under = np.zeros((shape[0], shape[1])), np.zeros((shape[0], shape[1]))
-    out = np.zeros(len(top))
+    out = np.zeros((len(top), len(shares)))
     for p in range(len(top)):
         z, thin = top[p], least[p]
         count = 0
@@ -429,7 +430,9 @@ def supports(start, end, offsets, top, radius, least, share, lower, pixel, shape
                 elif under[i, j] <= z - thin:
                     below[m] = under[i, j]
                 m += 1
-        out[p] = np.sort(below)[count - max(1, math.ceil(share * count))]
+        below = np.sort(below)
+        for k in range(len(shares)):
+            out[p, k] = below[count - max(1, math.ceil(shares[k] * count))]
         around = int(radius[p] / pixel)
         for m in range(count):
             for i in range(max(cells[m, 0] - around, 0), min(cells[m, 0] + around + 1, shape[0])):

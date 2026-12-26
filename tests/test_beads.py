@@ -380,6 +380,42 @@ def test_an_infill_every_other_layer_in_gcode(tmp_path):
     assert np.allclose(beads.height[~walls], 0.4)
 
 
+def test_sparse_lines_in_thin_layers_of_gcode(tmp_path):
+    """Lines that cross those of the layer below over less than a twentieth of their length do
+    not rest on the layer under it, nor does the skin above them."""
+    moves, tops = [], 0.1 * np.arange(1, 6)
+    for k, top in enumerate(tops):
+        pitch = 0.4 if k == 4 else 8.0  # a solid layer on lines at 5 %
+        for v in np.arange(0.5 * pitch, 32.0, pitch):
+            line = np.array([[0.0, v], [32.0, v]])
+            moves.append((top, line[:, ::-1] if k % 2 else line, 0.4, 0.1))
+    beads = printed_solid(_gcode(tmp_path, moves))
+    assert np.allclose(beads.height, 0.1, atol=1e-3) and np.allclose(beads.width, 0.4, atol=5e-3)
+
+
+def test_beads_much_wider_than_high_in_gcode(tmp_path):
+    moves = [m for k in range(4) for m in _layer(0.05 * (k + 1), 0.05, k % 2, 1.2, 1.2)]
+    beads = printed_solid(_gcode(tmp_path, moves))
+    assert np.allclose(beads.height, 0.05, atol=1e-3) and np.allclose(beads.width, 1.2, atol=0.01)
+
+
+@pytest.mark.parametrize("raised", [0.15, 5.0])
+def test_a_part_above_the_bed_in_gcode(tmp_path, raised):
+    """Its first layer, higher than the others, hangs: as wide as the beads above it, also over
+    a raft of wider lines."""
+    moves = _layer(raised + 0.3, 0.3, 0)
+    for k in range(3):
+        moves += _layer(raised + 0.5 + 0.2 * k, 0.2, (k + 1) % 2)
+    beads = printed_solid(_gcode(tmp_path, moves))
+    first = np.isclose(beads.start[:, 2] + 0.5 * beads.height, raised + 0.3)
+    assert np.allclose(beads.height[first], 0.3, atol=2e-3)
+    assert np.allclose(beads.height[~first], 0.2, atol=1e-3)
+    raft = [m for k in range(2) for m in _layer(0.3 * (k + 1), 0.3, k % 2, 0.8, 1.2)]
+    part = [m for k in range(3) for m in _layer(1.0 + 0.2 * k, 0.2, k % 2, 0.4, 1.6)]
+    beads = printed_solid(_gcode(tmp_path, raft + part))
+    assert np.allclose(beads.width, [0.8] * len(raft) + [0.4] * len(part), atol=0.01)
+
+
 def test_a_spiral_of_gcode(tmp_path):
     """A wall in one path that rises all the time: as high as a turn."""
     turn = np.linspace(0.0, 2 * np.pi, 101)
@@ -426,6 +462,22 @@ def test_stagger_between_layers_of_a_repeated_direction():
     assert once.cell().size == twice.cell().size == (0.5, 0.5, 2.0)
     assert np.array_equal(once.generate(once.cell()).contains(points),
                           twice.generate(twice.cell()).contains(points))  # fmt: skip
+
+
+@pytest.mark.parametrize("angles", [(0, 180), (45, -135), (0, 0, 180), (0, 90, 180, 270)])
+def test_stagger_between_layers_laid_in_opposite_directions(angles):
+    """A bead runs the same place both ways: the layers shift as those of one direction."""
+    model = PrintedBeads(width=0.5, height=0.25, angles=angles, stagger=0.2, bonded_width=0.38)
+    beads = model.generate(model.cell())
+    lengths = np.array(beads.domain.lengths)
+    points = np.random.default_rng(2).random((200_000, 3)) * lengths + beads.domain.lower
+    exact = model.theory()["volume_fraction"]
+    assert beads.contains(points).mean() == pytest.approx(exact, abs=0.003)
+    if angles == (0, 180):
+        rows = [np.mod(beads.start[np.isclose(beads.start[:, 2], z), 1], 0.5)[0]
+                for z in 0.25 * np.arange(10) + 0.125]  # fmt: skip
+        steps = np.mod(np.diff(rows), 0.5)
+        assert np.allclose(steps, steps[0]) and 0.05 < steps[0] < 0.45
 
 
 def test_the_functions_of_beads_that_overlap():

@@ -633,18 +633,22 @@ class PrintedBeads(Model):
             return len(self.directions) * math.lcm(*turns)
         return 1
 
-    def _rank(self, k: int) -> tuple[int, int]:
-        """How many of the directions before the ``k``-th run along it, and how many of all."""
+    def _rank(self, k: int) -> tuple[int, int, bool]:
+        """How many of the directions before the ``k``-th run along it, how many of all, and
+        whether it runs the other way than the first of them."""
         same = [abs(math.remainder(d - self.directions[k], 180.0)) < 1e-9
                 for d in self.directions]  # fmt: skip
-        return sum(same[:k]), sum(same)
+        first = self.directions[same.index(True)]
+        back = abs(math.remainder(self.directions[k] - first, 360.0)) > 90.0
+        return sum(same[:k]), sum(same), back
 
     def _families(self, layer: int, phase: float) -> tuple[infills.Family, ...]:
         """The families of lines of a layer."""
         if self.straight:
             turn, k = divmod(layer, len(self.directions))
-            before, count = self._rank(k)
-            shift = (0.5 + (turn * count + before) * self.stagger) % 1.0
+            before, count, back = self._rank(k)
+            shift = 0.5 + (turn * count + before) * self.stagger
+            shift = (-shift if back else shift) % 1.0  # counted along the normal, which turns
             return (infills.Family(self.directions[k], self.spacing, shift),)
         return infills.line_families(self.pattern, self.spacing, phase,
                                      direction=self.directions[0], width=self.width)  # fmt: skip

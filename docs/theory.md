@@ -37998,15 +37998,20 @@ is that of the lower phase, laid first: $\varphi_p = \max(D_p, -\min_{q<p} D_q)$
 distance to the beads of the phase $p$.
 
 **From toolpaths.** `printing.printed_solid` lays the beads of a toolpath or of a file of
-G-code. G-code gives the filament pushed, that is the area $A$ of the section, and the height of
-the nozzle, that is the top of the bead. Its bottom is what lies under it: the paths are laid in
-the order of the file on a map of the bed, and each goes down to the highest bead under a
-twentieth of its length, or to the bed at the height 0. Layers of several heights, a line to
-purge the nozzle higher than the first layer and a spiral are read so (tests). A path that rests
-on nothing near, that would be higher than wide, takes the height of its layer. The width follows
-from $A$; where $A$ is too small for a bead of that height, the path is a strand of this section
-on the layer below, $w = \rho_r h$. An infill laid every other layer only, whose ends rest on the
-perimeters of the layer between, is found as long as they are less than a twentieth of it.
+G-code. G-code gives the filament pushed, that is the area $A$ of the section, and the height
+of the nozzle, that is the top of the bead. Its bottom is what lies under it: the paths are
+laid in the order of the file on a map of the bed, and each goes down to the beads under it, or
+to the bed at the height 0. Layers of several heights, a line to purge the nozzle higher than
+the first layer and a spiral are read so (tests). A path may rest on several heights: sparse
+lines cross those of the layer below over a few hundredths of their length, and an infill laid
+every other layer has its ends on the perimeters of the layer between. A bead twice too high is
+about twice too narrow: the height kept is that whose width is nearest to the median of the
+file. A path that rests on nothing near, that would be higher than wide, takes the height of
+its layer, or that which gives it the width of the beads of the layer above where the whole
+layer hangs, as the first of a part raised above the bed. A gap left on purpose under a bead,
+over a raft, is not seen where the bead could fill it. The width follows from $A$; where
+$A$ is too small for a bead of that height, the path is a strand of this section on the layer
+below, $w = \rho_r h$.
 
 ## 374. Infill patterns: families of lines that follow the height (`models.infills`, `printing.toolpaths`)
 
