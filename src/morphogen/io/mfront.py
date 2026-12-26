@@ -172,8 +172,8 @@ def _check(material, kinematics: str) -> str:
     if material.crystal_plastic:
         if material.crystal_plasticity.extended:
             raise ValueError(
-                "mfront: no source for the twins and the cleavage planes of a crystal "
-                "(integrated by morphoGen's solvers only)"
+                "mfront: no source for the twins, the cleavage planes and the dislocations of "
+                "a crystal (integrated by morphoGen's solvers only)"
             )
         return "crystal_finite" if kinematics == "finite" else "crystal"
     if not material.nonlinear:

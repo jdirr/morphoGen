@@ -104,6 +104,11 @@ the table ``structure_grains.csv``. Example::
         - {type: fixed, plane: {x: min}}
         - {type: centrifugal, value: {rpm: 26000, axis: z, center: [-100, 5, 2]}}
 
+``solver: {method: feti}`` cuts the mesh into subdomains (:mod:`morphogen.structures.domains`):
+``subdomains`` their number, ``directions`` (adaptive, single or all), ``threshold`` the test of
+the adaptive ones, ``groups`` the directions of an iteration at most, and ``iterations``. With
+``mpirun -n 32 morphogen structure part.yaml --mpi`` they are shared between the ranks.
+
 ``run: [calculix]`` solves the analysis with CalculiX in ``calculix/``
 (:func:`~morphogen.structures.exports.solve_with_calculix`: ``structure.inp``, its
 results ``structure.frd`` and ``structure.dat``, ``structure.vtu`` and ``structure.pvd``
@@ -138,7 +143,8 @@ ARCHITECTURE = {"model", "volume_fraction", "solid", "materials", "units", "cell
 #: The keys of the conduction of heat (``thermal``) and of its transient
 THERMAL = {"conditions", "transient", "reference", "stresses"}
 TRANSIENT = {"duration", "steps", "theta", "initial", "save"}
-SOLVER = {"method", "tolerance"}
+SOLVER = {"method", "tolerance", "subdomains", "directions", "threshold", "groups", "iterations"}
+METHODS = ("auto", "direct", "amg", "cg", "feti")
 LOCAL = {"points", "candidates", "strength"}
 FILL = {"model", "shell", "resolution", "formats"}
 OUTPUTS = {"directory", "fields", "solvers", "name", "run"}
@@ -355,6 +361,16 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
         raise ConfigError(f"structure.{exc}") from None
     solver = dict(sec.get("solver") or {})
     _check_keys("structure.solver", solver, SOLVER)
+    method = solver.get("method", "auto")
+    if method not in METHODS:
+        raise ConfigError(f"structure.solver.method: among {', '.join(METHODS)}, got {method!r}")
+    own = sorted(set(solver) - {"method", "tolerance"})
+    if own and method != "feti":
+        raise ConfigError(f"structure.solver: {', '.join(own)} with the method feti")
+    try:
+        _domains(solver)
+    except (TypeError, ValueError) as exc:
+        raise ConfigError(f"structure.solver: {exc}") from None
     local = sec.get("local", {})
     if local is not False and local is not None:
         local = dict(local)
@@ -535,10 +551,28 @@ def fill_part(body, infill: dict, *, shell: float = 0.0, resolution: int = 128,
             "resolution": int(resolution), "faces": len(filled.part.faces)}  # fmt: skip
 
 
-def run_structure(cfg: StructureConfig, *, log=None) -> tuple[dict, Path]:
+def _domains(solver: dict, comm=None, threads: int | None = None):
+    """The solver of a configuration: its method, or the subdomains of ``feti``
+    (:class:`~morphogen.structures.domains.Domains`), which a communicator asks for."""
+    from morphogen.structures.domains import Domains
+
+    method = solver.get("method", "auto")
+    if comm is not None and method not in ("auto", "feti"):
+        raise ConfigError(f"structure.solver.method: feti on the ranks of MPI, not {method}")
+    if comm is None and method != "feti":
+        return method
+    own = {k: solver[k] for k in ("directions", "threshold", "groups", "iterations")
+           if k in solver}  # fmt: skip
+    return Domains(count=solver.get("subdomains"), comm=comm, threads=threads, **own)
+
+
+def run_structure(
+    cfg: StructureConfig, *, log=None, comm=None, threads: int | None = None
+) -> tuple[dict, Path]:
     """Run a configuration: the part read and meshed, its materials homogenized, the
     analysis solved and its results written (see the module); the summary and the output
-    directory."""
+    directory. ``comm``: the ranks that solve it together, this one the first
+    (:func:`~morphogen.structures.domains.run_on_ranks`), each on ``threads`` threads."""
     from morphogen import __version__
     from morphogen.io.cad import mesh_cad, read_cad, shape_step
     from morphogen.structures.exports import (
@@ -623,7 +657,7 @@ def run_structure(cfg: StructureConfig, *, log=None) -> tuple[dict, Path]:
     if local.get("strength") is not None:
         strength = float(local["strength"])
     say("solving")
-    options = {"solver": cfg.solver.get("method", "auto"),
+    options = {"solver": _domains(cfg.solver, comm, threads),
                "tolerance": float(cfg.solver.get("tolerance", 1e-10))}  # fmt: skip
     if kind is StructuralProblem:
         options.update(local=cfg.local is not None, points=int(local.get("points", 3)),
@@ -731,6 +765,7 @@ def _conduct(cfg: StructureConfig, mesh, materials, outdir: Path, files: dict, s
     spec = cfg.thermal
     problem = ThermalProblem(mesh, materials, spec["conditions"])
     method = cfg.solver.get("method", "auto")
+    method = "auto" if method == "feti" else method  # (one unknown per node)
     tolerance = float(cfg.solver.get("tolerance", 1e-10))
     transient = spec["transient"]
     if transient is None:

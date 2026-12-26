@@ -82,7 +82,7 @@ from morphogen.homogenization.tensors import (
 #: ``morphogen.homogenization.behaviours._KERNELS``, a change of those kernels comes
 #: with a change of this number, which makes the caches of Numba of the earlier
 #: versions stale (2: twins and cleavage planes among the systems of the crystals).
-_KERNELS = 25
+_KERNELS = 26
 
 #: The six symmetric directions of dC in the tangent of the logarithmic points
 _PAIRS = ((0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1))
@@ -269,7 +269,7 @@ def _finite_chunk(kind, mat, pmat, data, hg, dtemp, dt, old, new, pk1, tangent, 
             c = pmat[i]
             fail = cp_finite(systems[m], cp_par[c], cp_h[c], cp_n[c], matrices[m], hg[i], eth,
                              dt, old[i], new[i], pk1[i], tangent[i], guess, ratio,
-                             work)  # fmt: skip
+                             work, dtemp)  # fmt: skip
         else:
             fail = _log_point(k, matrices[m], params[max(pmat[i], 0)], nk, hg[i], eth, dt,
                               old[i], new[i], pk1[i], tangent[i], buf, lw, v6, tan6, f2, hw, pw,

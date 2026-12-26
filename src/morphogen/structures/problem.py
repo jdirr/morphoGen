@@ -747,6 +747,28 @@ class StructuralProblem:
                 "components (a face, or points) so that it cannot move as a rigid body"
             )
 
+    def _displacements(self, held, values, f, solver, tolerance: float):
+        """The displacements under nodal loads ``f``, the components ``held`` at their
+        ``values``, the internal forces ``K u`` and the course of the solution."""
+        if solver == "feti" or not isinstance(solver, str):
+            from morphogen.structures.domains import Domains, solve_by_domains
+
+            options = Domains() if solver == "feti" else solver
+            if not isinstance(options, Domains):
+                raise ValueError(f"solver: the name of a solver or Domains, got {solver!r}")
+            return solve_by_domains(self, held, values, f, options, float(tolerance))
+        t0 = time.perf_counter()
+        k = self.stiffness()
+        u = np.zeros(self.n_dofs)
+        u[held] = values[held]
+        free = np.flatnonzero(~held)
+        rhs = f[free] - k[free][:, np.flatnonzero(held)] @ u[held]
+        kff = k[free][:, free].tocsr()
+        assembled = time.perf_counter()
+        x, info = self._solver(kff, free, solver, tolerance).solve(rhs)
+        u[free] = x
+        return u, k @ u, {**info.to_dict(), "assembly_s": assembled - t0}
+
     def _solver(self, kff, free: np.ndarray, method: str, tolerance: float):
         from morphogen.homogenization.fe import linear_interpolation
         from morphogen.homogenization.solvers import LinearSolver, choose_method
@@ -772,10 +794,12 @@ class StructuralProblem:
               points: int = 3, candidates: int = CANDIDATES,
               strength: float | None = None) -> StructuralResult:  # fmt: skip
         """The solution (:class:`StructuralResult`): ``solver`` among ``auto``,
-        ``direct``, ``amg`` and ``cg`` (:mod:`morphogen.homogenization.solvers`) and its
-        relative ``tolerance``; ``local``: the local stresses of the architecture at the
-        ``points`` most loaded points (of the ``candidates`` elements of the largest von
-        Mises stress), against the ``strength`` of its solid (by default the yield stress
+        ``direct``, ``amg`` and ``cg`` (:mod:`morphogen.homogenization.solvers`), or ``feti``
+        and the :class:`~morphogen.structures.domains.Domains` that set it (the subdomains of
+        :mod:`morphogen.structures.domains`, on the threads of a machine or the ranks of a
+        cluster), and its relative ``tolerance``; ``local``: the local stresses of the
+        architecture at the ``points`` most loaded points (of the ``candidates`` elements of
+        the largest von Mises stress), against the ``strength`` of its solid (by default the yield stress
         of its plasticity, when it has one)."""
         from morphogen.homogenization.fe import GAUSS, _elastic_fields
 
@@ -785,17 +809,9 @@ class StructuralProblem:
         self._check_rigid(np.flatnonzero(held))
         loads, resultants = self.load_vector()
         f = loads + self.thermal_loads()
-        k = self.stiffness()
-        u = np.zeros(self.n_dofs)
-        u[held] = values[held]
-        free = np.flatnonzero(~held)
-        rhs = f[free] - k[free][:, np.flatnonzero(held)] @ u[held]
-        kff = k[free][:, free].tocsr()
-        assembled = time.perf_counter()
-        linear = self._solver(kff, free, solver, tolerance)
-        x, info = linear.solve(rhs)
-        u[free] = x
-        residual = k @ u - f
+        started = time.perf_counter()
+        u, internal, info = self._displacements(held, values, f, solver, tolerance)
+        residual = internal - f
         reactions = {}
         for c in self.conditions:
             if c.label in held_by:
@@ -811,7 +827,7 @@ class StructuralProblem:
             strain, stress, work = _elastic_fields(self.mesh.nodes, self.mesh.elements,
                                                    self.mesh.order, self.regions, matrices,
                                                    eigen, 0.0, u, gp, gw)  # fmt: skip
-            strain_energy = 0.5 * float(u @ (k @ u))
+            strain_energy = 0.5 * float(u @ internal)
         else:
             strain, stress, work, measure = _thermoelastic_fields(
                 self.mesh.nodes,
@@ -841,8 +857,8 @@ class StructuralProblem:
             reactions=reactions,
             loads=resultants,
             info={
-                **info.to_dict(),
-                "assembly_s": round(assembled - t0, 4),
+                **info,
+                "assembly_s": round(started - t0 + info.get("assembly_s", 0.0), 4),
                 "total_s": round(solved - t0, 4),
             },
         )

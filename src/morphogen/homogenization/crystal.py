@@ -90,6 +90,13 @@ not set (:func:`microdamage_band`). The lips of a plane under pressure rub: the 
 of its accommodation systems has Coulomb's ``friction`` times the pressure (0 by
 default).
 
+**Dislocations** (``dislocations``). The slip systems of a crystal may follow, in place of the
+power law and of the hardening above, the law of their dislocations
+(:class:`~morphogen.homogenization.dislocations.Dislocations`): a density per system that
+stores and annihilates, the resistance of the forest, and a rate of slip activated by the
+temperature. Their only parameter is then ``tau_0``, the friction of the lattice, nil by
+default.
+
 The interaction matrix is uniform (Taylor hardening) by default; ``[h_self, h_latent]``;
 the six coefficients of Franciosi for the octahedral systems, in the order self,
 coplanar, Hirth lock, collinear, glissile junction, Lomer lock; or a full matrix.
@@ -112,6 +119,16 @@ from dataclasses import dataclass
 import numpy as np
 from numba import njit
 
+from morphogen.homogenization.dislocations import (
+    N_COLUMNS,
+    N_RATES,
+    Dislocations,
+    densities,
+    dislocation_rates,
+    dislocation_state,
+    overstress_of,
+    slip_rate,
+)
 from morphogen.homogenization.tensors import (
     elastic_stress,
     gauss_solve,
@@ -211,6 +228,7 @@ FIELDS = (
     "cleavage_opening",
     "cleavage_damage",
     "cleavage_microdamage",
+    "dislocation_density",
 )
 
 
@@ -595,7 +613,9 @@ class CrystalPlasticity:
     strength of its cleavage planes (Aslan et al. 2011), the damage of the planes
     easing its slip in return. ``cleavage_regularization``: the micromorphic modulus and
     the length of the microdamage that regularizes the planes (Aslan & Forest 2009:
-    :func:`microdamage_band`), whose softening is then linear."""
+    :func:`microdamage_band`), whose softening is then linear. ``dislocations``: the law of the
+    dislocations of the slip systems (:class:`~morphogen.homogenization.dislocations.
+    Dislocations`) in place of ``Q ... n``, for a crystal without twins nor cleavage."""
 
     families: tuple[tuple[str, tuple[float, ...]], ...]
     interaction: tuple = ()
@@ -610,6 +630,7 @@ class CrystalPlasticity:
     twin_reorientation_growth: float | None = None
     cleavage_coupling: float = 0.0
     cleavage_regularization: tuple[float, float] | None = None
+    dislocations: Dislocations | None = None
 
     def __post_init__(self) -> None:
         fams = []
@@ -642,6 +663,16 @@ class CrystalPlasticity:
                 )
             spec = dict(zip(CLEAVAGE_PARAMS, values, strict=True))
             planes.append((name, _cleavage_params(name, spec, {})))
+        if self.dislocations is not None:
+            law = Dislocations.from_config(self.dislocations)
+            object.__setattr__(self, "dislocations", law)
+            if twins or planes:
+                raise ValueError("crystal_plasticity.dislocations: a crystal without twins nor "
+                                 "cleavage planes")  # fmt: skip
+            for name, values in fams:
+                if any(values[1:5]):
+                    raise ValueError(f"crystal_plasticity.{name}: Q, b, C and D are those of the "
+                                     "power law, not of dislocations (tau0 alone)")  # fmt: skip
         if not fams and not twins and not planes:
             raise ValueError("crystal_plasticity: give at least one slip family")
         for what, group in (("slip family", fams), ("twin family", twins), ("cleavage", planes)):
@@ -796,8 +827,9 @@ class CrystalPlasticity:
 
     @property
     def extended(self) -> bool:
-        """Whether the crystal twins or cleaves (systems that are not slip systems)."""
-        return bool(self.twins or self.cleavage)
+        """Whether the crystal twins, cleaves or follows the law of its dislocations: more than
+        the parameters of :data:`PARAMS`."""
+        return bool(self.twins or self.cleavage or self.dislocations is not None)
 
     @property
     def reorients(self) -> bool:
@@ -857,7 +889,7 @@ class CrystalPlasticity:
         return np.array(rows, dtype=float).reshape(-1, len(PARAMS))
 
     def kinds_array(self) -> np.ndarray:
-        """What each system is, beside its parameters (N x 9): its kind (:data:`SLIP`,
+        """What each system is, beside its parameters (N x 26): its kind (:data:`SLIP`,
         :data:`TWIN`, :data:`OPENING`, :data:`ACCOMMODATION`), the rate of its softening
         (cleavage), its share of the saturation per unit of shear, ``1 / (gamma_tw
         F_sat)`` (twins), its cleavage plane (-1 for the others), the share of its
@@ -870,9 +902,12 @@ class CrystalPlasticity:
         its twinned fraction per unit of shear, ``1 / gamma_tw`` (a twin), the rate at
         which the slip of the crystal lowers its strength and the micromorphic modulus of
         its regularization (the systems of the cleavage planes: ``cleavage_coupling``,
-        ``cleavage_regularization``)."""
+        ``cleavage_regularization``); then the law of its dislocations
+        (:meth:`~morphogen.homogenization.dislocations.Dislocations.columns`; nil without)."""
         ratio = self.c_over_a
-        out = np.zeros((self.n_systems, 11))
+        out = np.zeros((self.n_systems, CP_WIDTH - CP_KIND))
+        if self.dislocations is not None:
+            out[:, CP_LAW - CP_KIND :] = self.dislocations.columns()
         out[:, 3] = -1.0
         out[:, 6:8] = -1.0
         row = self.n_slip
@@ -944,7 +979,7 @@ class CrystalPlasticity:
         planes = ("cleavage_opening", "cleavage_damage") if self.cleavage else ()
         if self.regularized:
             planes += ("cleavage_microdamage",)
-        return twins + planes
+        return twins + planes + (("dislocation_density",) if self.dislocations else ())
 
     def check_softening(self, stiffness, force: bool = False) -> None:
         """Refuse cleavage planes that soften faster than the crystal unloads
@@ -982,7 +1017,9 @@ class CrystalPlasticity:
     def point_fields(
         self, slips, *, openings=None, turned=None, orientations=None, micro=None
     ) -> dict:
-        """The fields of points from the cumulated slips of their systems (points x N):
+        """The fields of points from the cumulated slips of their systems (points x N; for the
+        law of the dislocations their densities ``rho / rho_0 - 1``, which give the
+        ``dislocation_density`` of the points, the sum over their systems):
         the ``twin_fraction`` (with twins), the ``cleavage_opening`` (the opening strain
         of the planes) and the ``cleavage_damage`` of the most damaged plane, the share of
         its strength that its damage has taken (with cleavage planes: ``1 - exp(-w d)``;
@@ -1063,6 +1100,8 @@ class CrystalPlasticity:
                     lost = -np.expm1(-rate * own[:, k])
                 damage = np.maximum(damage, lost)
             out["cleavage_damage"] = damage
+        if self.dislocations is not None:  # of all the systems of the points
+            out["dislocation_density"] = self.dislocations.density * (1.0 + slips).sum(axis=1)
         return out
 
     def state_fields(self, state, finite: bool = False, orientations=None) -> dict:
@@ -1089,6 +1128,9 @@ class CrystalPlasticity:
     def to_config(self) -> dict:
         families = {name: dict(zip(PARAMS, v, strict=True)) for name, v in self.families}
         out: dict = {"families": families}
+        if self.dislocations is not None:
+            out["families"] = {name: {"tau0": v[0]} for name, v in self.families}
+            out["dislocations"] = self.dislocations.to_config()
         if self.c_over_a is not None:
             out["c_over_a"] = self.c_over_a
         if self.twins:
@@ -1141,8 +1183,9 @@ class CrystalPlasticity:
         microdamage of the planes, ``{modulus, length}`` with their linear ``softening``,
         or ``{width, ratio}`` of their damage band with their fracture ``energy``:
         :func:`microdamage_parameters`); ``c_over_a``: the ratio
-        of a hexagonal lattice. The slip families default to the octahedral one, to none
-        with twins or cleavage planes."""
+        of a hexagonal lattice; ``dislocations``: the parameters of the law of the
+        dislocations, in place of all but ``tau0``. The slip families default to the
+        octahedral one, to none with twins or cleavage planes."""
         if isinstance(spec, CrystalPlasticity):
             return spec
         if not isinstance(spec, dict):
@@ -1168,13 +1211,22 @@ class CrystalPlasticity:
             turn = turn["threshold"]
         untwins = _share(spec.pop("twin_detwinning", True), "twin_detwinning")
         defaults = dict(_DEFAULTS)
+        law = spec.pop("dislocations", None)
+        if law is not None:
+            law = Dislocations.from_config(law)
+            defaults.update(tau0=0.0, K=1.0, n=1.0)  # (K and n: not read)
+            own = [v for v in families.values() if v] if isinstance(families, dict) else []
+            given = {_ALIASES.get(k, k) for d in (spec, *own) for k in d} & set(PARAMS)
+            if given - {"tau0"}:
+                raise ValueError(f"crystal_plasticity: {sorted(given - {'tau0'})} with "
+                                 "dislocations (the friction tau0 alone)")  # fmt: skip
         for key, value in spec.items():
             key = _ALIASES.get(key, key)
             if key not in PARAMS:
                 raise ValueError(
                     f"crystal_plasticity: unknown key {key!r}; parameters {PARAMS}, families, "
                     "interaction, twins, twin_saturation, twin_reorientation, "
-                    "twin_detwinning, cleavage, c_over_a"
+                    "twin_detwinning, cleavage, c_over_a, dislocations"
                 )
             defaults[key] = float(value)
         fams = []
@@ -1248,6 +1300,7 @@ class CrystalPlasticity:
             twin_reorientation_growth=growth,
             cleavage_coupling=coupling,
             cleavage_regularization=regular,
+            dislocations=law,
         )
 
 
@@ -1292,7 +1345,7 @@ class CrystalPlasticity:
 # ``d`` the sum of the cumulated slips of the systems of the plane. The cumulated plastic
 # strain counts the slips and the twins, not the systems of the cleavage planes.
 #
-# Work arrays of a kernel (``work``): vectors (26, N): residual, resolved shear stresses,
+# Work arrays of a kernel (``work``): vectors (30, N): residual, resolved shear stresses,
 # overstresses, signs, trial resolved shear stresses (small strains), trial slips, trial
 # residual, slips, active flags, trial overstresses, the exponentials of the isotropic
 # hardening, the softening of the cleavage planes, the systems held at nothing, the
@@ -1302,9 +1355,13 @@ class CrystalPlasticity:
 # damage of the plane of each opening system, the slips below which a system does not
 # start with the viscosity that they were computed for (3), the exponential of the
 # damage of the plane of each opening system, and the systems whose resolved stresses
-# are derived (finite strains);
-# matrices (4, N, N): Jacobian, its
-# factorization, d tau / d dgamma, m_s : C : m_r; right-hand sides (N, 9); 3 x 3 tensors
+# are derived (finite strains); for the law of the dislocations, the densities, the
+# resistance of their forest, the overstress of the rate of slip and its derivative with
+# the slip (4);
+# matrices (7, N, N): Jacobian, its
+# factorization, d tau / d dgamma, m_s : C : m_r, and for the law of the dislocations the
+# derivatives of the densities, those of the stresses that they give and a matrix to
+# solve for the densities; right-hand sides (N, 9); 3 x 3 tensors
 # (24, 3, 3); their derivatives with respect to each slip (3, N, 3, 3); Schmid tensors
 # and C : m (2, N, 6); vectors (6, 9); indices of the active systems (N); the internal
 # variables of two substeps (2, width); the share of the crystal left to twin, the
@@ -1312,7 +1369,8 @@ class CrystalPlasticity:
 # the planes broken through had, the derivatives that the last evaluation of the slips
 # had (0: none, 1: those of the active systems, 2: of all), the time step of the
 # starting slips kept, and the material whose Schmid tensors are kept (its key + 1; 0:
-# none) (7); the systems, the elasticity and the thermal strain of a turned lattice
+# none) (7), then the constants of the dislocations at the temperature of the point
+# (N_RATES); the systems, the elasticity and the thermal strain of a turned lattice
 # ((N, 6) and (3, 6, 6)); the indices of the systems that slip (small strains) and of
 # those that have slipped, which harden the others (N each).
 #
@@ -1338,8 +1396,10 @@ CP_ALPHA = 7
 #: regularizes (the systems of the cleavage planes; 0: a local softening)
 CP_KIND, CP_SOFT, CP_SAT, CP_GROUP, CP_CLOSE, CP_TURN, CP_OPEN, CP_FAMILY, CP_SHEAR = range(7, 16)
 CP_COUPLE, CP_MICRO = 16, 17
+#: The first of the columns of the law of the dislocations (its mark, 1; 0: the power law)
+CP_LAW = 18
 #: Width of the parameters of a system for the kernels
-CP_WIDTH = 18
+CP_WIDTH = CP_LAW + N_COLUMNS
 #: The internal variables of a lattice that its twins turn, after the others: its rotation
 #: from that of the grain, less the identity (9), the twin that would bring it back (its
 #: index + 1; 0 without one, -1 for a lattice turned more than once) and the twinned
@@ -1386,8 +1446,8 @@ def work_blocks(count, n_max):
     takes a set)."""
     n = max(n_max, 1)
     return (
-        np.zeros((count, 26, n)),
-        np.zeros((count, 4, n, n)),
+        np.zeros((count, 30, n)),
+        np.zeros((count, 7, n, n)),
         np.zeros((count, n, 9)),
         np.zeros((count, 24, 3, 3)),
         np.zeros((count, 3, n, 3, 3)),
@@ -1395,7 +1455,7 @@ def work_blocks(count, n_max):
         np.zeros((count, 6, 9)),
         np.zeros((count, n), dtype=np.int64),
         np.zeros((count, 2, CP_ALPHA + 2 * n + 18 + CP_TURNED + 1 + n)),
-        np.zeros((count, 7)),
+        np.zeros((count, 7 + N_RATES)),
         np.zeros((count, n, 6)),
         np.zeros((count, 3, 6, 6)),
         np.zeros((count, n), dtype=np.int64),
@@ -1543,6 +1603,12 @@ def _tau_finite(ns, dg, sys, fe_tr, dm, eth, tau, dtau, with_jac, w3, wg, s6, ac
 
 
 @njit(cache=True, inline="always")
+def _dislocated(par):
+    """Whether the systems of a crystal follow the law of their dislocations."""
+    return par.shape[1] > CP_LAW and par[0, CP_LAW] > 0.0
+
+
+@njit(cache=True, inline="always")
 def _one_sense(par, s):
     """Whether a system flows in one sense only: a twin that does not untwin, the
     opening of a cleavage plane that does not close."""
@@ -1597,6 +1663,11 @@ def _cp_eval(finite, par, h, ns, dt, alpha0, v0, dg, act, sgn, sys, dm, fe_tr, e
     hardening = work[13]  # the systems that have slipped (for the ``b`` of ``ex``): those
     count = 0  # that harden the others
     extended = par.shape[1] > CP_KIND
+    law = _dislocated(par)
+    if law:
+        dislocation_state(par[0, CP_LAW:], work[9][7:], h, ns, dt, v0, dg, act, with_jac > 0,
+                          wv[26], wv[27], wv[28], wv[29], wm[6], wm[4], work[13],
+                          wm[5])  # fmt: skip
     if finite:
         rows = wv[25]  # the systems whose resolved stresses are derived: the active ones,
         if with_jac > 0:  # and the opening of the planes whose pressure holds one of them
@@ -1785,6 +1856,8 @@ def _cp_eval(finite, par, h, ns, dt, alpha0, v0, dg, act, sgn, sys, dm, fe_tr, e
                     r = hardening[j]
                     acc += h[s, r] * (1.0 - ex[r])
                 iso += q * acc
+        if law:
+            iso += wv[27][s]
         if extended and bound[s] > 0.5:
             fv[s] = -over - eased * iso
         elif one_sense:
@@ -1794,10 +1867,11 @@ def _cp_eval(finite, par, h, ns, dt, alpha0, v0, dg, act, sgn, sys, dm, fe_tr, e
         else:
             fv[s] = abs(over) - iso
         if act[s] > 0.5:
+            viscous = wv[28][s] if law else k * (mag / dt) ** (1.0 / n)
             if sgn[s] > 0.0:
-                res[s] = over - iso - wall - k * (mag / dt) ** (1.0 / n)
+                res[s] = over - iso - wall - viscous
             else:
-                res[s] = -over - eased * iso - k * (mag / dt) ** (1.0 / n)
+                res[s] = -over - eased * iso - viscous
             worst = max(worst, abs(res[s]))
         else:
             res[s] = 0.0
@@ -1862,7 +1936,11 @@ def _cp_eval(finite, par, h, ns, dt, alpha0, v0, dg, act, sgn, sys, dm, fe_tr, e
                         v -= _BARRIER * tau0 * par[r, CP_SAT] / (phi * phi) * way
                     if rub > 0.0:  # the pressure of the plane changes with the slips
                         v += rub * sgn[r] * dtau[o, r]
-                if r == s:
+                if law:
+                    v -= wm[5][s, r]  # the densities
+                    if r == s:
+                        v -= wv[29][s]
+                elif r == s:
                     v -= c * (1.0 - d * sgn[s] * alpha0[s]) / (1.0 + d * mag) ** 2
                     v -= k / (n * dt) * (mag / dt) ** (1.0 / n - 1.0)
                 jac[s, r] = v
@@ -1904,6 +1982,7 @@ def _active_newton(finite, par, h, ns, dt, alpha0, v0, sys, dm, fe_tr, eth, work
     jac = wm[0]
     lu = wm[1]
     extended = par.shape[1] > CP_KIND
+    law = _dislocated(par)
     for _ in range(_MAX_LOCAL):
         if first >= 0.0:
             worst = first
@@ -1980,9 +2059,13 @@ def _active_newton(finite, par, h, ns, dt, alpha0, v0, sys, dm, fe_tr, eth, work
             if res[s] < 0.0 and mag + wr[a, 0] <= 0.0:
                 k = par[s, 5]
                 n = par[s, 6]
-                viscous = k * (mag / dt) ** (1.0 / n)
-                # the residual without the viscous stress, brought back to no slip
-                still = res[s] + viscous - (jac[s, s] + viscous / (n * mag)) * mag
+                if law:
+                    viscous = wv[28][s]
+                    still = res[s] + viscous - (jac[s, s] + wv[29][s]) * mag
+                else:
+                    viscous = k * (mag / dt) ** (1.0 / n)
+                    # the residual without the viscous stress, brought back to no slip
+                    still = res[s] + viscous - (jac[s, s] + viscous / (n * mag)) * mag
                 if still < 0.0:
                     leave[s] = 1.0
                     some = True
@@ -2109,6 +2192,7 @@ def _cp_solve(finite, par, h, ns, dt, alpha0, v0, sys, dm, fe_tr, eth, work):
     act = wv[8]
     bound = wv[12]  # the openings of the cracks held closed: their slips are fixed
     extended = par.shape[1] > CP_KIND
+    law = _dislocated(par)
     twins = 0
     active = False
     for s in range(ns):
@@ -2138,7 +2222,7 @@ def _cp_solve(finite, par, h, ns, dt, alpha0, v0, sys, dm, fe_tr, eth, work):
         return 1
     scale = 0.0
     for s in range(ns):
-        scale = max(scale, abs(tau[s]) + par[s, 0] + par[s, 5])
+        scale = max(scale, abs(tau[s]) + par[s, 0] + (wv[27][s] if law else par[s, 5]))
     tol = _LOCAL_TOL * scale
     first = worst  # the slips are evaluated: the iteration starts from there
     # the slips below which a system does not start: kept from a point to the next, for
@@ -2164,7 +2248,13 @@ def _cp_solve(finite, par, h, ns, dt, alpha0, v0, sys, dm, fe_tr, eth, work):
             c = par[s, 3]
             k = par[s, 5]
             n = par[s, 6]
-            if floor_k[s] != k or floor_n[s] != n:
+            if law:  # (the rate of the smallest slip, at the density of the system)
+                rates = work[9][7:]
+                unit = par[s, CP_LAW + 3] * wv[26][s]
+                pace = rates[1] / math.sqrt(wv[26][s])
+                floors[s] = overstress_of(_SLIP_FLOOR / (dt * unit), pace, rates[2],
+                                          rates[3])[0]  # fmt: skip
+            elif floor_k[s] != k or floor_n[s] != n:
                 floors[s] = k * (_SLIP_FLOOR / dt) ** (1.0 / n)
                 floor_k[s] = k
                 floor_n[s] = n
@@ -2184,7 +2274,11 @@ def _cp_solve(finite, par, h, ns, dt, alpha0, v0, sys, dm, fe_tr, eth, work):
             act[s] = 1.0
             sgn[s] = sign
             relax = abs(wm[2][s, s]) + c
-            d0 = min(dt * (0.5 * fv[s] / k) ** n, 0.1 * fv[s] / max(relax, 1e-300))
+            if law:
+                start = dt * unit * slip_rate(0.5 * fv[s], pace, rates[2], rates[3])
+            else:
+                start = dt * (0.5 * fv[s] / k) ** n
+            d0 = min(start, 0.1 * fv[s] / max(relax, 1e-300))
             if extended and par[s, CP_SAT] > 0.0 and sign > 0.0:
                 # a twin: half of the share of the crystal left to those that may start
                 d0 = min(d0, 0.5 * work[9][0] / (par[s, CP_SAT] * twins))
@@ -2247,8 +2341,16 @@ def _solve_slips(finite, par, h, ns, dt, old, new, sys, dm, fe_tr, eth, guess, r
 
 
 @njit(cache=True)
-def _update_hardening(par, ns, dg, old, new):
+def _update_hardening(par, h, ns, dg, old, new, work):
     extended = par.shape[1] > CP_KIND
+    if _dislocated(par):  # the densities at the end of the step
+        w = work[0][26]
+        densities(par[0, CP_LAW:], h, ns, old[CP_ALPHA + ns : CP_ALPHA + 2 * ns], dg, w,
+                  work[1][6], work[1][4], work[13], False)  # fmt: skip
+        for s in range(ns):
+            new[CP_ALPHA + s] = old[CP_ALPHA + s] + dg[s]
+            new[CP_ALPHA + ns + s] = w[s] - 1.0
+        return
     for s in range(ns):
         d = par[s, 4]
         new[CP_ALPHA + s] = (old[CP_ALPHA + s] + dg[s]) / (1.0 + d * abs(dg[s]))
@@ -2607,13 +2709,13 @@ def _small_step(sys, par, h, ns, dm, emech, dt, old, new, sig, guess, ratio, wor
     for r in range(6):
         new[r] = old[r] + dep[r]
     new[6] = old[6] + math.sqrt(max(2.0 / 3.0 * _ddot6(flow, flow), 0.0))
-    _update_hardening(par, ns, dg, old, new)
+    _update_hardening(par, h, ns, dg, old, new, work)
     return 0
 
 
 @njit(cache=True)
 def cp_small(sys, par, h, ns, dm, eps, eth, dt, old, new, sig, tan, guess, ratio, work,
-             sym=True, key=-1):  # fmt: skip
+             sym=True, key=-1, dtemp=0.0):  # fmt: skip
     """Implicit update of a Méric-Cailletaud point in small strains over a step ``dt``:
     strain ``eps`` (engineering), thermal strain ``eth`` (tensor components), slip
     systems ``sys`` (slip direction, plane normal) and elasticity ``dm`` in the axes of the
@@ -2621,7 +2723,10 @@ def cp_small(sys, par, h, ns, dm, eps, eth, dt, old, new, sig, tan, guess, ratio
     (symmetrized with ``sym``); returns 1 if the local iteration fails, even in
     substeps. ``key``: a number of the material of the point (its systems and its
     elasticity), 0 or more: the Schmid tensors of the last point integrated with these
-    ``work`` arrays are kept for a point of the same key (-1: computed for each point)."""
+    ``work`` arrays are kept for a point of the same key (-1: computed for each point).
+    ``dtemp``: the change of temperature of the point (for the law of the dislocations)."""
+    if _dislocated(par):
+        dislocation_rates(par[0, CP_LAW:], dtemp, work[9][7:])
     wv = work[0]
     wm = work[1]
     wr = work[2]
@@ -2774,19 +2879,22 @@ def _finite_step(sys, par, h, ns, dm, hg, eth, dt, old, new, guess, ratio, work)
             sym = 0.5 * (gam[i, j] + gam[j, i])
             acc += sym * sym
     new[6] = old[6] + math.sqrt(2.0 / 3.0 * acc)
-    _update_hardening(par, ns, work[0][7], old, new)
+    _update_hardening(par, h, ns, work[0][7], old, new, work)
     return 0
 
 
 @njit(cache=True)
-def cp_finite(sys, par, h, ns, dm, hg, eth6, dt, old, new, pk1, tan, guess, ratio, work):
+def cp_finite(sys, par, h, ns, dm, hg, eth6, dt, old, new, pk1, tan, guess, ratio, work,
+              dtemp=0.0):  # fmt: skip
     """Implicit update of a Méric-Cailletaud point in finite strains: displacement gradient
     ``hg`` (``F - I``, 9 components row by row), thermal strain ``eth6`` (tensor
     components, Green-Lagrange, of the lattice), slip systems ``sys`` and elasticity
     ``dm`` of the lattice in the intermediate configuration, axes of the sample. Fills
     the first Piola-Kirchhoff stress ``pk1``, the internal variables and the tangent
     ``tan = d P / d F`` (9 x 9); returns 1 if the local iteration fails, even in
-    substeps."""
+    substeps. ``dtemp``: as :func:`cp_small`."""
+    if _dislocated(par):
+        dislocation_rates(par[0, CP_LAW:], dtemp, work[9][7:])
     wv = work[0]
     wm = work[1]
     wr = work[2]

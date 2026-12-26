@@ -19,6 +19,9 @@ morphoGen, or filled with that architecture.
   each from the homogenized analysis (the grains are not meshed), and the law of the largest;
 * :mod:`~morphogen.structures.resolved`: the analysis grain by grain, on a mesh that follows
   the grain boundaries (:mod:`morphogen.mesh.grains`);
+* :mod:`~morphogen.structures.domains`: the mesh shared between the processes of a cluster
+  (or the threads of a machine), a grain whole on one of them, and its solver by adaptive
+  multipreconditioned FETI;
 * :mod:`~morphogen.structures.exports`: the fields for ParaView (VTU, XDMF), and the
   inputs of Abaqus, CalculiX and Code_Aster with the homogenized anisotropic material; the
   analysis solved by CalculiX, its results for ParaView with the script that shows them,
@@ -55,6 +58,7 @@ from morphogen.structures.conditions import (
     pressure,
     traction,
 )
+from morphogen.structures.domains import Domains, run_on_ranks
 from morphogen.structures.exports import CalculixCheck, solve_with_calculix
 from morphogen.structures.grains import (
     GrainStresses,
@@ -90,6 +94,7 @@ __all__ = [
     "CalculixCheck",
     "CellFields",
     "Condition",
+    "Domains",
     "EffectiveMaterial",
     "GrainProblem",
     "GrainStresses",
@@ -121,6 +126,7 @@ __all__ = [
     "pressure",
     "resolved_stresses",
     "rotation_matrix",
+    "run_on_ranks",
     "solve_with_calculix",
     "temperature",
     "traction",
