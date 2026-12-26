@@ -405,12 +405,13 @@ the path each time.
 ## 6. The plate during the build
 
 As the wall grows, the laser goes away from the plate: the thermocouples peak in the first
-ten minutes, then come down by 50 °C while the power stays the same. `grow_wall` computes
-the wall averaged along its length, layer after layer, on a plate taken at one temperature:
-the heat goes down the wall, is kept by the metal added, and leaves by the faces. Two values
-of the plate are not known, its heat capacity and its loss to the machine. They are fitted
-on coupon 4, and used unchanged for the three others, whose power, speed, layers and
-thickness are their own and whose absorbed power is that of their first layers (section 5):
+ten minutes, then come down by 50 to 80 °C while the power stays the same. `grow_wall`
+computes the wall averaged along its length, layer after layer, on a plate taken at one
+temperature: the heat goes down the wall, is kept by the metal added, and leaves by the
+faces. Two values of the plate are not known, its heat capacity and its loss to the machine.
+They are fitted on coupon 4, and used unchanged for the three others, whose power, speed,
+layers and thickness are their own and whose absorbed power is that of their first layers
+(section 5):
 
 ```python
 from scipy.optimize import least_squares

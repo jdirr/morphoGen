@@ -36556,10 +36556,10 @@ $10^{-6}$; a wall held by radiation alone at Stefan and Boltzmann's temperature.
 were. Fitted on two or three layers, all of them stand outside of the loop, 3 to 8 mm from
 the path, in two pairs at the same two places on the four plates (the start inside predicts
 the next layer worse, or takes a plate 1.5 mm thick). Four fits apart give a plate 10 to 13
-mm thick and 50 to 62 % of the power absorbed. The plate then cools by 50 °C while the wall
-grows under a constant power. Two values of the plate, its capacity and its loss, fitted on
-coupon 4 predict the 45 minutes of coupons 5 and 10 within 7 °C (rms), and coupon 11 within
-24 °C, 22 °C too low.
+mm thick and 50 to 62 % of the power absorbed. The plate then cools by 50 to 80 °C while the
+wall grows under a constant power. Two values of the plate, its capacity and its loss,
+fitted on coupon 4 predict the 45 minutes of coupons 5 and 10 within 7 °C (rms), and coupon
+11 within 24 °C, 22 °C too low.
 
 *Limits.* Constant properties; the plate at one temperature is an effective value of a plate
 whose size is not documented; the emissivity of the wall trades against its conductivity,
