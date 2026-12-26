@@ -16,7 +16,8 @@ published, and a set of synthetic scans against the truth (:mod:`morphogen.valid
 3. **Creveling et al. (2019)**, synthetic scans of plies at 0, +/-45 and +45/-60 degrees, fibres
    4.1 to 17 pixels across, the place and the size of each known in every slice: the fibres
    tracked by templates and by the sections of a threshold; how many of the sections are found,
-   how many of the fibres are followed whole, and by how much the centres and the radii are off.
+   how many of the fibres are followed whole, and by how much the centres and the radii are off;
+   then the measures of their paper, beside their own results.
 
 The data (about 5.7 GB) are fetched at run time and checked against their sums into the
 data directory; the results go to the output directory as JSON (those of earlier runs kept,
@@ -145,15 +146,16 @@ if "--skip-creveling" not in sys.argv:
                 row["errors, 11 slices"] = fs.track_errors(tracks, truth, shortest=11)
         save()
     print("The same by the measures of the paper, in per cent (theirs): fibres found by a track of "
-          "3 slices, of 11; error of the position, the shift of the stack taken off; of the "
-          "length; of the area; angle (degrees)")  # fmt: skip
+          "3 slices, of 11; error of the position, the shift of the stack taken off, clear of the "
+          "frame; of the length; of the area; median angle (degrees)")  # fmt: skip
     for k, name in enumerate(fs.CREVELING):
         row = found[f"{name}, templates"]
         ours, long = row["errors"], row["errors, 11 slices"]
         paper = {key: values[k] for key, values in fs.CREVELING_RESULTS.items()}
         print(f"  {name:24s} {ours['found']:5.1f} {long['found']:5.1f} ({paper['found']:.1f})  "
-              f"{long['position']:4.1f} {long['centred']:4.1f} ({paper['position']:.1f})  "
+              f"{long['position']:4.1f} {long['centred']:4.1f} {long['clear']:4.1f} "
+              f"({paper['position']:.1f})  "
               f"{long['length']:4.1f} ({paper['length']:.1f})  "
-              f"{long['area']:4.1f} ({paper['area']:.1f})  {long['angle']:.2f}")  # fmt: skip
+              f"{long['area']:4.1f} ({paper['area']:.1f})  {long['angle_median']:.3f}")  # fmt: skip
 
 print(f"done in {time.time() - start:.0f} s; results in {out / 'fibre_scans.json'}")

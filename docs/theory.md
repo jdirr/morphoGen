@@ -36481,6 +36481,52 @@ to 1.00), but 43 to 78 % of the centres are to spare (noise, or a second centre 
 the tracks of the plies at an angle break into some 110 000 pieces. Templates are the ones to
 use on such images.
 
+**Against the authors' own tracks.** Creveling et al. judge their algorithm (templates of every
+size and tilt, a Kalman filter, broken tracks stitched) on these twelve scans by five measures.
+`track_errors` takes them on our tracks, over the whole field, the fibres cut by the frame
+included. In per cent: the true fibres that have a track, and the mean errors of the centres
+over the diameter, of the length of the tracks and of the area of the sections.
+
+| pixels across, plies | fibres found: tracks of 3 slices, of 11 | theirs | position: all, clear of the frame | theirs | length | theirs | area | theirs | direction, median (°) |
+|---|---|---|---|---|---|---|---|---|---|
+| 4.1, 0° | 99.5, 99.2 | 100.0 | 5.0, 3.0 | 5.9 | 0.9 | 0.1 | 39 | 63 | 0.012 |
+| 4.1, ±45° | 98.3, 89.5 | 93.9 | 6.1, 3.8 | 7.4 | 1.9 | 7.4 | 43 | 64 | 0.090 |
+| 4.1, +45/−60° | 96.8, 86.0 | 94.2 | 7.1, 4.8 | 8.5 | 5.5 | 6.2 | 41 | 48 | 0.102 |
+| 8.8, 0° | 100.0, 99.8 | 99.5 | 4.4, 1.0 | 4.4 | 0.1 | 0.0 | 45 | 48 | 0.003 |
+| 8.8, ±45° | 100.0, 96.2 | 96.3 | 5.8, 2.0 | 5.2 | 1.3 | 7.5 | 21 | 35 | 0.174 |
+| 8.8, +45/−60° | 99.8, 95.4 | 94.4 | 6.8, 3.2 | 5.2 | 1.9 | 7.6 | 20 | 24 | 0.261 |
+| 14.4, 0° | 100.0, 100.0 | 100.0 | 4.5, 1.2 | 4.2 | 0.0 | 0.2 | 25 | 39 | 0.001 |
+| 14.4, ±45° | 100.0, 99.9 | 95.7 | 5.7, 1.6 | 5.0 | 1.4 | 6.7 | 22 | 34 | 0.180 |
+| 14.4, +45/−60° | 99.6, 98.7 | 96.2 | 6.8, 2.9 | 5.6 | 2.2 | 6.6 | 20 | 25 | 0.270 |
+| 17, 0° | 100.0, 100.0 | 100.0 | 1.0, 0.8 | 0.4 | 0.0 | 0.0 | 26 | 35 | 0.001 |
+| 17, ±45° | 100.0, 100.0 | 96.1 | 2.3, 1.1 | 1.2 | 1.1 | 6.2 | 22 | 35 | 0.181 |
+| 17, +45/−60° | 99.9, 99.4 | 96.5 | 3.7, 2.4 | 1.8 | 1.9 | 5.9 | 21 | 26 | 0.279 |
+
+(Theirs: Tables 1 and 2, and the bars of Figs. 12 to 14, measured. "Clear of the frame" is over
+the sections that do not touch it, the shift below taken off. They say that tracks of 10 slices
+or fewer were removed, but at 4.1 pixels 10 % of the fibres at ±45° are no longer than that, and
+they miss 6 % only: the rule was not strict, so that both counts are given.)
+
+*Fibres.* With tracks of 3 slices and more, 97 to 100 % of the fibres of the plies at an angle
+are found, for their 94 to 97 %; with 11, more than theirs from 14.4 pixels, as many at 8.8, and
+fewer at 4.1 (86 to 90 % for 94 %). The tracks of these plies are nearer to their true length (1
+to 6 % off, for 6 to 8 %). At 0° both find nearly all, over their whole length.
+
+*Centres.* Ours are the nearer at 4.1 pixels, theirs on the finer scans: at 17, theirs are off
+by 0.4 to 1.8 % of a diameter and ours by 1.0 to 3.7 %. Much of ours comes from the sections cut
+by the frame, 5 to 11 % off, whose centre is that of the part in the image (`FibreTracks.cut`
+marks them); clear of the frame the error is 0.8 to 2.4 %. On the scans of 8.8 and 14.4 pixels
+both hold the shift of the tables (next paragraph), which alone makes 4.2 %. They do not mention
+it, but it explains why their error at 0° falls from 4.2 to 0.4 % between 14.4 and 17 pixels.
+
+*Areas* are too small in both, for the profile of the fibres (below): by 20 to 45 % here, and by
+24 to 64 % there, as they keep the least radius along each track, where we take the median.
+*Directions*: half our fibres are within 0.3° of the true line, but the mean goes up to 1.2° in
+the plies at an angle. At ±45° and 17 pixels, the tracks with less than a tenth of their
+sections cut by the frame are 0.16° off on average, and those with more than three tenths,
+mostly short, 5 to 9°: leave them out where directions matter. The paper gives the error in per
+cent, 0.03 to 1.04 for these plies, without saying of what angle, so that it is not compared.
+
 The centres are off by a constant 0.03 of a diameter from those of the tables, which is half a
 pixel of the finest scans on each axis: the coarser scans were made from these without moving
 the origin. The scatter is taken about it. The radii come out small, by 10 to 25 %, because the
@@ -36489,8 +36535,8 @@ hardening: brightest in a ring at half the radius, and darker at the edge than t
 `radius` where the size of the fibres matters. Emerson et al.'s region (§337) is tracked with
 the new default as before: 31 491 tracks instead of 31 807, the angles the same to 0.001°.
 
-*Limits.* Creveling et al. give the rates of their own algorithm on these scans in their paper,
-which we could not read: they are not compared.
+*Limits.* The scans are synthetic: fibres perfectly straight, of two phases, without voids or
+cracks. Their profile is that of a real fibre, but the noise is Gaussian.
 
 ## 384. Fibres of kidney-shaped section, and a carbon-fibre ply from its constituents (`models.kidney_fibers`, `validation.carbon_ply`)
 

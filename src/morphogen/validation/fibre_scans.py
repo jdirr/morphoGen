@@ -709,11 +709,13 @@ def track_errors(tracks, truth: dict, *, shortest: int = 11, tolerance: float = 
     sections. ``found`` is the share of all the true fibres that have a track, however short,
     ``extra`` the further tracks of the same fibres and ``false`` the tracks of no fibre, over
     the number of true fibres. ``position`` is the mean distance of the centres over the true
-    diameter and ``centred`` the same once the constant shift of the stack is taken off (see
-    :func:`creveling_stack`). Over the fibres found, by their longest track: ``length`` is the
-    mean error of its length from its first to its last centre, ``area`` that of the section
-    normal to the fibre, and ``angle`` the mean angle between the straight lines that fit the
-    track and the fibre, in degrees. Each comes with its standard deviation (``_sd``)."""
+    diameter, ``centred`` the same once the constant shift of the stack is taken off (its
+    ``offset``, the mean over the sections clear of the frame; see :func:`creveling_stack`) and
+    ``clear`` the latter over the sections clear of the frame. Over the fibres found, by their
+    longest track: ``length`` is the mean error of its length from its first to its last centre,
+    ``area`` that of the section normal to the fibre, and ``angle`` the mean angle between the
+    straight lines that fit the track and the fibre, in degrees (``angle_median`` its median).
+    Each mean comes with its standard deviation (``_sd``)."""
     from scipy import spatial
 
     h = np.asarray(tracks.spacing, float)[list(tracks.plane_axes)]
@@ -735,7 +737,8 @@ def track_errors(tracks, truth: dict, *, shortest: int = 11, tolerance: float = 
         raise ValueError("track_errors: no section lies on a fibre of the truth")
     size = 2.0 * truth["radius"][of[paired]]
     shift = centre[paired] - truth["centre"][of[paired]]
-    off = shift.mean(axis=0)
+    inside = ~tracks.cut[paired]
+    off = shift[inside].mean(axis=0) if inside.any() else np.full(2, np.nan)
     rows_of = {}  # the rows of each fibre and the sections of each track, along the axis
     for key, ids, level in (("truth", truth["fibre"], truth["slice"]),
                             ("tracks", tracks.fibre, tracks.slice)):  # fmt: skip
@@ -772,11 +775,13 @@ def track_errors(tracks, truth: dict, *, shortest: int = 11, tolerance: float = 
         area.append(abs((radii[t] / truth["radius"][ref].mean()) ** 2 - 1.0))
         angle.append(math.degrees(math.atan2(np.linalg.norm(np.cross(along, axis)), along @ axis)))
     count = len(rows_of["truth"])
+    centred = 100.0 * np.linalg.norm(shift - off, axis=1) / size
     out = {"fibres": count, "found": 100.0 * len(longest) / count,
            "extra": 100.0 * (owned - len(longest)) / count, "false": 100.0 * false / count,
-           "offset": tuple(float(v) for v in off)}  # fmt: skip
-    for key, values in (("position", 100.0 * apart[paired] / size),
-                        ("centred", 100.0 * np.linalg.norm(shift - off, axis=1) / size),
+           "offset": tuple(float(v) for v in off),
+           "angle_median": float(np.median(angle))}  # fmt: skip
+    for key, values in (("position", 100.0 * apart[paired] / size), ("centred", centred),
+                        ("clear", centred[inside] if inside.any() else np.full(1, np.nan)),
                         ("length", 100.0 * np.array(length)), ("area", 100.0 * np.array(area)),
                         ("angle", np.array(angle))):  # fmt: skip
         out[key], out[f"{key}_sd"] = float(np.mean(values)), float(np.std(values))

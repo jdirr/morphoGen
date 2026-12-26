@@ -304,6 +304,14 @@ def test_the_error_of_an_inclined_track():
     assert got["position"] == pytest.approx(5.0)
     assert got["centred"] == pytest.approx(0.0, abs=1e-9)
     assert got["length"] == pytest.approx(0.0, abs=1e-9)
+    # a section that the frame cuts pulls the centre away: seen in ``centred``, not in ``clear``
+    rows[-1] = (0, depth - 1, (60 + z[-1] + 3.6, 30.0 - 0.8))
+    tracks = _tracks(rows, (120, 60, depth), radius)
+    tracks.cut[-1] = True
+    got = fs.track_errors(tracks, truth)
+    assert got["offset"] == pytest.approx((0.6, -0.8))
+    assert got["clear"] == pytest.approx(0.0, abs=1e-9)
+    assert got["centred"] == pytest.approx(100.0 * 3.0 / 20.0 / depth)
     far = [(0, k, (10.0, 10.0)) for k in range(depth)]
     with pytest.raises(ValueError, match="no section"):
         fs.track_errors(_tracks(far, (120, 60, depth), radius), truth)
