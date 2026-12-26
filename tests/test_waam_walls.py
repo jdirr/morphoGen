@@ -8,7 +8,7 @@ import zipfile
 import numpy as np
 import pytest
 
-from morphogen.laser.deposition import DepositionResult
+from morphogen.laser.deposition import CARBON_STEEL, DepositionResult
 from morphogen.validation import alsi_foam, waam_walls
 
 #: The efficiency and the support that :func:`calibrate` finds on the wall M1_60 (the case study)
@@ -121,7 +121,7 @@ def test_the_continuous_wall_is_beyond_its_power(walls):
     """Without a dwell, two layers warm the plate of M2 more than all the logged power
     could, without any loss."""
     wall = walls["M2_0"]
-    metal = waam_walls.CARBON_STEEL.with_(emissivity=0.0)
+    metal = CARBON_STEEL.with_(emissivity=0.0)
     most = wall.compute(1.0, 0.0, convection=0.0, properties=metal).interpass[2]
     assert (wall.interpass[2] > most + 10.0).all()
 
