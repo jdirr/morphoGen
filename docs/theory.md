@@ -36705,9 +36705,9 @@ more metal and should carry as much or more, but carried 40 % less. That of copy
 the platens (a fifth more at 1 mm than at 0.5), as its upper end is the most uneven. A metal of
 120 to 150 MPa would give their loads. The printed 6061 was held at 240 °C for 6 h and neither
 solution treated nor aged, so a lower strength is expected; but the paper, which does not
-discuss it, finds the printed metal more brittle, its ligaments breaking where those of the cast
-foam bend, and a ligament that breaks before the limit load lowers it too. The computation
-cannot tell the two apart.
+discuss it, finds the printed metal more brittle, with more of its ligaments broken, and a
+ligament that breaks before the limit load lowers it too. The computation cannot tell the two
+apart.
 
 *Limits.* The strengths of the printed copies are deduced, not checked against a test of the
 metal, and count its breaking as a lower strength. The stiffness (5300 to 6600 N/mm) is not
