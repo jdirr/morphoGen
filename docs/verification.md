@@ -219,12 +219,14 @@ The case studies that compare are written so that each step can be checked:
   characterization. The reading of one number moves the peak by two thirds, far more than
   the grids; with the beams' own modulus, the peak lies within twice the validation
   uncertainty, and the deflection at the peak, compared in the same way, does not.
-* [Mixed-mode cracks in mortar](case_mixed_mode.md): the two tests of the same benchmark,
-  a notched section driven by the edges that image correlation measured, image after
+* [Mixed-mode cracks in mortar](case_mixed_mode.md): five tests of the same benchmark,
+  notched sections driven by the edges that image correlation measured, image after
   image, through tension, shear and rotation. The model over-predicts the peak shear of
-  the first propagation by a quarter in both tests: within twice the validation
-  uncertainty in the first, only because the modulus of the mortar is uncertain, and
-  beyond it in the second. Its cracks carry no shear once open, so the later steps, where
+  the first propagation by a quarter in the first two tests; three more, compared since,
+  give +14, −16 and −15 %, so that the quarter was no bias of the model. Four of the five
+  comparisons lie within twice the validation uncertainty, but no single modulus of the mortar
+  closes the five errors, and the other uncertainties do not cover what it leaves: something
+  that differs from one test to the next is missing from the budget. Its cracks carry no shear once open, so the later steps, where
   the cracks of the block are sheared, are out of its reach.
 * [A polyurethane adhesive](case_polyurethane.md): calibration is not validation. Four
   hyperelastic laws fitted to tension curves are scored on the coupons, the strain rates

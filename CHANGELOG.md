@@ -129,6 +129,34 @@ What changed from one version of morphoGen to the next, newest first.
   their nets for κ = 3, always from above), the member adding against the program of the
   whole ground structure, and in cells the bound of a uniform stress,
   `(|σ1| + |σ2| + |σ3|)/σ0`.
+* Published datasets of Materials Commons, the repository of the PRISMS Center, read file by
+  file (`morphogen.validation.materials_commons`: `folder`, `fetch`, `content`, `licence`):
+  the site offers a dataset as one archive, of 40 GB for a set of tomographies, its interface
+  for programs each of its files alone, without an account. Each file is checked against the
+  size and the MD5 sum that the dataset publishes.
+* Three more tests of the CARPIUC benchmark (Poncelet 2019) in
+  `morphogen.validation.mixed_mode_tests`: two notched blocks turned or pulled while
+  sheared, one sheared then pulled. The case study of [mixed-mode
+  cracks](docs/case_mixed_mode.md) compares them in the terms of V&V 20 and corrects its
+  conclusion: the model does not over-predict the peak shear by a quarter, as the first two
+  tests let think; the five errors are +25, +26, +14, −16 and −15 %, and scatter more than
+  their uncertainties allow with one modulus for the batch ([theory notes](docs/theory.md)
+  §224).
+* Seventeen printed steel lattices against the surfaces they were printed from
+  (`morphogen.validation.printed_lattices`, [theory notes](docs/theory.md) §387): the
+  tomographies of the dataset LatticeAlign (Amano 2026) fetched slice by slice, laid on their
+  design (`place`), and how far their surfaces stand from it by the direction they face
+  (`deviations`, `slope_profile`, `fit_law`), the build direction found from the scan. The
+  measures of the seventeen are in the package (`measured_lattices`) and give the surface as
+  built of each steel (`steel_surface`, an `AsBuilt`): the 4340 cubes are 3 to 8 % lighter than
+  drawn, the 316L ones 4 to 19 % heavier. The law of a steel, fitted on two kinds of cells,
+  gives the stiffness of the third as its scans do within 4 % (4340) and 8 % (316L) root mean
+  square, where the design as drawn is 13 to 17 % off.
+* The interfaces of a mixture that coarsens against published simulations
+  (`morphogen.validation.coarsening`, [theory notes](docs/theory.md) §390): the length, the
+  mean curvature, the genus and the autocorrelations of a composition
+  (`interface_statistics`), and those that Andrews, Voorhees & Thornton (2020) published
+  (`coarsened_mixture`).
 
 ### Changed
 
@@ -164,6 +192,15 @@ What changed from one version of morphoGen to the next, newest first.
   and Levin (1967) once in English and once in Russian, now one entry with both. A test
   checks that no work is listed twice, its authors, year and title compared without their
   punctuation.
+* The patterns of spinodal decomposition older than the age 9.6 (`coarsening` of `Spinodal`,
+  `cahn_hilliard` with its default steps) had wrinkled interfaces and coarsened too slowly: the
+  time steps grew up to `1/ω_m`, where the linear stabilization of the scheme slows the short
+  waves by several times. The spread of the mean curvature of the interfaces, scaled by their
+  length, was 0.43 at the age 160 for 0.32 published (Andrews, Voorhees & Thornton 2020). The
+  steps stop at `0.2/ω_m` now (`LONGEST_STEP`, [theory notes](docs/theory.md) §390). The same
+  seed gives another pattern past that age: at the default age, 10, no voxel of a pattern of
+  48³ changes, at the age 20 2.6 % of them; the pattern is longer by 4 % at the age 30 and by
+  15 % at 160.
 
 ## 1.5.0 (2026-12-24)
 
