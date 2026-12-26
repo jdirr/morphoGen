@@ -36877,46 +36877,65 @@ fitted again. The pool differs:
   Knapp et al. (2025). For 300 W and 750 mm/s this gives 3.0 × 10⁶ K/s where they report a median
   of 2.4 × 10⁶: the heat of the earlier tracks is missing.
 
-| Last layer of the calibration part | Ferrite | Mean area of its grains, µm² |
-| --- | --- | --- |
-| Measured | 0.68 | 263.7 |
-| ExaCA, two numbers fitted to them | 0.67 | 216.8 |
-| Here, cells of 2.5 µm, seed 0 | 0.77 | 142 |
-| Here, cells of 2.5 µm, seed 1 | 0.76 | 146 |
-| Here, cells of 5 µm, seed 0 | 0.77 | 152 |
+| Last layer of the calibration part | Runs | Ferrite | Mean area of its grains, µm² |
+| --- | --- | --- | --- |
+| Measured | | 0.68 | 263.7 |
+| ExaCA, two numbers fitted to them | | 0.67 | 216.8 |
+| Here, cells of 5 µm | 4 | 0.77 | 154 |
+| cells of 2.5 µm | 2 | 0.77 | 144 |
+| cells of 1.25 µm, a smaller box | 1 | 0.76 | 139 |
+| *Cells of 5 µm:* pool 147 µm wide | 2 | 0.78 | 159 |
+| pool 167 µm wide | 2 | 0.79 | 164 |
+| pool 287 µm long, 3.7 × 10⁶ K/s | 2 | 0.78 | 165 |
+| pool 380 µm long, 2.4 × 10⁶ K/s | 2 | 0.80 | 188 |
+| half the nuclei | 2 | 0.71 | 207 |
+| twice the nuclei | 2 | 0.84 | 117 |
+| without the grains of one cell, 25 µm² | 1 | 0.77 | 200 |
+| without those of one and two cells | 1 | 0.77 | 232 |
 
-There is a little too much ferrite, and its grains are about half as large as measured. The mean
-is over the number of grains, so that the many small pieces that a section cuts weigh on it, and
-the article does not say how small a grain was counted; it gives its own value within 25 %.
+There is a little too much ferrite, and its grains are a third to a half smaller than measured.
+Neither the cells nor the estimated numbers of the pool explain it. The density of the nuclei
+moves both numbers, and half of it would bring them closer; it was fitted to these two numbers
+through another model and another pool, and it is kept here, since to fit it again would leave
+nothing to compare. The mean area is a weak test: it is over the number of grains, so that the
+small pieces that a section cuts weigh on it, the article does not say how small a grain was
+counted, and it gives its own value within 25 %.
 
-**One phase against two** (`cross_section`). The part P22 was printed at 350 W and 1050 mm/s, tracks 90 µm apart. Its
-depth, 140 µm, is read on figure 7 of Knapp et al. (2025), and its width, 193 µm, is only taken in
-the proportion of the other pool. On a horizontal section of 300 µm, 500 µm above the plate, with
-cells of 4 µm:
+**One phase against two** (`cross_section`). The part P22 was printed at 350 W and 1050 mm/s,
+tracks 90 µm apart. Its depth, 140 µm, is read on figure 7 of Knapp et al. (2025), and its width,
+193 µm, is only taken in the proportion of the other pool. On a horizontal section of 300 µm,
+500 µm above the plate, with cells of 4 µm:
 
 | P22 | Areas, mean / median / deviation, µm² | `<100>` / `<110>` / `<111>` along Y | along Z |
 | --- | --- | --- | --- |
 | EBSD | 130 / 63 / 195 | 1.0 / 0.9 / 1.2 | 0.6 / 1.8 / 0.8 |
 | ExaCA, one phase | 430 / 56 / 1238 | 0.88 / 1.18 / 0.70 | 0.38 / 0.55 / 1.58 |
-| Here, one phase, seed 0 | 131 / 80 / 153 | 0.79 / 0.98 / 0.96 | 0.86 / 0.82 / 0.99 |
-| Here, one phase, seed 1 | 129 / 80 / 169 | 0.93 / 1.23 / 0.92 | 0.84 / 0.88 / 1.21 |
+| Here, one phase, 3 seeds | 132 / 80 / 180 | 0.87 / 1.10 / 0.97 | 0.86 / 0.94 / 1.09 |
 | ExaCA, two phases | 160 / 84 / 199 | 0.90 / 0.95 / 1.00 | 0.90 / 1.00 / 1.03 |
-| Here, two phases, seed 0 | 175 / 96 / 204 | 1.04 / 1.05 / 0.86 | 1.09 / 1.02 / 1.09 |
+| Here, two phases, 3 seeds | 177 / 96 / 205 | 0.95 / 1.03 / 0.92 | 0.96 / 1.06 / 1.03 |
 
 The densities of the axes are in multiples of a random texture, here in cones of 15°. With
 two phases the areas are near those of ExaCA, a third above the measured mean, and there is almost
 no texture; the weak `<110>` texture of the measurement along Z is missing, as it is from ExaCA.
 
-*A negative result.* The contrast of the article is not reproduced. With one phase, ExaCA grows a
-few very large grains that the second phase removes. Here one phase gives small grains without
-them, a little smaller than two phases do and as close to the measurement. The agreement with two
-phases is thus no evidence for the rule on this part. The reason is not known: the section is here
-500 µm above the plate and 1 mm there, and the pool is an ellipsoid of estimated size.
+*A negative result.* The contrast of the article is not reproduced. With one phase, ExaCA grows
+very large grains that the second phase removes. Here one phase already gives small grains without
+texture, smaller than two phases do in the three seeds and as close to the measurement: the
+agreement with two phases is no evidence for the rule on this part. It is not the height of the
+section, 137 µm² at 1 mm above the plate, nor the cells, whose refinement makes these grains
+smaller (176, 152 and 131 µm² for cells of 10, 6.25 and 5 µm; in a box of 150 µm, 126 and 108 for 5
+and 2.5 µm). It is the nuclei: without them one phase grows columns of 2650 µm² with `<100>` axes
+along Y and Z, 2.8 and 2.7 times random. In the growth by events the nuclei start before the front
+reaches them (all of 77 000 with one phase, all but 13 with two), since they need 3 K where the
+front is at more than 20 K, and they then compete with the columns whatever their phase. The same
+nuclei seem to stop few columns in ExaCA with one phase. The undercooled layer is there about as
+thin as a cell, where the scheme of the front may matter (§355); this was not checked by running
+ExaCA.
 
 **Limits.** The pool is the half ellipsoid of §355 with one rate of cooling, and two of its four
-numbers are estimates. What the length, the width and the cooling rate of the pool change in the
-share of ferrite is not given here. The transformation of the ferrite is taken as complete and without new
-grains, and the composition does not enter: the laws are those of one 316L.
+numbers are estimates. The pool of P22 is still less known than that of the calibration part. The
+transformation of the ferrite is taken as complete and without new grains, and the composition
+does not enter: the laws are those of one 316L.
 
 ## References
 

@@ -190,9 +190,10 @@ What changed from one version of morphoGen to the next, newest first.
   metal that solidified as ferrite, as etching does. The laws of growth can also be powers and
   exponentials (`growth_law`), as in ExaCA. On the etched section of the
   article (`morphogen.validation.two_phase_steel`), with its nuclei and a pool partly estimated,
-  0.77 of the last layer is ferrite for 0.68 measured, in grains about half as large. A negative
-  result: on the part P22 one phase gives grains as small as two, where the article finds that the
-  second phase removes very large ones.
+  0.77 of the last layer is ferrite for 0.68 measured, in grains a third to a half smaller,
+  whatever the cells and the estimated pool. A negative result: on the part P22 the nuclei make
+  the grains small with one phase as with two, where the article finds that the second phase
+  removes very large ones.
 * The grain structures of printed parts computed by ExaCA, read as polycrystals
   (`morphogen.io.read_exaca`, `GrainVolume`; [measures](docs/measures.md), [theory
   notes](docs/theory.md) §92): its volumes (`.vtk`, or `.vti` as the workflow Myna writes
