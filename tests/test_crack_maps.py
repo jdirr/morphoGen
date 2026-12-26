@@ -19,7 +19,7 @@ from morphogen.analysis.crack_maps import (
     opening_profile,
     openings_through,
 )
-from morphogen.analysis.wall_scans import WallScan
+from morphogen.analysis.wall_scans import StraightenedWall
 from morphogen.models.cracks import Cracks
 
 H = 0.1  # mm
@@ -216,7 +216,7 @@ def test_depth_of_cracks_through_a_wall():
         cut = (across > low - 0.01) & (across < high + 0.01)
         grey[round(e[0, 0] / 0.1), cut, 60:121] = 0.5  # half a voxel open: 50 µm
     grey = ndimage.gaussian_filter(grey, 0.8)
-    wall = WallScan(grey, along, across, up, closed=False)
+    wall = StraightenedWall(grey, along, across, up, closed=False)
     m = CrackMap(ends, 600.0, (30.0, 20.0))
     x, w = openings_through(wall, m, step=0.2, flatten=2.0, reach=1.5)
     assert w.shape == (3, len(x)) and np.allclose(np.diff(x), 0.2)

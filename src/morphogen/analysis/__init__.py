@@ -134,7 +134,7 @@ from morphogen.analysis.topology import (
 )
 from morphogen.analysis.wall_scans import (
     PathFit,
-    WallScan,
+    StraightenedWall,
     register_path,
     register_wall,
     straighten_wall,
@@ -173,8 +173,8 @@ __all__ = [
     "Sections",
     "SkeletonTortuosity",
     "Steinhardt",
+    "StraightenedWall",
     "Unfolding",
-    "WallScan",
     "betti_numbers",
     "bond_order",
     "bond_order_histograms",

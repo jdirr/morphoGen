@@ -9,7 +9,7 @@ layers, lumps of powder half melted. :class:`FaceRelief` describes one face,
 :class:`DepositedWall` the wall:
 
 * :meth:`DepositedWall.measured` identifies it from the positions of the faces of a wall
-  straightened out of its scan (:meth:`morphogen.analysis.wall_scans.WallScan.faces`);
+  straightened out of its scan (:meth:`morphogen.analysis.wall_scans.StraightenedWall.faces`);
 * :meth:`DepositedWall.faces` draws two faces, periodic along and up the wall, and
   :meth:`DepositedWall.image` the voxels between them;
 * :func:`section_moduli` gives, of any thickness map, the thicknesses of the plates of the same
@@ -119,8 +119,8 @@ class DepositedWall:
     def faces(self, length: float, height: float, spacing: float, *, seed=None):
         """The two faces of a wall, periodic along and up it: ``(right, left, spacing)``, their
         distances from the path ``(along, up)``, the right ones negative, as
-        :meth:`~morphogen.analysis.wall_scans.WallScan.faces` measures them, and the sizes of
-        their samples (:meth:`grid`). ``seed``: an integer or a generator."""
+        :meth:`~morphogen.analysis.wall_scans.StraightenedWall.faces` measures them, and the
+        sizes of their samples (:meth:`grid`). ``seed``: an integer or a generator."""
         rng = np.random.default_rng(seed)
         shape, h = self.grid(float(length), float(height), float(spacing))
         c = float(self.correlation)

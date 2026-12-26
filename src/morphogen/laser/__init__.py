@@ -36,6 +36,9 @@ The chain of a study (after Wang's thesis, PIMM 2022, and the ANR project SCOLAS
 * :mod:`morphogen.laser.architectures`: any morphology treated at the scale of the spot,
   its treatment and the sheet it makes (the periodic cell of a design of pixels), smooth
   tracks over a periodic cell, phases of different stiffness;
+* :mod:`morphogen.laser.deposition_heat`: the heat of directed energy deposition, a plate
+  under a toolpath, the places of its thermocouples found from what they read, a wall that
+  grows on it;
 * :mod:`morphogen.laser.solid`: the treated sheet in its volume, voxels of graded
   elastoplastic phases with free faces for the solvers of three-dimensional fields
   (its tensile test by FFT, its fields across the thickness);
@@ -67,6 +70,15 @@ from morphogen.laser.cells import (
     topology,
     treatable,
     wang_phases,
+)
+from morphogen.laser.deposition_heat import (
+    BasePlate,
+    SensorFit,
+    WallHeat,
+    grow_wall,
+    growing_wall_profile,
+    locate_sensors,
+    path_temperature,
 )
 from morphogen.laser.design import (
     LOADINGS,
@@ -146,6 +158,7 @@ __all__ = [
     "PATTERNS",
     "PRESETS",
     "Alloying",
+    "BasePlate",
     "Beam",
     "BendingResult",
     "CellEvaluation",
@@ -168,6 +181,7 @@ __all__ = [
     "Phase",
     "QuadMesh",
     "Replay",
+    "SensorFit",
     "SheetCase",
     "SheetMaterial",
     "SheetResult",
@@ -182,6 +196,7 @@ __all__ = [
     "TransformationHardening",
     "TransientHeat",
     "TreatmentResult",
+    "WallHeat",
     "andrews_ac",
     "andrews_ms",
     "band_fractions",
@@ -197,17 +212,21 @@ __all__ = [
     "failure_measures",
     "flow_parameters",
     "flow_plasticity",
+    "grow_wall",
+    "growing_wall_profile",
     "hca",
     "hill48",
     "hill_from_r",
     "lattice",
     "load_laser_config",
     "load_test",
+    "locate_sensors",
     "make_pattern",
     "maynier_hardness",
     "moving_source",
     "moving_source_grid",
     "optimize",
+    "path_temperature",
     "periodic_lines",
     "pixelate",
     "reduce_basis",

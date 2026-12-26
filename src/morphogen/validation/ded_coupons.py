@@ -413,7 +413,7 @@ def scan(directory, coupon: int) -> tuple[np.ndarray, float]:
 
 
 def wall(directory, coupon: int):
-    """The straightened wall of a coupon (:class:`~morphogen.analysis.wall_scans.WallScan`),
+    """The straightened wall of a coupon (:class:`~morphogen.analysis.wall_scans.StraightenedWall`),
     2.4 mm on each side of its toolpath, and how the toolpath lies in the scan
     (:class:`~morphogen.analysis.wall_scans.PathFit`)."""
     from morphogen.analysis.wall_scans import register_wall, straighten_wall

@@ -3,7 +3,7 @@ which way they run, their density, the stiffness that they cost, and the model o
 media of morphoGen that has their sizes and directions.
 
 **Finding them.** A crack narrower than a voxel still darkens the voxels that it crosses: in
-the sheet of a wall (:meth:`morphogen.analysis.wall_scans.WallScan.sheet`, 1 where the metal
+the sheet of a wall (:meth:`morphogen.analysis.wall_scans.StraightenedWall.sheet`, 1 where the metal
 is sound) it is a faint dark line, lost in the noise point by point but not along its length.
 :func:`find_cracks` filters the sheet by lines of every direction: across the line, a narrow
 Gaussian (of deviation ``width``) less a wide one (``wide``), which sees a dark line and
@@ -490,8 +490,8 @@ def openings_through(wall, cracks: CrackMap, *, step: float = 0.2, reach: float 
     scan) and the mean opening of each crack in the layer ``step`` thick there,
     ``(cracks, x)``, NaN where the layer is not seen.
 
-    ``wall``: the :class:`~morphogen.analysis.wall_scans.WallScan` in whose
-    :meth:`~morphogen.analysis.wall_scans.WallScan.sheet` the cracks were found, their
+    ``wall``: the :class:`~morphogen.analysis.wall_scans.StraightenedWall` in whose
+    :meth:`~morphogen.analysis.wall_scans.StraightenedWall.sheet` the cracks were found, their
     positions those of the wall; ``flatten`` and ``wide``: as for the sheet and for
     :func:`find_cracks`."""
     ds, _, dz = wall.spacing

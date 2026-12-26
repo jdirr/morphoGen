@@ -29,6 +29,7 @@ morphogen.analysis: AxisFunction
 morphogen.analysis: Betti
 morphogen.analysis: Capacity
 morphogen.analysis: Components
+morphogen.analysis: CrackMap
 morphogen.analysis: DirectionalPercolation
 morphogen.analysis: Fabric
 morphogen.analysis: FibreOrientation
@@ -39,6 +40,7 @@ morphogen.analysis: HoleEffect
 morphogen.analysis: Minkowski
 morphogen.analysis: MorphologicalCovariance
 morphogen.analysis: Particles
+morphogen.analysis: PathFit
 morphogen.analysis: PercolationAnisotropy
 morphogen.analysis: PercolationExponent
 morphogen.analysis: PercolationScaling
@@ -51,6 +53,7 @@ morphogen.analysis: Scattering
 morphogen.analysis: Sections
 morphogen.analysis: SkeletonTortuosity
 morphogen.analysis: Steinhardt
+morphogen.analysis: StraightenedWall
 morphogen.analysis: Unfolding
 morphogen.analysis: betti_numbers
 morphogen.analysis: bond_order
@@ -76,13 +79,16 @@ morphogen.analysis: correlation_ratio
 morphogen.analysis: covariance
 morphogen.analysis: covariance_map
 morphogen.analysis: covariance_minima
+morphogen.analysis: crack_limits
 morphogen.analysis: crofton_weights
 morphogen.analysis: dilation
 morphogen.analysis: directional_percolation
 morphogen.analysis: erosion
 morphogen.analysis: euler_characteristic
 morphogen.analysis: fabric_tensor
+morphogen.analysis: false_cracks
 morphogen.analysis: fibre_orientation
+morphogen.analysis: find_cracks
 morphogen.analysis: flooding_tree
 morphogen.analysis: geodesic_distance
 morphogen.analysis: geometric_tortuosity
@@ -102,6 +108,8 @@ morphogen.analysis: motif_cell
 morphogen.analysis: nearest_motif
 morphogen.analysis: nearest_tiling
 morphogen.analysis: opening
+morphogen.analysis: opening_profile
+morphogen.analysis: openings_through
 morphogen.analysis: order_descriptors
 morphogen.analysis: orientation_average
 morphogen.analysis: particle_sizes
@@ -116,6 +124,8 @@ morphogen.analysis: power_law_tail
 morphogen.analysis: radial_distribution
 morphogen.analysis: rdf_peaks
 morphogen.analysis: reference_tiling
+morphogen.analysis: register_path
+morphogen.analysis: register_wall
 morphogen.analysis: rigidity_threshold
 morphogen.analysis: saltykov_matrix
 morphogen.analysis: scattering
@@ -128,6 +138,7 @@ morphogen.analysis: skeleton_tortuosity
 morphogen.analysis: solid_particles
 morphogen.analysis: specific_surface
 morphogen.analysis: steinhardt
+morphogen.analysis: straighten_wall
 morphogen.analysis: structure_factor
 morphogen.analysis: structure_tensor
 morphogen.analysis: two_point_cluster
@@ -166,6 +177,28 @@ morphogen.analysis.covariance.AxisFunction(lags, values, volume_fraction)
 morphogen.analysis.covariance.AxisFunction.mean(self)
 morphogen.analysis.covariance.covariance(image, phase=1, *, max_lag=None, periodic=None)
 morphogen.analysis.covariance.covariance_map(image, phase=1)
+morphogen.analysis.crack_maps.CrackMap(ends, area, size, openings=None, contrast=None, noise=nan, origin=(0.0, 0.0))
+morphogen.analysis.crack_maps.CrackMap.angles
+morphogen.analysis.crack_maps.CrackMap.centres
+morphogen.analysis.crack_maps.CrackMap.density
+morphogen.analysis.crack_maps.CrackMap.image(self, spacing)
+morphogen.analysis.crack_maps.CrackMap.lengths
+morphogen.analysis.crack_maps.CrackMap.model(self, *, law='lognormal', orientation='von_mises_fisher', **options)
+morphogen.analysis.crack_maps.CrackMap.moduli(self, poisson_ratio=0.3)
+morphogen.analysis.crack_maps.CrackMap.normals
+morphogen.analysis.crack_maps.CrackMap.number_density
+morphogen.analysis.crack_maps.CrackMap.p21
+morphogen.analysis.crack_maps.CrackMap.select(self, keep)
+morphogen.analysis.crack_maps.CrackMap.stiffness(self, spacing=None, *, poisson_ratio=0.3, thickness=None, depths=None, tol=0.0001)
+morphogen.analysis.crack_maps.CrackMap.stretched(self, factor)
+morphogen.analysis.crack_maps.CrackMap.tensor
+morphogen.analysis.crack_maps.MAD
+morphogen.analysis.crack_maps.crack_limits(x, openings, *, low=None, high=None, middle=0.6)
+morphogen.analysis.crack_maps.false_cracks(sheet, spacing, cracks=None, **options)
+morphogen.analysis.crack_maps.find_cracks(sheet, spacing, *, width=None, wide=None, along=1.0, lean=60.0, turns=13, threshold=5.0, shortest=None, air=0.0, closed=False, margin=0.0, dark=True, skip=None)
+morphogen.analysis.crack_maps.line_response(sheet, spacing, *, width, wide, along, angles, closed=False, inside=0.9)
+morphogen.analysis.crack_maps.opening_profile(sheet, spacing, cracks, *, positions=None, wide=None, air=0.0, closed=False)
+morphogen.analysis.crack_maps.openings_through(wall, cracks, *, step=0.2, reach=None, flatten=None, wide=None)
 morphogen.analysis.fibre_orientation.COMPONENTS
 morphogen.analysis.fibre_orientation.FibreOrientation(directions, voxels, eigenvalues, shape, spacing, noise_scale, integration_scale, _tensors=None)
 morphogen.analysis.fibre_orientation.FibreOrientation.a2
@@ -374,6 +407,21 @@ morphogen.analysis.topology.betti_numbers(image, phase=1)
 morphogen.analysis.topology.connectivity_density(image, phase=1)
 morphogen.analysis.topology.mean_curvature_density(image, phase=1, *, periodic=None)
 morphogen.analysis.topology.section_euler_density(image, phase=1, *, periodic=None)
+morphogen.analysis.wall_scans.PathFit(points, rotation, shift, rms, tilt=(0.0, 0.0), middle=None)
+morphogen.analysis.wall_scans.PathFit.apply(self, path)
+morphogen.analysis.wall_scans.PathFit.mirrored
+morphogen.analysis.wall_scans.StraightenedWall(grey, along, across, up, closed, _faces=<factory>)
+morphogen.analysis.wall_scans.StraightenedWall.faces(self, *, core=None, smooth=None, reach=None)
+morphogen.analysis.wall_scans.StraightenedWall.length
+morphogen.analysis.wall_scans.StraightenedWall.middle(self, **options)
+morphogen.analysis.wall_scans.StraightenedWall.sheet(self, depths=(0.25, 0.75), *, band=None, samples=7, flatten=None, **options)
+morphogen.analysis.wall_scans.StraightenedWall.spacing
+morphogen.analysis.wall_scans.StraightenedWall.thickness(self, **options)
+morphogen.analysis.wall_scans.background(sheet, width, spacing, *, closed=False)
+morphogen.analysis.wall_scans.register_path(section, path, *, spacing=1.0, closed=True, mirror=True, points=4000, iterations=200)
+morphogen.analysis.wall_scans.register_wall(volume, path, *, spacing=1.0, half_width, closed=True, mirror=True, slices=9, core=None)
+morphogen.analysis.wall_scans.smooth_face(face, spacing, *, width=1.0, closed=False)
+morphogen.analysis.wall_scans.straighten_wall(volume, path, *, spacing=1.0, half_width, step=None, closed=True, smooth=0.5, tilt=None, heights=None)
 morphogen.architecture.EXCEPTIONS
 morphogen.architecture.INTERFACE
 morphogen.architecture.LAYERS
@@ -4042,6 +4090,7 @@ morphogen.io: read_amitex_materials
 morphogen.io: read_amitex_run
 morphogen.io: read_amitex_zones
 morphogen.io: read_aster_mesh
+morphogen.io: read_automationml
 morphogen.io: read_code_aster
 morphogen.io: read_dat
 morphogen.io: read_ebsd
@@ -4151,6 +4200,11 @@ morphogen.io.amitex.read_amitex_zones(prefix, material, *, kinematics=None)
 morphogen.io.amitex.write_amitex(directory, image, materials, *, grains=None, orientations=None, loadings=None, paths=None, stiffness=None, name='amitex', fields=False, tolerance=None, library='', processes=4, elastic_only=False, kinematics='small')
 morphogen.io.amitex.write_amitex_field(path, values, spacing, origin=(0.0, 0.0, 0.0), name='MaterialId')
 morphogen.io.amitex.write_amitex_loading(path, segments, *, kinematics='small', fields=False)
+morphogen.io.automationml.LENGTHS
+morphogen.io.automationml.POWERS
+morphogen.io.automationml.SPEEDS
+morphogen.io.automationml.TIMES
+morphogen.io.automationml.read_automationml(path)
 morphogen.io.cad.BREP_SUFFIXES
 morphogen.io.cad.CAD_SUFFIXES
 morphogen.io.cad.CURVATURE
@@ -4306,6 +4360,7 @@ morphogen.io.gcode.POWER_DECIMALS
 morphogen.io.gcode.SPEEDS
 morphogen.io.gcode.SUFFIXES
 morphogen.io.gcode.read_gcode(path, *, on='M3 S{power}', off='M5', tolerance=0.001)
+morphogen.io.gcode.spiral_turns(points, heights, *, reach=0.1)
 morphogen.io.gcode.write_gcode(path, toolpath, *, speed=None, travel_speed=None, power=None, on='M3 S{power}', off='M5', source=None, extrude=None, filament=1.75, extrusion='relative', retract=0.0, retract_speed=None, dwell=None, decimals=None, start=None, end=None, title=None, metadata=None)
 morphogen.io.geometry.CAP_ENLARGEMENT
 morphogen.io.geometry.read_json(path)
@@ -4936,6 +4991,7 @@ morphogen.laser: OBJECTIVES
 morphogen.laser: PATTERNS
 morphogen.laser: PRESETS
 morphogen.laser: Alloying
+morphogen.laser: BasePlate
 morphogen.laser: Beam
 morphogen.laser: BendingResult
 morphogen.laser: CellEvaluation
@@ -4958,6 +5014,7 @@ morphogen.laser: PeriodicCell
 morphogen.laser: Phase
 morphogen.laser: QuadMesh
 morphogen.laser: Replay
+morphogen.laser: SensorFit
 morphogen.laser: SheetCase
 morphogen.laser: SheetMaterial
 morphogen.laser: SheetResult
@@ -4972,6 +5029,7 @@ morphogen.laser: TrackKernel
 morphogen.laser: TransformationHardening
 morphogen.laser: TransientHeat
 morphogen.laser: TreatmentResult
+morphogen.laser: WallHeat
 morphogen.laser: andrews_ac
 morphogen.laser: andrews_ms
 morphogen.laser: band_fractions
@@ -4987,17 +5045,21 @@ morphogen.laser: distance_to_polyline
 morphogen.laser: failure_measures
 morphogen.laser: flow_parameters
 morphogen.laser: flow_plasticity
+morphogen.laser: grow_wall
+morphogen.laser: growing_wall_profile
 morphogen.laser: hca
 morphogen.laser: hill48
 morphogen.laser: hill_from_r
 morphogen.laser: lattice
 morphogen.laser: load_laser_config
 morphogen.laser: load_test
+morphogen.laser: locate_sensors
 morphogen.laser: make_pattern
 morphogen.laser: maynier_hardness
 morphogen.laser: moving_source
 morphogen.laser: moving_source_grid
 morphogen.laser: optimize
+morphogen.laser: path_temperature
 morphogen.laser: periodic_lines
 morphogen.laser: pixelate
 morphogen.laser: reduce_basis
@@ -5084,6 +5146,19 @@ morphogen.laser.cells.symmetrize(design, orbit)
 morphogen.laser.cells.topology(problem, density=None, *, budget=0.24, radius=1.5, q=2.0, beta=1.0, beta_max=16.0, iterations=40, move=0.15, tol=0.002, callback=None)
 morphogen.laser.cells.treatable(design, width=2)
 morphogen.laser.cells.wang_phases(critical=0.072)
+morphogen.laser.deposition_heat.BasePlate(capacity=inf, loss=0.0, resistance=0.0)
+morphogen.laser.deposition_heat.SensorFit(positions, uncertainty, diffusivity, thickness, loss_rate, rise, model, errors, cost)
+morphogen.laser.deposition_heat.SensorFit.absorptivity(self, power, rho_c)
+morphogen.laser.deposition_heat.SensorFit.distances(self, path)
+morphogen.laser.deposition_heat.SensorFit.predict(self, times, path, radius, *, speed)
+morphogen.laser.deposition_heat.WallHeat(times, heights, temperature, plate, down)
+morphogen.laser.deposition_heat.WallHeat.top
+morphogen.laser.deposition_heat.fin_profile(height, power, length, thickness, total, props, *, ambient=20.0)
+morphogen.laser.deposition_heat.foot_resistance(distance, length, thickness, conductivity)
+morphogen.laser.deposition_heat.grow_wall(power, length, thickness, layer, layers, period, props, *, heating=None, plate=None, ambient=20.0, start=None, times=None, cells=2)
+morphogen.laser.deposition_heat.growing_wall_profile(depth, power, length, thickness, growth, props, *, ambient=20.0)
+morphogen.laser.deposition_heat.locate_sensors(times, rises, path, start, *, radius, speed, diffusivity=4.0, thickness=10.0, loss_rate=0.001, rise=None, noise=3.0, search=6.0, hold=())
+morphogen.laser.deposition_heat.path_temperature(points, times, path, beam, thickness, props, *, ambient=20.0, share=0.05)
 morphogen.laser.design.CELL_KEYS
 morphogen.laser.design.CELL_REACH
 morphogen.laser.design.GaussianProcess(x, y, *, seed=0)
@@ -10231,7 +10306,9 @@ morphogen.printing: CHECKS
 morphogen.printing: FIXES
 morphogen.printing: LABELS
 morphogen.printing: Comparison
+morphogen.printing: DepositedWall
 morphogen.printing: Evidence
+morphogen.printing: FaceRelief
 morphogen.printing: Finding
 morphogen.printing: Printability
 morphogen.printing: Process
@@ -10251,12 +10328,25 @@ morphogen.printing: part_surface
 morphogen.printing: printability
 morphogen.printing: process_kind
 morphogen.printing: resolve_process
+morphogen.printing: section_moduli
 morphogen.printing: self_supported
 morphogen.printing: sources
 morphogen.printing: stair_step_roughness
 morphogen.printing: surface_roughness
 morphogen.printing: toolpath
 morphogen.printing: write_part
+morphogen.printing.deposited_walls.COUPONS_316L
+morphogen.printing.deposited_walls.DepositedWall(thickness, layer, right, left, period=2, correlation=0.0)
+morphogen.printing.deposited_walls.DepositedWall.faces(self, length, height, spacing, *, seed=None)
+morphogen.printing.deposited_walls.DepositedWall.from_dict(cls, data)
+morphogen.printing.deposited_walls.DepositedWall.grid(self, length, height, spacing)
+morphogen.printing.deposited_walls.DepositedWall.image(self, length, height, spacing, *, seed=None, margin=None)
+morphogen.printing.deposited_walls.DepositedWall.measured(cls, right, left, spacing, *, layer, period=2, trend=15.0)
+morphogen.printing.deposited_walls.DepositedWall.to_dict(self)
+morphogen.printing.deposited_walls.FaceRelief(rms, along, up, exponent=1.0, ripple=0.0)
+morphogen.printing.deposited_walls.FaceRelief.covariance(self, x, z)
+morphogen.printing.deposited_walls.FaceRelief.field(self, shape, spacing, rng)
+morphogen.printing.deposited_walls.section_moduli(thickness, middle=None)
 morphogen.printing.literature.ANGLES
 morphogen.printing.literature.CONFIDENCE
 morphogen.printing.literature.Comparison(process, criterion, value, unit, verdict, evidence)
@@ -10956,6 +11046,34 @@ morphogen.validation.comparison.compare(simulated, measured, *, numerical=0.0, i
 morphogen.validation.comparison.input_uncertainty(sensitivities, uncertainties)
 morphogen.validation.comparison.numerical_uncertainty(gci, value, *, coverage=2.0)
 morphogen.validation.comparison.trajectory_errors(reference, other)
+morphogen.validation.ded_coupons.ARCHIVE
+morphogen.validation.ded_coupons.ARCHIVE_SIZE
+morphogen.validation.ded_coupons.COUPONS
+morphogen.validation.ded_coupons.Coupon(power, speed, layers, layer, alternate, stacked, controlled, cracked, voxels, voxel, scan_sum, path_sum)
+morphogen.validation.ded_coupons.DOI
+morphogen.validation.ded_coupons.LICENCE
+morphogen.validation.ded_coupons.LOGS
+morphogen.validation.ded_coupons.MEASURED
+morphogen.validation.ded_coupons.RECORD
+morphogen.validation.ded_coupons.SOURCE
+morphogen.validation.ded_coupons.THERMOCOUPLES
+morphogen.validation.ded_coupons.TWINS
+morphogen.validation.ded_coupons.URL
+morphogen.validation.ded_coupons.WINDOW
+morphogen.validation.ded_coupons.crack_depths(coupon)
+morphogen.validation.ded_coupons.crack_map(coupon, *, joined=False)
+morphogen.validation.ded_coupons.cracks(straight, coupon)
+morphogen.validation.ded_coupons.depths(straight, coupon, found)
+morphogen.validation.ded_coupons.fetch(directory, coupons=None, *, scans=True, logs=False, workers=4, timeout=120.0)
+morphogen.validation.ded_coupons.first_layers(coupon)
+morphogen.validation.ded_coupons.loop(directory, coupon)
+morphogen.validation.ded_coupons.period(coupon)
+morphogen.validation.ded_coupons.plate_temperatures(coupon)
+morphogen.validation.ded_coupons.read_log(directory, coupon)
+morphogen.validation.ded_coupons.scan(directory, coupon)
+morphogen.validation.ded_coupons.sheet(straight, coupon)
+morphogen.validation.ded_coupons.toolpath(directory, coupon)
+morphogen.validation.ded_coupons.wall(directory, coupon)
 morphogen.validation.delamination.ARM
 morphogen.validation.delamination.CASES
 morphogen.validation.delamination.Case(name, kind, ratio, toughness, precrack, lever, measured, their_model, their_journal)

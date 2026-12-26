@@ -295,6 +295,33 @@ path.write("bcc_fan.gcode", speed=1000, power=255, on="M106 S{power}", off="M107
 back = mg.io.read_gcode("bcc_toolpath.gcode")  # back["layers"][0]["paths"]...
 ```
 
+A wall deposited in one move that climbs without a stop, a spiral, has as many heights as
+points: `read_gcode` cuts it into its turns, one per layer, whatever its section, and keeps
+the heights of its points (`spiral_turns`). `mg.io.read_automationml` reads the toolpaths that
+planners of directed energy deposition write in AutomationML (`.aml`, IEC 62714) into the same
+layers and paths, with the speed and the power of each track, the dwells and the other
+parameters (§364).
+
+## Deposited walls as built
+
+A wall one bead thick is not the plate of its drawing: it is as thick as the melt pool, its
+faces carry the ripple of the layers and a random relief. `DepositedWall` draws such walls, and
+`DepositedWall.measured` identifies them on the faces of a [straightened
+scan](measures.md#cracks-found-in-the-tomography-of-a-wall). `COUPONS_316L` holds four walls of 316L
+stainless steel identified on public tomographies, two settings of a laser and a powder (§362):
+
+```python
+import numpy as np
+from morphogen.printing.deposited_walls import COUPONS_316L, section_moduli
+
+wall = COUPONS_316L[10]  # 850 W, 6 mm/s, layers of 0.69 mm
+wall.thickness, wall.right.rms, wall.left.rms  # 2.68 mm; outer and inner relief, mm
+image = wall.image(16.0, 14.0, 0.2, seed=0)  # voxels, periodic along and up the wall
+right, left, spacing = wall.faces(16.0, 14.0, 0.2, seed=0)
+even = section_moduli(left - right, 0.5 * (left + right))
+even["mean"], even["tension_along"], even["bending_up"]  # the even plates as stiff, mm
+```
+
 ## In configurations and on the command line
 
 ```yaml

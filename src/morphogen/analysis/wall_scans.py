@@ -28,7 +28,7 @@ those along it by ``R / (R + d)``: 2.4 % at the faces of a wall 2 mm thick turne
 hardening of the beam) and the air beside it may be half as bright as the metal (the
 scatter inside a closed part), so that no single level parts them. A blurred step is
 steepest, and passes through the half of its height, at its own place whatever the blur
-and the levels on its sides. :meth:`WallScan.faces` finds on each side of the wall the
+and the levels on its sides. :meth:`StraightenedWall.faces` finds on each side of the wall the
 steepest step of the grey levels averaged along the wall and up it, the first one met from
 the middle that is not dwarfed by another, takes the level there as that of the face, and
 places the face where the grey levels themselves, not averaged, cross it nearest to that
@@ -180,7 +180,7 @@ def register_wall(volume, path, *, spacing=1.0, half_width: float,
 
     ``volume``, ``spacing`` and ``half_width``: those of :func:`straighten_wall`; ``slices``:
     the number of slices read, evenly over the middle 80 % of the height; ``core``: that of
-    :meth:`WallScan.faces`."""
+    :meth:`StraightenedWall.faces`."""
     h = np.broadcast_to(np.asarray(spacing, dtype=float), (3,))
     nz = volume.shape[2]
     k = np.unique(np.linspace(0.1 * (nz - 1), 0.9 * (nz - 1), max(1, slices)).astype(int))
@@ -224,7 +224,7 @@ def register_wall(volume, path, *, spacing=1.0, half_width: float,
 
 
 @dataclass
-class WallScan:
+class StraightenedWall:
     """A wall in its own frame (:func:`straighten_wall`): ``grey``, the grey levels ``(along,
     across, up)``; ``along``, ``across`` and ``up``, the positions of its samples (the
     lengths along the path, the distances from it along its normal, the heights);
@@ -362,7 +362,7 @@ def smooth_face(face, spacing, *, width: float = 1.0, closed: bool = False) -> n
 
 def _face(grey, smooth, across, side: int, core: float, reach: float) -> np.ndarray:
     """The face of a wall on one side of its path (``side`` -1 or 1): see
-    :meth:`WallScan.faces`."""
+    :meth:`StraightenedWall.faces`."""
     step = float(across[1] - across[0])
     out_of_core = np.flatnonzero(side * across >= core - 1e-9)[::side]  # going outwards
     if len(out_of_core) < 3:
@@ -402,7 +402,7 @@ def _face(grey, smooth, across, side: int, core: float, reach: float) -> np.ndar
 
 def straighten_wall(volume, path, *, spacing=1.0, half_width: float, step: float | None = None,
                     closed: bool = True, smooth: float = 0.5, tilt=None,
-                    heights=None) -> WallScan:  # fmt: skip
+                    heights=None) -> StraightenedWall:  # fmt: skip
     """The image of a wall in its own frame.
 
     ``volume``: the grey levels, ``(nx, ny, nz)`` (an array, or a memory map: its slices are
@@ -443,4 +443,4 @@ def straighten_wall(volume, path, *, spacing=1.0, half_width: float, step: float
         at = np.moveaxis((points + lean) / h[:2], -1, 0)
         ndimage.map_coordinates(np.asarray(volume[:, :, i], dtype=np.float32), at,
                                 output=grey[:, :, k], order=1, mode="nearest")  # fmt: skip
-    return WallScan(grey, ds * np.arange(len(line)), across, up, bool(closed))
+    return StraightenedWall(grey, ds * np.arange(len(line)), across, up, bool(closed))

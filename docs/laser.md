@@ -289,6 +289,41 @@ morphogen laser laser.yaml            # results/ laser.json, curves, history, G-
 morphogen laser laser.yaml --no-optimization
 ```
 
+## 5. The heat of a deposited wall
+
+The beams of §4 treat a sheet that is there. In directed energy deposition the laser follows its
+toolpath on a plate, and the part grows under it. `morphogen.laser.deposition_heat` computes, in
+closed form or along one dimension, what the thermocouples of the plate read
+([theory](theory.md), §363):
+
+* `path_temperature`: a plate at given points and times under a beam that follows any path;
+* `locate_sensors`: the places of thermocouples that a record does not give, and the thickness
+  and absorbed power of the plate, from the first layers of a process log;
+* `grow_wall`: the wall averaged along its length, layer after layer, on a plate held at its
+  temperature, insulated, or that warms up (`BasePlate`); `growing_wall_profile`, its profile
+  far from its base in closed form.
+
+```python
+import numpy as np
+from morphogen.laser import BasePlate, Beam, ThermalProperties, grow_wall, path_temperature
+
+steel = ThermalProperties(conductivity=20.0, density=7800.0, heat_capacity=540.0,
+                          convection=10.0, emissivity=0.3)  # fmt: skip
+turn = np.linspace(0, 2 * np.pi, 200)
+path = np.column_stack([25 * turn / 6, 25 * np.cos(turn), 25 * np.sin(turn)])  # t, x, y at 6 mm/s
+beam = Beam(power=850.0, speed=6.0, radius=2.0, absorptivity=0.5)
+read = path_temperature([[30.0, 0.0], [0.0, 33.0]], [5, 15, 30], path, beam, 12.0, steel)
+
+wall = grow_wall(0.5 * 850, length=157.0, thickness=2.7, layer=0.7, layers=40, period=28.0,
+                 props=steel, heating=26.0, plate=BasePlate(capacity=400.0, loss=2.5, resistance=0.1))  # fmt: skip
+wall.plate, wall.top, wall.down  # °C, °C and W into the plate, at the end of each layer
+```
+
+On four coupons of 316L whose record gives the readings but not the places of the
+thermocouples, the places are found 3 to 8 mm from the path, and the plate, calibrated on one build, is
+predicted in two others within 7 °C (rms) and in the last 22 °C too cold ([case
+study](case_ded_walls.md)).
+
 ## References
 
 * Wang Z. (2022) *Architecturation de tôles métalliques par traitement laser localisé*.

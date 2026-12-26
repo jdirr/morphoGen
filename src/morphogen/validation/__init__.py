@@ -29,6 +29,11 @@ with them.
   2026) on the NIST Public Data Repository, fetched at run time (:func:`fetch`) and read
   from their archives, the values of the paper's tables (``TABLE``) and the noise floors its
   authors computed, against which :mod:`morphogen.imaging` is checked;
+* :mod:`morphogen.validation.ded_coupons`: thirteen thin walls of 316L built by laser directed
+  energy deposition (Gonzalez-Val et al. 2021): their toolpaths, tomographies and process logs
+  read out of their archive on Zenodo by range requests, and what morphoGen measured in them,
+  shipped: the cracks of six walls and their depths, the first layers and the plate
+  temperatures of four builds;
 * :mod:`morphogen.validation.battery_electrodes`: the fourteen electrodes of lithium-ion
   cells of the NLR battery microstructure library, imaged by tomography and completed with
   carbon-binder domains, fetched at run time
