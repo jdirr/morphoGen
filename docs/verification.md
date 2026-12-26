@@ -311,6 +311,17 @@ The case studies that compare are written so that each step can be checked:
   torsions (median 0.96), its multiaxial tests and its plates on the safe side (0.14 to 0.48,
   0.39); the notched strengths of Ti-6Al-4V at 2 × 10⁶ cycles lie within 2 to 33 % of the
   paper's, on the safe side.
+* The fatigue indicators of polycrystals against PRISMS-Fatigue
+  (`morphogen.validation.prisms_fatigue`, [theory notes](theory.md) §388): its open dataset of
+  aluminium 7075-T6, 90 volumes of 29³ voxels cycled at ±0.7 %. From the published slips, the
+  ten highest of some 7 400 grains per texture fall on the published figure within 1.2 %, but
+  two of the rolled texture (3.6 and 2.7 % above it: equidistant voxels that the rounding of
+  the reference splits); the extremes extrapolated to a volume of 41 000 grains hold the
+  published highest grain in five intervals of six. Four volumes cycled by the FFT solver, one
+  cycle, nothing fitted: the peak and valley stresses within 1 %, the grains ranked as
+  published (0.998) with a median ratio of 0.997 to 1.008; the highest grain 1 and 2 % high in two
+  volumes and 14 and 22 % low in the two others, probably because the published backstress
+  saturates and morphoGen's does not. Computations against computations: no crack, no life.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out

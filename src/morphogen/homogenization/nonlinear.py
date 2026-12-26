@@ -1387,7 +1387,8 @@ class StepState:
     :meth:`_PathSolver.run`: its time, the macroscopic strain (6), the unknowns of the
     fluctuation, the indices of the macroscopic components solved for, and the
     discretization with the arrays of its integration points (measures of strain,
-    weights, stresses and consistent tangents at the end of the step)."""
+    weights, stresses, consistent tangents and internal variables at the end of the
+    step)."""
 
     time: float
     strain: np.ndarray
@@ -1398,6 +1399,7 @@ class StepState:
     wts: np.ndarray
     sigma: np.ndarray
     tangent: np.ndarray
+    state: np.ndarray | None = None
 
 
 def _macro_stress(finite: bool, stress, tangent):
@@ -2109,7 +2111,7 @@ class _PathSolver:
                 if not ok or settle is None:
                     break
                 if not settle(StepState(t_new, e_try.copy(), q_try.copy(), unknown, disc,
-                                        grads, wts, sigma, tangent)):  # fmt: skip
+                                        grads, wts, sigma, tangent, new)):  # fmt: skip
                     break
                 state["stale"] = True
             if not ok:
@@ -2148,7 +2150,7 @@ class _PathSolver:
                 u = disc.displacement(q, e)
                 rec["fields"][float(t_new)] = self._fields(*disc.host(sigma, grads, old), u)
             if monitor is not None and monitor(
-                StepState(t_new, e.copy(), q.copy(), unknown, disc, grads, wts, sigma, tangent)
+                StepState(t_new, e.copy(), q.copy(), unknown, disc, grads, wts, sigma, tangent, old)
             ):
                 break
         result = self._result(

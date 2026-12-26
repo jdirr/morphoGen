@@ -21,7 +21,7 @@ them by these numbers (§75); by theme:
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification, [§334](#334-porous-plasticity-of-a-hill-matrix-homogenizationporous) Porous plasticity of a Hill matrix |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
-| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz, [§389](#389-the-random-fatigue-limit-and-the-fatigue-of-printed-316l-against-its-diameter-homogenizationrandom_fatigue_limit-validationdiameter_fatigue) The random fatigue limit, and the fatigue of printed 316L against its diameter |
+| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz, [§388](#388-fatigue-indicator-parameters-of-crystal-plasticity-and-their-extreme-values-homogenizationfatigue_indicators) Fatigue indicator parameters of crystal plasticity and their extreme values, [§389](#389-the-random-fatigue-limit-and-the-fatigue-of-printed-316l-against-its-diameter-homogenizationrandom_fatigue_limit-validationdiameter_fatigue) The random fatigue limit, and the fatigue of printed 316L against its diameter |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
@@ -36536,6 +36536,188 @@ scan laid on the design; a strained scan without a law (no deviation left); one 
 profiles; a cell moved by a law; the slices fetched, binned and read back; the measures shipped,
 their profiles fitted again, the two steels on either side of their design in all their lattices.
 
+## 388. Fatigue indicator parameters of crystal plasticity and their extreme values (`homogenization.fatigue_indicators`)
+
+A crack of high-cycle fatigue starts in the few grains that slip most. The *fatigue
+indicator parameters* (FIP) of a crystal plasticity computation rank the grains of a
+polycrystal, and polycrystals against each other: driving forces, not lives (McDowell &
+Dunne 2010). The definitions are those of PRISMS-Fatigue (Yaghoobi et al. 2021; Stopka et
+al. 2021), written again from the second paper and from what the input files and the scripts
+of its repository do; none of its code is used.
+
+**The indicator** (`fatemi_socie_indicator`, `cycle_indicators`). The parameter of Fatemi
+and Socie (1988; §316) on the slip systems of the crystal rather than on a critical plane
+(Castelluccio & McDowell 2012): for the system `s` at each element,
+
+$$
+\mathrm{FIP}^s = \frac{\Delta\gamma^s}{2}
+\left(1 + k\,\frac{\langle\sigma_n^s\rangle}{\sigma_y}\right),
+$$
+
+`Δγ^s` the range of its net plastic shear between the peak and the valley of a stabilized
+cycle, `σ_n^s` the stress normal to its plane at the peak (or the larger of the two), `σ_y`
+the macroscopic yield stress, `k = 10`; `k = 0` leaves half the plastic shear strain range.
+The solvers of paths (§31, §33) keep per system the variable `α` of the kinematic hardening
+and the cumulated slip `v`; `SlipHistory`, given as the `monitor` of `run`, sums the net
+slips step by step: `Δγ = Δα` without dynamic recovery, and `±Δv` otherwise, with the sign
+of `α_1 (1 + D Δv) − α_0`, the implicit update inverted. In finite strains the normals turn
+with the lattice (`R_e` of `F_e`) and the stress is Cauchy's.
+
+**The volumes** (`SlipBands`). The indicator of an element depends on the mesh, and a crack
+forms over a volume (Castelluccio & McDowell 2015). A grain, its parts across the periodic
+faces put side by side (each axis cut in the widest gap between the layers that the grain
+occupies), is cut along each slip plane into bands one voxel thick: the voxel `x` is in the
+band `⌈(x − c)·n / t⌉`, `c` the mean of the voxels of the grain. In grains of more than
+three bands, a first or last band of fewer voxels than `(N_v/N_g)^{1/3}`, `N_v` voxels in
+`N_g` grains, joins its neighbour. The indicator of a system is averaged over the bands of
+its plane (`band_maxima`), over their *sub-bands* of 8 voxels (`sub_band_maxima`; Stopka &
+McDowell 2020), or its largest value at each voxel over the grain (`grain_means`), and the
+grain keeps the largest mean.
+
+A sub-band is a voxel and the 7 nearest to it in its band; where more voxels are as far as
+the last ones, each choice among them makes one (up to 126 around a voxel of the volumes
+below, 197 421 in the first of them). The largest mean needs no list of them. With `S` the
+voxels nearer than the last distance and `T` those at it,
+
+$$
+\max_{\text{choices}} \sum \mathrm{FIP} = \sum_{S} \mathrm{FIP}
++ \text{the } 8 - |S| \text{ largest values of } \mathrm{FIP} \text{ on } T,
+$$
+
+for all the voxels of all the bands of one size at once: 0.23 s for the bands and the three
+means of 24 389 voxels, 250 grains and 12 systems.
+
+**Extreme values** (`fit_extremes`, `ExtremeValueLaw`). The largest value of a large sample
+follows Gumbel's law, `F(x) = exp(−e^{−y})` with `y = (x − λ)/δ`, or Fréchet's, the same in
+`ln x`. The largest of `m` times the volume has the law `F^m`: `λ + δ ln m`, the same `δ`.
+What the values are says how to fit them:
+
+* *maxima of equal volumes* (`"likelihood"`): the largest likelihood, whose `δ` solves `δ =
+  x̄ − Σ x e^{−x/δ} / Σ e^{−x/δ}` (one root, bracketed) and `λ = −δ ln(Σ e^{−x/δ} / n)`; the
+  covariance from Fisher's information;
+* *the `r` highest of one large sample* (`"largest"`), as the grains of an ensemble. The
+  `i`-th highest is `λ − δ ln Γ_i`, `Γ_i` a sum of `i` unit exponentials, so that (Weissman
+  1978) `δ = Σ_{i<r} (x_i − x_r)/(r − 1)` and `λ = x_r + δ ψ(r)`, without bias, of variances
+  `δ²/(r − 1)` and `δ²(ψ'(r) + ψ(r)²/(r − 1))`. In `ln x`, `δ` is Hill's estimator (1975);
+* *the plotted line* (`"plotting"`), as PRISMS-Fatigue: the least squares of `−ln(−ln p_j)`,
+  `p_j = (j − 0.3)/(n + 0.4)`, against the 50 or 100 highest values. It is drawn to compare
+  ensembles of one size: the highest grains of a sample are not maxima of samples, and the
+  line does not extrapolate.
+
+The `r²` of the values against the reduced variates of their ranks tells how well a law
+holds.
+
+*Checked.* The slips of a voxel cell of four crystals under a cycle make its plastic strain
+(`10⁻⁹`) with a backstress that saturates, a linear one and none; the finite elements and
+the FFT solver give a single crystal the same slips (`10⁻⁵`); in finite strains `Σ γ^s m^s ⊗
+n^s` is `1 − F_p^{-1}` to the second order. The sub-bands of a periodic tessellation against
+the list of every one of them (sub-bands of 2 and 8 voxels, to `10⁻¹²`); the layers of a
+cubic grain; a grain cut by the faces of the image against the same grain in its middle. The
+fits on 300 samples of 60 values of known laws: unbiased within their scatter, and their
+scatter that of the covariances.
+
+**Against PRISMS-Fatigue: the post-processing alone** (`validation.prisms_fatigue`). The
+dataset of the paper (Materials Commons, doi:10.13011/m3-rcyy-gx13, ODC-By) holds 30
+periodic volumes of 29³ voxels and some 250 equiaxed grains of aluminium 7075-T6 for each of
+three textures, cycled at ±0.7 % by the finite elements of PRISMS-Plasticity, with the slips
+and the normal stresses of every element at the last peak and valley. From them, the ten
+highest grains (sub-bands) of each 7 400 against those that Stopka et al. (2021, Fig. 3a)
+plot, read on their figure:
+
+| texture | grains | highest, computed / plotted (10⁻³) | the ten highest | 50th (computed) | line: slope, intercept, r² |
+|---|---|---|---|---|---|
+| random | 7 394 | 6.855 / 6.86 | within 0.2 % | 4.960 | 2 813, −14.69, 0.962 |
+| cubic | 7 426 | 4.093 / 4.10 | within 1.2 % | 3.572 | 10 258, −37.45, 0.972 |
+| rolled | 7 449 | 8.699 / 8.70 | within 0.9 % but two, 3.6 and 2.7 % above | 5.355 | 1 549, −8.92, 0.957 |
+
+The two exceptions are ties between equidistant voxels. The bands that the dataset stores
+(pickled lists of voxels, read once for this check by a loader that builds nothing but
+numbers; the module does not open them) are those of `SlipBands` in 22 231 of the 22 269
+grains; the other 38 have a voxel within 1.6 · 10⁻⁵ of the limit between two bands, on which
+the rounding decides (2 % of all the grains have one within 10⁻⁵). Its sub-bands are not:
+the distances of the voxels are compared there as floating point numbers, whose rounding
+separates some of those that are equal, and the sub-bands across them are never tried. In
+the grains of the same bands the largest mean over all of them is never lower, and higher in
+21 to 22 % of them, by 7 % at most (0.1 to 0.2 % on average over all the grains). With the
+stored sub-bands the sixth grain of the rolled texture has 6.987 · 10⁻³ (plotted: 6.99)
+where the largest is 7.241 · 10⁻³. Over the 50 highest grains the computed values are 0.3
+(random), 1.3 (cubic) and 0.1 % (rolled) below those plotted on average, and 1.6, 2.8 and
+3.6 % from them at most, the markers of the lower ones hiding each other. Part of it is not
+explained: the 11th marker of the random texture stands at 5.73 · 10⁻³ and the last at 5.03,
+where the dataset gives 5.68 and 4.96, as if the figure had a few grains more. The larger of
+the normal stresses at the peak and at the valley, rather than the one at the peak, changes
+no grain of the nine volumes looked at.
+
+*Extrapolation.* Stopka et al. also cycle one volume of 160³ voxels and some 41 000 grains
+per texture (Fig. 3c). The laws of the largest, fitted by `"largest"` to the 50 highest of
+the 7 400 grains and taken to 41 000, against its highest grain (10⁻³, read on the figure
+within 0.03; the median and the 5 to 95 % interval of the law, the error of the fit left
+out):
+
+| texture | Gumbel | Fréchet | published | 50th: predicted, published |
+|---|---|---|---|---|
+| random | 7.78 (7.09 to 9.00) | 8.39 (7.38 to 10.54) | 9.43 | 5.77, 6.20 |
+| cubic | 4.39 (4.19 to 4.74) | 4.46 (4.22 to 4.91) | 4.50 | 3.81, 3.77 |
+| rolled | 10.03 (8.88 to 12.06) | 11.59 (9.59 to 16.23) | 9.82 | 6.69, 7.00 |
+
+Five intervals of six hold the published value. Gumbel's law misses that of the random
+texture, whose 50th grain is 7 % above the prediction too; the `r²` do not separate the two
+laws (0.98 to 0.99). The random volume of some 160 000 grains of the paper reaches 12.2 ·
+10⁻³, above the 95 % of both laws (9.6 and 11.9).
+
+**Against PRISMS-Fatigue: the cycles as well** (`simulate`, `compare_grains`). The same
+grains and lattices through the same path by the FFT solver of morphoGen (§34, B-bar voxels
+with 8 points where the published elements have one). The flow is the same, `γ̇ = γ̇_0 (|τ −
+χ|/g)^{75}`; the two backstresses of Ohno and Wang (1993), `dχ = h dγ − r (|χ| r/h)^{70} χ
+|dγ|`, are linear until they saturate at `h/r`, 100 MPa after a slip of 5 · 10⁻⁵ and 95 MPa
+after 7 · 10⁻⁴. morphoGen has one backstress per system: the first becomes a threshold of
+100 MPa, the second is kept linear, with its modulus (135 GPa) and without its saturation.
+Nothing is fitted. One cycle in small strains, 20 steps per reversal, against the last cycle
+published:
+
+| volume | peak and valley (MPa) | published | rank correlation | ratio of the grains: median, 5 to 95 % | highest grain (10⁻³) | published | of the 10 highest |
+|---|---|---|---|---|---|---|---|
+| random 0 | 464.3, −464.3 | 463.3, −461.3 | 0.9986 | 0.998, 0.975 to 1.019 | 4.60 | 5.33 | 8 |
+| random 1 | 466.5, −466.5 | 465.6, −463.5 | 0.9988 | 0.998, 0.970 to 1.024 | 4.79 | 4.73 | 9 |
+| cubic 0 | 420.0, −420.0 | 419.1, −417.6 | 0.9981 | 1.008, 0.984 to 1.029 | 3.82 | 3.74 | 9 |
+| rolled 0 | 479.1, −479.1 | 478.1, −475.8 | 0.9984 | 0.997, 0.947 to 1.019 | 4.58 | 5.85 | 5 |
+
+Most grains agree within a few per cent; those that slip most do not: the highest grain is
+14 % low in the first random volume and 22 % low in the rolled one. The saturation left out
+is the reason that the fields suggest, not one that a computation has isolated: the
+published law itself, tried outside the code through the same solver, did not reach the end
+of the cycle (its integration failed at some points). The slip amplitudes between 10⁻⁴ and
+7 · 10⁻⁴ are those published within 0.2 to 1.1 % on average; beyond 7 · 10⁻⁴, where the
+published backstress no longer grows, they fall to 0.95, 0.85 and 0.65 of them as they grow
+(random 0). That is 0.2 to 1.3 % of the voxels, none in the cubic volume, whose highest
+grain is 2 % high. (Between 10⁻⁵ and 10⁻⁴ they are 0.22 of those published: the threshold stops
+small slips that the first published backstress lets through.) The line
+plotted through the 50 highest grains of a volume has the slope 5 315 against 3 662
+published (random 0), 4 051 against 3 877 (random 1), 5 580 against 5 940 (cubic 0) and
+2 117 against 1 442 (rolled 0). Half the step changes the median ratio and the highest grain
+by less than 10⁻³, a second cycle by less than 10⁻⁴.
+
+With the backstress of Armstrong and Frederick of the same modulus and saturation
+(`aluminium(recovery=True)`), bent from the start, the loop is as good (461.7 and −454.5
+MPa) and the ranks nearly (0.977), but the grains of random 0 slip too much: a median ratio
+of 1.31 with 20 steps per reversal, 1.25 with 40 (its implicit update is of the first order
+in the step), 1.27 in the third cycle, the highest grain 1.35 to 1.44 times that published.
+A loop that agrees within 1.5 % says little of the indicators: the plastic strain is what
+the elastic one leaves of ±0.7 %. In finite strains (`kinematics="finite"`, linear
+backstress) the median ratio of random 0 is 1.007, its highest grain 13 % low and its loop
+469.2 and −459.5 MPa (mean stresses of Cauchy): the kinematics count for 1 %.
+
+*Limits.* The two comparisons are between computations: neither tests the indicators against
+cracks or lives. The first checks the averages, the ranking and the plot, since the slips
+are the published ones; the second one law of slip, of one alloy at one amplitude, on four
+volumes of the 90. The crystal plasticity of morphoGen has no backstress that saturates like
+that of Ohno and Wang, so that its highest grains, the ones that count for fatigue, may be
+too low by a fifth at this amplitude where the texture lets a few grains slip much. A
+lattice turned by its twins is refused. The peak and the valley are the instants given: the
+largest normal stress of a cycle out of phase is not searched. A grain that goes round the
+period has no gap to be cut in. The rule of the outer bands and the thickness of one voxel
+tie the volumes to the resolution of the image.
+
 ## 389. The random fatigue limit, and the fatigue of printed 316L against its diameter (`homogenization.random_fatigue_limit`, `validation.diameter_fatigue`)
 
 **The model.** Tests that go on to 10⁸ cycles bend towards a level below which specimens do
@@ -39566,3 +39748,25 @@ See [specification.md](specification.md#14-references). In addition:
   Ingeniörsvetenskapsakademiens Handlingar 151, Stockholm.
 * Zou, G. Y., Donner, A. (2008). Construction of confidence limits about effect measures: a
   general approach. *Stat. Med.* 27, 1693–1702.
+* Castelluccio, G. M., McDowell, D. L. (2012). Assessment of small fatigue crack growth
+  driving forces in single crystals with and without slip bands. *Int. J. Fract.* 176,
+  49–64.
+* Castelluccio, G. M., McDowell, D. L. (2015). Microstructure and mesh sensitivities of
+  mesoscale surrogate driving force measures for transgranular fatigue cracks in
+  polycrystals. *Mater. Sci. Eng. A* 639, 626–639.
+* Hill, B. M. (1975). A simple general approach to inference about the tail of a
+  distribution. *Ann. Stat.* 3, 1163–1174.
+* McDowell, D. L., Dunne, F. P. E. (2010). Microstructure-sensitive computational modeling of
+  fatigue crack formation. *Int. J. Fatigue* 32, 1521–1542.
+* Stopka, K. S., McDowell, D. L. (2020). Microstructure-sensitive computational estimates of
+  driving forces for surface versus subsurface fatigue crack formation in duplex Ti-6Al-4V
+  and Al 7075-T6. *JOM* 72, 28–38.
+* Stopka, K. S., Yaghoobi, M., Allison, J. E., McDowell, D. L. (2021). Simulated effects of
+  sample size and grain neighborhood on the modeling of extreme value fatigue response.
+  *Acta Mater.* 217, 117524.
+* Weissman, I. (1978). Estimation of parameters and large quantiles based on the k largest
+  observations. *J. Am. Stat. Assoc.* 73, 812–815.
+* Yaghoobi, M., Stopka, K. S., Lakshmanan, A., Sundararaghavan, V., Allison, J. E.,
+  McDowell, D. L. (2021). PRISMS-Fatigue computational framework for fatigue analysis in
+  polycrystalline metals and alloys. *npj Comput. Mater.* 7, 38. Data: Materials Commons,
+  doi:10.13011/m3-rcyy-gx13 (ODC-By).

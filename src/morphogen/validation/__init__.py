@@ -110,6 +110,12 @@ with them.
   :func:`~morphogen.validation.coarsening.interface_statistics`) against those that Andrews,
   Voorhees and Thornton (2020) published, for the patterns of
   :mod:`morphogen.models.spinodal`;
+* :mod:`morphogen.validation.prisms_fatigue`: the polycrystals of aluminium 7075-T6 cycled by
+  PRISMS-Fatigue (Yaghoobi et al. 2021), fetched at run time from Materials Commons
+  (:func:`~morphogen.validation.prisms_fatigue.read`): their slips, against whose published
+  extremes the fatigue indicators of :mod:`morphogen.homogenization.fatigue_indicators` are
+  set, and the same grains cycled by morphoGen
+  (:func:`~morphogen.validation.prisms_fatigue.simulate`);
 * :mod:`morphogen.validation.holdout`: models judged on the data that they were not fitted
   to, a group of tests held out at a time (:func:`cross_validate`), and the range of
   stretch over which a fitted law stays a stable material (:func:`stable_range`);

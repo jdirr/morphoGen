@@ -52,6 +52,9 @@ yield (:mod:`morphogen.homogenization.strain_life`: Smith–Watson–Topper, Fat
 Brown–Miller), read over a critical distance where the stress peaks over a small volume
 (:mod:`morphogen.homogenization.critical_distance`), and those of a path by the criterion
 of cleavage of Beremin (:mod:`morphogen.homogenization.beremin`: the Weibull stress).
+The slip of a cycle ranks the grains of a polycrystal by fatigue indicator parameters, whose
+highest values follow the laws of extremes
+(:mod:`morphogen.homogenization.fatigue_indicators`).
 Cells, plates and frames of rigid and perfectly plastic phases have their domains of
 strength bracketed by a static and a kinematic bound, by cone programs
 (:mod:`morphogen.homogenization.limit_analysis`).

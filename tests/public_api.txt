@@ -2788,6 +2788,32 @@ morphogen.homogenization.fatigue.fatigue(history, criterion, *, phases=None, wei
 morphogen.homogenization.fatigue.hydrostatic(history)
 morphogen.homogenization.fatigue.path_fatigue(result, criterion, *, cycle=None, distance=None)
 morphogen.homogenization.fatigue.stress_amplitude(history, tol=1e-10)
+morphogen.homogenization.fatigue_indicators.ExtremeValueFit(law, method, values, covariance, r2, log_likelihood)
+morphogen.homogenization.fatigue_indicators.ExtremeValueFit.deviation(self, volume=1.0, probability=0.5)
+morphogen.homogenization.fatigue_indicators.ExtremeValueFit.largest(self, volume=1.0, probability=0.5)
+morphogen.homogenization.fatigue_indicators.ExtremeValueFit.line
+morphogen.homogenization.fatigue_indicators.ExtremeValueLaw(kind, location, scale)
+morphogen.homogenization.fatigue_indicators.ExtremeValueLaw.cdf(self, x)
+morphogen.homogenization.fatigue_indicators.ExtremeValueLaw.mean(self)
+morphogen.homogenization.fatigue_indicators.ExtremeValueLaw.over(self, volume)
+morphogen.homogenization.fatigue_indicators.ExtremeValueLaw.quantile(self, probability=0.5)
+morphogen.homogenization.fatigue_indicators.ExtremeValueLaw.sample(self, rng, size)
+morphogen.homogenization.fatigue_indicators.GrainIndicators(grains, values, systems, voxels, centres)
+morphogen.homogenization.fatigue_indicators.LAWS
+morphogen.homogenization.fatigue_indicators.METHODS
+morphogen.homogenization.fatigue_indicators.STRESSES
+morphogen.homogenization.fatigue_indicators.SUB_BAND
+morphogen.homogenization.fatigue_indicators.SlipBands(grains, orientations, normals, *, spacing=1.0, thickness=None, periodic=True, absorb=True)
+morphogen.homogenization.fatigue_indicators.SlipBands.band_maxima(self, values)
+morphogen.homogenization.fatigue_indicators.SlipBands.band_means(self, values)
+morphogen.homogenization.fatigue_indicators.SlipBands.grain_means(self, values)
+morphogen.homogenization.fatigue_indicators.SlipBands.sub_band_maxima(self, values, voxels=8)
+morphogen.homogenization.fatigue_indicators.SlipHistory(problem, times)
+morphogen.homogenization.fatigue_indicators.SlipState(time, slips, normal_stress)
+morphogen.homogenization.fatigue_indicators.cycle_indicators(peak, valley, yield_stress=None, *, k=10.0, stress='peak')
+morphogen.homogenization.fatigue_indicators.fatemi_socie_indicator(shear_range, normal_stress, yield_stress=None, *, k=10.0)
+morphogen.homogenization.fatigue_indicators.fit_extremes(values, kind='gumbel', method='likelihood')
+morphogen.homogenization.fatigue_indicators.highest(values, count)
 morphogen.homogenization.fe.CHUNKS
 morphogen.homogenization.fe.FEElasticProblem(mesh, materials, bc='kubc', *, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12, physics=None, integration='full')
 morphogen.homogenization.fe.FEThermalProblem(mesh, materials, bc='kubc', *, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12, physics=None, integration='full')
@@ -3271,7 +3297,7 @@ morphogen.homogenization.nonlinear.Extended.positions(self, u, macro)
 morphogen.homogenization.nonlinear.KINEMATICS
 morphogen.homogenization.nonlinear.NonlinearFEProblem(mesh, materials, bc='periodic', *, solver='auto', tol=1e-08, maxiter=None, newton_tol=1e-06, max_newton=25, max_cuts=10, kinematics='small', tangent='auto', integration='full', scheme='newton', acceleration=5)
 morphogen.homogenization.nonlinear.SCHEMES
-morphogen.homogenization.nonlinear.StepState(time, strain, q, unknown, disc, grads, wts, sigma, tangent)
+morphogen.homogenization.nonlinear.StepState(time, strain, q, unknown, disc, grads, wts, sigma, tangent, state=None)
 morphogen.homogenization.nonlinear.TANGENTS
 morphogen.homogenization.nonlinear.asymmetry(tangent, wts, groups=None)
 morphogen.homogenization.nonlinear.behaviour_table(phase, materials, table, *, finite=False)
@@ -11384,6 +11410,37 @@ morphogen.validation.printed_lattices.scan_surface(volume, voxel, level=None)
 morphogen.validation.printed_lattices.scanned_image(volume, voxel, placement, *, level, centre, spacing, cells=2)
 morphogen.validation.printed_lattices.slope_profile(dev, build=None, *, bins=20)
 morphogen.validation.printed_lattices.steel_surface(alloy, cells=('BCC', 'Gyroid', 'Octet'))
+morphogen.validation.prisms_fatigue.ALUMINIUM
+morphogen.validation.prisms_fatigue.AMPLITUDE
+morphogen.validation.prisms_fatigue.DATASET
+morphogen.validation.prisms_fatigue.HIGHEST_GRAINS
+morphogen.validation.prisms_fatigue.Instantiation(grains, rotations, peak, valley)
+morphogen.validation.prisms_fatigue.Instantiation.bands(self)
+morphogen.validation.prisms_fatigue.Instantiation.indicators(self, k=10.0)
+morphogen.validation.prisms_fatigue.Instantiation.sub_bands(self, k=10.0)
+morphogen.validation.prisms_fatigue.LARGE_VOLUME
+morphogen.validation.prisms_fatigue.LARGE_VOLUME_GRAINS
+morphogen.validation.prisms_fatigue.LICENCE
+morphogen.validation.prisms_fatigue.PARAMETERS
+morphogen.validation.prisms_fatigue.REVERSAL
+morphogen.validation.prisms_fatigue.SHAPE
+morphogen.validation.prisms_fatigue.SOURCES
+morphogen.validation.prisms_fatigue.SimulatedCycle(volume, strain, stress, result)
+morphogen.validation.prisms_fatigue.TEXTURES
+morphogen.validation.prisms_fatigue.VOLUMES
+morphogen.validation.prisms_fatigue.VOXEL
+morphogen.validation.prisms_fatigue.WEIGHT
+morphogen.validation.prisms_fatigue.YIELD
+morphogen.validation.prisms_fatigue.aluminium(parameters={'cubic': (107300.0, 60900.0, 28300.0), 'resistance': 35.0, 'rate': 0.001, 'exponent': 75.0, 'backstresses': ((2000000.0, 20000.0, 70.0), (135000.0, 1421.0, 70.0))}, *, recovery=False)
+morphogen.validation.prisms_fatigue.axial_stress(state)
+morphogen.validation.prisms_fatigue.compare_grains(published, computed, count=10)
+morphogen.validation.prisms_fatigue.fetch(texture, number, directory)
+morphogen.validation.prisms_fatigue.read(texture, number, directory)
+morphogen.validation.prisms_fatigue.read_parameters(text)
+morphogen.validation.prisms_fatigue.read_rotations(text)
+morphogen.validation.prisms_fatigue.read_table(text)
+morphogen.validation.prisms_fatigue.simulate(volume, *, cycles=1, steps=20, material=None, **options)
+morphogen.validation.prisms_fatigue.strain_path(cycles=1, steps=20)
 morphogen.validation.redenbach.CELLS
 morphogen.validation.redenbach.FACES
 morphogen.validation.redenbach.FACE_EDGES
