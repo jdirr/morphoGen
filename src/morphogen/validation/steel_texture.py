@@ -159,7 +159,7 @@ def stretch(data: SheetTextures, path: str, strains, *, n: int = 10, steps: int 
 
 
 def pole_figures(orientations, like: list[MeasuredPoleFigure], *, weights=None,
-                 halfwidth: float = 7.5, symmetric: bool = True) -> list[np.ndarray]:  # fmt: skip
+                 halfwidth: float = 5.5, symmetric: bool = True) -> list[np.ndarray]:  # fmt: skip
     """The densities of the poles of ``orientations`` on the points of the measured figures
     ``like``, each pole spread by a kernel of ``halfwidth`` degrees; ``symmetric``: with the
     mirrors of a rolled sheet, as the measured figures were given."""

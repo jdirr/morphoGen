@@ -1,0 +1,23 @@
+# Long parallel fibres of kidney-shaped section along z: the beans of the carbon fibres spun
+# into a coagulating bath. The section is a circular arc thickened on both sides, of the area
+# of a disc of the radius, packed at random in the plane, its direction free. As measured in
+# the micrograph of a ply of A42 fibres (section 384 of the theory notes).
+model:
+  type: kidney_fibers
+  radius: 3.45                 # of the disc of the same area (um), or a distribution
+  volume_fraction: 0.5
+  aspect_ratio: 1.9            # developed length over thickness (1: a disc)
+  bend: 85.0                   # degrees from one end to the other (0: a capsule)
+  min_gap: 0.2
+domain:
+  size: [70.0, 70.0, 70.0]
+  periodic: true
+seed: 1
+voxels:
+  voxel_size: 0.35
+outputs:
+  directory: out/kidney_fibers
+  name: ply
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction, specific_surface]

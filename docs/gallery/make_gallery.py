@@ -329,6 +329,8 @@ FAMILIES = [
              "2012): layers one fibre thick of curved fibres of 50 mm, plus sampled."),
             ("long_fibers", "A unidirectional composite: long fibres of slightly scattered "
              "radii at 0.6, their sections a random packing, misaligned by 3 degrees."),
+            ("kidney_fibers", "The bean-shaped carbon fibres of a unidirectional ply at 0.5: "
+             "arcs thickened on both sides, as measured in its micrograph."),
             ("fibre_bed_plane", "The permeability of a bed of parallel fibres by the finite "
              "elements of the plane: the Stokes flows across and along the fibres through "
              "the pores of their sections, meshed by triangles curved along the fibres."),

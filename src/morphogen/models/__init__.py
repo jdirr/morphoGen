@@ -52,6 +52,7 @@
                              (entangled cross-linked fibres, Chatti et al.)
 ``long_fibers``              Long fibres along an axis (unidirectional composites): parallel
                              or misaligned, their sections packed at random or in arrays
+``kidney_fibers``            Parallel fibres of kidney-shaped section (wet-spun carbon fibres)
 ``layered_fibers``           Layers of fibres one diameter thick, straight or curved by the
                              autoregressive courses of Gaiselmann et al. (gas-diffusion layers)
 ``voronoi``                  Poisson-Voronoi tessellation (multiphase mosaic, polycrystal)
@@ -362,6 +363,7 @@ from morphogen.models.hybrid import Hybrid, HybridStructure
 from morphogen.models.image import ImageModel, ImageStructure
 from morphogen.models.interlocking import Interlocking, OsteomorphicLayer
 from morphogen.models.iterated_leaves import IteratedDeadLeaves
+from morphogen.models.kidney_fibers import KidneyFibers
 from morphogen.models.kirigami import Kirigami, KirigamiSheet
 from morphogen.models.laminate import Laminate, RandomLaminate
 from morphogen.models.lattice import StrutLattice
@@ -562,6 +564,7 @@ __all__ = [
     "InfluenceTessellation",
     "Interlocking",
     "IteratedDeadLeaves",
+    "KidneyFibers",
     "Kirigami",
     "KirigamiSheet",
     "Laguerre",

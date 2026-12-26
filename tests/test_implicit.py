@@ -54,6 +54,7 @@ SEVERAL = [
     ("geodesic_voronoi", {"n_cells": 12, "metric": "lp", "p": 1.0, "cell_size": 0.2}, False),
     ("layered_fibers", {"radius": 0.5, "length": 12.0, "intensity": 0.06,
                         "course": "straight"}, False),
+    ("kidney_fibers", {"radius": 0.5, "volume_fraction": 0.4, "axis": 1}, True),
     ("poisson_mosaic", {"surface_density": 1.5, "axes": [1, 1, 1], "boundary_thickness": 0.3},
      True),
     ("poisson_mosaic", {"surface_density": 1.2, "normals": {"type": "planar", "normal": [0, 0, 1]},
