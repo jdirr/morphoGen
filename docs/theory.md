@@ -36411,7 +36411,7 @@ $$
 + \text{the } 8 - |S| \text{ largest values of } \mathrm{FIP} \text{ on } T,
 $$
 
-for all the voxels of all the bands of one size at once: 0.35 s for the bands and the three
+for all the voxels of all the bands of one size at once: 0.23 s for the bands and the three
 means of 24 389 voxels, 250 grains and 12 systems.
 
 **Extreme values** (`fit_extremes`, `ExtremeValueLaw`). The largest value of a large sample
@@ -36457,22 +36457,29 @@ plot, read on their figure:
 | cubic | 7 426 | 4.093 / 4.10 | within 1.2 % | 3.572 | 10 258, −37.45, 0.972 |
 | rolled | 7 449 | 8.699 / 8.70 | within 0.9 % but two, 3.6 and 2.7 % above | 5.355 | 1 549, −8.92, 0.957 |
 
-The two exceptions are ties between equidistant voxels. The bands that the dataset stores (lists of voxels) are those of
-`SlipBands` in 22 231 of the 22 269 grains; the other 38 have a voxel within 10⁻³ of the
-limit between two bands. Its sub-bands are not: the distances of the voxels are compared
-there as floating point numbers, whose rounding separates some of those that are equal, and
-the sub-bands across them are never tried. In the grains of the same bands the largest mean
-over all of them is never lower, and higher in 21 to 22 % of them, by 7 % at most (0.1 to
-0.2 % on average over all the grains). With the stored sub-bands the sixth grain of the
-rolled texture has 6.987 · 10⁻³ (plotted: 6.99) where the largest is 7.241 · 10⁻³. Within
-the cloud of the lower markers the figure cannot be read to better than 1 to 2 %. The larger
-of the normal stresses at the peak and at the valley, rather than the one at the peak,
-changes no grain of the nine volumes looked at.
+The two exceptions are ties between equidistant voxels. The bands that the dataset stores
+(pickled lists of voxels, read once for this check by a loader that builds nothing but
+numbers; the module does not open them) are those of `SlipBands` in 22 231 of the 22 269
+grains; the other 38 have a voxel within 1.6 · 10⁻⁵ of the limit between two bands, on which
+the rounding decides (2 % of all the grains have one within 10⁻⁵). Its sub-bands are not:
+the distances of the voxels are compared there as floating point numbers, whose rounding
+separates some of those that are equal, and the sub-bands across them are never tried. In
+the grains of the same bands the largest mean over all of them is never lower, and higher in
+21 to 22 % of them, by 7 % at most (0.1 to 0.2 % on average over all the grains). With the
+stored sub-bands the sixth grain of the rolled texture has 6.987 · 10⁻³ (plotted: 6.99)
+where the largest is 7.241 · 10⁻³. Over the 50 highest grains the computed values are 0.3
+(random), 1.3 (cubic) and 0.1 % (rolled) below those plotted on average, and 1.6, 2.8 and
+3.6 % from them at most, the markers of the lower ones hiding each other. Part of it is not
+explained: the 11th marker of the random texture stands at 5.73 · 10⁻³ and the last at 5.03,
+where the dataset gives 5.68 and 4.96, as if the figure had a few grains more. The larger of
+the normal stresses at the peak and at the valley, rather than the one at the peak, changes
+no grain of the nine volumes looked at.
 
 *Extrapolation.* Stopka et al. also cycle one volume of 160³ voxels and some 41 000 grains
 per texture (Fig. 3c). The laws of the largest, fitted by `"largest"` to the 50 highest of
-the 7 400 grains and taken to 41 000, against its highest grain (10⁻³; the median and the 5
-to 95 % interval of the law, the error of the fit left out):
+the 7 400 grains and taken to 41 000, against its highest grain (10⁻³, read on the figure
+within 0.03; the median and the 5 to 95 % interval of the law, the error of the fit left
+out):
 
 | texture | Gumbel | Fréchet | published | 50th: predicted, published |
 |---|---|---|---|---|
@@ -36504,16 +36511,18 @@ published:
 
 Most grains agree within a few per cent; those that slip most do not: the highest grain is
 14 % low in the first random volume and 22 % low in the rolled one. The saturation left out
-is the reason that the fields support. The slip amplitudes between 10⁻⁴ and 7 · 10⁻⁴ are
-those published within 0.2 to 1.1 % on average; beyond 7 · 10⁻⁴, where the published
-backstress no longer grows, they fall to 0.95, 0.85 and 0.65 of them as they grow (random
-0). That is 0.2 to 1.3 % of the voxels, none in the cubic volume, whose highest grain is 2 %
-high. (Below 10⁻⁴ the threshold stops most of the small slips that the first published
-backstress lets through; they do not enter the largest indicators.) The line plotted through
-the 50 highest grains of a volume has the slope 5 315 against 3 662 published (random 0),
-4 051 against 3 877 (random 1), 5 580 against 5 940 (cubic 0) and 2 117 against 1 442
-(rolled 0). Half the step changes the median ratio and the highest grain by less than 10⁻³,
-a second cycle by less than 10⁻⁴.
+is the reason that the fields suggest, not one that a computation has isolated: the
+published law itself, tried outside the code through the same solver, did not reach the end
+of the cycle (its integration failed at some points). The slip amplitudes between 10⁻⁴ and
+7 · 10⁻⁴ are those published within 0.2 to 1.1 % on average; beyond 7 · 10⁻⁴, where the
+published backstress no longer grows, they fall to 0.95, 0.85 and 0.65 of them as they grow
+(random 0). That is 0.2 to 1.3 % of the voxels, none in the cubic volume, whose highest
+grain is 2 % high. (Between 10⁻⁵ and 10⁻⁴ they are 0.22 of those published: the threshold stops
+small slips that the first published backstress lets through.) The line
+plotted through the 50 highest grains of a volume has the slope 5 315 against 3 662
+published (random 0), 4 051 against 3 877 (random 1), 5 580 against 5 940 (cubic 0) and
+2 117 against 1 442 (rolled 0). Half the step changes the median ratio and the highest grain
+by less than 10⁻³, a second cycle by less than 10⁻⁴.
 
 With the backstress of Armstrong and Frederick of the same modulus and saturation
 (`aluminium(recovery=True)`), bent from the start, the loop is as good (461.7 and −454.5
@@ -36525,13 +36534,16 @@ the elastic one leaves of ±0.7 %. In finite strains (`kinematics="finite"`, lin
 backstress) the median ratio of random 0 is 1.007, its highest grain 13 % low and its loop
 469.2 and −459.5 MPa (mean stresses of Cauchy): the kinematics count for 1 %.
 
-*Limits.* The crystal plasticity of morphoGen has no backstress that saturates like that of
-Ohno and Wang, so that the highest grains of an ensemble at this amplitude are not those of
-the published law; they need it before their lives are discussed. One cycle of four volumes
-of the 90 was computed. A lattice turned by its twins is refused. The peak and the valley
-are the instants given: the largest normal stress of a cycle out of phase is not searched. A
-grain that goes round the period has no gap to be cut in. The rule of the outer bands and
-the thickness of one voxel tie the volumes to the resolution of the image.
+*Limits.* The two comparisons are between computations: neither tests the indicators against
+cracks or lives. The first checks the averages, the ranking and the plot, since the slips
+are the published ones; the second one law of slip, of one alloy at one amplitude, on four
+volumes of the 90. The crystal plasticity of morphoGen has no backstress that saturates like
+that of Ohno and Wang, so that its highest grains, the ones that count for fatigue, may be
+too low by a fifth at this amplitude where the texture lets a few grains slip much. A
+lattice turned by its twins is refused. The peak and the valley are the instants given: the
+largest normal stress of a cycle out of phase is not searched. A grain that goes round the
+period has no gap to be cut in. The rule of the outer bands and the thickness of one voxel
+tie the volumes to the resolution of the image.
 
 ## References
 

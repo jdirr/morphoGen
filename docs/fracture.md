@@ -495,5 +495,5 @@ fit.largest(volume=10.0)  # the median highest grain of ten times the volume
 From the slips published with PRISMS-Fatigue (aluminium 7075-T6), the highest grains of
 22 269 come out on its figures; cycled by morphoGen, the grains of four of its volumes have the
 published indicators within a few per cent (rank correlation 0.998), except the highest of two
-of them, 14 and 22 % low: the crystal plasticity has no backstress that saturates like the
-published one.
+of them, 14 and 22 % low, probably because the crystal plasticity has no backstress that
+saturates like the published one.

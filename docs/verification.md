@@ -305,8 +305,8 @@ The case studies that compare are written so that each step can be checked:
   published highest grain in five intervals of six. Four volumes cycled by the FFT solver, one
   cycle, nothing fitted: the peak and valley stresses within 1 %, the grains ranked as
   published (0.998) with a median ratio of 0.997 to 1.008; the highest grain 1 and 2 % high in two
-  volumes and 14 and 22 % low in the two others, where the published backstress saturates and
-  morphoGen's does not.
+  volumes and 14 and 22 % low in the two others, probably because the published backstress
+  saturates and morphoGen's does not. Computations against computations: no crack, no life.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out
