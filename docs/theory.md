@@ -23183,6 +23183,38 @@ spacing of the grid, hatches turned by 67°; a tube, two loops wound in opposite
 hatch in its hole; a cubic lattice, a loop per strut cut between the planes of its nodes;
 infills of density 0.4 and 1 within 5 %.
 
+**The order of the paths.** Between two paths the beam or the nozzle moves without printing.
+The length of these travels, $T = \sum_k \lVert a_{k+1} - b_k \rVert$ from the exit $b_k$ of
+a path to the entry $a_{k+1}$ of the next (`Toolpath.travel`), depends on the order of the
+paths, on the end where each line is entered and on the vertex where each loop is entered
+and left. Its minimum is a travelling salesman's tour whose cities are paths (Castelino,
+D'Souza & Wright 2003), which a layer of thousands of paths makes too long to find exactly.
+`Toolpath.ordered` (`order` of `toolpath`) looks for a short one: from each path to the
+nearest one left; then two moves, repeated until neither shortens the way, the
+reversal of a run of paths (2-opt, Croes 1958), whose lines are run the other way, so that
+its two ends alone change,
+
+$$\Delta T = \lVert b_i - b_j \rVert + \lVert a_{i+1} - a_{j+1} \rVert
+- \lVert b_i - a_{i+1} \rVert - \lVert b_j - a_{j+1} \rVert$$
+
+for the run from $i + 1$ to $j$, and the displacement of a run of one to three paths,
+either way round; each loop is then entered at its best vertex between its neighbours, and
+the moves tried again. They are tried between the eight points nearest to each end only.
+The search starts from the order traced where that is shorter than the nearest paths, and
+the toolpath is left as traced where nothing shorter is found. Each layer starts where the
+one before ends, and its contours stay before its hatches or its infill: rank by rank from
+the boundary inwards (`"ranks"`), or mixed (`"free"`). The temperature is not looked at: the
+hatches of a strut follow one another, where the zig-zag comes back to it after a line
+across the layer. Checked: on sets of 2 to 6 random paths, never below the shortest order
+(dynamic programming over the sets of paths), equal to it in more than 6 cases of 10 and
+within 30 % of it in all; the same paths, loops wound the same way; the travel equal to
+that of the moves read back from the G-code. The bcc lattice of
+[the page on printing](printing.md) (cells of 2 mm, struts of 0.5 mm, 10 mm of side) has
+277 m of travels for 136 m of contours and hatches as traced, 54 m once ordered. Extruded
+with cells of 10 mm and struts of 2.5 mm, 40 mm of side, two perimeters: 469 m of travels
+for 223 m of beads, 122 m by ranks and 90 m free. A solid block, whose lines already follow
+one another, has almost nothing to gain.
+
 **3MF packages.** `write_3mf` writes the parts for the machines in the format of the 3MF
 Consortium, XML parts in a ZIP archive (Open Packaging Conventions): closed surfaces as
 meshes of the core specification (1.4.0), their vertices merged, each body with a base
@@ -39300,3 +39332,7 @@ See [specification.md](specification.md#14-references). In addition:
   manufacturing. arXiv:2612.12145.
 * ISO 25178-2:2021. Geometrical product specifications (GPS) — Surface texture: Areal — Part 2:
   Terms, definitions and surface texture parameters. ISO, Geneva.
+* Castelino, K., D'Souza, R., Wright, P. K. (2003). Toolpath optimization for minimizing
+  airtime during machining. *J. Manuf. Syst.* 22, 173–180. doi:10.1016/S0278-6125(03)90018-5
+* Croes, G. A. (1958). A method for solving traveling-salesman problems. *Oper. Res.* 6,
+  791–812. doi:10.1287/opre.6.6.791

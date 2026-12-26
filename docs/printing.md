@@ -305,6 +305,24 @@ Toolpath extension (powers and speeds of a machine, in W and mm/s). The Toolpath
 is recent (1.0): the reference library lib3mf 2.5.0 does not read it yet, and the files are
 checked against the specification (`check_3mf`).
 
+The paths of a layer are printed in the order they are traced: the contours, then the
+hatches or the infill line after line across the whole layer. In a lattice, each line
+crosses many struts, and the moves between the paths can be longer than the paths. `order`
+puts the paths in an order that shortens those moves, and `travel` gives their length:
+
+```python
+path.length(), path.travel()  # 136 m of contours and hatches, 277 m of moves between them
+short = path.ordered()  # the same paths, 54 m of moves; or toolpath(part, ..., order="ranks")
+```
+
+The contours still come before the hatches or the infill. With `"ranks"` (the default of
+`ordered`) they are traced from the boundary inwards, all the outer ones first; with
+`"free"` those of all ranks mix, which saves more when there are several contours or
+perimeters. A loop may start at another of its points, which moves the seam of a bead, and
+the hatches no longer follow a zig-zag. The order of the paths of a beam also sets where
+its heat accumulates: `order` looks at the length of the moves only. A program that reads
+the 3MF file may order the paths again; G-code is printed as written.
+
 A toolpath is also written as plain G-code (`.gcode`, `morphogen.io.gcode.write_gcode`), in
 millimetres: the speeds of the profiles or `speed` (mm/s); for a beam, the source switched
 around each path by `on` and `off` (`M3 S{power}` and `M5` by default; the power written as
