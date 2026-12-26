@@ -263,7 +263,7 @@ def turns(paths):
 
 print(f"steps that turn back: {turns(held):.0%} on the walks, {turns(cyclic):.0%} on the cyclic")
 
-fig = Figure(figsize=(9.0, 3.6), layout="constrained")
+fig = Figure(figsize=(9.0, 3.9), layout="constrained")
 axes = fig.subplots(1, 2)
 for ax, k in zip(axes, (rank[len(rank) // 2], rank[-1]), strict=True):
     n = cyclic.lengths[k]
@@ -273,7 +273,7 @@ for ax, k in zip(axes, (rank[len(rank) // 2], rank[-1]), strict=True):
                 label={"published": "network of the paper"}.get(name, name))  # fmt: skip
     ax.set(title=f"cyclic path {cyclic.ids[k]}", xlabel="point of the path")
 axes[0].set_ylabel("S11 (MPa)")
-axes[0].legend(fontsize=8, frameon=False)
+fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper center", ncols=4, frameon=False)
 fig.savefig("learned_paths_cyclic.png", dpi=110)
 # cyclic path 11: stresses of 404 MPa, errors published 1.0%, recurrent, longer 5.8%, standard 4.1%
 # cyclic path 16: stresses of 109 MPa, errors published 6.3%, recurrent, longer 37.4%, standard 15.1%
@@ -374,17 +374,18 @@ it was taught.
 - **The guards do not see the order of the strains.** Inside the domain and with a band at 90 %, a
   law can still be wrong by a third on a cycle.
 - **Thermodynamics helps where the data are silent.** The standard law, the smallest, is the best
-  of morphoGen's on the cycles and the monotonic paths, and the slowest to train by path; its
-  creep under rest is the price of its smoothing.
+  of morphoGen's on the cycles and the monotonic paths. It sees each path seven times more slowly
+  in its training, and its creep under rest is the price of its smoothing.
 - **Teach the rests.** Paths padded with repeated points are cheap, and a recurrent law that has
   not seen them drifts.
 
 ## What is checked
 
 The network of the paper, read from its file, gives on this page the errors that the paper prints,
-within a fifth. The tests of morphoGen compute it again on the test paths, and train the laws
-on a few walks. The trainings were run once, from one random start: differences of a tenth of an
-error between two laws mean nothing here. The times are those of a cloud processor.
+5.2 for 4.3 and 1.4 for 1.5. The tests of morphoGen compute it again on the test paths, and
+train the laws on a few walks. The trainings were run once, from one random start: differences
+of a tenth of an error between two laws mean nothing here. The times are those of a cloud
+processor.
 
 ## References
 
