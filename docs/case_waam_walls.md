@@ -117,9 +117,11 @@ not: 48 K off. Their plates warm faster than the model allows from the first lay
 no choice of the two numbers mends it:
 
 ```python
+from morphogen.laser.deposition import CARBON_STEEL
+
 for name in ("M1_0", "M2_0"):
     wall = walls[name]
-    insulated = ww.CARBON_STEEL.with_(emissivity=0.0)
+    insulated = CARBON_STEEL.with_(emissivity=0.0)
     all_in = wall.compute(1.0, 0.0, convection=0.0, properties=insulated)
     measured, most = (v[2].round().astype(int) for v in (wall.interpass, all_in.interpass))
     print(f"{name}: the third layer starts at {measured} °C, "

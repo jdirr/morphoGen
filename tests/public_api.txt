@@ -11376,7 +11376,7 @@ morphogen.validation.waam_walls.Wall.compute(self, efficiency, support, *, probe
 morphogen.validation.waam_walls.Wall.dwell
 morphogen.validation.waam_walls.Wall.height
 morphogen.validation.waam_walls.Wall.layer_height
-morphogen.validation.waam_walls.Wall.part(self, efficiency, support, *, convection=8.0, properties=MetalProperties(conductivity=<function _eurocode_conductivity>, heat_capacity=<function _eurocode_capacity>, density=7850.0, latent_heat=270000.0, solidus=1450.0, liquidus=1520.0, convection=10.0, emissivity=0.7), cell=6.0, **options)
+morphogen.validation.waam_walls.Wall.part(self, efficiency, support, *, convection=8.0, properties=None, cell=6.0, **options)
 morphogen.validation.waam_walls.Wall.steel
 morphogen.validation.waam_walls.Wall.thermocouples
 morphogen.validation.waam_walls.Wall.used

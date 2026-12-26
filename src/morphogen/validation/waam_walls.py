@@ -54,23 +54,16 @@ import zipfile
 from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
+from typing import TYPE_CHECKING
 from xml.etree import ElementTree
 
 import numpy as np
 from scipy.optimize import least_squares
 
-from morphogen.laser.deposition import (
-    CARBON_STEEL,
-    Bead,
-    DepositionResult,
-    Fixture,
-    GrowingPart,
-    MetalProperties,
-    follow,
-)
-from morphogen.laser.multicycle import MulticycleSteel
-
 from .alsi_foam import RemoteFile, _digest, _request, _write
+
+if TYPE_CHECKING:
+    from morphogen.laser.deposition import DepositionResult, GrowingPart, MetalProperties
 
 RECORD = 17608626
 DOI = "10.5281/zenodo.17608626"
@@ -227,11 +220,15 @@ class Wall:
         return [(0.0, 0.0, -PLATE[2]), (0.0, side, 0.0), (0.0, -side, 0.0)]
 
     def part(self, efficiency: float, support: float, *, convection: float = 8.0,
-             properties: MetalProperties = CARBON_STEEL, cell: float = 6.0,
+             properties: MetalProperties | None = None, cell: float = 6.0,
              **options) -> GrowingPart:  # fmt: skip
         """The wall as a growing part: the arc's ``efficiency``, the exchange ``support`` of
         the underside of the plate with what it lies on, the ``convection`` of the bare
-        faces (W m⁻² K⁻¹); one half by symmetry, ``cell`` mm along the wall."""
+        faces (W m⁻² K⁻¹), the ``properties`` of the metal (by default
+        :data:`~morphogen.laser.deposition.CARBON_STEEL`); one half by symmetry, ``cell`` mm
+        along the wall."""
+        from morphogen.laser.deposition import CARBON_STEEL, Bead, Fixture, GrowingPart
+
         pauses = np.append(np.diff(self.starts) - self.durations[:-1], 0.0)
         half, height = 0.5 * LENGTH, self.layer_height
         beads = [
@@ -242,7 +239,7 @@ class Wall:
         start = float(self.interpass[0].mean())
         options = {"growth": 1.4, "through": 3, "symmetry": True, "start": start,
                    "ambient": min(start, 25.0), "fixture": Fixture(support), **options}  # fmt: skip
-        metal = properties.with_(convection=convection)
+        metal = (properties or CARBON_STEEL).with_(convection=convection)
         return GrowingPart(beads, substrate=PLATE, cell=cell, properties=metal, **options)
 
     def compute(self, efficiency: float, support: float, *, probes=None, dt: float = 1.0,
@@ -357,6 +354,9 @@ def hardness_profile(wall: Wall, history: DepositionResult, *, grain: float | No
     ``wall`` after ``history`` (:func:`section_history`). ``grain``: a size (µm) of the
     grains of the austenite in place of their computed growth; ``options``: those of
     :class:`~morphogen.laser.multicycle.MulticycleSteel`."""
+    from morphogen.laser.deposition import follow
+    from morphogen.laser.multicycle import MulticycleSteel
+
     model = MulticycleSteel(composition=COMPOSITIONS[wall.steel], grain=grain, **options)
     state = follow(model, history)
     return history.probes[:, 2], model.hardness(state), model.fractions(state)
