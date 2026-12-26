@@ -18,9 +18,12 @@ The equation is integrated on a periodic grid by the semi-implicit Fourier spect
 method with a linear stabilization (Chen & Shen 1998; Zhu, Chen, Shen & Tikare 1999):
 ``ĉ^{n+1} = (ĉ^n (1 + Δt S k^2) - Δt k^2 F[f'(c^n)]) / (1 + Δt S k^2 + Δt κ k^4)``, of the
 stabilization ``S = 2``, stable for any step where ``|f''| <= 2S``; the mean composition is
-the mode ``k = 0``, kept exactly. The unit of length is set by ``wavelength`` (``λ_m``,
-``resolution`` points of the grid), the age of the pattern by ``coarsening`` (the time in
-units of ``1 / ω_m``), the initial fluctuations by ``noise``. A domain that is not periodic
+the mode ``k = 0``, kept exactly. Stable is not accurate: the scheme slows the mode ``k`` down
+by ``1 + Δt S k^2``, five times for ``k_m`` at ``Δt = 1 / ω_m``, which leaves the interfaces
+wrinkled and the pattern behind its age; the steps stay below ``0.2 / ω_m``. The unit of
+length is set by ``wavelength`` (``λ_m``, ``resolution`` points of the grid), the age of the
+pattern by ``coarsening`` (the time in units of ``1 / ω_m``), the initial fluctuations by
+``noise``. A domain that is not periodic
 is a window of a periodic box larger by a wavelength on each side.
 
 The realization is the composition on the grid, interpolated trilinearly between its
@@ -48,6 +51,8 @@ from morphogen.seeding import SeedLike, make_rng, seed_from_description
 
 #: The linear stabilization of the scheme
 STABILIZATION = 2.0
+#: The longest step of the default schedule, in units of ``1 / ω_m``
+LONGEST_STEP = 0.2
 #: The bounds of the fraction (the spinodal: ``|c̄| < 1/√3``)
 SPINODAL = (0.5 * (1.0 - 1.0 / math.sqrt(3.0)), 0.5 * (1.0 + 1.0 / math.sqrt(3.0)))
 
@@ -68,8 +73,8 @@ def cahn_hilliard(c, kappa: float, time: float, *, steps: int | None = None, ene
     the Cahn–Hilliard equation of the gradient energy ``kappa`` (see the module), by the
     stabilized semi-implicit spectral scheme in ``steps`` equal steps (default: of a
     hundredth of ``1/ω_m`` at first, which resolves the linear stage, growing by 2 % a step
-    up to ``1/ω_m``). Returns the composition and, with ``energy``, the free energy per point
-    after each step."""
+    up to :data:`LONGEST_STEP` of it). Returns the composition and, with ``energy``, the free
+    energy per point after each step."""
     c = np.array(c, dtype=np.float64)
     kk = sum(k * k for k in np.broadcast_arrays(*wave_numbers(c.shape)))
     mean = float(c.mean())
@@ -81,7 +86,7 @@ def cahn_hilliard(c, kappa: float, time: float, *, steps: int | None = None, ene
             dt = min(dt, time - t)
             dts.append(dt)
             t += dt
-            dt = min(dt * 1.02, unit)
+            dt = min(dt * 1.02, LONGEST_STEP * unit)
     else:
         dts = [time / int(steps)] * int(steps)
     history = []

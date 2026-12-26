@@ -490,6 +490,30 @@ their measured densities (−0.007 to −0.032 mm, three seeds, voxels of 0.01 m
 offset, the dross and the particles belong to a process: set them from scans of its
 struts, and the offset from the density of its lattices.
 
+Two steels have theirs, from the tomographies of seventeen lattices printed in 316L and 4340
+(cells of 5 mm; `validation.printed_lattices`):
+
+```python
+from morphogen.homogenization import Material
+from morphogen.lattices import as_built_stiffness
+from morphogen.validation.printed_lattices import measured_lattices, steel_surface
+
+cell = lattice_structure((1, 1, 1), 5.0, "octet", 0.3)  # struts of 0.6 mm
+solid = Material(young=200e3, poisson=0.3)
+for steel in ("316L", "4340"):
+    row = as_built_stiffness(cell, solid, steel_surface(steel), voxel_size=0.1)[0]
+    print(steel, row["density"], row["E1"], row["E3"])  # 7.6 and 5.4 GPa across the build
+
+row = measured_lattices()["4340", "Gyroid", 30]
+print(row["core"], row["law"])  # its density as built and as drawn, its law (µm)
+```
+
+The 316L surfaces stand some 20 µm outside the design, the 4340 ones 35 µm inside it, so that
+this cell, 6.0 GPa as drawn, comes out 27 % stiffer in one steel and 9 % softer in the other. The
+law of a steel fitted on two kinds of cells gives the stiffness computed on the scans of the
+third within 4 % (4340) and 8 % (316L) root mean square; no lattice was tested, and the dataset
+gives neither the powder nor the laser ([theory notes](theory.md) §387).
+
 Struts as measured bear less than the model gives them. The IN718 struts of Suard et al.
 (2021), drawn at 1 mm, upright and at 35.3° in layers of 40 µm, measure 0.98 and 1.05 mm
 by volume and bear as 0.92 and 0.93 mm (the FFT solver on their scans). With their powder
