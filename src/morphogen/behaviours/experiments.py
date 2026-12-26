@@ -24,7 +24,7 @@ import numpy as np
 from morphogen.behaviours import engine as eng
 from morphogen.behaviours.bricks import Behaviour, Compiled
 
-#: The components, in the order of the kernels (strains: engineering shears)
+#: The components, in the order of the kernels; the shear strains are engineering ones
 COMPONENTS = ("11", "22", "33", "23", "31", "12")
 #: The kinds of tests (they choose the axes of the plots)
 KINDS = ("tension", "cyclic", "creep", "relaxation", "history")
