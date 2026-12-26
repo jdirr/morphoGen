@@ -13,6 +13,12 @@ at 45 degrees). Those figures are not to scale: their rows of pores, one layer a
 1.8 times closer than their width allows, so that the width of the specimen (12.7 mm) scales
 one axis and the height of a layer (0.127 mm) the other.
 
+* :func:`bead_section`, :func:`bead_image`, :func:`bead_stiffness`: the periodic cell of the
+  sheet, built of the printed beads of :mod:`morphogen.models.beads` from the porosity of the
+  scans and the pitch: the rounding of the beads that leaves this porosity, the height over
+  which they are bonded, and the stiffness of their stack per unit modulus of the polymer.
+  The pores end in cusps thinner than any voxel, which an image closes: the cell opens them
+  down to the height bonded (see :func:`bead_image`).
 * :func:`orthotropic_constants`: the elastic constants in the plane of the sheet that the
   three tests give. The shear modulus comes out twice, from the three Young's moduli and
   from the test at 45 degrees alone, and the two Poisson's ratios must obey the symmetry of
@@ -21,6 +27,7 @@ one axis and the height of a layer (0.127 mm) the other.
   V&V 20 (:mod:`morphogen.validation.comparison`), with the polymer of the moulded
   specimens, or with a polymer whose modulus is the one that the test along the beads
   demands: the tests across the beads then judge the pores and the bonds alone.
+  :func:`cell_uncertainties` gives the part of the inputs of the cell.
 
 Axes: the beads along the axis 1, the axis 2 across them in the plane of the sheet, the axis
 3 through its thickness. Moduli and stresses in GPa and MPa, lengths in mm.
@@ -32,9 +39,11 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.optimize import brentq
 
 from morphogen.homogenization.postprocess import spatial_modulus
-from morphogen.validation.comparison import ValidationComparison
+from morphogen.image import VoxelImage
+from morphogen.validation.comparison import ValidationComparison, input_uncertainty
 
 #: The specimens, their printing and the sources
 PRINTED_POLYCARBONATE = {
@@ -95,6 +104,202 @@ TENSION = {
 }
 
 
+#: The angles of the load from the beads, in degrees
+ANGLES = (0, 45, 90)
+#: The inputs of the cell and their standard uncertainties: the porosity (its scatter from
+#: slice to slice and the choice of the threshold), the pitch of the beads (mm; the spread of
+#: the two slices of :data:`PORES`) and Poisson's ratio of the polymer (the moulded specimens)
+INPUTS = {
+    "porosity": (0.069, math.hypot(0.0046, 0.006)),
+    "pitch": (0.216, 0.010),
+    "poisson": (0.40, 0.09),
+}
+
+
+# -- the cell of beads -----------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class BeadSection:
+    """The section of beads laid ``pitch`` apart in layers of ``layer`` (mm): their ``width``
+    (that of the pitch, or more where they overlap) and the ``rounding`` of their corners
+    (:class:`~morphogen.models.beads.PrintedBeads`), and the fraction ``bonded`` of the height
+    of a layer over which neighbours hold together. ``touching`` is the fraction over which
+    they touch: above ``bonded``, the rest is a joint without thickness, open."""
+
+    pitch: float
+    layer: float
+    width: float
+    rounding: float
+    touching: float
+    bonded: float
+
+    @property
+    def pore(self) -> float:
+        """The half-width (mm) of a pore between two layers, where it is the widest."""
+        return 0.5 * (self.rounding * self.layer - (self.width - self.pitch))
+
+    def model(self):
+        """The model of these beads, all along x."""
+        from morphogen.models.beads import PrintedBeads
+
+        return PrintedBeads(width=self.width, height=self.layer, rounding=self.rounding,
+                            angles=(0.0,), gap=self.pitch - self.width)  # fmt: skip
+
+
+def _pore_quarter(r: float, u: float) -> float:
+    """The area between a rounded corner of radius ``r`` and the plane that it touches, up to
+    the distance ``u`` from the point of contact."""
+    return r * u - 0.5 * (u * math.sqrt(max(r * r - u * u, 0.0)) + r * r * math.asin(u / r))
+
+
+def bead_section(
+    porosity: float | None = None,
+    *,
+    pitch: float | None = None,
+    layer: float | None = None,
+    bonded: float | None = None,
+) -> BeadSection:
+    """The section of the beads that leaves the ``porosity`` (by default that of the scans at
+    0 degrees), for beads ``pitch`` apart in layers of ``layer`` (mm).
+
+    Beads laid side by side, without overlap, leave it with the rounding of
+    :func:`~morphogen.models.beads.rounding_for_voids`, and touch over the fraction ``1 -
+    rounding`` of the height of the layer. ``bonded`` asks for another fraction at the same
+    porosity: more, and the beads are rounder and overlap, up to half-round sides; less, and
+    the beads side by side are bonded over the middle of the height where they touch."""
+    from morphogen.models.beads import rounding_for_voids
+
+    p = INPUTS["porosity"][0] if porosity is None else float(porosity)
+    s = INPUTS["pitch"][0] if pitch is None else float(pitch)
+    h = PRINTED_POLYCARBONATE["layer"] if layer is None else float(layer)
+    least = rounding_for_voids(p, s, h)
+    touching = 1.0 - least
+    if bonded is None or bonded <= touching:
+        bonded = touching if bonded is None else float(bonded)
+        if not bonded > 0.0:
+            raise ValueError("bonded: a fraction of the height of the layer, above 0")
+        return BeadSection(s, h, s, least, touching, bonded)
+
+    def overlapping(rounding: float) -> tuple[float, float]:
+        """The half-width of the pore that leaves the porosity, and the fraction in contact."""
+        r = 0.5 * rounding * h
+        target = 0.25 * p * s * h
+        full = _pore_quarter(r, r)
+        u = r if full <= target else brentq(lambda v: _pore_quarter(r, v) - target, 0.0, r,
+                                            xtol=1e-15)  # fmt: skip
+        return u, 1.0 - rounding + 2.0 * math.sqrt(max(r * r - u * u, 0.0)) / h
+
+    most = overlapping(1.0)[1]
+    if bonded > most:
+        raise ValueError(f"bonded: beads with half-round sides that leave {p:g} of voids touch "
+                         f"over at most {most:.3f} of the height, got {bonded:g}")  # fmt: skip
+    rounding = brentq(lambda v: overlapping(v)[1] - bonded, least, 1.0, xtol=1e-13)
+    u = overlapping(rounding)[0]
+    width = s + 2.0 * (0.5 * rounding * h - u)
+    return BeadSection(s, h, width, rounding, float(bonded), float(bonded))
+
+
+def _layers(section: BeadSection, voxels: int) -> int:
+    """The even number of voxels through a layer, within a tenth of cubic voxels, a whole
+    number of which spans the height bonded as closely as possible."""
+    half = 0.5 * voxels * section.layer / section.pitch
+    counts = np.arange(max(4, math.ceil(0.9 * half)), max(4, math.floor(1.1 * half)) + 1)
+    spanned = section.bonded * counts
+    miss = np.abs(np.maximum(np.round(spanned), 1.0) - spanned) / counts
+    # the closest to cubic voxels among those that miss it by less than a thousandth, or the best
+    good = counts[miss <= max(1e-3, miss.min() * (1.0 + 1e-9))]
+    return 2 * int(good[np.argmin(np.abs(good - half))])
+
+
+def bead_image(section: BeadSection, voxels: int = 128, *, cusps: bool = True) -> VoxelImage:
+    """The image of a cell of the beads, one pitch by one layer and one voxel along the beads
+    (axis 1): ``voxels`` across the beads (axis 2), about as fine through the layer (axis 3).
+
+    Two rounded corners that touch leave a cusp between them, whose thin end no image
+    resolves: sampled at the centres of its voxels, the image bonds the beads over too high a
+    joint, by a length that falls with the square root of the voxel only, and is too stiff
+    across them (by 25 % with 64 voxels in a pitch, 13 % with 256). With ``cusps`` (default)
+    the voxels along the joint of two beads are void beyond the height bonded, and those along
+    the joint of two layers beyond the flats that touch: the bonds have their true size, and
+    the error falls with the size of a voxel (about 1 % with 128)."""
+    n = int(voxels)
+    if n < 8:
+        raise ValueError("voxels: at least 8 across a bead")
+    model = section.model()
+    cell = model.cell()
+    layers = _layers(section, n)
+    image = model.generate(cell).voxelize((1, n, layers))
+    if not cusps:
+        return image
+    data = np.array(image.data)
+    # the joints lie on the faces of the cell, the axis of the bead in its middle
+    height = np.abs((np.arange(layers) + 0.5) / layers - 0.5)
+    data[:, 0, height > 0.5 * section.bonded] = 0
+    across = np.abs((np.arange(n) + 0.5) / n - 0.5) * section.pitch
+    data[:, across > 0.5 * section.pitch - section.pore, 0] = 0
+    return image.with_data(data)
+
+
+def bead_stiffness(porosity: float | None = None, *, pitch: float | None = None,
+                   layer: float | None = None, bonded: float | None = None,
+                   poisson: float | None = None, voxels: int = 128,
+                   cusps: bool = True) -> np.ndarray:  # fmt: skip
+    """The effective stiffness of the stack of beads per unit Young's modulus of the polymer
+    (6 x 6, Voigt order 11 22 33 23 31 12, the beads along the axis 1 and the sheet in the
+    plane 1-2), by the FFT solver on the cell of :func:`bead_image`; the arguments are those of
+    :func:`bead_section`, and ``poisson`` the ratio of the polymer."""
+    from morphogen.homogenization import VOID, Material, homogenize
+
+    nu = INPUTS["poisson"][0] if poisson is None else float(poisson)
+    section = bead_section(porosity, pitch=pitch, layer=layer, bonded=bonded)
+    image = bead_image(section, voxels, cusps=cusps)
+    out = homogenize(image, {0: VOID, 1: Material(young=1.0, poisson=nu)},
+                     properties=["stiffness"], tol=1e-5)  # fmt: skip
+    return np.asarray(out["stiffness.periodic"]["tensor"])
+
+
+def sheet_moduli(stiffness) -> dict[int, float]:
+    """Young's moduli of a sheet (6 x 6 stiffness, the beads along the axis 1) under a load
+    in its plane at each of the :data:`ANGLES` from the beads."""
+    angles = np.radians(ANGLES)
+    directions = np.column_stack([np.cos(angles), np.sin(angles), np.zeros(len(angles))])
+    return {
+        a: float(e) for a, e in zip(ANGLES, spatial_modulus(stiffness, directions), strict=True)
+    }
+
+
+def cell_uncertainties(*, polymer: str = "moulded", bonded: float | None = None,
+                       voxels: int = 64) -> dict[int, float]:  # fmt: skip
+    """The relative standard uncertainty of the moduli of the cell due to its
+    :data:`INPUTS`, by the angle of the load: first order, central differences of one standard
+    uncertainty, uncorrelated inputs. With ``polymer="printed"``, that of the moduli relative
+    to the one along the beads (0 at 0 degrees)."""
+    _check_polymer(polymer)
+
+    def moduli(**changed):
+        found = sheet_moduli(bead_stiffness(**changed, bonded=bonded, voxels=voxels))
+        base = found[0] if polymer == "printed" else 1.0
+        return {a: e / base for a, e in found.items()}
+
+    centre = moduli()
+    slopes: dict[int, dict[str, float]] = {a: {} for a in ANGLES}
+    for name, (value, u) in INPUTS.items():
+        up, down = moduli(**{name: value + u}), moduli(**{name: value - u})
+        for a in ANGLES:
+            slopes[a][name] = (up[a] - down[a]) / (2.0 * u * centre[a])
+    spreads = {name: u for name, (_, u) in INPUTS.items()}
+    return {a: input_uncertainty(slopes[a], spreads) for a in ANGLES}
+
+
+# -- the tests -------------------------------------------------------------------------------
+
+
+def _check_polymer(polymer: str) -> None:
+    if polymer not in ("moulded", "printed"):
+        raise ValueError(f"polymer: 'moulded' or 'printed', got {polymer!r}")
+
+
 def _propagated(function, *values) -> tuple[float, float]:
     """``function`` of ``values``, pairs of a mean and a standard deviation, and its standard
     deviation to the first order (independent values, central differences)."""
@@ -141,7 +346,13 @@ def orthotropic_constants(tests=None) -> dict[str, tuple[float, float]]:
 
 
 def compare_moduli(
-    stiffness, young: float, *, polymer: str = "moulded", numerical: float = 0.0, tests=None
+    stiffness,
+    young: float = 1.0,
+    *,
+    polymer: str = "moulded",
+    numerical: float = 0.0,
+    inputs: dict[int, float] | None = None,
+    tests=None,
 ) -> dict[int, ValidationComparison]:
     """The Young's moduli of a cell of parallel beads against those measured, by the angle of
     the load from the beads (degrees): :class:`~morphogen.validation.comparison.
@@ -158,40 +369,48 @@ def compare_moduli(
       beads, the scatter of that test the uncertainty of the input: 45 and 90 degrees are
       predictions, and 0 is left out.
 
-    ``numerical`` is the relative standard uncertainty of the computed moduli. The scatter of
-    the tests is the uncertainty of the data."""
+    ``numerical`` is the relative standard uncertainty of the computed moduli, and ``inputs``
+    that due to the inputs of the cell, by the angle (:func:`cell_uncertainties` with the same
+    ``polymer``), added in quadrature to that of the polymer. The scatter of the tests is the
+    uncertainty of the data."""
+    _check_polymer(polymer)
     if not (math.isfinite(young) and young > 0):
         raise ValueError(f"young: the Young's modulus of the polymer, positive, got {young!r}")
     if not (math.isfinite(numerical) and numerical >= 0):
         raise ValueError("numerical: a relative standard uncertainty, positive or zero")
     tests = TENSION if tests is None else tests
-    angles = (0, 45, 90)
-    radians = np.radians(angles)
-    directions = np.column_stack([np.cos(radians), np.sin(radians), np.zeros(3)])
-    relative = dict(zip(angles, spatial_modulus(stiffness, directions) / young, strict=True))
+    angles = ANGLES
+    relative = {a: e / young for a, e in sheet_moduli(stiffness).items()}
     if polymer == "moulded":
         modulus, deviation = tests["moulded"].young
-    elif polymer == "printed":
-        modulus, deviation = (value / relative[0] for value in tests[0].young)
-        angles = angles[1:]
     else:
-        raise ValueError(f"polymer: 'moulded' or 'printed', got {polymer!r}")
+        modulus, deviation = (value / relative[0] for value in tests[0].young)
+        angles = ANGLES[1:]
     out = {}
     for angle in angles:
         measured, scatter = tests[angle].young
         simulated = float(modulus * relative[angle])
+        cell = 0.0 if inputs is None else float(inputs[angle])
         out[angle] = ValidationComparison(
             simulated, measured, numerical=numerical * simulated,
-            inputs=float(deviation * relative[angle]), data=scatter,
+            inputs=simulated * math.hypot(deviation / modulus, cell), data=scatter,
         )  # fmt: skip
     return out
 
 
 __all__ = [
+    "ANGLES",
+    "INPUTS",
     "PORES",
     "PRINTED_POLYCARBONATE",
     "TENSION",
+    "BeadSection",
     "TensileTests",
+    "bead_image",
+    "bead_section",
+    "bead_stiffness",
+    "cell_uncertainties",
     "compare_moduli",
     "orthotropic_constants",
+    "sheet_moduli",
 ]

@@ -11339,12 +11339,22 @@ morphogen.validation.printed_bars.bead_modulus(modulus=2242, rounding=0.5)
 morphogen.validation.printed_bars.coupons(directory, test='D638')
 morphogen.validation.printed_bars.pull(image, axis, area, *, poisson=0.36, tol=0.001)
 morphogen.validation.printed_bars.solid_fraction(image, axis, area)
+morphogen.validation.printed_polycarbonate.ANGLES
+morphogen.validation.printed_polycarbonate.BeadSection(pitch, layer, width, rounding, touching, bonded)
+morphogen.validation.printed_polycarbonate.BeadSection.model(self)
+morphogen.validation.printed_polycarbonate.BeadSection.pore
+morphogen.validation.printed_polycarbonate.INPUTS
 morphogen.validation.printed_polycarbonate.PORES
 morphogen.validation.printed_polycarbonate.PRINTED_POLYCARBONATE
 morphogen.validation.printed_polycarbonate.TENSION
 morphogen.validation.printed_polycarbonate.TensileTests(angle, young, strength, poisson, elongation)
-morphogen.validation.printed_polycarbonate.compare_moduli(stiffness, young, *, polymer='moulded', numerical=0.0, tests=None)
+morphogen.validation.printed_polycarbonate.bead_image(section, voxels=128, *, cusps=True)
+morphogen.validation.printed_polycarbonate.bead_section(porosity=None, *, pitch=None, layer=None, bonded=None)
+morphogen.validation.printed_polycarbonate.bead_stiffness(porosity=None, *, pitch=None, layer=None, bonded=None, poisson=None, voxels=128, cusps=True)
+morphogen.validation.printed_polycarbonate.cell_uncertainties(*, polymer='moulded', bonded=None, voxels=64)
+morphogen.validation.printed_polycarbonate.compare_moduli(stiffness, young=1.0, *, polymer='moulded', numerical=0.0, inputs=None, tests=None)
 morphogen.validation.printed_polycarbonate.orthotropic_constants(tests=None)
+morphogen.validation.printed_polycarbonate.sheet_moduli(stiffness)
 morphogen.validation.redenbach.CELLS
 morphogen.validation.redenbach.FACES
 morphogen.validation.redenbach.FACE_EDGES

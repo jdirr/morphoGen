@@ -23,6 +23,15 @@ What changed from one version of morphoGen to the next, newest first.
   from solid bars, the fifteen moduli of the sparse bars are found within 10 % on average
   (−34 % to +9 %). `examples/infill_ranking.py` asks the table of Aktepe & Ergün (2026)
   whether the infill patterns of PLA+ bars rank by stiffness.
+* NIST's printed polycarbonate, the benchmark AMB2018-03 (Cole et al. 2020;
+  `validation.printed_polycarbonate`, §381), and a case study, [printed polycarbonate, its
+  stiffness from its pores and its bonds](docs/case_printed_polycarbonate.md). `bead_section`
+  gives the beads that leave a porosity, for the height bonded that it implies or another one;
+  `bead_image` and `bead_stiffness` give their cell, the thin ends of the pores kept open: an
+  image that closes them is 17 % too stiff across the beads with 128 voxels in a pitch.
+  `compare_moduli` sets the cell against the tests at 0, 45 and 90 degrees from the beads.
+  With the polymer that the test along the beads demands, the other two are within the
+  validation uncertainty; the moulded polymer is a quarter too stiff along the beads.
 * Limit analysis of periodic cells: the domain of strength of cells of rigid and
   perfectly plastic phases (von Mises's or Drucker and Prager's criterion, pores) between
   a static and a kinematic bound, by second-order cone programs on the same mesh of

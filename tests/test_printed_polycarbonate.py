@@ -1,7 +1,8 @@
 """NIST's printed polycarbonate AMB2018-03 (:mod:`morphogen.validation.printed_polycarbonate`):
 the constants of a sheet found again from its three tension tests, the checks of the
-published tests on themselves, and the comparison of a cell with them, whose modulus along
-prismatic pores is exact."""
+published tests on themselves, the cell of beads against finite elements on its exact section
+and against the pores that the scans show, and the comparison of a cell with the tests, whose
+modulus along prismatic pores is exact."""
 
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ import pytest
 from morphogen.homogenization import VOID, Material, homogenize
 from morphogen.homogenization.postprocess import compliance, spatial_modulus
 from morphogen.image import VoxelImage
+from morphogen.mesh.triangles import TriMesh
 from morphogen.validation import printed_polycarbonate as pp
 
 
@@ -128,6 +130,131 @@ def test_cell_of_prismatic_pores():
     assert found[1.0][0].simulated == pytest.approx(2.73 * (1.0 - porosity), rel=1e-4)
 
 
+def section_mesh(section, n: int) -> TriMesh:
+    """The exact section of beads side by side, a pore in the middle of the cell: a quarter
+    of quadratic triangles, a fan about the centre of the rounded corner and rectangles around
+    it, graded to the arc and to its two cusps, then mirrored."""
+    s, h, r = section.pitch, section.layer, section.pore
+    t = np.linspace(0.0, 1.0, 2 * n + 1)
+    a = np.pi + 0.5 * np.pi * np.where(t < 0.5, 2 * t**2, 1 - 2 * (1 - t) ** 2)
+    v = np.linspace(0.0, 1.0, n + 1) ** 2  # from the arc to the centre, and beyond the corner
+    fan = [np.outer(1 - v, np.cos(a)) * r + r, np.outer(1 - v, np.sin(a)) * r + r]
+    y, z = r + (0.5 * s - r) * v, r + (0.5 * h - r) * v
+    patches = [fan] + [np.meshgrid(p, q) for p, q in ((r * v, z), (y, r * v), (y, z))]
+    nodes, elements = [], []
+    for py, pz in patches:
+        k = np.arange(py.size).reshape(py.shape) + sum(map(len, nodes))
+        a0, b0, c0, d0 = (q.ravel() for q in (k[:-1, :-1], k[:-1, 1:], k[1:, 1:], k[1:, :-1]))
+        nodes.append(np.column_stack([py.ravel(), pz.ravel()]))
+        elements += [np.column_stack([a0, b0, c0]), np.column_stack([a0, c0, d0])]
+    quarter, tri = np.concatenate(nodes), np.concatenate(elements)
+    mirrored = [quarter * [i, j] + [0.5 * s, 0.5 * h] for i in (1, -1) for j in (1, -1)]
+    points = np.concatenate(mirrored)
+    tri = np.concatenate([tri + i * len(quarter) for i in range(4)])
+    _, first, back = np.unique(np.round(points / 1e-9).astype(np.int64), axis=0,
+                               return_index=True, return_inverse=True)  # fmt: skip
+    points, tri = points[first], back.ravel()[tri]
+    e, f = points[tri[:, 1]] - points[tri[:, 0]], points[tri[:, 2]] - points[tri[:, 0]]
+    area = 0.5 * (e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0])
+    tri[area < 0] = tri[area < 0][:, ::-1]
+    tri = tri[np.abs(area) > 1e-12 * s * h]  # the fan closes on its centre
+    return TriMesh(points, tri, np.ones(len(tri), np.uint8), (0.0, 0.0), (s, h),
+                   periodic=True).quadratic()  # fmt: skip
+
+
+def on_the_section(section, n: int = 10) -> np.ndarray:
+    """The stiffness of the beads by finite elements in generalized plane strain, the axes of
+    the mesh (across, height, along) turned into those of the sheet."""
+    out = homogenize(section_mesh(section, n), {1: Material(young=1.0, poisson=0.40)},
+                     properties=["stiffness"], bcs=("periodic",))  # fmt: skip
+    turn = [2, 0, 1, 5, 3, 4]
+    return np.asarray(out["stiffness.periodic"]["tensor"])[np.ix_(turn, turn)]
+
+
+def test_cell_of_beads_against_finite_elements():
+    """The moduli and the shear modulus of the image with its cusps open are within 1.5 % of
+    those of a conforming mesh of the exact section, whatever the size of the voxels; the
+    image as sampled is too stiff across the beads by a quarter, less with smaller voxels."""
+    exact = on_the_section(pp.bead_section())
+    moduli = pp.sheet_moduli(exact)
+    assert moduli[0] == pytest.approx(1.0 - 0.069, rel=1e-3)
+    assert [moduli[45], moduli[90]] == pytest.approx([0.7024, 0.6107], rel=2e-3)
+    for voxels in (64, 128):
+        found = pp.bead_stiffness(voxels=voxels)
+        assert found[5, 5] == pytest.approx(exact[5, 5], rel=0.03)
+        for angle, value in pp.sheet_moduli(found).items():
+            assert value == pytest.approx(moduli[angle], rel=0.022 if voxels == 64 else 0.012)
+    closed = [pp.sheet_moduli(pp.bead_stiffness(voxels=n, cusps=False))[90] / moduli[90]
+              for n in (64, 128)]  # fmt: skip
+    assert closed[0] == pytest.approx(1.25, abs=0.02)
+    assert 1.1 < closed[1] < closed[0]
+
+
+@pytest.mark.parametrize("bonded", [None, 0.1, 0.3, 0.45])
+def test_section_of_the_beads(bonded):
+    """The porosity asked for is that of the model of beads in closed form, whatever the
+    height bonded, and that height is the one along the joint."""
+    section = pp.bead_section(bonded=bonded)
+    model = section.model()
+    # the model integrates the section by quadrature, over a kink where the beads overlap
+    assert 1.0 - model.theory()["volume_fraction"] == pytest.approx(0.069, abs=2e-5)
+    beads = model.generate(model.cell())
+    z = (np.arange(4000) + 0.5) / 4000 * section.layer
+    joint = beads.contains(np.column_stack([np.full_like(z, 0.1), np.zeros_like(z), z])).mean()
+    assert joint == pytest.approx(section.touching, abs=1e-3)
+    assert section.bonded == pytest.approx(section.touching if bonded is None else bonded)
+    assert section.touching == pytest.approx(max(1.0 - 0.7395, bonded or 0.0), abs=1e-4)
+    image = pp.bead_image(section, 128)
+    assert image.data[0, 0].mean() == pytest.approx(section.bonded, abs=0.02)
+    assert 1.0 - image.data.mean() == pytest.approx(0.069, abs=0.004)
+
+
+def test_stiffer_across_with_more_bonds():
+    found = [pp.sheet_moduli(pp.bead_stiffness(bonded=b, voxels=64)) for b in (0.1, 0.2, 0.3, 0.45)]
+    for angle in (45, 90):
+        assert np.all(np.diff([m[angle] for m in found]) > 0.03)
+    assert np.ptp([m[0] for m in found]) < 0.005  # that along the beads knows the porosity only
+
+
+def test_pores_seen_by_the_scanner():
+    """The pores of the beads, 0.094 mm wide, imaged with the voxels of the scans and cut by a
+    single threshold, look as small as those of the paper's figures."""
+    from morphogen import Domain
+
+    section = pp.bead_section()
+    voxel = pp.PRINTED_POLYCARBONATE["voxel"]
+    box = Domain(size=(2 * voxel, 180 * voxel, 120 * voxel), periodic=False)
+    scan = section.model().generate(box).voxelize(voxel_size=voxel, supersampling=6)
+    pores = np.asarray(scan.data)[0] < 0.5
+    assert 0.060 < pores.mean() < 0.069  # the cusps are lost
+    from scipy import ndimage
+
+    labels, _ = ndimage.label(pores, np.ones((3, 3)))
+    sizes = np.array(
+        [[(b.stop - b.start) * voxel for b in s] for s in ndimage.find_objects(labels)]
+    )
+    width, height = np.median(sizes, axis=0)
+    assert 2 * section.pore == pytest.approx(0.094, abs=1e-3)
+    for pore in pp.PORES.values():
+        assert width == pytest.approx(pore["width"], abs=voxel)
+        assert height == pytest.approx(pore["height"], abs=voxel)
+
+
+def test_beads_predict_the_tests_across_them():
+    """With the polymer that the test along the beads demands, 45 and 90 degrees come within
+    the validation uncertainty; with the moulded polymer, 0 degrees does not."""
+    stiffness = pp.bead_stiffness()
+    inputs = pp.cell_uncertainties(polymer="printed")
+    assert inputs[0] == pytest.approx(0.0, abs=1e-12)
+    printed = pp.compare_moduli(stiffness, polymer="printed", numerical=0.01, inputs=inputs)
+    for item in printed.values():
+        assert abs(item.error) < item.uncertainty
+    inputs = pp.cell_uncertainties()
+    assert inputs[0] == pytest.approx(math.hypot(0.0046, 0.006) / (1 - 0.069), rel=0.15)
+    moulded = pp.compare_moduli(stiffness, numerical=0.01, inputs=inputs)
+    assert moulded[0].error > 3 * moulded[0].uncertainty
+
+
 def test_refusals():
     solid = orthotropic(3.0, 3.0, 3.0, 0.4, 0.4, 0.4, *[3.0 / 2.8] * 3)
     with pytest.raises(ValueError, match="'moulded' or 'printed'"):
@@ -136,3 +263,11 @@ def test_refusals():
         pp.compare_moduli(solid, 0.0)
     with pytest.raises(ValueError, match="numerical"):
         pp.compare_moduli(solid, 3.0, numerical=-1.0)
+    with pytest.raises(ValueError, match="'moulded' or 'printed'"):
+        pp.cell_uncertainties(polymer="filament")
+    with pytest.raises(ValueError, match="at most"):
+        pp.bead_section(bonded=0.8)
+    with pytest.raises(ValueError, match="above 0"):
+        pp.bead_section(bonded=0.0)
+    with pytest.raises(ValueError, match="voxels"):
+        pp.bead_image(pp.bead_section(), 4)

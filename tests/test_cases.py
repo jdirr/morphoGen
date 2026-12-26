@@ -1,7 +1,8 @@
 """The case studies of the documentation (docs/case_implant.md, docs/case_fatigue.md,
 docs/case_lattices.md, docs/case_packings.md, docs/case_mortar.md,
 docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_wing_box.md,
-docs/case_alsi_foam.md, docs/case_electrodes.md) stay correct:
+docs/case_alsi_foam.md, docs/case_electrodes.md,
+docs/case_printed_polycarbonate.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes, and
 come to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one. The
@@ -34,6 +35,7 @@ POLYURETHANE = DOCS / "case_polyurethane.md"
 WING_BOX = DOCS / "case_wing_box.md"
 ALSI_FOAM = DOCS / "case_alsi_foam.md"
 ELECTRODES = DOCS / "case_electrodes.md"
+PRINTED_PC = DOCS / "case_printed_polycarbonate.md"
 #: The electrodes of the test of the case of the electrodes: a calendered and an uncalendered
 #: one of each material, those of its sections on the anisotropy and the resolution
 FOUR = ["1-UNCAL", "1-CAL", "6-UNCAL", "6-CAL"]
@@ -86,6 +88,7 @@ PAGES = {
         "for factor in (3, 2, 1):": "for factor in (4, 2, 1):",
     },
     ELECTRODES: {"NAMES = list(be.ELECTRODES)": f"NAMES = {FOUR!r}", "EDGE = None": "EDGE = 64"},
+    PRINTED_PC: {"VOXELS = 128  # across a bead": "VOXELS = 64"},
 }
 #: The foam's section on its anisotropy, which reads the raw scans (12 GB, fetched only with
 #: ``MORPHOGEN_ALSI_FOAM_SCANS``; otherwise its snippets stop before the first that fetches
@@ -330,6 +333,27 @@ def test_polyurethane_case_snippets(tmp_path, monkeypatch):
     assert ns["stable_range"](stretch, nominal(ns["fitted"]["Mooney-Rivlin"], stretch)) < 1.6
     assert ns["stable_range"](stretch, nominal(ns["fitted"]["neo-Hookean"], stretch)) == 2.0
     assert (tmp_path / "polyurethane_holdout.png").is_file()
+
+
+def test_printed_polycarbonate_case_snippets(tmp_path, monkeypatch):
+    """The printed polycarbonate: the scan of the beads makes their pores as small as those of
+    the paper; with the polymer of the test along the beads, 45 and 90 degrees are within the
+    validation uncertainty, and the moulded polymer misses 0 degrees by more than three; the
+    heights bonded that the two tests ask for overlap around that of the porosity."""
+    ns = _run(PRINTED_PC, tmp_path, monkeypatch)
+    assert 1000 * ns["width"] == pytest.approx(52, abs=1) and ns["count"] > 300
+    assert 1000 * ns["height"] == pytest.approx(52, abs=1)
+    assert ns["closed"][90] > 1.15 * ns["opened"][90]
+    results = ns["results"]
+    assert set(results["printed"]) == {45, 90}
+    for item in results["printed"].values():
+        assert abs(item.error) < item.uncertainty
+    assert results["moulded"][0].error > 3.0 * results["moulded"][0].uncertainty
+    low = max(bond[0] for bond in ns["bonds"].values())
+    high = min(bond[2] for bond in ns["bonds"].values())
+    assert low < ns["section"].bonded < high
+    for name in ("pores", "moduli"):
+        assert (tmp_path / f"printed_pc_{name}.png").is_file(), name
 
 
 def test_wing_box_case_snippets(tmp_path, monkeypatch):

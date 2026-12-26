@@ -82,8 +82,9 @@ with them.
   printed with all their beads parallel (AMB2018-03, Cole et al. 2020): their pores by
   tomography and their tension at 0, 45 and 90 degrees from the beads
   (:data:`~morphogen.validation.printed_polycarbonate.TENSION`), the elastic constants that
-  these tests give and the moduli of a periodic cell of beads against them
-  (:func:`~morphogen.validation.printed_polycarbonate.compare_moduli`);
+  these tests give, the cell of the beads that leave this porosity
+  (:func:`~morphogen.validation.printed_polycarbonate.bead_stiffness`) and its moduli against
+  the tests (:func:`~morphogen.validation.printed_polycarbonate.compare_moduli`);
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented
