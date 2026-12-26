@@ -40,6 +40,20 @@ def plate(tmp_path_factory):
     return part, grains, grain_mesh(part, grains, order=2, per_diameter=2.0)
 
 
+def same_faces(part, made):
+    """Each CAD face has kept its number: the area and the centre of the triangles of each."""
+    assert np.array_equal(np.unique(made.face_ids), np.unique(part.face_ids))
+    for n in np.unique(part.face_ids):
+        area, centre = [], []
+        for cad in (part, made):
+            x = cad.mesh.nodes[cad.faces[cad.face_ids == n][:, :3]]
+            a = 0.5 * np.linalg.norm(np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]), axis=1)
+            area.append(a.sum())
+            centre.append(a @ x.mean(axis=1) / a.sum())
+        assert area[0] == pytest.approx(area[1], rel=0.03)
+        assert np.allclose(centre[0], centre[1], atol=0.03)
+
+
 def test_grains_at_is_the_least_power_distance():
     rng = np.random.default_rng(1)
     seeds, points = rng.random((40, 3)), rng.random((500, 3))
@@ -69,7 +83,7 @@ def test_the_mesh_follows_the_grains_and_the_part(plate):
     # the volume of the part, its faces and their numbers
     volume = 8 * 6 * 2 - 2 * np.pi
     assert mesh.volumes().sum() == pytest.approx(volume, rel=1e-4)
-    assert np.array_equal(np.unique(made.face_ids), np.unique(part.face_ids))
+    same_faces(part, made)
     hole = {n for n in np.unique(made.face_ids)
             if np.allclose(np.hypot(*(mesh.nodes[made.faces[made.face_ids == n]][..., :2]
                                       - [4, 3]).T), 1.0, atol=1e-6)}  # fmt: skip
@@ -88,6 +102,31 @@ def test_laguerre_cells(tmp_path):
     # the plane between the two at 1 + (w1 - w2) / (2 d)
     assert made.mesh.volumes()[made.mesh.cell == 0].sum() == pytest.approx(1.2, rel=1e-9)
     assert made.mesh.orientations is None
+    same_faces(part, made)
+
+
+def test_two_solids_that_share_a_face(tmp_path):
+    """The face between two solids belongs to both, the grains cut across it."""
+    pytest.importorskip("gmsh")
+    import gmsh
+
+    gmsh.initialize()
+    try:
+        occ = gmsh.model.occ
+        occ.fragment([(3, occ.addBox(0, 0, 0, 1, 1, 1))], [(3, occ.addBox(1, 0, 0, 1, 1, 1))])
+        occ.synchronize()
+        gmsh.write(str(tmp_path / "two.step"))
+    finally:
+        gmsh.finalize()
+    part = mesh_cad(tmp_path / "two.step", size=0.4)
+    seeds = np.random.default_rng(3).random((12, 3)) * [2, 1, 1]
+    made = grain_mesh(part, seeds, per_diameter=2.0)
+    same_faces(part, made)
+    volumes = made.mesh.volumes()
+    x = made.mesh.nodes[made.mesh.elements[:, :4]].mean(axis=1)[:, 0]
+    phase = np.asarray(made.mesh.phase)
+    assert np.array_equal(phase == phase[x.argmin()], x < 1.0)
+    assert volumes[phase == 0].sum() == pytest.approx(1.0, rel=1e-9)
 
 
 def test_the_errors_of_the_mesh(plate, tmp_path):

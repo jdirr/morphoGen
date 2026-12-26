@@ -308,7 +308,7 @@ resolved = analyze_grains(fine, alloy, turning)
 print(resolved_stresses(resolved).highest(5))
 ```
 
-The CAD kernel cuts the part along the grains, which suits a few hundred of them (13 s for
+The CAD kernel cuts the part along the grains, which suits a few hundred of them (21 s for
 600); parts known by triangles only (STL) have no faces to cut. The analysis is linear elastic.
 
 ## Large parts and clusters

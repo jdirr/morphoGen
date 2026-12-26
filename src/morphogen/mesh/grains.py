@@ -15,7 +15,7 @@ centroid. The size of the elements follows that of the grains (``per_diameter`` 
 across each), or is given. The short edges and the small facets that a tessellation has make
 a few flat elements next to them (one in a few hundred has a quality below 0.1).
 
-The cut by the CAD kernel takes 1.4 s for 180 grains, 13 s for 600; a part known by its
+The cut by the CAD kernel takes 4 s for 180 grains, 21 s for 600; a part known by its
 triangles only (STL) has no CAD faces to cut.
 """
 
@@ -81,6 +81,66 @@ def _facets(occ, seeds, weights, lower, upper, scale: float) -> list:
             ring = [int(v) for v in loop]
             edges = [line(a, b) for a, b in zip(ring, ring[1:] + ring[:1], strict=True)]
             out.append((2, occ.addPlaneSurface([occ.addCurveLoop(edges)])))
+    return out
+
+
+def _points_of(gmsh, face: int) -> np.ndarray:
+    """A few points inside a face of the model (n x 3)."""
+    model = gmsh.model
+    low, high = (np.asarray(b, dtype=float) for b in model.getParametrizationBounds(2, face))
+    for n in (5, 11, 25, 60, 150):  # a thin piece fills little of the box of its parameters
+        t = (np.arange(n) + 0.5) / n
+        uv = np.stack(np.meshgrid(*(low + (high - low) * t[:, None]).T, indexing="ij"), axis=-1)
+        inside = [p for p in uv.reshape(-1, 2) if model.isInside(2, face, p.tolist(), True)]
+        if len(inside) >= 3 or (inside and n == 150):
+            chosen = np.array(inside)[np.linspace(0, len(inside) - 1, 3).astype(int)]
+            return np.asarray(model.getValue(2, face, chosen.ravel().tolist())).reshape(-1, 3)
+    return np.empty((0, 3))
+
+
+def _faces_of(
+    gmsh, pieces, solid_of, originals: dict, areas: dict, tolerance: float
+) -> dict[int, int]:
+    """The CAD face on which each face around the ``pieces`` lies, those between two grains of a
+    solid (``solid_of`` each piece) left out. ``originals``: the copy of each CAD face in the
+    model, ``areas`` those of the CAD faces, that their pieces must make up. (The map that gmsh
+    returns with the fragments is not used: that of gmsh 4 gives some faces the number of
+    others.)"""
+    model = gmsh.model
+    boxes = {f: np.asarray(model.getBoundingBox(2, c)) for f, c in originals.items()}
+    around: dict[int, list] = {}
+    for t, solid in zip(pieces, solid_of, strict=True):
+        for _, f in model.getBoundary([(3, t)], oriented=False):
+            around.setdefault(f, []).append(solid)
+    out: dict[int, int] = {}
+    found = dict.fromkeys(originals, 0.0)
+    for f, sides in around.items():
+        if len(sides) > len(set(sides)):  # between two grains
+            continue
+        area = model.occ.getMass(2, f)
+        x = _points_of(gmsh, f)
+        for k, box in boxes.items():
+            if not len(x) or np.any(x < box[:3] - tolerance) or np.any(x > box[3:] + tolerance):
+                continue
+            near, _ = model.getClosestPoint(2, originals[k], x.ravel().tolist())
+            if np.abs(np.asarray(near) - x.ravel()).max() > tolerance:
+                continue
+            if model.isInside(2, originals[k], list(near)) == len(x):
+                out[f] = k
+                found[k] += area
+                break
+        else:
+            if len(sides) == 1:
+                raise RuntimeError(
+                    "grain_mesh: a face of the cut part on none of its CAD faces; heal the "
+                    "part in its CAD program, or change the seed of the grains"
+                )
+    wrong = [k for k, a in found.items() if abs(a - areas[k]) > 1e-4 * areas[k]]
+    if wrong:
+        raise RuntimeError(
+            f"grain_mesh: the pieces of the CAD faces {wrong} do not make them up; heal the "
+            "part in its CAD program, or change the seed of the grains"
+        )
     return out
 
 
@@ -152,30 +212,33 @@ def grain_mesh(
         solids = sorted(t for _, t in gmsh.model.getEntities(3))
         faces = sorted(t for _, t in gmsh.model.getEntities(2))
         session.number("Geometry.OCCParallel", 1)
+        areas = {f: occ.getMass(2, f) for f in faces}
+        masses = [occ.getMass(3, v) for v in solids]
         with _silenced():
+            copies = [t for _, t in occ.copy([(2, f) for f in faces])]
             facets = _facets(occ, seeds, weights, lower - margin, upper + margin, scale)
-            objects = [(3, v) for v in solids]
-            tools = [(2, f) for f in faces] + facets
-            _, made = occ.fragment(objects, tools)
+            _, made = occ.fragment([(3, v) for v in solids], facets)
             occ.synchronize()
-            # the facets outside the part bound no solid
-            loose = [
-                e for e in gmsh.model.getEntities(2) if not len(gmsh.model.getAdjacencies(*e)[0])
-            ]
-            occ.remove(loose, recursive=True)
-            occ.synchronize()
-        cut = time.perf_counter() - t0
         pieces, solid_of = [], []
         for k, found in enumerate(made[: len(solids)]):
             tags = sorted(t for d, t in found if d == 3)
             pieces += tags
             solid_of += [k] * len(tags)
-        number = {
-            t: faces[k]
-            for k, found in enumerate(made[len(solids) : len(solids) + len(faces)])
-            for d, t in found
-            if d == 2
-        }
+            if abs(sum(occ.getMass(3, t) for t in tags) - masses[k]) > 1e-4 * masses[k]:
+                raise RuntimeError(
+                    f"grain_mesh: the CAD kernel lost a part of the solid {k + 1}; change the "
+                    "seed of the grains, or heal the part in its CAD program"
+                )
+        tolerance = 1e-6 * float((upper - lower).max()) / scale
+        originals = dict(zip(faces, copies, strict=True))
+        number = _faces_of(gmsh, pieces, solid_of, originals, areas, tolerance)
+        # the copies, and the facets outside the part, bound no solid (they leave the model of the
+        # mesher alone: the CAD kernel takes longer to drop them than to cut the part)
+        gmsh.model.removeEntities(
+            [e for e in gmsh.model.getEntities(2) if not len(gmsh.model.getAdjacencies(*e)[0])],
+            recursive=True,
+        )
+        cut = time.perf_counter() - t0
         centroids = np.array([occ.getCenterOfMass(3, t) for t in pieces]) * scale
         volumes = np.array([occ.getMass(3, t) for t in pieces]) * scale**3
         cell_of = grains_at(centroids, seeds, weights)

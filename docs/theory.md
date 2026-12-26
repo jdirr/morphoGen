@@ -38844,11 +38844,14 @@ surface of the part. The cells are polyhedra known exactly (§19); the surface i
 file, curved. Their facets go to the CAD kernel (OpenCASCADE through gmsh), which cuts the solids
 of the part along them. Two pieces share the face between them, so that the mesh conforms to
 the grain boundaries, and the faces of the part keep their numbers, so that the conditions of an
-analysis act as they did. A cell is convex: the grain of a piece is that of its centroid. A
-plate with a hole and 179 grains is cut in 4.5 s and meshed in 16 s, 81,045 tetrahedra of mean
+analysis act as they did. Each piece of a face takes the number of the CAD face on which it
+lies, and the areas of the pieces must add up to that of the face, those of the grains to the
+volume of the solid: the map that the kernel gives with its pieces is wrong for some faces in
+gmsh 4. A cell is convex: the grain of a piece is that of its centroid. A
+plate with a hole and 179 grains is cut in 3.6 s and meshed in 12 s, 81,045 tetrahedra of mean
 quality 0.73, none in a wrong grain. The short edges of a tessellation leave a few flat elements,
-about one in several hundred. The kernel is the limit: 600 grains take 13 s, and 787 of graded
-sizes had not ended after 110 s.
+about one in several hundred. The kernel sets the limit: it takes 21 s to cut 610 grains,
+and 43 s for 812 of graded sizes, meshed in 24 s more.
 
 **The analysis** is that of §201 with the stiffness and the expansion of its crystal in each
 grain. The stress jumps across a boundary: at the nodes it is averaged within each grain alone,
