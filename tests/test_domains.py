@@ -270,6 +270,38 @@ def test_no_loads_and_errors(bar):
             Domains(**bad)
 
 
+def test_the_factors_are_dropped_by_the_threads_that_made_them(small, monkeypatch):
+    """SuperLU loses the memory of the factors that another thread drops: that of each
+    analysis would never come back."""
+    made, dropped, factors = [], [], domains._factors
+
+    class Factors:
+        def __init__(self, matrix):
+            self.lu, self.thread = factors(matrix), threading.get_ident()
+            made.append(self.thread)
+
+        def solve(self, x):
+            return self.lu.solve(x)
+
+        def __del__(self):
+            dropped.append((self.thread, threading.get_ident()))
+
+    monkeypatch.setattr(domains, "_factors", Factors)
+    problem = StructuralProblem(small, steel(), BAR[:2])
+    problem.solve(solver=Domains(count=6, threads=3), local=False)
+    assert len(made) == len(dropped) == 12 and threading.get_ident() not in made
+    assert all(a == b for a, b in dropped)
+
+    # an analysis that fails, too
+    def fails(self):
+        raise RuntimeError("stopped")
+
+    monkeypatch.setattr(domains._Feti, "solve", fails)
+    with pytest.raises(RuntimeError, match="stopped"):
+        problem.solve(solver=Domains(count=6, threads=3), local=False)
+    assert len(made) == len(dropped) == 24 and all(a == b for a, b in dropped)
+
+
 # -- the ranks -----------------------------------------------------------------------------
 
 

@@ -61,6 +61,7 @@ import heapq
 import logging
 import math
 import os
+import threading
 import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
@@ -533,6 +534,7 @@ class _Subdomain:
 
         self.piece = piece
         self.number = piece.number
+        self.lu = self.inside = self.thread = None
         self.neighbours = sorted(piece.shared)
         self.k = assemble(piece, 3, piece.regions, piece.stiffnesses, piece.integration)
         lengths = [len(piece.shared[t]) for t in self.neighbours]
@@ -586,11 +588,16 @@ class _Subdomain:
         keep = keep[np.argsort(3 * rank[keep // 3] + keep % 3)]
         self.inner = self.inner[np.argsort(3 * rank[self.inner // 3] + self.inner % 3)]
         self.keep = keep
+        self.thread = threading.get_ident()
         self.lu = _factors(self.k[keep][:, keep]) if len(keep) else None
         by_border = self.k[self.border]
         self.kbb = by_border[:, self.border].tocsr()
         self.kbi = by_border[:, self.inner].tocsr()
         self.inside = _factors(self.k[self.inner][:, self.inner]) if len(self.inner) else None
+
+    def release(self) -> None:
+        """The factors dropped, by the thread that made them (:func:`_release`)."""
+        self.lu = self.inside = None
 
     def share(self, total: np.ndarray) -> None:
         """The share of the subdomain in the stiffness of the components of its interface,
@@ -1013,17 +1020,36 @@ def _work(pieces, around, groups, owner, comm, options: Domains, tolerance: floa
     except Exception as error:  # told to all the ranks, which wait for this one
         problem = error
     _together(ranks, problem)
-    with ThreadPoolExecutor(max_workers=_threads(options)) as pool:
-        solver = _Feti(subs, ranks, around, groups, options, tolerance, pool)
-        solver.setup()
-        t1 = time.perf_counter()
-        out = solver.solve()
+    threads = _threads(options)
+    with ThreadPoolExecutor(max_workers=threads) as pool:
+        try:
+            solver = _Feti(subs, ranks, around, groups, options, tolerance, pool)
+            solver.setup()
+            t1 = time.perf_counter()
+            out = solver.solve()
+        finally:
+            _release(subs, pool, threads)
     t2 = time.perf_counter()
     course = {"iterations": len(solver.counts), "residual": solver.residual,
               "passes": solver.passes, "history": solver.history, "directions": solver.counts,
               "interface": solver.n_forces, "coarse": solver.n_modes,
               "setup_s": round(t1 - t0, 4), "solve_s": round(t2 - t1, 4)}  # fmt: skip
     return out, course
+
+
+def _release(subs, pool, threads: int) -> None:
+    """The factors of the subdomains dropped, each by the thread that made it: SuperLU, in
+    scipy, never gives back the memory of factors that another thread drops."""
+    meet = threading.Barrier(threads)
+
+    def drop():
+        meet.wait()  # (a task for each thread of the pool: none takes two)
+        for sub in subs:
+            if sub.thread == threading.get_ident():
+                sub.release()
+
+    for done in [pool.submit(drop) for _ in range(threads)]:
+        done.result()
 
 
 def _together(ranks, problem) -> None:
