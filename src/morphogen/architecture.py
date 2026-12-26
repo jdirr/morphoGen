@@ -115,7 +115,7 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
             "fenicsx"),
         "materials and behaviours of the phases": (
             "materials", "behaviours", "crystal", "porous", "laws", "finite", "flow_stress",
-            "mfront", "zmat", "identification", "ntfa", "tensors"),
+            "thermoplastics", "mfront", "zmat", "identification", "ntfa", "tensors"),
         "loading paths": ("paths", "nonlinear", "fft_nonlinear"),
         "bounds, mean fields and post-processing": (
             "bounds", "polycrystal", "unidirectional", "postprocess", "directional",

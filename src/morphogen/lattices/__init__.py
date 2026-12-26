@@ -66,6 +66,7 @@ from morphogen.lattices.analysis import (
     periodic_cell,
 )
 from morphogen.lattices.asbuilt import (
+    SINTERED_PA12,
     AsBuilt,
     as_built,
     as_built_image,
@@ -132,6 +133,7 @@ from morphogen.lattices.tolerances import ToleranceStudy
 from morphogen.lattices.validation import beam_versus_solid, solid_stiffness
 
 __all__ = [
+    "SINTERED_PA12",
     "AsBuilt",
     "BeamModel",
     "BeamResult",
