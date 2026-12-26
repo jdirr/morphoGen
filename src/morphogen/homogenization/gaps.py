@@ -7,13 +7,15 @@ stiffness across them comes out too large, by 10 to 30 % for solid layers of bea
 0.5 at 8 to 32 voxels per layer. The stiffness along the beads, that of their section, is
 right.
 
-:func:`gap_sample` gives such a voxel the behaviour of what it holds: a sheet of the material
-of its bead cut by a parallel gap, that carries the stresses of its own plane in proportion to
-the part of the voxel left to the material, and nothing across the gap (the exact laminate of a
-layer of material and a layer of void). A joint open without thickness, where two beads are
-bonded over less than they touch, is such a gap of no width. The normal of each sheet is that of the
-gap; a voxel where two gaps of different directions meet keeps the stiffness of a strand along
-the line where they do. The realization finds the gaps from its exact geometry
+:func:`gap_sample` gives the voxels that such a gap crosses the behaviour of what they hold: a
+sheet of the material of the bead cut by a parallel gap, that carries the stresses of its own
+plane in proportion to the part of the voxel left to the material, and nothing across the gap
+(the exact laminate of a layer of material and a layer of void). Together they lose the volume
+of the gap, and no load passes between two beads by their edges, whatever the angle of the gap.
+A joint open without thickness, where two beads are bonded over less than they touch, is such a
+gap of no width. The normal of each sheet is that of the gap; a voxel where two gaps of
+different directions meet keeps the stiffness of a strand along the line where they do. The
+realization finds the gaps from its exact geometry
 (:meth:`morphogen.models.beads.BeadStructure.thin_gaps`)::
 
     import morphogen as mg
@@ -106,14 +108,22 @@ def gap_sample(beads, materials: dict[int, Material], shape=None, *, voxel_size=
     thin_gaps`; ``materials``: those of its phases, isotropic (elasticity, conductivity) or
     void, the phase 0 a void; ``shape``, ``voxel_size`` or ``grid``: the voxels. The normals
     of the sheets are gathered by ``step`` degrees, the parts of the voxels left to them in
-    ``levels`` levels."""
+    ``levels`` levels, each given their mean: ``gap_shares``, by phase, in the metadata of the
+    image."""
     if 0 in materials and not materials[0].void:
         raise ValueError("gap_sample: gaps of void (the phase 0)")
     grid = beads.grid(shape, voxel_size=voxel_size, grid=grid)
     image = beads.voxelize(grid=grid)
     phases = np.array(image.data)
     width, normals, edges = beads.thin_gaps(grid=grid)
-    crossed = np.nonzero(width > 0.0)
+    spacing = np.asarray(grid.spacing, dtype=float)
+    empty = np.nonzero((width > 0.0) & (phases == 0))  # their centre in the gap
+    if len(empty[0]):  # the bead on either side of it
+        centres = np.asarray(grid.origin) + (np.stack(empty, axis=1) + 0.5) * spacing
+        way = width[empty][:, None] * (1.0 + 1e-3) * normals[empty]
+        there = np.asarray(beads.phase_of(centres - way))
+        phases[empty] = np.where(there > 0, there, beads.phase_of(centres + way))
+    crossed = np.nonzero((width > 0.0) & (phases > 0))
     out = {"sample": image, "materials": dict(materials)}
     if not len(crossed[0]):
         return out
@@ -123,8 +133,9 @@ def gap_sample(beads, materials: dict[int, Material], shape=None, *, voxel_size=
             raise ValueError(f"gap_sample: phase {phase}: beads of an isotropic material "
                              "(young and poisson, conductivity)")  # fmt: skip
     normal = np.asarray(normals[crossed], dtype=float)
-    # the thickness of the voxel along the axis nearest the normal, measured along the normal
-    thickness = np.max(np.abs(normal) * np.asarray(grid.spacing, dtype=float), axis=1)
+    # the extent of a voxel along the normal, the mean thickness of the layer of voxels that a
+    # plane crosses: together they lose the volume of the gap
+    thickness = np.abs(normal) @ spacing
     lost = np.clip(width[crossed] / thickness, 0.0, 1.0)
     level = np.minimum((lost * levels).astype(np.int64), levels - 1)
     level[lost < 1e-4] = levels  # a joint without thickness: all the material, cut
@@ -136,16 +147,21 @@ def gap_sample(beads, materials: dict[int, Material], shape=None, *, voxel_size=
     kinds, index = np.unique(kind, return_inverse=True)
     if base + len(kinds) > 255:
         raise ValueError("gap_sample: too many phases and levels for an image")
-    phases[crossed] = base + index.ravel()
+    index = index.ravel()
+    phases[crossed] = base + index
+    shares = 1.0 - np.bincount(index, weights=np.where(level == levels, 0.0, lost)) / np.bincount(
+        index)  # fmt: skip
     for k, value in enumerate(kinds):
-        phase, level = divmod(int(value) // 2, levels + 1)
-        share = 1.0 if level == levels else 1.0 - (level + 0.5) / levels
-        out["materials"][base + k] = (_strand if value % 2 else _sheet)(materials[phase], share)
+        kept = max(float(shares[k]), ACROSS)
+        phase = int(value) // 2 // (levels + 1)
+        out["materials"][base + k] = (_strand if value % 2 else _sheet)(materials[phase], kept)
     axis = np.where(strand[:, None], edge, normal)  # the axis 3 of the materials
     index, rotations = _classes(axis, float(step))
     grains = np.zeros(phases.shape, dtype=np.int32)
     grains[crossed] = 1 + index
     out["sample"] = image.with_data(phases)
+    out["sample"].metadata = {**image.metadata, "gap_shares": {
+        base + k: float(v) for k, v in enumerate(shares)}}  # fmt: skip
     out["grains"] = grains
     out["orientations"] = matrix_to_euler(np.concatenate([np.eye(3)[None], rotations]))
     return out

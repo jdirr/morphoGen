@@ -808,10 +808,11 @@ class _Pattern:
     """The paths of an infill pattern other than the zig-zag in the layers of a part: beads
     of ``width`` laid at ``spacing`` (the distance between the lines of one family of the
     same density) inside the region at the depth ``level``, the lines from the point
-    ``centre`` at the height ``base``."""
+    ``centre`` at the height ``base``; the loops of ``concentric`` from the depth ``first``."""
 
-    def __init__(self, name, spacing, width, level, centre, base, rotation, section):
+    def __init__(self, name, spacing, width, level, first, centre, base, rotation, section):
         self.name, self.spacing, self.width, self.level = name, spacing, width, level
+        self.first = first
         self.centre, self.base, self.rotation, self.section = centre, base, rotation, section
         self.rise = infills.rise(name, spacing)
 
@@ -843,7 +844,7 @@ class _Pattern:
 
     def _concentric(self, d: np.ndarray) -> list[np.ndarray]:
         s = self.section
-        out, level = [], self.level + self.spacing
+        out, level = [], self.first
         while level < -float(d.min()):
             loops = _cleaned(_iso_loops(d + level, s.x[0], s.y[0], s.hx, s.hy), self.width)
             out += [np.vstack([lp, lp[:1]]) for lp in loops]
@@ -980,13 +981,16 @@ def toolpath(
     pattern
         Extrusion: the pattern of the infill, one of :data:`morphogen.models.infills.
         PATTERNS`: ``"zigzag"`` (the default: lines turned from layer to layer, joined where
-        they can be), ``"lines"`` (the same, each line its own path), ``"grid"``,
+        they can be; those shorter than their spacing left out), ``"lines"`` (the same, each
+        line its own path, down to the length of a bead width), ``"grid"``,
         ``"triangles"``, ``"trihexagon"``, ``"cubic"``, ``"quarter_cubic"``, ``"octet"``,
-        ``"gyroid"`` or ``"concentric"``.
+        ``"gyroid"`` or ``"concentric"`` (the loops after the last perimeter, one spacing
+        apart).
     overlap
         Extrusion: how far the lines of the infill run into the last perimeter, as a
         fraction of the bead width: 1 (the default), up to its axis; 0, a bead short of it,
-        so that the turns of the infill lie side by side with the perimeter.
+        so that the turns of the infill lie side by side with the perimeter. Without
+        perimeters the lines end at the ``offset``; the loops of ``concentric`` do not move.
     profiles
         Parameters of the profiles in the units of the Toolpath extension (laserpower in W,
         laserspeed and jumpspeed in mm/s...), added to the default ones (laser: "contour"
@@ -1021,6 +1025,8 @@ def toolpath(
     lines = pattern in ("zigzag", "lines")
     if kind == "laser" and pattern != "zigzag":
         raise ValueError("toolpath: pattern is that of the infill of an extrusion")
+    if kind == "laser" and float(overlap) != 1.0:
+        raise ValueError("toolpath: overlap is that of the infill of an extrusion")
     if angle is not None and (pattern in infills.RISING or pattern in ("gyroid", "concentric")):
         raise ValueError(f"toolpath: the pattern {pattern} does not turn between layers (angle)")
     default_rotation = LASER_ROTATION if kind == "laser" else INFILL_ROTATION if lines else 0.0
@@ -1057,11 +1063,12 @@ def toolpath(
     depths = [*levels, clip_level]
     other = None
     if pattern != "zigzag" and line_spacing > 0:
-        other = _Pattern(pattern, line_spacing, spacing, clip_level, centre,
+        first = levels[-1] + line_spacing if levels else offset_  # after the last perimeter
+        other = _Pattern(pattern, line_spacing, spacing, clip_level, first, centre,
                          float(section.lower[2]), rotation, section)  # fmt: skip
         if pattern == "concentric":  # the levels of the infill need the refined distance too
             deepest = 0.5 * float(np.min(section.upper[:2] - section.lower[:2]))
-            depths += np.arange(clip_level, deepest, line_spacing).tolist()
+            depths += np.arange(first, deepest, line_spacing).tolist()
     layers = []
     for k in range(section.n_layers):
         zmid = float(section.lower[2] + (k + 0.5) * thickness)

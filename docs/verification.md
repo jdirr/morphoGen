@@ -242,10 +242,10 @@ The case studies that compare are written so that each step can be checked:
   sections keep their shape where those of the open tip do not.
 * Bars of ULTEM 9085 printed with air gaps ([theory notes](theory.md) §375): the moduli of the
   sparse bars of Forés-Garriga et al. (2020) from the beads of their toolpaths, the two
-  parameters of the beads identified on the solid bars; within 16 % on average, all but one too
+  parameters of the beads identified on the solid bars; within 19 % on average, all but one too
   soft, by more than a third for the widest gap lying flat in tension. The width of the bonds
-  between the beads, not measured, moves the bars printed upright by 11 to 16 % at the same
-  weight, the others by 6 % at most.
+  between the beads, not measured, moves the bars printed upright by 12 to 15 % at the same
+  weight, those lying flat by 1 to 12 %; the mean error then is 13 %.
 * [A closed-cell aluminium foam](case_alsi_foam.md): the stiffness of the cores of three
   plates of an AlSi10Mg foam computed from their scans, between platens as tested, against
   their compression tests and the paper's own computations (Schlüter et al. 2026). The

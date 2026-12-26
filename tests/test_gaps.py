@@ -81,6 +81,39 @@ def test_a_slit_thinner_than_a_voxel():
     assert k[1] < 0.01 and k[0] > 0.99 and k[2] > 0.99
 
 
+@pytest.mark.parametrize("angle", [30.0, 45.0])
+def test_gaps_at_an_angle_to_the_voxels(angle):
+    """The gaps take their own volume from the voxels, whatever the angle: the modulus along
+    the beads is their fraction of the section; and nothing passes between round beads, that
+    touch along a line."""
+    turn = np.radians(angle)
+    along = np.array([np.cos(turn) ** 2, np.sin(turn) ** 2, 0, 0, 0, np.cos(turn) * np.sin(turn)])
+    over = np.array([along[1], along[0], 0, 0, 0, -along[5]])
+    for rounding, close in ((0.5, 0.012), (1.0, 0.03)):
+        model = mg.models.PrintedBeads(width=W, height=H, angles=(angle,), rounding=rounding)
+        beads = model.generate(model.cell())
+        shape = tuple(round(v * 8 / H) for v in beads.domain.lengths)
+        sample = gap_sample(beads, SOLID, shape)
+        found = homogenize(**sample, properties=("stiffness",), tol=1e-4)
+        compliance = np.linalg.inv(np.asarray(found["stiffness.periodic"]["tensor"]))
+        exact = model.theory()["volume_fraction"]
+        assert 1.0 / (along @ compliance @ along) == pytest.approx(exact, abs=close)
+        if rounding == 1.0:
+            assert 1.0 / (over @ compliance @ over) < 0.01
+
+
+def test_the_volume_left_by_the_gaps():
+    """The shares kept of the voxels, with those wholly solid, make the volume of the beads."""
+    model = mg.models.PrintedBeads(width=W, height=H, angles=(45,), rounding=1.0)
+    beads = model.generate(model.cell())
+    image = gap_sample(beads, SOLID, (45, 45, 16))["sample"]
+    kept = np.ones(256)
+    kept[0] = 0.0
+    for phase, share in image.metadata["gap_shares"].items():
+        kept[phase] = share
+    assert kept[image.data].mean() == pytest.approx(model.theory()["volume_fraction"], abs=0.01)
+
+
 def across(voxels=32, **kwargs):
     e = constants(**gap_sample(cell(**kwargs), SOLID, (1, voxels, voxels // 2)))
     return np.array([e["E1"], e["E2"], e["E3"]])

@@ -311,8 +311,10 @@ joined into one path, the default) or `lines`, which turn from layer to layer; `
 stay; `concentric`, the outline repeated inwards. All lay the density `infill`. `overlap` sets
 how far the lines enter the last perimeter: 1 (the default) to its axis, 0 beside it.
 `printed_solid` gives back the solid that the beads leave, gaps included, of a toolpath or
-of a file of G-code, whose bead widths are found from the filament pushed: a morphology like
-any other, to measure, mesh or homogenize (§373). `bonded_width` and `bonded_height` say how
+of a file of G-code: a morphology like any other, to measure, mesh or homogenize (§373). In
+G-code each bead goes from the height of the nozzle down to what lies under its path, so that
+a thicker first layer or a spiral are read as they are, and the filament pushed gives its
+width. `bonded_width` and `bonded_height` say how
 far the beads fuse with the layers above and below and with their neighbours; by default they
 hold along the flats that touch.
 

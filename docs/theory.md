@@ -37924,31 +37924,41 @@ follow the load (§375).
 
 **Gaps thinner than the voxels** (`homogenization.gaps`). Two rounded beads touch over the
 height $h - 2r$ of their sides, then part along two arcs whose gap at the height $t$ above
-their contact is $2(r - \sqrt{r^2 - t^2}) \simeq t^2/r$. An image sampled at the centres of
-its voxels, of size $a$, closes this gap up to $t \simeq \sqrt{r a}$: the beads look bonded too
-high, by a length that falls with the square root of the voxel only. The stiffness along the beads
-does not feel it; that across them comes out too large, and converges very slowly.
-`BeadStructure.thin_gaps` finds the voxels whose centre is in a bead and that a gap crosses,
-from the exact distances to the beads, with the width $g$ of the gap and its normal $n$ (of the
-segments of a curved path, the nearest one faces the voxel). `gap_sample` gives them the exact laminate of a layer of material and a layer of void normal
-to $n$: in its own plane the stiffness of plane stress times $1 - g/a_n$ ($a_n$ the thickness
-of the voxel along $n$), and nothing across (a $10^{-4}$ of the modulus, for the solver). On
-beads side by side at the rounding 0.5, half a pitch of stagger, $\nu = 0.36$:
+their contact is $2(r - \sqrt{r^2 - t^2}) \simeq t^2/r$. An image sampled at the centres of its
+voxels, of size $a$, closes this gap up to $t \simeq \sqrt{r a}$: the beads look bonded too
+high, by a length that falls with the square root of the voxel only. The stiffness along the
+beads does not feel it; that across them comes out too large, and converges very slowly.
+`BeadStructure.thin_gaps` finds the voxels that the plane in the middle of such a gap crosses,
+from the exact distances to the beads, with the width $g$ of the gap and its normal $n$ (of
+the segments of a curved path, the nearest one faces the voxel). All of them count, so that no
+load passes from bead to bead by the edges of the voxels, whatever the angle of the gap to
+their axes. The layer that they make has the mean thickness $a_n = \sum_i |n_i| a_i$, and
+`gap_sample` gives each the exact laminate of a layer of material and a layer of void normal to
+$n$: in its own plane the stiffness of plane stress times $1 - g/a_n$, which takes from the
+solid the volume of the gap, and nothing across (a $10^{-4}$ of the modulus, for the solver). A
+gap wider than $a_n$ is left to the image. A voxel where two gaps of different directions meet
+keeps the stiffness of a strand along their line. On beads side by side at the rounding 0.5,
+half a pitch of stagger, $\nu = 0.36$:
 
 | Voxels per layer | 8 | 16 | 32 | 64 | 128 |
 |---|---|---|---|---|---|
-| $E_2/E$, the image alone | 0.955 | 0.954 | 0.935 | 0.913 | 0.901 |
-| $E_2/E$, the gaps kept | 0.845 | 0.852 | 0.855 | 0.857 | 0.858 |
+| $E_2/E$, the image alone | 0.955 | 0.954 | 0.935 | 0.912 | 0.901 |
+| $E_2/E$, the gaps kept | 0.828 | 0.850 | 0.853 | 0.856 | 0.858 |
 | $E_3/E$, the image alone | 0.906 | 0.906 | 0.865 | 0.818 | 0.794 |
-| $E_3/E$, the gaps kept | 0.705 | 0.713 | 0.712 | 0.712 | 0.713 |
+| $E_3/E$, the gaps kept | 0.661 | 0.688 | 0.700 | 0.707 | 0.710 |
 
-Where the beads touch over little more than a voxel, the height of their contact is
-itself rounded to whole voxels: at the rounding 0.8, $E_2/E$ varies between 0.56 and 0.60 from 8
-to 128 voxels per layer, and at 4 the contact, thinner than a voxel, is cut. Layers that cross
-at 90° touch over squares and converge more slowly: $E_3/E$ is 0.79, 0.75 and 0.73 with 8, 16
-and 32 voxels per layer at the rounding 0.5. A run of a
-configuration by the FFT keeps the gaps of beads in a void for the linear elasticity and
-conduction, and warns in the other problems.
+The contact, here four voxels wide between two layers at 8 voxels per layer, loses a part of a
+voxel at each of its ends: 7 % of $E_3$ at 8 voxels, 3 % at 16. It may gain one where the voxels
+do not follow the beads: for layers all at 45°, one above the other, $E_3/E$ is 0.88 at 8
+voxels and 0.84 at 16, for 0.84 at 32 along the voxels. The modulus along the beads is within 1 % of the fraction of the section that they fill at 8
+voxels per layer, at 0, 30 and 45° to the voxels (3 % at the rounding 1). Half-round beads side
+by side, which touch along lines, keep less than 0.01 of the modulus across them at the same
+angles. Where the beads touch over little more than a voxel, the height of their contact is
+itself rounded to whole voxels: at the rounding 0.8, $E_2/E$ varies between 0.50 and 0.60 from
+8 to 128 voxels per layer, and at 4 the contact, thinner than a voxel, is cut. Layers that
+cross at 90° touch over squares: $E_3/E$ is 0.69, 0.71 and 0.72 with 8, 16 and 32 voxels per
+layer at the rounding 0.5. A run of a configuration by the FFT keeps the gaps of beads in a
+void for the linear elasticity and conduction, and warns in the other problems.
 
 **Bonds.** Beads that touch are bonded over their flats, $w - 2r$ between two layers and
 $h - 2r$ between two beads of a layer. `bonded_width` $b_w$ and `bonded_height` $b_h$ give the
@@ -37961,10 +37971,7 @@ bonds their own size, from a micrograph for instance.
   neck is a fillet.
 * A smaller bond leaves the solid as it is and opens the rest of the contact, a joint without
   thickness. The image does not show it, and `thin_gaps` gives it to `gap_sample` as a gap of no
-  width. The voxels cut are then all those that the plane of the joint crosses, and that of the
-  gap at its ends, so that nothing passes from bead to bead by the edge of a voxel; one where
-  two such planes meet keeps the stiffness of a strand along their line. The segments of one
-  path, and paths that cross in a layer, have no joint.
+  width. The segments of one path, and paths that cross in a layer, have no joint.
 
 The volume fraction of lines stays exact. At a height where the section has the width $b$, and
 with $B = \min(1, b/p)$ and $B_w = \min(1, b_w/p)$, it is 1 between touching beads up to
@@ -37983,12 +37990,23 @@ third of the height of the layer.
 **Cells.** In a periodic box, each family of lines takes the nearest direction and pitch
 whose normal wave vector $n/p$ is a vector of the reciprocal lattice of the box, and a layer
 the nearest whole part of its height, each within the relative `tolerance` (or the box is
-refused); `cell` gives the smallest box that needs no change. Beads that touch are taken a
-billionth larger, so that no voxel falls in the slit of width zero between them.
+refused); `cell` gives a box that fits: the smallest in the plane, and in height the first
+multiple of the rise of the pattern that whole layers hold within the `tolerance`. Beads that
+touch are taken a billionth larger, so that no voxel falls in the slit of width zero between
+them. Where beads of two phases overlap, as an infill that runs into the perimeters, the place
+is that of the lower phase, laid first: $\varphi_p = \max(D_p, -\min_{q<p} D_q)$, $D_p$ the
+distance to the beads of the phase $p$.
 
-**From toolpaths.** `printing.printed_solid` lays the beads of a toolpath, or of the G-code of
-any slicer, their width from the filament pushed (its volume over the length and the height of
-the layer) unless given.
+**From toolpaths.** `printing.printed_solid` lays the beads of a toolpath or of a file of
+G-code. G-code gives the filament pushed, that is the area $A$ of the section, and the height of
+the nozzle, that is the top of the bead. Its bottom is what lies under it: the paths are laid in
+the order of the file on a map of the bed, and each goes down to the highest bead under a
+twentieth of its length, or to the bed at the height 0. Layers of several heights, a line to
+purge the nozzle higher than the first layer and a spiral are read so (tests). A path that rests
+on nothing near, that would be higher than wide, takes the height of its layer. The width follows
+from $A$; where $A$ is too small for a bead of that height, the path is a strand of this section
+on the layer below, $w = \rho_r h$. An infill laid every other layer only, whose ends rest on the
+perimeters of the layer between, is found as long as they are less than a twentieth of it.
 
 ## 374. Infill patterns: families of lines that follow the height (`models.infills`, `printing.toolpaths`)
 
@@ -38014,13 +38032,13 @@ angles of its $n$ and the shifts $\varphi$:
   length per unit area over the heights is $2.4588/a$ for a cell $a$ (computed; converged to
   the digits given), hence $a = 2.4588\,s$. In the toolpaths they are traced by marching
   squares.
-* `concentric` (toolpaths only): the outline repeated inwards at the spacing $s$, the level
-  sets of its distance.
+* `concentric` (toolpaths only): the last perimeter repeated inwards at the spacing $s$ (the
+  outline from half a bead inside, without perimeters), the level sets of its distance.
 
 In a toolpath the lines are cut by the outline of the last perimeter moved inwards by $(1 -
 o)\,w$, $o$ the `overlap`: at 1 (the default) they end on the axis of that perimeter, at 0
-their beads touch its bead. In a large region each pattern lays the density asked (tests,
-within 4 %).
+their beads touch its bead. The loops of `concentric` have no ends and do not move. In a large
+region each pattern lays the density asked (tests, within 4 %).
 
 Three patterns of slicers are not built. *Cubic subdivision* grows its cubes with the
 distance to the surface of the part in space, *lightning* depends on the roofs that it holds
@@ -38040,46 +38058,47 @@ follow the load (§373); a Poisson's ratio of 0.36. No sparse bar takes part.
 
 | Bar | Weighed | Computed |
 |---|---|---|
-| flat | 0.725, 0.584, 0.503 | 0.720, 0.581, 0.495 |
-| on its edge | 0.806, 0.696, 0.634 | 0.800, 0.697, 0.636 |
-| upright | 0.843, 0.754, 0.705 | 0.834, 0.695, 0.685 |
+| flat | 0.725, 0.584, 0.503 | 0.721, 0.585, 0.489 |
+| on its edge | 0.806, 0.696, 0.634 | 0.801, 0.692, 0.640 |
+| upright | 0.843, 0.754, 0.705 | 0.833, 0.698, 0.681 |
 
 *Moduli* in MPa (8 voxels per layer, the thin gaps between the beads kept, §373), against the
 means and standard deviations of the paper:
 
 | Bar | Solid, ±45° | 0.25 mm | 0.50 mm | 0.75 mm |
 |---|---|---|---|---|
-| Tension, flat | 1920 (2092 ± 108) | 766 (978 ± 48) | 756 (969 ± 119) | 551 (870 ± 183) |
-| Tension, upright | 1579 (2126 ± 61) | 1257 (1612 ± 159) | 1017 (1329 ± 65) | 795 (1056 ± 73) |
-| Bending, flat | 1993 (1942 ± 3) | 644 (726 ± 11) | 464 (487 ± 4) | 427 (468 ± 4) |
-| Bending, on its edge | 1952 (2299 ± 13) | 1553 (1809 ± 143) | 1578 (1788 ± 12) | 1650 (1548 ± 57) |
-| Bending, upright | — | 1554 (1809 ± 22) | 1381 (1512 ± 30) | 1377 (1554 ± 16) |
+| Tension, flat | 1887 (2092 ± 108) | 712 (978 ± 48) | 730 (969 ± 119) | 536 (870 ± 183) |
+| Tension, upright | 1515 (2126 ± 61) | 1220 (1612 ± 159) | 993 (1329 ± 65) | 787 (1056 ± 73) |
+| Bending, flat | 1961 (1942 ± 3) | 578 (726 ± 11) | 438 (487 ± 4) | 385 (468 ± 4) |
+| Bending, on its edge | 1941 (2299 ± 13) | 1540 (1809 ± 143) | 1568 (1788 ± 12) | 1637 (1548 ± 57) |
+| Bending, upright | — | 1537 (1809 ± 22) | 1368 (1512 ± 30) | 1364 (1554 ± 16) |
 
-The fifteen moduli of sparse bars are found within 16 % on average (absolute), between −37 %
-and +7 %, and all but one too soft. The largest miss is the flat bar at 0.75 mm in tension,
-whose tests scatter by 21 %. The solid bars at ±45° are too soft as well, by 26 % upright,
+The fifteen moduli of sparse bars are found within 19 % on average (absolute), between −38 %
+and +6 %, and all but one too soft. The largest miss is the flat bar at 0.75 mm in tension,
+whose tests scatter by 21 %. The solid bars at ±45° are too soft as well, by 29 % upright,
 where the load crosses the joints between the layers. This points to these joints: the beads
 of the model touch over their flats only, 56 % of the area of a layer at the rounding 0.5,
 where a molten bead laid on the last layer wets it and may bond further. An image that
 closes the gaps thinner than its voxels, here 0.03 mm, gives such wider bonds by accident,
 and lands within 10 % on average (−34 % to +9 %): no evidence for a width of the bonds, which
-was not measured. Three small bars (solid flat, solid upright, and upright at 0.25 mm; 3 × 2 mm)
-change by 1 % at most from 8 to 16 voxels per layer.
+was not measured. Four small bars (flat and upright, solid and at 0.25 mm; 3 × 2 mm) change by
+1.5 % at most from 8 to 16 voxels per layer.
 
 *Wider bonds at the same weight.* The same voids, 2.7 %, are left by beads of half-round sides
 (rounding 1) bonded over 0.454 mm of their 0.508 mm of width and 0.200 mm of the 0.254 mm of
-height, rather than over their flats, 0.381 and 0.127 mm (`bar_section(..., bonded_width=,
-bonded_height=)`). The bars upright become 11 to 16 % stiffer, the solid one 14 % below its test
-rather than 26 %; the others change by 6 % at most, those lying flat in tension at the three
-gaps by less than 1 %. The mean error of the fifteen moduli goes from 16 to 13 %. The bonds can
-explain about half of the miss across the layers, then, and nothing of the largest one. This
-range is a sensitivity, not a fit: the width of the bonds asks for a micrograph.
+height, rather than over their flats, 0.381 and 0.127 mm
+(`bar_section(..., bonded_width=, bonded_height=)`). The sparse bars upright become 12 to 15 %
+stiffer and the solid one a fifth, 14 % below its test rather than 29 %; those lying flat
+become 1 to 12 % stiffer, and those on their edge do not change (1 %). The mean error of the
+fifteen moduli goes from 19 to 13 %. The bonds can explain about half of the miss across the
+layers, then, and next to nothing of the largest one. This range is a sensitivity, not a fit:
+the width of the bonds asks for a micrograph.
 
 Two other causes are plausible and none was separated: the beads of the model turn round at the
 contour with no more material than their path gives them, and their lines shorter than a pitch
 are left out, where the machine may leave more. The contour carries much of the load: the
-periodic cell of the rasters alone, with no contour, has 0.17, 0.09 and 0.05 of the modulus of
-the beads for the three gaps, against 0.33, 0.33 and 0.24 for the bars 6 mm wide. A modulus
+periodic cell of the rasters alone, with no contour, has 0.15, 0.08 and 0.04 of the modulus of
+the beads for the three gaps, against 0.31, 0.32 and 0.23 for the bars 6 mm wide. A modulus
 measured on such a bar is that of the bar and not of its infill.
 
 *The data.* In the archive of the tension tests, the records of the extensometers of the solid

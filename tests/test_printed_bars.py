@@ -39,18 +39,18 @@ def test_the_moduli_of_bars_on_their_edge():
     moduli = pb.pull(*section, tol=2e-3)
     computed = moduli["bending"] * pb.bead_modulus()
     paper = pb.PAPER[0.25]["edge"][0]
-    assert computed == pytest.approx(1553.0, rel=0.03)
+    assert computed == pytest.approx(1540.0, rel=0.03)
     assert 0.8 * paper < computed < paper
     assert moduli["tension"] < 0.75 * moduli["bending"]
 
 
 @pytest.mark.slow
 @pytest.mark.parametrize(("orientation", "gap", "key", "size", "expected"), [
-    ("flat", 0.25, "EX", 6.0, 766.0), ("flat", 0.75, "EX", 6.0, 551.0),
-    ("flat", 0.25, "flat", 10.0, 644.0), ("upright", 0.25, "EZ", 6.0, 1257.0),
+    ("flat", 0.25, "EX", 6.0, 712.0), ("flat", 0.75, "EX", 6.0, 536.0),
+    ("flat", 0.25, "flat", 10.0, 578.0), ("upright", 0.25, "EZ", 6.0, 1220.0),
 ])  # fmt: skip
 def test_the_moduli_of_the_sparse_bars(orientation, gap, key, size, expected):
-    """Those of the table of the theory notes, 11 to 37 % below the tests."""
+    """Those of the table of the theory notes, 20 to 38 % below the tests."""
     moduli = pb.pull(*pb.bar_section(orientation, gap, size=(size, 4.0), voxels=6), tol=2e-3)
     computed = moduli["tension"] * pb.bead_modulus()
     assert computed == pytest.approx(expected, rel=0.04)  # eight voxels a layer in the notes
@@ -70,10 +70,10 @@ def test_wider_bonds_leave_the_same_voids():
 
 @pytest.mark.slow
 def test_the_modulus_of_a_bar_with_wider_bonds():
-    """Upright, the load crosses the bonds between the layers: 13 % stiffer in the notes."""
+    """Upright, the load crosses the bonds between the layers: 15 % stiffer in the notes."""
     section = pb.bar_section("upright", 0.25, size=(6.0, 4.0), voxels=6, **WIDE)
     computed = pb.pull(*section, tol=2e-3)["tension"] * pb.bead_modulus()
-    assert computed == pytest.approx(1416.0, rel=0.04)
+    assert computed == pytest.approx(1404.0, rel=0.04)
 
 
 def test_what_is_refused(tmp_path):

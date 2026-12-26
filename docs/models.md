@@ -2058,8 +2058,9 @@ Rounded beads that touch part along a gap thinner than any voxel. An image alone
 which makes the beads look bonded too widely: the stiffness across them comes out too large, by
 10 to 30 % in solid layers (rounding 0.5, 8 to 32 voxels per layer), and by more in open infills.
 `gap_sample` keeps these gaps, and so do the runs of a configuration by the FFT (`method: fft`,
-linear elasticity and conduction, the void empty). Take 8 voxels or more per layer: a contact
-thinner than a voxel is cut.
+linear elasticity and conduction, the void empty). Take 8 voxels or more per layer: the moduli
+across the beads are within some 7 % at 8 voxels and 3 % at 16, and a contact thinner than a
+voxel is cut.
 
 Beads that touch are bonded over the flats of their sections. `bonded_width` (between layers)
 and `bonded_height` (between the beads of a layer) set other bonds, those seen on a
@@ -2073,12 +2074,12 @@ print(fused.with_voids(0.04).rounding)  # rounder than beads bonded over their f
 ```
 
 `BeadStructure` takes beads given by their segments, and
-[`printing.printed_solid`](printing.md#toolpaths) those of a toolpath or of the G-code of a
-slicer, with their perimeters. A bar holds its contour as well as its infill: against the
-tests of Forés-Garriga et al. (2020), the moduli of the sparse bars come within 16 % on
+[`printing.printed_solid`](printing.md#toolpaths) those of a toolpath or of a file of G-code,
+with their perimeters. A bar holds its contour as well as its infill: against the
+tests of Forés-Garriga et al. (2020), the moduli of the sparse bars come within 19 % on
 average with it, nearly all too soft, and several times too low from the cell of the rasters
-alone (§375). Wider bonds at the same weight stiffen the bars printed upright by 11 to 16 % and
-hardly change the others.
+alone (§375). Wider bonds at the same weight stiffen the sparse bars printed upright by 12 to
+15 %, those lying flat by 1 to 12 % and do not change those on their edge.
 
 ## Wires of accumulative drawing and bundling
 

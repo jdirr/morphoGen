@@ -46,7 +46,6 @@ from dataclasses import dataclass, replace
 from typing import ClassVar
 
 import numpy as np
-from scipy import ndimage
 
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
@@ -206,7 +205,8 @@ class BeadStructure(Microstructure):
     ``start`` and ``end`` (rows of 3 coordinates of the same height), their ``width`` and
     ``height`` (one value, or one per segment), the ``rounding`` of their sections, and their
     ``phase`` (one value, or one per segment; 1 by default) in the void (phase 0). In a
-    periodic domain the segments are those of a period, clipped to it.
+    periodic domain the segments are those of a period, clipped to it. Where beads of two
+    phases overlap, the place is that of the lower phase, as of the bead laid first.
 
     ``bonded_width`` and ``bonded_height`` (one value, or one per segment; by default those of
     the flats that touch): the width over which the beads of two layers are bonded, at most
@@ -219,7 +219,7 @@ class BeadStructure(Microstructure):
 
     kind = "beads"
     has_labels = True
-    #: The functions of two phases that touch meet by their difference
+    #: The slope of the functions of the bonds; that of the beads is 1
     lipschitz = 2.0
 
     def __init__(self, domain, start, end, width, height, *, rounding: float = 1.0, phase=1,
@@ -369,14 +369,14 @@ class BeadStructure(Microstructure):
 
     def _combined(self, depth: np.ndarray) -> dict[int, np.ndarray]:
         """The functions of the phases from the smallest distances ``D_p`` of the beads of
-        each: ``phi_0 = -min_p D_p``, ``phi_p = D_p - min(0, min_(q != p) D_q)``."""
+        each: ``phi_0 = -min_p D_p``, ``phi_p = max(D_p, -min_(q < p) D_q)``."""
         phases = [p for p in self.implicit_phases() if p]
-        out = {0: -np.min(depth[[p - 1 for p in phases]], axis=0)}
+        out, first = {}, None
         for p in phases:
-            others = [depth[q - 1] for q in phases if q != p]
-            rival = np.minimum(0.0, np.min(others, axis=0)) if others else 0.0
-            out[p] = depth[p - 1] - rival
-        return out
+            own = depth[p - 1]
+            out[p] = own if first is None else np.maximum(own, -first)
+            first = own if first is None else np.minimum(first, own)
+        return {0: -first, **out}
 
     def phase_of(self, points) -> np.ndarray:
         """The phase of each point (uint8)."""
@@ -409,11 +409,11 @@ class BeadStructure(Microstructure):
         return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
 
     def thin_gaps(self, shape=None, *, voxel_size=None, grid: Grid | None = None):
-        """The voxels of the beads (their centre in one) that a gap between two beads crosses:
-        the width of the gap at each (0 elsewhere), its normal and, where a gap of another
-        direction crosses the voxel too, the direction of the line where they meet (zeros
-        elsewhere): arrays of the shape of the grid, the last two with one more axis. Where
-        rounded beads touch, the gap beside their contact is
+        """The voxels that a gap between two beads thinner than they are crosses, their centre
+        in a bead or in the gap: the width of the gap at each (0 elsewhere), its normal and,
+        where a gap of another direction crosses the voxel too, the direction of the line where
+        they meet (zeros elsewhere): arrays of the shape of the grid, the last two with one
+        more axis. Where rounded beads touch, the gap beside their contact is
         thinner than any voxel, and :meth:`voxelize`, which samples the centres, closes it:
         the stiffness across such beads needs :func:`morphogen.homogenization.gaps.gap_sample`.
         Where the beads are bonded over less than they touch, the joint beyond the bond is a
@@ -422,25 +422,14 @@ class BeadStructure(Microstructure):
         spacing = np.asarray(grid.spacing, dtype=float)
         acc = self._accelerator(2.0 * float(np.linalg.norm(spacing)))
 
-        def crossed(joints):
-            width = np.zeros(grid.shape, dtype=np.float32)
-            normal, edge = (np.zeros((*grid.shape, 3), dtype=np.float32) for _ in range(2))
-            kernel.thin_gaps(*acc.args(), joints, acc.cell_lo, acc.cell_h, acc.cell_n,
-                             np.asarray(grid.origin, dtype=float), spacing,
-                             np.asarray(grid.shape, np.int64), width, normal, edge)  # fmt: skip
-            return width, normal, edge
-
-        gaps = crossed(False)
-        if any(np.any(b < flat * (1.0 - 1e-6))
-               for b, flat in zip(self.bonds(), self.flats(), strict=True)):  # fmt: skip
-            tight = crossed(True)  # beside the joints, so that nothing leaks at their ends
-            thin = 2.0 * kernel.JOINT * float(np.linalg.norm(spacing))
-            joint = (tight[0] > 0.0) & (tight[0] <= thin) | np.any(tight[2], axis=-1)
-            joint = np.pad(joint, 1, mode="wrap" if self.domain.periodic else "constant")
-            near = ndimage.binary_dilation(joint, np.ones((3, 3, 3)))[1:-1, 1:-1, 1:-1]
-            for loose, close in zip(gaps, tight, strict=True):
-                loose[near] = close[near]
-        return gaps
+        width = np.zeros(grid.shape, dtype=np.float32)
+        normal, edge = (np.zeros((*grid.shape, 3), dtype=np.float32) for _ in range(2))
+        joints = any(np.any(b < flat * (1.0 - 1e-6))
+                     for b, flat in zip(self.bonds(), self.flats(), strict=True))  # fmt: skip
+        kernel.thin_gaps(*acc.args(), joints, acc.cell_lo, acc.cell_h, acc.cell_n,
+                         np.asarray(grid.origin, dtype=float), spacing,
+                         np.asarray(grid.shape, np.int64), width, normal, edge)  # fmt: skip
+        return width, normal, edge
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The label of each voxel: its segment, or the void."""
@@ -450,7 +439,7 @@ class BeadStructure(Microstructure):
 
     def phase_level_set(self, phase, shape=None, *, voxel_size=None, grid: Grid | None = None):
         """The function of a phase: the signed distance to its beads (exact outside them),
-        less that of the others where they hold the point; the void outside them all."""
+        outside those of the phases before it; the void outside them all."""
         phase = int(phase)
         if phase not in self.implicit_phases():
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
@@ -639,14 +628,23 @@ class PrintedBeads(Model):
     def _sequence(self) -> int:
         """The number of layers after which the pattern repeats (those of a fixed height)."""
         if self.straight:
-            return len(self.directions) * _recurrence(self.stagger)
+            turns = [_recurrence(self._rank(k)[1] * self.stagger)
+                     for k in range(len(self.directions))]  # fmt: skip
+            return len(self.directions) * math.lcm(*turns)
         return 1
+
+    def _rank(self, k: int) -> tuple[int, int]:
+        """How many of the directions before the ``k``-th run along it, and how many of all."""
+        same = [abs(math.remainder(d - self.directions[k], 180.0)) < 1e-9
+                for d in self.directions]  # fmt: skip
+        return sum(same[:k]), sum(same)
 
     def _families(self, layer: int, phase: float) -> tuple[infills.Family, ...]:
         """The families of lines of a layer."""
         if self.straight:
             turn, k = divmod(layer, len(self.directions))
-            shift = (0.5 + turn * self.stagger) % 1.0
+            before, count = self._rank(k)
+            shift = (0.5 + (turn * count + before) * self.stagger) % 1.0
             return (infills.Family(self.directions[k], self.spacing, shift),)
         return infills.line_families(self.pattern, self.spacing, phase,
                                      direction=self.directions[0], width=self.width)  # fmt: skip
@@ -654,7 +652,8 @@ class PrintedBeads(Model):
     def cell(self, *, unit: str = "") -> Domain:
         """The smallest periodic box of the pattern: along x and y, the least lengths that
         hold whole numbers of pitches of every family of lines; along the height, the layers
-        after which the pattern repeats, or the whole number of layers nearest to its rise."""
+        after which the pattern repeats, or the whole number of layers nearest to its rise, or
+        to the first multiple of it that they fit within the ``tolerance``."""
         rise = infills.rise(self.pattern, self.spacing)
         if self.pattern == "gyroid":
             lx = ly = rise
@@ -662,8 +661,18 @@ class PrintedBeads(Model):
             count = len(self.directions) if self.straight else 1
             families = [f for k in range(count) for f in self._families(k, 0.0)]
             lx, ly = (self._period([abs(f.normal[a]) / f.pitch for f in families]) for a in (0, 1))
-        layers = self._sequence() if rise is None else max(1, round(rise / self.height))
+        layers = self._sequence() if rise is None else self._rising(rise)
         return Domain(size=(lx, ly, layers * self.height), periodic=True, unit=unit)
+
+    def _rising(self, rise: float) -> int:
+        """The least number of layers that holds a whole number of rises, within the tolerance."""
+        for turns in range(1, 1001):
+            layers = max(1, round(turns * rise / self.height))
+            if _whole(layers * self.height / rise, self.tolerance) == turns:
+                return layers
+        raise ValueError(f"printed_beads: no whole number of layers of {self.height:g} holds "
+                         f"the rise {rise:g} of {self.pattern} within the tolerance "
+                         f"{self.tolerance:g}")  # fmt: skip
 
     def _period(self, waves: list[float]) -> float:
         """The least length that holds a whole number of each of the wave numbers."""
@@ -790,10 +799,9 @@ class PrintedBeads(Model):
         count, n = self._sequence(), len(self.directions)
         total = 0.0
         for layer in range(count):  # the half of each layer next to the one above it
-            turn, k = divmod(layer, n)
-            after, m = divmod(layer + 1, n)
+            k, m = layer % n, (layer + 1) % n
             aligned = abs(math.remainder(self.directions[m] - self.directions[k], 180.0)) < 1e-9
-            shift = (after - turn) * self.stagger
+            shift = self.stagger
             for sign in (1.0, -1.0):  # seen from below, then from above
                 if aligned:
                     more = _shared(bond, bond, sign * shift) - np.array(

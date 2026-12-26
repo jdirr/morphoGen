@@ -10,7 +10,8 @@ distance is that to the rectangle ``w x h`` with corners rounded by the radius `
 exact outside: its ends are half discs of the width ``w`` seen from above. The segments are
 registered in the uniform grid of cells of :mod:`morphogen.kernels.raster` as capsules that
 hold them. At a point, the smallest distance of the beads of each phase ``p`` lowers
-``depth[p - 1]``; the deepest bead gives the phase and the label (its segment) of the point.
+``depth[p - 1]``; the deepest bead of the lowest phase that holds the point gives its phase and
+its label (the segment).
 
 Two beads that touch may be bonded further than the flats of their sections, or less
 (``bond_w``, ``bond_h``: the width of the bonds between the layers and the height of those
@@ -20,6 +21,9 @@ these lengths: it fills the gap beside their contact.
 :func:`thin_gaps` finds the gaps between two beads thinner than the voxels they cross: the
 cusps beside the height over which rounded beads touch, whose thin ends no sampling at the
 centres of the voxels sees.
+
+:func:`supports` lays paths one after the other on a map of the bed, and reads there what
+each one rests on.
 
 Loops over voxels are parallel over x-slices; each voxel is written by a single thread.
 """
@@ -106,10 +110,11 @@ def _side(x, y, z, s, start, end, width, height, corner):
 
 @njit(cache=True)
 def _bonds(x, y, z, cell, offsets, items, start, end, width, height, corner, reach, phase, bond_w,
-           bond_h, lower, depth):  # fmt: skip
+           bond_h, lower, depth, first, one_phase, second):  # fmt: skip
     """The least function of the bonds between the beads of a cell at a point, and the two
     beads (-1: none), among those that reach it. With ``lower``, each bond lowers ``depth``,
-    that between beads of two phases for each phase up to the middle of the gap."""
+    that between beads of two phases for each phase up to the middle of the gap, outside the
+    beads of the other phases (at ``first``, of the phase ``one_phase``, and ``second``)."""
     best, one, two = np.inf, -1, -1
     for m in range(offsets[cell], offsets[cell + 1]):
         i = items[m]
@@ -130,14 +135,16 @@ def _bonds(x, y, z, cell, offsets, items, start, end, width, height, corner, rea
                 best, one, two = f, i, j
             if lower and f < np.inf:
                 p, q = phase[i] - 1, phase[j] - 1
+                fp = max(f, -(second if phase[i] == one_phase else first))
+                fq = max(f, -(second if phase[j] == one_phase else first))
                 if p == q:
-                    depth[p] = min(depth[p], f)
+                    depth[p] = min(depth[p], fp)
                 else:
                     fi = _side(x, y, z, i, start, end, width, height, corner)[0]
                     fj = _side(x, y, z, j, start, end, width, height, corner)[0]
                     half = 0.5 * (fi - fj)
-                    depth[p] = min(depth[p], max(f, half))
-                    depth[q] = min(depth[q], max(f, -half))
+                    depth[p] = min(depth[p], max(fp, half))
+                    depth[q] = min(depth[q], max(fq, -half))
     return best, one, two
 
 
@@ -145,10 +152,12 @@ def _bonds(x, y, z, cell, offsets, items, start, end, width, height, corner, rea
 def _evaluate(x, y, z, cell, offsets, items, start, end, width, height, corner, reach, label,
               phase, bond_w, bond_h, inside, depth):  # fmt: skip
     """The beads at one point: ``depth[p - 1]`` lowered to the smallest signed distance of
-    the beads of phase ``p``, and the distance, label and phase of the deepest bead. A bond
-    (when ``bond_w`` is not empty) belongs to the nearer of its two beads; those that cross a
+    the beads of phase ``p``, and the distance, label and phase of the bead there: the deepest
+    of the lowest phase that holds the point, or the nearest. A bond (when ``bond_w`` is not
+    empty) belongs to the nearer of its two beads; those that cross a
     bead count for ``depth`` alone, when it is asked ``inside`` the beads."""
     best_f = np.inf
+    first, one, second = np.inf, 0, np.inf  # the nearest phase and the next
     best_label = -1
     best_phase = 0
     for k in range(offsets[cell], offsets[cell + 1]):
@@ -174,13 +183,20 @@ def _evaluate(x, y, z, cell, offsets, items, start, end, width, height, corner, 
         p = phase[s]
         if f < depth[p - 1]:
             depth[p - 1] = f
-        if f < best_f:
+        if p == one:
+            first = min(first, f)
+        elif f < first:
+            first, one, second = f, p, first
+        elif f < second:
+            second = f
+        if p < best_phase if f <= 0.0 and best_f <= 0.0 and p != best_phase else f < best_f:
             best_f = f
             best_label = label[s]
             best_phase = p
     if bond_w.size and (inside or best_f > 0.0):
         g, i, j = _bonds(x, y, z, cell, offsets, items, start, end, width, height, corner, reach,
-                         phase, bond_w, bond_h, inside, depth)  # fmt: skip
+                         phase, bond_w, bond_h, inside, depth, first, one,
+                         second)  # fmt: skip
         if best_f > 0.0 and g < best_f:
             fi = _side(x, y, z, i, start, end, width, height, corner)[0]
             fj = _side(x, y, z, j, start, end, width, height, corner)[0]
@@ -193,8 +209,8 @@ def _evaluate(x, y, z, cell, offsets, items, start, end, width, height, corner, 
 def bead_points(offsets, items, start, end, width, height, corner, reach, label, phase, bond_w,
                 bond_h, band, matrix_label, cell_lo, cell_h, cell_n, points, out_phase,
                 out_label, out_depth):  # fmt: skip
-    """The beads at points (rows of ``points``): the phase and the label of the deepest bead
-    that holds each point (0 and ``matrix_label`` outside them), and the smallest signed
+    """The beads at points (rows of ``points``): the phase and the label of the bead that holds
+    each point (0 and ``matrix_label`` outside them), and the smallest signed
     distance of the beads of each phase (``out_depth[p - 1]``, ``band`` beyond it)."""
     n_phases = out_depth.shape[0]
     for i in prange(points.shape[0]):
@@ -215,7 +231,7 @@ def bead_grid(offsets, items, start, end, width, height, corner, reach, label, p
               bond_h, band, matrix_label, cell_lo, cell_h, cell_n, grid_lo, spacing, grid_shape,
               out_phase, out_label, out_depth):  # fmt: skip
     """The beads at the voxel centres of a grid: the phase (uint8) and the label (int32) of
-    the deepest bead, and the smallest signed distance of the beads of each phase
+    the bead that holds each, and the smallest signed distance of the beads of each phase
     (float32). The outputs of size 0 are not written."""
     n_phases = max(out_depth.shape[0], 1)
     for i in prange(grid_shape[0]):
@@ -275,16 +291,17 @@ def _nearer(x, y, z, cell, offsets, items, own, g, gx, gy, gz, size, start, end,
 def thin_gaps(offsets, items, start, end, width, height, corner, reach, label, phase, bond_w,
               bond_h, joints, cell_lo, cell_h, cell_n, grid_lo, spacing, grid_shape, out_gap,
               out_normal, out_edge):  # fmt: skip
-    """The voxels whose centre lies in a bead but that a gap between two beads crosses: the
-    width of the widest such gap in ``out_gap`` (0 elsewhere), its normal in ``out_normal``,
-    and where a second gap of another direction crosses the voxel, the direction of the line
-    where they meet in ``out_edge`` (zeros elsewhere).
+    """The voxels that a gap between two beads crosses, thinner than they are along its normal:
+    the width of the widest such gap in ``out_gap`` (0 elsewhere), its normal in
+    ``out_normal``, and where a second gap of another direction crosses the voxel, the
+    direction of the line where they meet in ``out_edge`` (zeros elsewhere).
 
-    The middle of the gap, from the centre of the voxel towards each bead that faces it, is
-    outside all the beads and within the voxel (a middle on a face counts for the voxel above).
+    The middle of the gap, from the centre of the voxel (in a bead or in the gap itself)
+    towards each bead that faces it, is outside all the beads, and the plane of the gap there
+    crosses the voxel (a plane on a face counts for the voxel above): every voxel that it
+    crosses counts, so that nothing holds across the gap by an edge or a corner.
     With ``joints``, also the joints of the beads in contact beyond their bond, open and without
-    thickness (their width: ``JOINT`` of the voxel's diagonal); no void marks their ends, and
-    every voxel that the plane of a joint or of a gap crosses counts."""
+    thickness (their width: ``JOINT`` of the voxel's diagonal)."""
     size = math.sqrt(spacing[0] ** 2 + spacing[1] ** 2 + spacing[2] ** 2)
     for i in prange(grid_shape[0]):
         depth = np.empty(256)
@@ -302,7 +319,7 @@ def thin_gaps(offsets, items, start, end, width, height, corner, reach, label, p
                     g, gx, gy, gz = _side(x, y, z, items[m], start, end, width, height, corner)
                     if g < f:
                         own, f, nx, ny, nz = items[m], g, gx, gy, gz
-                if own < 0 or f > 0.0 or (-f > 0.5 * size and not joints):
+                if own < 0 or f > 0.5 * size:
                     continue
                 for m in range(offsets[cell], offsets[cell + 1]):
                     s = items[m]
@@ -317,22 +334,19 @@ def thin_gaps(offsets, items, start, end, width, height, corner, reach, label, p
                     if e == np.inf or (contact and not joints):
                         continue
                     step = 0.5 * (g - e)  # to the middle of the gap, along the normal
-                    px, py, pz = ox, oy, oz
-                    if joints:  # the plane of the gap, its greatest component positive
-                        px, py, pz = ox - gx, oy - gy, oz - gz
-                        norm = math.sqrt(px * px + py * py + pz * pz)
-                        most = max(abs(px), abs(py), abs(pz))
-                        if px == -most or py == -most or pz == -most:
-                            norm = -norm
-                        px, py, pz = px / norm, py / norm, pz / norm
-                        far = step * (ox * px + oy * py + oz * pz)
-                        half = 0.5 * (abs(px) * spacing[0] + abs(py) * spacing[1]
-                                      + abs(pz) * spacing[2])  # fmt: skip
-                        within = -half <= far + 1e-6 * half < half
-                    else:
-                        within = (e == f and -0.5 <= step * ox / spacing[0] + 1e-6 < 0.5
-                                  and -0.5 <= step * oy / spacing[1] + 1e-6 < 0.5
-                                  and -0.5 <= step * oz / spacing[2] + 1e-6 < 0.5)  # fmt: skip
+                    # the plane of the gap, its greatest component positive
+                    px, py, pz = ox - gx, oy - gy, oz - gz
+                    norm = math.sqrt(px * px + py * py + pz * pz)
+                    most = max(abs(px), abs(py), abs(pz))
+                    if px == -most or py == -most or pz == -most:
+                        norm = -norm
+                    px, py, pz = px / norm, py / norm, pz / norm
+                    far = step * (ox * px + oy * py + oz * pz)
+                    half = 0.5 * (abs(px) * spacing[0] + abs(py) * spacing[1]
+                                  + abs(pz) * spacing[2])  # fmt: skip
+                    within = -half <= far + 1e-6 * half < half
+                    if e > 0.0:  # a centre in the gap: a voxel of void if the gap is wider
+                        within = within and e + g < 2.0 * half
                     if not within or _nearer(x, y, z, cell, offsets, items, own, g, gx, gy, gz,
                                              size, start, end, width, height, corner):  # fmt: skip
                         continue
@@ -340,8 +354,8 @@ def thin_gaps(offsets, items, start, end, width, height, corner, reach, label, p
                     there = _cell_of(mx, my, mz, cell_lo, cell_h, cell_n)
                     if contact:
                         if _bonds(mx, my, mz, there, offsets, items, start, end, width, height,
-                                  corner, reach, phase, bond_w, bond_h, False,
-                                  depth)[0] <= 0.0:  # fmt: skip
+                                  corner, reach, phase, bond_w, bond_h, False, depth, 0.0, 0,
+                                  0.0)[0] <= 0.0:  # fmt: skip
                             continue
                         # beads side by side, not the segments of a path or paths that cross
                         beside = abs(oz) < 0.5
@@ -366,7 +380,7 @@ def thin_gaps(offsets, items, start, end, width, height, corner, reach, label, p
                             continue
                     wide = JOINT * size if contact else e + g
                     before = out_gap[i, j, k]
-                    if before > 0.0 and joints:
+                    if before > 0.0:
                         qx, qy, qz = out_normal[i, j, k]
                         if abs(px * qx + py * qy + pz * qz) < 0.7:  # another direction
                             cx, cy, cz = py * qz - pz * qy, pz * qx - px * qz, px * qy - py * qx
@@ -379,3 +393,55 @@ def thin_gaps(offsets, items, start, end, width, height, corner, reach, label, p
                         out_normal[i, j, k, 0] = px
                         out_normal[i, j, k, 1] = py
                         out_normal[i, j, k, 2] = pz
+
+
+@njit(cache=True)
+def supports(start, end, offsets, top, radius, least, share, lower, pixel, shape):
+    """What each path rests on, the paths laid in turn on a map of the bed (its pixels
+    ``pixel`` wide): the greatest height ``t <= top[p] - least[p]`` that the ``share`` of its
+    length lies on, 0 for the bed. The path ``p`` has the segments ``offsets[p]`` to
+    ``offsets[p + 1]``, its top at ``top[p]``, and covers the pixels within ``radius[p]``. Each
+    pixel keeps the last two tops laid on it that differ by more than ``least``, so that the
+    beads of the same layer, or the turn of a spiral just laid, do not hide what is below."""
+    over, under = np.zeros((shape[0], shape[1])), np.zeros((shape[0], shape[1]))
+    out = np.zeros(len(top))
+    for p in range(len(top)):
+        z, thin = top[p], least[p]
+        count = 0
+        for s in range(offsets[p], offsets[p + 1]):
+            length = math.hypot(end[s, 0] - start[s, 0], end[s, 1] - start[s, 1])
+            count += max(1, math.ceil(length / pixel))
+        if count == 0:
+            continue
+        cells, below = np.empty((count, 2), dtype=np.int64), np.empty(count)
+        m = 0
+        for s in range(offsets[p], offsets[p + 1]):
+            dx, dy = end[s, 0] - start[s, 0], end[s, 1] - start[s, 1]
+            n = max(1, math.ceil(math.hypot(dx, dy) / pixel))
+            for k in range(n):
+                t = (k + 0.5) / n
+                i = min(max(int((start[s, 0] + t * dx - lower[0]) / pixel), 0), shape[0] - 1)
+                j = min(max(int((start[s, 1] + t * dy - lower[1]) / pixel), 0), shape[1] - 1)
+                cells[m, 0], cells[m, 1] = i, j
+                below[m] = 0.0
+                if over[i, j] <= z - thin:
+                    below[m] = over[i, j]
+                elif under[i, j] <= z - thin:
+                    below[m] = under[i, j]
+                m += 1
+        out[p] = np.sort(below)[count - max(1, math.ceil(share * count))]
+        around = int(radius[p] / pixel)
+        for m in range(count):
+            for i in range(max(cells[m, 0] - around, 0), min(cells[m, 0] + around + 1, shape[0])):
+                for j in range(max(cells[m, 1] - around, 0),
+                               min(cells[m, 1] + around + 1, shape[1])):  # fmt: skip
+                    far = math.hypot(i - cells[m, 0], j - cells[m, 1])
+                    if far * pixel > radius[p]:
+                        continue
+                    if z > over[i, j] + thin:
+                        under[i, j], over[i, j] = over[i, j], z
+                    elif z > over[i, j]:
+                        over[i, j] = z
+                    elif under[i, j] < z < over[i, j] - thin:
+                        under[i, j] = z
+    return out

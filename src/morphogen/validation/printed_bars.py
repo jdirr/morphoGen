@@ -284,9 +284,14 @@ def bar_section(orientation: str, gap: float, *, size=(6.0, 4.0), voxels: int = 
 
 
 def solid_fraction(sample: dict, axis: int, area: float) -> float:
-    """The volume of the beads over that of the nominal bar (:func:`bar_section`)."""
+    """The volume of the beads over that of the nominal bar (:func:`bar_section`), less the gaps
+    thinner than the voxels."""
     image = sample["sample"]
-    return float(np.mean(image.data > 0) * np.prod(image.size) / image.size[axis] / area)
+    kept = np.ones(256)
+    kept[0] = 0.0
+    for phase, share in image.metadata.get("gap_shares", {}).items():
+        kept[int(phase)] = share
+    return float(np.mean(kept[image.data]) * np.prod(image.size) / image.size[axis] / area)
 
 
 def pull(sample: dict, axis: int, area: float, *, tol: float = 1e-3) -> dict:

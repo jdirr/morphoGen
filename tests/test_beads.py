@@ -3,6 +3,7 @@ the distance to one, the volume fractions of the cells against their closed form
 stiffness against the exact modulus along the beads, the periods of the patterns, and the
 solid of a toolpath and of its G-code."""
 
+import itertools
 import math
 
 import numpy as np
@@ -300,3 +301,156 @@ def test_a_window_of_a_long_part_is_a_period():
     points = np.random.default_rng(1).random((5000, 3)) * [period, 4.2, 0.4] + window.lower
     whole = printed_solid(path)
     assert np.mean(beads.contains(points) != whole.contains(points)) < 0.01
+
+
+def _gcode(folder, moves, filament=1.75):
+    """A file of G-code of ``(z, points, width, height)`` paths in turn, the section of whose
+    beads has half-round sides."""
+    lines, section = ["G21", "G90", "M83"], 0.25 * math.pi * filament**2
+    for z, points, width, height in moves:
+        points = np.asarray(points, dtype=float)
+        lines.append(f"G0 X{points[0, 0]:.4f} Y{points[0, 1]:.4f} Z{z:.4f}")
+        for a, b in itertools.pairwise(points):
+            pushed = float(np.linalg.norm(b - a)) * float(bead_area(width, height)) / section
+            lines.append(f"G1 X{b[0]:.4f} Y{b[1]:.4f} E{pushed:.6f}")
+    file = folder / "file.gcode"
+    file.write_text("\n".join(lines) + "\n")
+    return file
+
+
+def _layer(z, height, turned, width=0.4, pitch=0.4):
+    """Lines side by side over a square of 6 mm, along x or y."""
+    lines = []
+    for v in np.arange(5.0, 11.0, pitch):
+        line = np.array([[5.0, v], [11.0, v]])
+        lines.append((z, line[:, ::-1] if turned else line, width, height))
+    return lines
+
+
+@pytest.mark.parametrize("heights", [(0.3, 0.2, 0.2, 0.2), (0.2, 0.1, 0.1), (0.1, 0.2, 0.2),
+                                     (0.2, 0.2, 0.12, 0.08, 0.2)])  # fmt: skip
+def test_layers_of_several_heights_in_gcode(tmp_path, heights):
+    """Each bead goes down to the layer below, the first to the bed."""
+    tops, moves = np.cumsum(heights), []
+    for k, (top, height) in enumerate(zip(tops, heights, strict=True)):
+        moves += _layer(top, height, k % 2)
+    beads = printed_solid(_gcode(tmp_path, moves))
+    assert np.allclose(beads.width, 0.4, atol=2e-3)
+    assert np.allclose(np.unique(beads.height.round(4)), np.unique(heights), atol=2e-4)
+    assert beads.domain.lower[2] == pytest.approx(0.0, abs=1e-6)
+
+
+def test_what_else_a_file_of_gcode_holds(tmp_path):
+    """A line to purge the nozzle higher than the first layer, sparse lines, a bridge, a part
+    above the bed, and a path that pushes too little to fill its layer."""
+    part = [m for k in range(4) for m in _layer(0.2 * (k + 1), 0.2, k % 2, pitch=1.6)]
+    purge = [(0.3, [[1.0, 1.0], [1.0, 15.0]], 0.5, 0.3)]
+    bridge = [(0.8, [[11.0, 11.5], [15.0, 11.5]], 0.4, 0.2)]
+    beads = printed_solid(_gcode(tmp_path, purge + part + bridge))
+    assert beads.height[0] == pytest.approx(0.3) and beads.width[0] == pytest.approx(0.5, abs=2e-3)
+    assert np.allclose(beads.height[1:], 0.2) and np.allclose(beads.width[1:], 0.4, atol=2e-3)
+    high = [(z + 5.0, *rest) for z, *rest in part]
+    assert np.allclose(printed_solid(_gcode(tmp_path, high)).height, 0.2)
+    # a third of the section of a round bead: a strand of this section on the layer below
+    thin = (0.8, [[5.0, 5.2], [11.0, 5.2]], 0.2, 0.2)
+    file = _gcode(tmp_path, [*part, thin])
+    text = file.read_text().splitlines()
+    pushed = float(text[-1].split("E")[1]) / 3.0
+    file.write_text("\n".join([*text[:-1], f"{text[-1].split('E')[0]}E{pushed:.6f}"]) + "\n")
+    beads = printed_solid(file)
+    area = float(bead_area(0.2, 0.2)) / 3.0
+    assert float(bead_area(beads.width[-1], beads.height[-1])) == pytest.approx(area, rel=1e-3)
+    assert beads.width[-1] == pytest.approx(beads.height[-1])
+    assert beads.start[-1, 2] - 0.5 * beads.height[-1] == pytest.approx(0.6)
+
+
+def test_an_infill_every_other_layer_in_gcode(tmp_path):
+    """Lines twice as high as the perimeters between which they lie, their ends on them."""
+    moves, square = [], np.array([[0, 0], [20, 0], [20, 20], [0, 20], [0, 0]], dtype=float)
+    for k in range(1, 7):
+        moves.append((0.2 * k, square, 0.4, 0.2))
+        if k % 2 == 0:
+            for v in np.arange(2.0, 20.0, 2.0):
+                line = np.array([[0.0, v], [20.0, v]])
+                moves.append((0.2 * k, line[:, ::-1] if k % 4 else line, 0.5, 0.4))
+    beads = printed_solid(_gcode(tmp_path, moves))
+    walls = np.isclose(beads.width, 0.4, atol=5e-3)
+    assert walls.sum() == 6 * 4 and np.allclose(beads.height[walls], 0.2)
+    assert np.allclose(beads.width[~walls], 0.5, atol=5e-3)
+    assert np.allclose(beads.height[~walls], 0.4)
+
+
+def test_a_spiral_of_gcode(tmp_path):
+    """A wall in one path that rises all the time: as high as a turn."""
+    turn = np.linspace(0.0, 2 * np.pi, 101)
+    ring = np.stack([10 + 5 * np.cos(turn), 10 + 5 * np.sin(turn)], axis=1)
+    lines = _gcode(tmp_path, [(0.2, ring, 0.4, 0.2)]).read_text().splitlines()
+    pushed = float(lines[-1].split("E")[1])
+    for k in range(3 * 100):  # three turns after the first layer
+        x, y = ring[(k + 1) % 100]
+        lines.append(f"G1 X{x:.4f} Y{y:.4f} Z{0.2 + 0.002 * (k + 1):.4f} E{pushed:.6f}")
+    file = tmp_path / "spiral.gcode"
+    file.write_text("\n".join(lines) + "\n")
+    beads = printed_solid(file)
+    late = beads.start[:, 2] > 0.4  # the first turn grows from nothing
+    assert late.sum() > 150
+    assert np.allclose(beads.height[late], 0.2, atol=5e-3)
+    assert np.allclose(beads.width[late], 0.4, atol=0.02)
+
+
+@pytest.mark.parametrize("pattern", ["cubic", "quarter_cubic", "octet", "gyroid"])
+def test_every_cell_holds_its_pattern(pattern):
+    for infill in (0.15, 0.4, 0.6, 1.0):
+        for height in (0.1, 0.2, 0.3):
+            model = PrintedBeads(width=0.4, height=height, pattern=pattern, infill=infill)
+            assert model.generate(model.cell()).n_segments > 0
+    exact = PrintedBeads(width=0.4, height=0.2, pattern="cubic", tolerance=1e-9)
+    with pytest.raises(ValueError, match="no whole number of layers"):
+        exact.cell()
+
+
+def test_stagger_between_layers_of_a_repeated_direction():
+    """The second of two layers along x shifts over the first, as those of other turns do."""
+    model = PrintedBeads(width=0.5, height=0.25, angles=(0, 0, 90), stagger=0.5, infill=0.5)
+    beads = model.generate(model.cell())
+    rows = [np.unique(np.mod(beads.start[np.isclose(beads.start[:, 2], z), 1], 1.0).round(6))
+            for z in (0.125, 0.375, 0.875, 1.125)]  # fmt: skip
+    assert [r.tolist() for r in rows] == [[0.5], [0.0], [0.5], [0.0]]
+    bonded = PrintedBeads(width=0.5, height=0.25, angles=(0, 0, 90), stagger=0.5, bonded_width=0.4)
+    image = bonded.generate(bonded.cell()).voxelize(voxel_size=0.0125)
+    assert image.data.mean() == pytest.approx(bonded.theory()["volume_fraction"], abs=0.006)
+    # a direction repeated in the list is a longer turn of the same pattern
+    once = PrintedBeads(width=0.5, height=0.25, angles=(0, 90), stagger=0.25)
+    twice = PrintedBeads(width=0.5, height=0.25, angles=(0, 90, 0, 90), stagger=0.25)
+    points = np.random.default_rng(0).random((2000, 3)) * [0.5, 0.5, 2.0]
+    assert once.cell().size == twice.cell().size == (0.5, 0.5, 2.0)
+    assert np.array_equal(once.generate(once.cell()).contains(points),
+                          twice.generate(twice.cell()).contains(points))  # fmt: skip
+
+
+def test_the_functions_of_beads_that_overlap():
+    """Infill that runs into the perimeter: each place has one phase, that of the image, and no
+    function is zero over a volume."""
+    path = toolpath(solid((3.0, 3.0, 0.4)), FFF, unit="mm", infill=0.4)
+    beads = printed_solid(path, separate=True, bonded_width=0.4)
+    image = beads.voxelize(voxel_size=0.025).data
+    values = {p: beads.phase_level_set(p, voxel_size=0.025).data for p in (0, 1, 2)}
+    for phase, value in values.items():
+        assert np.mean((value < 0) != (image == phase)) < 2e-3
+        assert np.mean(value == 0) < 1e-3
+    # the perimeters keep all their place
+    alone = toolpath(solid((3.0, 3.0, 0.4)), FFF, unit="mm", infill=0.0)
+    walls = printed_solid(alone, domain=beads.domain).voxelize(voxel_size=0.025).data
+    assert np.all(image[walls > 0] == 1)
+
+
+def test_the_unit_of_the_box():
+    path = toolpath(solid((3.0, 3.0, 0.4)), FFF, unit="mm", infill=0.4)
+    beads = printed_solid(path)
+    box = mg.Domain(size=(3000.0, 3000.0, 400.0), periodic=False, unit="um")
+    small = printed_solid(path, domain=box, bonded_width=0.4)
+    points = np.random.default_rng(0).random((2000, 3)) * [3.0, 3.0, 0.4]
+    assert small.width.max() == pytest.approx(1000 * beads.width.max())
+    assert small.bonded_width.max() == pytest.approx(400.0)
+    same = printed_solid(path, bonded_width=0.4)
+    assert np.mean(small.contains(1000.0 * points) != same.contains(points)) < 1e-3
