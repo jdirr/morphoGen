@@ -36448,12 +36448,17 @@ its keyholes are 1.8 to 2.4 times as deep as the measured pools.
 
 **Lack of fusion.** Tracks at the hatch $H$, in layers of thickness $L$, melt the metal
 through if two neighbouring pools still meet at the depth $L$. For pools whose section is
-a half ellipse of width $W$ and depth $D$ this reads (Tang et al. 2017, known here through
-the works that cite it)
+a half ellipse of width $W$ and depth $D$ this reads (Tang et al. 2017, Eq. 2)
 
 $$
 \left(\frac HW\right)^2 + \left(\frac LD\right)^2 \le 1 .
 $$
+
+A bead also rises above the previous layer, by a cap of height $R$. With the cap and the
+part below it two half ellipses of the same width, two neighbours overlap over the height
+$R\sqrt{1 - (H/W)^2} + (D - R)\sqrt{1 - (H/W)^2}$: the criterion holds whatever $R$, $D$
+being the total depth, cap included. As its authors do, the depth of the pool on a bare
+plate is taken for $D$.
 
 Beyond it, a point at the depth $\zeta$ below the top of its layer is $\zeta + jL$ below
 that of the $j$-th layer above. Tracks that lie over one another leave dry there the
@@ -36467,8 +36472,16 @@ $$
 
 This is exact for tracks that lie over one another, that cross at 90° or that never come
 back to their direction (67°), and an approximation for 60° or 45° (`unmelted_fraction`).
-`track_stack` draws the same tracks as a voxel image, whose pores can be measured or
-homogenized. The section used is that of the model, not an ellipse.
+`track_stack` draws the same tracks as a voxel image, to measure or to homogenize. The section
+used is that of the model, not an ellipse.
+
+The volume $\varphi$ is not empty: Tang et al. take it as full of powder, and the densities
+below agree. With powder 64 % dense and melted metal of relative density $\rho_m$ (0.99
+unless measured), the density is (their Eq. 7)
+
+$$
+\rho = 0.64\,\varphi + \rho_m\,(1 - \varphi) .
+$$
 
 *Checks* (`tests/test_meltpool.py`). The buried source is the mean of point-depth sources,
 tends to the surface source and to the line source, and conserves the energy $P/v$ of a
@@ -36477,8 +36490,24 @@ boiling temperature. The fit gives back the numbers it was given on tracks compu
 them. The unmelted fraction has its closed forms, vanishes where the index is 1, and
 agrees with the voxel images. On the two pads of AMB2022-03 (tracks 110 µm apart), two
 neighbouring computed pools meet 83 µm deep, where 87 ± 11 and 86 ± 9 µm were measured.
-This is a check of the overlap on which the criterion rests, not of porosity: no build
-with a measured lack of fusion was compared.
+This is a check of the overlap on which the criterion rests, with the pools of the keyhole
+model.
+
+The lack of fusion itself is checked on the paper of Tang et al. The pools of a beam of 4
+µm, with their properties at room temperature and their absorptivities, have the seven
+depths of their Table 4 (63 to 113 µm) within 0.5 µm. The unmelted fraction is that of
+their Fig. 10 (0.476, 0.290 and 0.168 for $D/W$ = 0.3, 0.5 and 0.7, against 0.47, 0.28 and
+0.16 read off it), and changes by 0.015 at most with the height of the cap. Their Fig. 6
+gathers 76 densities measured in the literature on AlSi10Mg, steels and Ti-6Al-4V, for
+speeds of 120 to 3000 mm/s, hatches of 54 to 250 µm and layers of 20 to 100 µm. Read off
+the figure, they are given to 1.7 points of density (root mean square), 6.0 at most, on
+densities of 76 to 100 %; no number was fitted on them but $\rho_m$, the largest density
+of each set (their Table 3; 0.99 for Ti-6Al-4V at 40 and 80 W, as in their figure). The
+worst set, a maraging steel in layers of 60 µm, comes out 2 to 6 points too dense but for
+one point. Taken as empty, the unmelted volume would put the porous builds 14 points off.
+The densities computed here are up to 1.7 points above the ones the paper plots for its
+own model, a difference left unexplained. The diameters of the beams are not given there:
+the pools of the keyhole model could not be put to this test.
 
 ## 371. Parts and channels as built by powder bed fusion (`printing.asbuilt`)
 
@@ -39357,7 +39386,7 @@ See [specification.md](specification.md#14-references). In addition:
   Additive Manufacturing Metrology Testbed (AMMT) parts: "Overhang Part X4". NIST,
   doi:10.18434/mds2-2291.
 * Tang, M., Pistorius, P. C., Beuth, J. L. (2017). Prediction of lack-of-fusion porosity for
-  powder bed fusion. *Addit. Manuf.* 14, 39–48 (cited from later works, not read).
+  powder bed fusion. *Addit. Manuf.* 14, 39–48.
 * Weaver, J., Williams, M., Ricker, R. E., Deisenroth, D., Mekhontsev, S., Young, S., Lane,
   B., Levine, L. (2022). AM Bench 2022 Measurement Results Data: Optical Microscopy of
   Laser-scanned Single Tracks and Pads (AMB2022-03). NIST, doi:10.18434/mds2-2718.

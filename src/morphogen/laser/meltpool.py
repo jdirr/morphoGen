@@ -42,7 +42,8 @@ measured: read :attr:`MeltPool.length` as an order of magnitude.
 ``L``, melt the whole volume when the pools of two neighbours still meet at the depth ``L``
 (:func:`fusion_index`: for elliptic pools of width ``W`` and depth ``D``, ``(H/W)² + (L/D)²
 <= 1``, the criterion of Tang et al. 2017). Short of it, :func:`unmelted_fraction` gives the
-volume left between the tracks, and :func:`track_stack` its image.
+volume left between the tracks, and :func:`track_stack` its image. This volume is not empty: it
+stays full of powder, about 64 % dense, so that the porosity it adds is about 0.36 times it.
 """
 
 from __future__ import annotations
@@ -435,7 +436,8 @@ def fit_melt_pools(
 
 def fusion_index(width: float, depth: float, hatch: float, layer: float) -> float:
     """``(H/W)² + (L/D)²`` for tracks ``H`` apart in layers of thickness ``L``, their pools
-    half ellipses of width ``W`` and depth ``D`` (Tang et al. 2017): the metal melts through
+    half ellipses of width ``W`` and depth ``D`` (Tang et al. 2017, their Eq. 2; ``D`` from the
+    top of the bead, the cap above the previous layer included): the metal melts through
     up to 1, for tracks that lie over one another or turn from layer to layer; above 1 it is
     left unmelted between the tracks."""
     if not (hatch > 0 and layer > 0):
@@ -505,7 +507,7 @@ def track_stack(
     size=None,
     voxel_size: float | None = None,
 ):
-    """The voxel image (``phase``: 1 the metal, 0 what no track melted) of a block built of
+    """The voxel image (``phase``: 1 the metal, 0 the powder that no track melted) of a block of
     overlapping tracks, along x in its first layer (see :func:`unmelted_fraction`): ``size``
     mm along each edge (default: six hatches across, six layers up), cubic voxels of
     ``voxel_size`` (default: an eighth of the smaller of the hatch and the layer). A

@@ -301,7 +301,9 @@ The case studies that compare are written so that each step can be checked:
   the two numbers of the model fitted on seven settings of IN718 (widths and depths within
   14 %), then six settings of IN625 without a new fit. On the machine whose spot was
   measured the depths are within 14 % and the widths 8 to 29 % too large; on the other the
-  depths are 29 to 30 % too small. The lengths are 14 to 54 % too short.
+  depths are 29 to 30 % too small. The lengths are 14 to 54 % too short. The lack of
+  fusion, with the pools and the properties of Tang et al. (2017), gives 76 densities of
+  the literature to 1.7 points (root mean square).
 * [Channels and overhangs as built](printing.md#parts-and-channels-as-built) on four parts
   scanned by NIST (`morphogen.validation.overhangs`, [theory notes](theory.md) §371): the
   law fitted on a channel (8 to 10 µm, root mean square) gives a face at 45° to 13 to 20

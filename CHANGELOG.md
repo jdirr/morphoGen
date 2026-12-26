@@ -138,7 +138,8 @@ What changed from one version of morphoGen to the next, newest first.
   (`penetration`). Compared with the tracks of NIST's AM-Bench
   (`morphogen.validation.melt_pools`): widths and depths within 14 % on the IN718 tracks it
   was fitted on, up to 30 % off on IN625 without a new fit, and lengths too short by 14 to
-  54 %.
+  54 %. The lack of fusion, with the pools of Tang et al. (2017), gives 76 measured densities
+  to 1.7 points (root mean square).
 * Parts and channels as built by powder bed fusion (`morphogen.printing.as_built_part`,
   `as_built_channel`; §371; [the page of
   printing](docs/printing.md#parts-and-channels-as-built)): surfaces moved by their slope,

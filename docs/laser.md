@@ -304,7 +304,7 @@ print(pool.regime, pool.width, pool.depth, pool.penetration)  # keyhole, 0.132, 
 
 print(fusion_index(pool.width, pool.depth, 0.11, 0.04))  # up to 1: melted through
 print(unmelted_fraction(pool, 0.14, 0.04, rotation=67.0))  # a hatch wider than the pool
-image = track_stack(pool, 0.14, 0.04, rotation=67.0)  # the pores between the tracks, voxels
+image = track_stack(pool, 0.14, 0.04, rotation=67.0)  # the metal (1) and what is left (0)
 ```
 
 `MELTS` holds IN718, IN625, Ti-6Al-4V and 316L, each value with its source; `Melt` takes
@@ -330,10 +330,14 @@ What to expect from it:
 * **Lengths**: an order of magnitude. The model has no flow of the liquid and no latent heat.
 * **The threshold of the keyhole** is not sharp: shallow keyholes are computed on two tracks
   that melted in conduction.
-* **Lack of fusion** comes from the geometry of steady pools. The depth at which two
-  tracks 110 µm apart still meet is computed at 83 µm, where 86 and 87 µm were measured on
-  two pads; no porosity was compared. The pores of an unstable keyhole, those of the gas
-  and the spatter are not in it.
+* **Lack of fusion** comes from the geometry of steady pools. The volume left unmelted is
+  not empty: it stays full of powder, about 64 % dense, and adds a porosity of about 0.36
+  times itself. So counted, with pools in conduction and the alloy properties of Tang et
+  al. (2017), 76 densities measured in the literature are given to 1.7 points (root mean
+  square; 6 at most), from 76 to 100 % dense. With the pools of the keyhole model, only
+  the overlap was compared: two tracks 110 µm apart still meet at a depth of 83 µm, where
+  86 and 87 µm were measured on two pads. The pores of an unstable keyhole, those of the
+  gas and the spatter are not in it.
 
 ## References
 
@@ -401,3 +405,4 @@ What to expect from it:
   [10.1038/s41467-021-22704-0](https://doi.org/10.1038/s41467-021-22704-0)
 * Tang M., Pistorius P.C., Beuth J.L. (2017) Prediction of lack-of-fusion porosity for powder
   bed fusion. *Addit. Manuf.* 14, 39–48.
+  [10.1016/j.addma.2016.12.001](https://doi.org/10.1016/j.addma.2016.12.001)

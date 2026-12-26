@@ -2,7 +2,8 @@
 keyhole against its limits (the source on the face, the line source through a plate, the
 conservation of energy) and the quadrature of images; the absorptivity of a cavity against its
 limits; the pool of a slow point source against Rosenthal's; the volume left unmelted against
-its closed form and the image of the tracks; the tracks of AM-Bench."""
+its closed form, the image of the tracks and the densities gathered by Tang et al. (2017); the
+tracks of AM-Bench."""
 
 from __future__ import annotations
 
@@ -293,6 +294,113 @@ def test_track_stack_of_a_pool():
     assert unmelted_fraction(pool, 0.11, 0.04, rotation=90.0) == 0.0
     assert track_stack(pool, 0.11, 0.04).data.all()
     assert unmelted_fraction(pool, 0.16, 0.04, rotation=90.0) > 0.0
+
+
+# -- the lack of fusion of Tang et al. (2017) ----------------------------------------------
+
+#: Their Table 1, at room temperature: absorptivity, melting temperature (K), W/m/K, kg/m³, J/kg/K.
+ALLOYS = {
+    "AlSi10Mg": (0.32, 849.0, 110.0, 2670.0, 915.0),
+    "maraging": (0.35, 1703.0, 15.0, 8000.0, 450.0),
+    "stainless": (0.35, 1678.0, 14.0, 7800.0, 460.0),
+    "Ti-6Al-4V": (0.48, 1913.0, 6.7, 4430.0, 526.0),
+}
+
+
+def tang_pool(alloy, power, speed):
+    """The pool of a beam of 4 µm in conduction, near that of Rosenthal's point, as theirs."""
+    absorptivity, melting, k, rho, cp = ALLOYS[alloy]
+    props = ThermalProperties(k, rho, cp, convection=0.0)
+    melt = Melt(props, melting - 273.15, absorptivity=absorptivity)
+    return melt_pool(melt.beam(power, speed, 0.004), 2.0, melt, ambient=30.0, penetration=0.0)
+
+
+@pytest.mark.parametrize(
+    "alloy, power, speed, depth",
+    [
+        ("maraging", 100, 200, 83),
+        ("AlSi10Mg", 200, 1400, 75),
+        ("maraging", 200, 750, 65),
+        ("Ti-6Al-4V", 170, 1250, 64),
+        ("stainless", 195, 800, 63),
+        ("AlSi10Mg", 195, 800, 90),
+        ("AlSi10Mg", 370, 1300, 113),
+    ],
+)
+def test_the_depths_of_tang(alloy, power, speed, depth):
+    """Their Table 4, printed to the micrometre."""
+    pool = tang_pool(alloy, power, speed)
+    assert 1e3 * pool.depth == pytest.approx(depth, abs=0.7)
+    assert pool.width == pytest.approx(2.0 * pool.depth, rel=5e-3)
+
+
+def test_the_unmelted_fraction_of_tang():
+    """Their Fig. 10 (W = 100, L = 30, H = 150, layers turned by 67°), read off it, and the cap
+    of the bead, which changes it little."""
+
+    def bead(depth, cap):
+        def half_width(z):
+            z = np.asarray(z, dtype=float)
+            high, low = (cap - z) / max(cap, 1e-9), (z - cap) / max(depth - cap, 1e-9)
+            t = np.where(z < cap, high, low)
+            return 50.0 * np.sqrt(np.clip(1.0 - t * t, 0.0, None))
+
+        return SimpleNamespace(depth=depth, half_width=half_width)
+
+    for depth, read in ((30.0, 0.47), (50.0, 0.28), (70.0, 0.16)):
+        got = [
+            unmelted_fraction(bead(depth, r * depth), 150.0, 30.0, rotation=67.0)
+            for r in (0.0, 0.2, 0.5, 0.8, 1.0)
+        ]
+        assert got == pytest.approx([read] * 5, abs=0.015)
+        assert max(got) - min(got) < 0.016
+
+
+#: Densities (%) measured in the literature, read off their Fig. 6 (to about 0.2): the alloy and
+#: the density of its melted metal, then for each series the power (W), the speeds (mm/s), the
+#: hatches and the layers (µm). The porosities of their panels c and f are given as densities.
+DENSITIES = [
+    ("AlSi10Mg", 99.1, [180, 195] * 3, [900, 900, 800, 800, 700, 700], 100, 30,
+     [98.2, 98.3, 98.5, 98.6, 98.7, 98.7]),
+    ("AlSi10Mg", 99.1, [180, 195] * 3, [900, 900, 800, 800, 700, 700], 170, 30,
+     [98.1, 98.5, 98.8, 98.8, 98.9, 99.0]),
+    ("AlSi10Mg", 99.1, [180, 195] * 3, [900, 900, 800, 800, 700, 700], 250, 30,
+     [94.3, 95.5, 95.9, 97.3, 97.4, 98.4]),
+    ("maraging", 99.2, 200, [465, 610, 755, 905, 1065, 1510, 2255, 3005], 100, 40,
+     [98.5, 99.3, 99.3, 99.3, 98.5, 91.8, 82.8, 81.8]),
+    ("Ti-6Al-4V", 99.0, 40, [120, 240, 360, 480, 600, 720, 840, 960, 1080, 1200], 100, 30,
+     [99.3, 99.4, 97.9, 95.0, 91.0, 88.4, 84.6, 82.6, 80.4, 77.7]),
+    ("Ti-6Al-4V", 99.0, 80, [360, 480, 600, 720, 840, 960, 1080, 1200, 1320, 1440, 1560], 100,
+     30, [99.8, 99.7, 100.0, 99.8, 99.4, 97.7, 96.1, 94.0, 91.5, 89.7, 87.7]),
+    ("stainless", 99.0, 100, 450, [54, 90, 108, 126, 144, 162], 60,
+     [98.8, 92.7, 90.3, 87.2, 83.7, 81.5]),
+    ("stainless", 99.0, 100, 450, [90, 108, 126, 144, 162], 30, [98.8, 98.4, 97.2, 95.3, 94.5]),
+    ("stainless", 99.0, 100, 225, [126, 162, 180], 40, [98.6, 97.6, 97.1]),
+    ("maraging", 97.1, 100, [240, 280, 400, 600], 125, 30, [97.0, 96.9, 95.4, 87.4]),
+    ("maraging", 97.1, 100, [240, 280, 350, 400, 500, 600], 125, 60,
+     [93.7, 91.7, 88.0, 84.3, 84.2, 75.6]),
+    ("Ti-6Al-4V", 99.1, 400, 2400, 75, [20, 40, 60, 80, 100], [99.9, 99.9, 98.6, 94.8, 89.3]),
+]  # fmt: skip
+
+
+def test_the_densities_gathered_by_tang():
+    pools = {}
+    errors, empty, index = [], [], []
+    for alloy, full, *series, measured in DENSITIES:
+        for power, speed, hatch, layer, density in np.broadcast(*series, measured):
+            key = (alloy, float(power), float(speed))
+            pool = pools.setdefault(key, None) or tang_pool(*key)
+            pools[key] = pool
+            hatch, layer = 1e-3 * hatch, 1e-3 * layer
+            left = unmelted_fraction(pool, hatch, layer, rotation=67.0)
+            errors.append(64.0 * left + full * (1.0 - left) - density)  # it stays full of powder
+            empty.append(full * (1.0 - left) - density)
+            index.append(fusion_index(pool.width, pool.depth, hatch, layer))
+    errors, empty, index = np.array(errors), np.array(empty), np.array(index)
+    assert len(errors) == 76
+    assert math.sqrt(np.mean(errors**2)) < 1.8 and np.abs(errors).max() < 6.3
+    assert np.abs(errors[index < 1]).max() < 1.1  # melted through: dense
+    assert math.sqrt(np.mean(empty[index > 1] ** 2)) > 10.0
 
 
 # -- the tracks of AM-Bench ----------------------------------------------------------------
