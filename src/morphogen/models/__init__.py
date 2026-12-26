@@ -184,7 +184,8 @@
 ``ebsd``                     Polycrystal of a measured orientation map (EBSD): its grains
                              and their orientations, in windows of the map
 ``laser_grains``             Grains of a metal printed by laser, grown track by track and layer
-                             by layer behind the melt pool (epitaxy, competition of <100>)
+                             by layer behind the melt pool (epitaxy, competition of <100>),
+                             as one phase or two (austenite and ferrite)
 ``image``                    The microstructure of an image (a tomography, a stack of
                              sections), segmented into phases with implicit functions at
                              any point, in windows of the image

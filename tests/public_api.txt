@@ -7920,9 +7920,14 @@ morphogen.models.laminate.RandomLaminate.expected_count(self, domain)
 morphogen.models.laminate.RandomLaminate.generate(self, domain, seed=None)
 morphogen.models.laminate.RandomLaminate.period
 morphogen.models.laminate.RandomLaminate.theory(self, domain=None)
-morphogen.models.laser_grains.LaserGrains(width=133.0, depth=38.0, length=782.0, speed=800.0, cooling_rate=935000.0, hatch=100.0, layer=20.0, angles=(0.0, 90.0), rotation=0.0, shift=0.0, alternate=True, cell=4.0, growth=(0.0022196, 0.00010533, -1.0302e-07), freezing_range=210.0, nuclei=0.0, nucleation=(5.0, 0.5), substrate_grain=20.0, run_in=200.0)
+morphogen.models.laser_grains.LAWS
+morphogen.models.laser_grains.LaserGrains(width=133.0, depth=38.0, length=782.0, speed=800.0, cooling_rate=935000.0, hatch=100.0, layer=20.0, angles=(0.0, 90.0), rotation=0.0, shift=0.0, alternate=True, cell=4.0, growth=(0.0022196, 0.00010533, -1.0302e-07), growth_law='cubic', freezing_range=210.0, nuclei=0.0, nucleation=(5.0, 0.5), second_growth=(), second_law='exponential', second_range=23.9, substrate_grain=20.0, run_in=200.0)
+morphogen.models.laser_grains.LaserGrains.active_phases(self)
 morphogen.models.laser_grains.LaserGrains.generate(self, domain, seed=None)
+morphogen.models.laser_grains.LaserGrains.laws(self)
+morphogen.models.laser_grains.LaserGrains.velocities(self, undercooling)
 morphogen.models.laser_grains.METRES
+morphogen.models.laser_grains.STEEL_316L
 morphogen.models.lattice.CELLS
 morphogen.models.lattice.CellSpec(cell='octet', struts=(), reinforcement=None, axis=2, curvature=0.0, segments=8)
 morphogen.models.lattice.CellSpec.plain
@@ -11463,6 +11468,21 @@ morphogen.validation.tfel_mean_field.hill_tensors(aspects=(0.2, 1.0, 5.0), *, eu
 morphogen.validation.tfel_mean_field.self_consistent_polycrystals(n_grains=6, aspects=(1.0, 3.0), *, seed=3, axis=2)
 morphogen.validation.tfel_mean_field.tfel_version()
 morphogen.validation.tfel_mean_field.to_tfel(stiffness)
+morphogen.validation.two_phase_steel.ABSORPTION
+morphogen.validation.two_phase_steel.EXACA_P22
+morphogen.validation.two_phase_steel.Ferrite(share, grain)
+morphogen.validation.two_phase_steel.LIQUIDUS
+morphogen.validation.two_phase_steel.P22
+morphogen.validation.two_phase_steel.POOL
+morphogen.validation.two_phase_steel.PROPERTIES
+morphogen.validation.two_phase_steel.SCAN
+morphogen.validation.two_phase_steel.SECTION
+morphogen.validation.two_phase_steel.Section(mean, median, deviation, along_y, along_z)
+morphogen.validation.two_phase_steel.ZERO
+morphogen.validation.two_phase_steel.cross_section(seed=0, *, size=(300.0, 300.0), run_in=500.0, phases=2, cone=15.0, **changes)
+morphogen.validation.two_phase_steel.in_the_last_layer(part)
+morphogen.validation.two_phase_steel.last_layer(seed=0, *, size=(300.0, 60.0, 150.0), run_in=50.0, spacing=10.0, smallest=0.0, **changes)
+morphogen.validation.two_phase_steel.track(power, speed, spot, *, ambient=300.0)
 morphogen.validation.wing_box.BEND_TWIST
 morphogen.validation.wing_box.BRACKETS
 morphogen.validation.wing_box.BoxSection(mesh, wall, ply, angle, axes)

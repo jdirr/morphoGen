@@ -183,6 +183,16 @@ What changed from one version of morphoGen to the next, newest first.
   lattice of 10 mm by laser, 277 m as traced and 54 m once ordered, for 136 m of contours
   and hatches. By default the paths are printed as traced, as before. In a configuration:
   `outputs.toolpath: {order: ranks}`.
+* The ferrite and the austenite of a 316L steel printed by laser (`second_growth` of the model
+  `laser_grains`, `STEEL_316L`; [theory notes](docs/theory.md) §395), after Rolchigo et al.
+  (2027): the crystals at the border of the melt pool grow on as austenite, the nuclei in its
+  middle as ferrite, which turns into austenite of the same orientation. The result marks the
+  metal that solidified as ferrite, as etching does. The laws of growth can also be powers and
+  exponentials (`growth_law`), as in ExaCA. On the etched section of the
+  article (`morphogen.validation.two_phase_steel`), with its nuclei and a pool partly estimated,
+  0.77 of the last layer is ferrite for 0.68 measured, in grains about half as large. A negative
+  result: on the part P22 one phase gives grains as small as two, where the article finds that the
+  second phase removes very large ones.
 * The grain structures of printed parts computed by ExaCA, read as polycrystals
   (`morphogen.io.read_exaca`, `GrainVolume`; [measures](docs/measures.md), [theory
   notes](docs/theory.md) §92): its volumes (`.vtk`, or `.vti` as the workflow Myna writes

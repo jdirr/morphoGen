@@ -97,6 +97,9 @@ with them.
 * :mod:`morphogen.validation.ambench_grains`: the grains of IN625 printed with two scans, grown
   by :mod:`morphogen.models.laser_grains` from a melt pool measured on single tracks, against
   those of NIST's maps (AMB2022-04-MaTTO);
+* :mod:`morphogen.validation.two_phase_steel`: the 316L steel of Rolchigo et al. (2027), whose
+  pools solidify as austenite at their border and as ferrite in their middle, by the same model
+  with two phases: the share of ferrite, the size of its grains and the texture;
 * :mod:`morphogen.validation.ambench_polyamide`: Young's modulus of the sintered polyamide 12 of
   AMB2018-04 from its flat pores measured by tomography;
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
