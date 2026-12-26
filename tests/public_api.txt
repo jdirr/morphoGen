@@ -2292,6 +2292,7 @@ morphogen.homogenization: panel_buckling
 morphogen.homogenization: panel_collapse
 morphogen.homogenization: panel_deflection
 morphogen.homogenization: panel_frequencies
+morphogen.homogenization: panel_orders
 morphogen.homogenization: path_beremin
 morphogen.homogenization: path_bifurcation
 morphogen.homogenization: path_fatigue
@@ -3298,14 +3299,15 @@ morphogen.homogenization.packed_beds.kozeny_carman(porosity, specific_surface, c
 morphogen.homogenization.panels.EDGES
 morphogen.homogenization.panels.PanelCollapse(pressure, rotations, lines, signs, fans, field, x, y)
 morphogen.homogenization.panels.PanelDeflection(field, x, y, max, centre)
-morphogen.homogenization.panels.PanelModes(values, shapes, x, y)
-morphogen.homogenization.panels.panel_buckling(stiffness, size, edges='SSSS', resultants=None, *, temperature=None, content=None, held=None, modes=4, order=10, shear=True, grid=41)
+morphogen.homogenization.panels.PanelModes(values, shapes, x, y, orders=None)
+morphogen.homogenization.panels.panel_buckling(stiffness, size, edges='SSSS', resultants=None, *, temperature=None, content=None, held=None, modes=4, order=None, shear=True, grid=41)
 morphogen.homogenization.panels.panel_collapse(moment, size, edges='SSSS', *, hogging=None, corners='fans', grid=41)
-morphogen.homogenization.panels.panel_deflection(stiffness, size, edges='SSSS', pressure=1.0, *, order=10, shear=True, grid=41)
+morphogen.homogenization.panels.panel_deflection(stiffness, size, edges='SSSS', pressure=1.0, *, order=None, shear=True, grid=41)
 morphogen.homogenization.panels.panel_entries(result)
 morphogen.homogenization.panels.panel_entry_names(modes=3, frequencies=False)
-morphogen.homogenization.panels.panel_frequencies(stiffness, size, edges='SSSS', *, modes=6, order=10, shear=True, resultants=None, temperature=None, content=None, held=None, grid=41)
-morphogen.homogenization.panels.panel_result(stiffness, size, edges='SSSS', *, forces=None, temperature=None, content=None, held=None, modes=3, order=10)
+morphogen.homogenization.panels.panel_frequencies(stiffness, size, edges='SSSS', *, modes=6, order=None, shear=True, resultants=None, temperature=None, content=None, held=None, grid=41)
+morphogen.homogenization.panels.panel_orders(stiffness, size, edges='SSSS', order=None, *, shear=True, resultants=None, temperature=None, content=None, held=None, modes=1, vibrations=False)
+morphogen.homogenization.panels.panel_result(stiffness, size, edges='SSSS', *, forces=None, temperature=None, content=None, held=None, modes=3, order=None)
 morphogen.homogenization.panels.supports(edges)
 morphogen.homogenization.paths.LoadingPath(times, values, controls, temperature=(), increments=())
 morphogen.homogenization.paths.LoadingPath.at(self, t)
@@ -4797,6 +4799,25 @@ morphogen.laminates.clt.Layer(ply, angle=0.0)
 morphogen.laminates.clt.POSITIONS
 morphogen.laminates.clt.Progressive(first, events=<factory>, load_factor=0.0)
 morphogen.laminates.clt.Response(strains, curvatures, z, stress, ply_stress, thermal, ply_strain)
+morphogen.laminates.cracking.Block(ply, angle, bottom, top)
+morphogen.laminates.cracking.Block.central
+morphogen.laminates.cracking.Block.total
+morphogen.laminates.cracking.CrackGrowth(laminate, block=-1, delamination=0.0, *, temperature=0.0, densest=None, points=17, **options)
+morphogen.laminates.cracking.CrackGrowth.compliance(self, density)
+morphogen.laminates.cracking.CrackGrowth.cycles(self, density, N, ratio, coefficient, exponent, initial=0.0)
+morphogen.laminates.cracking.CrackGrowth.modulus(self, density)
+morphogen.laminates.cracking.CrackGrowth.release_rate(self, density, N)
+morphogen.laminates.cracking.CrackGrowth.under_cycles(self, cycles, N, ratio, coefficient, exponent, initial=0.0)
+morphogen.laminates.cracking.CrackGrowth.under_load(self, N, toughness)
+morphogen.laminates.cracking.CrackedLaminate(laminate, cracks, delaminations=None, **options)
+morphogen.laminates.cracking.CrackedLaminate.membrane(self)
+morphogen.laminates.cracking.CrackedLaminate.release_rate(self, block, N, temperature=0.0)
+morphogen.laminates.cracking.CrackedLaminate.strains(self, N, temperature=0.0)
+morphogen.laminates.cracking.FAR
+morphogen.laminates.cracking.GrowthFit(coefficient, exponent, errors, rms)
+morphogen.laminates.cracking.blocks(laminate)
+morphogen.laminates.cracking.fit_growth(tests, *, exponent=None, bounds=(0.0, 20.0))
+morphogen.laminates.cracking.opening_compliance(laminate, block=-1, density=0.0, delamination=0.0, *, degree=5, finest=0.002, growth=4.0)
 morphogen.laminates.delamination.DelaminationResult(displacement, force, crack, path)
 morphogen.laminates.delamination.DelaminationResult.peak
 morphogen.laminates.delamination.DelaminationResult.peak_before(self, crack)
@@ -10625,7 +10646,7 @@ morphogen.shells.materials.plane_rotation(angle)
 morphogen.shells.panel.INPLANE
 morphogen.shells.panel.Loads(shortening=(0.0, 0.0), resultants=None, temperature=0.0, content=0.0, pressure=0.0, forces=())
 morphogen.shells.panel.Loads.empty(self)
-morphogen.shells.panel.Panel(plate, size, edges='SSSS', inplane='FFFF', *, order=10, points=None, shear=True, breaks=None)
+morphogen.shells.panel.Panel(plate, size, edges='SSSS', inplane='FFFF', *, order=None, points=None, shear=True, breaks=None)
 morphogen.shells.panel.Panel.buckling(self, loads=None, *, modes=4, grid=41, **keywords)
 morphogen.shells.panel.Panel.frequencies(self, loads=None, *, modes=6, grid=41, **keywords)
 morphogen.shells.panel.Panel.geometric(self, state)
@@ -10633,7 +10654,7 @@ morphogen.shells.panel.Panel.mass(self)
 morphogen.shells.panel.Panel.path(self, loads=None, *, until=1.0, increment=0.05, imperfection=None, steps=200, stop=None, tol=1e-08, iterations=15, max_length=None, growth=2.0, **keywords)
 morphogen.shells.panel.Panel.static(self, loads=None, **keywords)
 morphogen.shells.panel.Panel.stiffness(self)
-morphogen.shells.panel.PanelBuckling(factors, modes, shapes, x, y, prebuckling)
+morphogen.shells.panel.PanelBuckling(factors, modes, shapes, x, y, prebuckling, panel=None)
 morphogen.shells.panel.PanelPath(factors, states, centre, shortening, force, iterations, reason)
 morphogen.shells.panel.PanelPath.probe(self, x, y, name='w')
 morphogen.shells.panel.PanelState(panel, coefficients, factor=1.0, nonlinear=False, context=<factory>)
@@ -11377,6 +11398,20 @@ morphogen.validation.patchy_assembly.rotations()
 morphogen.validation.patchy_assembly.snapshots(archive, names=None)
 morphogen.validation.patchy_assembly.targets(path)
 morphogen.validation.patchy_assembly.true_losses(data, designs, target, scale, *, family=('BO', 'VC'))
+morphogen.validation.ply_cracking.FILES
+morphogen.validation.ply_cracking.GrowthRow(specimen, fitted, bias, rms, stiffness_bias, stiffness_rms)
+morphogen.validation.ply_cracking.LEVELS
+morphogen.validation.ply_cracking.NASA_L1S19
+morphogen.validation.ply_cracking.RATIO
+morphogen.validation.ply_cracking.Specimen(laminate, level, number, density, stiffness=None, opened=None, pairs=None)
+morphogen.validation.ply_cracking.Specimen.at(self, cycles, quantity='stiffness', window=0.0)
+morphogen.validation.ply_cracking.Specimen.load
+morphogen.validation.ply_cracking.Specimen.stress
+morphogen.validation.ply_cracking.StiffnessRow(specimen, density, opened, measured, cracks, edges)
+morphogen.validation.ply_cracking.compare_stiffness(tested, *, part=1.0)
+morphogen.validation.ply_cracking.fetch(directory, *, timeout=120.0)
+morphogen.validation.ply_cracking.predict_growth(tested, levels)
+morphogen.validation.ply_cracking.specimens(directory)
 morphogen.validation.polyurethane.BLOCK
 morphogen.validation.polyurethane.POLYURETHANE
 morphogen.validation.polyurethane.POLYURETHANE_FILES
