@@ -36484,7 +36484,8 @@ use on such images.
 The centres are off by a constant 0.03 of a diameter from those of the tables, which is half a
 pixel of the finest scans on each axis: the coarser scans were made from these without moving
 the origin. The scatter is taken about it. The radii come out small, by 10 to 25 %, because the
-images imitate phase contrast, a bright rim outside each fibre and a dark one inside it: give
+images imitate the profile of fibres in real scans, which their authors put down to beam
+hardening: brightest in a ring at half the radius, and darker at the edge than the matrix. Give
 `radius` where the size of the fibres matters. Emerson et al.'s region (§337) is tracked with
 the new default as before: 31 491 tracks instead of 31 807, the angles the same to 0.001°.
 

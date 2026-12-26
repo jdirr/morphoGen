@@ -237,11 +237,23 @@ def test_a_stack_of_creveling_et_al(tmp_path):
     assert len(fs.CREVELING) == 12 and fs.CREVELING["8.8_pixelsDavg_+45-60"] == (8.8, 60.0)
 
 
+def _tracks(rows, shape, radius):
+    """Tracks from rows of fibre, slice and centre, with sections of ``radius``."""
+    from morphogen.morphology.fibre_tracking import FibreTracks
+
+    of, at, centre = (np.array(v) for v in zip(*rows, strict=True))
+    known = {"fibre": of, "slice": at, "centre": centre.astype(float), "shape": shape,
+             "spacing": (1.0, 1.0, 1.0), "origin": (0.0, 0.0, 0.0), "axis": 2,
+             "area": np.full(len(of), math.pi * radius**2)}  # fmt: skip
+    for name, parameter in inspect.signature(FibreTracks).parameters.items():
+        if name not in known and parameter.default is inspect.Parameter.empty:
+            known[name] = np.zeros(len(of), dtype=bool)
+    return FibreTracks(**known)
+
+
 def test_tracks_against_their_truth():
     """Four fibres of 20 slices known exactly, and tracks with known faults: one shifted by a
     constant, one missing five sections, one broken in two, one absent, and a false one."""
-    from morphogen.morphology.fibre_tracking import FibreTracks
-
     centres = np.array([[20.0, 20.0], [20.0, 50.0], [50.0, 20.0], [50.0, 50.0]])
     depth, radius = 20, 4.0
     fibre, level = np.repeat(np.arange(4), depth), np.tile(np.arange(depth), 4)
@@ -251,15 +263,7 @@ def test_tracks_against_their_truth():
     rows += [(1, k, (20.0, 50.0)) for k in range(depth) if not 5 <= k < 10]
     rows += [(2 + (k >= 10), k, (50.0, 20.0)) for k in range(depth)]
     rows += [(4, k, (35.0, 35.0)) for k in range(depth)]
-    of, at, centre = (np.array(v) for v in zip(*rows, strict=True))
-    template = inspect.signature(FibreTracks)
-    known = {"fibre": of, "slice": at, "centre": centre.astype(float), "shape": (70, 70, depth),
-             "spacing": (1.0, 1.0, 1.0), "origin": (0.0, 0.0, 0.0), "axis": 2,
-             "area": np.full(len(of), math.pi * (0.9 * radius) ** 2)}  # fmt: skip
-    for name, parameter in template.parameters.items():
-        if name not in known and parameter.default is inspect.Parameter.empty:
-            known[name] = np.zeros(len(of), dtype=bool)
-    tracks = FibreTracks(**known)
+    tracks = _tracks(rows, (70, 70, depth), 0.9 * radius)
     got = fs.compare_tracks(tracks, truth)
     assert got["sections"] == 80 and got["rate"] == pytest.approx(55 / 80)
     assert got["false"] == pytest.approx(20 / 75) and got["fibres"] == 4
@@ -267,9 +271,46 @@ def test_tracks_against_their_truth():
     assert got["distance"] == pytest.approx(0.5 * 20 / 55)
     assert got["offset"] == pytest.approx((0.5 * 20 / 55, 0.0))
     assert got["radius"] == pytest.approx(0.9) and got["radius_error"] == pytest.approx(0.1)
+    # the measures of Creveling et al. on the same tracks
+    got = fs.track_errors(tracks, truth, shortest=5)
+    assert got["fibres"] == 4 and got["found"] == 75.0
+    assert got["extra"] == 25.0 and got["false"] == 25.0
+    assert got["position"] == pytest.approx(100.0 * 0.5 / (2 * radius) * 20 / 55)
+    assert got["offset"] == pytest.approx((0.5 * 20 / 55, 0.0))
+    # the longest piece of the broken fibre is 9 slices long from end to end, for 19
+    assert got["length"] == pytest.approx(100.0 * (1 - 9 / 19) / 3)
+    assert got["area"] == pytest.approx(19.0) and got["area_sd"] == pytest.approx(0.0, abs=1e-9)
+    assert got["angle"] == pytest.approx(0.0, abs=1e-9)
+    # no piece of the broken fibre is longer than 10 slices
+    assert fs.track_errors(tracks, truth, shortest=11)["found"] == 50.0
+
+
+def test_the_error_of_an_inclined_track():
+    """A fibre at 45 degrees followed by a track at 50, through its middle, and the constant
+    shift of a stack taken off."""
+    depth, radius = 21, 10.0
+    z = np.arange(depth) - (depth - 1) / 2
+    truth = {"fibre": np.zeros(depth, dtype=int), "slice": np.arange(depth),
+             "centre": np.column_stack([60 + z, np.full(depth, 30.0)]),
+             "radius": np.full(depth, radius)}  # fmt: skip
+    slope = math.tan(math.radians(50))
+    rows = [(0, k, (60 + slope * z[k], 30.0)) for k in range(depth)]
+    got = fs.track_errors(_tracks(rows, (120, 60, depth), radius), truth)
+    assert got["angle"] == pytest.approx(5.0)
+    exact = math.cos(math.radians(45)) / math.cos(math.radians(50)) - 1
+    assert got["length"] == pytest.approx(100.0 * exact)
+    rows = [(0, k, (60 + z[k] + 0.6, 30.0 - 0.8)) for k in range(depth)]
+    got = fs.track_errors(_tracks(rows, (120, 60, depth), radius), truth)
+    assert got["position"] == pytest.approx(5.0)
+    assert got["centred"] == pytest.approx(0.0, abs=1e-9)
+    assert got["length"] == pytest.approx(0.0, abs=1e-9)
+    far = [(0, k, (10.0, 10.0)) for k in range(depth)]
+    with pytest.raises(ValueError, match="no section"):
+        fs.track_errors(_tracks(far, (120, 60, depth), radius), truth)
 
 
 def test_the_published_values():
     assert fs.JEPPESEN["pultruded"]["sd_xy"] == 1.75 and fs.JEPPESEN["prepreg"]["sd_xz"] == 2.75
     assert fs.EMERSON["theta"] == 1.61 and fs.EMERSON["marks"] == 1184
     assert set(fs.JEPPESEN_FILES) == {"pultruded", "prepreg"}
+    assert all(len(v) == len(fs.CREVELING) for v in fs.CREVELING_RESULTS.values())

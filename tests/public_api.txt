@@ -11035,6 +11035,7 @@ morphogen.validation.dvc_challenge.paper_axes(vector)
 morphogen.validation.dvc_challenge.volumes(path, *, names=None)
 morphogen.validation.fibre_scans.CREVELING
 morphogen.validation.fibre_scans.CREVELING_FILE
+morphogen.validation.fibre_scans.CREVELING_RESULTS
 morphogen.validation.fibre_scans.EMERSON
 morphogen.validation.fibre_scans.EMERSON_FILES
 morphogen.validation.fibre_scans.EMERSON_URL
@@ -11058,6 +11059,7 @@ morphogen.validation.fibre_scans.jeppesen_orientation(volume, mask, sample, *, b
 morphogen.validation.fibre_scans.jeppesen_volume(path, sample)
 morphogen.validation.fibre_scans.read_txm(path, *, images=None, rows=None, columns=None)
 morphogen.validation.fibre_scans.streamed_members(path, prefixes=('',))
+morphogen.validation.fibre_scans.track_errors(tracks, truth, *, shortest=11, tolerance=1.0)
 morphogen.validation.foam_crush.DIAMETER
 morphogen.validation.foam_crush.FOAMS
 morphogen.validation.foam_crush.HEIGHT

@@ -138,6 +138,20 @@ CREVELING_FILE = (
 #: the axis of the slices (degrees)
 CREVELING = {f"{d}_pixelsDavg_{lay}": (d, tilt) for d in (4.1, 8.8, 14.4, 17.0)
              for lay, tilt in (("0", 0.0), ("+-45", 45.0), ("+45-60", 60.0))}  # fmt: skip
+#: Their own results on these stacks, in the order of :data:`CREVELING` (4.1, 8.8, 14.4 and 17
+#: pixels, and for each 0, +/-45 and +45/-60 degrees), all in per cent: the mean error of the
+#: ``position`` of the tracks over the diameter (Fig. 12), of their ``length`` (Table 1), of
+#: their ``area`` (Fig. 13) and of their ``orientation`` (Table 2), and the fibres ``found``
+#: over the true ones (Fig. 14); and the sections ``detected`` in single images at 0, 45 and
+#: 60 degrees (Fig. 8). The figures are measured on the bars of the paper, to 0.1.
+CREVELING_RESULTS = {
+    "position": (5.9, 7.4, 8.5, 4.4, 5.2, 5.2, 4.2, 5.0, 5.6, 0.4, 1.2, 1.8),
+    "length": (0.1, 7.4, 6.2, 0.0, 7.5, 7.6, 0.2, 6.7, 6.6, 0.0, 6.2, 5.9),
+    "area": (63.3, 64.3, 48.3, 48.0, 35.1, 24.0, 39.3, 34.4, 25.4, 34.8, 34.8, 26.4),
+    "orientation": (0.01, 0.79, 0.53, 0.01, 1.04, 0.17, 0.01, 0.05, 0.03, 0.0, 0.06, 0.04),
+    "found": (100.0, 93.9, 94.2, 99.5, 96.3, 94.4, 100.0, 95.7, 96.2, 100.0, 96.1, 96.5),
+    "detected": (99.6, 100.0, 100.0, 100.0, 100.0, 100.0, 99.8, 100.0, 100.0, 100.0, 100.0, 100.0),
+}
 
 
 # -- fetching ---------------------------------------------------------------------------------
@@ -684,9 +698,95 @@ def compare_tracks(tracks, truth: dict, *, tolerance: float = 0.5, margin: float
             if len(ratio) else float("nan")}  # fmt: skip
 
 
+def track_errors(tracks, truth: dict, *, shortest: int = 11, tolerance: float = 1.0) -> dict:
+    """The measures by which Creveling et al. (2019) judge their tracks
+    (:data:`CREVELING_RESULTS`), over the whole field, the fibres cut by the frame included, in
+    per cent: ``tracks`` (:class:`~morphogen.morphology.fibre_tracking.FibreTracks`) against
+    the ``truth`` that :func:`creveling_stack` gives, in voxels of the plane.
+
+    Tracks of fewer than ``shortest`` slices are dropped. A section belongs to the fibre whose
+    centre is the nearest, within ``tolerance`` radii, and a track to the fibre of most of its
+    sections. ``found`` is the share of all the true fibres that have a track, however short,
+    ``extra`` the further tracks of the same fibres and ``false`` the tracks of no fibre, over
+    the number of true fibres. ``position`` is the mean distance of the centres over the true
+    diameter and ``centred`` the same once the constant shift of the stack is taken off (see
+    :func:`creveling_stack`). Over the fibres found, by their longest track: ``length`` is the
+    mean error of its length from its first to its last centre, ``area`` that of the section
+    normal to the fibre, and ``angle`` the mean angle between the straight lines that fit the
+    track and the fibre, in degrees. Each comes with its standard deviation (``_sd``)."""
+    from scipy import spatial
+
+    h = np.asarray(tracks.spacing, float)[list(tracks.plane_axes)]
+    o = np.asarray(tracks.origin, float)[list(tracks.plane_axes)]
+    centre = (tracks.centre - o) / h
+    kept = np.bincount(tracks.fibre, minlength=tracks.count) >= shortest
+    of = np.full(len(centre), -1, dtype=np.int64)  # the row of the truth of each section
+    apart = np.full(len(centre), np.inf)
+    for k in range(tracks.shape[tracks.axis]):
+        ref = np.flatnonzero(truth["slice"] == k)
+        got = np.flatnonzero((tracks.slice == k) & kept[tracks.fibre])
+        if not len(ref) or not len(got):
+            continue
+        d, j = spatial.cKDTree(truth["centre"][ref]).query(centre[got])
+        close = d <= tolerance * truth["radius"][ref[j]]
+        of[got[close]], apart[got[close]] = ref[j[close]], d[close]
+    paired = of >= 0
+    if not paired.any():
+        raise ValueError("track_errors: no section lies on a fibre of the truth")
+    size = 2.0 * truth["radius"][of[paired]]
+    shift = centre[paired] - truth["centre"][of[paired]]
+    off = shift.mean(axis=0)
+    rows_of = {}  # the rows of each fibre and the sections of each track, along the axis
+    for key, ids, level in (("truth", truth["fibre"], truth["slice"]),
+                            ("tracks", tracks.fibre, tracks.slice)):  # fmt: skip
+        order = np.lexsort((level, ids))
+        at, starts = np.unique(ids[order], return_index=True)
+        rows_of[key] = dict(zip(at.tolist(), np.split(order, starts[1:]), strict=True))
+
+    def line(points, level):
+        """The length from end to end of a line of centres and its direction."""
+        z = level - level.mean()
+        slope = z @ (points - points.mean(axis=0)) / (z @ z) if len(z) > 1 else np.zeros(2)
+        reach = np.append(points[-1] - points[0], level[-1] - level[0])
+        return float(np.linalg.norm(reach)), np.append(slope, 1.0) / math.hypot(*slope, 1.0)
+
+    longest: dict[int, int] = {}
+    owned = false = 0
+    for t in np.flatnonzero(kept).tolist():
+        rows = rows_of["tracks"][t]
+        rows = rows[paired[rows]]
+        if 2 * len(rows) < len(rows_of["tracks"][t]):
+            false += 1
+            continue
+        owned += 1
+        f = int(np.bincount(truth["fibre"][of[rows]]).argmax())
+        if f not in longest or len(rows_of["tracks"][longest[f]]) < len(rows_of["tracks"][t]):
+            longest[f] = t
+    radii = tracks.radii() / math.sqrt(h[0] * h[1])
+    length, area, angle = [], [], []
+    for f, t in longest.items():
+        own, ref = rows_of["tracks"][t], rows_of["truth"][f]
+        ours, along = line(centre[own], tracks.slice[own].astype(float))
+        true, axis = line(truth["centre"][ref], truth["slice"][ref].astype(float))
+        length.append(abs(ours - true) / true if true else 0.0)
+        area.append(abs((radii[t] / truth["radius"][ref].mean()) ** 2 - 1.0))
+        angle.append(math.degrees(math.atan2(np.linalg.norm(np.cross(along, axis)), along @ axis)))
+    count = len(rows_of["truth"])
+    out = {"fibres": count, "found": 100.0 * len(longest) / count,
+           "extra": 100.0 * (owned - len(longest)) / count, "false": 100.0 * false / count,
+           "offset": tuple(float(v) for v in off)}  # fmt: skip
+    for key, values in (("position", 100.0 * apart[paired] / size),
+                        ("centred", 100.0 * np.linalg.norm(shift - off, axis=1) / size),
+                        ("length", 100.0 * np.array(length)), ("area", 100.0 * np.array(area)),
+                        ("angle", np.array(angle))):  # fmt: skip
+        out[key], out[f"{key}_sd"] = float(np.mean(values)), float(np.std(values))
+    return out
+
+
 __all__ = [
     "CREVELING",
     "CREVELING_FILE",
+    "CREVELING_RESULTS",
     "EMERSON",
     "EMERSON_FILES",
     "EMERSON_URL",
@@ -710,4 +810,5 @@ __all__ = [
     "jeppesen_volume",
     "read_txm",
     "streamed_members",
+    "track_errors",
 ]

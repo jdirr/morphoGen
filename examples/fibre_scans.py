@@ -139,6 +139,21 @@ if "--skip-creveling" not in sys.argv:
                   f"{row['whole']:.4f} of {row['fibres']:4d}  {row['tracks']:5d}  "
                   f"{row['scatter']:.3f}  {row['radius']:.3f}  {row['seconds']:4.0f} s",
                   flush=True)  # fmt: skip
+            if detect == "templates":
+                # the measures of their paper, tracks of 3 slices and more, then of 11
+                row["errors"] = fs.track_errors(tracks, truth, shortest=3)
+                row["errors, 11 slices"] = fs.track_errors(tracks, truth, shortest=11)
         save()
+    print("The same by the measures of the paper, in per cent (theirs): fibres found by a track of "
+          "3 slices, of 11; error of the position, the shift of the stack taken off; of the "
+          "length; of the area; angle (degrees)")  # fmt: skip
+    for k, name in enumerate(fs.CREVELING):
+        row = found[f"{name}, templates"]
+        ours, long = row["errors"], row["errors, 11 slices"]
+        paper = {key: values[k] for key, values in fs.CREVELING_RESULTS.items()}
+        print(f"  {name:24s} {ours['found']:5.1f} {long['found']:5.1f} ({paper['found']:.1f})  "
+              f"{long['position']:4.1f} {long['centred']:4.1f} ({paper['position']:.1f})  "
+              f"{long['length']:4.1f} ({paper['length']:.1f})  "
+              f"{long['area']:4.1f} ({paper['area']:.1f})  {long['angle']:.2f}")  # fmt: skip
 
 print(f"done in {time.time() - start:.0f} s; results in {out / 'fibre_scans.json'}")
