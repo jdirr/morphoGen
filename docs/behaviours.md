@@ -561,7 +561,9 @@ path nor for a given set of calibration paths. It holds only for paths drawn lik
 calibration paths, by the same random generator: a path of another kind (larger
 strains, other components, a long cyclic history) has no guarantee at all. With fewer
 than `level/(1 - level)` calibration paths (9 at 0.9, 19 at 0.95) the band is infinite,
-and a warning says so.
+and a warning says so. The [case study on published paths](case_learned_paths.md) shows what
+this means: a law at 1 % on random walks errs by 8 % on cycles within the same strains, and its
+band at 0.9 holds one cycle in twenty.
 
 The model keeps the domain of its training strains (`model.metadata["domain"]`, read by
 `Domain.from_dict`): the box of each strain component, and the ellipsoid of their mean

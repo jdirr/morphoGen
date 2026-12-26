@@ -1,14 +1,15 @@
 # Case studies
 
-Eleven studies from start to end, each set against published work: two from industry,
+Twelve studies from start to end, each set against published work: two from industry,
 where a lattice of titanium is sized and its fatigue is read from tests on specimens;
 two from research, where the classical laws of lattices and of packed beds are found
-again; and seven validations, where a model of fracture is compared with beams that
+again; and eight validations, where a model of fracture is compared with beams that
 were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
 V&V 20, fitted laws of a polymer with tests that they were not fitted to, the beam of a
 composite wing box with its bending and twist measured, the stiffness of a foam
 computed from its tomography with its compression tests, the lattices of one shape printed
-in polyamide at five sizes, and the tortuosity factors
+in polyamide at five sizes, learned laws with the loading paths and the network of others,
+and the tortuosity factors
 computed on the tomographies of battery electrodes with those measured on the
 electrodes. Each page
 is a script in snippets that follow each other in one session, with the values that
@@ -177,6 +178,19 @@ a block of a thousand cells.
 *Research. About two minutes.*
 :::
 
+:::{container} gallery-card
+```{image} _static/cases/learned_paths_cyclic.png
+:alt: the stress along two cyclic paths, by finite elements and by three learned laws
+```
+
+**[A learned law on the loading paths of others](case_learned_paths.md)** — the learned laws of
+morphoGen on 9,957 published paths of a fibre composite, against the network of their authors
+(Wu et al. 2020): 1 % on random walks after minutes of training, up to 37 % on cycles, and what
+the domain, the conformal band and a held strain say of it.
+
+*Research. About forty-five minutes, most of it training.*
+:::
+
 ::::
 
 The [benchmarks](benchmarks.md) go the other way: cases with references of known
@@ -197,4 +211,5 @@ case_wing_box
 case_alsi_foam
 case_electrodes
 case_pa12_lattices
+case_learned_paths
 ```
