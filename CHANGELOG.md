@@ -129,6 +129,24 @@ What changed from one version of morphoGen to the next, newest first.
   their nets for κ = 3, always from above), the member adding against the program of the
   whole ground structure, and in cells the bound of a uniform stress,
   `(|σ1| + |σ2| + |σ3|)/σ0`.
+* The random fatigue limit (`morphogen.homogenization.random_fatigue_limit`; [theory
+  notes](docs/theory.md) §389): the model of Pascual and Meeker (1999),
+  `ln N = β0 + β1 ln(S − γ) + e` with a fatigue limit `γ` of each specimen, Weibull,
+  lognormal, normal, constant or none, fitted by maximum likelihood with the run-outs kept
+  (`fit_random_limit`, `RandomLimit`, `RandomLimitFit`): strengths at a life with their
+  quantiles, mean and scatter over the specimens, intervals by the profile of the
+  likelihood, specimens of several sizes by the weakest link; and the staircase of Dixon and
+  Mood (`staircase`). Checked against the preprint of Pascual and Meeker on their laminate
+  panels, to the digits printed.
+* The fatigue of 316L printed by laser powder bed fusion against its diameter
+  (`morphogen.validation.diameter_fatigue`; [theory notes](docs/theory.md) §389): the
+  strengths at 10⁸ cycles of Trombley et al. (2025) at 5.0, 2.5 and 1.5 mm found again from
+  their tests, read at run time from Materials Commons (dataset 2564, no licence stated:
+  never shipped), with the calculator of the authors; and the size effect predicted, group
+  from group, by the weakest link on the areas and the volumes, by the residual stress as a
+  mean stress (Goodman, Gerber, Smith–Watson–Topper, a line calibrated on relieved
+  specimens) and by both, with intervals (`explain`), and what the data cannot tell. A
+  paragraph on it in [the fatigue of titanium lattices](docs/case_fatigue.md), section 5.
 
 ### Changed
 
