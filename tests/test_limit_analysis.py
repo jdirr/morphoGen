@@ -620,11 +620,11 @@ def test_a_field_off_its_equations_is_made_admissible():
     exact, solve = 2 / S3, la.LimitAnalysis._solve
     for size in (0.0, 1e-7, 1e-4, 0.1):
 
-        def disturbed(self, q, a, b, n_zero, n_lin, dims, finish, scaled=False, size=size):
+        def disturbed(self, q, a, b, n_zero, n_lin, dims, finish, *others, size=size):
             def finish_disturbed(x, program):
                 return finish(x + size * rng.normal(size=len(x)), program)
 
-            return solve(self, q, a, b, n_zero, n_lin, dims, finish_disturbed, scaled)
+            return solve(self, q, a, b, n_zero, n_lin, dims, finish_disturbed, *others)
 
         analysis._solve = disturbed.__get__(analysis)
         load, _ = _told(lambda: analysis.strength({"11": 1.0, "12": 0.2}))
@@ -742,9 +742,10 @@ def test_directions_that_nothing_resists():
 
 def test_plates_hundreds_of_times_wider_than_thick():
     """The shear stresses across a plate of period ``L`` are of the order of ``h / L`` times the
-    others: the field made admissible is found on these scales. A plate with holes whose elements
-    carry nothing along a direction has no lower bound above zero, and a sound plate has the one
-    of the same plate ten times narrower."""
+    others, its velocities of the order of ``L`` times its rates: the programs are written on these
+    scales. A plate with holes whose elements carry nothing along a direction has no lower bound
+    above zero; a sound one 1300 times wider than thick has the bounds of the same plate ten times
+    narrower, without a warning, and its lower one still holds ten times wider."""
 
     def analysis(image, size, strengths):
         cell = la.LimitCell.from_image(np.array(image), size=size, periodic=(True, True, False))
@@ -758,13 +759,16 @@ def test_plates_hundreds_of_times_wider_than_thick():
 
     image = [[[0, 1], [0, 0], [0, 1]], [[1, 0], [1, 0], [0, 0]], [[0, 0], [0, 0], [0, 0]]]
     s = {"N11": -0.7, "N12": -0.2, "M11": -0.1, "M22": -0.7, "M12": -0.6}
-    wide, narrower = (
-        _told(lambda f=f: analysis(image, (920 / f, 1300 / f, 1.0), {0: 1.0, 1: 0.24}).strength(s))
-        for f in (1, 10)
-    )
-    assert wide[0].lower == pytest.approx(narrower[0].lower, rel=1e-2)
-    assert wide[0].upper == pytest.approx(narrower[0].upper, rel=1e-3)
-    assert wide[0].lower < wide[0].upper
+
+    def limits(f, bounds="both"):  # of the sound plate, f times wider
+        plate = analysis(image, (92 * f, 130 * f, 1.0), {0: 1.0, 1: 0.24})
+        return _told(lambda: plate.strength(s, bounds=bounds))
+
+    (narrow, _), (wide, told), (wider, more) = limits(1), limits(10), limits(100, "static")
+    assert not told and not more
+    assert [wide.lower, wider.lower] == pytest.approx([narrow.lower] * 2, rel=1e-3)
+    assert wide.upper == pytest.approx(narrow.upper, rel=1e-3)
+    assert narrow.lower < narrow.upper
 
 
 def test_the_dissipation_without_bound_and_its_arguments():

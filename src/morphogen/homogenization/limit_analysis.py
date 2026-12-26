@@ -858,16 +858,17 @@ class LimitAnalysis:
         self._weakest = min(strengths) / self._scale
         self._length = float(cell.size[2] if kind == "plate" else cell.size.max())
         self._units = np.ones(len(self.names))
-        # the sizes of the unknowns of a static program: alike (None), but in a plate of period L
-        # above its thickness h, whose shear stresses across it are of the order of h / L times the
-        # others, and the normal ones of its square
-        self._sizes = None
+        # the sizes of the unknowns, over which the programs are written: alike (None), but in a
+        # plate of period L above its thickness h, whose shear stresses across it are of the order
+        # of h / L times the others, the normal ones of its square, and whose velocities are of
+        # the order of L times its rates
+        self._sizes, self._flat = None, 1.0
         if kind == "plate":
             powers = {"N": self._length, "M": self._length**2}
             self._units = np.array([powers[nm[0]] for nm in self.names])
-            flat = self._length / cell.size[:2].min()
-            if flat < 1.0:
-                across = [flat ** nm.count("3") for nm in _STRESS[kind]]
+            self._flat = min(1.0, self._length / cell.size[:2].min())
+            if self._flat < 1.0:
+                across = [self._flat ** nm.count("3") for nm in _STRESS[kind]]
                 vertices = int(self.solid.sum()) * (cell.dim + 1)
                 self._sizes = np.r_[np.tile(across, vertices), 1.0]
 
@@ -1021,14 +1022,14 @@ class LimitAnalysis:
                         "means": self._means(), "n": n, "solid_parts": parts}  # fmt: skip
         return self._static
 
-    def _best(self, program, finish):
+    def _best(self, program, finish, sizes=None):
         """The least value of ``program(k)``, written with the macroscopic stresses in units of
         ``1 / k``: ``(q, a, b, n_zero, n_lin, dims)``, the least ``q x`` over the ``x`` for which
         ``b - a x`` is zero in its first ``n_zero`` rows, not negative in the ``n_lin`` next ones
         and in second-order cones of widths ``dims`` in the others. The tolerances of the solver
         are absolute for values below 1: a value found below :data:`_SMALL` (slender walls, a weak
         matrix) is found again in units of its own size. ``finish(x, program)``: the solution
-        made admissible, and its value.
+        made admissible, and its value. ``sizes``: those of the unknowns, where they differ.
 
         Returns the best solution, its status (``"Solved"``: an admissible field, whose bound
         holds; else that of the solver), its value and the optimum that the dual objective tells
@@ -1037,7 +1038,7 @@ class LimitAnalysis:
         while size < _SMALL and k * _ZERO < 1.0:
             k = min(k / max(size, _ZERO), 1.0 / _ZERO) if kept else 1.0
             for scaled in (False, True):
-                x, status, value, dual, info = self._solve(*program(k), finish, scaled)
+                x, status, value, dual, info = self._solve(*program(k), finish, scaled, sizes)
                 size = max(abs(value), abs(dual)) if status == "Solved" else math.inf
                 if kept is None or value / k < kept[2] or (status == "Solved" != kept[1]):
                     kept = x, status, value / k, dual / k, info
@@ -1050,11 +1051,12 @@ class LimitAnalysis:
             kept[4]["converged"] = kept[4]["gap"] <= _SHORT or size < _SMALL * _ZERO
         return kept
 
-    def _solve(self, q, a, b, n_zero, n_lin, dims, finish, scaled=False):
+    def _solve(self, q, a, b, n_zero, n_lin, dims, finish, scaled=False, sizes=None):
         """The solution of a program (see :meth:`_best`), its status, its value and the one of
-        the dual, and the report of the solver. ``scaled``: the rows (those of a cone together)
-        over their largest coefficient here, in place of the equilibration of the solver, which
-        fails on some meshes of very different elements."""
+        the dual, and the report of the solver, which finds the unknowns over their ``sizes``.
+        ``scaled``: the rows (those of a cone together) over their largest coefficient here, in
+        place of the equilibration of the solver, which fails on some meshes of very different
+        elements."""
         clarabel = _clarabel()
         settings = clarabel.DefaultSettings()
         settings.verbose = False
@@ -1071,16 +1073,17 @@ class LimitAnalysis:
         start = time.perf_counter()
         p = sp.csc_matrix((n, n))
         q, b, a = np.asarray(q, float), np.asarray(b, float), a.tocsr()
-        rows = np.ones(len(b))
+        rows, sizes = np.ones(len(b)), np.ones(n) if sizes is None else sizes[:n]
+        over = sp.csr_matrix(a @ sp.diags(sizes))
         if scaled:  # (equations of large coefficients, held closer)
             settings.equilibrate_enable = False
             settings.tol_feas = 1e-2 * self.tol
             groups = np.r_[np.arange(n_zero + n_lin), n_zero + n_lin + np.r_[0, np.cumsum(dims)]]
             groups = groups[:-1].astype(np.int64)
-            largest = np.maximum.reduceat(abs(a).max(axis=1).toarray().reshape(-1), groups)
+            largest = np.maximum.reduceat(abs(over).max(axis=1).toarray().reshape(-1), groups)
             rows /= np.repeat(np.where(largest > 0, largest, 1.0), np.diff(np.r_[groups, len(b)]))
-        solver = clarabel.DefaultSolver(p, q, sp.csc_matrix(sp.diags(rows) @ a), rows * b, cones,
-                                        settings)  # fmt: skip
+        solver = clarabel.DefaultSolver(p, q * sizes, sp.csc_matrix(sp.diags(rows) @ over),
+                                        rows * b, cones, settings)  # fmt: skip
         sol = solver.solve()
         status, x = str(sol.status), np.asarray(sol.x)
         info = {"status": status, "iterations": int(sol.iterations),
@@ -1088,7 +1091,7 @@ class LimitAnalysis:
                 "constraints": int(a.shape[0]), "cones": len(dims)}  # fmt: skip
         if "Infeasible" in status or not len(x) or not np.all(np.isfinite(x)):
             return x, status, math.nan, math.nan, info
-        x, value = finish(x, (q, a, b, n_zero, n_lin, dims))
+        x, value = finish(x * sizes, (q, a, b, n_zero, n_lin, dims))
         info["residuals"] = _residuals(a, b, x, n_zero, n_lin, dims)
         info["feasible"] = all(r <= _ADMISSIBLE * self._weakest for r in info["residuals"].values())
         dual = float(sol.obj_val_dual)
@@ -1149,7 +1152,7 @@ class LimitAnalysis:
             q[-1] = -1.0
             return q, a, b, a.shape[0] - cone.shape[0], 0, prog["dims"]
 
-        x, status, value, _, info = self._best(program, self._admissible)
+        x, status, value, _, info = self._best(program, self._admissible, self._sizes)
         if status == "Solved":
             x[-1] = -value
         return x, status, info
@@ -1320,8 +1323,9 @@ class LimitAnalysis:
                 x[where] = np.linalg.norm((sub @ u).reshape(-1, nr) @ m.T, axis=1)
             return x, float(program[0] @ x)
 
+        sizes = np.r_[np.full(nv, 1.0 / self._flat), np.ones(n - nv)]
         x, status, _, _, info = self._best(
-            lambda k: (k * q, a, b, eq.shape[0], 0, dims), finish)  # fmt: skip
+            lambda k: (k * q, a, b, eq.shape[0], 0, dims), finish, sizes)  # fmt: skip
         return x, status, info, nv, nd
 
     # -- the public methods ------------------------------------------------------------
@@ -1412,8 +1416,8 @@ class LimitAnalysis:
             b = np.r_[np.zeros(prog["eq"].shape[0]), prog["h"]]
             q = -np.asarray(means.T @ d_rate).reshape(-1)
             _, status, value, _, reports["static"] = self._best(
-                lambda k: (k * q, a, b, prog["eq"].shape[0], 0, prog["dims"]), self._admissible
-            )
+                lambda k: (k * q, a, b, prog["eq"].shape[0], 0, prog["dims"]), self._admissible,
+                self._sizes)  # fmt: skip
             if status == "Solved":
                 lower = max(0.0, -value * self._scale * size)
             elif "DualInfeasible" in status:

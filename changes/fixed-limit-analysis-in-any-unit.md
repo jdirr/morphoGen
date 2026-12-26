@@ -12,7 +12,8 @@ a unit of its size, and the results come back in the units given.
 The bounds of the limit analysis are those of admissible fields: the stresses and the velocities
 that the solver leaves are replaced by the closest ones that satisfy their equations and their
 criteria. A lower bound could be above the exact limit: 0.019 in place of zero for a plate with holes
-650 times wider than thick. Meshes of thin walls keep their bounds in shear: walls of a thousandth of
+650 times wider than thick. The bounds of plates hundreds of times wider than thick no longer depend
+on their width. Meshes of thin walls keep their bounds in shear: walls of a thousandth of
 the period had a lower one up to nine times too low, and no upper one. The report of each program
 (`info`) tells how far its bound is from the optimum (`gap`), with a warning beyond 1 %. The upper
 bound of a frame is the optimum that the dual objective tells. Where the lower bound is infinite, so
