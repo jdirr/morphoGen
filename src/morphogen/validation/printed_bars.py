@@ -25,8 +25,9 @@ where the numbers taken as they stand scatter them from 1.8 to 2.6 GPa.
 *The model.* :func:`bar_section` traces a period of the gauge length of a bar with
 :func:`morphogen.printing.toolpath` (one perimeter, the rasters of the pitch of the bar, their
 turns beside the perimeter: ``overlap=0``) and lays its beads
-(:func:`morphogen.printing.printed_solid`); :func:`pull` stretches it along the bar, its sides
-free. Three numbers come from elsewhere: the density of the resin (:data:`DENSITY`) and the
+(:func:`morphogen.printing.printed_solid`), the thin gaps beside their contacts kept
+(:func:`morphogen.homogenization.gaps.gap_sample`); :func:`pull` stretches it along the bar, its
+sides free. Three numbers come from elsewhere: the density of the resin (:data:`DENSITY`) and the
 weights of the solid bars give the rounding of the beads (:data:`ROUNDING`), and the modulus of
 the bars whose rasters follow the load that of the beads (:func:`bead_modulus`). The sparse
 bars take no part in them.
@@ -233,16 +234,21 @@ def coupons(directory, test: str = "D638") -> list[Coupon]:
 
 
 def bar_section(orientation: str, gap: float, *, size=(6.0, 4.0), voxels: int = 8,
-                rounding: float = ROUNDING, overlap: float = 0.0):  # fmt: skip
+                rounding: float = ROUNDING, overlap: float = 0.0,
+                poisson: float = POISSON):  # fmt: skip
     """A period of the gauge length of a bar at ±45 degrees, printed and voxelized, ``voxels``
-    across the height of a layer: its image (0 void, 1 beads), the axis of the bar, and the
-    nominal section of the image across it (mm2).
+    across the height of a layer: its sample (the arguments of ``homogenize`` that
+    :func:`~morphogen.homogenization.gaps.gap_sample` gives, for beads of unit modulus: the
+    image, 0 in the void, and its materials), the axis of the bar, and the nominal section of
+    the image across it (mm2).
 
     ``orientation``: ``flat`` (the width ``size[0]`` in the plane of the layers, the thickness
     along the build), ``edge`` (the reverse) or ``upright`` (the bar along the build, its
     contour around the whole section). The bars built lying are periodic along the build, two
     layers of their stack: their upper and lower faces are left out."""
     from morphogen.domain import Domain
+    from morphogen.homogenization.gaps import gap_sample
+    from morphogen.homogenization.materials import VOID, Material
     from morphogen.image import VoxelImage
     from morphogen.printing import get_process, printed_solid, toolpath
 
@@ -267,17 +273,19 @@ def bar_section(orientation: str, gap: float, *, size=(6.0, 4.0), voxels: int = 
         lower, extent = (4.0 * period, -2 * h), (period, across + 4 * h)
     domain = Domain(size=(*extent, 2.0 * LAYER), origin=(*lower, 0.0), periodic=True, unit="mm")
     shape = (max(1, round(extent[0] / h)), max(1, round(extent[1] / h)), 2 * voxels)
-    image = printed_solid(path, domain=domain, rounding=rounding).voxelize(shape)
+    beads = printed_solid(path, domain=domain, rounding=rounding)
+    sample = gap_sample(beads, {0: VOID, 1: Material(young=1.0, poisson=poisson)}, shape)
     axis, area = (2, width * thickness) if upright else (0, across * 2.0 * LAYER)
-    return image, axis, area
+    return sample, axis, area
 
 
-def solid_fraction(image, axis: int, area: float) -> float:
-    """The volume of the beads over that of the nominal bar."""
-    return float(np.mean(image.data) * np.prod(image.size) / image.size[axis] / area)
+def solid_fraction(sample: dict, axis: int, area: float) -> float:
+    """The volume of the beads over that of the nominal bar (:func:`bar_section`)."""
+    image = sample["sample"]
+    return float(np.mean(image.data > 0) * np.prod(image.size) / image.size[axis] / area)
 
 
-def pull(image, axis: int, area: float, *, poisson: float = POISSON, tol: float = 1e-3) -> dict:
+def pull(sample: dict, axis: int, area: float, *, tol: float = 1e-3) -> dict:
     """The moduli of a bar (:func:`bar_section`) over that of its beads, its sides free, over
     its nominal section: ``tension``, the mean stress along it under a unit stretch; and
     ``bending`` across the plane of the layers, ``int s y^2 dA / (b d^3 / 12)`` of the same
@@ -287,12 +295,12 @@ def pull(image, axis: int, area: float, *, poisson: float = POISSON, tol: float 
     in ``tension``."""
     from morphogen.homogenization.apparent import homogenize
     from morphogen.homogenization.core import Loading
-    from morphogen.homogenization.materials import VOID, Material
 
+    image = sample["sample"]
     along = [k == axis for k in range(6)]
     load = Loading("mixed", tuple(float(a) for a in along), tuple(along))
-    solved = homogenize(image, {0: VOID, 1: Material(young=1.0, poisson=poisson)}, properties=(),
-                        loadings={"pull": load}, tol=tol, fields=True)["pull.periodic"]  # fmt: skip
+    solved = homogenize(**sample, properties=(), loadings={"pull": load}, tol=tol, fields=True)
+    solved = solved["pull.periodic"]
     section = float(np.prod(image.size)) / image.size[axis]
     out = {"tension": float(solved.components()[f"S{axis + 1}{axis + 1}"]) * section / area}
     stress = np.nan_to_num(solved.solution.fields["stress"])  # no stress in the void

@@ -13,6 +13,9 @@ What changed from one version of morphoGen to the next, newest first.
   infill patterns, in periodic cells or free boxes. The volume fractions of the lines and of
   the grid are exact. `printing.printed_solid` gives the same solid for a toolpath or for a
   file of G-code, whose bead widths it finds from the filament pushed.
+  `homogenization.gaps.gap_sample` keeps, in the stiffness and the conductivity by the FFT, the
+  gaps beside the contacts of the beads that are thinner than the voxels, which an image alone
+  closes; the runs of a configuration do it by themselves.
 * Infill patterns of the toolpaths (`printing.toolpath(..., pattern=)`, `models.infills`;
   §374): `lines`, `grid`, `triangles`, `trihexagon`, `cubic`, `quarter_cubic`, `octet`,
   `gyroid` and `concentric` beside the zig-zag, which stays the default, all laying the
@@ -20,8 +23,8 @@ What changed from one version of morphoGen to the next, newest first.
   default, as before).
 * The bars of ULTEM 9085 of Forés-Garriga et al. (2020), solid and with air gaps, against their
   beads (`validation.printed_bars`, §375): with a rounding and a modulus of the beads that come
-  from solid bars, the fifteen moduli of the sparse bars are found within 10 % on average
-  (−34 % to +9 %). `examples/infill_ranking.py` asks the table of Aktepe & Ergün (2026)
+  from solid bars, the fifteen moduli of the sparse bars are found within 16 % on average
+  (−37 % to +7 %, all but one too soft). `examples/infill_ranking.py` asks the table of Aktepe & Ergün (2026)
   whether the infill patterns of PLA+ bars rank by stiffness.
 * Limit analysis of periodic cells: the domain of strength of cells of rigid and
   perfectly plastic phases (von Mises's or Drucker and Prager's criterion, pores) between

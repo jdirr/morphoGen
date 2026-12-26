@@ -12,6 +12,10 @@ registered in the uniform grid of cells of :mod:`morphogen.kernels.raster` as ca
 hold them. At a point, the smallest distance of the beads of each phase ``p`` lowers
 ``depth[p - 1]``; the deepest bead gives the phase and the label (its segment) of the point.
 
+:func:`thin_gaps` finds the gaps between two beads thinner than the voxels they cross: the
+cusps beside the height over which rounded beads touch, whose thin ends no sampling at the
+centres of the voxels sees.
+
 Loops over voxels are parallel over x-slices; each voxel is written by a single thread.
 """
 
@@ -110,3 +114,78 @@ def bead_grid(offsets, items, start, end, width, height, corner, reach, label, p
                 if out_depth.size:
                     for q in range(n_phases):
                         out_depth[q, i, j, k] = depth[q]
+
+
+@njit(cache=True)
+def _side(x, y, z, s, start, end, width, height, corner):
+    """The signed distance of a point to the bead ``s`` and its gradient, the outward normal
+    of the nearest side."""
+    ax, ay = start[s, 0], start[s, 1]
+    dx, dy = end[s, 0] - ax, end[s, 1] - ay
+    dd = dx * dx + dy * dy
+    t = 0.0
+    if dd > 0.0:
+        t = min(max(((x - ax) * dx + (y - ay) * dy) / dd, 0.0), 1.0)
+    px, py, pz = x - (ax + t * dx), y - (ay + t * dy), z - start[s, 2]
+    a, b = math.hypot(px, py), abs(pz)
+    ux, uy = (px / a, py / a) if a > 0.0 else (0.0, 0.0)
+    uz = 1.0 if pz >= 0.0 else -1.0
+    r = corner[s]
+    q1, q2 = a - (0.5 * width[s] - r), b - (0.5 * height[s] - r)
+    if q1 > 0.0 and q2 > 0.0:
+        d = math.hypot(q1, q2)
+        return d - r, ux * q1 / d, uy * q1 / d, uz * q2 / d
+    if q1 > q2:
+        return q1 - r, ux, uy, 0.0
+    return q2 - r, 0.0, 0.0, uz
+
+
+@njit(parallel=True, cache=True)
+def thin_gaps(offsets, items, start, end, width, height, corner, reach, label, phase, cell_lo,
+              cell_h, cell_n, grid_lo, spacing, grid_shape, out_gap, out_normal):  # fmt: skip
+    """The voxels whose centre lies in a bead but that a gap between two beads crosses: the
+    width of the widest such gap in ``out_gap`` (0 elsewhere) and its normal in
+    ``out_normal``. The middle of the gap, from the centre of the voxel towards each bead that
+    faces it, is outside all the beads and within the voxel (a middle on a face counts for
+    the voxel above)."""
+    size = math.sqrt(spacing[0] ** 2 + spacing[1] ** 2 + spacing[2] ** 2)
+    for i in prange(grid_shape[0]):
+        depth = np.empty(256)
+        x = grid_lo[0] + (i + 0.5) * spacing[0]
+        for j in range(grid_shape[1]):
+            y = grid_lo[1] + (j + 0.5) * spacing[1]
+            for k in range(grid_shape[2]):
+                out_gap[i, j, k] = 0.0
+                z = grid_lo[2] + (k + 0.5) * spacing[2]
+                cell = _cell_of(x, y, z, cell_lo, cell_h, cell_n)
+                own, f = -1, np.inf
+                nx = ny = nz = 0.0
+                for m in range(offsets[cell], offsets[cell + 1]):
+                    g, gx, gy, gz = _side(x, y, z, items[m], start, end, width, height, corner)
+                    if g < f:
+                        own, f, nx, ny, nz = items[m], g, gx, gy, gz
+                if own < 0 or f > 0.0 or -f > 0.5 * size:
+                    continue
+                for m in range(offsets[cell], offsets[cell + 1]):
+                    s = items[m]
+                    if s == own:
+                        continue
+                    g, gx, gy, gz = _side(x, y, z, s, start, end, width, height, corner)
+                    if (f + g <= out_gap[i, j, k] or g > 1.5 * size
+                            or nx * gx + ny * gy + nz * gz > -0.2):  # fmt: skip
+                        continue
+                    step = 0.5 * (g - f)  # to the middle of the gap, along the normal
+                    mx, my, mz = x + step * nx, y + step * ny, z + step * nz
+                    tie = 1e-6
+                    if not (-0.5 <= (mx - x) / spacing[0] + tie < 0.5
+                            and -0.5 <= (my - y) / spacing[1] + tie < 0.5
+                            and -0.5 <= (mz - z) / spacing[2] + tie < 0.5):  # fmt: skip
+                        continue
+                    there = _cell_of(mx, my, mz, cell_lo, cell_h, cell_n)
+                    depth[:] = np.inf
+                    if _evaluate(mx, my, mz, there, offsets, items, start, end, width, height,
+                                 corner, reach, label, phase, depth)[0] > 0.0:  # fmt: skip
+                        out_gap[i, j, k] = f + g
+                        out_normal[i, j, k, 0] = nx
+                        out_normal[i, j, k, 1] = ny
+                        out_normal[i, j, k, 2] = nz

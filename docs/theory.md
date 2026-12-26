@@ -36394,9 +36394,33 @@ lateral strains are those of the free contraction: this field is compatible and 
 equilibrium whatever the contacts between the prisms. The modulus of the bundle is therefore
 exactly $E$ times its fraction of the section and its Poisson's ratio that of the material (a
 test, to $10^{-4}$). This gives the modulus of the beads from that of a bar whose rasters
-follow the load (§375). Across the beads, the notches between them make the stiffness
-converge slowly with the voxels: $E_2/E = 0.935$ then $0.913$ with 32 and 64 voxels per
-layer height, at the rounding 0.5 and half a pitch of stagger.
+follow the load (§375).
+
+**Gaps thinner than the voxels** (`homogenization.gaps`). Two rounded beads touch over the
+height $h - 2r$ of their sides, then part along two arcs whose gap at the height $t$ above
+their contact is $2(r - \sqrt{r^2 - t^2}) \simeq t^2/r$. An image sampled at the centres of
+its voxels, of size $a$, closes this gap up to $t \simeq \sqrt{r a}$: the beads look bonded too
+high, by a length that falls with the square root of the voxel only. The stiffness along the beads
+does not feel it; that across them comes out too large, and converges very slowly.
+`BeadStructure.thin_gaps` finds the voxels whose centre is in a bead and that a gap crosses,
+from the exact distances to the beads, with the width $g$ of the gap and its normal $n$.
+`gap_sample` gives them the exact laminate of a layer of material and a layer of void normal
+to $n$: in its own plane the stiffness of plane stress times $1 - g/a_n$ ($a_n$ the thickness
+of the voxel along $n$), and nothing across (a $10^{-4}$ of the modulus, for the solver). On
+beads side by side at the rounding 0.5, half a pitch of stagger, $\nu = 0.36$:
+
+| Voxels per layer | 8 | 16 | 32 | 64 | 128 |
+|---|---|---|---|---|---|
+| $E_2/E$, the image alone | 0.955 | 0.954 | 0.935 | 0.913 | 0.901 |
+| $E_2/E$, the gaps kept | 0.845 | 0.852 | 0.855 | 0.857 | 0.858 |
+| $E_3/E$, the image alone | 0.906 | 0.906 | 0.865 | 0.818 | 0.794 |
+| $E_3/E$, the gaps kept | 0.705 | 0.713 | 0.712 | 0.712 | 0.713 |
+
+Where the beads touch over little more than a voxel, the height of their contact is
+itself rounded to whole voxels: at the rounding 0.8, $E_2/E$ varies between 0.56 and 0.60 from 8
+to 128 voxels per layer, and at 4 the contact, thinner than a voxel, is cut. A run of a
+configuration by the FFT keeps the gaps of beads in a void for the linear elasticity and
+conduction, and warns in the other problems.
 
 **Cells.** In a periodic box, each family of lines takes the nearest direction and pitch
 whose normal wave vector $n/p$ is a vector of the reciprocal lattice of the box, and a layer
@@ -36462,24 +36486,30 @@ follow the load (§373); a Poisson's ratio of 0.36. No sparse bar takes part.
 | on its edge | 0.806, 0.696, 0.634 | 0.800, 0.697, 0.636 |
 | upright | 0.843, 0.754, 0.705 | 0.834, 0.695, 0.685 |
 
-*Moduli* in MPa (8 voxels per layer), against the means and standard deviations of the paper:
+*Moduli* in MPa (8 voxels per layer, the thin gaps between the beads kept, §373), against the
+means and standard deviations of the paper:
 
 | Bar | Solid, ±45° | 0.25 mm | 0.50 mm | 0.75 mm |
 |---|---|---|---|---|
-| Tension, flat | 2080 (2092 ± 108) | 852 (978 ± 48) | 806 (969 ± 119) | 571 (870 ± 183) |
-| Tension, upright | 1892 (2126 ± 61) | 1475 (1612 ± 159) | 1201 (1329 ± 65) | 913 (1056 ± 73) |
-| Bending, flat | 2159 (1942 ± 3) | 719 (726 ± 11) | 520 (487 ± 4) | 447 (468 ± 4) |
-| Bending, on its edge | 2040 (2299 ± 13) | 1615 (1809 ± 143) | 1607 (1788 ± 12) | 1687 (1548 ± 57) |
-| Bending, upright | — | 1785 (1809 ± 22) | 1588 (1512 ± 30) | 1577 (1554 ± 16) |
+| Tension, flat | 1920 (2092 ± 108) | 765 (978 ± 48) | 755 (969 ± 119) | 550 (870 ± 183) |
+| Tension, upright | 1579 (2126 ± 61) | 1256 (1612 ± 159) | 1017 (1329 ± 65) | 794 (1056 ± 73) |
+| Bending, flat | 1991 (1942 ± 3) | 644 (726 ± 11) | 464 (487 ± 4) | 427 (468 ± 4) |
+| Bending, on its edge | 1952 (2299 ± 13) | 1553 (1809 ± 143) | 1578 (1788 ± 12) | 1650 (1548 ± 57) |
+| Bending, upright | — | 1554 (1809 ± 22) | 1381 (1512 ± 30) | 1376 (1554 ± 16) |
 
-The fifteen moduli of sparse bars are found within 10 % on average (absolute), between −34 %
-and +9 %. The largest miss is the flat bar at 0.75 mm in tension, whose tests scatter by 21 %.
-In tension the model is always too soft. Two causes are plausible and were not
-separated: the beads of the model turn round at the contour with no more material than their
-path gives them, and their lines shorter than a pitch are left out, where the machine may
-leave more. The contour carries much of the load: the periodic cell of the rasters
-alone, with no contour, has 0.20, 0.10 and 0.07 of the modulus of the beads for the three gaps,
-against 0.37, 0.35 and 0.25 for the bars 6 mm wide. A modulus measured on such a bar is that of
+The fifteen moduli of sparse bars are found within 16 % on average (absolute), between −37 %
+and +7 %, and all but one too soft. The largest miss is the flat bar at 0.75 mm in tension,
+whose tests scatter by 21 %. The solid bars at ±45° are too soft as well, by 26 % upright,
+where the load crosses the joints between the layers. This points to these joints: the beads
+of the model touch over their flats only, 56 % of the area of a layer at the rounding 0.5,
+where a molten bead laid on the last layer wets it and may bond further. An image that
+closes the gaps thinner than its voxels, here 0.03 mm, gives such wider bonds by accident,
+and lands within 10 % on average (−34 % to +9 %): no evidence for a width of the bonds, which
+was not measured. Two other causes are plausible and none was separated: the beads of the
+model turn round at the contour with no more material than their path gives them, and their
+lines shorter than a pitch are left out, where the machine may leave more. The contour carries much of the load: the periodic cell of the rasters
+alone, with no contour, has 0.17, 0.09 and 0.05 of the modulus of the beads for the three gaps,
+against 0.33, 0.33 and 0.24 for the bars 6 mm wide. A modulus measured on such a bar is that of
 the bar and not of its infill.
 
 *The data.* In the archive of the tension tests, the records of the extensometers of the solid

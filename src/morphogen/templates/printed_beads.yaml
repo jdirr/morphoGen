@@ -3,7 +3,9 @@
 # corner. Each layer holds three families of lines at 60 degrees that shift as the layers
 # rise, from triangles to triangles and hexagons and back. The beads have half-round sides
 # (rounding 1) and leave gaps between them; the void is phase 0. The cell is the period of
-# the pattern (PrintedBeads.cell), 48 layers high; its stiffness by FFT, the void empty.
+# the pattern (PrintedBeads.cell), 48 layers high; its stiffness by FFT, the void empty, the
+# gaps thinner than the voxels between the beads kept. The voxels are coarse, for a first
+# look: the stiffness along z asks for four or more per layer.
 model:
   type: printed_beads
   width: 0.45                # mm, of a bead

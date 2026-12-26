@@ -2890,6 +2890,9 @@ morphogen.homogenization.frames.beam_matrices(d, axial, bending, force=0.0, shea
 morphogen.homogenization.frames.cowper_coefficient(poisson, section='circular')
 morphogen.homogenization.frames.positive_subspace(k, tol=1e-10)
 morphogen.homogenization.frames.space_beam_matrices(d, axial, bending, torsion, force=0.0, polar=0.0, shear=None)
+morphogen.homogenization.gaps.ACROSS
+morphogen.homogenization.gaps.gap_sample(beads, materials, shape=None, *, voxel_size=None, grid=None, step=10.0, levels=5)
+morphogen.homogenization.gaps.isotropic(material)
 morphogen.homogenization.gpu.FourierPreconditioner(shape, k_ref, nd)
 morphogen.homogenization.gpu.KrylovSolver(operator, tol, maxiter, symmetric=True, recycle=None)
 morphogen.homogenization.gpu.KrylovSolver.solve(self, rhs, x0=None, tol=None)
@@ -6771,6 +6774,7 @@ morphogen.models.beads.BeadStructure.phase_names
 morphogen.models.beads.BeadStructure.phase_of(self, points)
 morphogen.models.beads.BeadStructure.phases_at(self, points)
 morphogen.models.beads.BeadStructure.summary(self)
+morphogen.models.beads.BeadStructure.thin_gaps(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.beads.BeadStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.beads.KINDS
 morphogen.models.beads.PrintedBeads(width=0.4, height=0.2, pattern='lines', infill=1.0, gap=None, angles=None, stagger=0.0, rounding=1.0, tolerance=0.05)
@@ -11334,11 +11338,11 @@ morphogen.validation.printed_bars.SECTIONS
 morphogen.validation.printed_bars.SPAN
 morphogen.validation.printed_bars.WIDTH
 morphogen.validation.printed_bars.archives(directory)
-morphogen.validation.printed_bars.bar_section(orientation, gap, *, size=(6.0, 4.0), voxels=8, rounding=0.5, overlap=0.0)
+morphogen.validation.printed_bars.bar_section(orientation, gap, *, size=(6.0, 4.0), voxels=8, rounding=0.5, overlap=0.0, poisson=0.36)
 morphogen.validation.printed_bars.bead_modulus(modulus=2242, rounding=0.5)
 morphogen.validation.printed_bars.coupons(directory, test='D638')
-morphogen.validation.printed_bars.pull(image, axis, area, *, poisson=0.36, tol=0.001)
-morphogen.validation.printed_bars.solid_fraction(image, axis, area)
+morphogen.validation.printed_bars.pull(sample, axis, area, *, tol=0.001)
+morphogen.validation.printed_bars.solid_fraction(sample, axis, area)
 morphogen.validation.redenbach.CELLS
 morphogen.validation.redenbach.FACES
 morphogen.validation.redenbach.FACE_EDGES

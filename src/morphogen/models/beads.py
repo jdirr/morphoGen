@@ -128,10 +128,10 @@ class _Accelerator:
         box_lo, box_hi = domain.lower - band, domain.upper + band
         index, offset = [], []
         lengths = domain.lengths
-        m = 1
-        if domain.periodic and len(lo):
-            m = int(np.ceil(np.max((hi - lo) / lengths))) + 1
-        shifts = itertools.product(range(-m, m + 1), repeat=3) if domain.periodic else [(0, 0, 0)]
+        shifts = [(0, 0, 0)]
+        if domain.periodic and len(lo):  # as many images along each axis as reach the box
+            m = np.ceil(np.max(hi - lo, axis=0) / lengths).astype(int) + 1
+            shifts = itertools.product(*(range(-k, k + 1) for k in m))
         for shift in shifts:
             s = np.array(shift, dtype=float) * lengths
             keep = np.flatnonzero(np.all((hi + s >= box_lo) & (lo + s <= box_hi), axis=1))
@@ -345,6 +345,22 @@ class BeadStructure(Microstructure):
         nx, ny, nz = grid.shape
         data = inside.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
         return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
+
+    def thin_gaps(self, shape=None, *, voxel_size=None, grid: Grid | None = None):
+        """The voxels of the beads (their centre in one) that a gap between two beads crosses:
+        the width of the gap at each (0 elsewhere) and its normal, arrays of the shape of the
+        grid and of one more axis. Where rounded beads touch, the gap beside their contact is
+        thinner than any voxel, and :meth:`voxelize`, which samples the centres, closes it:
+        the stiffness across such beads needs :func:`morphogen.homogenization.gaps.gap_sample`."""
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        spacing = np.asarray(grid.spacing, dtype=float)
+        acc = self._accelerator(2.0 * float(np.linalg.norm(spacing)))
+        width = np.zeros(grid.shape, dtype=np.float32)
+        normal = np.zeros((*grid.shape, 3), dtype=np.float32)
+        kernel.thin_gaps(*acc.args(), acc.cell_lo, acc.cell_h, acc.cell_n,
+                         np.asarray(grid.origin, dtype=float), spacing,
+                         np.asarray(grid.shape, np.int64), width, normal)  # fmt: skip
+        return width, normal
 
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The label of each voxel: its segment, or the void."""

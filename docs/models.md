@@ -2039,25 +2039,33 @@ and `gyroid`. `cell` gives the smallest periodic box.
 ```python
 import morphogen as mg
 from morphogen.homogenization import VOID, Material, homogenize
+from morphogen.homogenization.gaps import gap_sample
 from morphogen.homogenization.postprocess import engineering_constants
 
 raster = mg.models.PrintedBeads(width=0.5, height=0.25, gap=0.25, angles=(45, -45))
 beads = raster.generate(raster.cell(unit="mm"))
 print(raster.theory()["volume_fraction"])  # 0.595: 2/3 less the rounded corners
-image = beads.voxelize(voxel_size=0.05)
 phases = {0: VOID, 1: Material(young=2300.0, poisson=0.36)}  # MPa
-found = homogenize(image, phases, properties=("stiffness",))
+sample = gap_sample(beads, phases, voxel_size=0.05)
+found = homogenize(**sample, properties=("stiffness",))
 print(engineering_constants(found["stiffness.periodic"]["tensor"])["G12"])  # in the plane, MPa
 
 cubes = mg.models.PrintedBeads(width=0.45, height=0.2, pattern="cubic", infill=0.2)
 print(cubes.cell().size)  # the cubes repeat after 48 layers
 ```
 
+Rounded beads that touch part along a gap thinner than any voxel. An image alone closes it,
+which makes the beads look bonded too widely: the stiffness across them comes out too large, by
+10 to 30 % in solid layers (rounding 0.5, 8 to 32 voxels per layer), and by more in open infills.
+`gap_sample` keeps these gaps, and so do the runs of a configuration by the FFT (`method: fft`,
+linear elasticity and conduction, the void empty). Take 8 voxels or more per layer: a contact
+thinner than a voxel is cut.
+
 `BeadStructure` takes beads given by their segments, and
 [`printing.printed_solid`](printing.md#toolpaths) those of a toolpath or of the G-code of a
 slicer, with their perimeters. A bar holds its contour as well as its infill: against the
-tests of Forés-Garriga et al. (2020), the moduli of the sparse bars come within 10 % on
-average with it, and several times too low from the cell of the rasters alone (§375).
+tests of Forés-Garriga et al. (2020), the moduli of the sparse bars come within 16 % on
+average with it, nearly all too soft, and several times too low from the cell of the rasters alone (§375).
 
 ## Wires of accumulative drawing and bundling
 
