@@ -36471,8 +36471,15 @@ one track in 95 % of their slices or more:
 (The tracks outnumber the fibres compared because these leave out the fibres near the frame.)
 With the former gate the results from 8.8 pixels are the same; at 4.1 pixels 0.919 of the fibres
 of the plies at ±45° were whole, in 1779 tracks, and 0.516 of those at +45/−60°, in 14 846
-tracks. At 0° nothing changes. The sections of a threshold do worse at 4.1 pixels (0.011, 0.587
-and 0.552 of the fibres whole) and, for touching fibres, at 8.8 (0.025 at 0°).
+tracks. At 0° nothing changes.
+
+**A threshold does worse on every scan**, the finest included. The share of the fibres that the
+sections of a threshold (`detect="sections"`) let follow whole, at 0°, ±45° and +45/−60°, is
+0.011, 0.587 and 0.552 at 4.1 pixels; 0.025, 0.983 and 0.806 at 8.8; 0.958, 0.981 and 0.526 at
+14.4; 0.810, 0 and 0 at 17. At 17 pixels nearly all the sections of the fibres are found (0.89
+to 1.00), but 43 to 78 % of the centres are to spare (noise, or a second centre in a fibre), and
+the tracks of the plies at an angle break into some 110 000 pieces. Templates are the ones to
+use on such images.
 
 The centres are off by a constant 0.03 of a diameter from those of the tables, which is half a
 pixel of the finest scans on each axis: the coarser scans were made from these without moving

@@ -24,8 +24,8 @@ so that parts can be run apart).
 
 Usage: python examples/fibre_scans.py [data directory] [output directory] [--skip-jeppesen]
        [--skip-emerson] [--skip-emerson-tracking] [--skip-creveling]
-       (about 50 minutes: 12 and 8 minutes for the scans of Jeppesen et al., 13 for the
-       tracking of Emerson et al.'s region, 15 for the scans of Creveling et al.; the data
+       (about 75 minutes: 12 and 8 minutes for the scans of Jeppesen et al., 13 for the
+       tracking of Emerson et al.'s region, 38 for the scans of Creveling et al.; the data
        fetched once)
 """
 
