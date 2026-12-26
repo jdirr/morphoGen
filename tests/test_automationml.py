@@ -84,7 +84,9 @@ def test_other_programs(tmp_path):
     metres = track(1, SQUARE / 1e3, 0.002, velocity, current, classes=False, unit="m")
     layers = element("Layers", element("Layer1", element("Tracks", metres)))
     path = tmp_path / "arc.aml"
-    path.write_text(caex(general, layers, namespace=' xmlns="http://www.dke.de/CAEX"'))
+    path.write_text(
+        caex(general, layers, namespace=' xmlns="http://www.dke.de/CAEX"'), encoding="utf-8"
+    )
     data = read_automationml(path)
     (only,) = data["layers"]
     assert data["parameters"] == {"transfer method": ("SA", None), "dwell time": (5.0, "s"),
