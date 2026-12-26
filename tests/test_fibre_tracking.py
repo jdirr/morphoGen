@@ -393,3 +393,51 @@ def test_the_assignment_of_clusters_is_the_best():
                 assert len(got) == k
                 break
         assert sum(cost[p] for p in got) == pytest.approx(best)
+
+
+@pytest.mark.parametrize("angle", [30.0, 45.0])
+def test_oblique_fibres_are_followed_by_default(angle):
+    """Fibres in two crossed layers at +/- an angle to the slices, their exact sections: a
+    fibre seen once may move by a radius to the next slice, which at 45 degrees is one voxel
+    of shift a slice for fibres of 5 voxels across."""
+    radius, n, depth = 2.5, 64, 40
+    slope = math.tan(math.radians(angle))
+    s = 4
+    g = (np.arange(n * s) + 0.5) / s
+    x, y = np.meshgrid(g, g, indexing="ij")
+    lines = [(c, 16.0 + 32.0 * k, 1 - 2 * k) for k in (0, 1) for c in np.arange(-32.0, 97.0, 8.0)]
+    data = np.zeros((n, n, depth))
+    centres = np.zeros((len(lines), depth, 2))
+    for k in range(depth):
+        fine = np.zeros((n * s, n * s))
+        for i, (c, row, sign) in enumerate(lines):
+            y0 = c + sign * slope * (k + 0.5 - depth / 2)
+            centres[i, k] = row, y0
+            across = ((y - y0) * math.cos(math.radians(angle))) ** 2 + (x - row) ** 2
+            fine = np.maximum(fine, (across < radius**2).astype(float))
+        data[:, :, k] = fine.reshape(n, s, n, s).mean(axis=(1, 3))
+    tracks = track_fibres(data, threshold=0.5)
+    inside = (centres[..., 1] > 2 * radius) & (centres[..., 1] < n - 2 * radius)
+    seen = 0
+    for i in np.flatnonzero(inside.sum(axis=1) >= 10):
+        ids = []
+        for k in np.flatnonzero(inside[i]):
+            here = np.flatnonzero(tracks.slice == k)
+            d = np.linalg.norm(tracks.centre[here] - centres[i, k], axis=1)
+            assert d.min() < 0.3
+            ids.append(int(tracks.fibre[here[np.argmin(d)]]))
+        assert len(set(ids)) == 1  # one track from end to end
+        seen += 1
+    assert seen > 8
+
+
+def test_the_first_shift_of_a_fibre():
+    """A fibre that moves by 0.7 of its radius a slice is lost at its first link when that is
+    held to half a radius, and followed by default."""
+    radius, depth = 4.0, 12
+    planes = [_discs([(24.0, 12.0 + 0.7 * radius * k)], radius, n=64, depth=1)
+              for k in range(depth)]  # fmt: skip
+    data = np.concatenate(planes, axis=2)
+    assert track_fibres(data, threshold=0.5).count == 1
+    short = track_fibres(data, threshold=0.5, first_shift=0.5 * radius)
+    assert short.count > 1

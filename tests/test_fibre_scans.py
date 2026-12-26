@@ -2,6 +2,7 @@
 and volumes made here: the scans themselves (GB) are compared in ``examples/fibre_scans.py``."""
 
 import hashlib
+import inspect
 import io
 import math
 import struct
@@ -203,6 +204,69 @@ def test_the_scans_fetched_checked_and_kept(tmp_path, monkeypatch):
     with pytest.raises(OSError, match="sum"):
         fs.fetch_emerson(tmp_path)
     assert not (tmp_path / "Other.zip").exists() and not (tmp_path / "Other.zip.part").exists()
+
+
+def test_a_stack_of_creveling_et_al(tmp_path):
+    """The archive of Creveling et al. in small: pages in their order, a table of fibre, slice,
+    row, column and radius counted from 1."""
+    tifffile = pytest.importorskip("tifffile")
+    pages = [np.full((6, 9), 10 * k, dtype=np.uint8) for k in range(1, 4)]
+    table = [
+        (1, 1, 3.5, 4.5, 2.0),
+        (2, 1, 1.0, 8.0, 2.1),
+        (1, 2, 3.6, 4.5, 2.0),
+        (1, 3, 3.7, 4.5, 2),
+    ]
+    path = tmp_path / "SyntheticData.zip"
+    with zipfile.ZipFile(path, "w") as z:
+        for k in (2, 0, 1):  # not in order
+            out = io.BytesIO()
+            tifffile.imwrite(out, pages[k])
+            z.writestr(f"SyntheticData/Images/4.1_pixelsDavg_0/img{k + 1:04d}.tif", out.getvalue())
+        rows = "\n".join(" ".join(str(v) for v in row) for row in table)
+        z.writestr("SyntheticData/Locations/4.1_pixelsDavg_0.txt", rows)
+    image, truth = fs.creveling_stack(path, "4.1_pixelsDavg_0")
+    assert image.data.shape == (6, 9, 3) and image.data[0, 0].tolist() == [10, 20, 30]
+    assert truth["fibre"].tolist() == [0, 1, 0, 0] and truth["slice"].tolist() == [0, 0, 1, 2]
+    np.testing.assert_allclose(truth["centre"][0], (3.0, 4.0))
+    assert truth["radius"][1] == 2.1
+    image, truth = fs.creveling_stack(path, "4.1_pixelsDavg_0", slices=2)
+    assert image.data.shape[2] == 2 and truth["slice"].max() == 1
+    with pytest.raises(ValueError, match="one of"):
+        fs.creveling_stack(path, "5_pixels")
+    assert len(fs.CREVELING) == 12 and fs.CREVELING["8.8_pixelsDavg_+45-60"] == (8.8, 60.0)
+
+
+def test_tracks_against_their_truth():
+    """Four fibres of 20 slices known exactly, and tracks with known faults: one shifted by a
+    constant, one missing five sections, one broken in two, one absent, and a false one."""
+    from morphogen.morphology.fibre_tracking import FibreTracks
+
+    centres = np.array([[20.0, 20.0], [20.0, 50.0], [50.0, 20.0], [50.0, 50.0]])
+    depth, radius = 20, 4.0
+    fibre, level = np.repeat(np.arange(4), depth), np.tile(np.arange(depth), 4)
+    truth = {"fibre": fibre, "slice": level, "centre": centres[fibre],
+             "radius": np.full(4 * depth, radius)}  # fmt: skip
+    rows = [(0, k, (20.5, 20.0)) for k in range(depth)]
+    rows += [(1, k, (20.0, 50.0)) for k in range(depth) if not 5 <= k < 10]
+    rows += [(2 + (k >= 10), k, (50.0, 20.0)) for k in range(depth)]
+    rows += [(4, k, (35.0, 35.0)) for k in range(depth)]
+    of, at, centre = (np.array(v) for v in zip(*rows, strict=True))
+    template = inspect.signature(FibreTracks)
+    known = {"fibre": of, "slice": at, "centre": centre.astype(float), "shape": (70, 70, depth),
+             "spacing": (1.0, 1.0, 1.0), "origin": (0.0, 0.0, 0.0), "axis": 2,
+             "area": np.full(len(of), math.pi * (0.9 * radius) ** 2)}  # fmt: skip
+    for name, parameter in template.parameters.items():
+        if name not in known and parameter.default is inspect.Parameter.empty:
+            known[name] = np.zeros(len(of), dtype=bool)
+    tracks = FibreTracks(**known)
+    got = fs.compare_tracks(tracks, truth)
+    assert got["sections"] == 80 and got["rate"] == pytest.approx(55 / 80)
+    assert got["false"] == pytest.approx(20 / 75) and got["fibres"] == 4
+    assert got["whole"] == 0.25 and got["mixed"] == 0.0 and got["tracks"] == 5
+    assert got["distance"] == pytest.approx(0.5 * 20 / 55)
+    assert got["offset"] == pytest.approx((0.5 * 20 / 55, 0.0))
+    assert got["radius"] == pytest.approx(0.9) and got["radius_error"] == pytest.approx(0.1)
 
 
 def test_the_published_values():

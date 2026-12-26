@@ -1,4 +1,4 @@
-"""Fibres measured in two public sets of scans, against what their authors published.
+"""Fibres measured in three public sets of scans, against what their authors published.
 
 **Jeppesen et al. (2021)** measured the orientation of the fibres of three unidirectional
 composites by the structure tensor, in scans of a Zeiss Xradia 520 at 2.87 µm: a
@@ -31,8 +31,18 @@ morphoGen's (:func:`~morphogen.morphology.fibre_tracking.track_fibres`), process
 turned the same way; :func:`detection_rate` compares centres found in their test slice with
 their 1184 marks.
 
-The files are never shipped with morphoGen: :func:`fetch_jeppesen` and
-:func:`fetch_emerson` download them (2 GB a scan of Jeppesen et al., 1.2 GB for Emerson et
+**Creveling et al. (2019)** made scans whose truth is known: twelve stacks of synthetic
+images of fibre composites, 4.1, 8.8, 14.4 and 17.0 pixels across a fibre on average, the
+plies along the axis of the slices, at +/-45 degrees and at +45/-60 degrees to it
+(:data:`CREVELING`), with the centre and the size of every fibre in every slice. They are on
+NIST's Materials Data Repository (hdl:11256/988, 360 MB; the record states no licence).
+:func:`creveling_stack` reads a stack and its truth, and :func:`compare_tracks` measures what
+:func:`~morphogen.morphology.fibre_tracking.track_fibres` finds in it: the sections found, the
+detections that are no fibre, the fibres followed whole by one track, the errors of the
+centres and of the radii.
+
+The files are never shipped with morphoGen: :func:`fetch_jeppesen`, :func:`fetch_emerson` and
+:func:`fetch_creveling` download them (2 GB a scan of Jeppesen et al., 1.2 GB for Emerson et
 al.) and check them against their sums; ``examples/fibre_scans.py`` runs the comparisons.
 
 Jeppesen, N., Mikkelsen, L. P., Dahl, A. B., Christensen, A. N., Dahl, V. A. (2021).
@@ -42,6 +52,10 @@ composites using structure tensor analysis. *Compos. Part A* 149, 106541.
 Emerson, M. J., Jespersen, K. M., Dahl, A. B., Conradsen, K., Mikkelsen, L. P. (2017).
 Individual fibre segmentation from 3D X-ray computed tomography for characterising the
 fibre orientation in unidirectional composite materials. *Compos. Part A* 97, 83-92.
+
+Creveling, P. J., Whitacre, W. W., Czabaj, M. W. (2019). A fiber-segmentation algorithm for
+composites imaged using X-ray microtomography: development and validation. *Compos. Part A*
+126, 105606.
 """
 
 from __future__ import annotations
@@ -113,6 +127,18 @@ EMERSON = {"voxel": 0.964, "diameter": 7.0, "slices": (50, 950), "rows": (200, 8
            "theta": 1.61, "theta_x": 1.23, "theta_y": 0.79, "detection_rate": 1.0,
            "marks": 1184}  # fmt: skip
 
+#: The synthetic images of Creveling et al. (2019), hdl:11256/988: their archive, its size in
+#: bytes and its SHA-256 sum (of 2026-12-25; the record gives none)
+CREVELING_FILE = (
+    "https://materialsdata.nist.gov/pid/rest/local/cdcs/SyntheticData.zip",
+    360217866,
+    "3ef7cd4f80dd151871307c049833d298d3df049288290e9eaf70b0251c04607f",
+)
+#: Its stacks: the mean number of pixels across a fibre and the largest angle of the fibres to
+#: the axis of the slices (degrees)
+CREVELING = {f"{d}_pixelsDavg_{lay}": (d, tilt) for d in (4.1, 8.8, 14.4, 17.0)
+             for lay, tilt in (("0", 0.0), ("+-45", 45.0), ("+45-60", 60.0))}  # fmt: skip
+
 
 # -- fetching ---------------------------------------------------------------------------------
 
@@ -163,6 +189,16 @@ def fetch_emerson(directory, *, timeout: float = 600.0) -> dict[str, Path]:
     folder.mkdir(parents=True, exist_ok=True)
     return {key: _fetch(EMERSON_URL + name, folder / name, size, sha, "sha256", timeout)
             for key, (name, size, sha) in EMERSON_FILES.items()}  # fmt: skip
+
+
+def fetch_creveling(directory, *, timeout: float = 600.0) -> Path:
+    """Download the synthetic images of Creveling et al. (2019) into ``directory`` (kept when
+    already there with the right sum), checked against their size and SHA-256 sum; the path of
+    their archive."""
+    folder = Path(directory)
+    folder.mkdir(parents=True, exist_ok=True)
+    url, size, sha = CREVELING_FILE
+    return _fetch(url, folder / url.rsplit("/", 1)[1], size, sha, "sha256", timeout)
 
 
 # -- Jeppesen et al. (2021) -------------------------------------------------------------------
@@ -535,7 +571,122 @@ def emerson_orientation(lines, *, processed: bool = False, depth: int | None = N
     return out
 
 
+# -- Creveling et al. (2019) ------------------------------------------------------------------
+
+
+def creveling_stack(path, name: str, *, slices: int | None = None):
+    """A stack of synthetic images of Creveling et al. (2019) from their archive (``tifffile``
+    needed) and its truth, whole or its first ``slices``; ``name`` is one of
+    :data:`CREVELING`. The image is a :class:`~morphogen.image.VoxelImage` ``[row, column,
+    slice]`` of unit voxels. The truth is a mapping of arrays, a row for each fibre of each
+    slice: its ``fibre`` and ``slice`` (from 0), its ``centre`` (row and column, in the axes of
+    the image) and its ``radius``, in voxels. In the stacks coarser than 17 pixels these centres
+    are off the fibres of the images by a constant, half a pixel of the finest images on each
+    axis (0.03 of a diameter): the ``offset`` of :func:`compare_tracks`.
+
+    Their tables count the rows and columns of the pixels from 1. Their notes call the last
+    column the minor diameter; its values are the radii (their mean is half the number of
+    pixels that names the stack)."""
+    import zipfile
+
+    import tifffile
+
+    from morphogen.image import VoxelImage
+
+    if name not in CREVELING:
+        raise ValueError(f"creveling_stack: one of {', '.join(CREVELING)}, got {name!r}")
+    with zipfile.ZipFile(path) as archive:
+        prefix = f"SyntheticData/Images/{name}/img"
+        pages = sorted(n for n in archive.namelist() if n.startswith(prefix))[:slices]
+        image = np.stack([tifffile.imread(io.BytesIO(archive.read(n))) for n in pages], axis=2)
+        table = np.loadtxt(io.BytesIO(archive.read(f"SyntheticData/Locations/{name}.txt")))
+    table = table[table[:, 1] <= len(pages)]
+    truth = {"fibre": table[:, 0].astype(np.int64) - 1, "slice": table[:, 1].astype(np.int64) - 1,
+             "centre": table[:, 2:4] - 0.5, "radius": table[:, 4]}  # fmt: skip
+    return VoxelImage(image), truth
+
+
+def compare_tracks(tracks, truth: dict, *, tolerance: float = 0.5, margin: float = 2.0,
+                   min_slices: int = 10, share: float = 0.95) -> dict:  # fmt: skip
+    """The fibres found (:class:`~morphogen.morphology.fibre_tracking.FibreTracks`) against
+    their ``truth`` (as :func:`creveling_stack` gives it), in voxels of the plane.
+
+    A section is found when a centre lies within ``tolerance`` radii of its own; sections and
+    centres within ``margin`` mean radii of the frame are left out. ``rate`` is the share of
+    the ``sections`` found, ``false`` the share of the centres found that are the nearest of no
+    section (a second centre in a fibre included) and ``distance`` the mean distance of the
+    pairs, ``offset`` their mean shift along the two axes of the plane (from the truth to the
+    centre found) and ``scatter`` the mean distance once it is taken off. Of the ``fibres``
+    seen in the frame over ``min_slices`` slices, ``whole`` is the share found in ``share`` of
+    their slices by one track; ``mixed`` is the share of the tracks that follow two fibres (more
+    than ``1 - share`` of their sections on another than their own).
+    ``radius`` is the mean ratio of the radii found to the true ones, ``radius_error`` the root
+    mean square of the relative errors, over the fibres followed whole."""
+    from scipy import spatial
+
+    h = np.asarray(tracks.spacing, float)[list(tracks.plane_axes)]
+    o = np.asarray(tracks.origin, float)[list(tracks.plane_axes)]
+    side = np.asarray(tracks.shape)[list(tracks.plane_axes)]
+    found = (tracks.centre - o) / h
+    r = truth["radius"]
+    lost = margin * float(r.mean())
+
+    def inner(p):
+        return np.all((p >= lost) & (p <= side - lost), axis=1)
+
+    pair = np.full(len(r), -1, dtype=np.int64)  # the centre found of each section
+    apart = np.full(len(r), np.inf)
+    taken = np.zeros(len(found), dtype=bool)
+    for k in range(tracks.shape[tracks.axis]):
+        ref = np.flatnonzero(truth["slice"] == k)
+        got = np.flatnonzero(tracks.slice == k)
+        if not len(ref) or not len(got):
+            continue
+        d, j = spatial.cKDTree(found[got]).query(truth["centre"][ref])
+        close = d <= tolerance * r[ref]
+        pair[ref[close]], apart[ref[close]] = got[j[close]], d[close]
+        taken[got[j[close]]] = True
+    seen, hit = inner(truth["centre"]), pair >= 0
+    kept = inner(found)
+    followed, own = [], []
+    for f in np.unique(truth["fibre"][seen]):
+        rows = np.flatnonzero(seen & (truth["fibre"] == f))
+        if len(rows) < min_slices:
+            continue
+        ids = tracks.fibre[pair[rows[hit[rows]]]]
+        best = np.bincount(ids).max() if len(ids) else 0
+        followed.append(best >= share * len(rows))
+        if followed[-1]:
+            own.append((int(np.bincount(ids).argmax()), float(r[rows].mean())))
+    # the fibres that each track follows
+    of = np.full(len(found), -1, dtype=np.int64)
+    of[pair[hit]] = truth["fibre"][hit]
+    mixed = []
+    for t in np.unique(tracks.fibre):
+        ids = of[(tracks.fibre == t) & (of >= 0)]
+        if len(ids) >= min_slices:
+            mixed.append(np.bincount(ids).max() < share * len(ids))
+    radii = tracks.radii() / math.sqrt(h[0] * h[1])
+    ratio = np.array([radii[t] / true for t, true in own])
+    both = seen & hit
+    shifts = found[pair[both]] - truth["centre"][both]
+    offset = shifts.mean(axis=0) if len(shifts) else np.full(2, np.nan)
+    scatter = np.linalg.norm(shifts - offset, axis=1)
+    return {"sections": int(seen.sum()), "rate": float(hit[seen].mean()),
+            "false": float(np.mean(~taken[kept])) if kept.any() else float("nan"),
+            "distance": float(apart[both].mean()) if both.any() else float("nan"),
+            "offset": tuple(float(v) for v in offset),
+            "scatter": float(scatter.mean()) if len(scatter) else float("nan"),
+            "fibres": len(followed), "whole": float(np.mean(followed)),
+            "tracks": int(tracks.count), "mixed": float(np.mean(mixed)) if mixed else 0.0,
+            "radius": float(ratio.mean()) if len(ratio) else float("nan"),
+            "radius_error": float(np.sqrt(np.mean((ratio - 1.0) ** 2)))
+            if len(ratio) else float("nan")}  # fmt: skip
+
+
 __all__ = [
+    "CREVELING",
+    "CREVELING_FILE",
     "EMERSON",
     "EMERSON_FILES",
     "EMERSON_URL",
@@ -544,11 +695,14 @@ __all__ = [
     "JEPPESEN_MARGIN",
     "JEPPESEN_REACH",
     "JEPPESEN_RECORD",
+    "compare_tracks",
+    "creveling_stack",
     "detection_rate",
     "emerson_centre_lines",
     "emerson_orientation",
     "emerson_scan",
     "emerson_test_slice",
+    "fetch_creveling",
     "fetch_emerson",
     "fetch_jeppesen",
     "jeppesen_mask",

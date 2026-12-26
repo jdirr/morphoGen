@@ -14,11 +14,15 @@ Sections of fewer than ``min_pixels`` pixels are left out.
 motion (its shift per slice over its last observations, up to five). Sections are linked
 to fibres by the distance between their centroid and that prediction: the pairs closer
 than ``max_shift`` (times the square root of the slices since the fibre was last seen) are
-candidates, the cost of a pair the distance plus ``max_shift`` for every slice skipped, so
-that continuing a fibre beats reviving one that paused. Of the one-to-one sets of the most
-links, the one of least total cost is taken (Munkres' algorithm, as Czabaj et al. 2014 do;
-``assignment="greedy"`` takes the pairs in the order of their costs). A section that holds
-the predicted centres of two fibres or more, of at least 1.4 times the typical section
+candidates. A fibre seen once has no motion yet: its next section is looked for within
+``first_shift``, by default the radius of a fibre. The centres of two fibres are at least
+a diameter apart, so that up to a shift of a radius from one slice to the next the nearest
+section is the fibre's own: fibres at 45 degrees to the axis from two voxels across, at 60
+degrees from 3.5. The cost of a pair is the distance plus ``max_shift`` for every slice
+skipped, so that continuing a fibre beats reviving one that paused. Of the one-to-one sets
+of the most links, the one of least total cost is taken (Munkres' algorithm, as Czabaj et
+al. 2014 do; ``assignment="greedy"`` takes the pairs in the order of their costs). A section
+that holds the predicted centres of two fibres or more, of at least 1.4 times the typical section
 (the median of all the sections of the image), is fibres touching that the watershed left
 as one: its pixels are shared among them, each to the nearest prediction. The centroids of
 the sections of a grey image are those of its grey levels above the median of the matrix's
@@ -936,7 +940,8 @@ def _sections(mask: np.ndarray, h, separate: bool, prominence) -> np.ndarray:
 def track_fibres(image, *, axis: int = 2, phase: int | None = None,
                  threshold: float | None = None, denoise: float = 0.0, separate: bool = True,
                  prominence: float | None = None, min_pixels: int = 4,
-                 max_shift: float | None = None, max_gap: int = 2,
+                 max_shift: float | None = None, first_shift: float | None = None,
+                 max_gap: int = 2,
                  assignment: str = "optimal", stitch: float | None = None,
                  detect: str = "sections", radius: float | None = None,
                  score: str = "contrast",
@@ -947,7 +952,9 @@ def track_fibres(image, *, axis: int = 2, phase: int | None = None,
     touching sections split unless ``separate`` is false (``prominence`` of the
     watershed's maxima, default half a pixel); sections of at least ``min_pixels``
     pixels; links within ``max_shift`` (physical, by default half the equivalent radius
-    of the typical section) of the predictions, the set of least total cost (or the pairs
+    of the typical section) of the predictions, or within ``first_shift`` of the only section
+    of a fibre seen once, whose motion is unknown (by default the equivalent radius, or
+    ``max_shift`` when it is given), the set of least total cost (or the pairs
     in the order of their costs, ``assignment="greedy"``); fibres open for ``max_gap``
     slices without a section; broken tracks, each a diameter long at least, stitched across
     at most ``stitch`` along the axis (physical, by default two diameters of the typical
@@ -1045,9 +1052,11 @@ def track_fibres(image, *, axis: int = 2, phase: int | None = None,
     if not len(areas):
         raise ValueError("track_fibres: no section in the image")
     typical = float(np.median(areas))  # the section of one fibre
+    if first_shift is None:
+        first_shift = math.sqrt(typical / math.pi) if max_shift is None else max_shift
     if max_shift is None:
         max_shift = 0.5 * math.sqrt(typical / math.pi)
-    max_shift = float(max_shift)
+    max_shift, first_shift = float(max_shift), float(first_shift)
 
     obs_fibre, obs_slice, obs_centre, obs_area, obs_cut, obs_merged = [], [], [], [], [], []
     history: list[list[tuple[int, np.ndarray]]] = []  # per fibre: (slice, centre)
@@ -1128,7 +1137,8 @@ def track_fibres(image, *, axis: int = 2, phase: int | None = None,
                 for i in todo:
                     f = open_f[i]
                     skipped = k - last_seen[f] - 1
-                    reach = max_shift * math.sqrt(skipped + 1)
+                    step = max_shift if len(history[f]) > 1 else first_shift
+                    reach = step * math.sqrt(skipped + 1)
                     for j in tree.query_ball_point(pred[i], reach):
                         dist = float(np.linalg.norm(cen[cand[j]] - pred[i]))
                         pairs.append((dist + max_shift * skipped, i, int(cand[j])))
