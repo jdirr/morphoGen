@@ -4,12 +4,12 @@ fetched at run time from Zenodo, and the cracks that morphoGen measures in them,
 
 **The record.** Zenodo record 5031586 (doi:10.5281/zenodo.5031586, CC BY 4.0), the Metal
 Additive Manufacturing Open Repository of the European project INTEGRADDE, holds coupons
-built by five partners. morphoGen reads the thirteen of AIMEN, in ``CC-Coupons-AIMEN.zip``
-(11.9 GB): of each, its toolpath (``Path planning/Cc_<n>.aml``, AutomationML) and its
-tomography (``Testing/Cc_<n>.raw``, unsigned 16-bit integers, the slices along the height
-the slowest axis, 100 or 105 µm per voxel as the picture beside it says). :func:`fetch`
-reads the members that it needs out of the archive by HTTP range requests (0.3 to 0.4 GB
-per coupon), checked against their SHA-256 sums.
+built by four partners and scanned by CEA. morphoGen reads the thirteen of AIMEN, in
+``CC-Coupons-AIMEN.zip`` (11.9 GB): of each, its toolpath (``Path planning/Cc_<n>.aml``,
+AutomationML) and its tomography (``Testing/Cc_<n>.raw``, unsigned 16-bit integers, the
+slices along the height the slowest axis, 100 or 105 µm per voxel as the picture beside it
+says). :func:`fetch` reads the members that it needs out of the archive by HTTP range
+requests (0.3 to 0.4 GB per coupon), checked against their SHA-256 sums.
 
 **The coupons.** A wall one bead thick, 50 mm high, closed on itself: an arc of 180° on a
 radius of 41 mm, closed by a side with a notch, 233.6 mm around, deposited at 850 W and

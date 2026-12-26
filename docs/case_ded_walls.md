@@ -4,10 +4,11 @@ Directed energy deposition builds a part bead on bead: a laser melts the powder 
 nozzle blows into its spot, and the head follows a toolpath, layer after layer. A thin wall
 is one bead wide. The European project INTEGRADDE published the walls that its partners
 built, with their toolpaths, their process logs and their tomographies (Gonzalez-Val,
-Lodeiro and Diez 2021, Zenodo, doi:10.5281/zenodo.5031586, CC BY 4.0). Thirteen of them, by
-AIMEN, are the same part in 316L stainless steel, built with a few settings. Their
-tomographies show what the record does not mention: six are cracked. Three pairs share a
-toolpath, a power and a speed to the last digit, one wall sound and the other cracked.
+Lodeiro and Diez 2021, Zenodo, doi:10.5281/zenodo.5031586, CC BY 4.0). Thirteen of them,
+built by AIMEN and scanned by CEA, are the same part in 316L stainless steel, built with a
+few settings. Their tomographies show what the record does not mention: six are cracked.
+Three pairs share a toolpath, a power and a speed to the last digit, one wall sound and the
+other cracked.
 
 This case study reads these walls with morphoGen:
 
