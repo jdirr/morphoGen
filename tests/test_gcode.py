@@ -77,6 +77,19 @@ def test_beam_round_trip(tmp_path):
     assert again.read_bytes() == path.read_bytes()
 
 
+@pytest.mark.parametrize("order", [None, "ranks", "free"])
+def test_travels_read_back(tmp_path, order):
+    """The travels of the file, but the first one from the origin, add up to the travel of
+    the toolpath."""
+    tp = toolpath(tube((4.0, 4.0, 0.2), 1.5, 0.8), LASER, contours=2, order=order)
+    travels = read_gcode(tp.write(tmp_path / "tube.gcode", speed=1000, power=200))["travels"]
+    moves = np.hypot(*(travels[:, 1, :2] - travels[:, 0, :2]).T)
+    count = sum(len(lay.contours) + len(lay.hatches) for lay in tp.layers)
+    first = np.hypot(*tp.layers[0].contours[0][0])
+    # each end of a move is rounded to 4 decimals
+    assert moves.sum() - first == pytest.approx(tp.travel(), abs=2 * count * 0.5e-4 * 2**0.5)
+
+
 def test_extruded_volume_and_modes_of_e(tmp_path):
     """The filament pushed along each path is the volume of its bead, w h L, over the
     cross-section of the filament, within 10⁻⁵ mm; relative (M83) and absolute (M82)

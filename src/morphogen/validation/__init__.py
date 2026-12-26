@@ -4,13 +4,24 @@ with them.
 * :mod:`morphogen.validation.mortar`: the three-point bending of six notched beams of
   mortar (:func:`mortar_beams`), shipped with their source, their licence and how they
   were processed, and the functions that fetch the raw files and process them again;
-* :mod:`morphogen.validation.mixed_mode`: the two mixed-mode crack propagation tests of the
+* :mod:`morphogen.validation.mixed_mode`: the five mixed-mode crack propagation tests of the
   same benchmark (:func:`mixed_mode_tests`): the motion of the edges of a section measured
   by digital image correlation, the forces and the torque, image after image, shipped and
   fetched in the same way;
 * :mod:`morphogen.validation.polyurethane`: the uniaxial tension of eighteen dumb-bells of
   a polyurethane adhesive at three strain rates (:func:`polyurethane_curves`), shipped in
   the same way;
+* :mod:`morphogen.validation.composite_paths`: the 9,957 random loading paths of an
+  elasto-plastic fibre composite of Wu et al. (2020), fetched at run time
+  (:func:`~morphogen.validation.composite_paths.fetch_composite_paths`), the measure of the
+  paper and its trained network
+  (:func:`~morphogen.validation.composite_paths.published_network`), against which the
+  learned laws of :mod:`morphogen.learning` are set;
+* :mod:`morphogen.validation.polyamide_lattices`: lattices of laser-sintered polyamide 12 of
+  one shape at five sizes, their single cells and 230 of their struts (Cobian et al. 2024),
+  measured on the curves of their record
+  (:func:`~morphogen.validation.polyamide_lattices.pa12_tests`), shipped, and fetched and
+  measured again;
 * :mod:`morphogen.validation.digital_rocks`: the digital rock physics benchmark of Andrä
   et al. (2013), fetched at run time (:func:`fetch_digital_rocks`): the Fontainebleau
   sandstone, the sphere pack and the properties that its codes computed (``REFERENCES``);
@@ -78,11 +89,21 @@ with them.
   built, at R = 0.1 by default) and their S–N curves fitted with the run-outs kept, per study
   and pooled (:func:`~morphogen.validation.am_coupons.strengths`), against which the struts
   of the case study of the fatigue of titanium lattices are set;
+* :mod:`morphogen.validation.diameter_fatigue`: the fatigue of 316L printed by laser at three
+  diameters (Trombley et al. 2025), its tests fetched at run time from Materials Commons
+  (:func:`~morphogen.validation.diameter_fatigue.fetch`), its published strengths found again
+  by the random fatigue limit, and its size effect predicted by the weakest link, by the
+  residual stress and by both (:func:`~morphogen.validation.diameter_fatigue.explain`);
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented
   volumes, the nanoindentation of their walls, their compression tests with the strains of
   image correlation, and the authors' homogenization and simulated tests;
+* :mod:`morphogen.validation.waam_walls`: twelve steel walls welded bead by bead, of the
+  Wire-arc Additive Manufacturing Open Repository on Zenodo: the layers, the temperatures of
+  their plates and the hardness of six of them, shipped
+  (:func:`~morphogen.validation.waam_walls.waam_walls`), against which
+  :mod:`morphogen.laser.deposition` and :mod:`morphogen.laser.multicycle` are checked;
 * :mod:`morphogen.validation.fibre_scans`: the scans of carbon fibre composites of Jeppesen
   et al. (2021) on Zenodo and of Emerson et al. (2017) at DTU, fetched at run time
   (:func:`~morphogen.validation.fibre_scans.fetch_jeppesen`,
@@ -105,6 +126,32 @@ with them.
 * :mod:`morphogen.validation.foam_crush`: an open-cell aluminium foam and two printed copies of
   it, scanned and crushed by Matheson et al. (2017): their scale, their likeness and the loads
   of their first collapse;
+* :mod:`morphogen.validation.ply_cracking`: the cross-ply laminates of TU Delft whose 90° plies
+  crack in fatigue (Li et al. 2022), fetched at run time
+  (:func:`~morphogen.validation.ply_cracking.fetch`), and a coupon of NASA (Chiachío et al.
+  2014): their stiffness at the density of cracks measured, and the growth of the cracks,
+  against :mod:`morphogen.laminates.cracking`;
+* :mod:`morphogen.validation.materials_commons`: the published datasets of Materials Commons
+  (PRISMS Center, University of Michigan), their folders listed and their files fetched one
+  by one and checked (:func:`~morphogen.validation.materials_commons.fetch`), without the
+  archives of tens of gigabytes that the site offers;
+* :mod:`morphogen.validation.printed_lattices`: seventeen steel lattices built by laser
+  powder-bed fusion and scanned by tomography (Materials Commons, dataset 2723), fetched
+  slice by slice, laid on the surfaces they were printed from: how far their surfaces stand
+  from the design by the direction they face
+  (:func:`~morphogen.validation.printed_lattices.measured_lattices`), the surface of each
+  steel for :mod:`morphogen.lattices.asbuilt`, and the cells of a scan for the solvers;
+* :mod:`morphogen.validation.coarsening`: the interfaces of a mixture that coarsens (their
+  length, mean curvature, genus and autocorrelations:
+  :func:`~morphogen.validation.coarsening.interface_statistics`) against those that Andrews,
+  Voorhees and Thornton (2020) published, for the patterns of
+  :mod:`morphogen.models.spinodal`;
+* :mod:`morphogen.validation.prisms_fatigue`: the polycrystals of aluminium 7075-T6 cycled by
+  PRISMS-Fatigue (Yaghoobi et al. 2021), fetched at run time from Materials Commons
+  (:func:`~morphogen.validation.prisms_fatigue.read`): their slips, against whose published
+  extremes the fatigue indicators of :mod:`morphogen.homogenization.fatigue_indicators` are
+  set, and the same grains cycled by morphoGen
+  (:func:`~morphogen.validation.prisms_fatigue.simulate`);
 * :mod:`morphogen.validation.holdout`: models judged on the data that they were not fitted
   to, a group of tests held out at a time (:func:`cross_validate`), and the range of
   stretch over which a fitted law stays a stable material (:func:`stable_range`);

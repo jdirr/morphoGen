@@ -361,6 +361,7 @@ from morphogen.models.hierarchy import HierarchicalStructure, Hierarchy
 from morphogen.models.honeycomb import Honeycomb, PrismaticCells
 from morphogen.models.hybrid import Hybrid, HybridStructure
 from morphogen.models.image import ImageModel, ImageStructure
+from morphogen.models.implicit_particles import ImplicitParticleStructure, ImplicitShape
 from morphogen.models.interlocking import Interlocking, OsteomorphicLayer
 from morphogen.models.iterated_leaves import IteratedDeadLeaves
 from morphogen.models.kidney_fibers import KidneyFibers
@@ -561,6 +562,8 @@ __all__ = [
     "HybridTokensStructure",
     "ImageModel",
     "ImageStructure",
+    "ImplicitParticleStructure",
+    "ImplicitShape",
     "InfluenceTessellation",
     "Interlocking",
     "IteratedDeadLeaves",

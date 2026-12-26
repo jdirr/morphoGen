@@ -1,9 +1,10 @@
 """Meshes: conforming tetrahedral meshes of implicit morphologies (MMG), with 4-node or
 10-node elements whose curved edges follow the interfaces, exact meshes without a
-background grid, meshes of a ball symmetric with respect to its centre (spherical volume
-elements), triangular meshes of the plane (the exact columnar grains of tessellations of
-coplanar germs, the sections of any structure), voxel hexahedra and surface meshes
-(marching cubes). Periodic meshes of any shape (:mod:`morphogen.mesh.periodic`): the
+background grid, meshes of two phases without MMG by isosurface stuffing
+(:mod:`morphogen.mesh.stuffing`), meshes of a ball symmetric with respect to its centre
+(spherical volume elements), triangular meshes of the plane (the exact columnar grains of
+tessellations of coplanar germs, the sections of any structure), voxel hexahedra and
+surface meshes (marching cubes). Periodic meshes of any shape (:mod:`morphogen.mesh.periodic`): the
 links of their nodes by the periods of an oblique lattice (multi-point constraints), and
 the whole cells of power diagrams of lattices of the plane."""
 
@@ -18,6 +19,7 @@ from morphogen.mesh.periodic import (
     random_germs,
     whole_cell_mesh,
 )
+from morphogen.mesh.stuffing import stuffed_mesh
 from morphogen.mesh.surface import SurfaceMesh, surface_mesh
 from morphogen.mesh.tetra import TetMesh
 from morphogen.mesh.triangles import TriMesh, plane_mesh
@@ -46,6 +48,7 @@ __all__ = [
     "plane_mesh",
     "polyhedral_mesh",
     "random_germs",
+    "stuffed_mesh",
     "surface_mesh",
     "voxel_mesh",
     "whole_cell_mesh",

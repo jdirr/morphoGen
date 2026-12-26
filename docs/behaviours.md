@@ -48,6 +48,10 @@ steel](tutorial_steel.md) and of [a resin](tutorial_resin.md).
   Hockett–Sherby as the yield stress of a von Mises plasticity, functions of the plastic
   strain, its rate and the temperature; the adiabatic heating of the plastic work
   (Taylor–Quinney); the failure of Johnson and Cook; written for OpenRadioss (LAW2).
+* The viscoelastic, viscoplastic law of thermoplastic polymers (`thermoplastic`): Maxwell
+  branches, yield stresses of their own in tension and compression, a flow that depends on the
+  pressure and on the rate; the temperature, Mullins' softening and self-heating; published
+  polyamide 12, polypropylene and polyurethane.
 * Behaviours written in MFront (TFEL), integrated by MGIS (optional, from conda-forge):
   standard behaviours in small or finite strains in place of morphoGen's own, by
   finite elements, on voxels (CPU or GPU) and at a material point, crystals turned by
@@ -130,6 +134,60 @@ print(steel.flow_stress.yield_stress(0.1, rate=1e3, temperature=600.0))  # 947 M
 The same material goes on a mesh, on a voxel image (the FFT solver) and in finite strains,
 as the other behaviours; in explicit dynamics, the law of Johnson and Cook is written as
 OpenRadioss's LAW2 with its temperatures ([Explicit dynamics](dynamics.md)).
+
+## Thermoplastic polymers
+
+A polymer creeps, yields later in compression than in tension and hardens with the rate.
+`thermoplastic` gives a material the viscoelastic, viscoplastic law of Nguyen et al. (2016) and,
+with temperature, cycles and self-heating, of Jinaga et al. (2025) ([theory,
+§376](theory.md#376-thermoplastic-polymers-a-viscoelastic-viscoplastic-law-homogenizationthermoplastics)
+and [§377](theory.md#377-thermoplastic-polymers-temperature-softening-under-cycles-and-self-heating-homogenizationthermoplastics)).
+Four published materials go by their names:
+
+| `polymer` | Material | Identified by |
+| --- | --- | --- |
+| `pa12_vertical`, `pa12_horizontal` | laser-sintered polyamide 12, pulled along the building direction or across it, 23 °C | Wu et al. (2023) |
+| `polypropylene` | moulded polypropylene, −10 °C to 70 °C | Jinaga et al. (2025) |
+| `polyurethane` | laser-sintered thermoplastic polyurethane, 23 °C, to 185 % of strain | Jinaga et al. (2025) |
+
+```python
+import numpy as np
+
+from morphogen.homogenization import Material, simulate_point
+from morphogen.homogenization.thermoplastics import Thermoplastic
+
+pa12 = Material(thermoplastic="pa12_vertical")  # its elastic constants: the instantaneous ones
+path = {"times": [0, 10, 100], "increments": 40, "strain": {"11": [0, 0.04, 0.04]}}
+out = simulate_point(pa12, path, kinematics="finite")  # tension, then relaxation
+
+# a published polymer with values of one's own: warmer, and heated by its own work
+hot = Thermoplastic.from_config({"polymer": "polypropylene", "temperature": 343.15})
+strain, time = np.linspace(0, 0.1, 101), np.linspace(0, 10, 101)
+test = hot.uniaxial(strain, time)  # a bar of free sides: stress, transverse strain, heating
+print(test.stress[-1], test.heating[-1])
+
+mine = Material(
+    thermoplastic={  # MPa, s
+        "young": 1200, "poisson": 0.4,  # the equilibrium spring
+        "branches": [[300, 1.0], [200, 100.0]],  # Young's modulus and relaxation time
+        "compression": [40, 5, 20, 100],  # s0 + h0 g + h1 (1 - exp(-h2 g))
+        "tension": [28, 0, 15, 150],
+        "exponent": 3.0, "plastic_poisson": 0.35,
+        "viscosity": 5000, "rate_exponent": 0.2,
+    }
+)  # fmt: skip
+```
+
+The moduli are in the unit of the stresses and the relaxation times in that of the path. The
+law works at a material point, by finite elements and on voxel images, in small and finite
+strains; its tangent is not symmetric, so its solves cost more than a metal's. `identify_references`
+finds its parameters by their names (`viscosity`, `rate_exponent`, `tension0` … `tension3`,
+`compression0` …, `E1`, `tau1` …), and a Bayesian calibration gives them with their
+uncertainty ([guide](bricks.md#bayesian-calibration)).
+
+Two things to know. The strain rate matters at all strains, so a path needs the times of the
+test. And the instantaneous modulus of the polyamide (6.9 GPa) is that of a branch that relaxes in a
+microsecond: over a second it is 1.6 GPa, which `law.relaxation(times)` gives.
 
 ## Crystal plasticity
 
@@ -503,7 +561,9 @@ path nor for a given set of calibration paths. It holds only for paths drawn lik
 calibration paths, by the same random generator: a path of another kind (larger
 strains, other components, a long cyclic history) has no guarantee at all. With fewer
 than `level/(1 - level)` calibration paths (9 at 0.9, 19 at 0.95) the band is infinite,
-and a warning says so.
+and a warning says so. The [case study on published paths](case_learned_paths.md) shows what
+this means: a law at 1 % on random walks errs by 8 % on cycles within the same strains, and its
+band at 0.9 holds one cycle in twenty.
 
 The model keeps the domain of its training strains (`model.metadata["domain"]`, read by
 `Domain.from_dict`): the box of each strain component, and the ellipsoid of their mean
