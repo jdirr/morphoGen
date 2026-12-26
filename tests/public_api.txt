@@ -8915,6 +8915,7 @@ morphogen.models.sheets.SheetSurface.summary(self)
 morphogen.models.sheets.SheetSurface.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.sheets.indentation_covariogram(profile, s)
 morphogen.models.sheets.indentation_profile(profile, u)
+morphogen.models.spinodal.LONGEST_STEP
 morphogen.models.spinodal.SPINODAL
 morphogen.models.spinodal.STABILIZATION
 morphogen.models.spinodal.Spinodal(volume_fraction=0.5, wavelength=1.0, coarsening=10.0, resolution=12, noise=0.05)
@@ -10945,6 +10946,9 @@ morphogen.validation.battery_electrodes.VOXEL
 morphogen.validation.battery_electrodes.fetch(electrodes, directory, *, omegas=(0.01, 0.99), timeout=120.0)
 morphogen.validation.battery_electrodes.material(electrode)
 morphogen.validation.battery_electrodes.read_volume(path, electrode=None)
+morphogen.validation.coarsening.InterfaceStatistics(length, mean_curvature, curvature_deviation, genus, fraction, distance, phase, curvature)
+morphogen.validation.coarsening.coarsened_mixture()
+morphogen.validation.coarsening.interface_statistics(c, *, window=0.4)
 morphogen.validation.comparison.ValidationComparison(simulated, measured, numerical=0.0, inputs=0.0, data=0.0)
 morphogen.validation.comparison.ValidationComparison.consistent(self, coverage=2.0)
 morphogen.validation.comparison.ValidationComparison.error
@@ -11028,6 +11032,14 @@ morphogen.validation.heather.heather(path, resolution='coarse')
 morphogen.validation.heather.read_rdata(raw)
 morphogen.validation.holdout.cross_validate(items, fit, score, *, groups=None)
 morphogen.validation.holdout.stable_range(stretch, stress)
+morphogen.validation.materials_commons.PublishedFile(dataset, path, identifier, size=0, md5='')
+morphogen.validation.materials_commons.PublishedFile.is_folder
+morphogen.validation.materials_commons.PublishedFile.name
+morphogen.validation.materials_commons.URL
+morphogen.validation.materials_commons.content(file, *, timeout=300.0)
+morphogen.validation.materials_commons.fetch(dataset, path, directory, *, timeout=300.0)
+morphogen.validation.materials_commons.folder(dataset, path='/', *, timeout=120.0)
+morphogen.validation.materials_commons.licence(dataset, *, timeout=120.0)
 morphogen.validation.mechanical_mnist.DISPLACEMENTS
 morphogen.validation.mechanical_mnist.RAW_FILES
 morphogen.validation.mechanical_mnist.RAW_URL
@@ -11043,10 +11055,12 @@ morphogen.validation.mixed_mode.MIXED_MODE_TESTS
 morphogen.validation.mixed_mode.MixedModeTest(number, image, time, edges, residuals, force, torque)
 morphogen.validation.mixed_mode.MixedModeTest.edge(self, edge, face='mean')
 morphogen.validation.mixed_mode.MixedModeTest.motion(self, edge, face='mean', images=None)
+morphogen.validation.mixed_mode.MixedModeTest.name
 morphogen.validation.mixed_mode.MixedModeTest.notches
 morphogen.validation.mixed_mode.MixedModeTest.phases(self, pixel)
 morphogen.validation.mixed_mode.MixedModeTest.steps
 morphogen.validation.mixed_mode.RAW_FILES
+morphogen.validation.mixed_mode.RAW_RECORDS
 morphogen.validation.mixed_mode.affine_edge(y, u)
 morphogen.validation.mixed_mode.fetch_mixed_mode_tests(directory, *, timeout=60.0)
 morphogen.validation.mixed_mode.mixed_mode_tests()
@@ -11267,6 +11281,36 @@ morphogen.validation.polyurethane.TensileCurve.stretch
 morphogen.validation.polyurethane.fetch_polyurethane_curves(directory, *, timeout=60.0)
 morphogen.validation.polyurethane.polyurethane_curves()
 morphogen.validation.polyurethane.prepare_polyurethane_curves(directory, output=None, *, block=4)
+morphogen.validation.printed_lattices.CELL
+morphogen.validation.printed_lattices.DATASET
+morphogen.validation.printed_lattices.Design(distance, grid, half)
+morphogen.validation.printed_lattices.Design.at(self, points)
+morphogen.validation.printed_lattices.Design.normals(self, points)
+morphogen.validation.printed_lattices.Design.spacing
+morphogen.validation.printed_lattices.Design.volume
+morphogen.validation.printed_lattices.Deviations(distance, normal, weight)
+morphogen.validation.printed_lattices.Deviations.mean
+morphogen.validation.printed_lattices.LATTICES
+morphogen.validation.printed_lattices.Placement(matrix, shift, rotation, residuals)
+morphogen.validation.printed_lattices.Placement.apply(self, points)
+morphogen.validation.printed_lattices.Placement.strain
+morphogen.validation.printed_lattices.SlopeProfile(build, u, mean, scatter, share, explained)
+morphogen.validation.printed_lattices.deviations(points, design, placement, *, skin=1.0, farthest=0.6, sample=600000, seed=1)
+morphogen.validation.printed_lattices.fetch_design(directory, cell, density, *, timeout=300.0)
+morphogen.validation.printed_lattices.fetch_scan(directory, alloy, cell, density, *, step=2, workers=3, timeout=300.0)
+morphogen.validation.printed_lattices.fit_law(profile, *, exponents=None)
+morphogen.validation.printed_lattices.grey_levels(volume, *, stride=2)
+morphogen.validation.printed_lattices.measure(volume, voxel, design, *, level=None)
+morphogen.validation.printed_lattices.measured_lattices()
+morphogen.validation.printed_lattices.moved_image(design, surface, voxel, *, cells=1, level_set=False)
+morphogen.validation.printed_lattices.place(points, design, *, sample=40000, seed=0)
+morphogen.validation.printed_lattices.prepare_printed_lattices(folder, lattices=(('316L', 'BCC', 20), ('316L', 'BCC', 30), ('316L', 'BCC', 35), ('316L', 'Gyroid', 30), ('316L', 'Gyroid', 35), ('316L', 'Octet', 20), ('316L', 'Octet', 30), ('316L', 'Octet', 35), ('4340', 'BCC', 20), ('4340', 'BCC', 30), ('4340', 'BCC', 35), ('4340', 'Gyroid', 20), ('4340', 'Gyroid', 30), ('4340', 'Gyroid', 35), ('4340', 'Octet', 20), ('4340', 'Octet', 30), ('4340', 'Octet', 35)), *, report=None)
+morphogen.validation.printed_lattices.read_design(path, *, spacing=0.08, margin=1.0)
+morphogen.validation.printed_lattices.read_scan(path)
+morphogen.validation.printed_lattices.scan_surface(volume, voxel, level=None)
+morphogen.validation.printed_lattices.scanned_image(volume, voxel, placement, *, level, centre, spacing, cells=2)
+morphogen.validation.printed_lattices.slope_profile(dev, build=None, *, bins=20)
+morphogen.validation.printed_lattices.steel_surface(alloy, cells=('BCC', 'Gyroid', 'Octet'))
 morphogen.validation.redenbach.CELLS
 morphogen.validation.redenbach.FACES
 morphogen.validation.redenbach.FACE_EDGES
