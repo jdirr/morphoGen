@@ -50,7 +50,8 @@ length of the path in the specimen (time and energy).
    along x, y and z) check the quasi-steady cycles and give the heat that the
    previous tracks leave.
    A part that grows bead by bead on a substrate (an arc or a laser melting a wire or a
-   powder) has its own solver, `laser.deposition` ([theory notes](theory.md) §365).
+   powder) has its own solver, `laser.deposition` ([theory notes](theory.md) §365); what the
+   thermocouples of its plate read has formulas (§5 below).
 2. **Metallurgy** (`laser.metallurgy`). C–Mn steels: austenite at the peak of each cycle
    (lever rule with the `A3` line, `Ac1` and `Ac3` of Andrews plus a superheat of the
    laser heating rates), martensite on cooling (Koistinen–Marburger below Andrews's `Ms`
@@ -294,6 +295,43 @@ morphogen template laser_corrugated -o laser.yaml
 morphogen laser laser.yaml            # results/ laser.json, curves, history, G-code, maps
 morphogen laser laser.yaml --no-optimization
 ```
+
+## 5. The heat of a deposited wall
+
+The beams of §4 treat a sheet that is there. In directed energy deposition the laser follows its
+toolpath on a plate, and the part grows under it. `morphogen.laser.deposition_heat` computes, in
+closed form or along one dimension, what the thermocouples of the plate read
+([theory](theory.md), §363). It takes seconds, and averages the wall along its length. For the
+temperature of each point of the part, bead by bead in three dimensions, use `laser.GrowingPart`
+(§365):
+
+* `path_temperature`: a plate at given points and times under a beam that follows any path;
+* `locate_sensors`: the places of thermocouples that a record does not give, and the thickness
+  and absorbed power of the plate, from the first layers of a process log;
+* `grow_wall`: the wall averaged along its length, layer after layer, on a plate held at its
+  temperature, insulated, or that warms up (`BasePlate`); `growing_wall_profile`, its profile
+  far from its base in closed form.
+
+```python
+import numpy as np
+from morphogen.laser import BasePlate, Beam, ThermalProperties, grow_wall, path_temperature
+
+steel = ThermalProperties(conductivity=20.0, density=7800.0, heat_capacity=540.0,
+                          convection=10.0, emissivity=0.3)  # fmt: skip
+turn = np.linspace(0, 2 * np.pi, 200)
+path = np.column_stack([25 * turn / 6, 25 * np.cos(turn), 25 * np.sin(turn)])  # t, x, y at 6 mm/s
+beam = Beam(power=850.0, speed=6.0, radius=2.0, absorptivity=0.5)
+read = path_temperature([[30.0, 0.0], [0.0, 33.0]], [5, 15, 30], path, beam, 12.0, steel)
+
+wall = grow_wall(0.5 * 850, length=157.0, thickness=2.7, layer=0.7, layers=40, period=28.0,
+                 props=steel, heating=26.0, plate=BasePlate(capacity=400.0, loss=2.5, resistance=0.1))  # fmt: skip
+wall.plate, wall.top, wall.down  # °C, °C and W into the plate, at the end of each layer
+```
+
+On four coupons of 316L whose record gives the readings but not the places of the
+thermocouples, the places are found 3 to 8 mm from the path, and the plate, calibrated on one build, is
+predicted in two others within 7 °C (rms) and in the last 22 °C too cold ([case
+study](case_ded_walls.md)).
 
 ## References
 
