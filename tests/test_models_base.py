@@ -628,6 +628,10 @@ CONFIGS = {
         },
         False,
     ),
+    "printed_beads": (
+        {"width": 0.8, "height": 0.4, "gap": 0.3, "angles": [45, -45], "rounding": 0.6},
+        True,
+    ),
     "coextrusion": ({"stages": 2, "elements": 7, "fractions": [0.4, 0.2, 0.15, 0.25]}, False),
     "accumulative_stacking": (
         {"stages": 2, "stack": 2, "fractions": [0.2, 0.4, 0.25, 0.15], "particle": "cube"},
