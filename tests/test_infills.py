@@ -8,11 +8,11 @@ import math
 
 import numpy as np
 import pytest
-from tests.test_toolpaths import FFF, solid, tube
 
 import morphogen as mg
 from morphogen.models import infills
 from morphogen.printing.toolpaths import toolpath
+from test_toolpaths import FFF, solid, tube
 
 STRAIGHT = tuple(infills.MULTIPLES)
 

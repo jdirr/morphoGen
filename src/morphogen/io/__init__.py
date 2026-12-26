@@ -38,6 +38,10 @@ Orientations   ``.ang`` (EDAX/TSL) and ``.ctf`` (Oxford Instruments/HKL) orienta
 Sections       the stiffness of a homogenized periodic plate as the section of its shells
                (Abaqus' ``*SHELL GENERAL SECTION`` and ``*TRANSVERSE SHEAR STIFFNESS``;
                :mod:`morphogen.io.shells`)
+Toolpaths      G-code, written and read back, its continuous spirals cut into turns
+               (:mod:`morphogen.io.gcode`); the AutomationML files of the planners of
+               metal deposition, read (:mod:`morphogen.io.automationml`); 3MF
+               (:mod:`morphogen.io.printing`)
 Particles      one phase without its matrix, for the discrete element method: a closed
                surface per particle (``.stl``, ``.obj``, ``.vtu``), tables, LAMMPS /
                LIGGGHTS data files and YADE columns of the spheres
@@ -62,6 +66,7 @@ from morphogen.io.amitex import (
     write_amitex_field,
     write_amitex_loading,
 )
+from morphogen.io.automationml import read_automationml
 from morphogen.io.calculix import (
     ccx_executable,
     frd_to_vtu,
@@ -302,6 +307,7 @@ __all__ = [
     "read_amitex_run",
     "read_amitex_zones",
     "read_aster_mesh",
+    "read_automationml",
     "read_code_aster",
     "read_dat",
     "read_ebsd",

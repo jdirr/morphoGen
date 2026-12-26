@@ -8,7 +8,6 @@ import math
 
 import numpy as np
 import pytest
-from tests.test_toolpaths import FFF, solid
 
 import morphogen as mg
 from morphogen.homogenization.apparent import homogenize
@@ -23,6 +22,7 @@ from morphogen.models.beads import (
     rounding_for_voids,
 )
 from morphogen.printing import printed_solid, toolpath
+from test_toolpaths import FFF, solid
 
 BOX = mg.Domain(size=(4.0, 3.0, 2.0), periodic=False, unit="mm")
 
@@ -432,6 +432,8 @@ def test_a_spiral_of_gcode(tmp_path):
     assert late.sum() > 150
     assert np.allclose(beads.height[late], 0.2, atol=5e-3)
     assert np.allclose(beads.width[late], 0.4, atol=0.02)
+    top = beads.start[:, 2] + 0.5 * beads.height  # it climbs all along, not turn by turn
+    assert np.allclose(top[100:], 0.2 + 0.002 * np.arange(1, 301), atol=1e-6)
 
 
 @pytest.mark.parametrize("pattern", ["cubic", "quarter_cubic", "octet", "gyroid"])

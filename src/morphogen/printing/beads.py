@@ -39,6 +39,7 @@ over it), with a margin of void on the other sides.
 
 from __future__ import annotations
 
+import itertools
 import math
 from pathlib import Path
 
@@ -167,17 +168,23 @@ def _from_gcode(read: dict, width, height, filament: float, rounding: float):
     section = 0.25 * math.pi * filament**2
     paths, tops, areas = [], [], []
     for lay in read["layers"]:
-        for points, pushed in zip(lay["paths"], lay["extruded"], strict=True):
-            a, b = _segments(points, False)
+        for points, levels, pushed in zip(lay["paths"], lay["heights"], lay["extruded"],
+                                          strict=True):  # fmt: skip
+            a, b = points[:-1], points[1:]
+            keep = np.any(a != b, axis=1)
+            a, b, top = a[keep], b[keep], levels[1:][keep]
             length = float(np.linalg.norm(b - a, axis=1).sum())
             if not length > 0.0:
                 continue
             if width is None and not pushed > 0.0:
                 raise ValueError("printed_solid: paths with no filament pushed (the axis E): "
                                  "give the width of the beads")  # fmt: skip
-            paths.append((a, b))
-            tops.append(float(lay["z"]))
-            areas.append(pushed * section / length)
+            # a path that climbs (a turn of a spiral) in pieces, each at its height
+            cuts = [0, *(np.flatnonzero(np.abs(np.diff(top)) > 1e-9) + 1).tolist(), len(top)]
+            for i, j in itertools.pairwise(cuts):
+                paths.append((a[i:j], b[i:j]))
+                tops.append(float(top[i]))
+                areas.append(pushed * section / length)
     if not paths:
         return []
     if height is None:
