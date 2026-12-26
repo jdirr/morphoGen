@@ -272,10 +272,11 @@ def aluminium(parameters: Mapping = ALUMINIUM, *, recovery: bool = False) -> Mat
     )
 
 
-def strain_path(cycles: int = 3, steps: int = 20) -> dict:
+def strain_path(cycles: int = 1, steps: int = 20) -> dict:
     """The published path: the axial strain between -0.7 % and +0.7 %, compression first, one
     reversal in 1.4 s, in ``steps`` steps (half of them for the first ramp); the mean
-    lateral stresses and the mean shear strains are zero."""
+    lateral stresses and the mean shear strains are zero. Three ``cycles`` were published; with
+    a linear backstress the first is already the stabilized one."""
     if cycles < 1 or steps < 2:
         raise ValueError("strain_path: one cycle and two steps or more")
     ends = 2 * cycles + 1
@@ -300,7 +301,7 @@ class SimulatedCycle:
     result: object
 
 
-def simulate(volume: Instantiation, *, cycles: int = 3, steps: int = 20, material=None,
+def simulate(volume: Instantiation, *, cycles: int = 1, steps: int = 20, material=None,
              **options) -> SimulatedCycle:  # fmt: skip
     """The grains of a ``volume`` through :func:`strain_path` by the FFT solver, of a
     ``material`` (:func:`aluminium` by default); ``options`` of

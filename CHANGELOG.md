@@ -129,6 +129,22 @@ What changed from one version of morphoGen to the next, newest first.
   their nets for κ = 3, always from above), the member adding against the program of the
   whole ground structure, and in cells the bound of a uniform stress,
   `(|σ1| + |σ2| + |σ3|)/σ0`.
+* Fatigue indicator parameters of crystal plasticity
+  (`morphogen.homogenization.fatigue_indicators`; §388): the net slips and the stresses normal
+  to the slip planes at the peak and the valley of a cycle, kept along the paths of the finite
+  element and FFT solvers (`SlipHistory`); the crystallographic parameter of Fatemi and Socie
+  (`fatemi_socie_indicator`, `cycle_indicators`); its means over the slip bands of the grains
+  of a voxel image, their sub-bands and the grains (`SlipBands`), the highest grains of an
+  ensemble; Gumbel's and Fréchet's laws of the extremes (`fit_extremes`, `ExtremeValueLaw`)
+  by maximum likelihood, by the highest values of a sample and by the plotted line, and what
+  they give over larger volumes. The steps given to a `monitor` carry the internal variables
+  (`StepState.state`).
+* The published volumes of PRISMS-Fatigue (`morphogen.validation.prisms_fatigue`; §388):
+  aluminium 7075-T6 cycled at ±0.7 %, fetched at run time from Materials Commons. From their
+  slips, the highest of 22 269 grains fall on the published figure; four of the volumes cycled
+  by the FFT solver rank their grains as published (0.998) with median ratios of 0.997 to
+  1.008, the highest grain 14 and 22 % low in two of them, for want of a backstress that
+  saturates.
 
 ### Changed
 
