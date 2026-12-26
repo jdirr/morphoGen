@@ -49,12 +49,18 @@ length of the path in the specimen (time and energy).
    (`TrackKernel`). Transient finite volumes of the whole blank (implicit, split
    along x, y and z) check the quasi-steady cycles and give the heat that the
    previous tracks leave.
+   A part that grows bead by bead on a substrate (an arc or a laser melting a wire or a
+   powder) has its own solver, `laser.deposition` ([theory notes](theory.md) §365).
 2. **Metallurgy** (`laser.metallurgy`). C–Mn steels: austenite at the peak of each cycle
    (lever rule with the `A3` line, `Ac1` and `Ac3` of Andrews plus a superheat of the
    laser heating rates), martensite on cooling (Koistinen–Marburger below Andrews's `Ms`
    of the austenite's carbon; bainite beyond a critical cooling time `t8/5`),
    hardnesses of Maynier et al. (1978), tempering of martensite by the Hollomon–Jaffe
-   parameter accumulated by additivity. AISI 430: the hardness gained as a function of
+   parameter accumulated by additivity. For a metal heated many times, as in a wall welded
+   bead by bead, `laser.multicycle` follows the ferrite, pearlite, bainite and martensite
+   along its temperatures ([theory notes](theory.md) §366); set against
+   [welded walls](case_waam_walls.md), it needs indents of the same wire to be of use.
+   AISI 430: the hardness gained as a function of
    the peak temperature (calibrated on the thesis), tempered the same way. Carburizing,
    nitriding and alloying: the coating (or nitrogen, Sieverts) mixed into the melt pool
    of each track by mass balance.

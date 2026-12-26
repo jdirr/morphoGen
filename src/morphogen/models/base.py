@@ -398,6 +398,15 @@ class Microstructure(ABC):
         in different pieces. None for the other structures."""
         return None
 
+    def implicit_tree(self, depth: float = 0.0):
+        """The tree of smooth leaves of the phase 1 of the structures whose function is a
+        combination of others by minima and maxima — the parts, the unions, intersections,
+        differences and complements of models — (:class:`morphogen.models.trees.Tree`):
+        the meshers follow the sharp edges where two of its leaves meet, and name the faces
+        of the phase after their leaves. ``depth`` goes to the smooth pieces of the
+        components (:meth:`implicit_pieces`). None for the other structures."""
+        return None
+
     def contains(self, points) -> np.ndarray:
         """Whether points lie in phase 1."""
         raise NotImplementedError(f"{type(self).__name__} does not support point queries")

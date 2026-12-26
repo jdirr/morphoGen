@@ -3,9 +3,11 @@
 The [six notched beams](case_mortar.md) of the previous case study broke in mode I under a
 loading nose, and the model of fracture of morphoGen predicted their peak within twice the
 uncertainty of the comparison. A crack that turns is a harder test. This case study takes
-the two mixed-mode tests of the CARPIUC benchmark of the LMT (Carpiuc 2015; Poncelet
-2018): blocks of the same mortar, notched, glued between the plates of a hexapod and
+the mixed-mode tests of the CARPIUC benchmark of the LMT (Carpiuc 2015; Poncelet 2018,
+2019): blocks of the same mortar, notched, glued between the plates of a hexapod and
 pulled, sheared and rotated in their plane, whose cracks start, turn, branch and link up.
+Sections 1 to 4 follow two of them in detail, section 5 sets three more against the same
+model.
 The benchmark gives the displacements that digital image correlation measured on two
 lines of each face, the upper and lower edges of a section 200 × 150 mm, and asks the
 simulations to prescribe them and to compare the forces and the cracks. Here the section
@@ -18,10 +20,12 @@ Poncelet (2018) published the data under the CC BY 4.0 licence (Zenodo,
 doi:10.5281/zenodo.3233491). `morphogen.validation` holds them processed
 (`mixed_mode_tests`): for every correlated image, the motion of each measured edge
 reduced to an affine field, the forces and the torque. `fetch_mixed_mode_tests` downloads
-the raw files and checks them, and `prepare_mixed_mode_tests` processes them again. The
+the raw files and checks them, and `prepare_mixed_mode_tests` processes them again. The three
+tests of section 5 are two more records of the same author and licence
+(doi:10.5281/zenodo.2625006 and 10.5281/zenodo.2624327). The
 pages cited below are those of the benchmark's description, a file of the same record.
 
-The snippets follow each other in one session and take about fifteen minutes at the sizes
+The snippets follow each other in one session and take about twenty-five minutes at the sizes
 of the page, most of it in the finest of the three grids of section 4.
 
 ## 1. The tests and their measured loading
@@ -32,7 +36,8 @@ from matplotlib.figure import Figure
 
 from morphogen.validation import MIXED_MODE_TESTS, mixed_mode_tests
 
-tests = mixed_mode_tests()
+every = mixed_mode_tests()  # the five tests of the benchmark, by their number
+tests = {number: every[number] for number in (1, 2)}
 THICKNESS = MIXED_MODE_TESTS["block"]["thickness"]  # mm
 EDGES = ("top", "bottom")
 
@@ -502,23 +507,179 @@ uncertainties of f_t and G_F are those of the means of the batch; a single block
 from them by the scatter of its batch, 0.4 MPa and 18.8 N/m. Taken so, they bring u_input
 of the second test to 0.51 kN and its interval to [0.06, 2.13] kN: the verdict holds.
 
-## 5. What the comparison says
+## 5. Three more tests
 
-* **The first propagations are over-predicted by a quarter.** Driven by the measured
-  edges, with the benchmark's mortar, the model peaks at 5.11 and 5.28 kN in shear where
-  the blocks peaked at 4.08 and 4.18 kN. The comparison of the first test is consistent at
-  k = 2 and that of the second is not; were the modulus known exactly (u_val = 0.26 and
-  0.20 kN), neither would be.
+Two tests cannot tell a bias of the model from the scatter of the tests. Poncelet (2019)
+published three more blocks of the same mortar, tested on the same machine and measured in
+the same way.
+
+```python
+more = {number: every[number] for number in (3, 4, 5)}
+LAST = {3: 70, 4: 91, 5: 127}  # images: the ends of the first shears
+MORE_RUNS = {3: np.arange(1, 281), 4: np.arange(1, 92), 5: np.arange(1, 335)}  # every image
+SHOWN = {3: (70, 120, 280), 4: (91,), 5: (127, 334)}  # images: the cracks drawn below
+COARSER = 5  # images per step of the runs on the finer grid
+
+
+def first_shear(number, stride=1, **options):
+    """The largest computed shear force (kN) of the first shear of one of the three tests."""
+    images = MORE_RUNS[number][MORE_RUNS[number] <= LAST[number]]
+    images = np.union1d(images[::stride], LAST[number])
+    return run(more[number], images, **options)[0][:, 0].max()
+
+
+later, checks = {}, {}
+for number, test in more.items():
+    images = MORE_RUNS[number]
+    steps = [int(np.searchsorted(images, image)) + 1 for image in SHOWN[number]]
+    forces, result = run(test, images, snapshots=steps)
+    later[number] = images, forces, result, steps
+    early = images <= LAST[number]
+    simulated = float(forces[1:][early, 0].max())
+    peak = float(np.nanmax(test.force[: LAST[number] + 1, 0]))
+    coarse = first_shear(number, stride=COARSER)
+    numerics = {
+        "grid": abs(first_shear(number, stride=COARSER, pixel=PIXEL / 2) - coarse),
+        "tolerance": abs(first_shear(number, stride=COARSER, tolerance=1e-4) - coarse),
+    }
+    effects = {
+        "f_t": first_shear(number, strength=STRENGTH + uncertainties["f_t"]) - simulated,
+        "G_F": first_shear(number, toughness=TOUGHNESS + uncertainties["G_F"]) - simulated,
+        "E": first_shear(number, young=YOUNG + uncertainties["E"]) - simulated,
+        "faces": (first_shear(number, face=1) - first_shear(number, face=2)) / np.sqrt(12),
+    }
+    comparison = compare(
+        simulated,
+        peak,
+        numerical=float(np.sqrt(sum(value**2 for value in numerics.values()))),
+        inputs=float(np.sqrt(sum(value**2 for value in effects.values()))),
+        data=MIXED_MODE_TESTS["uncertainties"]["force"],
+    )
+    checks[number] = numerics, effects, comparison
+    print(
+        f"test {number} ({test.name}): S {simulated:.3f}, D {peak:.3f} kN;",
+        {name: round(float(value), 3) for name, value in (numerics | effects).items()},
+        comparison.to_dict(),
+        f"damage {result.damage[steps[0]]:.2f}; tension at the end, computed / measured: "
+        f"{forces[-1, 1]:.2f} / {test.force[-1, 1]:.2f} kN",
+    )
+
+errors = {number: results[number][4] for number in tests}
+errors |= {number: checks[number][2] for number in more}
+slopes = {number: results[number][3]["E"] for number in tests}
+slopes |= {number: checks[number][1]["E"] for number in more}
+relative_errors = np.array([errors[n].error / errors[n].measured for n in errors])
+asked = {n: (YOUNG - errors[n].error / slopes[n] * uncertainties["E"]) / 1e3 for n in errors}
+print(
+    "errors",
+    relative_errors.round(3),
+    f"mean {relative_errors.mean():.3f}, standard deviation {relative_errors.std(ddof=1):.3f}",
+)
+print("the modulus that would close each error (GPa)", {n: round(e, 1) for n, e in asked.items()})
+seen = {number: moduli[f"test {number}, shear"] for number in tests}  # by the pre-tests
+images = np.arange(1, 21)
+for number, test in more.items():  # and, in the same way, by the first twenty images
+    computed = run(test, images, young=1.0, strength=None)[0][1:, 0]
+    seen[number] = (test.force[images, 0] * computed).sum() / (computed**2).sum() / 1e3
+print(
+    "the modulus that the start of each reads in shear", {n: round(e, 1) for n, e in seen.items()}
+)
+print("sum of (E / u_val)²", round(sum((c.error / c.uncertainty) ** 2 for c in errors.values()), 1))
+
+figure = Figure(figsize=(10, 7.4), layout="constrained")
+axes = figure.subplots(3, 3)
+for column, (number, test) in enumerate(more.items()):
+    images, forces, result, steps = later[number]
+    hours = (test.time - test.time[0]) / 3600
+    for row, label in enumerate(("shear force F_Y (kN)", "tensile force F_Z (kN)")):
+        a = axes[row, column]
+        a.plot(hours, test.force[:, row], "k", lw=1.2, label="measured")
+        a.plot(hours[np.r_[0, images]], forces[:, row], "C3", lw=1, label="computed")
+        a.axhline(0.0, color="0.6", lw=0.6)
+        a.axvline(hours[LAST[number]], color="0.8", lw=0.8, ls=":")
+        a.set(xlabel="time (h)", ylabel=label)
+    axes[0, column].set_title(f"test {number} ({test.name})")
+    a = axes[2, column]
+    a.imshow(
+        result.snapshots[steps[-1]].T,
+        origin="lower",
+        cmap="magma_r",
+        vmin=0.0,
+        vmax=1.0,
+        extent=(-100.0, 100.0, -75.0, 75.0),
+    )
+    a.set(title="damage at the end", xticks=(-100, 0, 100), yticks=(-75, 0, 75))
+axes[0, 0].legend(fontsize=8)
+figure.savefig("mixed_mode_more.png", dpi=100)
+```
+
+```{image} _static/cases/mixed_mode_more.png
+:alt: the shear and tensile forces of the three more tests against time, measured and computed, and the damage of the section at their ends
+```
+
+Every block has two notches, one in each side: 25 mm long in test 3 (IT1 in the records),
+40 mm in tests 4 (P4) and 5 (NP2). Test 3 turns the upper edge about the middle of the block
+while shearing it; its crack jumps right after the peak, the shear force falling from 6.84
+to 3.31 kN from one image to the next, then the shear is reversed to turn the crack and the
+centre of the rotation moves to one side to run it on. Test 4 shears and pulls the block in
+proportion until it fails. Test 5 shears it first, then pulls it at a constant shear
+displacement. The file of its forces repeats the shear force in the column of the tensile
+one, so that only its shear is compared; the figure of the record puts its largest tensile
+force at 16.8 kN. No torque was published for these three tests.
+
+S is the largest force of a path that carries the noise of the edges from image to image, and
+it depends on the images taken: with one in five, it falls by 0.2 kN in tests 4 and 5. The
+three tests thus follow every image, and only their grids and tolerances are compared on every
+fifth. The choice weighs on a verdict: with one image in five and the three grids of section 4,
+test 4 gives E = −0.94 kN and an interval of [−1.87, −0.00] kN, just short of zero.
+
+| Test | S (kN) | D (kN) | E = S − D (kN) | u_num | u_input | of which E | u_val | E ± 2 u_val (kN) |
+|---|---|---|---|---|---|---|---|---|
+| 1 (IT3) | 5.112 | 4.084 | +1.028 (+25 %) | 0.010 | 0.687 | 0.64 | 0.692 | [−0.36, 2.41] |
+| 2 (IT2) | 5.278 | 4.183 | +1.096 (+26 %) | 0.017 | 0.490 | 0.46 | 0.497 | [0.10, 2.09] |
+| 3 (IT1) | 7.815 | 6.844 | +0.971 (+14 %) | 0.061 | 0.657 | 0.64 | 0.665 | [−0.36, 2.30] |
+| 4 (P4) | 3.751 | 4.492 | −0.741 (−16 %) | 0.016 | 0.495 | 0.47 | 0.502 | [−1.74, 0.26] |
+| 5 (NP2) | 4.746 | 5.601 | −0.855 (−15 %) | 0.008 | 0.671 | 0.67 | 0.676 | [−2.21, 0.50] |
+
+The three intervals hold zero, and the errors are not those of the first two tests: smaller,
+and of the other sign in tests 4 and 5. The peaks hide a part of what the figure shows. In
+test 4 the shear force of the model is only 40 to 50 % of the measured one through the first
+two thirds of the images, and comes near it at the end, while its tensile force ends within
+3 % (15.1 for 14.8 kN). In test 5 the measured shear falls from 5.6 to 2.9 kN while the block
+is pulled, and that of the model stays near 4 kN: the block cracks, the model hardly does. In
+test 3 the crack of the model links the two notches, but once the shear is reversed the block
+carries 6 kN of it and the model next to nothing, as in the first test.
+
+## 6. What the comparison says
+
+* **The model has no constant bias.** After two tests, this page read their errors, +25 and
+  +26 %, as an over-prediction by a quarter. The three others give +14, −16 and −15 %: the
+  mean of the five errors is +7 %, and their standard deviation 21 %. Four of the five
+  comparisons are consistent at k = 2; the second is not, by 0.10 kN.
+* **The uncertainties do not account for the scatter.** The modulus makes almost all of each
+  u_val, but the blocks are of one batch: another modulus moves the five peaks together. The
+  one that would close each error runs from 13 to 24 GPa. With the best common one, 21.2 GPa,
+  0.5 to 1.3 kN of the errors remain, where the other uncertainties are of 0.10 to 0.26 kN. So
+  the consistency of four tests, each taken alone, says less than it seems: something that
+  differs from one test to the next is missing from the budget. It may be the stiffness of each
+  block, or an error of its edges: at about 0.4 kN per micrometre of relative shear (section
+  2), 2 to 3 µm would do. The noise of the correlation, 2.4 µm along y for one node, is not
+  enough, averaged over some fifty nodes; it would take an error that a whole edge shares, on
+  both faces, which the difference of the faces does not see. The data do not say which it is.
+* **Against its own stiffness, each block softens more than the model.** The moduli that the
+  starts of the tests read in shear, fitted as in section 2, are 23.6, 19.0, 19.4, 50 and 26
+  GPa: the two highest are those of the two tests that the model under-predicts, and each is
+  above the modulus that would close the error of its test (15.5, 13.2, 15.7, 24.4 and 23.6
+  GPa, by a linear extrapolation). Given the modulus that its own start reads, the model would
+  thus over-predict the five peaks, by little in the fifth test. This is what a block that
+  softens before its peak does; five tests, their moduli fitted on forces of 1.6 to 3.9 kN at
+  most, do not prove it.
 * **The peak weighs the stiffness more than the fracture.** With the edges prescribed,
-  raising E by 14 % raises the peaks by 12.5 and 8.6 %, and raising f_t or G_F by their
-  uncertainties raises them by 1.4 % at most: at the end of the first propagations, the
-  damage of the model is still 0.3 at most in the first test and 0.5 in the second. The
-  elastic pre-tests, read through the same edges and the same load cell, point to a mortar
-  stiffer than 20 GPa, which would raise the peaks further. Between its pre-test and its
-  peak, the block thus softens more than the model, and its cracks are longer than the
-  model's by the end of the first propagations (section 3). Whether the cracks of the
-  model start too late, or the edges carry an error that the difference of the faces does
-  not measure, this comparison cannot tell.
+  raising E by 14 % raises the peaks by 8 to 14 %, and raising f_t or G_F by their
+  uncertainties raises them by 1.4 % at most; in the fifth test the peak is elastic, and
+  neither moves it. A benchmark driven by its edges tests the stiffness of the section and
+  the measurement of its edges before it tests the fracture: a prescribed force, or the
+  stiffness of the machine and one displacement, would weigh the toughness more.
 * **The paths follow the sequence of the tests, not its details.** The cracks of the model
   start where those of the blocks did and turn the same ways: in the first test it runs to
   the middle, turns up after the second reversal and branches down at the end; in the
@@ -534,7 +695,7 @@ of the second test to 0.51 kN and its interval to [0.06, 2.13] kN: the verdict h
   test come closer with a model whose crack closes (p. 4). The peaks compared here come
   before these steps.
 * **What is validated is narrow:** one quantity per test, the peak of the shear force of
-  the first propagation; two tests, each run once, so that u_D holds only the load cell
+  the first propagation; five tests, each run once, so that u_D holds only the load cell
   and the scatter of the mortar from block to block enters only through the inputs. The
   edges are prescribed as measured, their error weighed by the difference of the faces
   alone; ν is not measured and is left out of the inputs; the section is in plane stress,

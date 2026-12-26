@@ -14,7 +14,9 @@ homogenization.Material` with ``bricks``) and at the material points of the test
 The parameters, and the bricks themselves, are identified from one or several series of
 data (:mod:`morphogen.behaviours.calibration`): least squares on the curves
 (:func:`calibrate`), and a search of the assembly that explains them with the fewest
-parameters (:func:`discover`, by an information criterion).
+parameters (:func:`discover`, by an information criterion). What the tests leave open is the
+posterior distribution of the parameters (:mod:`morphogen.behaviours.posterior`,
+:func:`infer`).
 
 The modules, from the bricks to their identification:
 
@@ -25,6 +27,7 @@ The modules, from the bricks to their identification:
 :mod:`~.points`           the seam with the solvers of :mod:`morphogen.homogenization`
 :mod:`~.experiments`      the tests of a material point, from functions or data files
 :mod:`~.calibration`      the identification of the parameters and of the bricks
+:mod:`~.posterior`        the Bayesian calibration of a brick law or of any model
 ========================  ===============================================================
 
 Typical use::
@@ -90,6 +93,15 @@ from morphogen.behaviours.experiments import (
     shear,
     tension,
 )
+from morphogen.behaviours.posterior import (
+    LogNormal,
+    LogUniform,
+    Normal,
+    Posterior,
+    Uniform,
+    infer,
+    infer_behaviour,
+)
 
 __all__ = [
     "CRITERIA",
@@ -116,18 +128,23 @@ __all__ = [
     "Isotropic",
     "Kelvin",
     "Linear",
+    "LogNormal",
+    "LogUniform",
     "Mechanism",
     "Mises",
+    "Normal",
     "Norton",
     "NortonExp",
     "OhnoWang",
     "Plastic",
+    "Posterior",
     "Power",
     "Prager",
     "Response",
     "ShearBulk",
     "StrainHardening",
     "Table",
+    "Uniform",
     "Voce",
     "calibrate",
     "creep",
@@ -135,6 +152,8 @@ __all__ = [
     "discover",
     "elasticity_from_config",
     "history",
+    "infer",
+    "infer_behaviour",
     "mechanism_from_config",
     "relaxation",
     "shear",

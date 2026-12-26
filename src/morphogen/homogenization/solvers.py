@@ -1108,10 +1108,12 @@ class LinearSolver:
         return self._pace(product, self.matrix, x)
 
     def solve(
-        self, rhs: np.ndarray, x0: np.ndarray | None = None, tol: float | None = None
-    ) -> tuple[np.ndarray, SolveInfo]:
+        self, rhs: np.ndarray, x0: np.ndarray | None = None, tol: float | None = None,
+        maxiter: int | None = None,
+    ) -> tuple[np.ndarray, SolveInfo]:  # fmt: skip
         """Solution of ``A x = rhs``; iterative methods start from ``x0`` if given and
-        stop at the relative residual ``tol`` (default: that of the solver)."""
+        stop at the relative residual ``tol`` (default: that of the solver), or after
+        ``maxiter`` iterations (default: those of the solver)."""
         n = self.matrix.shape[0]
         b = np.asarray(rhs, dtype=float)
         t0 = time.perf_counter()
@@ -1136,7 +1138,7 @@ class LinearSolver:
                     self._precondition,
                     r,
                     tol * norm_b / norm_r,
-                    self.maxiter or default,
+                    maxiter or self.maxiter or default,
                 )
                 if start is not None:
                     x += start

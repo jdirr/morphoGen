@@ -10,9 +10,13 @@ The chain of a study (after Wang's thesis, PIMM 2022, and the ANR project SCOLAS
 * :mod:`morphogen.laser.meltpool`: the melt pool of a track, in conduction and with a
   keyhole (its width, depth and length), and the metal that overlapping tracks and layers
   leave unmelted;
+* :mod:`morphogen.laser.deposition`: the heat of a part that grows bead by bead (directed
+  energy deposition of a wire or a powder), its thermal histories;
 * :mod:`morphogen.laser.metallurgy`: austenite, martensite and tempering of C–Mn steels
   (lever rule, Koistinen–Marburger, Maynier, Hollomon–Jaffe), the peak-temperature
   hardening of ferritic stainless steels, melt-pool carburizing, nitriding and alloying;
+* :mod:`morphogen.laser.multicycle`: ferrite, pearlite, bainite and martensite of a
+  low-alloy steel heated and cooled many times, and its hardness;
 * :mod:`morphogen.laser.materials`: flow laws from tensile properties (Considère), the
   strength of each hardness, the steels of the PIMM studies (AISI 430, annealed
   MS1500, DP1180);
@@ -70,6 +74,16 @@ from morphogen.laser.cells import (
     topology,
     treatable,
     wang_phases,
+)
+from morphogen.laser.deposition import (
+    CARBON_STEEL,
+    Bead,
+    DepositionResult,
+    Fixture,
+    GrowingPart,
+    MetalProperties,
+    follow,
+    straight_wall,
 )
 from morphogen.laser.design import (
     LOADINGS,
@@ -141,6 +155,7 @@ from morphogen.laser.metallurgy import (
     maynier_hardness,
     sieverts_nitrogen,
 )
+from morphogen.laser.multicycle import MulticycleSteel
 from morphogen.laser.patterns import (
     PATTERNS,
     LaserPath,
@@ -157,6 +172,7 @@ from morphogen.laser.specimen import QuadMesh, Specimen
 from morphogen.laser.structures import CompactTension, LPlate, TensionCase, load_test
 
 __all__ = [
+    "CARBON_STEEL",
     "LOADINGS",
     "MEASURES",
     "MELTS",
@@ -165,6 +181,7 @@ __all__ = [
     "PATTERNS",
     "PRESETS",
     "Alloying",
+    "Bead",
     "Beam",
     "BendingResult",
     "CellEvaluation",
@@ -172,9 +189,12 @@ __all__ = [
     "CellOptimization",
     "CellProblem",
     "CompactTension",
+    "DepositionResult",
+    "Fixture",
     "FlowLaw",
     "Fracture",
     "GaussianProcess",
+    "GrowingPart",
     "LPlate",
     "LaserPath",
     "LaserTreatment",
@@ -182,6 +202,8 @@ __all__ = [
     "MeltPool",
     "MeltPoolFit",
     "Membrane",
+    "MetalProperties",
+    "MulticycleSteel",
     "OptimizationResult",
     "Parameter",
     "PeakHardening",
@@ -221,6 +243,7 @@ __all__ = [
     "fit_melt_pools",
     "flow_parameters",
     "flow_plasticity",
+    "follow",
     "fusion_index",
     "hca",
     "hill48",
@@ -249,6 +272,7 @@ __all__ = [
     "sheet_volume",
     "sieverts_nitrogen",
     "spot_opening",
+    "straight_wall",
     "tensile_test",
     "three_point_bending",
     "topology",

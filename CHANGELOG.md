@@ -129,6 +129,249 @@ What changed from one version of morphoGen to the next, newest first.
   their nets for κ = 3, always from above), the member adding against the program of the
   whole ground structure, and in cells the bound of a uniform stress,
   `(|σ1| + |σ2| + |σ3|)/σ0`.
+* Sharp edges and named faces of the combinations of implicit functions: the function of a
+  part (its shape, infill, shell, skins and supports) or of a union, intersection,
+  difference or complement of models is a tree of smooth leaves
+  (`morphogen.models.trees.Tree`, `Leaf`, `tree_of`; `Microstructure.implicit_tree`), whose
+  winning margins (after Aebersold, Bräunlich and Fuge 2026), signs and dominations tell
+  which leaf bounds the phase where ([theory notes](docs/theory.md) §344). The conforming
+  meshes of parts and combinations, on the grid and on the exact route, cut the box by each
+  leaf in turn where it may decide the phase and keep the lines where two leaves meet as
+  sharp edges, which the curved 10-node elements follow; the faces of their interfaces are
+  named after their leaves (`TetMesh.faces`, `face_leaves`, `leaf_names`,
+  `TetMesh.named_faces()`: the shape, infill, shell and skins of a part, the components of
+  a combination). The Steinmetz solid of two cylinders: its volume within 1.8·10⁻⁶ with
+  curved elements, against 4.2·10⁻⁵ with the edges rounded and three times more elements.
+* Shape sensitivities on conforming meshes (`morphogen.optimization.shape`;
+  [theory notes](docs/theory.md) §345): the velocity of the nodes of the interfaces under a
+  parameter of the geometry (`shape_velocity`: a uniform offset of the phase, the leaves of
+  a part or of a combination by name, any parameter by the finite differences of its
+  structure, `parameter_speed`), which follows both faces of a sharp edge; the derivatives
+  of the homogenized stiffness and conductivity tensors of a finite element problem under
+  it (`tensor_sensitivity`: the energy of the elements of the moved mesh, the fields held,
+  exact for the discrete tensor, without an adjoint solve) and of the volumes
+  (`volume_sensitivity`). A laminate: its exact derivatives to 10⁻⁸; a gyroid sheet with
+  curved elements: within 0.3 % of the differences of meshes made afresh.
+* Geometrically nonlinear frames of struts (`morphogen.lattices.NonlinearFrame`;
+  [theory notes](docs/theory.md) §350): corotational Timoshenko beams on the frames of the
+  buckling analysis, large rotations, rigid, stiffened or pinned joints, paths of prescribed
+  displacements through buckling and beyond (a predictor, descent steps and a line search
+  on the energy keep them on stable equilibria), imperfections of buckling modes, and the
+  strains of the struts, rotations of the nodes and deflections that Latture et al. (2018)
+  measured; their octet trusses in compression reproduced with their beam models, and
+  compared, sharp and filleted, with the continuum at finite strains. Struts that break
+  (`NonlinearFrame.path(rupture=...)`, `NonlinearFrame.surface_strains`): a beam whose
+  surface reaches a rupture strain in tension keeps a residual of its stiffness, and the
+  frame finds its equilibrium again at the same displacements until no other breaks.
+  Latture et al.'s trusses rerun between frictionless platens, their resin plastic and
+  breaking: they fail as the tests did, by their edge struts normal to the load, at strains
+  of 0.030 to 0.038; fillets raise the peak by 7 to 9 % in the continuum, against the 20 %
+  measured.
+* Loading paths followed by their arc length (`NonlinearFEProblem.run(path,
+  control=ArcLength(...))`; [theory notes](docs/theory.md) §351): the load factor of a
+  proportional path of strains is an unknown of each step, under Crisfield's constraint on
+  the fluctuation (the affine part would hide a strut that snaps), through limit points and
+  snap-backs; after a failure at a kink (a law that starts to soften), the step starts
+  again from the tangent ahead, in the direction along which it dissipates; where the
+  tangent is indefinite (past a snap) and multigrid fails, its iterations solve a shifted
+  tangent, the equilibria unchanged (`LinearSolver.solve` takes a `maxiter`).
+* A nonlocal ductile damage (`DuctileDamage(length=...)`): Lemaitre's damage grows at its
+  point without bound, the source of an implicit-gradient field that degrades the stress,
+  settled between the equilibria of each step on meshes; the energy to break a bar no
+  longer goes with its elements.
+* Mixed boundary conditions along loading paths (`NonlinearFEProblem(mesh, materials,
+  "mixed")`; [theory notes](docs/theory.md) §350): on each face of the box the normal
+  displacement follows the macroscopic strain and the tangential one is free, so that a
+  specimen meshed in a box wider than itself is compressed between frictionless platens;
+  the rigid motions that its faces leave free are held at three nodes, each the one that
+  holds most firmly. Every component of such a path is a strain, its shears zero.
+* Fillets at the nodes of strut lattices (`strut_lattice` `fillet`;
+  [theory notes](docs/theory.md) §349): the smooth union of the struts by the polynomial
+  smooth minimum of Quilez, of a width over their radius (`morphogen.models.fillets`:
+  `FilletedUnion`, its function exact at any point, voxels, files), with lattices of a
+  given density whose fillets are counted in; checked against the octet trusses of Latture
+  et al. (2018), whose fillets of radius 2r hold the material of a width 2r.
+* Meshes of two phases without MMG (`morphogen.mesh.stuffed_mesh`;
+  [theory notes](docs/theory.md) §348): isosurface stuffing (Labelle and Shewchuk 2007) of
+  a body-centred cubic lattice that fills the box, its vertices near the surface warped
+  onto it one after the other with the thresholds of the paper for one phase or both, its
+  tetrahedra cut by the paper's stencils (its parity rule for the diagonals), conforming
+  across the surface and the periodic faces, the dihedral angles off the faces of the box
+  within the paper's bounds (9.3–161.6° for one phase, 7.7–168.0° for two), with 4-node or
+  curved 10-node elements, in seconds where MMG takes a minute or two, and
+  `dihedral_angles` to measure them.
+* Packings of non-convex particles given by implicit functions
+  (`morphogen.models.implicit_particles`; [theory notes](docs/theory.md) §347): shapes from
+  functions of their frames (spheres, tori, dumbbells, the distance to a closed triangle
+  surface, or one's own), a certified test of their overlaps by an octree pruned by the
+  slope of the functions (after Aebersold, Bräunlich and Fuge 2026), the smooth measure of
+  their interpenetration with its derivatives with respect to their translations and
+  rotations, packings by random sequential addition and by relaxation as they grow, and
+  the realization `ImplicitParticleStructure` (its function at any point, voxels, exact
+  meshes, files).
+* Tolerances of printed lattices (`morphogen.lattices.ToleranceStudy`;
+  [theory notes](docs/theory.md) §346): the probability that a lattice structure whose
+  struts are printed with random radii (a tolerance and a mean deviation per family, per
+  strut or shared by the family) misses a limit of its compliance or of a displacement, by
+  Monte Carlo with a smoothed indicator and its pathwise derivatives with respect to the
+  tolerances, the deviations and the nominal radii (`failure`; after Aebersold, Bräunlich
+  and Fuge 2026), beside the count of failures and the likelihood ratio, which is far
+  noisier; by FORM (`form`); and the loosest tolerances for a target probability
+  (`allocate`, by MMA or bisection).
+* The surfaces written for printing keep their sharp edges and their rims on the faces of
+  the box (`morphogen.mesh.surface.sharpened`, after the feature meshing of the same
+  paper): `part_surface(..., sharp=None)` and `write_part(..., sharp=None)` restore them
+  by default, closed and oriented; `sharp=False` keeps the surface of the marching cubes.
+* The heat of a part that grows bead by bead on a substrate, as in directed energy
+  deposition of a wire or a powder (`morphogen.laser.GrowingPart`, `Bead`, `straight_wall`,
+  `Fixture`, `MetalProperties`; [theory notes](docs/theory.md) §365): implicit finite
+  volumes in enthalpy on the cells deposited so far, with properties that depend on the
+  temperature (`CARBON_STEEL`, the laws of EN 1993-1-2), latent heat, radiation and a
+  fixture. It gives the temperature histories of chosen points, the interpass
+  temperatures, the peak temperatures and the balance of the energy; `follow` runs a model
+  of metallurgy along the histories.
+* The phases and the hardness of a low-alloy steel heated and cooled many times
+  (`morphogen.laser.MulticycleSteel`, `morphogen.laser.multicycle`;
+  [theory notes](docs/theory.md) §366): austenite at each heating and the growth of its
+  grains, ferrite, pearlite and bainite by the kinetics of Li et al. (1998), martensite and
+  its tempering, along any temperature history.
+* Twelve steel walls welded bead by bead, their temperatures and their hardness
+  (`morphogen.validation.waam_walls`, from the Wire-arc Additive Manufacturing Open
+  Repository, Zenodo 17608626, CC BY 4.0), and their [case study](docs/case_waam_walls.md).
+  Calibrated on one wall, the model of the heat predicts the temperatures between the layers
+  of the nine other walls with a dwell within 4 to 15 K, and misses the two walls without
+  one by 48 K. The hardness is not predicted: the published laws are 49 to 74 HV off, and
+  with one grain size fitted the model is no closer to the other walls than a copy of the
+  measured profile.
+* The shape of a deposited wall measured on its scan (`morphogen.analysis.measure_wall`,
+  `WallScan`; [theory notes](docs/theory.md) §367): the positions of its faces, its thickness,
+  the flat plates as stiff in tension and in bending, the waves of the faces and the thickest
+  flat plate inside. The twelve welded walls are 4.9 to 6.9 mm thick and hold a plate of 54 to
+  68 % of that; their measures are shipped (`waam_walls.wall_shapes`).
+* Wire-arc additive manufacturing among the processes of `morphogen.printing`
+  (`ded_arc_m_wire`, or `waam`), with four results of the literature on it.
+* The order of the paths of a toolpath (`toolpath(..., order="ranks")` or `"free"`,
+  `Toolpath.ordered`; [printing](docs/printing.md#toolpaths), [theory notes](docs/theory.md)
+  §203): the moves between the paths, which print nothing, are shortened by a search from
+  nearest path to nearest path, then 2-opt and moves of short runs of paths. The contours
+  stay before the hatches or the infill, rank by rank from the boundary inwards or mixed.
+  `Toolpath.travel` and `ToolpathLayer.travel` give the length of these moves: for a bcc
+  lattice of 10 mm by laser, 277 m as traced and 54 m once ordered, for 136 m of contours
+  and hatches. By default the paths are printed as traced, as before. In a configuration:
+  `outputs.toolpath: {order: ranks}`.
+* The stiffness of laminates whose plies are cracked and delaminated
+  (`morphogen.laminates.cracking`: `CrackedLaminate`, `opening_compliance`, `blocks`;
+  [theory notes](docs/theory.md) §368; [the
+  guide](docs/laminates.md#9-cracked-plies)): the membrane compliance, the moduli and the
+  thermal strains from the density of the cracks of each block of a symmetric laminate and the
+  share of its interfaces that is open, by the opening of the cracks solved on the section
+  between two of them in the generalized plane strain of plies at any angle, and the energy that
+  new cracks release.
+* The growth of these cracks (`CrackGrowth`, `fit_growth`; §369): their density under a load that
+  rises, at a toughness, and under cycles by a law of Paris on the energy released, the modulus
+  along the fatigue life, and the constants of the law fitted to counts of cracks at several
+  loads.
+* Both against tests (`morphogen.validation.ply_cracking`): the 26 cross-ply coupons of Li,
+  Benedictus & Zarouchas (2022, TU Delft, CC0), fetched at run time, and the coupon L1S19 of
+  NASA's CFRP data set tabulated by Chiachío et al. (2014). Without delamination the modulus is
+  found, nothing fitted, within 0.5 to 1.5 points while the cracks multiply; with it, 16 of 19
+  coupons lie between the laminate with its cracks alone and the one delaminated throughout as on
+  its edges. The law of growth fitted at two levels of stress predicts the others nearly within
+  the scatter of the coupons for the thick 90° block, less well for the thin one, and does not
+  carry over from one thickness to the other.
+* Published datasets of Materials Commons, the repository of the PRISMS Center, read file by
+  file (`morphogen.validation.materials_commons`: `folder`, `fetch`, `content`, `licence`):
+  the site offers a dataset as one archive, of 40 GB for a set of tomographies, its interface
+  for programs each of its files alone, without an account. Each file is checked against the
+  size and the MD5 sum that the dataset publishes.
+* Three more tests of the CARPIUC benchmark (Poncelet 2019) in
+  `morphogen.validation.mixed_mode_tests`: two notched blocks turned or pulled while
+  sheared, one sheared then pulled. The case study of [mixed-mode
+  cracks](docs/case_mixed_mode.md) compares them in the terms of V&V 20 and corrects its
+  conclusion: the model does not over-predict the peak shear by a quarter, as the first two
+  tests let think; the five errors are +25, +26, +14, −16 and −15 %, and scatter more than
+  their uncertainties allow with one modulus for the batch ([theory notes](docs/theory.md)
+  §224).
+* Seventeen printed steel lattices against the surfaces they were printed from
+  (`morphogen.validation.printed_lattices`, [theory notes](docs/theory.md) §387): the
+  tomographies of the dataset LatticeAlign (Amano 2026) fetched slice by slice, laid on their
+  design (`place`), and how far their surfaces stand from it by the direction they face
+  (`deviations`, `slope_profile`, `fit_law`), the build direction found from the scan. The
+  measures of the seventeen are in the package (`measured_lattices`) and give the surface as
+  built of each steel (`steel_surface`, an `AsBuilt`): the 4340 cubes are 3 to 8 % lighter than
+  drawn, the 316L ones 4 to 19 % heavier. The law of a steel, fitted on two kinds of cells,
+  gives the stiffness of the third as its scans do within 4 % (4340) and 8 % (316L) root mean
+  square, where the design as drawn is 13 to 17 % off.
+* The interfaces of a mixture that coarsens against published simulations
+  (`morphogen.validation.coarsening`, [theory notes](docs/theory.md) §390): the length, the
+  mean curvature, the genus and the autocorrelations of a composition
+  (`interface_statistics`), and those that Andrews, Voorhees & Thornton (2020) published
+  (`coarsened_mixture`).
+* The random fatigue limit (`morphogen.homogenization.random_fatigue_limit`; [theory
+  notes](docs/theory.md) §389): the model of Pascual and Meeker (1999),
+  `ln N = β0 + β1 ln(S − γ) + e` with a fatigue limit `γ` of each specimen, Weibull,
+  lognormal, normal, constant or none, fitted by maximum likelihood with the run-outs kept
+  (`fit_random_limit`, `RandomLimit`, `RandomLimitFit`): strengths at a life with their
+  quantiles, mean and scatter over the specimens, intervals by the profile of the
+  likelihood, specimens of several sizes by the weakest link; and the staircase of Dixon and
+  Mood (`staircase`). Checked against the preprint of Pascual and Meeker on their laminate
+  panels, to the digits printed.
+* The fatigue of 316L printed by laser powder bed fusion against its diameter
+  (`morphogen.validation.diameter_fatigue`; [theory notes](docs/theory.md) §389): the
+  strengths at 10⁸ cycles of Trombley et al. (2025) at 5.0, 2.5 and 1.5 mm found again from
+  their tests, read at run time from Materials Commons (dataset 2564, no licence stated:
+  never shipped), with the calculator of the authors; and the size effect predicted, group
+  from group, by the weakest link on the areas and the volumes, by the residual stress as a
+  mean stress (Goodman, Gerber, Smith–Watson–Topper, a line calibrated on relieved
+  specimens) and by both, with intervals (`explain`), and what the data cannot tell. A
+  paragraph on it in [the fatigue of titanium lattices](docs/case_fatigue.md), section 5.
+* Fatigue indicator parameters of crystal plasticity
+  (`morphogen.homogenization.fatigue_indicators`; §388): the net slips and the stresses normal
+  to the slip planes at the peak and the valley of a cycle, kept along the paths of the finite
+  element and FFT solvers (`SlipHistory`); the crystallographic parameter of Fatemi and Socie
+  (`fatemi_socie_indicator`, `cycle_indicators`); its means over the slip bands of the grains
+  of a voxel image, their sub-bands and the grains (`SlipBands`), the highest grains of an
+  ensemble; Gumbel's and Fréchet's laws of the extremes (`fit_extremes`, `ExtremeValueLaw`)
+  by maximum likelihood, by the highest values of a sample and by the plotted line, and what
+  they give over larger volumes. The steps given to a `monitor` carry the internal variables
+  (`StepState.state`).
+* The published volumes of PRISMS-Fatigue (`morphogen.validation.prisms_fatigue`; §388):
+  aluminium 7075-T6 cycled at ±0.7 %, fetched at run time from Materials Commons. From their
+  slips, the highest of 22 269 grains fall on the published figure; four of the volumes cycled
+  by the FFT solver rank their grains as published (0.998) with median ratios of 0.997 to
+  1.008, the highest grain 14 and 22 % low in two of them, probably for want of a backstress
+  that saturates.
+* The behaviour of thermoplastic polymers, viscoelastic and viscoplastic
+  (`Material(thermoplastic=...)`, `morphogen.homogenization.thermoplastics`; [theory
+  notes](docs/theory.md) §376), after Nguyen et al. (2016): Maxwell branches in volume and
+  in shear, yield stresses of their own in tension and in compression, a flow that depends
+  on the pressure and on the rate, a kinematic hardening. It works in small and finite
+  strains, at a material point, by finite elements and on voxels. Two published sets
+  describe laser-sintered polyamide 12 along its layers' normal and across it
+  (`pa12_vertical`, `pa12_horizontal`; Wu et al. 2023). `identify_references` finds its
+  parameters by their names, and `Thermoplastic.uniaxial` runs a tension or a compression
+  in about a millisecond.
+* Its thermomechanical extension (§377), after Jinaga et al. (2025): moduli that change
+  with the strain and its sign, relaxation times and yield stresses that follow the
+  temperature, Mullins' softening under cycles, and self-heating. The published
+  `polypropylene` (−10 °C to 70 °C) and thermoplastic `polyurethane` come with it.
+* Bayesian calibration (`morphogen.behaviours.posterior`; §378; a section of [the
+  guide](docs/bricks.md)): `infer_behaviour` gives the distribution of the parameters of a
+  behaviour of bricks given its tests, `infer` that of any model, by sequential Monte
+  Carlo, with priors `Uniform`, `LogUniform`, `Normal` and `LogNormal`, a noise given or
+  inferred, the evidence of the model and the agreement of independent runs.
+* A case study, [why small printed lattices are softer than they should
+  be](docs/case_pa12_lattices.md): one cell of sintered polyamide 12 at five sizes, its
+  struts and its lattices (Cobian et al. 2024; §379). `morphogen.validation.
+  polyamide_lattices` ships what morphoGen measured on the 256 published curves, and
+  fetches them. `morphogen.lattices.SINTERED_PA12` holds the settings of such struts as
+  built.
+* A case study, [a learned law on the loading paths of
+  others](docs/case_learned_paths.md) (§380): the laws of `morphogen.learning` trained on the
+  9,957 published paths of a fibre composite of Wu et al. (2020), against the network of the
+  paper. They err by 1 % on random walks and by 5 to 8 % on cycles, which neither the domain nor
+  the conformal band signals. `morphogen.validation.composite_paths` fetches the paths and
+  that network.
 * Melt pools of laser tracks, in conduction and with a keyhole, and the metal that
   overlapping tracks leave unmelted (`morphogen.laser.meltpool`; [theory
   notes](docs/theory.md) §370; [the page of laser
@@ -153,11 +396,29 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Changed
 
+* The conforming meshes of parts and of unions, intersections, differences and complements
+  of models follow their sharp edges by default (`sharp_edges=None`, as for the unions of
+  primitives); `sharp_edges=False` rounds them as before. Their meshes have fewer elements
+  at the same size, and take longer to make (86 s against 58 s for a gyroid part with a
+  shell and two skins).
+* Medit files are written several times faster (a block of rows formatted at once), which
+  speeds up every mesh that MMG makes.
+* The public interface gains the modules `morphogen.models.trees`,
+  `morphogen.models.fillets`, `morphogen.lattices.nonlinear`,
+  `morphogen.models.implicit_particles` (`ImplicitShape` and `ImplicitParticleStructure` in
+  `morphogen.models`), `morphogen.optimization.shape` and `morphogen.lattices.tolerances`
+  (`ToleranceStudy` in `morphogen.lattices`), the method
+  `Microstructure.implicit_tree`, the fields `faces`, `face_leaves` and `leaf_names` and the
+  method `named_faces` of `TetMesh`, the function `morphogen.mesh.surface.sharpened` and the
+  argument `sharp` of `part_surface` and `write_part` (`tests/public_api.txt`).
 * The DOI of version 1.5.0, 10.5281/zenodo.25597627, replaces that of 1.4.0 in
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 
 ### Fixed
 
+* `morphogen.io.calculix.read_frd` reads the binary results files of CalculiX. Files with
+  their coordinates in double precision, as CalculiX 2.22 writes them, were read as empty
+  without an error; a truncated file or an unknown format is now refused.
 * Whitney's buckling of a simply supported panel (`laminates.optimize.whitney_buckling`,
   the buckling of `LaminateDesign` and so of the genetic algorithm and of
   `enumerate_designs`) took the least of the modes of at most 8 half-waves each way, and
@@ -179,12 +440,79 @@ What changed from one version of morphoGen to the next, newest first.
   counted about the other gene. It is mirrored about its last gene now. The results of the
   theory notes do not change (§230: the stacks of ±45° pairs have the same bending stiffness
   either way; §231: the wall of the tank is unsymmetric).
+* The panels of Ritz (`homogenization.panels`: `panel_buckling`, `panel_frequencies`,
+  `panel_deflection`, `panel_result`, and so `Laminate.buckling`, `LaminateDesign(...,
+  buckling="ritz")`, the property `plate_panel` and the tool *Plate buckling and strength*;
+  `shells.panel.Panel`) had ten Legendre polynomials along each edge, which follow about
+  four half-waves, and overrated the buckling of long and wide panels: an all-90° stack of
+  graphite-epoxy (16 plies, `b` = 5 in) under `Nx` by 4.0 %, 6.3 % and 39 % at `a/b` = 4, 5
+  and 8, where it buckles in 7, 9 and 14 half-waves, its clamped panels by up to 320 %, and
+  their deflections and frequencies less. `order` is a number or a pair (along `x`, along
+  `y`), and by default (`None`, `panel_orders`) as many as the half-waves of the modes need
+  ([theory notes](docs/theory.md) §132): `m = f (a/b)(D22/D11)^(1/4)` half-waves along `x`,
+  `f` 1 between simply supported edges across, 1.28 with one clamped and 1.53 with both, `D`
+  that of the plate free in its plane; `2m + 2` polynomials for the deflection alone,
+  `2m + 4` with the rotations of the transverse shear or the displacements of the plane of a
+  coupled plate, at least 10 and at most 60 (a warning beyond); along `y` alike. The rule
+  comes from a convergence study of 686 panels (against Whitney's exact factor where it is
+  exact, against a converged Ritz for clamped edges, the transverse shear, `D16`, `D26` and
+  the coupling), within 1.6 × 10⁻⁴ of the converged factor on all of them; the 90° panel
+  above now within 10⁻⁴ of Whitney's factor without the shear, 0.5 % below it with it, at
+  every `a/b`. A call takes 0.016 to 0.15 s from `a/b` = 1 to 10 for that stack (clamped, up
+  to 0.34 s; 0.07 s before at every size, and 24 polynomials along both edges took 4 to
+  7 s): the matrices are sums of Kronecker products of integrals along `x` and along `y`
+  (the plate is the same over the panel), and the buckling is condensed onto the deflection
+  (exactly, as its geometric stiffness holds the deflection alone: the load factors those of
+  the whole problem to 1.2 × 10⁻¹²), its eigenproblem of a third or a fifth of the unknowns. Square panels keep ten polynomials along
+  each edge (up to four half-waves of the deflection alone, three with the shear or the
+  coupling), their results the same to round-off; the results of the theory notes and of the
+  pages do not change (their panels are square or nearly so, or give their order). The
+  shells' panels sample the stiffness of their plate at 8 × 8 points for the rule.
+  The orders follow the load too. A compression with a tension across it shortens the
+  half-waves: they take those of the plane waves of its least load factor (Whitney's
+  half-waves, with `D16`, `D26` and `N12`), where the plate's rule takes fewer. Where the load
+  has a tension they are checked as well, a quarter more polynomials along each edge in turn
+  until more change the critical factor (or the lowest frequency) by less than 5 × 10⁻⁵:
+  tensions across clamped edges, and shears with a tension across them, need more than their
+  half-waves. Before, the orders of the plate alone overrated a 0°-rich stack under `Ny =
+  -2 Nx` at `a/b` = 4 by 14 %, a long panel under a shear with a tension across it by 11 %;
+  the defaults come within 1.02 × 10⁻⁴ of the converged factors on the 584 panels of the
+  study (theory notes §132). A compression alone or two keep the rule. `panel_orders` takes the
+  load (`resultants`, `temperature`, `content`, `held`). The shells' panels follow the
+  membrane forces of their state before buckling (`buckling`, `frequencies` under loads,
+  `path`) on a panel of more polynomials, kept for the loads that need it.
+  The orders follow the modes asked as well. With more than one load factor or frequency
+  asked (four and six by default) they also take the half-waves of the lowest modes `sin ·
+  sin` of the plate under its load and are checked as above on every eigenvalue asked: the
+  fourth load factor of a square 90° panel, clamped, was 2.1 % above with the orders of its
+  critical mode, the sixth frequency of a long panel 0.86 %; the defaults come within 8.1 ×
+  10⁻⁵ of every mode asked on the 192 panels of a second study. A call asking several modes
+  takes several solves (the four load factors of a square panel 0.07 s, where one takes
+  0.016 s; 0.49 s at `a/b` = 8); one mode asked keeps the rule, and `LaminateDesign(...,
+  buckling="ritz")` asks one. `PanelModes.orders` gives the orders a call took, and
+  `panel_orders(..., modes=..., vibrations=...)` those it starts from. The shells' modes
+  name their panel (`PanelBuckling.panel`), and `path` takes the coefficients of any of a
+  panel's own. The Legendre polynomials are evaluated by their recurrences. Where the
+  transverse shear softens the plate at the scale of the panel (a sandwich over foam: the
+  bending stiffness of the critical wave over its shear stiffness above 2 %), the orders are
+  checked too, whatever the load and the modes asked: near the shear crimping of its core,
+  ten polynomials left the clamped squares of the sandwich of the tutorial of plates 0.3 %
+  above (0.649, where 0.6465 converges).
 * The references of the [theory notes](docs/theory.md) listed 21 works twice, as each
   section adds its own to the list: 11 in the same words, 9 written otherwise (an ampersand
   between the authors, the journal in full, a reprint or the sections of a book left out),
   and Levin (1967) once in English and once in Russian, now one entry with both. A test
   checks that no work is listed twice, its authors, year and title compared without their
   punctuation.
+* The patterns of spinodal decomposition older than the age 9.6 (`coarsening` of `Spinodal`,
+  `cahn_hilliard` with its default steps) had wrinkled interfaces and coarsened too slowly: the
+  time steps grew up to `1/ω_m`, where the linear stabilization of the scheme slows the short
+  waves by several times. The spread of the mean curvature of the interfaces, scaled by their
+  length, was 0.43 at the age 160 for 0.32 published (Andrews, Voorhees & Thornton 2020). The
+  steps stop at `0.2/ω_m` now (`LONGEST_STEP`, [theory notes](docs/theory.md) §390). The same
+  seed gives another pattern past that age: at the default age, 10, no voxel of a pattern of
+  48³ changes, at the age 20 2.6 % of them; the pattern is longer by 4 % at the age 30 and by
+  15 % at 160.
 
 ## 1.5.0 (2026-12-24)
 
