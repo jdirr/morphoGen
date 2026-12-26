@@ -662,7 +662,8 @@ def test_interface_actions(tmp_path):
         session,
     )  # fmt: skip
     assert any("only lowers them" in note for note in far.status()["notes"])  # told on the page
-    # the grains of a polycrystal, each turned to phase 0 or kept in phase 1
+    # the grains of a polycrystal, each turned to phase 0 or kept in phase 1 (seeded: they
+    # start at random, and one still under 1/2 at the last iteration is not kept)
     poly = api.generate(
         {"model": "voronoi", "domain": {"size": 1.0}, "seed": 5, "resolution": 32,
          "params": {"n_cells": 30}},
@@ -671,7 +672,8 @@ def test_interface_actions(tmp_path):
     assert {"units", "grains"} <= set(poly["item"]["traits"])
     grains = api.OptimizationJob(
         {"start": poly["item"]["key"], "grid": [16, 16, 16], "design": "units",
-         "volume_fraction": 0.4, "settings": {"objective": "conductivity", "iterations": 12}},
+         "volume_fraction": 0.4, "seed": 1,
+         "settings": {"objective": "conductivity", "iterations": 12}},
         session,
     )  # fmt: skip
     grains._run()
@@ -683,7 +685,7 @@ def test_interface_actions(tmp_path):
     assert any("all of one phase" in note for note in grains.status()["notes"])
     shifting = api.OptimizationJob(  # the grains move by their germs, the faces follow
         {"start": poly["item"]["key"], "grid": [16, 16, 16], "design": "units",
-         "volume_fraction": 0.4, "motion": True, "size_limit": "1.3",
+         "volume_fraction": 0.4, "seed": 1, "motion": True, "size_limit": "1.3",
          "settings": {"objective": "conductivity", "iterations": 6}},
         session,
     )  # fmt: skip
@@ -696,7 +698,7 @@ def test_interface_actions(tmp_path):
     assert not np.allclose(moved.germs, tess.germs)
     weighing = api.OptimizationJob(  # their Laguerre weights vary, their germs in place
         {"start": poly["item"]["key"], "grid": [16, 16, 16], "design": "units",
-         "volume_fraction": 0.4, "weights": True, "size_limit": "4",
+         "volume_fraction": 0.4, "seed": 1, "weights": True, "size_limit": "4",
          "settings": {"objective": "conductivity", "iterations": 6}},
         session,
     )  # fmt: skip
