@@ -1729,6 +1729,57 @@ class _FEProblem(MacroscopicLoadings):
         tree = cKDTree(m.nodes)
         return [int(tree.query(t)[1]) for t in targets]
 
+    def _held_motions(self, con: np.ndarray) -> list[tuple[int, int]]:
+        """The supports that hold the rigid motions which the constrained components
+        ``con`` (nodes x 3) leave free: components of the 3-2-1 support nodes, each in turn
+        the one that holds most firmly (over the longest lever) a motion that the
+        constraints and the supports taken before it leave free. None when the constraints
+        hold every motion (mixed conditions on a box whose faces all carry material); a
+        specimen that touches two opposite faces of its box only, between frictionless
+        platens, needs three: its translations along the platens and its rotation about
+        their normal (the supports of Latture et al. 2018). Two nodes nearly level with
+        each other hold a rotation over no lever: the next support is the firmest, not
+        the first that holds a little."""
+        m = self.mesh
+        size = float(np.max(m.upper - m.lower))
+        centre = 0.5 * (m.lower + m.upper)
+
+        def motions(nodes, components):
+            """The six rigid motions (translations; rotations of a unit angle over the
+            size of the box) at the components of the nodes (k x 6)."""
+            r = (m.nodes[nodes] - centre) / size
+            out = np.zeros((len(nodes), 6))
+            out[np.arange(len(nodes)), components] = 1.0
+            for axis in range(3):
+                unit = np.zeros(3)
+                unit[axis] = 1.0
+                out[:, 3 + axis] = np.cross(unit, r)[np.arange(len(nodes)), components]
+            return out
+
+        nodes, components = np.nonzero(con)
+        rows = motions(nodes, components)
+        gram = rows.T @ rows
+        values, vectors = np.linalg.eigh(gram)
+        free = vectors[:, values <= 1e-10 * max(float(values.max(initial=0.0)), 1.0)]
+        if free.shape[1] == 0:
+            return []
+        candidates = [(int(n), c) for n in self._support_nodes() for c in range(3)]
+        rows = motions(np.array([n for n, _ in candidates]), np.array([c for _, c in candidates]))
+        rows = rows @ free  # (the free motions that each candidate would hold)
+        held, basis = [], np.zeros((free.shape[1], 0))
+        while basis.shape[1] < free.shape[1]:
+            left = rows - (rows @ basis) @ basis.T
+            firmness = np.linalg.norm(left, axis=1)
+            best = int(np.argmax(firmness))  # (the first of equals)
+            if firmness[best] < 1e-2:
+                raise ValueError(
+                    "mixed conditions: the support nodes cannot hold the rigid motions that "
+                    "the faces of the box leave free"
+                )
+            held.append(candidates[best])
+            basis = np.column_stack([basis, left[best] / firmness[best]])
+        return held
+
     def _stiffness(self) -> sp.csr_matrix:
         if self._matrix is None:
             self._matrix = assemble(
@@ -1923,6 +1974,9 @@ class FEElasticProblem(_FEProblem):
         elif key[1] == "normal":
             for d in range(3):
                 con[self._face_mask(d), d] = True
+            if "held" in key[2:]:  # (along loading paths: no regularization of the motions)
+                for node, component in self._held_motions(con):
+                    con[node, component] = True
         else:
             a, b = key[2], key[3]
             con[self._face_mask(a), b] = True

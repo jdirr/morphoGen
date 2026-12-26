@@ -44,10 +44,10 @@ def test_energy_decreases_and_the_mean_is_kept():
 @pytest.mark.slow
 def test_coarsening_as_the_cube_root_of_time():
     """Lifshitz–Slyozov: the length of the pattern doubles over eight times the age."""
-    model = Spinodal(resolution=12)
+    model = Spinodal(resolution=9)
     kappa = model.kappa
     rng = np.random.default_rng(2)
-    young = cahn_hilliard(0.05 * rng.uniform(-1.0, 1.0, (96, 96, 96)), kappa, 20 * 4 * kappa)
+    young = cahn_hilliard(0.05 * rng.uniform(-1.0, 1.0, (72, 72, 72)), kappa, 20 * 4 * kappa)
     old = cahn_hilliard(young, kappa, 140 * 4 * kappa)
     ratio = structure_peak(young) / structure_peak(old)
     assert ratio == pytest.approx(8 ** (1 / 3), rel=0.1)

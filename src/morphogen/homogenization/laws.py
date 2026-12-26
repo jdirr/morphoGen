@@ -1640,7 +1640,18 @@ class DuctileDamage:
 
     ``critical``: the damage at which a point breaks (by default it grows up to ``1 -
     residual``); ``residual``: the fraction of its stress that a broken point keeps;
-    ``viscosity``: the time of the delayed damage (0: none)."""
+    ``viscosity``: the time of the delayed damage (0: none).
+
+    ``length``: the damage nonlocal over this length (an implicit gradient, Peerlings,
+    de Borst, Brekelmans & de Vree 1996): the law's damage ``D`` grows at its point without
+    bound (the integral of its rate), the source of a field ``chi - length^2 lap chi = D``
+    (no flux through the boundaries), and the stress is degraded by ``min(chi, 1 -
+    residual)``, so that a band of damage has the width that the length sets, not that of
+    the elements, and breaks through where the strain localizes (the field goes past 1
+    there); ``critical`` then breaks a point whose field reaches it. ``S`` sets the plastic
+    strain over which a point is damaged (``S / Y``). The solvers of paths on meshes solve
+    the field between their equilibria (:class:`~morphogen.homogenization.nonlinear.
+    NonlinearFEProblem`); a material point sees its own damage."""
 
     law: str
     S: float | None = None
@@ -1655,6 +1666,7 @@ class DuctileDamage:
     critical: float | None = None
     residual: float = 1e-6
     viscosity: float = 0.0
+    length: float | None = None
 
     def __post_init__(self) -> None:
         if self.law not in DUCTILE_LAWS:
@@ -1705,6 +1717,8 @@ class DuctileDamage:
             if not 0.0 < self.critical < 1.0:
                 raise ValueError("damage.critical: the damage of a broken point, in (0, 1)")
             object.__setattr__(self, "critical", float(self.critical))
+        if self.length is not None:
+            object.__setattr__(self, "length", positive("length", self.length))
 
     def to_config(self) -> dict:
         out: dict = {"law": self.law}
@@ -1726,6 +1740,8 @@ class DuctileDamage:
             out["residual"] = self.residual
         if self.viscosity:
             out["viscosity"] = self.viscosity
+        if self.length is not None:
+            out["length"] = self.length
         return out
 
     @property
@@ -1834,7 +1850,11 @@ class _PlasticDamage:
         lam = bulk - 2.0 * shear / 3.0
         self.nk = len(plasticity.kinematic)
         self.width = beh.state_width(self.nk)
-        self.n_state = self.width + 2
+        #: smoothed (nonlocal): the field of the damage given by the solver, after the plasticity
+        self.smoothed = damage.length is not None
+        self.n_state = self.width + (3 if self.smoothed else 2)
+        if self.smoothed:  # (its tangent, of a given damage, is that of the plasticity)
+            self.symmetric = True
         self._p = beh.STATE_P
         elastic = isotropic_matrix(lam, shear)
         self._data = (
@@ -1891,14 +1911,28 @@ class _PlasticDamage:
             grow, d_grow = self._lemaitre(e, old, new, eff, c_eff)
         else:
             grow, d_grow = self._kachanov(dt, law_old, eff, c_eff)
-        law = np.where(broken, law_old, law_old + grow)
-        breaks = ~broken & (law >= dmg.top)  # at its critical damage the point breaks
-        law = np.where(breaks, full, law)
-        active = ~broken & ~breaks
         rate = 1.0
         if dmg.viscosity > 0.0:  # the damage of the stress follows that of the law
             ratio = dt / dmg.viscosity if dt > 0.0 else 0.0
             rate = ratio / (1.0 + ratio)
+        if self.smoothed:
+            # the law's damage, the source of the field, grows without bound at its point
+            # (where the strain localizes, the field goes past 1 and the band breaks
+            # through); the stress follows the field, which the solver updates between its
+            # equilibria (no derivative here), a point broken once it reaches ``critical``
+            law = law_old + grow
+            field = h_old[:, self.width]
+            target = np.minimum(field, full)
+            if dmg.critical is not None:
+                target = np.where(field >= dmg.critical, full, target)
+            d = np.maximum(d_old + rate * (target - d_old), d_old)
+            stress = (1.0 - d)[:, None] * eff
+            tangent = (1.0 - d)[:, None, None] * c_eff
+            return stress, tangent, np.column_stack([new, field, law, d])
+        law = np.where(broken, law_old, law_old + grow)
+        breaks = ~broken & (law >= dmg.top)  # at its critical damage the point breaks
+        law = np.where(breaks, full, law)
+        active = ~broken & ~breaks
         d = np.maximum(d_old + rate * (law - d_old), d_old)
         stress = (1.0 - d)[:, None] * eff
         tangent = (1.0 - d)[:, None, None] * c_eff
@@ -2002,6 +2036,8 @@ class _Logarithmic:
             self.scalar = law.scalar
         if hasattr(law, "plastic_strain"):
             self.plastic_strain = law.plastic_strain
+        if hasattr(law, "heating"):
+            self.heating = law.heating
 
     def step(self, e_new, e_old, h_old, dt, dtemp: float = 0.0):
         from morphogen.learning.logarithmic import _measures, _pullback
@@ -2025,27 +2061,34 @@ class _Spec:
 
 
 def analytic(material) -> bool:
-    """Whether a material has a behaviour of this module, or a flow stress
-    (:mod:`morphogen.homogenization.flow_stress`)."""
+    """Whether a material has a behaviour of this module, a flow stress
+    (:mod:`morphogen.homogenization.flow_stress`), bricks (:mod:`morphogen.behaviours`) or the
+    law of a polymer (:mod:`morphogen.homogenization.thermoplastics`)."""
     return (
         material.viscoelasticity is not None
         or material.hyperelasticity is not None
         or material.damage is not None
         or material.flow_stress is not None
         or material.bricks is not None
+        or material.thermoplastic is not None
     )
 
 
 def analytic_model(material, *, finite: bool):
     """The law of the points of a material with a ``viscoelasticity``, a
-    ``hyperelasticity``, a ``damage``, a ``flow_stress`` or ``bricks``, in small strains or
-    (``finite``) for the Green-Lagrange strain and the second Piola-Kirchhoff stress: a
-    step ``(strain at the end, strain and state at the start, time step, change of
-    temperature) -> (stress, tangent, state)`` of all the points at once."""
+    ``hyperelasticity``, a ``damage``, a ``flow_stress``, ``bricks`` or a ``thermoplastic``,
+    in small strains or (``finite``) for the Green-Lagrange strain and the second
+    Piola-Kirchhoff stress: a step ``(strain at the end, strain and state at the start,
+    time step, change of temperature) -> (stress, tangent, state)`` of all the points at
+    once."""
     if material.bricks is not None:  # the compiled kernels of morphogen.behaviours
         from morphogen.behaviours.points import BrickLaw
 
         law = BrickLaw(material.bricks)
+        return _Logarithmic(law) if finite else law
+    if material.thermoplastic is not None:
+        alpha = material.expansion
+        law = material.thermoplastic.law_of(float(np.ravel(alpha)[0]) if alpha is not None else 0.0)
         return _Logarithmic(law) if finite else law
     bulk, shear = material.moduli()
     young, poisson = material.young, material.poisson

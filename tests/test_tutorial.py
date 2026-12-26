@@ -819,7 +819,9 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     assert ns["warming"] == pytest.approx([223.9, 191.3, 130.6], abs=0.1)  # (kelvins)
     assert ns["ripple"].fun == pytest.approx(194.5, abs=0.1)
     assert ns["heated"]["thermal_resultants"][0] == pytest.approx(-2.494e-3, rel=1e-3)
-    assert ns["pressed"] == pytest.approx([0.649, 0.648, 0.610], abs=2e-3)  # (clamped squares)
+    # (clamped squares; four modes asked, and the plate soft in shear: their orders checked,
+    # 47 to 50 polynomials along x, where ten left the first 0.3 % above)
+    assert ns["pressed"] == pytest.approx([0.6465, 0.6465, 0.6105], abs=5e-4)
     assert ns["warmed"] == pytest.approx([243.7, 226.7, 185.9], abs=0.1)
 
 
