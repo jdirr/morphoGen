@@ -295,7 +295,13 @@ fibre's `radius` (found if not given) against a darker surround, matched to the 
 It finds touching fibres that the watershed merges, and it holds at four pixels across a
 fibre, where the sections fail. On the hand-marked slice of Emerson et al. (2017) it finds
 99.7 % of the fibres against 97.3 % for the sections (§337). `score="likelihood"` is the
-score of Creveling et al. (2019), which merges touching fibres.
+score of Creveling et al. (2019), which merges touching fibres. On their synthetic scans, whose
+fibres are known, the templates follow every fibre whole from 8.8 pixels across, up to 60° from the
+axis, and 84 to 96 % of them at 4.1 pixels (§383).
+
+A fibre seen once has no known motion: its next section is looked for within `first_shift`, by
+default the radius of a fibre. Fibres are then followed from two pixels across at 45° to the axis,
+and from 3.5 at 60°.
 
 ```python
 import morphogen as mg

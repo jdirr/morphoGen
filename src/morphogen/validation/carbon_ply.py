@@ -51,9 +51,10 @@ RESIN = (3.803, 0.39)
 #: either side (hdl:11256/664)
 PLY = {"young_axial": (125.2, 122.7, 129.6), "young_transverse": (8.89, 8.76, 9.10),
        "shear_axial": (4.82, 4.58, 5.06), "poisson_axial": (0.327, 0.32, 0.33)}  # fmt: skip
-#: The shear modulus of the resin measured in torsion (GPa), above that of :data:`RESIN`, 1.37:
-#: the mean and the standard deviation (hdl:11256/664)
-RESIN_SHEAR = (1.59, 0.114)
+#: The shear modulus of the resin measured directly (GPa; that of :data:`RESIN` is 1.37), the
+#: mean and the standard deviation: by the torsion of four thin tubes (hdl:11256/962), and as an
+#: earlier summary of the programme gives it (hdl:11256/664)
+RESIN_SHEAR = {"torsion": (1.46, 0.08), "summary": (1.59, 0.114)}
 
 
 def fetch(directory, *, timeout: float = 120.0) -> Path:

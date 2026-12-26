@@ -6,6 +6,38 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Fibres of kidney-shaped section (the model `kidney_fibers`; [theory notes](docs/theory.md)
+  §384): long parallel fibres whose section is a circular arc thickened on both sides, the beans of
+  the carbon fibres spun into a coagulating bath, a disc and a capsule among them. Their exact
+  distances pack them at random up to 0.75, their directions free, and give their voxels, meshes and
+  implicit functions; area, perimeter and specific surface in closed form.
+* Four public records of NIST's Materials Data Repository measured again, each with its example:
+    * the elastic strains of the 605 grains of a Ti-7Al specimen under load (Turner et al. 2016;
+      `morphogen.validation.grain_strains`, `examples/ti7al_grains.py`, §382). The neighbours of a
+      grain raise the rank correlation from 0.42 to 0.71 at 181 MPa where the shapes are known; at
+      496 MPa slip gives the strains their spread, and hardly ranks the grains better;
+    * a carbon-fibre ply from the constants of its fibre and resin (`morphogen.validation.carbon_ply`,
+      `examples/carbon_ply.py`, §384), its bean-shaped sections measured on a micrograph: with the
+      shear modulus of the resin by torsion every constant is within the spread of the tests; the
+      beans raise the axial shear modulus by 3 %, and nothing else;
+    * the pole figures of a 1008 steel sheet stretched along five paths (Creuziger et al. 2014;
+      `morphogen.validation.steel_texture`, `examples/steel_texture.py`, §385), against crystal
+      plasticity in the full field and the authors' self-consistent model;
+    * an open-cell aluminium foam and two printed copies of it, crushed (Matheson et al. 2017;
+      `morphogen.validation.foam_crush`, `examples/foam_crush.py`, §386): their scale, their likeness
+      and the loads of their first collapse, 9 % above the test for the cast foam.
+* The synthetic scans of plies of Creveling et al. (2019), whose fibres are known one by one, in
+  `morphogen.validation.fibre_scans` (`fetch_creveling`, `creveling_stack`, `compare_tracks`) and in
+  `examples/fibre_scans.py` (§383): from 8.8 pixels across, every fibre is followed whole, up to 60°
+  from the axis.
+* `SurfaceMesh.voxelize`: the solid that a closed surface encloses, on voxels, by its winding
+  number (§386).
+* `read_stl` reads STL files of text.
+* `NonlinearFFTProblem(preconditioner="factorized")`: loading paths on images that are nearly all
+  pores, preconditioned by the factorized elastic stiffness of their solid instead of a homogeneous
+  medium (§386): the same solution in 6 iterations instead of 73 on the elastic path of its test.
+* popLA's files of textures (`morphogen.io.popla`, §385): measured pole figures (`.epf`) and lists of
+  weighted orientations (`.wts`, `.tex`).
 * Limit analysis of periodic cells: the domain of strength of cells of rigid and
   perfectly plastic phases (von Mises's or Drucker and Prager's criterion, pores) between
   a static and a kinematic bound, by second-order cone programs on the same mesh of
@@ -132,6 +164,10 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Changed
 
+* `track_fibres` looks for the second section of a fibre, whose motion is not known yet, within the
+  radius of a fibre (`first_shift`) instead of half of it: fibres at 45° and more to the axis are
+  followed from their first slice at a few pixels across ([theory notes](docs/theory.md) §383). Pass
+  `first_shift` equal to `max_shift` for the former links; tracks near the axis hardly change.
 * The DOI of version 1.5.0, 10.5281/zenodo.25597627, replaces that of 1.4.0 in
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 

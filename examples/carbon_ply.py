@@ -7,14 +7,14 @@
 2. The constants of the ply at its nominal fraction, from those of the fibre and of the resin
    published by Gao et al. (2020): round fibres (the composite cylinders, and packed at random)
    and kidneys, over several packings, against the measured ones.
-3. The same for a resin of the shear modulus measured in torsion, which the published constants
-   do not give.
+3. The same for resins of the shear moduli measured directly, above that of the published
+   constants (Poisson's ratio kept).
 
 The micrograph (6 MB) is fetched at run time and checked against its sum into the data directory;
 the results go to the output directory as JSON.
 
 Usage: python examples/carbon_ply.py [data directory] [output directory]
-       (about 2 minutes on four cores)
+       (about 3 minutes on four cores)
 """
 
 import json
@@ -52,15 +52,14 @@ if __name__ == "__main__":
               f"ratio {found['bright_aspect_ratio']:.1f} ({found['aspect_ratio']:.2f} at the area "
               f"of a filament), bend {found['bend']:.0f} degrees")  # fmt: skip
     shape = results["sections"][100.0]
-    young, poisson = cp.RESIN
-    stiffer = (2.0 * cp.RESIN_SHEAR[0] * (1.0 + poisson), poisson)
-    bean = (shape["aspect_ratio"], shape["bend"])
-    cases = {
-        "round": (1.0, 0.0, cp.RESIN),
-        "kidneys": (*bean, cp.RESIN),
-        "round, resin in torsion": (1.0, 0.0, stiffer),
-        "kidneys, resin in torsion": (*bean, stiffer),
-    }
+    poisson = cp.RESIN[1]
+    resins = {"": cp.RESIN}
+    for source, (shear, _) in cp.RESIN_SHEAR.items():
+        resins[f", resin of the {source}"] = (2.0 * shear * (1.0 + poisson), poisson)
+    cases = {}
+    for text, resin in resins.items():
+        cases["discs" + text] = (1.0, 0.0, resin)
+        cases["kidneys" + text] = (shape["aspect_ratio"], shape["bend"], resin)
     jobs = [(name, seed, *case) for name, case in cases.items() for seed in range(SEEDS)]
     runs: dict = {name: [] for name in cases}
     with ProcessPoolExecutor(4, mp_context=get_context("spawn")) as pool:
@@ -72,9 +71,9 @@ if __name__ == "__main__":
         rows[name] = {k: float(np.mean([f[k] for f in found])) for k in NAMES}
         rows[name + ", spread"] = {k: float(np.std([f[k] for f in found], ddof=1)) for k in NAMES}
     results["ply"] = rows
-    print(f"{'GPa':34s}" + "".join(f"{k:>18s}" for k in NAMES))
+    print(f"{'GPa':40s}" + "".join(f"{k:>18s}" for k in NAMES))
     for name, row in rows.items():
-        print(f"{name:34s}" + "".join(
+        print(f"{name:40s}" + "".join(
             f"{row[k]:18.4g}" if k in row else f"{'-':>18s}" for k in NAMES))  # fmt: skip
     (out / "carbon_ply.json").write_text(json.dumps(results, indent=1, default=float))
     print(f"done in {time.time() - start:.0f} s; results in {out / 'carbon_ply.json'}")
