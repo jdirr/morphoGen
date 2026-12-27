@@ -261,6 +261,10 @@ tau = slip_resistances(angles, 224, HallPetch(244, (25, 23, 54)))
 sachs_yield(angles, tau, (0, 0, 1)), taylor_yield(angles, tau, (0, 0, 1))
 ```
 
+`taylor_factors(angles, (1, 0, 0))` gives the Taylor factor of each grain along a direction. In a
+specimen a few grains across, each grain can take the law of the metal scaled by its factor
+([theory notes](theory.md) §396).
+
 ### Slip by dislocations
 
 The rate and the hardening may come from the dislocations: the density of each slip system

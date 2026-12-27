@@ -106,6 +106,11 @@ with them.
   fetched at run time (:func:`~morphogen.validation.ambench_anisotropy.fetch`), and what
   texture and the size of the grains along the slip directions explain of its anisotropy
   (:mod:`morphogen.homogenization.polycrystal_yield` and the FFT solver);
+* :mod:`morphogen.validation.ambench_microtensile`: a specimen of the same alloy a few grains
+  across (AMB2022-04-MeTT), its scan and its map fetched at run time
+  (:func:`~morphogen.validation.ambench_microtensile.fetch`), pulled past its neck with the law
+  of the large bars and the strengths of its grains
+  (:func:`~morphogen.validation.ambench_microtensile.predict`);
 * :mod:`morphogen.validation.ambench_volumes`: the grains of printed IN625 and IN718 measured in
   three dimensions (AMB2018-01 and AMB2022-01), fetched at run time
   (:func:`~morphogen.validation.ambench_volumes.fetch`), their moduli and their yield by the FFT
@@ -113,6 +118,9 @@ with them.
 * :mod:`morphogen.validation.ambench_grains`: the grains of IN625 printed with two scans, grown
   by :mod:`morphogen.models.laser_grains` from a melt pool measured on single tracks, against
   those of NIST's maps (AMB2022-04-MaTTO);
+* :mod:`morphogen.validation.two_phase_steel`: the 316L steel of Rolchigo et al. (2027), whose
+  pools solidify as austenite at their border and as ferrite in their middle, by the same model
+  with two phases: the share of ferrite, the size of its grains and the texture;
 * :mod:`morphogen.validation.ambench_polyamide`: Young's modulus of the sintered polyamide 12 of
   AMB2018-04 from its flat pores measured by tomography;
 * :mod:`morphogen.validation.diameter_fatigue`: the fatigue of 316L printed by laser at three
@@ -131,11 +139,24 @@ with them.
   time (:func:`~morphogen.validation.overhangs.fetch`), placed on the drawing and measured by
   slope, the law of :mod:`morphogen.printing.asbuilt` fitted on the channel and its error on
   the face (:func:`~morphogen.validation.overhangs.compare`);
+* :mod:`morphogen.validation.printed_polycarbonate`: the sheets of polycarbonate that NIST
+  printed with all their beads parallel (AMB2018-03, Cole et al. 2020): their pores by
+  tomography and their tension at 0, 45 and 90 degrees from the beads
+  (:data:`~morphogen.validation.printed_polycarbonate.TENSION`), the elastic constants that
+  these tests give, the cell of the beads that leave this porosity
+  (:func:`~morphogen.validation.printed_polycarbonate.bead_stiffness`) and its moduli against
+  the tests (:func:`~morphogen.validation.printed_polycarbonate.compare_moduli`);
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented
   volumes, the nanoindentation of their walls, their compression tests with the strains of
   image correlation, and the authors' homogenization and simulated tests;
+* :mod:`morphogen.validation.printed_bars`: the bars of ULTEM 9085 that Forés-Garriga et al.
+  (2020) printed by material extrusion, solid and with air gaps, and tested in tension,
+  bending and shear: the moduli of the paper, the archives of the records read in place once
+  downloaded by hand (:func:`~morphogen.validation.printed_bars.coupons`), and the weights and
+  moduli computed from the beads of their toolpaths
+  (:func:`~morphogen.validation.printed_bars.pull`);
 * :mod:`morphogen.validation.waam_walls`: twelve steel walls welded bead by bead, of the
   Wire-arc Additive Manufacturing Open Repository on Zenodo: the layers, the temperatures of
   their plates and the hardness of six of them, shipped

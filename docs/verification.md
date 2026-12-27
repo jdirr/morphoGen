@@ -240,6 +240,18 @@ The case studies that compare are written so that each step can be checked:
   lie within twice the validation uncertainty (with the smaller brackets), and the twist of
   the torque at the tip a hundred times outside it: an error of the beam's form, whose
   sections keep their shape where those of the open tip do not.
+* Bars of ULTEM 9085 printed with air gaps ([theory notes](theory.md) §375): the moduli of the
+  sparse bars of Forés-Garriga et al. (2020) from the beads of their toolpaths, the two
+  parameters of the beads identified on the solid bars; within 19 % on average, all but one too
+  soft, by more than a third for the widest gap lying flat in tension. The width of the bonds
+  between the beads, not measured, moves the bars printed upright by 12 to 15 % at the same
+  weight, those lying flat by 1 to 12 %; the mean error then is 13 %.
+* [Printed polycarbonate](case_printed_polycarbonate.md): the sheets of parallel beads of
+  NIST's benchmark AMB2018-03 (Cole et al. 2020). Their porosity alone shapes the beads. With
+  the polymer that the test along the beads demands, the moduli at 45 and 90 degrees are
+  within one validation uncertainty of the tests (+6 %, −11 %, for tests that scatter by 13
+  to 15 %). With the moulded polymer the modulus along the beads is 24 % too high, 3.5
+  validation uncertainties: a gap that no shape of pore closes, and that stays unexplained.
 * [A closed-cell aluminium foam](case_alsi_foam.md): the stiffness of the cores of three
   plates of an AlSi10Mg foam computed from their scans, between platens as tested, against
   their compression tests and the paper's own computations (Schlüter et al. 2026). The
@@ -356,6 +368,16 @@ The case studies that compare are written so that each step can be checked:
   first load, from 146 GPa to 110 GPa at 550 MPa, which the model without internal stresses does
   not reproduce. The grains found agree with those that NIST published for 99.6 % of the pairs of
   neighbouring voxels.
+* A micro-tensile specimen of printed IN625 (`morphogen.validation.ambench_microtensile`,
+  [theory notes](theory.md) §396), the benchmark AMB2022-04-MeTT of AM Bench 2022: with the law
+  and the fracture of bars whose section is 80 times larger, its scanned shape and the Taylor
+  factors of the grains of its face, over ten random interiors, its strength is found at
+  902 ± 3 MPa for 902 measured, at an elongation of 0.195 ± 0.012 for 0.189, and its fracture
+  at 0.250 ± 0.012 for 0.242; without the grains, 951 MPa, 0.237 and 0.298. The answers were
+  known when the model was made. The place of the neck is not predicted: it goes with the
+  grains below the face, which were not measured. Broken by a nonlocal damage calibrated on the
+  bars, the specimen parts at 0.255, 0.242 and 0.233 on three meshes, not converged. The width lost at the fracture is 0.34 to
+  0.36 for 0.55 to 0.65 measured.
 * [The grains of printed IN625, grown from the scan](theory.md) (§355): the melt pool of single
   tracks measured by NIST, and no other data, give the columns and the `<100>` texture of the two
   scans of AMB2022-04, but grains a third to twice too wide and about twice too tall. One density

@@ -205,7 +205,7 @@ MODEL_FAMILIES = {
         "cross_linked_fibers",
         "delaunay_network",
         "random_laminate", "woven_textile", "sandwich", "composite_laminate", "strand",
-        "wire_rope", "coextrusion",
+        "wire_rope", "printed_beads", "coextrusion",
     ),
     "Tessellations and foams": (
         "voronoi", "laguerre", "seeded_laguerre", "poisson_mosaic", "stit_tessellation",

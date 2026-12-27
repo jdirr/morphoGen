@@ -8,6 +8,7 @@ import pytest
 
 from helpers import box_mesh
 from morphogen.homogenization import Material, NonlinearFEProblem, Plasticity
+from morphogen.homogenization.behaviours import STATE_P
 from morphogen.homogenization.laws import DuctileDamage
 from morphogen.homogenization.nonlinear import ArcLength, _NonlocalDamage
 from morphogen.mesh.tetra import TetMesh
@@ -69,25 +70,58 @@ def test_the_arc_length_of_a_hardening_bar():
     assert res.info["control"] == "arc length"
 
 
+def test_the_arc_length_in_finite_strains():
+    """With the volume changes averaged over the elements (B-bar) and in finite strains, the
+    arc length finds the curve of the prescribed strain, that of a metal which keeps its
+    volume, ``σ(p) exp(-ε)``; the monitor reads the state of each step."""
+    law = Plasticity(yield_stress=1.0, isotropic=((1.0, 8.0),))
+    metal = Material(young=E, poisson=NU, plasticity=law)
+    plastic = []
+
+    def follow(state) -> bool:
+        plastic.append(float(state.state[:, STATE_P].max()))
+        return False
+
+    problem = NonlinearFEProblem(_bar(4, order=2), {0: metal}, "mixed", kinematics="finite",
+                                 integration="bbar")  # fmt: skip
+    res = problem.run(_pull(0.18, 10), control=ArcLength(), monitor=follow)
+    strain, sigma = np.log1p(res.strain[1:, 0]), _curve(res)[1][1:]
+    p = strain - sigma * np.exp(strain) / E
+    assert np.array(plastic) == pytest.approx(p, abs=2e-3) and res.info["load_factor"][-1] >= 1
+    assert sigma == pytest.approx((2 - np.exp(-8 * p)) * np.exp(-strain), rel=5e-3)
+
+
 def test_a_bar_that_snaps_back():
     """A bar whose weak section breaks under a nonlocal damage: under its prescribed strain
-    no equilibrium is found past the peak (the elastic rest of the bar gives back more
-    than the section opens); along its arc length the path goes past the peak, back in
-    displacement (a snap-back), to the stress of a broken bar."""
-    with pytest.raises(RuntimeError, match="no convergence"):
-        _broken(40, 0.4).run(_pull(0.03, 40))
-    res = _broken(40, 0.4).run(_pull(0.03, 40), control=ArcLength(floor=0.05))
+    it breaks at once past the peak (the elastic rest of the bar gives back more than the
+    section opens), its damage running on without settling; along its arc length the path
+    goes past the peak and back in displacement (a snap-back) to a tenth of the peak's
+    stress, its damage settled and its plastic strain growing at every step (the damaged bar
+    has another branch, its elastic unloading, that goes to no stress without breaking)."""
+    pulled = _broken(40, 0.4)
+    pulled.microdamage_options(passes=30)
+    res = pulled.run(_pull(0.00375, 5))
+    u, sigma = _curve(res)
+    assert sigma[2] > 1.2 and sigma[-1] < 0.05 and res.info["nonlocal_unsettled"] > 0
+    plastic = [0.0]
+
+    def monitor(state):
+        plastic.append(float(state.state[:, STATE_P].max()))
+        return False
+
+    res = _broken(40, 0.4).run(_pull(0.03, 40), control=ArcLength(floor=0.05), monitor=monitor)
     u, sigma = _curve(res)
     top = int(np.argmax(sigma))
-    assert 1.2 < sigma[top] < 1.35 and res.info["ended"] == "the stress below its floor"
+    assert 1.2 < sigma[top] < 1.35 and res.info["nonlocal_passes"] > len(u)
     assert u[top:].min() < 0.8 * u[top]  # back in displacement
-    assert sigma[-1] < 0.05 * sigma[top] and res.info["nonlocal_passes"] > len(u)
+    assert sigma[-1] < 0.2 * sigma[top] and res.info["nonlocal_unsettled"] == 0
+    assert np.all(np.diff(plastic)[top:] > 0.0)
 
 
 @pytest.mark.slow
 def test_the_nonlocal_damage_is_objective():
     """The work to break the bar is that of a band whose width the length sets, whatever
-    the elements: within 15 % on meshes of 40 and 80 elements along it. A local damage is
+    the elements: within 10 % on meshes of 40 and 80 elements along it. A local damage is
     not compared: rounding chooses the order in which the points of its uniform weak
     section break, and with it the work (a change of the nodes of 1e-12 moves it; on 40
     elements 1.8e-4 here and 2.8e-4 on another machine, theory §351)."""
@@ -96,7 +130,7 @@ def test_the_nonlocal_damage_is_objective():
         res = _broken(cells, 0.4).run(_pull(0.03, 40), control=ArcLength(floor=0.05))
         u, sigma = _curve(res)
         works.append(np.trapezoid(sigma * (2 * HALF) ** 2, u))
-    assert abs(works[1] / works[0] - 1.0) < 0.15
+    assert abs(works[1] / works[0] - 1.0) < 0.10
 
 
 def test_the_field_of_a_uniform_damage():

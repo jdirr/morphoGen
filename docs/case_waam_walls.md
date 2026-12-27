@@ -361,8 +361,24 @@ for name, wall in walls.items():
 * **A flat plate keeps 54 to 68 % of the thickness.** It is the thickest one with parallel faces
   inside the wall, over some 160 mm by 40 mm, one point in a thousand left as a mark. The
   deepest troughs of the waves set it: with the bow of the wall taken off, it changes by 0.2 mm
-  at the most. Allow 1 to 1.5 mm per face
-  to machine such walls.
+  at the most. Allow 1 to 1.5 mm per face to machine such walls.
+
+**One cut section flatters a wall.**
+[Kazanas et al. (2012)](https://doi.org/10.1177/0954405412437126) judge a wall on the thickest
+plate that fits inside a polished section: 3.8 mm in a vertical wall of steel that took 7 mm² of
+wire per bead. The sections of the walls of this page (8.2 mm² per bead), one every 2 mm along the
+scans, agree: 3.8 to 4.2 mm for the walls with a dwell (the median of each), 75 to 79 % of the
+thickness, 0.5 to 0.7 mm off each face. Over the whole wall the plate must also clear the troughs
+of all the other sections. It falls to 2.9 to 3.5 mm, 0.8 to 1.3 mm off each face: an allowance
+measured on one section is 0.3 to 0.6 mm short.
+
+A review of the process
+([Williams et al. 2016](https://doi.org/10.1179/1743284715Y.0000000073)) gives a cone of 2.5 mm
+meant for 2 mm once machined, 0.25 mm off each face. That would not clean the walls of this page,
+which need 0.4 to 1.2 mm per face even with a tenth of the points left as marks. The review also
+expects to buy less than 1.5 times the metal of the part at medium rates of deposition (3 kg/h for
+steel; 2.3 here). On their thickness alone, eleven of the twelve walls ask for more, up to 1.9
+times that of their plate.
 
 For the stiffness, by contrast, the waves matter little: the plate as stiff in tension or in
 bending is within 5 % of the mean thickness (`tension_low` to `bending_high`).

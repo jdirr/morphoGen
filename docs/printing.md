@@ -49,7 +49,7 @@ range:
 * `bjt`: Stainless steels. Layers of 0.1 mm (35 to 140 µm). Walls of 1.0 mm for parts up to 76 mm (1.5 to 3.2 mm for larger parts), bosses of 0.75 mm; machines with fine powders build 0.1 to 0.2 mm. The powder carries the part while it is printed; in sintering, overhangs longer than their thickness sag, and the part shrinks by 15 to 20 % (scale it before the check). Sources: ISOASTM52900, Mostafaei2021, BlunkSeibel2024, ProtolabsPoster, HubsBJ, HPMetalJet.
 * `ded_lb_m_powder`: 316L, a spot of 3 mm and a bead of 2.93 mm; layers of 0.4 mm (0.2 to 0.5 mm). Walls of one bead; features of 0.38 to 1 mm with fine spots. Single beads lean to 72° from the plate with a three-axis head, walls of several beads to 77° to 81°; a tilting head lifts the limit. Lines 2.2 mm apart: beads overlapped by 25 %. Accuracy 0.5 to 1.0 mm. Sources: ISOASTM52926_4, Ahn2021, Belchou2022, DebRoy2018.
 * `ded_lb_m_wire`: Beads of 1 to 2 mm, layers of 0.6 to 1.2 mm. Holes of 4 mm along the build direction; across it, a teardrop or machining. No bridge: spans are built on supports of wire, machined off. Allow about 1.5 mm for machining. Sources: ISOASTM52926_4, Ahn2021, Meltio.
-* `ded_arc_m_wire`: Low-alloy steels, a wire of 1.2 mm and one bead per layer. Layers of 0.8 to 1.7 mm. Walls of 5 to 5.6 mm when each layer cools for 60 s or more before the next, 6 to 10 mm without a dwell, then thicker at the top than at the foot. Walls of one bead were built leaning to 30° from the plate and lower, without supports. The faces are wavy (0.3 to 0.6 mm, root mean square): the flat plate inside walls of 185 x 45 mm keeps 54 to 68 % of their thickness, so allow 1 to 1.5 mm per face for machining. Sources: ISOASTM52900, Pereira2022, WAAMRepository2025.
+* `ded_arc_m_wire`: Low-alloy steels, a wire of 1.2 mm and one bead per layer. Layers of 0.8 to 1.7 mm (1 to 2 mm is usual). Walls of 5 to 5.6 mm when each layer cools for 60 s or more before the next, 6 to 10 mm without a dwell, then thicker at the top than at the foot; 4 mm built with a wire of 0.8 mm, 2.5 mm in mild steel by cold metal transfer. Overhangs at 45° with the torch kept vertical. A torch turned along the wall built walls at 15° without supports, and horizontal ones that reach out 80 to 100 mm, smoothest at a travel speed near 0.2 m/min; faster, a heavy bead drips. The flat plate inside a horizontal wall of steel is a third thinner than inside a vertical one. The faces are wavy (0.3 to 0.6 mm, root mean square): the flat plate inside walls of 185 x 45 mm keeps 54 to 68 % of their thickness, so allow 1 to 1.5 mm per face for machining. Sources: ISOASTM52900, Pereira2022, Kazanas2012, Williams2016, WAAMRepository2025.
 
 The references, by their keys (the vendor documents read on 1 December 2026):
 
@@ -87,6 +87,7 @@ The references, by their keys (the vendor documents read on 1 December 2026):
 * ISOASTM52926_4: ISO/ASTM 52926-4:2023, Additive manufacturing of metals - Qualification principles - Part 4: Qualification of operators for DED-LB, ISO, Geneva, 2023. https://www.iso.org/standard/78531.html
 * Jiang2018: J. Jiang, X. Xu, J. Stringer, Support Structures for Additive Manufacturing: A Review, J. Manuf. Mater. Process. 2(4) (2018) 64. doi:10.3390/jmmp2040064
 * Jiang2019: J. Jiang, X. Xu, J. Stringer, Effect of Extrusion Temperature on Printable Threshold Overhang in Additive Manufacturing, Procedia CIRP 81 (2019) 1376-1381. doi:10.1016/j.procir.2019.04.047
+* Kazanas2012: P. Kazanas, P. Deherkar, P. Almeida, H. Lockett, S. Williams, Fabrication of geometrical features using wire and arc additive manufacture, Proc. Inst. Mech. Eng. B J. Eng. Manuf. 226(6) (2012) 1042-1051. doi:10.1177/0954405412437126
 * Lhuissier2016: P. Lhuissier, C. de Formanoir, G. Martin, R. Dendievel, S. Godet, Geometrical control of lattice structures produced by EBM through chemical etching: Investigations at the scale of individual struts, Mater. Des. 110 (2016) 485-493. doi:10.1016/j.matdes.2016.08.029
 * Liu2018: Y. Liu, J.H. Campbell, O. Stein, L. Jiang, J. Hund, Y. Lu, Deformation Behavior of Foam Laser Targets Fabricated by Two-Photon Polymerization, Nanomaterials 8(7) (2018) 498. doi:10.3390/nano8070498
 * MaterialisePA12SLS: Materialise, Design guidelines, PA 12 (SLS). https://www.materialise.com/en/academy/industrial/design-am/pa12-sls (read on 1 December 2026)
@@ -110,6 +111,7 @@ The references, by their keys (the vendor documents read on 1 December 2026):
 * UZHDLP: University of Zurich, Additive Manufacturing Facility, Design guideline DLP, 18 December 2019. https://www.amf.uzh.ch/dam/jcr:87dd30e8-3207-475d-b967-c4ba4aa677e1/Design-Guideline-DLP.pdf (read on 1 December 2026)
 * Vayre2014: B. Vayre, Conception pour la fabrication additive, application à la technologie EBM, PhD thesis, Université de Grenoble, 2014. https://theses.hal.science/tel-01304269
 * WAAMRepository2025: AIMEN, Fraunhofer SCAI, EBAMS, Wire-arc Additive Manufacturing Open Repository, Zenodo, 2025. doi:10.5281/zenodo.17608626 (the scans of its walls measured by morphoGen)
+* Williams2016: S.W. Williams, F. Martina, A.C. Addison, J. Ding, G. Pardal, P. Colegrove, Wire + Arc Additive Manufacturing, Mater. Sci. Technol. 32(7) (2016) 641-647. doi:10.1179/1743284715Y.0000000073
 * Wu2020: Z. Wu, S.P. Narra, A. Rollett, Exploring the fabrication limits of thin-wall structures in a laser powder bed fusion process, Int. J. Adv. Manuf. Technol. 110(1-2) (2020) 191-207. doi:10.1007/s00170-020-05827-4
 * XometryPolyJet: N. Mroncz, PolyJet design tips, Xometry Pro, 8 July 2025. https://xometry.pro/en/articles/3d-printing-polyjet-design-tips/ (read on 1 December 2026)
 
@@ -130,9 +132,9 @@ mine = lpbf.replace("mm", min_wall=0.3, overhang=40)  # a machine of one's own
 ## The limits against the literature
 
 The limits above are design recommendations for usual conditions. What the peer-reviewed
-literature reports on them is in `morphogen.printing.literature`: 68 results from 35 journal
+literature reports on them is in `morphogen.printing.literature`: 76 results from 37 journal
 articles, theses and reviewed proceedings (no guide of a maker or a service bureau;
-gathered on 5 December 2026), each a value with its kind, its material, its conditions and
+gathered in December 2026), each a value with its kind, its material, its conditions and
 its source. A result is a design rule of its authors (`recommended`), the extreme that was
 built (`built`: the thinnest wall, the narrowest channel, the lowest strut...), what failed
 (`failed`) or a relation (`law`); it bears on a limit of the processes, or on a topic beside
@@ -167,7 +169,7 @@ refs = mg.printing.literature.literature_sources()  # the references by their ke
 | `bjt` | - | walls 1 (0.15 built after sintering), holes 1.5 (0.2 advised) | - | 0.1 (0.035) |
 | `ded_lb_m_powder` | - | walls 1 (0.46 to 0.49 built), overhangs at 72° (45° built) | - | 0.4 (0.18 to 0.2) |
 | `ded_lb_m_wire` | - | walls 2 (0.7 to 0.8 built by micro wire deposition) | - | 1 (0.3 to 0.375) |
-| `ded_arc_m_wire` | walls 5 (4.9 to 5.6 built) | overhangs at 45° (30° built) | - | 1.5 (0.8 to 1.3) |
+| `ded_arc_m_wire` | walls 5 (4 to 5.6 built, 2.5 for a cone), overhangs at 45° (the limit of a vertical torch; 15° built with the torch turned along the wall) | - | - | 1.5, within (1 to 2 advised) |
 
 Lengths in millimetres, angles from the plate. The limits of the processes are kept as
 they are: most results were built with tuned parameters on one machine. A check of
@@ -368,6 +370,31 @@ Toolpath extension (powers and speeds of a machine, in W and mm/s). The Toolpath
 is recent (1.0): the reference library lib3mf 2.5.0 does not read it yet, and the files are
 checked against the specification (`check_3mf`).
 
+The infill of beads follows a `pattern` ([theory notes](theory.md) §374): `zigzag` (lines
+joined into one path, the default) or `lines`, which turn from layer to layer; `grid`,
+`triangles`, `trihexagon`, `cubic`, `quarter_cubic`, `octet` and `gyroid`, whose directions
+stay; `concentric`, the outline repeated inwards. All lay the density `infill`. `overlap` sets
+how far the lines enter the last perimeter: 1 (the default) to its axis, 0 beside it.
+`printed_solid` gives back the solid that the beads leave, gaps included, of a toolpath or
+of a file of G-code: a morphology like any other, to measure, mesh or homogenize (§373). In
+G-code each bead goes from the height of the nozzle down to what lies under its path, so that
+a thicker first layer or a spiral are read as they are, and the filament pushed gives its
+width. `bonded_width` and `bonded_height` say how
+far the beads fuse with the layers above and below and with their neighbours; by default they
+hold along the flats that touch.
+
+```python
+import numpy as np
+
+block = mg.VoxelImage(np.ones((40, 40, 4), np.uint8), spacing=(0.2, 0.2, 0.2))
+path = mg.printing.toolpath(block, "mex", unit="mm", pattern="cubic", infill=0.2)
+beads = mg.printing.printed_solid(path, separate=True)  # 1: perimeters, 2: infill
+image = beads.voxelize(voxel_size=0.1)
+print((image.data > 0).mean(), (image.data == 2).mean())  # of the beads, of the infill
+path.write("block.gcode", speed=50)  # mm/s
+again = mg.printing.printed_solid("block.gcode")
+```
+
 The paths of a layer are printed in the order they are traced: the contours, then the
 hatches or the infill line after line across the whole layer. In a lattice, each line
 crosses many struts, and the moves between the paths can be longer than the paths. `order`
@@ -432,7 +459,8 @@ printability:                  # the checks of each realization by a process
 outputs:
   surface: [stl, 3mf]          # the surface of the solid of each realization
   beams: true                  # its struts as a 3MF beam lattice (unions of spherocylinders)
-  toolpath: true               # its toolpath as 3MF, for the process above
+  toolpath: true               # its toolpath as 3MF, for the process above; or its options:
+                               # {process: mex, infill: 0.2, pattern: gyroid}
 ```
 
 The report goes to `<name>_printability.json` (and that of the part made printable to

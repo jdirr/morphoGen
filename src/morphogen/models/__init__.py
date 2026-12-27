@@ -185,7 +185,8 @@
 ``ebsd``                     Polycrystal of a measured orientation map (EBSD): its grains
                              and their orientations, in windows of the map
 ``laser_grains``             Grains of a metal printed by laser, grown track by track and layer
-                             by layer behind the melt pool (epitaxy, competition of <100>)
+                             by layer behind the melt pool (epitaxy, competition of <100>),
+                             as one phase or two (austenite and ferrite)
 ``image``                    The microstructure of an image (a tomography, a stack of
                              sections), segmented into phases with implicit functions at
                              any point, in windows of the image
@@ -200,6 +201,9 @@
                              layer-to-layer, through-thickness angle interlock)
 ``strand``                   Stranded structures: helical wires in layers about a core,
                              cross-lay or equal lay (Seale, filler), periodic along the axis
+``printed_beads``            The inside of parts built by material extrusion: rounded beads
+                             along rasters turned from layer to layer, with air gaps, or along
+                             infill patterns (grid, triangles, trihexagon, cubic, octet, gyroid)
 ``wire_rope``                Ropes of strands laid about a core strand (wire ropes, cables
                              of strands): wires along nested helices, regular or Lang's lay
 ``coextrusion``              Wires of accumulative drawing and bundling (Cu-Nb conductors):
@@ -304,6 +308,7 @@ from morphogen.models.base import (
     model_from_config,
     register,
 )
+from morphogen.models.beads import BeadStructure, PrintedBeads
 from morphogen.models.boolean import BooleanCylinders, BooleanSpheres
 from morphogen.models.bouligand import Bouligand, BouligandStructure
 from morphogen.models.box_aggregates import BoxAggregates
@@ -473,6 +478,7 @@ __all__ = [
     "AperiodicTiling",
     "ArchimedeanKirigami",
     "AuxeticLattice",
+    "BeadStructure",
     "BoneRemodelling",
     "BooleanAggregates",
     "BooleanCylinders",
@@ -618,6 +624,7 @@ __all__ = [
     "PolyhedronUnion",
     "Precipitates",
     "PrimitiveUnion",
+    "PrintedBeads",
     "PrismaticCells",
     "PrismaticLayer",
     "PrismaticStructure",

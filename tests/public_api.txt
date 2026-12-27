@@ -3026,6 +3026,9 @@ morphogen.homogenization.frames.beam_matrices(d, axial, bending, force=0.0, shea
 morphogen.homogenization.frames.cowper_coefficient(poisson, section='circular')
 morphogen.homogenization.frames.positive_subspace(k, tol=1e-10)
 morphogen.homogenization.frames.space_beam_matrices(d, axial, bending, torsion, force=0.0, polar=0.0, shear=None)
+morphogen.homogenization.gaps.ACROSS
+morphogen.homogenization.gaps.gap_sample(beads, materials, shape=None, *, voxel_size=None, grid=None, step=10.0, levels=5)
+morphogen.homogenization.gaps.isotropic(material)
 morphogen.homogenization.gpu.FourierPreconditioner(shape, k_ref, nd)
 morphogen.homogenization.gpu.KrylovSolver(operator, tol, maxiter, symmetric=True, recycle=None)
 morphogen.homogenization.gpu.KrylovSolver.solve(self, rhs, x0=None, tol=None)
@@ -3616,6 +3619,7 @@ morphogen.homogenization.polycrystal.to_mandel(stiffness)
 morphogen.homogenization.polycrystal.transversely_isotropic(stiffness, *, turns=8)
 morphogen.homogenization.polycrystal_yield.sachs_yield(orientations, resistances, direction, *, weights=None, family='octahedral')
 morphogen.homogenization.polycrystal_yield.slip_resistances(orientations, tau0, hall_petch=None, *, family='octahedral')
+morphogen.homogenization.polycrystal_yield.taylor_factors(orientations, direction, *, family='octahedral')
 morphogen.homogenization.polycrystal_yield.taylor_yield(orientations, resistances, direction, *, weights=None, family='octahedral')
 morphogen.homogenization.pore_fatigue.CONSTANTS
 morphogen.homogenization.pore_fatigue.ElHaddadLimit(plain, threshold_range)
@@ -4247,6 +4251,7 @@ morphogen.io: GEOMETRY_FORMATS
 morphogen.io: IMAGE_FORMATS
 morphogen.io: MESH_FORMATS
 morphogen.io: EBSDMap
+morphogen.io: GrainVolume
 morphogen.io: StructureGenome
 morphogen.io: abaqus_section
 morphogen.io: amitex_stiffness
@@ -4275,6 +4280,7 @@ morphogen.io: read_automationml
 morphogen.io: read_code_aster
 morphogen.io: read_dat
 morphogen.io: read_ebsd
+morphogen.io: read_exaca
 morphogen.io: read_frd
 morphogen.io: read_gcode
 morphogen.io: read_json
@@ -4545,6 +4551,26 @@ morphogen.io.ebsd.synthetic_map(micro, shape, *, layer=0, orientations=None, pha
 morphogen.io.ebsd.write_ang(path, ebsd, *, axes='map', setting=1)
 morphogen.io.ebsd.write_ctf(path, ebsd, *, axes='map')
 morphogen.io.ebsd.write_ebsd(path, ebsd, *, axes='map', setting=1)
+morphogen.io.exaca.GRAIN_ARRAYS
+morphogen.io.exaca.GrainVolume(labels, numbers, orientations, size, spacing, origin=(0.0, 0.0, 0.0), unit='um')
+morphogen.io.exaca.GrainVolume.count
+morphogen.io.exaca.GrainVolume.crop(self, x=None, y=None, z=None)
+morphogen.io.exaca.GrainVolume.diameters
+morphogen.io.exaca.GrainVolume.extent
+morphogen.io.exaca.GrainVolume.heights
+morphogen.io.exaca.GrainVolume.microstructure(self, *, periodic=False)
+morphogen.io.exaca.GrainVolume.nucleated
+morphogen.io.exaca.GrainVolume.nucleated_fraction
+morphogen.io.exaca.GrainVolume.profile(self)
+morphogen.io.exaca.GrainVolume.section(self, z)
+morphogen.io.exaca.GrainVolume.shape
+morphogen.io.exaca.GrainVolume.summary(self, *, poles=((1, 0, 0), (1, 1, 0), (1, 1, 1)), halfwidth=10.0)
+morphogen.io.exaca.GrainVolume.table(self)
+morphogen.io.exaca.GrainVolume.trim(self, sides=0.0, bottom=0.0, top=0.0)
+morphogen.io.exaca.GrainVolume.volumes
+morphogen.io.exaca.UNITS
+morphogen.io.exaca.read_exaca(path, orientations, *, name=None, unit='um')
+morphogen.io.exaca.read_orientations(path)
 morphogen.io.export.FIGURES
 morphogen.io.export.VIDEOS
 morphogen.io.export.export(obj, path, **options)
@@ -6793,6 +6819,7 @@ morphogen.models: Anisotropy
 morphogen.models: AperiodicTiling
 morphogen.models: ArchimedeanKirigami
 morphogen.models: AuxeticLattice
+morphogen.models: BeadStructure
 morphogen.models: BoneRemodelling
 morphogen.models: BooleanAggregates
 morphogen.models: BooleanCylinders
@@ -6938,6 +6965,7 @@ morphogen.models: PoissonMosaicStructure
 morphogen.models: PolyhedronUnion
 morphogen.models: Precipitates
 morphogen.models: PrimitiveUnion
+morphogen.models: PrintedBeads
 morphogen.models: PrismaticCells
 morphogen.models: PrismaticLayer
 morphogen.models: PrismaticStructure
@@ -7194,6 +7222,44 @@ morphogen.models.base.model_from_config(cfg)
 morphogen.models.base.param(default=<dataclasses._MISSING_TYPE object>, *, doc, kind='float', unit='', kw_only=False)
 morphogen.models.base.register(cls)
 morphogen.models.base.register_kind(cls)
+morphogen.models.beads.BeadStructure(domain, start, end, width, height, *, rounding=1.0, phase=1, names=None, bonded_width=None, bonded_height=None, **kwargs)
+morphogen.models.beads.BeadStructure.bonded
+morphogen.models.beads.BeadStructure.bonds(self)
+morphogen.models.beads.BeadStructure.cell_phases
+morphogen.models.beads.BeadStructure.contains(self, points)
+morphogen.models.beads.BeadStructure.deposited_volume(self)
+morphogen.models.beads.BeadStructure.flats(self)
+morphogen.models.beads.BeadStructure.implicit_phases(self)
+morphogen.models.beads.BeadStructure.label_of(self, points)
+morphogen.models.beads.BeadStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.beads.BeadStructure.length(self)
+morphogen.models.beads.BeadStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.beads.BeadStructure.level_set_at(self, points, reach=inf)
+morphogen.models.beads.BeadStructure.matrix_label
+morphogen.models.beads.BeadStructure.n_labels
+morphogen.models.beads.BeadStructure.n_segments
+morphogen.models.beads.BeadStructure.orientations
+morphogen.models.beads.BeadStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.beads.BeadStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.beads.BeadStructure.phase_names
+morphogen.models.beads.BeadStructure.phase_of(self, points)
+morphogen.models.beads.BeadStructure.phases_at(self, points)
+morphogen.models.beads.BeadStructure.summary(self)
+morphogen.models.beads.BeadStructure.thin_gaps(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.beads.BeadStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.beads.KINDS
+morphogen.models.beads.PrintedBeads(width=0.4, height=0.2, pattern='lines', infill=1.0, gap=None, angles=None, stagger=0.0, rounding=1.0, bonded_width=None, bonded_height=None, tolerance=0.05)
+morphogen.models.beads.PrintedBeads.cell(self, *, unit='')
+morphogen.models.beads.PrintedBeads.directions
+morphogen.models.beads.PrintedBeads.generate(self, domain, seed=None)
+morphogen.models.beads.PrintedBeads.spacing
+morphogen.models.beads.PrintedBeads.straight
+morphogen.models.beads.PrintedBeads.theory(self, domain=None)
+morphogen.models.beads.PrintedBeads.with_voids(self, voids)
+morphogen.models.beads.TOLERANCE
+morphogen.models.beads.bead_area(width, height, rounding=1.0)
+morphogen.models.beads.bead_width(area, height, rounding=1.0)
+morphogen.models.beads.rounding_for_voids(voids, width, height)
 morphogen.models.boolean.BooleanCylinders(radius=Constant(value=1.0), length=Constant(value=10.0), orientation=Isotropic(), caps='flat', volume_fraction=None, intensity=None)
 morphogen.models.boolean.BooleanCylinders.covariance(self, h, direction=None)
 morphogen.models.boolean.BooleanCylinders.expected_count(self, domain)
@@ -8230,6 +8296,19 @@ morphogen.models.implicit_particles.interpenetration(shape, ca, ra, cb, rb, *, r
 morphogen.models.implicit_particles.overlapping(shape, ca, ra, cb, rb, *, resolution, gap=0.0)
 morphogen.models.implicit_particles.pack_particles(shape, domain, *, count=None, fraction=None, method='rsa', seed=None, resolution=None, gap=0.0, attempts=100000, iterations=1000, step=0.05, turn=0.1, start=0.5, growth=0.02, patience=25)
 morphogen.models.implicit_particles.random_rotations(count, rng)
+morphogen.models.infills.Family(angle, pitch, shift)
+morphogen.models.infills.Family.normal
+morphogen.models.infills.GYROID_LENGTH
+morphogen.models.infills.MULTIPLES
+morphogen.models.infills.PATTERNS
+morphogen.models.infills.RISING
+morphogen.models.infills.check_pattern(pattern)
+morphogen.models.infills.clip_segments(start, end, lower, upper)
+morphogen.models.infills.gyroid_function(x, y, phase, period)
+morphogen.models.infills.gyroid_period(spacing)
+morphogen.models.infills.level_segments(values, x, y)
+morphogen.models.infills.line_families(pattern, spacing, phase=0.0, *, direction=45.0, width=0.0)
+morphogen.models.infills.rise(pattern, spacing)
 morphogen.models.interlocking.BLOCKS
 morphogen.models.interlocking.CLOSED
 morphogen.models.interlocking.Interlocking(block='tilted', tiling='square', tile_size=1.0, tilt=20.0, thickness=None, width=None, amplitude=None, joint=0.0, layers=1, offset=(0.0, 0.0))
@@ -8328,9 +8407,14 @@ morphogen.models.laminate.RandomLaminate.expected_count(self, domain)
 morphogen.models.laminate.RandomLaminate.generate(self, domain, seed=None)
 morphogen.models.laminate.RandomLaminate.period
 morphogen.models.laminate.RandomLaminate.theory(self, domain=None)
-morphogen.models.laser_grains.LaserGrains(width=133.0, depth=38.0, length=782.0, speed=800.0, cooling_rate=935000.0, hatch=100.0, layer=20.0, angles=(0.0, 90.0), rotation=0.0, shift=0.0, alternate=True, cell=4.0, growth=(0.0022196, 0.00010533, -1.0302e-07), freezing_range=210.0, nuclei=0.0, nucleation=(5.0, 0.5), substrate_grain=20.0, run_in=200.0)
+morphogen.models.laser_grains.LAWS
+morphogen.models.laser_grains.LaserGrains(width=133.0, depth=38.0, length=782.0, speed=800.0, cooling_rate=935000.0, hatch=100.0, layer=20.0, angles=(0.0, 90.0), rotation=0.0, shift=0.0, alternate=True, cell=4.0, growth=(0.0022196, 0.00010533, -1.0302e-07), growth_law='cubic', freezing_range=210.0, nuclei=0.0, nucleation=(5.0, 0.5), second_growth=(), second_law='exponential', second_range=23.9, substrate_grain=20.0, run_in=200.0)
+morphogen.models.laser_grains.LaserGrains.active_phases(self)
 morphogen.models.laser_grains.LaserGrains.generate(self, domain, seed=None)
+morphogen.models.laser_grains.LaserGrains.laws(self)
+morphogen.models.laser_grains.LaserGrains.velocities(self, undercooling)
 morphogen.models.laser_grains.METRES
+morphogen.models.laser_grains.STEEL_316L
 morphogen.models.lattice.CELLS
 morphogen.models.lattice.CellSpec(cell='octet', struts=(), reinforcement=None, axis=2, curvature=0.0, segments=8)
 morphogen.models.lattice.CellSpec.plain
@@ -10787,6 +10871,7 @@ morphogen.printing: load_processes
 morphogen.printing: make_printable
 morphogen.printing: part_surface
 morphogen.printing: printability
+morphogen.printing: printed_solid
 morphogen.printing: process_kind
 morphogen.printing: resolve_process
 morphogen.printing: section_moduli
@@ -10809,6 +10894,7 @@ morphogen.printing.asbuilt.as_built_channel(radius, surface, *, angle=0.0, point
 morphogen.printing.asbuilt.as_built_part(part, surface, *, phase=1, shape=None, voxel_size=None, plate=None, seed=0, field='phase')
 morphogen.printing.asbuilt.compensated_channel(radius, surface, *, angle=0.0, points=720)
 morphogen.printing.asbuilt.displacement(surface, u)
+morphogen.printing.beads.printed_solid(path, *, domain=None, width=None, height=None, rounding=1.0, bonded_width=None, bonded_height=None, separate=False, filament=1.75)
 morphogen.printing.deposited_walls.COUPONS_316L
 morphogen.printing.deposited_walls.DepositedWall(thickness, layer, right, left, period=2, correlation=0.0)
 morphogen.printing.deposited_walls.DepositedWall.faces(self, length, height, spacing, *, seed=None)
@@ -10878,7 +10964,7 @@ morphogen.printing.toolpaths.ToolpathLayer.length(self)
 morphogen.printing.toolpaths.ToolpathLayer.points(self)
 morphogen.printing.toolpaths.ToolpathLayer.travel(self)
 morphogen.printing.toolpaths.process_kind(process)
-morphogen.printing.toolpaths.toolpath(obj, process, *, unit=None, layer=None, hatch=None, angle=None, contours=1, offset=None, perimeters=2, infill=None, profiles=None, resolution=None, solid=1, kind=None, order=None)
+morphogen.printing.toolpaths.toolpath(obj, process, *, unit=None, layer=None, hatch=None, angle=None, contours=1, offset=None, perimeters=2, infill=None, pattern='zigzag', overlap=1.0, profiles=None, resolution=None, solid=1, kind=None, order=None)
 morphogen.results.MARKERS
 morphogen.results.OPERATORS
 morphogen.results.OTHER
@@ -11614,6 +11700,43 @@ morphogen.validation.ambench_grains.alignment(rotations, weights)
 morphogen.validation.ambench_grains.grown(block, *, seed=0, size=(320.0, 320.0, 320.0), run_in=720.0, **changes)
 morphogen.validation.ambench_grains.measured(directory, block)
 morphogen.validation.ambench_grains.smooth(labels, steps, width=10.0)
+morphogen.validation.ambench_microtensile.ALLOY
+morphogen.validation.ambench_microtensile.ARCHIVE
+morphogen.validation.ambench_microtensile.AREA
+morphogen.validation.ambench_microtensile.BAR_FRACTURE
+morphogen.validation.ambench_microtensile.BULK_FACTOR
+morphogen.validation.ambench_microtensile.DOI
+morphogen.validation.ambench_microtensile.FRACTURE
+morphogen.validation.ambench_microtensile.GAUGE
+morphogen.validation.ambench_microtensile.LAYER
+morphogen.validation.ambench_microtensile.LENGTH
+morphogen.validation.ambench_microtensile.MAP
+morphogen.validation.ambench_microtensile.MEASURED
+morphogen.validation.ambench_microtensile.PAPER_DOI
+morphogen.validation.ambench_microtensile.Pull(stations, elongation, stress, necking, widths, info)
+morphogen.validation.ambench_microtensile.Pull.at_necking(self, reduction=0.85)
+morphogen.validation.ambench_microtensile.Pull.neck
+morphogen.validation.ambench_microtensile.Pull.peak
+morphogen.validation.ambench_microtensile.REACH
+morphogen.validation.ambench_microtensile.SCAN
+morphogen.validation.ambench_microtensile.Specimen(mesh, cells, grid, stations, areas, ends, area, mirrored=False)
+morphogen.validation.ambench_microtensile.Specimen.measure(self, displacement)
+morphogen.validation.ambench_microtensile.Specimen.places
+morphogen.validation.ambench_microtensile.Specimen.reach
+morphogen.validation.ambench_microtensile.Specimen.section_areas(self)
+morphogen.validation.ambench_microtensile.Specimen.sections(self, positions)
+morphogen.validation.ambench_microtensile.VOXEL
+morphogen.validation.ambench_microtensile.alloy(strength=1.0, damage=None)
+morphogen.validation.ambench_microtensile.bar(cells=(14, 5, 4))
+morphogen.validation.ambench_microtensile.fetch(directory)
+morphogen.validation.ambench_microtensile.interior(face, cells, seed=None, *, thickness=255.0, layer=64.0)
+morphogen.validation.ambench_microtensile.on_elements(made, places, layers)
+morphogen.validation.ambench_microtensile.on_map(places)
+morphogen.validation.ambench_microtensile.predict(directory, seed=None, *, cells=(48, 6, 5), grains=True, **options)
+morphogen.validation.ambench_microtensile.pull(made, strength=None, *, damage=None, elongation=0.4, until=0.8925, increments=60, grades=24, control=None, solver='auto')
+morphogen.validation.ambench_microtensile.read_scan(path)
+morphogen.validation.ambench_microtensile.specimen(solid, cells=(48, 6, 5), *, voxel=1.0001)
+morphogen.validation.ambench_microtensile.strengths(path, *, count=40, threshold=10.0)
 morphogen.validation.ambench_polyamide.POLYAMIDE
 morphogen.validation.ambench_polyamide.PRESSED
 morphogen.validation.ambench_polyamide.Sintered(angle, porosity, length, width, modulus)
@@ -12201,6 +12324,28 @@ morphogen.validation.polyurethane.TensileCurve.stretch
 morphogen.validation.polyurethane.fetch_polyurethane_curves(directory, *, timeout=60.0)
 morphogen.validation.polyurethane.polyurethane_curves()
 morphogen.validation.polyurethane.prepare_polyurethane_curves(directory, output=None, *, block=4)
+morphogen.validation.printed_bars.Coupon(test, number, axis, side, raster, gap, width, thickness, weight, force, travel=None, strain=None, strain_force=None)
+morphogen.validation.printed_bars.Coupon.modulus(self, window=None)
+morphogen.validation.printed_bars.Coupon.orientation
+morphogen.validation.printed_bars.DATA_DOI
+morphogen.validation.printed_bars.DENSITY
+morphogen.validation.printed_bars.DOI
+morphogen.validation.printed_bars.FILES
+morphogen.validation.printed_bars.GAPS
+morphogen.validation.printed_bars.LAYER
+morphogen.validation.printed_bars.LENGTH
+morphogen.validation.printed_bars.PAPER
+morphogen.validation.printed_bars.POISSON
+morphogen.validation.printed_bars.ROUNDING
+morphogen.validation.printed_bars.SECTIONS
+morphogen.validation.printed_bars.SPAN
+morphogen.validation.printed_bars.WIDTH
+morphogen.validation.printed_bars.archives(directory)
+morphogen.validation.printed_bars.bar_section(orientation, gap, *, size=(6.0, 4.0), voxels=8, rounding=0.5, overlap=0.0, poisson=0.36, bonded_width=None, bonded_height=None)
+morphogen.validation.printed_bars.bead_modulus(modulus=2242, rounding=0.5)
+morphogen.validation.printed_bars.coupons(directory, test='D638')
+morphogen.validation.printed_bars.pull(sample, axis, area, *, tol=0.001)
+morphogen.validation.printed_bars.solid_fraction(sample, axis, area)
 morphogen.validation.printed_lattices.CELL
 morphogen.validation.printed_lattices.DATASET
 morphogen.validation.printed_lattices.Design(distance, grid, half)
@@ -12231,6 +12376,22 @@ morphogen.validation.printed_lattices.scan_surface(volume, voxel, level=None)
 morphogen.validation.printed_lattices.scanned_image(volume, voxel, placement, *, level, centre, spacing, cells=2)
 morphogen.validation.printed_lattices.slope_profile(dev, build=None, *, bins=20)
 morphogen.validation.printed_lattices.steel_surface(alloy, cells=('BCC', 'Gyroid', 'Octet'))
+morphogen.validation.printed_polycarbonate.ANGLES
+morphogen.validation.printed_polycarbonate.BeadSection(pitch, layer, width, rounding, touching, bonded)
+morphogen.validation.printed_polycarbonate.BeadSection.model(self)
+morphogen.validation.printed_polycarbonate.BeadSection.pore
+morphogen.validation.printed_polycarbonate.INPUTS
+morphogen.validation.printed_polycarbonate.PORES
+morphogen.validation.printed_polycarbonate.PRINTED_POLYCARBONATE
+morphogen.validation.printed_polycarbonate.TENSION
+morphogen.validation.printed_polycarbonate.TensileTests(angle, young, strength, poisson, elongation)
+morphogen.validation.printed_polycarbonate.bead_image(section, voxels=128, *, cusps=True)
+morphogen.validation.printed_polycarbonate.bead_section(porosity=None, *, pitch=None, layer=None, bonded=None)
+morphogen.validation.printed_polycarbonate.bead_stiffness(porosity=None, *, pitch=None, layer=None, bonded=None, poisson=None, voxels=128, cusps=True)
+morphogen.validation.printed_polycarbonate.cell_uncertainties(*, polymer='moulded', bonded=None, voxels=64)
+morphogen.validation.printed_polycarbonate.compare_moduli(stiffness, young=1.0, *, polymer='moulded', numerical=0.0, inputs=None, tests=None)
+morphogen.validation.printed_polycarbonate.orthotropic_constants(tests=None)
+morphogen.validation.printed_polycarbonate.sheet_moduli(stiffness)
 morphogen.validation.prisms_fatigue.ALUMINIUM
 morphogen.validation.prisms_fatigue.AMPLITUDE
 morphogen.validation.prisms_fatigue.DATASET
@@ -12305,6 +12466,21 @@ morphogen.validation.tfel_mean_field.hill_tensors(aspects=(0.2, 1.0, 5.0), *, eu
 morphogen.validation.tfel_mean_field.self_consistent_polycrystals(n_grains=6, aspects=(1.0, 3.0), *, seed=3, axis=2)
 morphogen.validation.tfel_mean_field.tfel_version()
 morphogen.validation.tfel_mean_field.to_tfel(stiffness)
+morphogen.validation.two_phase_steel.ABSORPTION
+morphogen.validation.two_phase_steel.EXACA_P22
+morphogen.validation.two_phase_steel.Ferrite(share, grain)
+morphogen.validation.two_phase_steel.LIQUIDUS
+morphogen.validation.two_phase_steel.P22
+morphogen.validation.two_phase_steel.POOL
+morphogen.validation.two_phase_steel.PROPERTIES
+morphogen.validation.two_phase_steel.SCAN
+morphogen.validation.two_phase_steel.SECTION
+morphogen.validation.two_phase_steel.Section(mean, median, deviation, along_y, along_z)
+morphogen.validation.two_phase_steel.ZERO
+morphogen.validation.two_phase_steel.cross_section(seed=0, *, size=(300.0, 300.0), run_in=500.0, phases=2, cone=15.0, **changes)
+morphogen.validation.two_phase_steel.in_the_last_layer(part)
+morphogen.validation.two_phase_steel.last_layer(seed=0, *, size=(300.0, 60.0, 150.0), run_in=50.0, spacing=10.0, smallest=0.0, **changes)
+morphogen.validation.two_phase_steel.track(power, speed, spot, *, ambient=300.0)
 morphogen.validation.waam_walls.COMPOSITIONS
 morphogen.validation.waam_walls.DOI
 morphogen.validation.waam_walls.EXCLUDED

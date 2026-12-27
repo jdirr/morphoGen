@@ -20,9 +20,12 @@ cost least work::
 ``m_gs`` the symmetric Schmid tensors. For a tension along ``n`` the strain rate ``D``, of unit
 elongation along ``n``, keeps its lateral components free, those that make the work least:
 the stress is then uniaxial on average. The minimum over the slips of every grain and over
-``D`` is one linear program. :func:`sachs_yield` gives the mean of the stresses at which the
-grains alone would yield under a uniaxial stress, ``Σ_g w_g min_s τ_gs / |n · m_gs n|``
-(Sachs 1929). A polycrystal lies between the two, closer to Taylor's.
+``D`` is one linear program. :func:`taylor_factors` gives the factor of each grain in the
+tension of an isotropic polycrystal, whose sections shrink alike in all directions: how hard
+each grain is to pull along a direction, over the shear resistance. :func:`sachs_yield` gives
+the mean of the stresses at which the grains alone would yield under a uniaxial stress, ``Σ_g
+w_g min_s τ_gs / |n · m_gs n|`` (Sachs 1929). A polycrystal lies between the two, closer to
+Taylor's.
 
 **The solvers of the loading paths** take the same resistances: the ``hall_petch`` of a
 :class:`~morphogen.homogenization.CrystalPlasticity`, from the orientation of each grain.
@@ -117,6 +120,33 @@ def taylor_yield(
     if not found.success:
         raise RuntimeError(f"taylor_yield: {found.message}")
     return float(found.fun)
+
+
+def taylor_factors(orientations, direction, *, family: str = "octahedral") -> np.ndarray:
+    """Taylor's factor of each grain in tension along ``direction``: the sum of the slips
+    that cost least over a unit elongation, ``min Σ_s |γ_s|`` with ``Σ_s γ_s m_s = D``, for
+    systems of one resistance. ``D`` is the strain rate of an isotropic polycrystal, whose
+    sections shrink alike in all directions, ``3/2 n n - 1/2 I``.
+
+    A grain of a factor above the mean of its polycrystal is a hard one: in a specimen of
+    few grains the strain gathers where the factors are low."""
+    from scipy import sparse
+    from scipy.optimize import linprog
+
+    g = _rotations(orientations)
+    n = _unit(direction)
+    rate = 1.5 * np.outer(n, n) - 0.5 * np.eye(3)
+    systems = np.einsum("gsij,bij->gbs", _schmid(g, family), _BASIS)
+    grains, _, count = systems.shape
+    # one program for all the grains, whose blocks share nothing
+    blocks = np.concatenate([systems, -systems], axis=2)
+    rows = sparse.bsr_matrix((blocks, np.arange(grains), np.arange(grains + 1))).tocsr()
+    right = np.tile(np.einsum("bij,ij->b", _BASIS, rate), grains)
+    found = linprog(np.ones(rows.shape[1]), A_eq=rows, b_eq=right, bounds=(0.0, None),
+                    method="highs")  # fmt: skip
+    if not found.success:
+        raise RuntimeError(f"taylor_factors: {found.message}")
+    return found.x.reshape(grains, 2 * count).sum(axis=1)
 
 
 def sachs_yield(

@@ -38,9 +38,11 @@ Solvers        periodic equations (Abaqus/CalculiX), DAMASK grids and materials,
 Orientations   ``.ang`` (EDAX/TSL) and ``.ctf`` (Oxford Instruments/HKL) orientation
                maps of EBSD, and their grains (:mod:`morphogen.io.ebsd`); the
                orientation volumes of serial sectioning in the files of DREAM.3D
-               (``.dream3d``), and their grains (:mod:`morphogen.io.dream3d`); measured pole
-               figures (``.epf``) and lists of weighted orientations (``.wts``, ``.tex``) of
-               popLA (:mod:`morphogen.io.popla`)
+               (``.dream3d``), and their grains (:mod:`morphogen.io.dream3d`); the grain
+               structures computed by ExaCA, ``.vtk`` and ``.vti`` with the table of their
+               orientations (:mod:`morphogen.io.exaca`); measured pole figures (``.epf``)
+               and lists of weighted orientations (``.wts``, ``.tex``) of popLA
+               (:mod:`morphogen.io.popla`)
 Sections       the stiffness of a homogenized periodic plate as the section of its shells
                (Abaqus' ``*SHELL GENERAL SECTION`` and ``*TRANSVERSE SHEAR STIFFNESS``;
                :mod:`morphogen.io.shells`)
@@ -92,6 +94,7 @@ from morphogen.io.code_aster import (
 )
 from morphogen.io.dem import particles, write_particles
 from morphogen.io.ebsd import EBSDMap, read_ebsd, write_ebsd
+from morphogen.io.exaca import GrainVolume, read_exaca
 from morphogen.io.export import export
 from morphogen.io.gcode import read_gcode, write_gcode
 from morphogen.io.geometry import read_json, write_csv, write_geo, write_json
@@ -290,6 +293,7 @@ __all__ = [
     "IMAGE_FORMATS",
     "MESH_FORMATS",
     "EBSDMap",
+    "GrainVolume",
     "StructureGenome",
     "abaqus_section",
     "amitex_stiffness",
@@ -318,6 +322,7 @@ __all__ = [
     "read_code_aster",
     "read_dat",
     "read_ebsd",
+    "read_exaca",
     "read_frd",
     "read_gcode",
     "read_json",
