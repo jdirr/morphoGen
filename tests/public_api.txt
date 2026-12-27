@@ -2296,6 +2296,7 @@ morphogen.homogenization: Crossland
 morphogen.homogenization: CrystalPlasticity
 morphogen.homogenization: Damage
 morphogen.homogenization: DangVan
+morphogen.homogenization: Dislocations
 morphogen.homogenization: EffectiveLaw
 morphogen.homogenization: FEElasticProblem
 morphogen.homogenization: FEThermalProblem
@@ -2305,6 +2306,7 @@ morphogen.homogenization: Findley
 morphogen.homogenization: FiniteLife
 morphogen.homogenization: Frame
 morphogen.homogenization: FrameLimitAnalysis
+morphogen.homogenization: GrainFields
 morphogen.homogenization: Hyperelasticity
 morphogen.homogenization: LevelSetSample
 morphogen.homogenization: LimitAnalysis
@@ -2329,6 +2331,7 @@ morphogen.homogenization: Plasticity
 morphogen.homogenization: PlateBuckling
 morphogen.homogenization: PlateCollapse
 morphogen.homogenization: PlateStrength
+morphogen.homogenization: Polycrystal
 morphogen.homogenization: Response
 morphogen.homogenization: Sines
 morphogen.homogenization: Solution
@@ -2712,6 +2715,7 @@ morphogen.homogenization.crystal.CP_COUPLE
 morphogen.homogenization.crystal.CP_FAMILY
 morphogen.homogenization.crystal.CP_GROUP
 morphogen.homogenization.crystal.CP_KIND
+morphogen.homogenization.crystal.CP_LAW
 morphogen.homogenization.crystal.CP_MICRO
 morphogen.homogenization.crystal.CP_OPEN
 morphogen.homogenization.crystal.CP_SAT
@@ -2720,7 +2724,7 @@ morphogen.homogenization.crystal.CP_SOFT
 morphogen.homogenization.crystal.CP_TURN
 morphogen.homogenization.crystal.CP_TURNED
 morphogen.homogenization.crystal.CP_WIDTH
-morphogen.homogenization.crystal.CrystalPlasticity(families, interaction=(), twins=(), cleavage=(), c_over_a=None, twin_saturation=1.0, twin_reorientation=None, twin_detwinning=True, cleavage_closure=True, cleavage_friction=0.0, twin_reorientation_growth=None, cleavage_coupling=0.0, cleavage_regularization=None, hall_petch=None)
+morphogen.homogenization.crystal.CrystalPlasticity(families, interaction=(), twins=(), cleavage=(), c_over_a=None, twin_saturation=1.0, twin_reorientation=None, twin_detwinning=True, cleavage_closure=True, cleavage_friction=0.0, twin_reorientation_growth=None, cleavage_coupling=0.0, cleavage_regularization=None, hall_petch=None, dislocations=None)
 morphogen.homogenization.crystal.CrystalPlasticity.by_grain
 morphogen.homogenization.crystal.CrystalPlasticity.check_softening(self, stiffness, force=False)
 morphogen.homogenization.crystal.CrystalPlasticity.extended
@@ -2829,6 +2833,18 @@ morphogen.homogenization.directional.WAVES
 morphogen.homogenization.directional.direction_label(n, *, largest=6)
 morphogen.homogenization.directional.directional_tensor(source, kind=None, *, units=None, density=None, notation='voigt', compliance=False, form='strain')
 morphogen.homogenization.directional.sphere_mesh(subdivisions=4)
+morphogen.homogenization.dislocations.BOLTZMANN
+morphogen.homogenization.dislocations.Dislocations(density, burgers, storage, annihilation, shear_modulus, energy, temperature, frequency=10000000000000.0, obstacle_spacing=5e-09, forest=0.3, segment=1.0, activation_area=1.0, drag=10.0, sound_speed=3500.0, shear_slope=0.0, energy_slope=0.0, energy_exponent=1.0, reference=298.0, stress_unit=1000000.0)
+morphogen.homogenization.dislocations.Dislocations.columns(self)
+morphogen.homogenization.dislocations.Dislocations.from_config(cls, spec)
+morphogen.homogenization.dislocations.Dislocations.overstress(self, rate, density=None, change=0.0)
+morphogen.homogenization.dislocations.Dislocations.rates(self, change=0.0)
+morphogen.homogenization.dislocations.Dislocations.resistance(self, forest=None, change=0.0)
+morphogen.homogenization.dislocations.Dislocations.saturation(self, interaction=1.0)
+morphogen.homogenization.dislocations.Dislocations.to_config(self)
+morphogen.homogenization.dislocations.Dislocations.velocity(self, overstress, density=None, change=0.0)
+morphogen.homogenization.dislocations.N_COLUMNS
+morphogen.homogenization.dislocations.N_RATES
 morphogen.homogenization.elements.HexElement(spacing, volume, weight, b_gauss, b_mean, k_lambda, k_mu, g_gauss, g_mean, k_thermal)
 morphogen.homogenization.elements.HexElement.affine_displacement(self, strain_voigt)
 morphogen.homogenization.elements.HexElement.affine_temperature(self, gradient)
@@ -3184,6 +3200,22 @@ morphogen.homogenization.limit_analysis.LimitLoad.to_dict(self)
 morphogen.homogenization.limit_analysis.StrengthDomain(names, angles, lower, upper, loads=<factory>)
 morphogen.homogenization.limit_analysis.VonMises(strength)
 morphogen.homogenization.limit_analysis.disk_interaction(points=24)
+morphogen.homogenization.localization.GrainFields(strain, stress, iterations=0)
+morphogen.homogenization.localization.Polycrystal(crystal, orientations=None, weights=None, *, aspect=1.0, axis=2, density=None, name='polycrystal')
+morphogen.homogenization.localization.Polycrystal.concentrations(self, orientations)
+morphogen.homogenization.localization.Polycrystal.draw(self, rng, n)
+morphogen.homogenization.localization.Polycrystal.effective(self)
+morphogen.homogenization.localization.Polycrystal.expands
+morphogen.homogenization.localization.Polycrystal.expansion
+morphogen.homogenization.localization.Polycrystal.expansions(self, orientations)
+morphogen.homogenization.localization.Polycrystal.localize(self, strains, orientations, changes=None, *, centres=None, volumes=None, reach=3.0, period=None, tolerance=1e-08)
+morphogen.homogenization.localization.Polycrystal.peaks(self, strains, changes=None)
+morphogen.homogenization.localization.Polycrystal.stiffnesses(self, orientations)
+morphogen.homogenization.localization.Polycrystal.stress(self, strain, change=0.0)
+morphogen.homogenization.localization.REACH
+morphogen.homogenization.localization.SAMPLE
+morphogen.homogenization.localization.sphere_interaction(separation, radii, bulk, shear)
+morphogen.homogenization.localization.sphere_polarization(bulk, shear)
 morphogen.homogenization.magnetics.LAWS
 morphogen.homogenization.magnetics.MU0
 morphogen.homogenization.magnetics.Magnetization(susceptibility, saturation, law='langevin', vacuum=1.2566370614359173e-06)
@@ -6465,6 +6497,9 @@ morphogen.mesh.exact.grid_boxes(labels, edges)
 morphogen.mesh.exact.labelled(micro, mesh)
 morphogen.mesh.exact.pieces_mesh(pieces, phase, lower, upper, *, size, min_size=None, hausdorff=None, gradation=2.0, phases='all', cells=None, orientations=None, thin=None, order=1, periodic=False, executable=None, workdir=None, timeout=None)
 morphogen.mesh.exact.polyhedral_mesh(micro, *, size, by_piece=None, **options)
+morphogen.mesh.grains.PER_DIAMETER
+morphogen.mesh.grains.grain_mesh(part, grains, *, orientations=None, weights=None, size=None, per_diameter=4.0, order=1, curvature=12, optimize=True, threads=None)
+morphogen.mesh.grains.grains_at(points, seeds, weights=None)
 morphogen.mesh.octree.LINES
 morphogen.mesh.octree.Octree(lower, upper, n, axes, maxlevel)
 morphogen.mesh.octree.Octree.balance(self)
@@ -10648,7 +10683,7 @@ morphogen.orientations.orthonormal_basis(directions)
 morphogen.orientations.random_orientations(rng, n, *, degrees=True)
 morphogen.orientations.uniform_unit_vectors(rng, n)
 morphogen.parallel.Item(index, key, stem, size, ident=<factory>)
-morphogen.parallel.JobOptions(tasks, jobs=1, threads=1, time='01:00:00', memory=None, queue=None, account=None, name='morphogen', setup=<factory>)
+morphogen.parallel.JobOptions(tasks, jobs=1, threads=1, time='01:00:00', memory=None, queue=None, account=None, name='morphogen', setup=<factory>, launcher='mpirun -n {ranks}')
 morphogen.parallel.JobOptions.cores
 morphogen.parallel.SCHEDULERS
 morphogen.parallel.THREAD_VARIABLES
@@ -10656,6 +10691,7 @@ morphogen.parallel.execute(cfg, todo, outdir, *, jobs=1, resume=False)
 morphogen.parallel.items(cfg)
 morphogen.parallel.job_script(scheduler, config, outdir, opts, *, seed=None, executable=None)
 morphogen.parallel.merge(outdir, *, report=True)
+morphogen.parallel.mpi_script(scheduler, config, outdir, opts, *, executable=None)
 morphogen.parallel.process_pool(jobs, threads)
 morphogen.parallel.read_records(outdir)
 morphogen.parallel.realize(cfg, item, outdir)
@@ -10665,6 +10701,7 @@ morphogen.parallel.rows_of(records)
 morphogen.parallel.run_mpi(cfg, *, jobs=1, resume=False)
 morphogen.parallel.status(outdir)
 morphogen.parallel.submit(scheduler, array_script, merge_script)
+morphogen.parallel.submit_script(scheduler, script, extra=())
 morphogen.parallel.task_items(all_items, task_id, n_tasks)
 morphogen.parallel.threads_per_job(jobs, threads=None)
 morphogen.parallel.write_record(outdir, item, record)
@@ -11077,7 +11114,12 @@ morphogen.stopping.stoppable(event)
 morphogen.structures: CalculixCheck
 morphogen.structures: CellFields
 morphogen.structures: Condition
+morphogen.structures: Domains
 morphogen.structures: EffectiveMaterial
+morphogen.structures: GrainProblem
+morphogen.structures: GrainStresses
+morphogen.structures: LargestGrain
+morphogen.structures: PartGrains
 morphogen.structures: Selection
 morphogen.structures: StructuralProblem
 morphogen.structures: StructuralResult
@@ -11085,17 +11127,26 @@ morphogen.structures: ThermalCondition
 morphogen.structures: ThermalProblem
 morphogen.structures: ThermalResult
 morphogen.structures: analyze
+morphogen.structures: analyze_grains
+morphogen.structures: centrifugal
 morphogen.structures: conduct
 morphogen.structures: convection
 morphogen.structures: displacement
 morphogen.structures: effective_material
 morphogen.structures: fixed
 morphogen.structures: force
+morphogen.structures: graded_size
+morphogen.structures: grain_stresses
 morphogen.structures: gravity
 morphogen.structures: heat_flux
 morphogen.structures: heat_source
+morphogen.structures: largest_grain
+morphogen.structures: neighbour_scatter
+morphogen.structures: part_grains
 morphogen.structures: pressure
+morphogen.structures: resolved_stresses
 morphogen.structures: rotation_matrix
+morphogen.structures: run_on_ranks
 morphogen.structures: solve_with_calculix
 morphogen.structures: temperature
 morphogen.structures: traction
@@ -11115,12 +11166,20 @@ morphogen.structures.conditions.Selection.nodes(self, cad)
 morphogen.structures.conditions.Selection.selects_nodes
 morphogen.structures.conditions.Selection.to_dict(self)
 morphogen.structures.conditions.Selection.triangles(self, cad)
+morphogen.structures.conditions.centrifugal(speed, axis='z', center=(0.0, 0.0, 0.0), name='')
 morphogen.structures.conditions.displacement(where, value, name='')
 morphogen.structures.conditions.fixed(where, components='xyz', name='')
 morphogen.structures.conditions.force(where, value, name='')
 morphogen.structures.conditions.gravity(value, name='')
 morphogen.structures.conditions.pressure(where, value, name='')
 morphogen.structures.conditions.traction(where, value, name='')
+morphogen.structures.domains.CLUSTERS
+morphogen.structures.domains.DIRECTIONS
+morphogen.structures.domains.Domains(count=None, comm=None, threads=None, directions='adaptive', threshold=0.1, groups=64, iterations=1000)
+morphogen.structures.domains.UNKNOWNS
+morphogen.structures.domains.partition(mesh, count, regions=None, *, whole=False)
+morphogen.structures.domains.run_on_ranks(main, comm=None)
+morphogen.structures.domains.solve_by_domains(problem, held, values, loads, options, tolerance)
 morphogen.structures.exports.CalculixCheck(run, files=<factory>, displacement=None, stress=None, max_displacement=nan, max_von_mises=nan, morphogen_max_displacement=nan, morphogen_max_von_mises=nan, displacement_difference=nan, stress_difference=nan, reactions=<factory>, morphogen_reactions=<factory>)
 morphogen.structures.exports.CalculixCheck.summary(self)
 morphogen.structures.exports.FIELD_FORMATS
@@ -11132,6 +11191,31 @@ morphogen.structures.exports.write_abaqus(path, source, *, flavour='abaqus')
 morphogen.structures.exports.write_calculix(path, source)
 morphogen.structures.exports.write_code_aster(directory, source, *, name='structure', memory=4096.0, time_limit=3600.0, threads=1)
 morphogen.structures.exports.write_fields(path, result)
+morphogen.structures.grains.GrainStresses(grains, polycrystal, strain, stress, macro_strain, macro_stress, changes=None, iterations=0)
+morphogen.structures.grains.GrainStresses.highest(self, count=10, measure='von_mises')
+morphogen.structures.grains.GrainStresses.macro_von_mises
+morphogen.structures.grains.GrainStresses.measure(self, name='von_mises', c_over_a=None)
+morphogen.structures.grains.GrainStresses.resolved_shears(self, family='octahedral', c_over_a=None)
+morphogen.structures.grains.GrainStresses.summary(self, count=5)
+morphogen.structures.grains.GrainStresses.table(self)
+morphogen.structures.grains.GrainStresses.von_mises
+morphogen.structures.grains.GrainStresses.write(self, path)
+morphogen.structures.grains.HARD_CORE
+morphogen.structures.grains.LargestGrain(levels, log_probability, grains, measure)
+morphogen.structures.grains.LargestGrain.cdf(self, s)
+morphogen.structures.grains.LargestGrain.quantile(self, probability=0.5)
+morphogen.structures.grains.PartGrains(centres, volumes, orientations, overlap, surface, seeds=None)
+morphogen.structures.grains.PartGrains.diameters
+morphogen.structures.grains.PartGrains.means(self, values)
+morphogen.structures.grains.PartGrains.of_mesh(cls, mesh, orientations=None, *, solids=None)
+morphogen.structures.grains.SAMPLES
+morphogen.structures.grains.boundary_distance(mesh, points=None, faces=None)
+morphogen.structures.grains.graded_size(mesh, surface, core, depth, faces=None)
+morphogen.structures.grains.grain_stresses(result, grains, *, neighbours=True, reach=3.0)
+morphogen.structures.grains.hard_core_points(n, hard_core=0.6, *, seed=None)
+morphogen.structures.grains.largest_grain(result, grains, *, measure='von_mises', c_over_a=None, scatter=0.0, solids=None, orientations=2000, seed=0)
+morphogen.structures.grains.neighbour_scatter(polycrystal, stress=(0.0, 0.0, 1.0, 0.0, 0.0, 0.0), *, grains=2000, seed=0)
+morphogen.structures.grains.part_grains(mesh, size, *, polycrystal=None, orientations=None, centres=None, solids=None, hard_core=0.6, samples=200, seed=None)
 morphogen.structures.material.CellFields(stresses, weights, method='fft', thermal=None)
 morphogen.structures.material.CellFields.peaks(self, strains, changes=None)
 morphogen.structures.material.CellFields.stress(self, strain, change=0.0)
@@ -11162,6 +11246,9 @@ morphogen.structures.problem.StructuralProblem.load_vector(self)
 morphogen.structures.problem.StructuralProblem.local_stresses(self, result, *, points=3, candidates=64, strength=None)
 morphogen.structures.problem.StructuralProblem.n_dofs
 morphogen.structures.problem.StructuralProblem.prescribed(self)
+morphogen.structures.problem.StructuralProblem.region_stiffnesses(self)
+morphogen.structures.problem.StructuralProblem.regions
+morphogen.structures.problem.StructuralProblem.sections(self)
 morphogen.structures.problem.StructuralProblem.solve(self, *, solver='auto', tolerance=1e-10, local=True, points=3, candidates=64, strength=None)
 morphogen.structures.problem.StructuralProblem.stiffness(self)
 morphogen.structures.problem.StructuralProblem.temperature_change(self)
@@ -11184,22 +11271,32 @@ morphogen.structures.problem.nodal_field(cad, value, name='temperature')
 morphogen.structures.problem.rigid_modes(points)
 morphogen.structures.problem.shape_values(order, bary)
 morphogen.structures.problem.solid_materials(cad, materials)
+morphogen.structures.resolved.GrainProblem(mesh, materials, conditions=(), **options)
+morphogen.structures.resolved.GrainProblem.region_stiffnesses(self)
+morphogen.structures.resolved.GrainProblem.regions
+morphogen.structures.resolved.GrainProblem.sections(self)
+morphogen.structures.resolved.GrainProblem.solve(self, *, solver='auto', tolerance=1e-10)
+morphogen.structures.resolved.analyze_grains(mesh, materials, conditions, **options)
+morphogen.structures.resolved.resolved_stresses(result, macro=None)
 morphogen.structures.run.ARCHITECTURE
 morphogen.structures.run.FILL
 morphogen.structures.run.FILL_FORMATS
+morphogen.structures.run.GRAINS
 morphogen.structures.run.LOCAL
 morphogen.structures.run.MATERIAL
 morphogen.structures.run.MESH
+morphogen.structures.run.METHODS
 morphogen.structures.run.OUTPUTS
+morphogen.structures.run.POLYCRYSTAL
 morphogen.structures.run.RUNS
 morphogen.structures.run.SECTION
 morphogen.structures.run.SOLVER
-morphogen.structures.run.StructureConfig(part, unit, file_unit, angle, mesh, material, materials, conditions, solver, local, fill, integration, directory, fields, solvers, name, base, run=<factory>, source=<factory>, thermal=None)
+morphogen.structures.run.StructureConfig(part, unit, file_unit, angle, mesh, material, materials, conditions, solver, local, fill, integration, directory, fields, solvers, name, base, run=<factory>, source=<factory>, thermal=None, grains=None)
 morphogen.structures.run.THERMAL
 morphogen.structures.run.TRANSIENT
 morphogen.structures.run.fill_part(body, infill, *, shell=0.0, resolution=128, formats=('stl',), directory='.', name='filled')
 morphogen.structures.run.load_structure_config(source, *, base_dir=None)
-morphogen.structures.run.run_structure(cfg, *, log=None)
+morphogen.structures.run.run_structure(cfg, *, log=None, comm=None, threads=None)
 morphogen.structures.run.structure_material(spec)
 morphogen.structures.thermal.KINDS
 morphogen.structures.thermal.THETA

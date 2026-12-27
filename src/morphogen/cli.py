@@ -571,7 +571,10 @@ def cmd_status(args) -> int:
 
 def cmd_submit(args) -> int:
     from morphogen import parallel
+    from morphogen.config import read_config_file
 
+    if "structure" in read_config_file(args.config):
+        return _submit_structure(args)
     cfg = load_config(args.config)
     outdir = Path(args.output) if args.output else cfg.outputs.directory
     seed = args.seed if args.seed is not None else cfg.seed
@@ -600,6 +603,38 @@ def cmd_submit(args) -> int:
         print(f"submitted: job array {ids[0]}, merging job {ids[1]}")
     else:
         print(f"submit the array, then '{paths[1].name}' after it (or use --submit)")
+    return 0
+
+
+def _submit_structure(args) -> int:
+    """The MPI job of the analysis of a part: one job of ``--tasks`` ranks."""
+    from morphogen import parallel
+    from morphogen.structures.run import load_structure_config
+
+    if args.jobs != 1 or args.seed is not None:
+        raise ValueError("submit: the analysis of a part is one job of --tasks ranks, "
+                         "without --jobs nor --seed")  # fmt: skip
+    cfg = load_structure_config(args.config)
+    outdir = Path(args.output) if args.output else cfg.directory
+    opts = parallel.JobOptions(
+        tasks=args.tasks,
+        threads=args.threads,
+        time=args.time,
+        memory=args.memory,
+        queue=args.queue,
+        account=args.account,
+        name=args.name or f"morphogen-{cfg.name}",
+        setup=list(args.setup or []),
+        launcher=args.launcher,
+    )
+    text = parallel.mpi_script(args.scheduler, args.config, outdir, opts)
+    outdir.mkdir(parents=True, exist_ok=True)
+    path = outdir / f"{args.scheduler}_mpi.sh"
+    path.write_text(text, encoding="utf-8", newline="\n")
+    path.chmod(0o755)
+    print(f"job script: {path}")
+    if args.submit:
+        print(f"submitted: job {parallel.submit_script(args.scheduler, path)}")
     return 0
 
 
@@ -3439,12 +3474,23 @@ def cmd_cad(args) -> int:
 def cmd_structure(args) -> int:
     """The static analysis of a part read from its CAD file, with the homogenized behaviour
     of an architecture, from a configuration file (a section ``structure``)."""
+    from morphogen.structures.domains import run_on_ranks
     from morphogen.structures.run import load_structure_config, run_structure
 
-    cfg = load_structure_config(args.config)
-    if args.output is not None:
-        cfg.directory = Path(args.output)
-    summary, outdir = run_structure(cfg, log=log.info)
+    def run(comm=None):
+        cfg = load_structure_config(args.config)
+        if args.output is not None:
+            cfg.directory = Path(args.output)
+        return run_structure(cfg, log=log.info, comm=comm, threads=args.threads)
+
+    if args.mpi:
+        settings.set_num_threads(args.threads or 1)
+        done = run_on_ranks(run)
+        if done is None:  # a rank that served the first
+            return 0
+        summary, outdir = done
+    else:
+        summary, outdir = run()
     if args.json:
         print(json.dumps(to_jsonable(summary), indent=2))
         return 0
@@ -3473,6 +3519,19 @@ def cmd_structure(args) -> int:
         print(f"  local stress of {point['solid']} at ({at}): peak {point['local_peak']:.6g} "
               f"(99 % {point['local_p99']:.6g}) for {point['macro_von_mises']:.6g} "
               f"macroscopic{extra}")  # fmt: skip
+    if "grains" in summary:
+        g = summary["grains"]
+        print(f"{g['grains']} grains of mean diameter {g['mean_diameter']:.4g}, "
+              f"{g['surface_grains']} at the surface; von Mises stress of the grains "
+              f"{g['von_mises']['mean']:.6g} on average, "
+              f"{g['von_mises']['max']:.6g} at most")  # fmt: skip
+        for grain in g["highest"][:3]:
+            at = ", ".join(f"{v:.4g}" for v in grain["centre"])
+            print(f"  grain {grain['grain']} at ({at}): {g['measure']} {grain[g['measure']]:.6g}")
+        if "largest" in g:
+            law = g["largest"]
+            print(f"  the largest of the parts that one can draw: {law['q50']:.6g} (median), "
+                  f"{law['q5']:.6g} to {law['q95']:.6g} (5 to 95 %)")  # fmt: skip
     if "fill" in summary:
         f = summary["fill"]
         print(f"filled part: fraction {f['fraction']:.4f} of the volume, files "
@@ -4562,7 +4621,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser(
         "submit",
-        help="job array of a configuration on a cluster (SLURM, PBS, Torque, SGE, OAR, LSF)",
+        help="job array of a configuration on a cluster (SLURM, PBS, Torque, SGE, OAR, LSF), "
+        "or the MPI job of the analysis of a part (a section 'structure')",
     )
     p.add_argument("config", help="configuration file (.yaml, .json or .toml)")
     p.add_argument(
@@ -4571,7 +4631,9 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("slurm", "pbs", "torque", "sge", "oar", "lsf"),
         help="batch scheduler",
     )
-    p.add_argument("--tasks", type=int, required=True, help="number of tasks of the array")
+    p.add_argument(
+        "--tasks", type=int, required=True, help="number of tasks of the array, or of MPI ranks"
+    )
     p.add_argument("-j", "--jobs", type=int, default=1, help="processes per task")
     p.add_argument("--threads", type=int, default=1, help="threads per process")
     p.add_argument("--time", default="01:00:00", help="time limit of a task (HH:MM:SS)")
@@ -4583,6 +4645,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--setup",
         nargs="+",
         help="shell lines run before morphoGen (e.g. 'module load python')",
+    )
+    p.add_argument(
+        "--launcher",
+        default="mpirun -n {ranks}",
+        help="how the cluster starts the ranks of a part (default: 'mpirun -n {ranks}'; srun)",
     )
     p.add_argument("-o", "--output", help="output directory (overrides outputs.directory)")
     p.add_argument("--seed", type=int, help="seed of the run (default: the configuration's)")
@@ -5866,7 +5933,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("config", help="configuration file with a 'structure' section")
     p.add_argument("-o", "--output", help="output directory (overrides outputs.directory)")
-    p.add_argument("--threads", type=int, help="number of threads")
+    p.add_argument("--threads", type=int, help="number of threads (with --mpi: of each rank)")
+    p.add_argument(
+        "--mpi",
+        action="store_true",
+        help="the subdomains of the part on the MPI ranks (mpirun ...; needs mpi4py)",
+    )
     p.add_argument("--json", action="store_true", help="print the summary as JSON")
     p.set_defaults(func=cmd_structure)
 

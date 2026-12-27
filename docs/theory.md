@@ -19,7 +19,7 @@ them by these numbers (§75); by theme:
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
 | Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction, [§207](#207-the-periodic-element-of-a-cell-of-any-shape-its-couplings-and-its-meshes-homogenizationperiodic_element-meshperiodic) The periodic element of a cell of any shape, its couplings and its meshes, [§335](#335-mean-field-estimates-against-tfelmaterial-validationtfel_mean_field) Mean-field estimates against TFEL/Material, [§338](#338-limit-analysis-of-periodic-cells-the-static-and-kinematic-bounds-of-their-domains-of-strength-homogenizationlimit_analysis) Limit analysis of periodic cells, [§339](#339-plates-the-domain-of-strength-of-their-resultants-homogenizationlimit_analysis) Plates: the domain of strength of their resultants, [§340](#340-frames-of-struts-their-limit-analysis-homogenizationlimit_analysis) Frames of struts: their limit analysis |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
-| Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification, [§334](#334-porous-plasticity-of-a-hill-matrix-homogenizationporous) Porous plasticity of a Hill matrix, [§353](#353-yield-of-textured-polycrystals-and-the-size-of-the-grains-along-the-slip-directions-homogenizationpolycrystal_yield-homogenizationcrystal-validationambench_anisotropy) Yield of textured polycrystals, and the size of the grains along the slip directions, [§354](#354-polycrystals-measured-in-three-dimensions-and-the-printed-legs-of-am-bench-iodream3d-validationambench_volumes) Polycrystals measured in three dimensions, and the printed legs of AM Bench, [§355](#355-the-grains-of-a-metal-printed-by-laser-grown-behind-its-melt-pool-modelslaser_grains-kernelssolidification-validationambench_grains) The grains of a metal printed by laser, grown behind its melt pool, [§356](#356-the-stiffness-of-a-sintered-polyamide-and-of-its-flat-pores-validationambench_polyamide) The stiffness of a sintered polyamide and of its flat pores, [§376](#376-thermoplastic-polymers-a-viscoelastic-viscoplastic-law-homogenizationthermoplastics) Thermoplastic polymers: a viscoelastic, viscoplastic law, [§377](#377-thermoplastic-polymers-temperature-softening-under-cycles-and-self-heating-homogenizationthermoplastics) Thermoplastic polymers: temperature, softening and self-heating, [§378](#378-the-parameters-of-a-law-given-its-tests-bayesian-calibration-behavioursposterior) Bayesian calibration, [§380](#380-learned-laws-against-the-published-paths-of-a-fibre-composite-validationcomposite_paths) Learned laws against the published paths of a fibre composite |
+| Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification, [§334](#334-porous-plasticity-of-a-hill-matrix-homogenizationporous) Porous plasticity of a Hill matrix, [§353](#353-yield-of-textured-polycrystals-and-the-size-of-the-grains-along-the-slip-directions-homogenizationpolycrystal_yield-homogenizationcrystal-validationambench_anisotropy) Yield of textured polycrystals, and the size of the grains along the slip directions, [§354](#354-polycrystals-measured-in-three-dimensions-and-the-printed-legs-of-am-bench-iodream3d-validationambench_volumes) Polycrystals measured in three dimensions, and the printed legs of AM Bench, [§355](#355-the-grains-of-a-metal-printed-by-laser-grown-behind-its-melt-pool-modelslaser_grains-kernelssolidification-validationambench_grains) The grains of a metal printed by laser, grown behind its melt pool, [§356](#356-the-stiffness-of-a-sintered-polyamide-and-of-its-flat-pores-validationambench_polyamide) The stiffness of a sintered polyamide and of its flat pores, [§376](#376-thermoplastic-polymers-a-viscoelastic-viscoplastic-law-homogenizationthermoplastics) Thermoplastic polymers: a viscoelastic, viscoplastic law, [§377](#377-thermoplastic-polymers-temperature-softening-under-cycles-and-self-heating-homogenizationthermoplastics) Thermoplastic polymers: temperature, softening and self-heating, [§378](#378-the-parameters-of-a-law-given-its-tests-bayesian-calibration-behavioursposterior) Bayesian calibration, [§380](#380-learned-laws-against-the-published-paths-of-a-fibre-composite-validationcomposite_paths) Learned laws against the published paths of a fibre composite, [§393](#393-slip-by-dislocations-densities-that-harden-a-velocity-that-depends-on-the-temperature-homogenizationdislocations) Slip by dislocations, and its temperature |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz, [§352](#352-fatigue-from-the-pores-of-a-scan-and-the-benchmark-amb2025-03-homogenizationpore_fatigue-validationambench_fatigue) Fatigue from the pores of a scan, and the benchmark AMB2025-03, [§361](#361-the-stiffness-of-a-cracked-wall-its-cracks-through-it-or-inside-analysiscrack_maps) The stiffness of a cracked wall, its cracks through it or inside, [§388](#388-fatigue-indicator-parameters-of-crystal-plasticity-and-their-extreme-values-homogenizationfatigue_indicators) Fatigue indicator parameters of crystal plasticity and their extreme values, [§389](#389-the-random-fatigue-limit-and-the-fatigue-of-printed-316l-against-its-diameter-homogenizationrandom_fatigue_limit-validationdiameter_fatigue) The random fatigue limit, and the fatigue of printed 316L against its diameter |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
@@ -27,7 +27,7 @@ them by these numbers (§75); by theme:
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume, [§363](#363-heat-of-deposition-a-plate-under-its-toolpath-the-thermocouples-on-it-a-wall-that-grows-laserdeposition_heat) Heat of deposition: a plate under its toolpath, the thermocouples on it, a wall that grows, [§365](#365-the-heat-of-a-part-that-grows-bead-by-bead-laserdeposition) The heat of a part that grows bead by bead, [§366](#366-phases-and-hardness-over-many-thermal-cycles-and-the-walls-that-test-them-lasermulticycle-validationwaam_walls) Phases and hardness over many thermal cycles, [§367](#367-the-shape-of-a-deposited-wall-measured-on-its-scan-analysiswalls) The shape of a deposited wall, measured on its scan |
 | Alloys, granular and cracked media | [§176](#176-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§177](#177-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§178](#178-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§179](#179-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§180](#180-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§181](#181-microstructures-of-steels-modelssteel) Steels, [§182](#182-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§183](#183-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§184](#184-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§185](#185-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification, [§186](#186-pre-cracked-media-networks-of-cracks-modelscracks-distributionspowerlaw) Pre-cracked media, [§187](#187-topologically-interlocked-structures-modelsinterlocking) Topologically interlocked structures, [§188](#188-discrete-assemblies-packings-of-grains-their-contacts-and-fabric-modelsgranular) Discrete assemblies |
 | Food microstructures | [§195](#195-the-espresso-puck-a-tamped-bed-of-ground-coffee-and-the-flow-through-it-modelscoffee-homogenizationpacked_beds) The espresso puck, [§196](#196-the-starchy-endosperm-of-wheat-starch-granules-in-cells-modelswheat) The starchy endosperm of wheat, [§197](#197-chocolate-the-chocolate-bar-and-its-snap-along-a-groove-modelschocolate-fracturebending) Chocolate, the chocolate bar and its snap along a groove, [§198](#198-the-parenchyma-of-fruits-cells-air-spaces-and-stone-cells-modelsfruit) The parenchyma of fruits, [§199](#199-the-coconut-endocarp-stone-cells-pits-and-vascular-bundles-modelscoconut) The coconut endocarp |
-| Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture |
+| Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture, [§391](#391-the-stress-of-each-grain-of-a-part-whose-grains-are-not-meshed-homogenizationlocalization-structuresgrains) The stress of each grain of a part whose grains are not meshed, [§392](#392-grains-inside-a-part-meshed-and-computed-one-by-one-meshgrains-structuresresolved) Grains inside a part, meshed and computed one by one, [§394](#394-parts-shared-between-the-processes-of-a-cluster-feti-on-subdomains-of-whole-grains-structuresdomains) Parts shared between the processes of a cluster |
 | Composite laminates and pressure vessels | [§229](#229-composite-laminates-plies-the-classical-lamination-theory-transverse-shear-and-the-failure-of-plies-laminatesplies-laminatesclt-laminatesfailure-modelscomposite_laminate) Composite laminates, [§230](#230-the-choice-of-plies-and-of-their-stacking-by-a-genetic-algorithm-laminatesoptimize) The choice of plies and of their stacking, [§231](#231-filament-wound-pressure-vessels-netting-geodesic-isotensoid-domes-and-the-burst-of-the-wall-laminatesvessels) Filament-wound pressure vessels, [§237](#237-the-world-wide-failure-exercise-its-laminae-laminates-and-cases-and-the-envelopes-of-failure-laminateswwfe) The World-Wide Failure Exercise, [§331](#331-plies-as-solid-like-shells-and-the-interfaces-that-open-between-them-laminatesdelamination) Plies as solid-like shells and the interfaces that open between them, [§332](#332-the-tests-of-delamination-against-their-closed-forms-and-against-the-experiments-laminatesdelamination-validationdelamination) The tests of delamination against their closed forms and against the experiments, [§341](#341-stacking-sequences-by-integer-programming-laminatesoptimize) Stacking sequences by integer programming, [§368](#368-the-stiffness-of-laminates-whose-plies-are-cracked-and-delaminated-laminatescracking-validationply_cracking) The stiffness of laminates whose plies are cracked and delaminated, [§369](#369-the-growth-of-the-cracks-of-a-ply-under-load-and-cycles-laminatescracking-validationply_cracking) The growth of the cracks of a ply under load and cycles |
 | Panels and shells | [§233](#233-panels-whose-stiffness-varies-over-them-the-state-before-buckling-buckling-and-vibrations-shellsfields-shellspanel) Panels whose stiffness varies over them: the state before buckling, buckling and vibrations, [§234](#234-panels-in-large-deflections-and-the-arc-length-method-shellspanel-shellscontinuation) Panels in large deflections, and the arc-length method, [§235](#235-layered-shells-in-three-dimensions-of-variable-kinematics-shellssolid-shellssurfaces-shellsmaterials) Layered shells in three dimensions, of variable kinematics, [§236](#236-curved-shells-and-the-cases-of-oliveri-and-weaver-shellssurfaces-shellscases) Curved shells and the cases of Oliveri and Weaver |
 
@@ -39620,6 +39620,251 @@ sphere and of a gyroid (1 to 2 %); the record, its `L³` linear in time past the
 curvature more than 1.5 times as spread. Slow: 64³ points at the age 160 against the record
 (0.045 on the curvature, 0.010 on the genus, 0.02 root mean square on the autocorrelation).
 
+## 391. The stress of each grain of a part whose grains are not meshed (`homogenization.localization`, `structures.grains`)
+
+The analysis of a part with the effective behaviour of its polycrystal (§201) gives one stress
+where there are many grains, and a crack starts in one of them. Bovet, Chiaruttini & Vattré
+(2026) mesh the grains of whole turbine blades and train a network on the results to spare the
+next computation. Micromechanics answers the same question in closed form, with nothing to
+train: it is what such a network has to beat.
+
+**The grain in the aggregate.** A grain is a ball of its crystal in the medium that the whole
+aggregate makes, the self-consistent one of Kröner (1958) and Hill (1965). With $P$ Hill's
+polarization tensor in the medium $C_0$, $C_g$ and $\alpha_g$ the stiffness and the expansion of
+the grain, its mean strain under the macroscopic strain $E$ and a change of temperature
+$\Delta T$ is
+
+$$\bigl(I + P\,(C_g - C_0)\bigr)\,\varepsilon_g = E + P\,(C_g\alpha_g - \beta_0)\,\Delta T ,$$
+
+and $\beta_0 = C_0\alpha_0 = \langle B_g^T C_g \alpha_g\rangle$, $B_g$ the inverse of the
+matrix on the left, makes the grains add up: their mean strain is $E$, their mean stress
+$C_0(E - \alpha_0\Delta T)$. Without a texture the medium is isotropic; its two moduli are found from
+the invariants of one crystal, without a sum over orientations (Hershey's cubic equation comes
+out).
+
+**Its neighbours.** Two grains of the same orientation do not have the same stress: a stiff one
+in line with the load relieves the next. Seen from the medium the grain $h$ is a uniform
+polarization $\tau_h = (C_h - C_0)\,\varepsilon_h - (C_h\alpha_h - \beta_0)\Delta T$, and
+
+$$\varepsilon_g + P\,\tau_g + \sum_{h\ne g} T_{gh}\,\tau_h = E_g , \qquad
+T_{gh} = \Bigl\langle \int_h \Gamma(x - x')\,dx' \Bigr\rangle_g .$$
+
+The Green function of an isotropic medium is biharmonic, so that its mean over a ball of radius
+$a$ is $f + \frac{a^2}{10}\nabla^2 f$ exactly, and for two balls apart
+
+$$T_{gh} = V_h \Bigl(1 + \frac{a_g^2 + a_h^2}{10}\,\nabla^2\Bigr)\,\Gamma(x_g - x_h),$$
+
+a sum of terms in $R^{-3}$ and $R^{-5}$ (the pairs of Berveiller, Fassi-Fehri & Hihi 1987, for a
+whole population as in Molinari & El Mouden 1996). The closed form is tested against the double
+integral. The balls have the volumes of the grains. Where two neighbours are nearer than the sum
+of their radii — grains are not balls — both radii of the $R^{-5}$ term are reduced until they
+touch: the error in the table below is 4.9 % without this reduction, and 13.5 % without the
+$R^{-5}$ term. The sum runs over the grains within three mean diameters, and GMRES solves the six
+equations per grain in about ten iterations without storing the operator.
+
+**Against full fields.** Periodic Voronoi polycrystals of a nickel alloy (259.6, 179.0 and
+109.6 GPa: anisotropy 2.7) in elastic tension, 250 grains on $48^3$ voxels, the FFT solver as the
+reference; the von Mises stress of the mean stress of each grain, over 1000 grains drawn apart
+from those on which the reduction of the radii was chosen:
+
+| Estimate | Root mean square error | Grains within 10 % |
+|---|---|---|
+| the macroscopic stress in all | 17.2 % | |
+| self-consistent, the orientation alone | 6.4 % | 88 % |
+| with the neighbours | 4.2 % | 98 % |
+
+At a free surface the medium stops where the estimate believes that it goes on: in a plate the
+error with the neighbours is 5.6 % for the grains at the surface and 4.6 % for the others (8.0
+and 6.6 % without). The stress at a boundary or a triple line inside a grain is not given; it
+takes the mesh of §392.
+
+**The grains of a part.** Their centres are drawn a hard core apart (random sequential
+addition, §3), with the density $6/(\pi D^3)$ of the local size $D(x)$: a number, a field,
+finer grains near the surface (`graded_size`). Each point belongs to the nearest centre;
+volumes, centroids and the elements that a grain covers are measured on points spread over the
+mesh. The macroscopic strain is averaged over each grain, and the system above has these $E_g$
+on its right. A plate of $20\times10\times4$ mm with a hole and 11,470 grains of 0.5 mm: 2.8 s
+to draw them, 1.6 s for their stresses; the highest is 342 MPa, where the macroscopic stress
+peaks at 287.
+
+**The largest grain of another part.** The next part has other grains. With $n_e = V_e/V_g$
+grains in the element $e$ and $P_e(s)$ the probability that a grain drawn in the texture has
+there a stress below $s$,
+
+$$P(\text{no grain above } s) = \prod_e P_e(s)^{n_e} .$$
+
+Since the self-consistent stress is a function of the orientation, it is bounded: the law tends
+to the worst orientation at the most loaded place, not to one of the laws of extremes of §388.
+The neighbours spread it further, by a factor taken log-normal whose relative deviation
+(`neighbour_scatter`, 0.085 for this alloy) is measured on a periodic population. The law is
+tested against draws, with and without this scatter. The independent draws of a test are kinder
+than a part. In the turning plate of the template `structure_polycrystal` (2,700 grains, 60
+draws) the resolved shear stress of the highest grain is 74, 79 and 85 MPa at 5, 50 and 95 %.
+The law gives 77, 82 and 90: one scatter for all the grains is a little too much for the
+highest. Without the scatter it gives 72, 76 and 79, too low.
+
+## 392. Grains inside a part, meshed and computed one by one (`mesh.grains`, `structures.resolved`)
+
+The estimate of §391 supposes a grain small before the part. A wall of two grains, or a notch of
+their size, takes the grains themselves.
+
+**The mesh.** The grains are the cells of a tessellation, Voronoi's or Laguerre's, cut by the
+surface of the part. The cells are polyhedra known exactly (§19); the surface is that of the CAD
+file, curved. Their facets go to the CAD kernel (OpenCASCADE through gmsh), which cuts the solids
+of the part along them. Two pieces share the face between them, so that the mesh conforms to
+the grain boundaries, and the faces of the part keep their numbers, so that the conditions of an
+analysis act as they did. Each piece of a face takes the number of the CAD face on which it
+lies, and the areas of the pieces must add up to that of the face, those of the grains to the
+volume of the solid: the map that the kernel gives with its pieces is wrong for some faces in
+gmsh 4. A cell is convex: the grain of a piece is that of its centroid. A
+plate with a hole and 179 grains is cut in 3.6 s and meshed in 12 s, 81,045 tetrahedra of mean
+quality 0.73, none in a wrong grain. The short edges of a tessellation leave a few flat elements,
+about one in several hundred. The kernel sets the limit: it takes 21 s to cut 610 grains,
+and 43 s for 812 of graded sizes, meshed in 24 s more.
+
+**The analysis** is that of §201 with the stiffness and the expansion of its crystal in each
+grain. The stress jumps across a boundary: at the nodes it is averaged within each grain alone,
+and a node of several grains keeps the highest of these means. Tests: grains all turned alike
+are one crystal, the energy lies between the bounds of Voigt and of Reuss, and an isotropic
+expansion leaves cubic grains free of stress. The files for Abaqus and CalculiX have a section
+and a material per grain.
+
+**What the estimate is worth in a thin wall.** The same plate computed with its grains, against
+the estimates of §391 for the same grains (root mean square of the error on the von Mises stress
+of each):
+
+| Grains through the wall | Macroscopic stress | Self-consistent | With the neighbours |
+|---|---|---|---|
+| 2.7 | 14.8 % | 8.3 % | 6.7 % |
+| 1.6 | 13.8 % | 8.5 % | 7.8 % |
+| 1 | 5.6 % | 6.8 % | 9.0 % |
+
+With one grain through the wall nothing surrounds a grain and the load goes from one to the
+next: the macroscopic stress is then the better estimate.
+
+**The load of rotation**, $\rho\,\omega^2 r$ away from an axis, comes with it (`centrifugal`):
+with $r$ linear in an element the loads of its nodes are integrated exactly. A slender bar
+turning about its end has the stress $\rho\,\omega^2(L^2 - x^2)/2$ (tested).
+
+## 393. Slip by dislocations: densities that harden, a velocity that depends on the temperature (`homogenization.dislocations`)
+
+The power law of §32 has one set of constants per temperature. A law written on the
+dislocations carries the temperature in its physics. It is another choice for the rate and the
+hardening of `CrystalPlasticity` (its `dislocations`), after the law that Bovet et al. (2026)
+gather from Orowan (1940), Teodosiu & Sidoroff (1976), Mecking & Kocks (1981) and Kocks & Mecking
+(2003). On the slip system $s$, of density $\rho^s$:
+
+$$\dot\gamma^s = \rho^s b\,v^s\,\mathrm{sign}(\tau^s), \qquad
+\dot\rho^s = \frac1b\Bigl(\frac{\sqrt{\sum_r h_{sr}\rho^r}}{K} - 2y_c\,\rho^s\Bigr)|\dot\gamma^s|, \qquad
+\tau_c^s = \tau_0 + \alpha\mu b\sqrt{\textstyle\sum_r h_{sr}\rho^r}.$$
+
+The dislocations are stored over a mean free path of $K$ spacings of the forest and annihilate
+within $y_c$; the density of a crystal whose systems all slip alike saturates at
+$\bigl(\sqrt{\sum_r h_{sr}}/(2 y_c K)\bigr)^2$ (tested). The velocity follows the overstress $x
+= |\tau| - \tau_c > 0$. The obstacles are passed by thermal activation, and phonons drag the
+dislocations between them:
+
+$$\frac1v = \frac1{v_{th}} + \frac{B}{b\,x}, \qquad
+v_{th} = 2\nu_D\,\frac{c_l}{\sqrt\rho}\Bigl(\frac{b}{l_L}\Bigr)^2 e^{-Q/k_BT}\sinh\frac{x}{\tau_T}, \qquad
+\tau_T = \frac{k_BT}{c_a l_L b^2}, \qquad B = \frac{c_d k_B T}{v_s b^2},$$
+
+with $Q = Q_0 + c_q (T/T_0 - 1)^p$ above $T_0$ and $\mu = \mu_0 + \mu'(T - T_0)$. The
+temperature of a point is that of the crystal plus the change that the loading path gives.
+
+**Integration.** The rate runs over tens of decades with the stress, so that the flow rule is
+solved as a stress: $|\tau| - \tau_c = x(\Delta\gamma/(\Delta t\,\rho b))$, the inverse of the
+velocity, by Newton's iterations on $\ln x$ between bounds in closed form (the activated or the
+dragged velocity alone on one side, twice the slowness of the larger on the other). The
+densities at the end of the step solve their own implicit equations for given slips, and the
+active set and the tangent are those of §32. The tangent is not symmetric; it equals the finite
+differences of the stresses to $10^{-5}$ in small and finite strains, at two temperatures. A
+single crystal pulled along $[100]$ follows the rate equations integrated apart by a stiff
+solver.
+
+**In use.** With the constants of the paper, a modulus $\mu$ of 77 GPa at 298 K that falls by
+32 MPa/K, and a rate of $10^{-3}$ /s — two values that the paper does not state — 30 grains on
+$12^3$ voxels yield near 1050 MPa at 298 K and reach a true stress of 1212 at 10 % of strain,
+the density growing from $1.2\cdot10^{13}$ to $1.0\cdot10^{14}$ /m² over the twelve systems. At
+1088 K they yield near 530 MPa. The paper reports 1250 and 690 for its own aggregates: the
+ratio of the two temperatures is found again (0.50 against 0.55), the level depends on what is
+not stated. The constants are not offered as those of an alloy: at 1088 K they give a
+polycrystal a modulus of 87 GPa, where the data sheet of the alloy gives 147.
+
+The dislocations that the gradients of slip need are left out. In the blades of the paper their
+mean is $3\cdot10^9$ /m² against $10^{12}$ at the start on each system: at grains of half a
+millimetre they do not count.
+
+## 394. Parts shared between the processes of a cluster: FETI on subdomains of whole grains (`structures.domains`)
+
+The solvers of a part work in the memory of one machine: a factorization, or conjugate gradients
+preconditioned by multigrid. The grains of §392 fill it soon. Here the mesh is cut into
+subdomains, each factorized by the process that holds it, and the forces between them are the
+unknowns.
+
+**The cut.** The cells of the cut are the grains, or clusters of elements in a homogeneous part.
+Their graph is halved again and again along its axis of inertia, each half improved by the moves
+of Fiduccia & Mattheyses (1982) within 2 % of balance. A grain is whole in one subdomain, as in
+Bovet et al. (2026): the jumps of stiffness then lie on the interfaces, where the preconditioner
+sees them. A grain of more than half a subdomain is cut all the same.
+
+**The dual problem** (Farhat & Roux 1991). Torn apart, the subdomains are held together by the
+forces $\lambda$ between them:
+
+$$K_s u_s = f_s + B_s^T\lambda, \qquad \sum_s B_s u_s = 0, \qquad
+u_s = K_s^+(f_s + B_s^T\lambda) + R_s\alpha_s ,$$
+
+$R_s$ the rigid motions of a subdomain that floats. With $F = \sum_s B_s K_s^+ B_s^T$, $G =
+[B_s R_s]$ and $P = I - G(G^TG)^{-1}G^T$, the forces solve $P^TFP\,\lambda = -P^Td$ by
+conjugate gradients. $G^TG$ has six unknowns per subdomain and couples all of them at once: at
+a given number of elements in each, the conditioning does not depend on their number (Farhat,
+Mandel & Roux 1994). The preconditioner is $\sum_s \tilde B_s S_s \tilde B_s^T$, $S_s$ the
+Schur complement of the interface of the subdomain, each $\tilde B_s$ weighted by the
+stiffnesses on both sides (Rixen & Farhat 1999).
+
+**Several directions at once.** Each term of the preconditioner is a direction. To minimize
+over all of them costs a right-hand side per subdomain and saves iterations where the
+subdomains differ (Gosselet, Rixen, Roux & Spillane 2015). Spillane's (2016) local test
+chooses: with $x$ the change of the residual $r$ in an iteration and $H_s = \tilde B_s
+S_s\tilde B_s^T$, the subdomain gets its own direction when $x^TH_sx < \tau\,r^TH_sr$, the
+others share one (Bovet, Parret-Fréaud, Spillane & Gosselet 2017). Beyond 64 subdomains,
+neighbours share theirs (Bovet, Parret-Fréaud & Gosselet 2021). All the directions are kept and
+made conjugate again.
+
+**What is computed how.** A subdomain is ordered by nested dissection (George 1973) with
+separators of the least number of nodes (a minimal cover of the edges between the two halves,
+by a largest matching). Its generalized inverse holds six components, chosen by pivoting on the
+rigid motions. The iterations end on the residual of the whole problem, $|Ku - f|/|f|$,
+computed again from the displacements at the end; what is left is solved for in turn. Without
+these passes a contrast of $10^4$ stalls near $10^{-6}$: the first residual is far above the
+loads and leaves its round-off.
+
+**Measures.** The displacements are those of the direct solver to $10^{-9}$ (tested, for each
+choice of directions, with whole grains and with floating subdomains; to $10^{-6}$ under a
+contrast of $10^4$). Iterations to $10^{-10}$ on a bar of 9,405 unknowns, cut finer and finer:
+
+| Subdomains | One direction | Adaptive ($\tau = 0.1$) | One per subdomain |
+|---|---|---|---|
+| 4 | 35 | 36 | 28 |
+| 16 | 46 | 43 | 28 |
+| 64 | 73 | 62 | 28 |
+
+With stiff and soft cubes ($10^4$) in a checkerboard that the cut does not follow, eight
+subdomains take 112, 106 and 43 iterations to $10^{-8}$. The adaptive test saves little on these
+parts, at the threshold of 0.1; one direction per subdomain (`directions="all"`) is worth asking
+for where the contrasts cross the subdomains, or where there are many.
+
+A part of 188 grains, 221,319 unknowns, cut into 36 subdomains, on a machine of four cores:
+
+| Ranks (one thread each) | Setup | Iterations (100) | Whole | Memory of the largest |
+|---|---|---|---|---|
+| 1 | 12.0 s | 49.3 s | 61.7 s | 3.6 GB |
+| 2 | 6.9 s | 26.0 s | 33.2 s | 2.0 GB |
+| 4 | 8.3 s | 11.9 s | 20.6 s | 1.2 GB |
+
+The same solve takes 4.4 to 4.8 s by multigrid on the same four cores: in the memory of one
+machine, `auto` is the one to use. FETI is for the parts that do not fit there, and for the
+ranks of several. No run on more than one machine has been made; the exchanges between ranks
+are tested with three processes of MPI.
 
 ## References
 
@@ -42567,6 +42812,40 @@ See [specification.md](specification.md#14-references). In addition:
   network-accelerated multi-scale model for elasto-plastic heterogeneous materials subjected to
   random cyclic and non-proportional loading paths. *Comput. Methods Appl. Mech. Eng.* 369,
   113234. Data: doi:10.5281/zenodo.3902663.
+* Berveiller, M., Fassi-Fehri, O., Hihi, A. (1987). The problem of two plastic and
+  heterogeneous inclusions in an anisotropic medium. *Int. J. Eng. Sci.* 25, 691–709.
+* Bovet, C., Chiaruttini, V., Vattré, A. (2026). Full-scale crystal plasticity modeling and
+  data-driven learning of microstructure effects in polycrystalline turbine blades. *Comput.
+  Methods Appl. Mech. Eng.* 460, 119085.
+* Bovet, C., Parret-Fréaud, A., Gosselet, P. (2021). Two-level adaptation for Adaptive
+  Multipreconditioned FETI. *Adv. Eng. Softw.* 152, 102952.
+* Bovet, C., Parret-Fréaud, A., Spillane, N., Gosselet, P. (2017). Adaptive multipreconditioned
+  FETI: scalability results and robustness assessment. *Comput. Struct.* 193, 1–20.
+* Farhat, C., Mandel, J., Roux, F.-X. (1994). Optimal convergence properties of the FETI domain
+  decomposition method. *Comput. Methods Appl. Mech. Eng.* 115, 365–385.
+* Farhat, C., Roux, F.-X. (1991). A method of finite element tearing and interconnecting and its
+  parallel solution algorithm. *Int. J. Numer. Methods Eng.* 32, 1205–1227.
+* Fiduccia, C. M., Mattheyses, R. M. (1982). A linear-time heuristic for improving network
+  partitions. *19th Design Automation Conference*, 175–181.
+* George, A. (1973). Nested dissection of a regular finite element mesh. *SIAM J. Numer. Anal.*
+  10, 345–363.
+* Gosselet, P., Rixen, D., Roux, F.-X., Spillane, N. (2015). Simultaneous FETI and block FETI:
+  robust domain decomposition with multiple search directions. *Int. J. Numer. Methods Eng.*
+  104, 905–927.
+* Kocks, U. F., Mecking, H. (2003). Physics and phenomenology of strain hardening: the FCC case.
+  *Prog. Mater. Sci.* 48, 171–273.
+* Mecking, H., Kocks, U. F. (1981). Kinetics of flow and strain-hardening. *Acta Metall.* 29,
+  1865–1875.
+* Molinari, A., El Mouden, M. (1996). The problem of elastic inclusions at finite concentration.
+  *Int. J. Solids Struct.* 33, 3131–3150.
+* Orowan, E. (1940). Problems of plastic gliding. *Proc. Phys. Soc.* 52, 8–22.
+* Rixen, D. J., Farhat, C. (1999). A simple and efficient extension of a class of substructure
+  based preconditioners to heterogeneous structural mechanics problems. *Int. J. Numer. Methods
+  Eng.* 44, 489–516.
+* Spillane, N. (2016). An adaptive multipreconditioned conjugate gradient algorithm. *SIAM J.
+  Sci. Comput.* 38, A1896–A1918.
+* Teodosiu, C., Sidoroff, F. (1976). A theory of finite elastoviscoplasticity of single crystals.
+  *Int. J. Eng. Sci.* 14, 165–176.
 * Forés-Garriga, A., Pérez, M. A., Gómez-Gras, G., Reyes, G. (2020). Role of infill parameters
   on the mechanical performance and weight reduction of PEI Ultem processed by FFF. *Mater.
   Des.* 193, 108810. Data: Mendeley Data, doi:10.17632/xw37dn4549.1.

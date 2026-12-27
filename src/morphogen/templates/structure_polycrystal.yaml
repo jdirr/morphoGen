@@ -1,0 +1,35 @@
+# The grains of a turning plate (morphogen structure): a plate of a nickel alloy of 20 x 10 x
+# 4 mm with a hole, 100 mm away from the axis of its rotation at 26,000 rpm and held on its
+# side near the axis. Its analysis has the elasticity of the polycrystal, the self-consistent
+# estimate for cubic grains of random orientations; then its grains, of 1 mm and finer
+# near the surface, are drawn in it without being meshed, and the stress of each follows from
+# the strain around it, its orientation and its neighbours (theory notes, section 391).
+# structure.json gives the most loaded grains (here by the resolved shear stress of the
+# octahedral slip systems) and the law of the largest over the parts that one can draw;
+# structure_grains.csv has a line per grain. With "resolved: true" the mesh follows the grains
+# and each has its crystal (section 392): slower, for walls of a few grains.
+structure:
+  part:                            # or the path of a STEP, IGES, BREP, STL... file
+    box: {size: [20.0, 10.0, 4.0]}
+    holes:
+      - {center: [10.0, 5.0], radius: 2.0, axis: z}
+  unit: millimeter
+  mesh: {size: 1.0, order: 2}
+  material:
+    polycrystal:
+      crystal: {cubic: [259600.0, 179000.0, 109600.0]}  # MPa
+    density: 8.2e-9                # t/mm^3
+  conditions:
+    - {type: fixed, name: root, plane: {x: min}}
+    - {type: centrifugal, name: rotation,
+       value: {rpm: 26000, axis: z, center: [-100.0, 5.0, 2.0]}}
+  grains:
+    size: {surface: 0.7, core: 1.0, depth: 1.5}  # or one mean diameter
+    seed: 1
+    neighbours: true               # their interactions
+    measure: octahedral            # the grains ranked by it; von_mises, principal...
+    largest: true
+  local: {points: 2}
+outputs:
+  directory: structure_polycrystal
+  fields: [vtu]

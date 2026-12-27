@@ -89,7 +89,9 @@ nothing else. The optional extras are `surface` (STL surfaces), `io` (TIFF and o
 mesh formats), `plot` (figures and animations, with matplotlib), `mesh` (the MMG
 mesher, from the `pymmg` wheels: conforming meshes for the finite element solver),
 `conic` (the conic solver Clarabel: the limit analysis of cells, plates and frames) and
-`video` (3D views and mp4 videos: VTK and ffmpeg); `all` gathers the first five. Where
+`video` (3D views and mp4 videos: VTK and ffmpeg); `all` gathers the first five. The runs under
+MPI (`--mpi`, [clusters](running.md#parallel-and-cluster-runs)) need mpi4py, installed against
+the MPI of the machine: `python -m pip install mpi4py`. Where
 pymmg has no wheel (e.g. Linux on ARM), build `mmg3d` from
 <https://github.com/MmgTools/mmg> and set `MORPHOGEN_MMG3D` to its path;
 `morphogen info` shows the mesher found.
