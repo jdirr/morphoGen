@@ -597,6 +597,10 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
+* The records that `validation.multiaxial_fatigue` and `validation.ply_cracking` download: a
+  repository offline for maintenance that sends its page in place of the file, with the status
+  200 (4TU.ResearchData), was reported as a file whose size or sum is not the published one. It
+  is a `ConnectionError` that says so now, as for a server that cannot be reached.
 * `morphogen.io.calculix.read_frd` reads the binary results files of CalculiX. Files with
   their coordinates in double precision, as CalculiX 2.22 writes them, were read as empty
   without an error; a truncated file or an unknown format is now refused.
