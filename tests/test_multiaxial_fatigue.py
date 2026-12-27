@@ -322,6 +322,26 @@ def test_karolczuk_record_and_lives_found_again(tmp_path):
     assert entry["count"] == 3 and entry["within_2"] == 1.0  # the run-out left out
 
 
+def test_a_repository_offline_for_maintenance(monkeypatch, tmp_path):
+    """Its page, sent with the status 200 in place of the file, is a server that cannot be
+    reached; any other page is still not the file of the record."""
+    sent = []
+    monkeypatch.setattr(mf.urllib.request, "urlopen", lambda *_, **__: io.BytesIO(sent[-1]))
+
+    def fetch():
+        return mf._download("https://host/book", tmp_path / "book.xlsx", 6, "0" * 32, 1.0)
+
+    sent.append(b"\n<!DOCTYPE html>\n<html><h1>Maintenance</h1>Please come back later.</html>")
+    with pytest.raises(ConnectionError, match=r"book\.xlsx: .* offline for maintenance"):
+        fetch()
+    for other in (b"<html><h1>This file has moved</h1></html>", b"maintenance.csv"):
+        sent.append(other)
+        with pytest.raises(OSError, match="MD5 sum") as error:
+            fetch()
+        assert not isinstance(error.value, ConnectionError)
+    assert not list(tmp_path.iterdir())
+
+
 def test_karolczuk_fetched_from_its_hosts(monkeypatch, tmp_path):
     book, served = b"a workbook", {}
 
