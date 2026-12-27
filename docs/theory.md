@@ -36894,12 +36894,13 @@ fitted again. The pool differs:
 | without those of one and two cells | 1 | 0.77 | 232 |
 
 There is a little too much ferrite, and its grains are a third to a half smaller than measured.
-Neither the cells nor the estimated numbers of the pool explain it. The density of the nuclei
-moves both numbers, and half of it would bring them closer; it was fitted to these two numbers
-through another model and another pool, and it is kept here, since to fit it again would leave
-nothing to compare. The mean area is a weak test: it is over the number of grains, so that the
-small pieces that a section cuts weigh on it, the article does not say how small a grain was
-counted, and it gives its own value within 25 %.
+Neither the cells nor the estimated numbers of the pool explain it; the nuclei that ExaCA loses at
+the border of the pool may explain a part of it (below). The density of the nuclei moves both
+numbers, and half of it would bring them closer; it was fitted to these two numbers through another
+model and another pool, and it is kept here, since to fit it again would leave nothing to compare.
+The mean area is a weak test: it is over the number of grains, so that the small pieces that a
+section cuts weigh on it, the article does not say how small a grain was counted, and it gives its
+own value within 25 %.
 
 **One phase against two** (`cross_section`). The part P22 was printed at 350 W and 1050 mm/s,
 tracks 90 µm apart. Its depth, 140 µm, is read on figure 7 of Knapp et al. (2025), and its width,
@@ -36918,19 +36919,43 @@ The densities of the axes are in multiples of a random texture, here in cones of
 two phases the areas are near those of ExaCA, a third above the measured mean, and there is almost
 no texture; the weak `<110>` texture of the measurement along Z is missing, as it is from ExaCA.
 
-*A negative result.* The contrast of the article is not reproduced. With one phase, ExaCA grows
+*The contrast of the article comes from the limit of the velocity.* With one phase the article finds
 very large grains that the second phase removes. Here one phase already gives small grains without
-texture, smaller than two phases do in the three seeds and as close to the measurement: the
-agreement with two phases is no evidence for the rule on this part. It is not the height of the
-section, 137 µm² at 1 mm above the plate, nor the cells, whose refinement makes these grains
-smaller (176, 152 and 131 µm² for cells of 10, 6.25 and 5 µm; in a box of 150 µm, 126 and 108 for 5
-and 2.5 µm). It is the nuclei: without them one phase grows columns of 2650 µm² with `<100>` axes
-along Y and Z, 2.8 and 2.7 times random. In the growth by events the nuclei start before the front
-reaches them (all of 77 000 with one phase, all but 13 with two), since they need 3 K where the
-front is at more than 20 K, and they then compete with the columns whatever their phase. The same
-nuclei seem to stop few columns in ExaCA with one phase. The undercooled layer is there about as
-thin as a cell, where the scheme of the front may matter (§355); this was not checked by running
-ExaCA.
+texture, smaller than two phases do in the three seeds: with the laws of this section, the agreement
+with two phases is no evidence for the second phase on this part. Neither the height of the section
+nor the cells explain it (137 µm² at 1 mm above the plate; 176, 152 and 131 µm² for cells of 10,
+6.25 and 5 µm). ExaCA itself (version 2.2.0-dev, commit 6d59f5e) was then run on the history of
+melting of this pool, with the same tracks and the same times of the liquidus. On one scan, 200 µm
+above the plate, over 300 µm:
+
+| Mean / median / deviation of the areas, µm² | Cells, µm | ExaCA | Here |
+| --- | --- | --- | --- |
+| One phase, velocity limited | 2.5 | 131 / 81 / 178 | 117 / 69 / 162 |
+| Two phases, velocity limited | 2.5 | 165 / 88 / 191 | 170 / 88 / 213 |
+| One phase, no limit | 2.5 | 978 / 544 / 1187 | 341 / 50 / 842 |
+| One phase, no limit, over 280 µm | 1.25 | 627 / 47 / 1210 | |
+
+With the limit the two codes agree, and ExaCA does not give the contrast either. Without it, one
+phase grows the very large grains, and with the cells of the article ExaCA comes near its 430 / 56 /
+1238, on 125 grains. The austenite is limited to 0.19 m/s where the beam moves at 1.05 m/s: the
+front falls behind, and the nuclei have a thick undercooled layer to grow in. The one-phase law of
+Knapp et al. (2025) does the same in ExaCA (cells of 5 µm: 147 µm² with a limit, 1320 and 1430
+without). The article says that it limits the velocities; the file of the two phases that comes
+with ExaCA does so, that of the austenite alone does not. Which of them its runs with one phase
+used is not known. If it was the second, its contrast is that of the limit as much as that of the
+ferrite. `cross_section(phases=1, freezing_range=60)` lifts the limit here.
+
+*The cells near the border.* On the pool of P22 ExaCA gives 0.49 of ferrite and this model 0.68
+(0.42 in the article). On a slice of one track, refined, this model stays at 0.82 for cells of 2.5,
+1.25 and 0.6 µm (means of five, three and three draws, deviation 0.02), while ExaCA rises: 0.69
+and 0.71 for 2.5 and 1.25 µm. On half of the slice, one draw, it gives 0.73, 0.77 and 0.78 for
+1.25, 0.6 and 0.3 µm where this model gives 0.84, 0.85 and 0.82. Under the border the undercooled
+layer is 0.2 to 1 µm thick, less than a cell. ExaCA lets a cell be captured before it has cooled to
+the undercooling of its nucleus, which is then lost (about a tenth of them at 1.25 µm); here the
+nuclei start in time order, and all do. The density of the article was fitted with ExaCA and cells
+of 1.25 µm. It may make up for the nuclei lost there, which would explain a part of the excess of
+ferrite on the calibration part, 0.77 for 0.68; this was not tested. Without the limit, the same
+loss leaves ExaCA fewer small grains, hence its larger means.
 
 **Limits.** The pool is the half ellipsoid of §355 with one rate of cooling, and two of its four
 numbers are estimates. The pool of P22 is still less known than that of the calibration part. The

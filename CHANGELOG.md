@@ -191,9 +191,10 @@ What changed from one version of morphoGen to the next, newest first.
   exponentials (`growth_law`), as in ExaCA. On the etched section of the
   article (`morphogen.validation.two_phase_steel`), with its nuclei and a pool partly estimated,
   0.77 of the last layer is ferrite for 0.68 measured, in grains a third to a half smaller,
-  whatever the cells and the estimated pool. A negative result: on the part P22 the nuclei make
-  the grains small with one phase as with two, where the article finds that the second phase
-  removes very large ones.
+  whatever the cells and the estimated pool. On the part P22 one phase gives grains as small as
+  two, where the article finds that the second phase removes very large ones. ExaCA, run on the
+  same pool, agrees: these large grains come with one phase when the velocity of growth is not
+  limited.
 * The grain structures of printed parts computed by ExaCA, read as polycrystals
   (`morphogen.io.read_exaca`, `GrainVolume`; [measures](docs/measures.md), [theory
   notes](docs/theory.md) §92): its volumes (`.vtk`, or `.vti` as the workflow Myna writes
