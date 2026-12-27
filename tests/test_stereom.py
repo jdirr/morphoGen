@@ -101,9 +101,11 @@ def test_the_correlation_of_a_displaced_lattice(surface, angle):
         offset = rng.uniform(0.0, 2.0 * math.pi, 3)
         lattice = st.Lattice(surface, np.linalg.inv(axes), offset, *waves)
         x = rng.uniform(0.0, 10.0, (50, 3))
-        f = lattice.at_points(x)[0]
+        # one call for all the shifts: thousands of small parallel ones crawl on busy cores
+        f = lattice.at_points(np.concatenate([x, *(x + r for r in shifts)]))[0]
+        f, shifted = f[: len(x)], f[len(x) :].reshape(len(shifts), -1)
         variance += (f**2).mean()
-        products += [(f * lattice.at_points(x + r)[0]).mean() for r in shifts]
+        products += (f * shifted).mean(axis=1)
     expected = st.nodal_correlation(surface, shifts, 1.0, 0.15, 1.0, angle)
     assert products / variance == pytest.approx(expected, abs=0.03)
     # far away, only the Bragg peaks are left
