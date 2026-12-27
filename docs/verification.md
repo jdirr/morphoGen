@@ -392,6 +392,19 @@ The case studies that compare are written so that each step can be checked:
   published (0.998) with a median ratio of 0.997 to 1.008; the highest grain 1 and 2 % high in two
   volumes and 14 and 22 % low in the two others, probably because the published backstress
   saturates and morphoGen's does not. Computations against computations: no crack, no life.
+* [The melt pools of single laser tracks](laser.md#melt-pools-keyholes-and-lack-of-fusion)
+  measured by NIST (`morphogen.validation.melt_pools`, [theory notes](theory.md) §370):
+  the two numbers of the model fitted on seven settings of IN718 (widths and depths within
+  14 %), then six settings of IN625 without a new fit. On the machine whose spot was
+  measured the depths are within 14 % and the widths 8 to 29 % too large; on the other the
+  depths are 29 to 30 % too small. The lengths are 14 to 54 % too short. The lack of
+  fusion, with the pools and the properties of Tang et al. (2017), gives 76 densities of
+  the literature to 1.7 points (root mean square).
+* [Channels and overhangs as built](printing.md#parts-and-channels-as-built) on four parts
+  scanned by NIST (`morphogen.validation.overhangs`, [theory notes](theory.md) §371): the
+  law fitted on a channel (8 to 10 µm, root mean square) gives a face at 45° to 13 to 20
+  µm of 123 to 173 µm. That face does not tell two of its terms apart, and the outer walls
+  do not follow the offset of the channel.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out
