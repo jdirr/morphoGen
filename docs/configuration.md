@@ -186,7 +186,8 @@ homogenization:        # apparent properties of every realization
                        # paths: plasticity: {...}, crystal_plasticity: {families,
                        # tau0, Q, b, C, D, K, n, interaction, or dislocations:
                        # {temperature, density, burgers, storage, annihilation,
-                       # shear_modulus, energy, ...} for Q to n; c_over_a (hexagonal
+                       # shear_modulus, energy, ...} for Q to n; hall_petch: {k,
+                       # lengths, cells} (the size of the grains); c_over_a (hexagonal
                        # families); twins: {twin1012: {tau0: ..}}, twin_saturation,
                        # twin_reorientation (the fraction at which the lattice of a
                        # point becomes that of its twin, or {threshold, growth}:

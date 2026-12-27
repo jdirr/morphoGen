@@ -213,7 +213,7 @@ MODEL_FAMILIES = {
         "iterated_dead_leaves",
         "composite_dead_leaves",
         "colour_dead_leaves",
-        "ebsd",
+        "ebsd", "laser_grains",
         "open_foam", "level_set_foam", "honeycomb", "function_tessellation",
     ),
     "Lattices and TPMS": (

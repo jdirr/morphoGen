@@ -6,10 +6,11 @@ import numpy as np
 import pytest
 from scipy.integrate import solve_ivp
 
-from morphogen.homogenization import Material
+from morphogen.homogenization import Material, NonlinearFFTProblem
 from morphogen.homogenization import crystal as cr
 from morphogen.homogenization.crystal import CrystalPlasticity
 from morphogen.homogenization.dislocations import BOLTZMANN, Dislocations
+from morphogen.image import VoxelImage
 from morphogen.orientations import euler_to_matrix
 
 LAW = {
@@ -199,6 +200,30 @@ def test_a_polycrystal_is_softer_when_hot():
                 "temperature": [0, change, change]}  # fmt: skip
         out.append(laminate_path(crystals, [0.5, 0.5], path)[1][-1][0])
     assert 0.4 * out[0] < out[1] < 0.95 * out[0]
+
+
+def test_the_size_of_the_grains_adds_to_the_friction():
+    """Grains as long in all directions: each system resists by as much more (theory §353)."""
+    image = VoxelImage(np.zeros((6, 6, 6), dtype=np.uint8), spacing=(1.0,) * 3)
+    euler = np.random.default_rng(2).uniform(0.0, 90.0, (8, 3))
+    grains = np.kron(np.arange(8).reshape(2, 2, 2), np.ones((3, 3, 3), dtype=int))
+    path = {"times": [0, 10], "increments": 4, "strain": {"33": 0.01}}
+
+    def stress(**spec):
+        laws = {"dislocations": LAW, "tau0": 5.0, **spec}
+        alloy = Material.from_config({"cubic": list(CUBIC), "crystal_plasticity": laws})
+        problem = NonlinearFFTProblem(image, {0: alloy}, grains=grains, orientations=euler)
+        return problem.run(path).stress[:, 2]
+
+    sized = stress(hall_petch={"k": 100.0, "lengths": [25.0, 25.0, 25.0]})
+    assert np.allclose(sized, stress(tau0=25.0), rtol=1e-6)
+    assert sized[-1] > 1.03 * stress()[-1]
+    # longer one way than another: not the same for all the systems
+    long = stress(hall_petch={"k": 100.0, "lengths": [10.0, 25.0, 60.0]})
+    assert not np.allclose(sized[-1], long[-1], rtol=1e-3)
+    spec = {"dislocations": LAW, "hall_petch": {"k": 100.0, "lengths": [25.0, 25.0, 60.0]}}
+    law = CrystalPlasticity.from_config(spec)
+    assert CrystalPlasticity.from_config(law.to_config()) == law
 
 
 def test_the_configuration():
