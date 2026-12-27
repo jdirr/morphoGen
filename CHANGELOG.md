@@ -387,8 +387,8 @@ What changed from one version of morphoGen to the next, newest first.
   0.77 of the last layer is ferrite for 0.68 measured, in grains a third to a half smaller,
   whatever the cells and the estimated pool. On the part P22 one phase gives grains as small as
   two, where the article finds that the second phase removes very large ones. ExaCA, run on the
-  same pool, agrees: these large grains come with one phase when the velocity of growth is not
-  limited.
+  same pool, agrees: these large grains come, with one phase or two, when the velocity of growth
+  is not limited, and in the files of the article only the runs with two phases limit it.
 * The grain structures of printed parts computed by ExaCA, read as polycrystals
   (`morphogen.io.read_exaca`, `GrainVolume`; [measures](docs/measures.md), [theory
   notes](docs/theory.md) §92): its volumes (`.vtk`, or `.vti` as the workflow Myna writes

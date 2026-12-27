@@ -40676,8 +40676,11 @@ the border of the pool may explain a part of it (below). The density of the nucl
 numbers, and half of it would bring them closer; it was fitted to these two numbers through another
 model and another pool, and it is kept here, since to fit it again would leave nothing to compare.
 The mean area is a weak test: it is over the number of grains, so that the small pieces that a
-section cuts weigh on it, the article does not say how small a grain was counted, and it gives its
-own value within 25 %.
+section cuts weigh on it, and the article gives its own value within 25 %. The way of counting does
+not make the difference. The scripts of the article (Rolchigo, Knapp & Coleman 2026) count the
+connected patches of the section, once those of at most six cells of 1.25 µm have gone to their
+neighbours; counted so, the grains are 161 µm² instead of 141 with cells of 1.25 µm, and 145 and 153
+instead of 142 and 146 in two draws with cells of 2.5 µm.
 
 **One phase against two** (`cross_section`). The part P22 was printed at 350 W and 1050 mm/s,
 tracks 90 µm apart. Its depth, 140 µm, is read on figure 7 of Knapp et al. (2025), and its width,
@@ -40703,36 +40706,41 @@ with two phases is no evidence for the second phase on this part. Neither the he
 nor the cells explain it (137 µm² at 1 mm above the plate; 176, 152 and 131 µm² for cells of 10,
 6.25 and 5 µm). ExaCA itself (version 2.2.0-dev, commit 6d59f5e) was then run on the history of
 melting of this pool, with the same tracks and the same times of the liquidus. On one scan, 200 µm
-above the plate, over 300 µm:
+above the plate, over 300 µm, the patches counted as the article counts them:
 
 | Mean / median / deviation of the areas, µm² | Cells, µm | ExaCA | Here |
 | --- | --- | --- | --- |
-| One phase, velocity limited | 2.5 | 131 / 81 / 178 | 117 / 69 / 162 |
-| Two phases, velocity limited | 2.5 | 165 / 88 / 191 | 170 / 88 / 213 |
-| One phase, no limit | 2.5 | 978 / 544 / 1187 | 341 / 50 / 842 |
-| One phase, no limit, over 280 µm | 1.25 | 627 / 47 / 1210 | |
+| One phase, velocity limited | 2.5 | 122 / 75 / 164 | 108 / 62 / 150 |
+| Two phases, velocity limited | 2.5 | 168 / 94 / 191 | 175 / 88 / 214 |
+| One phase, no limit | 2.5 | 230 / 44 / 563 | 246 / 62 / 622 |
+| Two phases, no limit | 2.5 | 224 / 44 / 589 | |
+| One phase, no limit, over 280 µm | 1.25 | 382 / 44 / 916 | |
 
-With the limit the two codes agree, and ExaCA does not give the contrast either. Without it, one
-phase grows the very large grains, and with the cells of the article ExaCA comes near its 430 / 56 /
-1238, on 125 grains. The austenite is limited to 0.19 m/s where the beam moves at 1.05 m/s: the
-front falls behind, and the nuclei have a thick undercooled layer to grow in. The one-phase law of
-Knapp et al. (2025) does the same in ExaCA (cells of 5 µm: 147 µm² with a limit, 1320 and 1430
-without). The article says that it limits the velocities; the file of the two phases that comes
-with ExaCA does so, that of the austenite alone does not. Which of them its runs with one phase
-used is not known. If it was the second, its contrast is that of the limit as much as that of the
-ferrite. `cross_section(phases=1, freezing_range=60)` lifts the limit here.
+The two codes agree, with the limit and without it. With it neither gives the contrast. Without it
+the very large grains grow, with one phase and with two, and with the cells of the article ExaCA
+comes near its 430 / 56 / 1238, on 205 patches. The files of the article tell which laws it took:
+`SS316L_Austenite.json` of ExaCA 2.1.0 for its runs with one phase, which has no limit, and
+`SS316L_AusteniteFerrite.json` for those with two, which limits both. On this pool, the large grains
+thus go with the limit, and not with the ferrite. That holds for a pool partly estimated; the
+article compares runs with and without the limit in its supplement, not read here. The austenite is
+limited to 0.19 m/s where the beam moves at 1.05 m/s: the front falls behind, and the nuclei have a
+thick undercooled layer to grow in. The one-phase law of Knapp et al. (2025) does the same in ExaCA
+(cells of 5 µm: 112 µm² with a limit, 423 and 437 without).
+`cross_section(phases=1, freezing_range=60)` lifts the limit here; it counts each grain once,
+whatever its patches.
 
 *The cells near the border.* On the pool of P22 ExaCA gives 0.49 of ferrite and this model 0.68
 (0.42 in the article). On a slice of one track, refined, this model stays at 0.82 for cells of 2.5,
-1.25 and 0.6 µm (means of five, three and three draws, deviation 0.02), while ExaCA rises: 0.69
-and 0.71 for 2.5 and 1.25 µm. On half of the slice, one draw, it gives 0.73, 0.77 and 0.78 for
-1.25, 0.6 and 0.3 µm where this model gives 0.84, 0.85 and 0.82. Under the border the undercooled
-layer is 0.2 to 1 µm thick, less than a cell. ExaCA lets a cell be captured before it has cooled to
-the undercooling of its nucleus, which is then lost (about a tenth of them at 1.25 µm); here the
-nuclei start in time order, and all do. The density of the article was fitted with ExaCA and cells
-of 1.25 µm. It may make up for the nuclei lost there, which would explain a part of the excess of
-ferrite on the calibration part, 0.77 for 0.68; this was not tested. Without the limit, the same
-loss leaves ExaCA fewer small grains, hence its larger means.
+1.25 and 0.6 µm (means of five, three and three draws, deviation 0.02), while ExaCA rises: 0.69 and
+0.71 for 2.5 and 1.25 µm. On half of the slice, one draw, it gives 0.73, 0.77 and 0.78 for 1.25, 0.6
+and 0.3 µm where this model gives 0.84, 0.85 and 0.82. Under the border the undercooled layer is 0.2
+to 1 µm thick, less than a cell. ExaCA lets a cell be captured before it has cooled to the
+undercooling of its nucleus, which is then lost (about a tenth of them at 1.25 µm); here the nuclei
+start in time order, and all do. The density of the article was fitted with ExaCA and cells of
+1.25 µm. It may make up for the nuclei lost there, which would explain a part of the excess of ferrite
+on the calibration part, 0.77 for 0.68; this was not tested. Without the limit the same loss leaves
+ExaCA fewer and larger grains, 978 µm² for 341 on average when each is counted once, but about as
+many patches (392 and 366).
 
 **Limits.** The pool is the half ellipsoid of §355 with one rate of cooling, and two of its four
 numbers are estimates. The pool of P22 is still less known than that of the calibration part. The
@@ -43882,6 +43890,9 @@ See [specification.md](specification.md#14-references). In addition:
 * Knapp, G., Coleman, J., Rolchigo, M. (2025). Simulated microstructures for laser powder bed
   fusion additive manufacturing using Myna, AdditiveFOAM, and ExaCA. Dataset, Oak Ridge
   National Laboratory. doi:10.13139/ORNLNCCS/2526204.
+* Rolchigo, M., Knapp, G., Coleman, J. (2026). Input data for multiphase stainless steel
+  process-microstructure modeling using ExaCA. Dataset, Oak Ridge National Laboratory.
+  doi:10.13139/OLCF/3438646.
 * Rolchigo, M., Coleman, J., Knapp, G., Nayir, S., Plotkowski, A., Nandwana, P. (2027). A
   two-phase cellular automata model of grain structure in laser powder bed fusion-processed
   stainless steel. *Acta Mater.* 324, 123003.
