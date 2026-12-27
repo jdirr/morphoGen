@@ -240,6 +240,12 @@ The case studies that compare are written so that each step can be checked:
   lie within twice the validation uncertainty (with the smaller brackets), and the twist of
   the torque at the tip a hundred times outside it: an error of the beam's form, whose
   sections keep their shape where those of the open tip do not.
+* Bars of ULTEM 9085 printed with air gaps ([theory notes](theory.md) §375): the moduli of the
+  sparse bars of Forés-Garriga et al. (2020) from the beads of their toolpaths, the two
+  parameters of the beads identified on the solid bars; within 19 % on average, all but one too
+  soft, by more than a third for the widest gap lying flat in tension. The width of the bonds
+  between the beads, not measured, moves the bars printed upright by 12 to 15 % at the same
+  weight, those lying flat by 1 to 12 %; the mean error then is 13 %.
 * [A closed-cell aluminium foam](case_alsi_foam.md): the stiffness of the cores of three
   plates of an AlSi10Mg foam computed from their scans, between platens as tested, against
   their compression tests and the paper's own computations (Schlüter et al. 2026). The
@@ -356,6 +362,16 @@ The case studies that compare are written so that each step can be checked:
   first load, from 146 GPa to 110 GPa at 550 MPa, which the model without internal stresses does
   not reproduce. The grains found agree with those that NIST published for 99.6 % of the pairs of
   neighbouring voxels.
+* A micro-tensile specimen of printed IN625 (`morphogen.validation.ambench_microtensile`,
+  [theory notes](theory.md) §396), the benchmark AMB2022-04-MeTT of AM Bench 2022: with the law
+  and the fracture of bars whose section is 80 times larger, its scanned shape and the Taylor
+  factors of the grains of its face, over ten random interiors, its strength is found at
+  902 ± 3 MPa for 902 measured, at an elongation of 0.195 ± 0.012 for 0.189, and its fracture
+  at 0.250 ± 0.012 for 0.242; without the grains, 951 MPa, 0.237 and 0.298. The answers were
+  known when the model was made. The place of the neck is not predicted: it goes with the
+  grains below the face, which were not measured. Broken by a nonlocal damage calibrated on the
+  bars, the specimen parts at 0.255, 0.242 and 0.233 on three meshes, not converged. The width lost at the fracture is 0.34 to
+  0.36 for 0.55 to 0.65 measured.
 * [The grains of printed IN625, grown from the scan](theory.md) (§355): the melt pool of single
   tracks measured by NIST, and no other data, give the columns and the `<100>` texture of the two
   scans of AMB2022-04, but grains a third to twice too wide and about twice too tall. One density
@@ -386,6 +402,19 @@ The case studies that compare are written so that each step can be checked:
   published (0.998) with a median ratio of 0.997 to 1.008; the highest grain 1 and 2 % high in two
   volumes and 14 and 22 % low in the two others, probably because the published backstress
   saturates and morphoGen's does not. Computations against computations: no crack, no life.
+* [The melt pools of single laser tracks](laser.md#melt-pools-keyholes-and-lack-of-fusion)
+  measured by NIST (`morphogen.validation.melt_pools`, [theory notes](theory.md) §370):
+  the two numbers of the model fitted on seven settings of IN718 (widths and depths within
+  14 %), then six settings of IN625 without a new fit. On the machine whose spot was
+  measured the depths are within 14 % and the widths 8 to 29 % too large; on the other the
+  depths are 29 to 30 % too small. The lengths are 14 to 54 % too short. The lack of
+  fusion, with the pools and the properties of Tang et al. (2017), gives 76 densities of
+  the literature to 1.7 points (root mean square).
+* [Channels and overhangs as built](printing.md#parts-and-channels-as-built) on four parts
+  scanned by NIST (`morphogen.validation.overhangs`, [theory notes](theory.md) §371): the
+  law fitted on a channel (8 to 10 µm, root mean square) gives a face at 45° to 13 to 20
+  µm of 123 to 173 µm. That face does not tell two of its terms apart, and the outer walls
+  do not follow the offset of the channel.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out

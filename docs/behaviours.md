@@ -261,6 +261,46 @@ tau = slip_resistances(angles, 224, HallPetch(244, (25, 23, 54)))
 sachs_yield(angles, tau, (0, 0, 1)), taylor_yield(angles, tau, (0, 0, 1))
 ```
 
+`taylor_factors(angles, (1, 0, 0))` gives the Taylor factor of each grain along a direction. In a
+specimen a few grains across, each grain can take the law of the metal scaled by its factor
+([theory notes](theory.md) §396).
+
+### Slip by dislocations
+
+The rate and the hardening may come from the dislocations: the density of each slip system
+hardens the others, and their velocity, thermally activated then dragged by phonons, depends on
+the stress and on the temperature ([theory notes](theory.md) §393, after Bovet et al. 2026).
+One set of constants then holds over a range of temperatures. The law is in SI units and the
+time in seconds:
+
+```python
+nickel = Material.from_config(
+    {
+        "cubic": [259.6e3, 179.0e3, 109.6e3],  # MPa, at the temperature of the computation
+        "crystal_plasticity": {
+            "families": ["octahedral"],
+            "dislocations": {
+                "temperature": 298.0,  # K
+                "density": 1e12,  # of each slip system at the start (1/m^2)
+                "burgers": 2.57e-10,  # m
+                "storage": 40,  # the mean free path over the spacing of the forest
+                "annihilation": 2.57e-9,  # m
+                "shear_modulus": 77e9,  # Pa, with its slope shear_slope (Pa/K)
+                "energy": 2.9e-19,  # J, of activation
+            },
+        },
+    }
+)
+```
+
+The other constants have default values (`frequency`, `obstacle_spacing`, `forest`, `segment`,
+`activation_area`, `drag`, `sound_speed`, the slopes with the temperature): identify them for
+your alloy. The `temperature` of a loading path is added to that of the crystal; the
+elastic constants do not follow it. The field `dislocation_density` is the sum over the systems,
+in 1/m². The law runs in the finite element and FFT solvers on processors, in small and finite
+strains. `hall_petch` may be given with it: the size of the grains then adds to the friction
+`tau0`. It is not available with twins or cleavage, on GPUs or in the export to MFront.
+
 ## Twins and cleavage
 
 Crystals also twin and cleave ([theory notes](theory.md) §86–87). Hexagonal
@@ -718,7 +758,7 @@ morphogen homogenize composite.vti --materials alloy.yaml --device gpu \
 particle-reinforced viscoplastic alloy), `homogenization_crystal_plasticity` (tension of
 a polycrystal to 10 % in finite strains, Méric–Cailletaud crystal plasticity),
 `homogenization_crystal_plasticity_fft` (the same on 24³ voxels of 20 grains, to 5 %,
-FFT), `homogenization_twinning` (the twins of a textured magnesium, pulled and
+FFT), `homogenization_dislocations` (slip by dislocations, at 298 K and 698 K, FFT), `homogenization_twinning` (the twins of a textured magnesium, pulled and
 compressed), `homogenization_detwinning` (the same pulled and brought back: twins that
 shear back, lattices that turn), `homogenization_cleavage` (a polycrystal of iron that
 cleaves through its grains), `homogenization_crack_closure` (the same pushed back: its

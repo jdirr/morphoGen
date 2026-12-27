@@ -52,6 +52,7 @@
                              (entangled cross-linked fibres, Chatti et al.)
 ``long_fibers``              Long fibres along an axis (unidirectional composites): parallel
                              or misaligned, their sections packed at random or in arrays
+``kidney_fibers``            Parallel fibres of kidney-shaped section (wet-spun carbon fibres)
 ``layered_fibers``           Layers of fibres one diameter thick, straight or curved by the
                              autoregressive courses of Gaiselmann et al. (gas-diffusion layers)
 ``voronoi``                  Poisson-Voronoi tessellation (multiphase mosaic, polycrystal)
@@ -200,6 +201,9 @@
                              layer-to-layer, through-thickness angle interlock)
 ``strand``                   Stranded structures: helical wires in layers about a core,
                              cross-lay or equal lay (Seale, filler), periodic along the axis
+``printed_beads``            The inside of parts built by material extrusion: rounded beads
+                             along rasters turned from layer to layer, with air gaps, or along
+                             infill patterns (grid, triangles, trihexagon, cubic, octet, gyroid)
 ``wire_rope``                Ropes of strands laid about a core strand (wire ropes, cables
                              of strands): wires along nested helices, regular or Lang's lay
 ``coextrusion``              Wires of accumulative drawing and bundling (Cu-Nb conductors):
@@ -304,6 +308,7 @@ from morphogen.models.base import (
     model_from_config,
     register,
 )
+from morphogen.models.beads import BeadStructure, PrintedBeads
 from morphogen.models.boolean import BooleanCylinders, BooleanSpheres
 from morphogen.models.bouligand import Bouligand, BouligandStructure
 from morphogen.models.box_aggregates import BoxAggregates
@@ -366,6 +371,7 @@ from morphogen.models.image import ImageModel, ImageStructure
 from morphogen.models.implicit_particles import ImplicitParticleStructure, ImplicitShape
 from morphogen.models.interlocking import Interlocking, OsteomorphicLayer
 from morphogen.models.iterated_leaves import IteratedDeadLeaves
+from morphogen.models.kidney_fibers import KidneyFibers
 from morphogen.models.kirigami import Kirigami, KirigamiSheet
 from morphogen.models.laminate import Laminate, RandomLaminate
 from morphogen.models.laser_grains import LaserGrains
@@ -472,6 +478,7 @@ __all__ = [
     "AperiodicTiling",
     "ArchimedeanKirigami",
     "AuxeticLattice",
+    "BeadStructure",
     "BoneRemodelling",
     "BooleanAggregates",
     "BooleanCylinders",
@@ -569,6 +576,7 @@ __all__ = [
     "InfluenceTessellation",
     "Interlocking",
     "IteratedDeadLeaves",
+    "KidneyFibers",
     "Kirigami",
     "KirigamiSheet",
     "Laguerre",
@@ -616,6 +624,7 @@ __all__ = [
     "PolyhedronUnion",
     "Precipitates",
     "PrimitiveUnion",
+    "PrintedBeads",
     "PrismaticCells",
     "PrismaticLayer",
     "PrismaticStructure",

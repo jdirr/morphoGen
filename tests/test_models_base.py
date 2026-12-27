@@ -142,6 +142,7 @@ CONFIGS = {
         },
         False,
     ),
+    "kidney_fibers": ({"radius": 0.4, "volume_fraction": 0.4, "aspect_ratio": 2.2}, False),
     "layered_fibers": (
         {"radius": 0.5, "length": 20.0, "intensity": 0.05, "course_scale": 0.2},
         True,
@@ -641,6 +642,10 @@ CONFIGS = {
             "lay_length": 30.0,
         },
         False,
+    ),
+    "printed_beads": (
+        {"width": 0.8, "height": 0.4, "gap": 0.3, "angles": [45, -45], "rounding": 0.6},
+        True,
     ),
     "coextrusion": ({"stages": 2, "elements": 7, "fractions": [0.4, 0.2, 0.15, 0.25]}, False),
     "accumulative_stacking": (

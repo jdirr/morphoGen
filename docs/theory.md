@@ -11,23 +11,23 @@ them by these numbers (§75); by theme:
 
 | Theme | Sections |
 |---|---|
-| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton, [§247](#247-packings-of-the-intact-grains-of-the-dead-leaves-modelsdead_leaves_packing) Packings of the intact grains of the dead leaves, [§248](#248-dead-leaves-of-rank-m-modelsdeadleaves-rank) Dead leaves of rank m, [§249](#249-sequential-cox-boolean-models-and-conditional-dead-leaves-modelssequential) Sequential Cox Boolean models and conditional dead leaves, [§250](#250-boolean-models-on-poisson-varieties-modelsvarieties) Boolean models on Poisson varieties, [§251](#251-boolean-models-of-several-components-modelsmulti_boolean) Boolean models of several components, [§252](#252-random-trees-modelsrandom_tree) Random trees, [§253](#253-boolean-models-of-polyhedra-the-poisson-boolean-model-and-random-parallelepipeds-modelspolyhedra) Boolean models of polyhedra, [§255](#255-matérns-hard-core-processes-modelshardcore) Matérn's hard-core processes, [§256](#256-stit-tessellations-cells-divided-until-time-1-poisson-polyhedra-not-face-to-face-modelsstit-kernelsstit) STIT tessellations, [§257](#257-cauwe-tessellations-poisson-planes-doubled-by-parallel-planes-modelscauwe) Cauwe tessellations, [§258](#258-zones-of-influence-of-other-distances-lp-metrics-geodesic-tessellations-johnsonmehl-germs-modelsgeodesic-kernelsgeodesic) Zones of influence of other distances, [§259](#259-superpositions-of-random-tessellations-modelssuperposition) Superpositions of random tessellations, [§260](#260-random-functions-of-primary-functions-boolean-dead-leaves-alternate-and-dilution-modelsrandom_functions-kernelsprimary) Random functions of primary functions, [§261](#261-random-tessellations-of-random-functions-modelsfunction_tessellation-kernelsprimaryinfluence) Random tessellations of random functions, [§262](#262-the-flowers-of-the-tessellations-of-random-functions-their-eroded-classes-and-their-two-scales-modelsfunction_tessellation-kernelsflowers) Flowers, eroded classes and two scales of the tessellations of random functions, [§263](#263-three-phase-media-by-a-boolean-random-function-of-flat-primary-functions-modelsthree_phase_boolean) Three-phase media by a Boolean random function, [§264](#264-images-in-transmission-of-thick-slices-a-dilution-random-function-of-chords-modelsthick_slice) Images in transmission of thick slices, [§265](#265-rough-surfaces-shot-peening-and-electro-discharge-texturing-examplesrough_surfacespy) Rough surfaces: shot peening and electro-discharge texturing, [§266](#266-multivariate-random-functions-and-hybrid-tokens-modelsmultivariate_functions) Multivariate random functions and hybrid tokens, [§267](#267-multiscale-sequential-and-restricted-random-functions-modelscox_functions-modelsmarkov_jump-modelsrestricted_functions-modelsrandom_functions) Multiscale, sequential and restricted random functions, [§268](#268-gibbs-determinantal-and-cox-germs-kernelspoint_processes-modelsgerm_grain) Gibbs, determinantal and Cox germs, [§271](#271-laguerre-cells-of-the-lp-metrics-and-crystals-growing-at-the-speeds-of-their-births-modelsgeodesic) Laguerre cells of the L^p metrics and crystals growing at the speeds of their births, [§272](#272-the-opening-size-distributions-of-poisson-polyhedra-and-of-cauwe-cells-modelspoisson_mosaic-modelscauwe) The opening size distributions of Poisson polyhedra and of Cauwe cells, [§273](#273-stit-tessellations-started-from-a-tessellation-modified-stits-and-the-trees-of-their-divisions-modelsstit) STITs started from a tessellation, modified STITs and their trees, [§274](#274-hierarchical-mosaics-modelshierarchical_mosaic) Hierarchical mosaics, [§275](#275-concrete-of-poisson-polyhedra-modelsconcrete) Concrete of Poisson polyhedra, [§276](#276-three-phases-of-truncated-gaussian-fields-modelsgaussian-theorybivariate_normal_box) Three phases of truncated Gaussian fields, [§277](#277-boolean-models-in-the-cells-of-a-tessellation-of-aggregates-of-randomized-polyhedra-and-of-several-components-on-varieties-modelshierarchical_boolean-modelsaggregates-modelspolyhedra-modelsmulti_boolean) Boolean models in the cells of a tessellation, of aggregates, of randomized polyhedra and of several components on varieties, [§278](#278-dead-leaves-of-rank-m-in-a-finite-fall-cox-dead-leaves-and-the-components-of-the-multi-component-sequential-cox-model-modelsdeadleaves-modelssequential) Dead leaves of rank m in a finite fall, Cox dead leaves and the components of the sequential Cox model, [§279](#279-other-gibbs-and-determinantal-germs-of-spheres-voronoi-and-laguerre-cells-kernelspoint_processes-modelsgerm_grain-modelstessellation) Other Gibbs and determinantal germs, [§281](#281-mosaic-random-functions-and-sums-of-poisson-mosaics-jeulin-2021-ch-8) Mosaic random functions and sums of Poisson mosaics, [§282](#282-multivariate-random-functions-of-own-supports-and-multivariate-alternate-functions-jeulin-2021-11621164-135) Multivariate random functions of own supports and multivariate alternate functions, [§283](#283-sequential-cox-boolean-random-functions-and-the-sequential-cox-mosaic-random-function-jeulin-2021-123) Sequential Cox Boolean random functions and the sequential Cox mosaic, [§284](#284-coupled-sequential-alternate-random-functions-jeulin-2021-1322) Coupled sequential alternate random functions, [§285](#285-rough-sheets-indentations-of-zero-volume-and-the-roughness-transfer-of-rolling-modelssheets) Rough sheets: indentations and the roughness transfer of rolling, [§286](#286-mixtures-of-particles-in-thick-slices-and-grains-turned-by-a-fisher-law-modelsthick_slice) Mixtures of particles in thick slices, [§287](#287-two-scale-tessellations-of-random-functions-the-probability-of-a-set-in-one-class-and-the-watershed-classes-modelsfunction_tessellation) Two-scale tessellations of random functions: P(K) and watershed classes, [§288](#288-the-covariance-of-the-poisson-cluster-random-set-modelsaggregates) The covariance of the Poisson cluster random set, [§289](#289-stits-started-from-the-cells-of-a-tessellation-leóns-boundary-rule-modelsstit) STITs started from the cells of a tessellation, León's boundary rule, [§290](#290-geodesic-laguerre-cells-and-a-less-anisotropic-lattice-distance-modelsgeodesic) Geodesic Laguerre cells and a less anisotropic lattice distance, [§291](#291-concrete-packed-by-sequential-absorption-modelsconcrete-modelsparticles) Concrete packed by sequential absorption, [§292](#292-iterated-dead-leaves-the-classes-of-a-tessellation-as-the-grains-of-the-next-modelsiterated_leaves-kernelsvoxel_leaves) Iterated dead leaves, [§293](#293-composite-dead-leaves-the-boundaries-of-a-dead-leaves-tessellation-dilated-by-a-ball-modelscomposite_leaves) Composite dead leaves, [§294](#294-colour-dead-leaves-whose-intensities-vary-in-time-modelscolour_leaves) Colour dead leaves whose intensities vary in time, [§295](#295-boolean-aggregates-of-boxes-modelsbox_aggregates) Boolean aggregates of boxes, [§296](#296-the-third-order-of-the-hierarchical-boolean-model-modelshierarchical_boolean) The third order of the hierarchical Boolean model, [§347](#347-packings-of-non-convex-implicit-particles-modelsimplicit_particles) Packings of non-convex implicit particles |
-| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour, [§343](#343-layouts-of-trusses-plastic-design-on-ground-structures-its-members-added-latticeslayout) Layouts of trusses: plastic design on ground structures, [§346](#346-tolerances-of-printed-lattices-latticestolerances) Tolerances of printed lattices, [§349](#349-fillets-at-the-nodes-of-strut-lattices-modelsfillets-modelslattice) Fillets at the nodes of strut lattices, [§350](#350-large-rotations-of-strut-frames-buckling-and-what-follows-it-latticesnonlinear) Large rotations of strut frames, [§362](#362-deposited-walls-as-built-printingdeposited_walls) Deposited walls as built, [§379](#379-lattices-of-sintered-polyamide-the-loss-from-the-bulk-to-the-cell-validationpolyamide_lattices) Lattices of sintered polyamide: the loss from the bulk to the cell, [§387](#387-printed-lattices-against-their-design-by-tomography-validationprinted_lattices) Printed lattices against their design, by tomography |
+| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton, [§247](#247-packings-of-the-intact-grains-of-the-dead-leaves-modelsdead_leaves_packing) Packings of the intact grains of the dead leaves, [§248](#248-dead-leaves-of-rank-m-modelsdeadleaves-rank) Dead leaves of rank m, [§249](#249-sequential-cox-boolean-models-and-conditional-dead-leaves-modelssequential) Sequential Cox Boolean models and conditional dead leaves, [§250](#250-boolean-models-on-poisson-varieties-modelsvarieties) Boolean models on Poisson varieties, [§251](#251-boolean-models-of-several-components-modelsmulti_boolean) Boolean models of several components, [§252](#252-random-trees-modelsrandom_tree) Random trees, [§253](#253-boolean-models-of-polyhedra-the-poisson-boolean-model-and-random-parallelepipeds-modelspolyhedra) Boolean models of polyhedra, [§255](#255-matérns-hard-core-processes-modelshardcore) Matérn's hard-core processes, [§256](#256-stit-tessellations-cells-divided-until-time-1-poisson-polyhedra-not-face-to-face-modelsstit-kernelsstit) STIT tessellations, [§257](#257-cauwe-tessellations-poisson-planes-doubled-by-parallel-planes-modelscauwe) Cauwe tessellations, [§258](#258-zones-of-influence-of-other-distances-lp-metrics-geodesic-tessellations-johnsonmehl-germs-modelsgeodesic-kernelsgeodesic) Zones of influence of other distances, [§259](#259-superpositions-of-random-tessellations-modelssuperposition) Superpositions of random tessellations, [§260](#260-random-functions-of-primary-functions-boolean-dead-leaves-alternate-and-dilution-modelsrandom_functions-kernelsprimary) Random functions of primary functions, [§261](#261-random-tessellations-of-random-functions-modelsfunction_tessellation-kernelsprimaryinfluence) Random tessellations of random functions, [§262](#262-the-flowers-of-the-tessellations-of-random-functions-their-eroded-classes-and-their-two-scales-modelsfunction_tessellation-kernelsflowers) Flowers, eroded classes and two scales of the tessellations of random functions, [§263](#263-three-phase-media-by-a-boolean-random-function-of-flat-primary-functions-modelsthree_phase_boolean) Three-phase media by a Boolean random function, [§264](#264-images-in-transmission-of-thick-slices-a-dilution-random-function-of-chords-modelsthick_slice) Images in transmission of thick slices, [§265](#265-rough-surfaces-shot-peening-and-electro-discharge-texturing-examplesrough_surfacespy) Rough surfaces: shot peening and electro-discharge texturing, [§266](#266-multivariate-random-functions-and-hybrid-tokens-modelsmultivariate_functions) Multivariate random functions and hybrid tokens, [§267](#267-multiscale-sequential-and-restricted-random-functions-modelscox_functions-modelsmarkov_jump-modelsrestricted_functions-modelsrandom_functions) Multiscale, sequential and restricted random functions, [§268](#268-gibbs-determinantal-and-cox-germs-kernelspoint_processes-modelsgerm_grain) Gibbs, determinantal and Cox germs, [§271](#271-laguerre-cells-of-the-lp-metrics-and-crystals-growing-at-the-speeds-of-their-births-modelsgeodesic) Laguerre cells of the L^p metrics and crystals growing at the speeds of their births, [§272](#272-the-opening-size-distributions-of-poisson-polyhedra-and-of-cauwe-cells-modelspoisson_mosaic-modelscauwe) The opening size distributions of Poisson polyhedra and of Cauwe cells, [§273](#273-stit-tessellations-started-from-a-tessellation-modified-stits-and-the-trees-of-their-divisions-modelsstit) STITs started from a tessellation, modified STITs and their trees, [§274](#274-hierarchical-mosaics-modelshierarchical_mosaic) Hierarchical mosaics, [§275](#275-concrete-of-poisson-polyhedra-modelsconcrete) Concrete of Poisson polyhedra, [§276](#276-three-phases-of-truncated-gaussian-fields-modelsgaussian-theorybivariate_normal_box) Three phases of truncated Gaussian fields, [§277](#277-boolean-models-in-the-cells-of-a-tessellation-of-aggregates-of-randomized-polyhedra-and-of-several-components-on-varieties-modelshierarchical_boolean-modelsaggregates-modelspolyhedra-modelsmulti_boolean) Boolean models in the cells of a tessellation, of aggregates, of randomized polyhedra and of several components on varieties, [§278](#278-dead-leaves-of-rank-m-in-a-finite-fall-cox-dead-leaves-and-the-components-of-the-multi-component-sequential-cox-model-modelsdeadleaves-modelssequential) Dead leaves of rank m in a finite fall, Cox dead leaves and the components of the sequential Cox model, [§279](#279-other-gibbs-and-determinantal-germs-of-spheres-voronoi-and-laguerre-cells-kernelspoint_processes-modelsgerm_grain-modelstessellation) Other Gibbs and determinantal germs, [§281](#281-mosaic-random-functions-and-sums-of-poisson-mosaics-jeulin-2021-ch-8) Mosaic random functions and sums of Poisson mosaics, [§282](#282-multivariate-random-functions-of-own-supports-and-multivariate-alternate-functions-jeulin-2021-11621164-135) Multivariate random functions of own supports and multivariate alternate functions, [§283](#283-sequential-cox-boolean-random-functions-and-the-sequential-cox-mosaic-random-function-jeulin-2021-123) Sequential Cox Boolean random functions and the sequential Cox mosaic, [§284](#284-coupled-sequential-alternate-random-functions-jeulin-2021-1322) Coupled sequential alternate random functions, [§285](#285-rough-sheets-indentations-of-zero-volume-and-the-roughness-transfer-of-rolling-modelssheets) Rough sheets: indentations and the roughness transfer of rolling, [§286](#286-mixtures-of-particles-in-thick-slices-and-grains-turned-by-a-fisher-law-modelsthick_slice) Mixtures of particles in thick slices, [§287](#287-two-scale-tessellations-of-random-functions-the-probability-of-a-set-in-one-class-and-the-watershed-classes-modelsfunction_tessellation) Two-scale tessellations of random functions: P(K) and watershed classes, [§288](#288-the-covariance-of-the-poisson-cluster-random-set-modelsaggregates) The covariance of the Poisson cluster random set, [§289](#289-stits-started-from-the-cells-of-a-tessellation-leóns-boundary-rule-modelsstit) STITs started from the cells of a tessellation, León's boundary rule, [§290](#290-geodesic-laguerre-cells-and-a-less-anisotropic-lattice-distance-modelsgeodesic) Geodesic Laguerre cells and a less anisotropic lattice distance, [§291](#291-concrete-packed-by-sequential-absorption-modelsconcrete-modelsparticles) Concrete packed by sequential absorption, [§292](#292-iterated-dead-leaves-the-classes-of-a-tessellation-as-the-grains-of-the-next-modelsiterated_leaves-kernelsvoxel_leaves) Iterated dead leaves, [§293](#293-composite-dead-leaves-the-boundaries-of-a-dead-leaves-tessellation-dilated-by-a-ball-modelscomposite_leaves) Composite dead leaves, [§294](#294-colour-dead-leaves-whose-intensities-vary-in-time-modelscolour_leaves) Colour dead leaves whose intensities vary in time, [§295](#295-boolean-aggregates-of-boxes-modelsbox_aggregates) Boolean aggregates of boxes, [§296](#296-the-third-order-of-the-hierarchical-boolean-model-modelshierarchical_boolean) The third order of the hierarchical Boolean model, [§347](#347-packings-of-non-convex-implicit-particles-modelsimplicit_particles) Packings of non-convex implicit particles, [§384](#384-fibres-of-kidney-shaped-section-and-a-carbon-fibre-ply-from-its-constituents-modelskidney_fibers-validationcarbon_ply) Fibres of kidney-shaped section, and a carbon-fibre ply from its constituents |
+| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour, [§343](#343-layouts-of-trusses-plastic-design-on-ground-structures-its-members-added-latticeslayout) Layouts of trusses: plastic design on ground structures, [§346](#346-tolerances-of-printed-lattices-latticestolerances) Tolerances of printed lattices, [§349](#349-fillets-at-the-nodes-of-strut-lattices-modelsfillets-modelslattice) Fillets at the nodes of strut lattices, [§350](#350-large-rotations-of-strut-frames-buckling-and-what-follows-it-latticesnonlinear) Large rotations of strut frames, [§362](#362-deposited-walls-as-built-printingdeposited_walls) Deposited walls as built, [§371](#371-parts-and-channels-as-built-by-powder-bed-fusion-printingasbuilt) Parts and channels as built by powder bed fusion, [§379](#379-lattices-of-sintered-polyamide-the-loss-from-the-bulk-to-the-cell-validationpolyamide_lattices) Lattices of sintered polyamide: the loss from the bulk to the cell, [§387](#387-printed-lattices-against-their-design-by-tomography-validationprinted_lattices) Printed lattices against their design, by tomography |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs, [§254](#254-reactiondiffusion-systems-of-random-media-automatakinetics-modelsautomata) Reaction–diffusion systems of random media, [§269](#269-lattice-gases-of-random-media-automatalattice_gas-modelslattice_gas) Lattice gases of random media, [§270](#270-walgraefs-model-the-weibull-law-and-flooding-trees-automatakinetics-distributions-analysisflooding) Walgraef's model, the Weibull law and flooding trees, [§280](#280-variants-of-the-aggregation-scatterers-and-the-coating-of-a-substrate-by-a-lattice-gas-automatalattice_gas-modelslattice_gas) Variants of the aggregation, scatterers and the coating of a substrate by a lattice gas, [§322](#322-cells-of-a-target-conductivity-anisotropic-conductors-optimizationtopology) Cells of a target conductivity: anisotropic conductors, [§323](#323-designs-of-units-particles-fibres-and-grains-kept-or-removed-whole-optimizationunits) Designs of units: particles, fibres and grains kept or removed whole, [§342](#342-binary-designs-by-sequential-integer-linear-programs-tobs-optimizationtobs) Binary designs by sequential integer linear programs: TOBS, [§345](#345-shape-sensitivities-on-conforming-meshes-optimizationshape) Shape sensitivities on conforming meshes, [§390](#390-a-mixture-that-coarsens-against-published-simulations-validationcoarsening-modelsspinodal) A mixture that coarsens, against published simulations |
-| Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements, [§344](#344-sharp-edges-and-named-faces-of-combinations-trees-of-smooth-leaves-modelstrees-meshconforming-meshsurface) Sharp edges and named faces of combinations, [§348](#348-meshes-of-two-phases-without-mmg-isosurface-stuffing-meshstuffing) Meshes of two phases without MMG: isosurface stuffing |
-| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process, [§232](#232-from-images-to-models-the-imaging-the-global-envelope-test-spheres-from-their-sections-and-public-benchmarks-morphologyidentification-validationdigital_rocks-validationmechanical_mnist-validationheather) From images to models, [§238](#238-checks-of-the-boolean-hypothesis-on-the-capacities-of-an-image-morphologyboolean_checks) Checks of the Boolean hypothesis on the capacities of an image, [§242](#242-synthetic-images-of-structures-optics-partial-volumes-the-deformed-geometry-and-beads-imagingoptics-imagingrender-imagingdeformations) Synthetic images of structures, [§243](#243-series-for-digital-volume-correlation-and-their-ground-truth-imagingseries) Series for digital volume correlation and their ground truth, [§244](#244-the-texture-of-images-and-the-noise-floor-of-the-correlation-of-subsets-imagingautocorrelation-imagingregistration) The texture of images and the noise floor of the correlation of subsets, [§245](#245-digital-volume-correlation-subsets-on-a-grid-their-compatible-field-strains-and-series-imagingcorrelation) Digital volume correlation, [§246](#246-the-volumes-of-the-dvc-challenge-20-computed-again-validationdvc_challenge) The volumes of the DVC Challenge 2.0 computed again, [§301](#301-virtual-x-ray-tomography-attenuation-projections-photon-counts-and-reconstruction-imagingtomography) Virtual X-ray tomography, [§360](#360-walls-straightened-out-of-their-scans-and-the-cracks-found-in-them-analysiswall_scans-analysiscrack_maps) Walls straightened out of their scans, and the cracks found in them |
+| Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements, [§344](#344-sharp-edges-and-named-faces-of-combinations-trees-of-smooth-leaves-modelstrees-meshconforming-meshsurface) Sharp edges and named faces of combinations, [§348](#348-meshes-of-two-phases-without-mmg-isosurface-stuffing-meshstuffing) Meshes of two phases without MMG: isosurface stuffing, [§386](#386-an-aluminium-foam-and-its-printed-copies-crushed-validationfoam_crush-meshsurface-homogenizationfft_nonlinear) An aluminium foam and its printed copies crushed |
+| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process, [§232](#232-from-images-to-models-the-imaging-the-global-envelope-test-spheres-from-their-sections-and-public-benchmarks-morphologyidentification-validationdigital_rocks-validationmechanical_mnist-validationheather) From images to models, [§238](#238-checks-of-the-boolean-hypothesis-on-the-capacities-of-an-image-morphologyboolean_checks) Checks of the Boolean hypothesis on the capacities of an image, [§242](#242-synthetic-images-of-structures-optics-partial-volumes-the-deformed-geometry-and-beads-imagingoptics-imagingrender-imagingdeformations) Synthetic images of structures, [§243](#243-series-for-digital-volume-correlation-and-their-ground-truth-imagingseries) Series for digital volume correlation and their ground truth, [§244](#244-the-texture-of-images-and-the-noise-floor-of-the-correlation-of-subsets-imagingautocorrelation-imagingregistration) The texture of images and the noise floor of the correlation of subsets, [§245](#245-digital-volume-correlation-subsets-on-a-grid-their-compatible-field-strains-and-series-imagingcorrelation) Digital volume correlation, [§246](#246-the-volumes-of-the-dvc-challenge-20-computed-again-validationdvc_challenge) The volumes of the DVC Challenge 2.0 computed again, [§301](#301-virtual-x-ray-tomography-attenuation-projections-photon-counts-and-reconstruction-imagingtomography) Virtual X-ray tomography, [§360](#360-walls-straightened-out-of-their-scans-and-the-cracks-found-in-them-analysiswall_scans-analysiscrack_maps) Walls straightened out of their scans, and the cracks found in them, [§372](#372-laser-commands-point-by-point-ioxypt) Laser commands point by point, [§373](#373-printed-beads-their-section-their-gaps-and-their-cells-modelsbeads-kernelsbeads) Printed beads: their section, their gaps and their cells, [§374](#374-infill-patterns-families-of-lines-that-follow-the-height-modelsinfills-printingtoolpaths) Infill patterns, [§375](#375-bars-printed-with-gaps-and-infill-patterns-against-tests-validationprinted_bars) Bars printed with gaps, and infill patterns, against tests, [§383](#383-synthetic-scans-of-plies-the-first-link-of-a-fibre-morphologyfibre_tracking-validationfibre_scans) Synthetic scans of plies: the first link of a fibre |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
 | Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction, [§207](#207-the-periodic-element-of-a-cell-of-any-shape-its-couplings-and-its-meshes-homogenizationperiodic_element-meshperiodic) The periodic element of a cell of any shape, its couplings and its meshes, [§335](#335-mean-field-estimates-against-tfelmaterial-validationtfel_mean_field) Mean-field estimates against TFEL/Material, [§338](#338-limit-analysis-of-periodic-cells-the-static-and-kinematic-bounds-of-their-domains-of-strength-homogenizationlimit_analysis) Limit analysis of periodic cells, [§339](#339-plates-the-domain-of-strength-of-their-resultants-homogenizationlimit_analysis) Plates: the domain of strength of their resultants, [§340](#340-frames-of-struts-their-limit-analysis-homogenizationlimit_analysis) Frames of struts: their limit analysis |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
-| Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification, [§334](#334-porous-plasticity-of-a-hill-matrix-homogenizationporous) Porous plasticity of a Hill matrix, [§353](#353-yield-of-textured-polycrystals-and-the-size-of-the-grains-along-the-slip-directions-homogenizationpolycrystal_yield-homogenizationcrystal-validationambench_anisotropy) Yield of textured polycrystals, and the size of the grains along the slip directions, [§354](#354-polycrystals-measured-in-three-dimensions-and-the-printed-legs-of-am-bench-iodream3d-validationambench_volumes) Polycrystals measured in three dimensions, and the printed legs of AM Bench, [§355](#355-the-grains-of-a-metal-printed-by-laser-grown-behind-its-melt-pool-modelslaser_grains-kernelssolidification-validationambench_grains) The grains of a metal printed by laser, grown behind its melt pool, [§356](#356-the-stiffness-of-a-sintered-polyamide-and-of-its-flat-pores-validationambench_polyamide) The stiffness of a sintered polyamide and of its flat pores, [§376](#376-thermoplastic-polymers-a-viscoelastic-viscoplastic-law-homogenizationthermoplastics) Thermoplastic polymers: a viscoelastic, viscoplastic law, [§377](#377-thermoplastic-polymers-temperature-softening-under-cycles-and-self-heating-homogenizationthermoplastics) Thermoplastic polymers: temperature, softening and self-heating, [§378](#378-the-parameters-of-a-law-given-its-tests-bayesian-calibration-behavioursposterior) Bayesian calibration, [§380](#380-learned-laws-against-the-published-paths-of-a-fibre-composite-validationcomposite_paths) Learned laws against the published paths of a fibre composite, [§395](#395-ferrite-and-austenite-in-the-pools-of-a-printed-steel-modelslaser_grains-kernelssolidification-validationtwo_phase_steel) Ferrite and austenite in the pools of a printed steel |
+| Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification, [§334](#334-porous-plasticity-of-a-hill-matrix-homogenizationporous) Porous plasticity of a Hill matrix, [§353](#353-yield-of-textured-polycrystals-and-the-size-of-the-grains-along-the-slip-directions-homogenizationpolycrystal_yield-homogenizationcrystal-validationambench_anisotropy) Yield of textured polycrystals, and the size of the grains along the slip directions, [§354](#354-polycrystals-measured-in-three-dimensions-and-the-printed-legs-of-am-bench-iodream3d-validationambench_volumes) Polycrystals measured in three dimensions, and the printed legs of AM Bench, [§355](#355-the-grains-of-a-metal-printed-by-laser-grown-behind-its-melt-pool-modelslaser_grains-kernelssolidification-validationambench_grains) The grains of a metal printed by laser, grown behind its melt pool, [§356](#356-the-stiffness-of-a-sintered-polyamide-and-of-its-flat-pores-validationambench_polyamide) The stiffness of a sintered polyamide and of its flat pores, [§376](#376-thermoplastic-polymers-a-viscoelastic-viscoplastic-law-homogenizationthermoplastics) Thermoplastic polymers: a viscoelastic, viscoplastic law, [§377](#377-thermoplastic-polymers-temperature-softening-under-cycles-and-self-heating-homogenizationthermoplastics) Thermoplastic polymers: temperature, softening and self-heating, [§378](#378-the-parameters-of-a-law-given-its-tests-bayesian-calibration-behavioursposterior) Bayesian calibration, [§380](#380-learned-laws-against-the-published-paths-of-a-fibre-composite-validationcomposite_paths) Learned laws against the published paths of a fibre composite, [§382](#382-the-strains-of-the-grains-of-a-titanium-alloy-validationgrain_strains) The strains of the grains of a titanium alloy, [§385](#385-the-texture-of-a-steel-sheet-stretched-along-five-paths-validationsteel_texture-iopopla) The texture of a steel sheet stretched along five paths, [§393](#393-slip-by-dislocations-densities-that-harden-a-velocity-that-depends-on-the-temperature-homogenizationdislocations) Slip by dislocations, and its temperature, [§395](#395-ferrite-and-austenite-in-the-pools-of-a-printed-steel-modelslaser_grains-kernelssolidification-validationtwo_phase_steel) Ferrite and austenite in the pools of a printed steel, [§396](#396-a-specimen-a-few-grains-across-pulled-to-its-fracture-validationambench_microtensile) A specimen a few grains across, pulled to its fracture |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz, [§352](#352-fatigue-from-the-pores-of-a-scan-and-the-benchmark-amb2025-03-homogenizationpore_fatigue-validationambench_fatigue) Fatigue from the pores of a scan, and the benchmark AMB2025-03, [§361](#361-the-stiffness-of-a-cracked-wall-its-cracks-through-it-or-inside-analysiscrack_maps) The stiffness of a cracked wall, its cracks through it or inside, [§388](#388-fatigue-indicator-parameters-of-crystal-plasticity-and-their-extreme-values-homogenizationfatigue_indicators) Fatigue indicator parameters of crystal plasticity and their extreme values, [§389](#389-the-random-fatigue-limit-and-the-fatigue-of-printed-316l-against-its-diameter-homogenizationrandom_fatigue_limit-validationdiameter_fatigue) The random fatigue limit, and the fatigue of printed 316L against its diameter |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS, [§364](#364-toolpaths-of-deposition-automationml-and-spirals-cut-into-turns-ioautomationml-iogcode) Toolpaths of deposition: AutomationML, and spirals cut into turns |
-| Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume, [§363](#363-heat-of-deposition-a-plate-under-its-toolpath-the-thermocouples-on-it-a-wall-that-grows-laserdeposition_heat) Heat of deposition: a plate under its toolpath, the thermocouples on it, a wall that grows, [§365](#365-the-heat-of-a-part-that-grows-bead-by-bead-laserdeposition) The heat of a part that grows bead by bead, [§366](#366-phases-and-hardness-over-many-thermal-cycles-and-the-walls-that-test-them-lasermulticycle-validationwaam_walls) Phases and hardness over many thermal cycles, [§367](#367-the-shape-of-a-deposited-wall-measured-on-its-scan-analysiswalls) The shape of a deposited wall, measured on its scan |
+| Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume, [§363](#363-heat-of-deposition-a-plate-under-its-toolpath-the-thermocouples-on-it-a-wall-that-grows-laserdeposition_heat) Heat of deposition: a plate under its toolpath, the thermocouples on it, a wall that grows, [§365](#365-the-heat-of-a-part-that-grows-bead-by-bead-laserdeposition) The heat of a part that grows bead by bead, [§366](#366-phases-and-hardness-over-many-thermal-cycles-and-the-walls-that-test-them-lasermulticycle-validationwaam_walls) Phases and hardness over many thermal cycles, [§367](#367-the-shape-of-a-deposited-wall-measured-on-its-scan-analysiswalls) The shape of a deposited wall, measured on its scan, [§370](#370-melt-pools-with-a-keyhole-and-lack-of-fusion-lasermeltpool) Melt pools with a keyhole, and lack of fusion |
 | Alloys, granular and cracked media | [§176](#176-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§177](#177-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§178](#178-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§179](#179-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§180](#180-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§181](#181-microstructures-of-steels-modelssteel) Steels, [§182](#182-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§183](#183-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§184](#184-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§185](#185-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification, [§186](#186-pre-cracked-media-networks-of-cracks-modelscracks-distributionspowerlaw) Pre-cracked media, [§187](#187-topologically-interlocked-structures-modelsinterlocking) Topologically interlocked structures, [§188](#188-discrete-assemblies-packings-of-grains-their-contacts-and-fabric-modelsgranular) Discrete assemblies |
 | Food microstructures | [§195](#195-the-espresso-puck-a-tamped-bed-of-ground-coffee-and-the-flow-through-it-modelscoffee-homogenizationpacked_beds) The espresso puck, [§196](#196-the-starchy-endosperm-of-wheat-starch-granules-in-cells-modelswheat) The starchy endosperm of wheat, [§197](#197-chocolate-the-chocolate-bar-and-its-snap-along-a-groove-modelschocolate-fracturebending) Chocolate, the chocolate bar and its snap along a groove, [§198](#198-the-parenchyma-of-fruits-cells-air-spaces-and-stone-cells-modelsfruit) The parenchyma of fruits, [§199](#199-the-coconut-endocarp-stone-cells-pits-and-vascular-bundles-modelscoconut) The coconut endocarp |
-| Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture |
+| Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture, [§391](#391-the-stress-of-each-grain-of-a-part-whose-grains-are-not-meshed-homogenizationlocalization-structuresgrains) The stress of each grain of a part whose grains are not meshed, [§392](#392-grains-inside-a-part-meshed-and-computed-one-by-one-meshgrains-structuresresolved) Grains inside a part, meshed and computed one by one, [§394](#394-parts-shared-between-the-processes-of-a-cluster-feti-on-subdomains-of-whole-grains-structuresdomains) Parts shared between the processes of a cluster |
 | Composite laminates and pressure vessels | [§229](#229-composite-laminates-plies-the-classical-lamination-theory-transverse-shear-and-the-failure-of-plies-laminatesplies-laminatesclt-laminatesfailure-modelscomposite_laminate) Composite laminates, [§230](#230-the-choice-of-plies-and-of-their-stacking-by-a-genetic-algorithm-laminatesoptimize) The choice of plies and of their stacking, [§231](#231-filament-wound-pressure-vessels-netting-geodesic-isotensoid-domes-and-the-burst-of-the-wall-laminatesvessels) Filament-wound pressure vessels, [§237](#237-the-world-wide-failure-exercise-its-laminae-laminates-and-cases-and-the-envelopes-of-failure-laminateswwfe) The World-Wide Failure Exercise, [§331](#331-plies-as-solid-like-shells-and-the-interfaces-that-open-between-them-laminatesdelamination) Plies as solid-like shells and the interfaces that open between them, [§332](#332-the-tests-of-delamination-against-their-closed-forms-and-against-the-experiments-laminatesdelamination-validationdelamination) The tests of delamination against their closed forms and against the experiments, [§341](#341-stacking-sequences-by-integer-programming-laminatesoptimize) Stacking sequences by integer programming, [§368](#368-the-stiffness-of-laminates-whose-plies-are-cracked-and-delaminated-laminatescracking-validationply_cracking) The stiffness of laminates whose plies are cracked and delaminated, [§369](#369-the-growth-of-the-cracks-of-a-ply-under-load-and-cycles-laminatescracking-validationply_cracking) The growth of the cracks of a ply under load and cycles |
 | Panels and shells | [§233](#233-panels-whose-stiffness-varies-over-them-the-state-before-buckling-buckling-and-vibrations-shellsfields-shellspanel) Panels whose stiffness varies over them: the state before buckling, buckling and vibrations, [§234](#234-panels-in-large-deflections-and-the-arc-length-method-shellspanel-shellscontinuation) Panels in large deflections, and the arc-length method, [§235](#235-layered-shells-in-three-dimensions-of-variable-kinematics-shellssolid-shellssurfaces-shellsmaterials) Layered shells in three dimensions, of variable kinematics, [§236](#236-curved-shells-and-the-cases-of-oliveri-and-weaver-shellssurfaces-shellscases) Curved shells and the cases of Oliveri and Weaver |
 
@@ -34756,7 +34756,8 @@ of the slices and their fill `φ`. Each peak is one fibre: no section is merged 
 **The links.** Slice after slice, each fibre still open predicts its centre from its own
 motion (its shift per slice over its last five observations). Sections are linked to
 fibres within `max_shift` of the predictions (by default half the equivalent radius of the
-typical section; times the square root of the slices since the fibre was last seen). The
+typical section; times the square root of the slices since the fibre was last seen), and to a
+fibre seen once, which has no motion yet, within `first_shift` (the radius by default, §383). The
 cost of a pair is the distance plus `max_shift` for every slice skipped, so that continuing
 a fibre beats reviving one that paused. Of the one-to-one sets of the most links, the one
 of least total cost is taken (Munkres' algorithm, as Czabaj et al. 2014 link theirs; each
@@ -35578,7 +35579,7 @@ separation dissipated (1 %); by name, and in the configuration.
 §325 and §327 are checked on images whose truth is known. Two groups published scans of
 carbon fibre composites with what they measured on them, and the settings that measured it.
 `validation.fibre_scans` fetches them, reads them, and measures the same things with
-morphoGen's functions; `examples/fibre_scans.py` runs it all (about 35 minutes, 5.3 GB of data).
+morphoGen's functions; `examples/fibre_scans.py` runs it all (about 35 minutes, 5.3 GB of data), and the scans of §383.
 
 **Jeppesen et al. (2021).** Their pultruded and pre-preg scans (Zeiss Xradia 520, 2.87 µm,
 1003 images of 1013 × 992, TXM files of 2 GB; Zenodo 4446499, CC BY 4.0) are read from their
@@ -35640,12 +35641,12 @@ principal axis of the slopes lies along `x`.
 
 morphoGen tracked their analysed region (600 × 600 pixels, 900 slices, read from the
 archive) by templates of the radius found (3.25 pixels, 3.1 µm, for fibres of 7 µm nominal):
-31 807 tracks, 1285 stitches, 13 minutes. After their processing, 6058 fibres, 4166 of them
+31 491 tracks, 1254 stitches, 9 minutes. After their processing, 6010 fibres, 4166 of them
 through the whole depth, against their 5635:
 
 | | `⟨θ⟩` | `⟨\|θ_x\|⟩` | `⟨\|θ_y\|⟩` | `θ_MF` |
 |---|---|---|---|---|
-| morphoGen's tracks | 1.590° | 1.230° | 0.773° | 2.127° |
+| morphoGen's tracks | 1.591° | 1.230° | 0.773° | 2.127° |
 | their centre lines, here | 1.609° | 1.235° | 0.790° | |
 | Emerson et al., Table 2 and section 5.2 | 1.61° | 1.23° | 0.79° | 2.14° |
 
@@ -37518,8 +37519,10 @@ one times `√(5/k)` after `k` iterations (Crisfield), within `[10⁻⁴, 4]` ti
 Each iteration solves `K δq + f δλ = −r` (`f = ∂r/∂λ`, the forces of the driven strains)
 by two solutions with the tangent, `K δq_r = −r` and `K δq_f = −f` (conjugate gradients
 and multigrid, as along the other paths), and takes the root `δλ` of the constraint that
-turns the increment least; where the correction misses the arc (after an update of a
-damage), Newton's step on the constraint, linearized at the increment. The predictor
+turns the increment least. Where the correction misses the arc the step is taken again with
+half of it; but once a nonlocal damage grows, no equilibrium of its given field may lie on
+the arc (the structure gives back more than the arc is long), and the iterations go to the
+nearest one to it. The predictor
 follows the tangent at the last equilibrium in the direction of the last step.
 
 That direction misleads at a kink, where a law starts to soften and the branch turns back
@@ -37527,9 +37530,15 @@ by more than a right angle: from the peak of a bar whose section softens, the pr
 went on loading, and Newton's iterations swung between a section that loads and one that
 unloads. After a failure the step is taken again from the tangent a tenth of the
 predictor ahead, in the direction along which it dissipates (Gutiérrez 2004: the sign of
-`½ (Σ₀·ΔE − E₀·ΔΣ)`, positive forward along a branch that softens or hardens, zero along
-an elastic one); a step that turns back against its predictor (the other point of the arc)
-is taken again with half the arc. Past a point where the structure snaps, the tangent is
+`½ (Σ₀·ΔE − Eᵉ·ΔΣ)`, positive forward along a branch that softens or hardens, negative along
+one that snaps back, zero along the elastic unloading). `Eᵉ` is the strain that the structure
+would give back: `Σ₀` over the slope of its unloading, that of the tangent when its strains go
+back by a thousandth towards rest. The whole strain in its place, right for a damage without
+plasticity, made the elastic unloading of a plastic bar seem to dissipate: at the neck of the
+bars of §396 the path went back to a compression of the peak's size instead of on to the
+fracture. A step that turns back against its predictor (the other point of the arc) is taken
+again with half the arc, and so is one whose residual goes past ten times the forces at its
+start, whose iterations run away. Past a point where the structure snaps, the tangent is
 indefinite (the mode of the snap) and the conjugate gradients of multigrid fail (to
 MINRES, and then to their 2,000 iterations: half an hour a solve on the trusses below):
 the iterations then solve `K + μ diag(K)`, `μ` from 10⁻³ up by tens until they converge,
@@ -37544,27 +37553,42 @@ and the stress is degraded by `min(χ, 1 − residual)`: where the strain locali
 field goes past 1 and the band breaks through, with the width that `ℓ` sets. (Smoothed
 instead, a damage capped at 1 left the centre of a band narrower than `ℓ` at about half,
 and the bar kept half its strength.) As the microdamage of the cleavage planes (§91), the
-equilibrium of a step is solved for a given field, the field becomes that of the damage
+equilibrium of a step is solved for a given field (a problem of plasticity, whose line search
+decreases the residual at every iteration), the field becomes that of the damage
 reached (the element means of the points, solved by conjugate gradients with the diagonal
 on large meshes), and again until it settles; `S` sets the plastic strain over which a
 point is damaged, `S/Y`.
 
+Three measures keep the arc length on the branch that breaks, once the field has started to
+grow. The tangent of a given field does not soften, and predicts the wrong way: the predictor
+is instead the last step, scaled to the arc, its field grown as it did over that step. Where a
+crack runs, an update of the field brings a larger one, however short the arc, and the plain
+passes do not settle: Anderson's mix of the last five replaces them, no less than the field at
+the start of the step. And a damaged structure has another branch through each of its
+equilibria, its elastic unloading, that goes down to no stress without breaking anything: a
+step over which no plastic strain grows is given up, and tried again with half its arc. (Before
+these measures the bar below left its fracture at 21 % of its peak for that branch, which was
+taken for the end of the fracture.)
+
 **Checks** (the tests). A bar between frictionless platens that hardens follows its
 uniaxial curve within 10⁻⁵ along its arc length, its load factor growing to the end. A bar
 whose weak section (a yield of 0.9 against 2) breaks under the nonlocal damage: under its
-prescribed strain no equilibrium is found past the peak, along its arc length the path
-goes past it and back in displacement (a snap-back) to the stress of a broken bar. The
-work to break it, 8.9 × 10⁻⁴ and 1.0 × 10⁻³ on meshes of 40 and 80 elements along it
-(`ℓ` = 0.4, 4 and 8 elements; on 80 the path stops at 16 % of the peak, where its arcs fall
-below the smallest), moves by 6 % at most when the nodes are moved by 10⁻¹⁰. A local damage
+prescribed strain it breaks at once past the peak, its damage running on from pass to pass
+without settling; along its arc length the path
+goes past the peak and back in displacement (a snap-back), its plastic strain and its damage
+growing at every step, to 9 % of the peak, where its arcs fall below the smallest (the last
+part of the fracture is not followed: the crack runs in a few elements, that the norm of the
+whole bar hardly sees). The work to that point is 9.6 × 10⁻⁴ and 9.9 × 10⁻⁴ on meshes of 40
+and 80 elements along the bar (`ℓ` = 0.4, 4 and 8 elements); on 40 it moves by 1 % when the
+nodes are moved by 10⁻¹⁰. A local damage
 breaks it within one element, for a work that rounding chooses: the points of its uniform
 weak section break in an order that a move of the nodes of 10⁻¹² can change, and over moves
 of 10⁻¹⁰ the work spans 1.2 to 3.0 × 10⁻⁴ on 20 and 40 elements, 3 paths of 8 on 40
 elements stalling (on 40, 1.8 × 10⁻⁴ here and 2.8 × 10⁻⁴ on the continuous integration's
 machine). No bound holds for it, the ill-posedness that the length removes: the test bounds
 the nonlocal works alone. Solved by multigrid, the same bar needs the
-shift past its peak (10⁻³), for the peak and the work of the direct solver within 10⁻⁴
-and 0.2 %.
+shift past its peak (10⁻³), for the peak of the direct solver within 10⁻⁴ and its work within
+0.2 %.
 
 
 **The trusses of §350** (frictionless platens, the hardening resin, the nonlocal damage
@@ -37583,8 +37607,8 @@ remains is that of a material whose printed behaviour was not measured.
 
 *Limits.* The constraint is global: a crack that runs in a few elements of a large
 structure moves its norm little (the reason of the dissipation control of §329), and
-the arc length then needs small steps; the field of the nonlocal damage is settled by
-plain passes, and a crack that runs at a fixed arc may spend them.
+the arc length then needs small steps, and may find none before the structure has parted;
+the field of the nonlocal damage may spend its passes there without settling.
 
 ## 352. Fatigue from the pores of a scan, and the benchmark AMB2025-03 (`homogenization.pore_fatigue`, `validation.ambench_fatigue`)
 
@@ -38545,6 +38569,526 @@ within 0.011 per mm (root mean square); that is a description, not a prediction.
 at once, where some coupons wait for up to 10⁴ cycles); constant amplitude; `A` and `α`
 depend on the frequency, the temperature and the ratio `R`.
 
+## 370. Melt pools with a keyhole, and lack of fusion (`laser.meltpool`)
+
+The moving source of §58 gives the temperatures of a track that hardens a sheet. A track
+that fuses metal, in powder bed fusion or in welding, needs two things more: the cavity
+that the beam opens when it boils the metal, and what neighbouring tracks leave unmelted
+between them.
+
+**The heat of a keyhole.** The absorbed power is spread evenly from the face of the plate
+down to the depth $e$ of the keyhole, with the profile of the beam across it. The kernel
+through the thickness $h$ becomes the mean of that of §58 over the depths of the source,
+
+$$
+Z(z;\tau) = \frac{1}{2e}\sum_{m}\left[
+\operatorname{erf}\frac{z - 2mh + e}{\sqrt{4a\tau}}
+- \operatorname{erf}\frac{z - 2mh - e}{\sqrt{4a\tau}}\right]
+= \frac1h\left(1 + 2\sum_{n\ge1} \frac{\sin(n\pi e/h)}{n\pi e/h}\,
+e^{-n^2\pi^2 a\tau/h^2}\cos\frac{n\pi z}{h}\right),
+$$
+
+the surface source as $e \to 0$ and the line source of a plate melted through at $e = h$
+(`penetration` of `laser.heat.moving_source`). The melt pool is where the quasi-steady
+field passes the melting temperature: its half width at a depth is the largest distance
+from the track whose hottest instant melts.
+
+**The absorption.** The light that a wall of the cavity reflects meets another one. For a
+cone of depth $e$ and radius $r$ (that of the beam at $1/e^2$), $s = e/r$, whose walls
+absorb the fraction $\alpha$, the module takes a form of Gouffé's (1945),
+
+$$
+A(s) = \frac{\alpha\,[1 + (1-\alpha)(G - G_0)]}{\alpha(1-G) + G},\qquad
+G = \frac{1}{1+\sqrt{1+s^2}},\quad G_0 = \frac{1}{1+s^2} .
+$$
+
+$G$ is the share of the opening in the surface of the cavity, and $G_0$ that of the light
+which the bottom sends straight out. The original article was not at hand to check the
+expression of $G_0$; this one gives back the flat surface at $s = 0$, as it must:
+$G = 1/2$, $G_0 = 1$ and $A = \alpha\,(1 + \alpha)/(1+\alpha) = \alpha$.
+
+**The depth of the keyhole.** The cavity deepens until its front wall is at the boiling
+temperature: $e$ solves
+
+$$
+T\big(\xi = f r,\; y = 0,\; z = \tfrac{e}{2};\; e,\, A(e/r)\big) = T_\text{boil},
+$$
+
+the wall $f$ radii ahead of the axis of the beam, its temperature read at half its depth.
+Where the flat surface does not boil at that place, $e = 0$ and the track melts in
+conduction. The model has two numbers to fit, $\alpha$ and $f$.
+
+**What it gives on the tracks of AM-Bench.** Both numbers were fitted on the widths and
+depths of the seven settings of the IN718 tracks of AMB2022-03 (Weaver et al. 2022; bare
+plates of 3.17 mm, a D4σ of 49 to 82 µm), with constant properties of the liquid (29 W m⁻¹
+K⁻¹ and 7400 kg m⁻³, Elahi et al. 2022; 720 J kg⁻¹ K⁻¹, Mills as given by Khorasani et al.
+2021; the boiling point 2847 °C, Fang et al. 2021): $\alpha = 0.388$, $f = 0.281$. The
+widths come out within 14 % (7.5 % root mean square) and the depths within 12.4 % (5.6 %).
+Over other published values of the properties, $f$ stays between 0.27 and 0.31 but
+$\alpha$ goes from 0.22 to 0.62: a fitted absorptivity belongs to the properties it was
+fitted with. The IN625 tracks of AMB2018-02 (Lane et al. 2020) are then computed without a
+new fit, their melting temperature (1320 °C) apart:
+
+| machine, case | computed width, depth, length (µm) | against the measured ones |
+|---|---|---|
+| testbed, A | 160, 49, 259 | +8, +14, −14 % |
+| testbed, B | 150, 38, 295 | +22, +7, −18 % |
+| testbed, C | 136, 28, 266 | +29, −4, −28 % |
+| commercial, A | 159, 105, 411 | −7, −30, −38 % |
+| commercial, B | 130, 64, 423 | −2, −30, −46 % |
+| commercial, C | 109, 43, 347 | +9, −29, −54 % |
+
+Three limits show there. The pools are too short, by 14 to 54 %: the flow of the liquid
+and the latent heat, which stretch the tail, are left out. Shallow keyholes are computed
+in the cases A and B of the testbed, which melted in conduction. On the commercial machine
+the depths are short by 29 to 30 %; its spot of 100 µm was presumed from the
+manufacturer's specification, not measured, and with 73 µm the same model gives the three
+depths within 4 to 11 %. That is a hypothesis which the record cannot confirm.
+
+The scaling law of Gan et al. (2021), $e/r = 0.4\,(Ke - 1.4)$ with
+$Ke = \eta P / \big((T_l - T_0)\pi\rho c\sqrt{a v r^3}\big)$, is given beside the model
+(`keyhole_number`, `keyhole_aspect`). Its constants come from X-ray images of Ti-6Al-4V,
+316 steel and 6061 aluminium. On these IN718 tracks, with the absorptivity of the model,
+its keyholes are 1.8 to 2.4 times as deep as the measured pools.
+
+**Lack of fusion.** Tracks at the hatch $H$, in layers of thickness $L$, melt the metal
+through if two neighbouring pools still meet at the depth $L$. For pools whose section is
+a half ellipse of width $W$ and depth $D$ this reads (Tang et al. 2017, Eq. 2)
+
+$$
+\left(\frac HW\right)^2 + \left(\frac LD\right)^2 \le 1 .
+$$
+
+A bead also rises above the previous layer, by a cap of height $R$. With the cap and the
+part below it two half ellipses of the same width, two neighbours overlap over the height
+$R\sqrt{1 - (H/W)^2} + (D - R)\sqrt{1 - (H/W)^2}$: the criterion holds whatever $R$, $D$
+being the total depth, cap included. As its authors do, the depth of the pool on a bare
+plate is taken for $D$.
+
+Beyond it, a point at the depth $\zeta$ below the top of its layer is $\zeta + jL$ below
+that of the $j$-th layer above. Tracks that lie over one another leave dry there the
+fraction $q(\zeta) = \max\big(0, 1 - \tfrac2H \max_j w(\zeta + jL)\big)$ of the width, $w$
+the half width of the pool. Layers whose directions differ cross at random, so what they
+leave multiplies:
+
+$$
+\varphi = \frac1L\int_0^L \prod_{\text{directions}} q_d(\zeta)\, d\zeta .
+$$
+
+This is exact for tracks that lie over one another, that cross at 90° or that never come
+back to their direction (67°), and an approximation for 60° or 45° (`unmelted_fraction`).
+`track_stack` draws the same tracks as a voxel image, to measure or to homogenize. The section
+used is that of the model, not an ellipse.
+
+The volume $\varphi$ is not empty: Tang et al. take it as full of powder, and the densities
+below agree. With powder 64 % dense and melted metal of relative density $\rho_m$ (0.99
+unless measured), the density is (their Eq. 7)
+
+$$
+\rho = 0.64\,\varphi + \rho_m\,(1 - \varphi) .
+$$
+
+*Checks* (`tests/test_meltpool.py`). The buried source is the mean of point-depth sources,
+tends to the surface source and to the line source, and conserves the energy $P/v$ of a
+section. The pool of a small beam is Rosenthal's. The wall of a computed keyhole is at the
+boiling temperature. The fit gives back the numbers it was given on tracks computed with
+them. The unmelted fraction has its closed forms, vanishes where the index is 1, and
+agrees with the voxel images. On the two pads of AMB2022-03 (tracks 110 µm apart), two
+neighbouring computed pools meet 83 µm deep, where 87 ± 11 and 86 ± 9 µm were measured.
+This is a check of the overlap on which the criterion rests, with the pools of the keyhole
+model.
+
+The lack of fusion itself is checked on the paper of Tang et al. The pools of a beam of 4
+µm, with their properties at room temperature and their absorptivities, have the seven
+depths of their Table 4 (63 to 113 µm) within 0.5 µm. The unmelted fraction is that of
+their Fig. 10 (0.476, 0.290 and 0.168 for $D/W$ = 0.3, 0.5 and 0.7, against 0.47, 0.28 and
+0.16 read off it), and changes by 0.015 at most with the height of the cap. Their Fig. 6
+gathers 76 densities measured in the literature on AlSi10Mg, steels and Ti-6Al-4V, for
+speeds of 120 to 3000 mm/s, hatches of 54 to 250 µm and layers of 20 to 100 µm. Read off
+the figure, they are given to 1.7 points of density (root mean square), 6.0 at most, on
+densities of 76 to 100 %; no number was fitted on them but $\rho_m$, the largest density
+of each set (their Table 3; 0.99 for Ti-6Al-4V at 40 and 80 W, as in their figure). The
+worst set, a maraging steel in layers of 60 µm, comes out 2 to 6 points too dense but for
+one point. Taken as empty, the unmelted volume would put the porous builds 14 points off.
+The densities computed here are up to 1.7 points above the ones the paper plots for its
+own model, a difference left unexplained. The diameters of the beams are not given there:
+the pools of the keyhole model could not be put to this test.
+
+## 371. Parts and channels as built by powder bed fusion (`printing.asbuilt`)
+
+§226 draws the struts of a lattice as built. The same process leaves its marks on parts of
+any shape and on the channels inside them, whose roofs face down.
+
+**The displacement.** A point of the drawn surface, of normal $n$ out of the solid, faces
+down by $u = -n\cdot b$, $b$ the build direction. As built it moves along $n$ by
+
+$$
+T(u) = o\,\sqrt{1-u^2} + s\,\langle u\rangle + \delta\,\langle u\rangle^p .
+$$
+
+The three terms are three causes:
+
+* $o$, the offset of the contours. They move in the plane of the layers, so that a wall
+  takes all of it and a horizontal surface, whose height the layers set, none (`in_plane`;
+  without it, the offset is the same on every surface, as in §226). In a section normal to
+  a horizontal axis, this is the support function of a flat ellipse, a segment of half
+  length $o$;
+* $s$ (`sink`), the depth to which a pool melts below its layer. It lowers a downward
+  surface by $s$ along $b$, hence by $s\,u$ along its normal;
+* $\delta$ and $p$, the dross of §226, which hangs under the flattest surfaces.
+
+Both `sink` and `in_plane` are off by default, and the struts of §226 are unchanged by
+them. Struts take them too (`lattices.asbuilt`).
+
+**Channels.** The wall of a circular channel of radius $R$, its axis at $\beta$ from the
+plate, faces down at the angle $\theta$ from its side by $u = \cos\beta\sin\theta$. It is
+built at the radius $R - T(u)$ (`as_built_channel`).
+
+**The section to draw.** To be built round, the channel must be drawn otherwise
+(`compensated_channel`). Let the point of the circle at $\varphi$ come from a drawn point
+whose normal is at $\psi$: $x(\varphi) = R\,e(\varphi) + T(\psi)\,e(\psi)$. As $e(\psi)$
+is normal to the drawn contour, $dx\cdot e(\psi) = 0$, that is
+
+$$
+dT = R\,\sin(\varphi - \psi)\,d\varphi ,
+$$
+
+integrated from the side of the channel, where $\varphi = \psi = 0$ (the offset, an
+ellipse in the section, is added apart: its Minkowski sum is exact). The normal drawn lags
+behind that of the circle, so the drawn roof is steeper, and its two sides meet in a peak.
+Near the top of a horizontal channel, $\varphi = \pi/2 - a$ and $\psi = \pi/2 - ca$
+require $c^2 - (R/T'_1)(c - 1) = 0$, with $T'_1 = s + p\delta$. This has a real solution
+only for $R \ge 4T'_1$: a smaller channel drawn with a smooth top cannot be built round.
+With the constants below $4T'_1$ is 17.7 mm, so every channel of common size needs its
+peak.
+
+**Parts of any shape.** With $d$ the signed distance to the drawn surface and $n$ its
+gradient, the solid as built is $d < T(-n\cdot b)$: each point of space goes with the
+nearest point of the surface (`as_built_part`; structures, voxel images, closed triangle
+surfaces). Three cases need more. Where the roof of a gap comes down past its middle, or
+along a wall, the nearest point is no longer on the roof: the segments of length $T$ under
+the surface are drawn there too. On the ridges of the distance, where two points of the
+surface are as near, the gradient is taken from one side, not from the mean of both. The
+layers are drawn before: each holds the section of the part at its mid-height. Nothing is
+added below the plate. The particles and beads of §226 are spread over the surface, a
+Poisson number in each voxel for its share of the area, corrected by the curvature.
+
+**What scans of NIST give.** The Overhang Part X4 (Praniewicz et al. 2020; IN625, layers
+of 20 µm) holds a horizontal channel 4 mm in diameter and a flat face at 45°; four were
+built and scanned. Each scan, aligned on its drawing, gives the mean displacement in 40
+classes of slope around the channel, and that of the 45° face. The law is fitted on the
+channel alone, with the height of the channel over the horizontal faces as a fifth number:
+
+| part | $o$ (µm) | $s$ (µm) | $\delta$ (µm) | $p$ | rms (µm) | 45° face, computed − measured (µm) |
+|---|---|---|---|---|---|---|
+| 1 | 69.9 | 258 | 391 | 12.6 | 9.5 | 151.0 − 137.2 = +13.8 |
+| 2 | 70.6 | 246 | 345 | 9.6 | 8.9 | 152.7 − 173.0 = −20.3 |
+| 3 | 65.8 | 234 | 394 | 12.0 | 8.8 | 144.9 − 131.5 = +13.4 |
+| 4 | 67.7 | 211 | 371 | 10.4 | 8.0 | 141.7 − 122.9 = +18.7 |
+
+The roof comes down by 0.55 to 0.61 mm, and the fit is off by 24 µm at most. An offset
+equal on every surface fits a little less well (11 to 12 µm); the dross without `sink`,
+much less (24 to 31 µm). With the mean constants (`validation.overhangs.process`), a
+horizontal channel drawn at 4 mm is built 3.86 mm wide and 3.39 mm high, with 85 % of its
+area; one drawn at 2 mm keeps 73 %; one drawn at 1 mm is computed as closed.
+
+These limits hold with it:
+
+* the 45° face does not tell the sink from the dross: the dross alone, worse on the
+  channel, gives that face to 2 to 22 µm;
+* one offset does not hold for a whole part. The sides of the channel have about 70 µm of
+  metal beyond the drawing; the outer walls of the same parts lie 25 to 52 µm *inside* it;
+* the horizontal faces are 28 to 37 µm lower than the channel would have them, one to two
+  layers. The errors of scale and of threshold of the scans are not stated in the record;
+* the constants are those of one alloy, one machine and one diameter. Channels of 1 or 2
+  mm are an extrapolation. The law sees the slope of a surface, not the width of its
+  overhang: it does not hold for a wide flat roof, which curls up or falls, nor for a
+  surface on supports.
+
+*Checks* (`tests/test_printing_asbuilt.py`, `tests/test_overhangs.py`). Flat faces at any
+slope move by $T(u)$. Channels drawn on voxels have the area of the closed form within
+0.1 % (from a level set) and 1.2 % (from a phase image). Compensated sections, built on
+voxels, come out round within about 3 µm in the mean, on voxels of 16 to 23 µm (single
+voxels at the peak, where the drawn contour has no normal, by up to 50 to 80 µm). A strut
+drawn as a part has the section of §226 within 0.6 % and its numbers of particles and
+beads within their scatter. A scan made up from the law, aligned and measured by the same
+chain, gives its constants back.
+
+## 372. Laser commands point by point (`io.xypt`)
+
+G-code gives a path and a speed; what the beam does at the corners is left to the
+controller of the machine. The testbed of NIST is instead driven by the position of the
+beam, its power and the triggers of the instruments at every period of its clock, 10 µs
+(Yeung et al. 2018, 2021), and its public records hold the builds so. `write_xypt` writes
+a toolpath in that format, `read_xypt` and `xypt_toolpath` read it back.
+
+A path of length $\ell$ at the speed $v$ takes
+$N = \operatorname{round}(\ell/(v\,\Delta t))$ periods, at least one, its speed set to
+$\ell/(N\Delta t)$. The power is on from its first row to its last, so that the energy per
+length is even along it. The beam reaches the speed before the path and brakes after it
+with the power off, over $v^2/2a$ on each side for an acceleration $a$; between two paths
+it goes from rest to rest, a trapezoid of speed bounded by $a$ and the jump speed. A
+corner sharper than 30° cuts the path: the beam overshoots, turns with the power off and
+starts again along the next side, as in the records.
+
+Reading does the reverse: the rows with power that follow one another at an even step are
+a path, and its vertices are found again within a tolerance (1 µm by default). The sides
+that follow on are joined, closed paths become contours, lone segments hatches.
+
+*Checks* (`tests/test_xypt.py`, and four of the 250 layers of the Overhang Part X4,
+doi:10.18434/M32233). The power is on only at constant speed; the acceleration and the
+jump speed are never exceeded; a toolpath written and read back keeps its paths, powers
+and speeds in text and in HDF5. Two of the four layers of the record, read, turned into a
+toolpath, written and read again, give the same rows with power at the same positions (372
+paths and 235 320 lit rows in the first layer); the two others are within 4.5 µm. The
+paths between the hatches are not those of NIST, which the format does not need.
+
+## 373. Printed beads: their section, their gaps and their cells (`models.beads`, `kernels.beads`)
+
+**The bead.** A bead of width $w$ and height $h$ has for section a rectangle whose corners
+are rounded at the radius $r = \rho_r h/2$, $\rho_r \in [0, 1]$ its `rounding`:
+
+$$A = w h - (4 - \pi)\, r^2 .$$
+
+$\rho_r = 1$ is the rectangle between two half discs by which slicers turn a flow into a
+width; $\rho_r = 0$ is sharp. The filament pushed per unit length of path gives $A$, and
+`bead_width` gives $w$ back. Beads side by side (pitch $w$) leave the voids
+$(4-\pi) r^2 / (w h)$, at most $(1 - \pi/4)\,h/w$: `rounding_for_voids` turns the voids of a
+part that was weighed into the rounding of its beads. The solid is the union of the beads
+swept along their segments, their ends round seen from above, and its level set the least of
+the distances to the sections: with $d$ the distance to the segment in the plane of the
+layer and $z$ the height from its axis, the distance of $(d, z)$ to the rounded rectangle.
+
+**Lines.** Layers of parallel lines of pitch $p$ (air gap $p - w$, infill density $w/p$)
+fill at the height $z$, where the beads have the width $b(z)$, the fraction $\min(1, b(z)/p)$
+of the plane; averaged over the layer, it is $A/(p h)$ when $p \ge w$. The two families of
+`grid` cross in the same layer and their crossings count once: the average of
+$1 - (1 - b(z)/p)^2$. `theory` gives both. For the other patterns it gives the fraction laid,
+$A/(s h)$ ($s$ the spacing of §374), a little more than that of the solid: their crossings
+are laid twice or thrice.
+
+**Stiffness along the beads.** A bundle of prisms of one isotropic material pulled along
+them, their sides free, is in the uniaxial state $\sigma = E\varepsilon$ in each of them, whose
+lateral strains are those of the free contraction: this field is compatible and in
+equilibrium whatever the contacts between the prisms. The modulus of the bundle is therefore
+exactly $E$ times its fraction of the section and its Poisson's ratio that of the material (a
+test, to $10^{-4}$). This gives the modulus of the beads from that of a bar whose rasters
+follow the load (§375).
+
+**Gaps thinner than the voxels** (`homogenization.gaps`). Two rounded beads touch over the
+height $h - 2r$ of their sides, then part along two arcs whose gap at the height $t$ above
+their contact is $2(r - \sqrt{r^2 - t^2}) \simeq t^2/r$. An image sampled at the centres of its
+voxels, of size $a$, closes this gap up to $t \simeq \sqrt{r a}$: the beads look bonded too
+high, by a length that falls with the square root of the voxel only. The stiffness along the
+beads does not feel it; that across them comes out too large, and converges very slowly.
+`BeadStructure.thin_gaps` finds the voxels that the plane in the middle of such a gap crosses,
+from the exact distances to the beads, with the width $g$ of the gap and its normal $n$ (of
+the segments of a curved path, the nearest one faces the voxel). All of them count, so that no
+load passes from bead to bead by the edges of the voxels, whatever the angle of the gap to
+their axes. The layer that they make has the mean thickness $a_n = \sum_i |n_i| a_i$, and
+`gap_sample` gives each the exact laminate of a layer of material and a layer of void normal to
+$n$: in its own plane the stiffness of plane stress times $1 - g/a_n$, which takes from the
+solid the volume of the gap, and nothing across (a $10^{-4}$ of the modulus, for the solver). A
+gap wider than $a_n$ is left to the image. A voxel where two gaps of different directions meet
+keeps the stiffness of a strand along their line. On beads side by side at the rounding 0.5,
+half a pitch of stagger, $\nu = 0.36$:
+
+| Voxels per layer | 8 | 16 | 32 | 64 | 128 |
+|---|---|---|---|---|---|
+| $E_2/E$, the image alone | 0.955 | 0.954 | 0.935 | 0.912 | 0.901 |
+| $E_2/E$, the gaps kept | 0.828 | 0.850 | 0.853 | 0.856 | 0.858 |
+| $E_3/E$, the image alone | 0.906 | 0.906 | 0.865 | 0.818 | 0.794 |
+| $E_3/E$, the gaps kept | 0.661 | 0.688 | 0.700 | 0.707 | 0.710 |
+
+The contact, here four voxels wide between two layers at 8 voxels per layer, loses a part of a
+voxel at each of its ends: 7 % of $E_3$ at 8 voxels, 3 % at 16. It may gain one where the voxels
+do not follow the beads: for layers all at 45°, one above the other, $E_3/E$ is 0.88 at 8
+voxels and 0.84 at 16, for 0.84 at 32 along the voxels. The modulus along the beads is within 1 % of the fraction of the section that they fill at 8
+voxels per layer, at 0, 30 and 45° to the voxels (3 % at the rounding 1). Half-round beads side
+by side, which touch along lines, keep less than 0.01 of the modulus across them at the same
+angles. Where the beads touch over little more than a voxel, the height of their contact is
+itself rounded to whole voxels: at the rounding 0.8, $E_2/E$ varies between 0.50 and 0.60 from
+8 to 128 voxels per layer, and at 4 the contact, thinner than a voxel, is cut. Layers that
+cross at 90° touch over squares: $E_3/E$ is 0.69, 0.71 and 0.72 with 8, 16 and 32 voxels per
+layer at the rounding 0.5. A run of a configuration by the FFT keeps the gaps of beads in a
+void for the linear elasticity and conduction, and warns in the other problems.
+
+**Bonds.** Beads that touch are bonded over their flats, $w - 2r$ between two layers and
+$h - 2r$ between two beads of a layer. `bonded_width` $b_w$ and `bonded_height` $b_h$ give the
+bonds their own size, from a micrograph for instance.
+
+* A larger bond fills the gap beside the contact: between two layers, the points above and below
+  the width $b_w$ of both beads; within a layer, the points between two paths that face each
+  other, up to $b_h/2$ from the middle of the layer. Beads less than a hundredth of their size
+  apart then count as touching. The filled section ends on a plane across the gap, where a real
+  neck is a fillet.
+* A smaller bond leaves the solid as it is and opens the rest of the contact, a joint without
+  thickness. The image does not show it, and `thin_gaps` gives it to `gap_sample` as a gap of no
+  width. The segments of one path, and paths that cross in a layer, have no joint.
+
+The volume fraction of lines stays exact. At a height where the section has the width $b$, and
+with $B = \min(1, b/p)$ and $B_w = \min(1, b_w/p)$, it is 1 between touching beads up to
+$b_h/2$, and beyond $B + \max(0, B_w - B)\,B_w$ when the next layer runs in another direction;
+when it runs in the same one, the part of the strips $b_w$ of both that overlaps takes the place
+of the product.
+
+The material that fills a bond is not laid: it must come from the bead. `with_voids` keeps the
+balance by finding the rounding that leaves given voids with given bonds, so that the voids of a
+part that was weighed bound its bonds. Tests: the volume fractions against images; next to no
+stiffness across beads with no bond, and that of the solid with whole ones. Apart from the
+tests, cells written independently, their voxels opened along the joints or their beads rounder
+and overlapping, give $E_2$ and $E_3$ within 2 % at 6.9 % of voids, for bonds of a tenth to a
+third of the height of the layer.
+
+**Cells.** In a periodic box, each family of lines takes the nearest direction and pitch
+whose normal wave vector $n/p$ is a vector of the reciprocal lattice of the box, and a layer
+the nearest whole part of its height, each within the relative `tolerance` (or the box is
+refused); `cell` gives a box that fits: the smallest in the plane, and in height the first
+multiple of the rise of the pattern that whole layers hold within the `tolerance`. Beads that
+touch are taken a billionth larger, so that no voxel falls in the slit of width zero between
+them. Where beads of two phases overlap, as an infill that runs into the perimeters, the place
+is that of the lower phase, laid first: $\varphi_p = \max(D_p, -\min_{q<p} D_q)$, $D_p$ the
+distance to the beads of the phase $p$.
+
+**From toolpaths.** `printing.printed_solid` lays the beads of a toolpath or of a file of
+G-code. G-code gives the filament pushed, that is the area $A$ of the section, and the height
+of the nozzle, that is the top of the bead. Its bottom is what lies under it: the paths are
+laid in the order of the file on a map of the bed, and each goes down to the beads under it, or
+to the bed at the height 0. Layers of several heights, a line to purge the nozzle higher than
+the first layer and a spiral are read so (tests). A path may rest on several heights: sparse
+lines cross those of the layer below over a few hundredths of their length, and an infill laid
+every other layer has its ends on the perimeters of the layer between. A bead twice too high is
+about twice too narrow: the height kept is that whose width is nearest to the median of the
+file. A path that rests on nothing near, that would be higher than wide, takes the height of
+its layer, or that which gives it the width of the beads of the layer above where the whole
+layer hangs, as the first of a part raised above the bed. A gap left on purpose under a bead,
+over a raft, is not seen where the bead could fill it. The width follows from $A$; where
+$A$ is too small for a bead of that height, the path is a strand of this section on the layer
+below, $w = \rho_r h$.
+
+## 374. Infill patterns: families of lines that follow the height (`models.infills`, `printing.toolpaths`)
+
+A pattern of density $\rho$ lays the length $\rho/w$ of bead per unit area of layer. With
+$m$ families of parallel lines in each layer, their pitches are $m s$, $s = w/\rho$. A family
+is the set of lines $n\cdot x = (k + \varphi) m s$, $k$ integer, and the pattern is in the
+angles of its $n$ and the shifts $\varphi$:
+
+* `grid`: $m = 2$ at 90°; `triangles`: $m = 3$ at 60°, $\sum\varphi$ whole along normals that
+  sum to zero, so that three lines meet at every crossing; `trihexagon`: the sum is
+  $\tfrac12$, two lines at every crossing (the kagome tiling).
+* `cubic`: the cubes of a cubic lattice along $\langle 111\rangle$. The planes of the three
+  families $\{100\}$ make with the layers the angle whose cosine is $1/\sqrt3$. A layer cuts
+  them along lines at 60° which move by $z/\sqrt2$ as $z$ rises: the sum of the three shifts
+  takes all the values, and the layers go from triangles to the trihexagon and back. The rise
+  after which they repeat is $\sqrt2\, m s$.
+* `octet`: the four families $\{111\}$ along $\langle 100\rangle$, whose traces are two pairs of
+  parallel lines at 90°, $m = 4$, those of a pair moving by $\pm z/\sqrt2$, one towards the
+  other. With normals of zero sum, a whole sum of the offsets makes the planes meet by four:
+  octahedra and tetrahedra. Half a pitch gives `quarter_cubic`: tetrahedra and truncated
+  tetrahedra. Two lines of a pair closer than a bead are held a bead apart.
+* `gyroid`: the sections of $\sin X\cos Y + \sin Y\cos Z + \sin Z\cos X = 0$. Their mean
+  length per unit area over the heights is $2.4588/a$ for a cell $a$ (computed; converged to
+  the digits given), hence $a = 2.4588\,s$. In the toolpaths they are traced by marching
+  squares.
+* `concentric` (toolpaths only): the last perimeter repeated inwards at the spacing $s$ (the
+  outline from half a bead inside, without perimeters), the level sets of its distance.
+
+In a toolpath the lines are cut by the outline of the last perimeter moved inwards by $(1 -
+o)\,w$, $o$ the `overlap`: at 1 (the default) they end on the axis of that perimeter, at 0
+their beads touch its bead. The loops of `concentric` have no ends and do not move. In a large
+region each pattern lays the density asked (tests, within 4 %).
+
+Three patterns of slicers are not built. *Cubic subdivision* grows its cubes with the
+distance to the surface of the part in space, *lightning* depends on the roofs that it holds
+up, and *cross* (with *cross 3D*) follows a space-filling curve.
+
+## 375. Bars printed with gaps, and infill patterns, against tests (`validation.printed_bars`)
+
+**The bars.** Forés-Garriga et al. (2020) pulled and bent bars of ULTEM 9085 with layers of
+0.254 mm, beads 0.508 mm wide and one contour, solid and with rasters at ±45° and air gaps of
+0.25, 0.50 and 0.75 mm. `bar_section` traces a period of each bar by `toolpath`, `overlap` 0,
+and lays its beads; `pull` stretches it with its sides free. The inputs are measured on solid
+bars or on the resin: the rounding 0.5, from the density 1.34 g/cm³ of the resin and the
+weights of three solid bars; the modulus of the beads, 2304 MPa, from the bars whose rasters
+follow the load (§373); a Poisson's ratio of 0.36. No sparse bar takes part.
+
+*Weights* of the bars of bending, over those of the solid ones, by gap (0.25, 0.50, 0.75 mm):
+
+| Bar | Weighed | Computed |
+|---|---|---|
+| flat | 0.725, 0.584, 0.503 | 0.721, 0.585, 0.489 |
+| on its edge | 0.806, 0.696, 0.634 | 0.801, 0.692, 0.640 |
+| upright | 0.843, 0.754, 0.705 | 0.833, 0.698, 0.681 |
+
+*Moduli* in MPa (8 voxels per layer, the thin gaps between the beads kept, §373), against the
+means and standard deviations of the paper:
+
+| Bar | Solid, ±45° | 0.25 mm | 0.50 mm | 0.75 mm |
+|---|---|---|---|---|
+| Tension, flat | 1887 (2092 ± 108) | 712 (978 ± 48) | 730 (969 ± 119) | 536 (870 ± 183) |
+| Tension, upright | 1515 (2126 ± 61) | 1220 (1612 ± 159) | 993 (1329 ± 65) | 787 (1056 ± 73) |
+| Bending, flat | 1961 (1942 ± 3) | 578 (726 ± 11) | 438 (487 ± 4) | 385 (468 ± 4) |
+| Bending, on its edge | 1941 (2299 ± 13) | 1540 (1809 ± 143) | 1568 (1788 ± 12) | 1637 (1548 ± 57) |
+| Bending, upright | — | 1537 (1809 ± 22) | 1368 (1512 ± 30) | 1364 (1554 ± 16) |
+
+The fifteen moduli of sparse bars are found within 19 % on average (absolute), between −38 %
+and +6 %, and all but one too soft. The largest miss is the flat bar at 0.75 mm in tension,
+whose tests scatter by 21 %. The solid bars at ±45° are too soft as well, by 29 % upright,
+where the load crosses the joints between the layers. This points to these joints: the beads
+of the model touch over their flats only, 56 % of the area of a layer at the rounding 0.5,
+where a molten bead laid on the last layer wets it and may bond further. An image that
+closes the gaps thinner than its voxels, here 0.03 mm, gives such wider bonds by accident,
+and lands within 10 % on average (−34 % to +9 %): no evidence for a width of the bonds, which
+was not measured. Four small bars (flat and upright, solid and at 0.25 mm; 3 × 2 mm) change by
+1.5 % at most from 8 to 16 voxels per layer.
+
+*Wider bonds at the same weight.* The same voids, 2.7 %, are left by beads of half-round sides
+(rounding 1) bonded over 0.454 mm of their 0.508 mm of width and 0.200 mm of the 0.254 mm of
+height, rather than over their flats, 0.381 and 0.127 mm
+(`bar_section(..., bonded_width=, bonded_height=)`). The sparse bars upright become 12 to 15 %
+stiffer and the solid one a fifth, 14 % below its test rather than 29 %; those lying flat
+become 1 to 12 % stiffer, and those on their edge do not change (1 %). The mean error of the
+fifteen moduli goes from 19 to 13 %. The bonds can explain about half of the miss across the
+layers, then, and next to nothing of the largest one. This range is a sensitivity, not a fit:
+the width of the bonds asks for a micrograph.
+
+Two other causes are plausible and none was separated: the beads of the model turn round at the
+contour with no more material than their path gives them, and their lines shorter than a pitch
+are left out, where the machine may leave more. The contour carries much of the load: the
+periodic cell of the rasters alone, with no contour, has 0.15, 0.08 and 0.04 of the modulus of
+the beads for the three gaps, against 0.31, 0.32 and 0.23 for the bars 6 mm wide. A modulus
+measured on such a bar is that of the bar and not of its infill.
+
+*The data.* In the archive of the tension tests, the records of the extensometers of the solid
+bars are numbered two above their bars (the lengths of the records and the gauge lengths tell
+so). `coupons` pairs them; taken as numbered, they scatter the moduli from 1.8 to 2.6 GPa
+rather than from 2.1 to 2.5.
+
+**The patterns.** The table of Aktepe & Ergün (2026) has 213 settings of PLA+ on one closed
+printer, each the mean of three bars: 14 patterns, 3 heights of layer, 3 densities and 3
+speeds (`examples/infill_ranking.py`). The height of the
+layer and the density set most of the modulus, from 2.1 GPa (0.1 mm, 20 %) to 4.0 GPa (0.3 mm,
+80 %): at 20 %, layers of 0.3 mm give 1.6 times the modulus of layers of 0.1 mm, as solid skins
+of a fixed number of layers would (an inference: the table does not give the skins). By
+least squares on the logarithms with a constant per height and density, the pattern matters
+($p < 10^{-6}$ in both series below) but little:
+
+* settings 1 to 81, a full factorial: triangles +2.7 %, zigzag +0.4 %, grid −3.1 % (± 0.5 %) about
+  their mean;
+* settings 309 to 467: concentric +8.0 %, cubic +6.2 %, gyroid +4.7 %, trihexagon +1.6 %, lines
+  +1.4 %, quarter cubic and octet +0.7 %, cubic subdivision −0.4 %, cross 3D −5.9 %, cross
+  −6.6 %, lightning −10.2 % (± 2 %).
+
+At the same settings the first series is 4 % less stiff and 15 % less strong than the second.
+No pattern is common to both, so that nothing tells the effect of the series from that of
+the patterns: the table gives two rankings and not one of 14. Within the second, neighbours
+are not told apart. The infill alone, computed from its beads
+at 20 % (the mean over the plane), ranks the patterns alike where the two can be compared:
+$E/E_s$ is 0.069 for triangles, 0.027 for lines and 0.017 for the grid, and 0.072 for cubic, the
+stiffest straight pattern of the second series. The differences in the infill are fourfold and
+those of the bars a few per cent, another sign that the skins carry the load.
+
+
 ## 376. Thermoplastic polymers: a viscoelastic, viscoplastic law (`homogenization.thermoplastics`)
 
 A semicrystalline polymer creeps and relaxes at any stress, yields later in compression than
@@ -38834,6 +39378,411 @@ is a path: the recurrent law trained without a wait drifts in the natural state,
 error of the paper at 1000 points is 20 times that on the points of the paths; the standard law
 creeps when its strain is held, 7 % of the stress in 500 points, because its dissipation is
 smoothed.
+
+## 382. The strains of the grains of a titanium alloy (`validation.grain_strains`)
+
+Turner et al. (2016) pulled a specimen of Ti-7Al (hexagonal, grains of about 100 µm, a section
+of 1 × 1 mm) and measured, by high-energy X-ray diffraction, the centroid, the orientation and
+the mean elastic strain of the 605 grains of 0.6 mm of its length at four loads, and the shape
+of 69 grains in the middle of them. `validation.grain_strains` fetches their file (HDF5, 316 MB,
+CC0), and computes the same strains on the same grains; `examples/ti7al_grains.py` runs it all
+(3 minutes).
+
+**The file.** Two things in it had to be found out. The grains of its "Load 2" (340 MPa) are
+those of its "Load 3" (496 MPa), value for value, so that load is left out. The points of the
+near-field map are shifted by about 33 µm from the centroids of the far field; with the median
+shift taken off, 17 µm are left between the two centroids of a grain, the 16.3 µm of the paper.
+The strains are measured to about `1e-4`.
+
+**The cell.** A voxel within the near-field map belongs to the grain that it gives, any other to
+the grain of the nearest centroid. The specimen has nothing beyond its four free sides and is
+periodic along its axis. The constants are those of the file (`C11` to `C44` of the crystal),
+and the elastic strains of the grains per unit of axial stress come from one FFT solution (§12).
+`uniform_stress` gives what each grain would have alone under the stress of the specimen, the
+effect of its own orientation. What is compared is the change of a grain's axial strain from the
+first load (23 MPa), in which the strains left by the processing cancel. The mean over the
+grains is that of the modulus; the correlations are about it. A gain is the difference of the
+rank correlations of two predictions, with the 2.5 and 97.5 % points of a bootstrap over the
+grains.
+
+| change from 23 MPa to | grains | prediction | correlation | rank correlation | slope | gain in rank |
+|---|---|---|---|---|---|---|
+| 181 MPa | 69, shape known | uniform stress | 0.49 | 0.42 | 0.71 | |
+| | | neighbours, elastic | 0.72 | 0.71 | 1.61 | 0.11 to 0.48 |
+| | 411, confidence above 0.7 | uniform stress | 0.58 | 0.47 | 0.59 | |
+| | | neighbours, elastic | 0.66 | 0.59 | 1.16 | 0.03 to 0.21 |
+| 496 MPa | 69, shape known | uniform stress | 0.58 | 0.13 | 0.95 | |
+| | | neighbours, elastic | 0.61 | 0.33 | 1.56 | −0.04 to 0.46 |
+| | 411, confidence above 0.7 | uniform stress | 0.50 | 0.39 | 1.01 | |
+| | | neighbours, elastic | 0.40 | 0.37 | 1.41 | −0.11 to 0.06 |
+
+At 181 MPa the neighbours of a grain matter, and the computation has them right: the gain on the
+uniform stress is well above its scatter, and largest where the shapes are known. At 496 MPa it
+is lost. The grains themselves change: between the two loads the measured changes have a
+correlation of 0.58 (69 grains) and 0.32 (411) only, and their spread grows by 3.5 and 6, for a
+stress that grows by 3.
+
+**Slip.** The curve of the specimen bends between these two loads: its plastic strain at 496 MPa
+is 2.2 to 2.6 `1e-4`. `plastic` follows the path of the test (about 10 % beyond the load, then
+back to it) with crystal plasticity, its strengths those that Pagan et al. (2017) identified on
+another specimen of Ti-7Al from the stresses of its grains. As given, the specimen yields too
+much (`1.03e-3`). Raised by 6 %, the only number adjusted here and on the curve of the specimen,
+not on its grains, they give `2.07e-4`:
+
+| 23 to 496 MPa | grains | correlation | rank correlation | slope | rms difference |
+|---|---|---|---|---|---|
+| elastic | 69 | 0.61 | 0.33 | 1.56 | `222e-6` |
+| slip, strengths × 1.06 | 69 | 0.66 | 0.42 | 1.17 | `209e-6` |
+| elastic | 411 | 0.40 | 0.37 | 1.41 | `306e-6` |
+| slip, strengths × 1.06 | 411 | 0.49 | 0.39 | 1.09 | `289e-6` |
+
+Slip gives the spread of the strains its size (a slope near one). It hardly ranks the grains
+better than elasticity does: 0.42 against 0.33 and 0.39 against 0.37, within the scatter of the
+bootstrap. A change of 6 % of the strengths moves the ranks as much (0.30 to 0.42 for the 69
+grains, 0.21 to 0.39 for the 411), so that near the yield stress the strain of a grain hangs on
+strengths known better than they are here, and on the stresses left by the processing, which the
+comparison of changes removes from an elastic answer but not from the onset of slip. That is the
+likely cause of the advantage lost at 496 MPa; the data do not prove it.
+
+*Limits.* One specimen; all 605 grains, those of low confidence included, give correlations of
+0.1 to 0.2 for every model, for want of precision. The ratio `c/a` is not in the file (1.587 is
+taken).
+
+## 383. Synthetic scans of plies: the first link of a fibre (`morphology.fibre_tracking`, `validation.fibre_scans`)
+
+Creveling et al. (2019) made twelve synthetic scans of a ply of 0°, of plies at ±45° and of
+plies at +45° and −60° (in a plane that holds the axis of the slices), with fibres 4.1, 8.8,
+14.4 and 17 pixels across, and published them with the centre and the radius of every fibre in
+every slice (hdl:11256/988; no licence stated, so they are fetched, 0.36 GB, and not kept here).
+§327 and §337 rest on images of morphoGen and on marks made by hand; here the truth of 500 to
+1300 fibres is known, in scans made by others. `creveling_stack` reads a scan, `compare_tracks`
+compares the tracks with the truth, and the third part of `examples/fibre_scans.py` runs the
+twelve.
+
+**The first link.** A fibre seen in one slice only has no motion yet, and `track_fibres` looked
+for its next section within `max_shift`, half a radius. A fibre at 45° moves by a pixel a slice:
+half a radius of 1.03 pixels for fibres of 4.1 pixels, and those at 60° move by 1.7. Many tracks
+started again at each slice. The next section of a fibre seen once is now looked for within
+`first_shift`, a radius by default. The centres of two fibres that do not overlap are at least
+two radii apart, so that when a fibre moves by less than a radius `r` from one slice to the
+next, its next section is the nearest of all: any other is at more than `2r − r`. At an angle
+`θ` the shift is `h tan θ` for slices `h` apart, and fibres are followed from their first slice
+when they are more than `2 h tan θ` across: two pixels at 45°, 3.5 at 60°. Once the motion is
+known, `max_shift` is kept.
+
+**The result.** Templates, no parameter given; "whole" is the share of the fibres followed by
+one track in 95 % of their slices or more:
+
+| pixels across, plies | sections found | false | fibres whole | tracks | scatter of the centres (pixels) | radius over the true one |
+|---|---|---|---|---|---|---|
+| 4.1, 0° | 0.976 | 0 | 0.914 of 525 | 816 | 0.12 | 0.79 |
+| 4.1, ±45° | 0.992 | 0 | 0.958 of 1196 | 1472 | 0.16 | 0.76 |
+| 4.1, +45/−60° | 0.977 | 0.002 | 0.838 of 1162 | 2165 | 0.20 | 0.77 |
+| 8.8, all three | 1.000 | 0 | 1.000 of 526, 1285, 1253 | 839, 1472, 1443 | 0.09 to 0.28 | 0.75 to 0.90 |
+| 14.4, all three | 1.000 | 0 | 1.000 of 525, 1295, 1267 | 669, 1448, 1437 | 0.17 to 0.41 | 0.87 to 0.89 |
+| 17, all three | 1.000 | 0 | 1.000 of 525, 1303, 1276 | 716, 1447, 1489 | 0.12 to 0.39 | 0.86 to 0.89 |
+
+(The tracks outnumber the fibres compared because these leave out the fibres near the frame.)
+With the former gate the results from 8.8 pixels are the same; at 4.1 pixels 0.919 of the fibres
+of the plies at ±45° were whole, in 1779 tracks, and 0.516 of those at +45/−60°, in 14 846
+tracks. At 0° nothing changes.
+
+**A threshold does worse on every scan**, the finest included. The share of the fibres that the
+sections of a threshold (`detect="sections"`) let follow whole, at 0°, ±45° and +45/−60°, is
+0.011, 0.587 and 0.552 at 4.1 pixels; 0.025, 0.983 and 0.806 at 8.8; 0.958, 0.981 and 0.526 at
+14.4; 0.810, 0 and 0 at 17. At 17 pixels nearly all the sections of the fibres are found (0.89
+to 1.00), but 43 to 78 % of the centres are to spare (noise, or a second centre in a fibre), and
+the tracks of the plies at an angle break into some 110 000 pieces. Templates are the ones to
+use on such images.
+
+**Against the authors' own tracks.** Creveling et al. judge their algorithm (templates of every
+size and tilt, a Kalman filter, broken tracks stitched) on these twelve scans by five measures.
+`track_errors` takes them on our tracks, over the whole field, the fibres cut by the frame
+included. In per cent: the true fibres that have a track, and the mean errors of the centres
+over the diameter, of the length of the tracks and of the area of the sections.
+
+| pixels across, plies | fibres found: tracks of 3 slices, of 11 | theirs | position: all, clear of the frame | theirs | length | theirs | area | theirs | direction, median (°) |
+|---|---|---|---|---|---|---|---|---|---|
+| 4.1, 0° | 99.5, 99.2 | 100.0 | 5.0, 3.0 | 5.9 | 0.9 | 0.1 | 39 | 63 | 0.012 |
+| 4.1, ±45° | 98.3, 89.5 | 93.9 | 6.1, 3.8 | 7.4 | 1.9 | 7.4 | 43 | 64 | 0.090 |
+| 4.1, +45/−60° | 96.8, 86.0 | 94.2 | 7.1, 4.8 | 8.5 | 5.5 | 6.2 | 41 | 48 | 0.102 |
+| 8.8, 0° | 100.0, 99.8 | 99.5 | 4.4, 1.0 | 4.4 | 0.1 | 0.0 | 45 | 48 | 0.003 |
+| 8.8, ±45° | 100.0, 96.2 | 96.3 | 5.8, 2.0 | 5.2 | 1.3 | 7.5 | 21 | 35 | 0.174 |
+| 8.8, +45/−60° | 99.8, 95.4 | 94.4 | 6.8, 3.2 | 5.2 | 1.9 | 7.6 | 20 | 24 | 0.261 |
+| 14.4, 0° | 100.0, 100.0 | 100.0 | 4.5, 1.2 | 4.2 | 0.0 | 0.2 | 25 | 39 | 0.001 |
+| 14.4, ±45° | 100.0, 99.9 | 95.7 | 5.7, 1.6 | 5.0 | 1.4 | 6.7 | 22 | 34 | 0.180 |
+| 14.4, +45/−60° | 99.6, 98.7 | 96.2 | 6.8, 2.9 | 5.6 | 2.2 | 6.6 | 20 | 25 | 0.270 |
+| 17, 0° | 100.0, 100.0 | 100.0 | 1.0, 0.8 | 0.4 | 0.0 | 0.0 | 26 | 35 | 0.001 |
+| 17, ±45° | 100.0, 100.0 | 96.1 | 2.3, 1.1 | 1.2 | 1.1 | 6.2 | 22 | 35 | 0.181 |
+| 17, +45/−60° | 99.9, 99.4 | 96.5 | 3.7, 2.4 | 1.8 | 1.9 | 5.9 | 21 | 26 | 0.279 |
+
+(Theirs: Tables 1 and 2, and the bars of Figs. 12 to 14, measured. "Clear of the frame" is over
+the sections that do not touch it, the shift below taken off. They say that tracks of 10 slices
+or fewer were removed, but at 4.1 pixels 10 % of the fibres at ±45° are no longer than that, and
+they miss 6 % only: the rule was not strict, so that both counts are given.)
+
+*Fibres.* With tracks of 3 slices and more, 97 to 100 % of the fibres of the plies at an angle
+are found, for their 94 to 97 %; with 11, more than theirs from 14.4 pixels, as many at 8.8, and
+fewer at 4.1 (86 to 90 % for 94 %). The tracks of these plies are nearer to their true length (1
+to 6 % off, for 6 to 8 %). At 0° both find nearly all, over their whole length.
+
+*Centres.* Ours are the nearer at 4.1 pixels, theirs on the finer scans: at 17, theirs are off
+by 0.4 to 1.8 % of a diameter and ours by 1.0 to 3.7 %. Much of ours comes from the sections cut
+by the frame, 5 to 11 % off, whose centre is that of the part in the image (`FibreTracks.cut`
+marks them); clear of the frame the error is 0.8 to 2.4 %. On the scans of 8.8 and 14.4 pixels
+both hold the shift of the tables (next paragraph), which alone makes 4.2 %. They do not mention
+it, but it explains why their error at 0° falls from 4.2 to 0.4 % between 14.4 and 17 pixels.
+
+*Areas* are too small in both, for the profile of the fibres (below): by 20 to 45 % here, and by
+24 to 64 % there, as they keep the least radius along each track, where we take the median.
+*Directions*: half our fibres are within 0.3° of the true line, but the mean goes up to 1.2° in
+the plies at an angle. At ±45° and 17 pixels, the tracks with less than a tenth of their
+sections cut by the frame are 0.16° off on average, and those with more than three tenths,
+mostly short, 5 to 9°: leave them out where directions matter. The paper gives the error in per
+cent, 0.03 to 1.04 for these plies, without saying of what angle, so that it is not compared.
+
+The centres are off by a constant 0.03 of a diameter from those of the tables, which is half a
+pixel of the finest scans on each axis: the coarser scans were made from these without moving
+the origin. The scatter is taken about it. The radii come out small, by 10 to 25 %, because the
+images imitate the profile of fibres in real scans, which their authors put down to beam
+hardening: brightest in a ring at half the radius, and darker at the edge than the matrix. Give
+`radius` where the size of the fibres matters. Emerson et al.'s region (§337) is tracked with
+the new default as before: 31 491 tracks instead of 31 807, the angles the same to 0.001°.
+
+*Limits.* The scans are synthetic: fibres perfectly straight, of two phases, without voids or
+cracks. Their profile is that of a real fibre, but the noise is Gaussian.
+
+## 384. Fibres of kidney-shaped section, and a carbon-fibre ply from its constituents (`models.kidney_fibers`, `validation.carbon_ply`)
+
+Carbon fibres spun from a solution into a coagulating bath often have the section of a bean
+rather than a disc. `kidney_fibers` packs long parallel fibres of such a section.
+
+**The section.** A kidney is the set of the points closer than `t` to a circular arc of radius
+`ρ` that turns by the angle `β` (`bend`), of length `l = ρβ`. Its developed length over its
+thickness is `a = 1 + l/2t` (`aspect_ratio`). As long as `t ≤ ρ`, that is `β ≤ 2(a − 1)`, and `β
+≤ π`, it does not fold upon itself, and Pappus and Guldin's theorem gives the area and the
+perimeter of the straight capsule of the same arc,
+
+    A = 2tl + πt²,   P = 2l + 2πt,
+
+with `A = πr²` for the `radius` `r` of the disc of the same area (a number, or a law, one per
+fibre). `a = 1` is a disc and `β = 0` a capsule. The distance of a point to the section is its
+distance to the arc less `t`: exact, along the radius where the direction of the point from the
+centre lies within the arc, to the nearer end elsewhere. It is the new shape `arc` of the
+capsules, rings and polygons of `models.shapes`, so that voxels, supersampling, conforming
+meshes and the implicit functions (§75) follow.
+
+**The packing.** Two sections are as far apart as their arcs, less `2t`. The least distance of
+two arcs is among a few candidates: zero where the circles cross within both arcs, the distances
+of the four ends to the other arc, and those along the line of the centres where it meets both
+arcs. The kernel is checked against arcs sampled finely. The sections, their directions uniform,
+are placed at a fraction of 0.2 one after another, then shaken and grown together (hard bodies
+by Monte Carlo): each in turn is moved and turned at random, the move kept when it comes no
+closer than `min_gap` to its neighbours; after each sweep all grow by what the closest pair
+leaves, 2 % at most, until they have their size. Fractions up to 0.75 are reached. The fraction,
+the number per unit area and the specific surface `p E[P]/E[A]` are exact.
+
+**A ply.** NIST's Materials Data Repository holds the tests of a unidirectional ply of A42
+fibres in an epoxy resin at a nominal fraction of one half, with micrographs of its section. No
+licence is stated: `validation.carbon_ply` fetches the micrograph (6 MB), and quotes the few
+constants measured. Gao et al. (2020) give the constants of the fibre (245, 19.8 and 29.2 GPa
+for `E11`, `E22`, `G12`, 0.28 and 0.32 for `ν12`, `ν23`) and of the resin (3.803 GPa, 0.39),
+note that the sections are beans, and compute discs. `examples/carbon_ply.py` takes 3 minutes.
+
+*The sections.* The fibres are 5 µm thick at most for pixels of 0.3 µm, and their edges are
+dark, so that the area above a grey level is not that of the fibre. Their number hardly depends
+on the level: 1957 to 2063 fibres (thresholds of 85 to 115 of 255), 0.0126 to 0.0133 per µm².
+With the area of a filament by the weight of the tow (1600 tex, 24 000 filaments of 1.78 g/cm³:
+37.4 µm²) they give a fraction of 0.47 to 0.50. The kidney of the same second and third central
+moments as the median fibre has an aspect ratio of 2.2 to 2.5 and a bend of 85 to 90° for the
+bright core, and an aspect ratio of 1.9 once its outline is widened evenly to the area of the
+filament. On drawn kidneys, `sections` finds the aspect ratio within 0.1 and the bend within
+10°.
+
+*The constants* (GPa), at a fraction of 0.5, from six packings of 80 fibres on 400 × 400 pixels
+(§12), averaged about the axis; the spread of the packings is 0.05 for `E1`, 0.01 for `E2` and
+0.03 to 0.07 for `G12`:
+
+| | `E1` | `E2` | `G12` | `G23` | `ν12` |
+|---|---|---|---|---|---|
+| tests | 125.2 (122.7 to 129.6) | 8.89 (8.76 to 9.10) | 4.82 ± 0.24 | | 0.327 (0.32 to 0.33) |
+| composite cylinders (§96) | 124.4 | 8.48 | 3.65 | 2.80 | 0.332 |
+| discs at random | 124.5 | 8.62 | 4.24 | 2.86 | 0.331 |
+| kidneys at random | 124.4 | 8.64 | 4.38 | 2.87 | 0.331 |
+| discs, resin of the torsion tests | 124.6 | 8.99 | 4.47 | 2.98 | 0.331 |
+| kidneys, resin of the torsion tests | 124.5 | 9.01 | 4.61 | 2.99 | 0.331 |
+| discs, resin of the summary | 124.8 | 9.49 | 4.79 | 3.15 | 0.332 |
+| kidneys, resin of the summary | 124.7 | 9.50 | 4.93 | 3.16 | 0.331 |
+
+Nothing is fitted. With the constants published for the resin, `E1` and `ν12` are those of the
+tests, `E2` is 3 % below them and `G12` 9 %. The axial shear modulus is where the models differ.
+Packing the fibres at random gives it 16 % more than the composite cylinders. The beans add 3 %
+to it and nothing to the other constants, so that Gao et al.'s remark that the shape does not
+matter holds but for the shear. A closed form tells the direction: in axial shear a rigid fibre
+polarizes the matrix around it, on average over the directions, by `2πc²` for `c` the outer
+conformal radius of its section, and of all the sections of a given area the disc has the least
+`c` (Pólya & Szegő 1951). `2πc²/A` is 2 for a disc and 2.14 for this kidney, 7 % more for dilute
+rigid fibres.
+
+The shear modulus of the resin matters more. It is 1.37 GPa by the constants above. The
+programme measured it directly: 1.46 ± 0.08 GPa by the torsion of four thin tubes, and 1.59 ±
+0.11 GPa in an earlier summary of its tests. With the torsion tests (`E` in proportion, `ν`
+kept) every constant of the ply of kidneys is within the spread of its tests; with the summary
+`E2` goes 7 % above them. From one resin to another `G12` moves by 13 %, four times the effect
+of the shape, so that the tests cannot tell the beans from discs.
+
+*Limits.* One micrograph; the tests along the fibres of the later batch of plates (138.2 GPa)
+are left out, as its fraction is not known. The kidneys all have the median shape.
+
+## 385. The texture of a steel sheet stretched along five paths (`validation.steel_texture`, `io.popla`)
+
+Creuziger et al. (2014) stretched a sheet of 1008 steel to about 10, 20 and 30 % along five
+paths (tension and plane strain along the rolling and the transverse directions, and balanced
+biaxial tension), measured the pole figures {110}, {200} and {211} of the sheet as received and
+of the fifteen others by neutron diffraction, and predicted these with the viscoplastic
+self-consistent code VPSC. Their record (CC0, 11 MB) holds the figures, the 24 938 weighted
+orientations fitted to the sheet as received, VPSC's inputs and its results.
+
+**The files.** `io.popla` reads the figures (`.epf`, popLA's fixed columns: densities in
+hundredths of a random texture, by circles of 5° in tilt, the first the pole itself) and lists
+of weighted orientations (`.wts`, `.tex`: angles of Bunge, Kocks or Roe). The densities are
+normalized by the areas of their points on the sphere.
+
+**The model.** `stretch` draws an orientation from those of the sheet as received for each voxel
+of a periodic cube of 10³, and stretches it in finite strains with the full-field solver (§34).
+The velocity gradients, the slip systems {110}⟨111⟩ and {112}⟨111⟩, the elastic constants, the
+strengths, Voce's hardening and the exponent of the rate are those of VPSC's inputs: the two
+models differ in the neighbours of the grains only, each in the mean medium for VPSC, among its
+own neighbours here. morphoGen's hardening saturates system by system where Voce's law takes the
+slip of all of them together; the two are the same when four systems share the slip, which is
+assumed. Nothing is fitted. Two cubes for each path make 2000 grains; the ten runs, of 16 steps,
+take 8 minutes on four cores (`examples/steel_texture.py`).
+
+**The comparison.** The pole figures of the orientations are computed on the points measured,
+with a kernel of 4° half width, which best gives back the figures of the sheet as received (rms
+differences of 0.079, 0.070 and 0.065 of a random texture; 0.166, 0.084 and 0.098 at 7.5°). What
+is compared is the change from the sheet as received, `Δp` predicted and `Δm` measured, weighted
+by the areas of the points: their correlation; the *pace* `⟨Δp Δm⟩/⟨Δp²⟩`, the share of the
+predicted change that took place if the pattern is right; and the share of `⟨Δm²⟩` that the
+prediction explains, `1 − ⟨(Δm − Δp)²⟩/⟨Δm²⟩`, negative when no change at all would be the
+better prediction.
+
+| sheet | correlation, VPSC | full field | pace, VPSC | full field | explained, VPSC | full field |
+|---|---|---|---|---|---|---|
+| tension, rolling direction, 10 % | 0.81 | 0.83 | 0.94 | 0.89 | 0.65 | 0.67 |
+| tension, rolling direction, 20 % | 0.77 | 0.81 | 0.63 | 0.69 | 0.38 | 0.53 |
+| tension, rolling direction, 30 % | 0.83 | 0.87 | 0.59 | 0.65 | 0.35 | 0.55 |
+| tension, transverse, 10 % | 0.58 | 0.58 | 0.57 | 0.62 | 0.14 | 0.21 |
+| tension, transverse, 20 % | 0.81 | 0.88 | 0.60 | 0.75 | 0.37 | 0.68 |
+| tension, transverse, 30 % | 0.79 | 0.85 | 0.62 | 0.73 | 0.39 | 0.62 |
+| plane strain, rolling direction, 10 % | 0.60 | 0.60 | 0.30 | 0.40 | −1.62 | −0.47 |
+| plane strain, rolling direction, 20 % | 0.59 | 0.72 | 0.21 | 0.39 | −4.56 | −0.74 |
+| plane strain, rolling direction, 30 % | 0.52 | 0.68 | 0.17 | 0.32 | −6.40 | −1.56 |
+| plane strain, transverse, 10 % | 0.80 | 0.86 | 0.61 | 0.80 | 0.37 | 0.68 |
+| plane strain, transverse, 20 % | 0.74 | 0.89 | 0.39 | 0.66 | −0.78 | 0.57 |
+| plane strain, transverse, 30 % | 0.66 | 0.83 | 0.34 | 0.58 | −1.17 | 0.32 |
+| balanced biaxial, 10 % | 0.92 | 0.92 | 0.77 | 0.67 | 0.76 | 0.64 |
+| balanced biaxial, 20 % | 0.92 | 0.96 | 0.59 | 0.59 | 0.43 | 0.48 |
+| balanced biaxial, 30 % | 0.84 | 0.85 | 0.58 | 0.46 | 0.33 | −0.25 |
+
+The full field has the pattern of the change at least as well as VPSC on each of the 15 sheets,
+and explains more of it on 13, by far in plane strain, where the self-consistent model does 1.6
+to 6 times too much. The two exceptions are in balanced biaxial tension, at 10 and 30 %. In
+plane strain along the rolling direction both models do worse than no change at all.
+
+Both share the same fault, a pace below one: they predict the right poles growing, and more of
+them than there are. How much more depends on the kernel. With 7.5° instead of 4° the
+correlations move by 0.06 at most in the full field, but the pace rises to between 0.78 and 1.30
+on four of the five paths (0.49 to 0.57 in plane strain along the rolling direction). The
+textures predicted are therefore too sharp, and these figures do not tell whether the grains
+turn too fast or spread too little: a grain here is a voxel, of one orientation, where a real
+grain breaks into parts that turn apart, and VPSC's grains are of one orientation as well. The
+neighbours of a grain, which the full field adds, spread the orientations and account for a part
+of the difference only.
+
+*Limits.* A voxel per grain, equiaxed grains, no correlation of the neighbours' orientations
+(the record has figures, not maps). The neutron figures have their own errors: the record gives
+none.
+
+## 386. An aluminium foam and its printed copies crushed (`validation.foam_crush`, `mesh.surface`, `homogenization.fft_nonlinear`)
+
+Matheson et al. (2017) scanned a cylinder of open-cell cast 6061 foam (5 pores per inch, 10 mm
+across, 18.3 mm high), printed two copies of the scan by laser powder bed fusion, and crushed
+the three under tomography. The record (hdl:11256/949, CC0) holds the surfaces of the 21 scans.
+`foam_crush.fetch` reads the three that were not crushed out of the archive by range requests
+(117 MB of 973). `examples/foam_crush.py` takes about 5 minutes.
+
+**From a surface to voxels.** `SurfaceMesh.voxelize` fills a closed surface on a grid. A line of
+voxel centres along the third axis crosses the triangles whose projections hold it, and each
+crossing changes the winding number beyond it by one, up or down with the side that the triangle
+faces. The voxels where that number is not zero are solid, so that cavities and overlapping
+shells come out right. A point on the edge common to two projections is given to one of them by
+the top-left rule of rasterization, so that a closed surface leaves no line open; a line that
+does not come back to zero reveals an open one, which is refused. `io.meshes.read_stl` now reads
+STL files of text as well as binary ones.
+
+**Nearly empty images.** The FFT solver of §34 preconditions with a homogeneous medium, and
+seven eighths of these images are pores: its conjugate gradients take hundreds of iterations.
+`NonlinearFFTProblem(preconditioner="factorized")` assembles the elastic stiffness of the voxels
+that carry a material (§12's elements), factorizes it once, and uses it instead; nodes that only
+pores touch stay at rest. The solution is the same, since a preconditioner changes the way to it
+only. An elastic path takes 6 iterations against 73 in the test, and a foam of 0.4 mm voxels is
+crushed in 10 s against more than 80 s. The factors take memory: it serves images whose solid is
+thin, not dense ones. It runs on the CPU, for the Newton scheme.
+
+**The scale.** The surfaces are smaller than the foams, which neither the record nor the paper
+says. The height, the diameter and the density of the paper (a volume of metal over that of the
+nominal cylinder) give three factors for each:
+
+| | height | diameter | density |
+|---|---|---|---|
+| cast | 1.068 | 1.058 | 1.054 |
+| copy A | 1.085 | 1.060 | 1.064 |
+| copy B | 1.221 | 1.204 | 1.211 |
+
+They agree within 2.5 % for each foam and differ from one to the next: the unit of the files is
+not one unit. The factor of the density is used. The scans called "2 mm" in the record are 1.35
+to 1.55 mm shorter than the first ones.
+
+**The copies.** `register` lays a copy on the cast foam (all the turns about the axis and both
+ends up by FFT, then a descent on the turns, the shift and the size). The two copies are on it
+with a correlation of 0.98, turned by about 14° and 20°, neither upside down. The metal overlaps
+by 0.88 (twice the common volume over the sum). On the 97 and 98 % of the surface where the two
+lie within 0.5 mm, the copies are thicker by 12 µm (A) and 23 µm (B) on average, with a standard
+deviation of 0.1 mm, about the size of the voxels.
+
+**The first collapse.** `crush` presses the foam between two rough platens a hundred times
+stiffer than the metal, in small strains, up to its limit load; the metal is elastic and
+perfectly plastic. The ends of the foams are uneven: after 0.5 mm the platens touch 7 to 11 mm²
+at each end of the cast foam, but 2 to 4 mm² at the upper end of the copies. Without care the
+first ligament touched yields alone, at 71 to 130 N for the copies. `seat` sets the platens 0.5
+mm into each end, metal that flattens before the foam gives way. The paper gives no strength of
+the metals. For the cast foam, sold in the T6 temper, that of wrought 6061-T6 is taken, 276 MPa.
+The load is in proportion to it, so that the measured load of a printed copy gives the strength
+of its metal:
+
+| | measured (N) | voxels 0.33 mm | voxels 0.25 mm | 0.33 mm, platens at 1 mm | strength of the metal for the measured load (MPa) |
+|---|---|---|---|---|---|
+| cast | 335 | 365 | 364 | 366 | 253 to 254 |
+| copy A | 200 | 377 | 362 | 454 | 122 to 152 |
+| copy B | 200 | 431 | 437 | 440 | 125 to 128 |
+
+The cast foam is predicted 9 % above its test, with a handbook's strength and nothing fitted.
+Its load is the same on voxels of 0.33 and 0.25 mm and with the platens at 1 mm. The copies hold
+more metal and should carry as much or more, but carried 40 % less. That of copy A depends on
+the platens (a fifth more at 1 mm than at 0.5), as its upper end is the most uneven. A metal of
+120 to 150 MPa would give their loads. The printed 6061 was held at 240 °C for 6 h and neither
+solution treated nor aged, so a lower strength is expected; but the paper, which does not
+discuss it, finds the printed metal more brittle, with more of its ligaments broken, and a
+ligament that breaks before the limit load lowers it too. The computation cannot tell the two
+apart.
+
+*Limits.* The strengths of the printed copies are deduced, not checked against a test of the
+metal, and count its breaking as a lower strength. The stiffness (5300 to 6600 N/mm) is not
+compared: the measured curves start with the settling of the ends. The first loads of the paper
+are read on its Fig. 4. The kinds of deformation of the ligaments that the paper counts by eye
+on the crushed scans are not reproduced, nor the crushing beyond the first collapse, which takes
+contact and finite strains.
 
 ## 387. Printed lattices against their design, by tomography (`validation.printed_lattices`)
 
@@ -39406,6 +40355,252 @@ sphere and of a gyroid (1 to 2 %); the record, its `L³` linear in time past the
 curvature more than 1.5 times as spread. Slow: 64³ points at the age 160 against the record
 (0.045 on the curvature, 0.010 on the genus, 0.02 root mean square on the autocorrelation).
 
+## 391. The stress of each grain of a part whose grains are not meshed (`homogenization.localization`, `structures.grains`)
+
+The analysis of a part with the effective behaviour of its polycrystal (§201) gives one stress
+where there are many grains, and a crack starts in one of them. Bovet, Chiaruttini & Vattré
+(2026) mesh the grains of whole turbine blades and train a network on the results to spare the
+next computation. Micromechanics answers the same question in closed form, with nothing to
+train: it is what such a network has to beat.
+
+**The grain in the aggregate.** A grain is a ball of its crystal in the medium that the whole
+aggregate makes, the self-consistent one of Kröner (1958) and Hill (1965). With $P$ Hill's
+polarization tensor in the medium $C_0$, $C_g$ and $\alpha_g$ the stiffness and the expansion of
+the grain, its mean strain under the macroscopic strain $E$ and a change of temperature
+$\Delta T$ is
+
+$$\bigl(I + P\,(C_g - C_0)\bigr)\,\varepsilon_g = E + P\,(C_g\alpha_g - \beta_0)\,\Delta T ,$$
+
+and $\beta_0 = C_0\alpha_0 = \langle B_g^T C_g \alpha_g\rangle$, $B_g$ the inverse of the
+matrix on the left, makes the grains add up: their mean strain is $E$, their mean stress
+$C_0(E - \alpha_0\Delta T)$. Without a texture the medium is isotropic; its two moduli are found from
+the invariants of one crystal, without a sum over orientations (Hershey's cubic equation comes
+out).
+
+**Its neighbours.** Two grains of the same orientation do not have the same stress: a stiff one
+in line with the load relieves the next. Seen from the medium the grain $h$ is a uniform
+polarization $\tau_h = (C_h - C_0)\,\varepsilon_h - (C_h\alpha_h - \beta_0)\Delta T$, and
+
+$$\varepsilon_g + P\,\tau_g + \sum_{h\ne g} T_{gh}\,\tau_h = E_g , \qquad
+T_{gh} = \Bigl\langle \int_h \Gamma(x - x')\,dx' \Bigr\rangle_g .$$
+
+The Green function of an isotropic medium is biharmonic, so that its mean over a ball of radius
+$a$ is $f + \frac{a^2}{10}\nabla^2 f$ exactly, and for two balls apart
+
+$$T_{gh} = V_h \Bigl(1 + \frac{a_g^2 + a_h^2}{10}\,\nabla^2\Bigr)\,\Gamma(x_g - x_h),$$
+
+a sum of terms in $R^{-3}$ and $R^{-5}$ (the pairs of Berveiller, Fassi-Fehri & Hihi 1987, for a
+whole population as in Molinari & El Mouden 1996). The closed form is tested against the double
+integral. The balls have the volumes of the grains. Where two neighbours are nearer than the sum
+of their radii — grains are not balls — both radii of the $R^{-5}$ term are reduced until they
+touch: the error in the table below is 4.9 % without this reduction, and 13.5 % without the
+$R^{-5}$ term. The sum runs over the grains within three mean diameters, and GMRES solves the six
+equations per grain in about ten iterations without storing the operator.
+
+**Against full fields.** Periodic Voronoi polycrystals of a nickel alloy (259.6, 179.0 and
+109.6 GPa: anisotropy 2.7) in elastic tension, 250 grains on $48^3$ voxels, the FFT solver as the
+reference; the von Mises stress of the mean stress of each grain, over 1000 grains drawn apart
+from those on which the reduction of the radii was chosen:
+
+| Estimate | Root mean square error | Grains within 10 % |
+|---|---|---|
+| the macroscopic stress in all | 17.2 % | |
+| self-consistent, the orientation alone | 6.4 % | 88 % |
+| with the neighbours | 4.2 % | 98 % |
+
+At a free surface the medium stops where the estimate believes that it goes on: in a plate the
+error with the neighbours is 5.6 % for the grains at the surface and 4.6 % for the others (8.0
+and 6.6 % without). The stress at a boundary or a triple line inside a grain is not given; it
+takes the mesh of §392.
+
+**The grains of a part.** Their centres are drawn a hard core apart (random sequential
+addition, §3), with the density $6/(\pi D^3)$ of the local size $D(x)$: a number, a field,
+finer grains near the surface (`graded_size`). Each point belongs to the nearest centre;
+volumes, centroids and the elements that a grain covers are measured on points spread over the
+mesh. The macroscopic strain is averaged over each grain, and the system above has these $E_g$
+on its right. A plate of $20\times10\times4$ mm with a hole and 11,470 grains of 0.5 mm: 2.8 s
+to draw them, 1.6 s for their stresses; the highest is 342 MPa, where the macroscopic stress
+peaks at 287.
+
+**The largest grain of another part.** The next part has other grains. With $n_e = V_e/V_g$
+grains in the element $e$ and $P_e(s)$ the probability that a grain drawn in the texture has
+there a stress below $s$,
+
+$$P(\text{no grain above } s) = \prod_e P_e(s)^{n_e} .$$
+
+Since the self-consistent stress is a function of the orientation, it is bounded: the law tends
+to the worst orientation at the most loaded place, not to one of the laws of extremes of §388.
+The neighbours spread it further, by a factor taken log-normal whose relative deviation
+(`neighbour_scatter`, 0.085 for this alloy) is measured on a periodic population. The law is
+tested against draws, with and without this scatter. The independent draws of a test are kinder
+than a part. In the turning plate of the template `structure_polycrystal` (2,700 grains, 60
+draws) the resolved shear stress of the highest grain is 74, 79 and 85 MPa at 5, 50 and 95 %.
+The law gives 77, 82 and 90: one scatter for all the grains is a little too much for the
+highest. Without the scatter it gives 72, 76 and 79, too low.
+
+## 392. Grains inside a part, meshed and computed one by one (`mesh.grains`, `structures.resolved`)
+
+The estimate of §391 supposes a grain small before the part. A wall of two grains, or a notch of
+their size, takes the grains themselves.
+
+**The mesh.** The grains are the cells of a tessellation, Voronoi's or Laguerre's, cut by the
+surface of the part. The cells are polyhedra known exactly (§19); the surface is that of the CAD
+file, curved. Their facets go to the CAD kernel (OpenCASCADE through gmsh), which cuts the solids
+of the part along them. Two pieces share the face between them, so that the mesh conforms to
+the grain boundaries, and the faces of the part keep their numbers, so that the conditions of an
+analysis act as they did. Each piece of a face takes the number of the CAD face on which it
+lies, and the areas of the pieces must add up to that of the face, those of the grains to the
+volume of the solid: the map that the kernel gives with its pieces is wrong for some faces in
+gmsh 4. A cell is convex: the grain of a piece is that of its centroid. A
+plate with a hole and 179 grains is cut in 3.6 s and meshed in 12 s, 81,045 tetrahedra of mean
+quality 0.73, none in a wrong grain. The short edges of a tessellation leave a few flat elements,
+about one in several hundred. The kernel sets the limit: it takes 21 s to cut 610 grains,
+and 43 s for 812 of graded sizes, meshed in 24 s more.
+
+**The analysis** is that of §201 with the stiffness and the expansion of its crystal in each
+grain. The stress jumps across a boundary: at the nodes it is averaged within each grain alone,
+and a node of several grains keeps the highest of these means. Tests: grains all turned alike
+are one crystal, the energy lies between the bounds of Voigt and of Reuss, and an isotropic
+expansion leaves cubic grains free of stress. The files for Abaqus and CalculiX have a section
+and a material per grain.
+
+**What the estimate is worth in a thin wall.** The same plate computed with its grains, against
+the estimates of §391 for the same grains (root mean square of the error on the von Mises stress
+of each):
+
+| Grains through the wall | Macroscopic stress | Self-consistent | With the neighbours |
+|---|---|---|---|
+| 2.7 | 14.8 % | 8.3 % | 6.7 % |
+| 1.6 | 13.8 % | 8.5 % | 7.8 % |
+| 1 | 5.6 % | 6.8 % | 9.0 % |
+
+With one grain through the wall nothing surrounds a grain and the load goes from one to the
+next: the macroscopic stress is then the better estimate.
+
+**The load of rotation**, $\rho\,\omega^2 r$ away from an axis, comes with it (`centrifugal`):
+with $r$ linear in an element the loads of its nodes are integrated exactly. A slender bar
+turning about its end has the stress $\rho\,\omega^2(L^2 - x^2)/2$ (tested).
+
+## 393. Slip by dislocations: densities that harden, a velocity that depends on the temperature (`homogenization.dislocations`)
+
+The power law of §32 has one set of constants per temperature. A law written on the
+dislocations carries the temperature in its physics. It is another choice for the rate and the
+hardening of `CrystalPlasticity` (its `dislocations`), after the law that Bovet et al. (2026)
+gather from Orowan (1940), Teodosiu & Sidoroff (1976), Mecking & Kocks (1981) and Kocks & Mecking
+(2003). On the slip system $s$, of density $\rho^s$:
+
+$$\dot\gamma^s = \rho^s b\,v^s\,\mathrm{sign}(\tau^s), \qquad
+\dot\rho^s = \frac1b\Bigl(\frac{\sqrt{\sum_r h_{sr}\rho^r}}{K} - 2y_c\,\rho^s\Bigr)|\dot\gamma^s|, \qquad
+\tau_c^s = \tau_0 + \alpha\mu b\sqrt{\textstyle\sum_r h_{sr}\rho^r}.$$
+
+The dislocations are stored over a mean free path of $K$ spacings of the forest and annihilate
+within $y_c$; the density of a crystal whose systems all slip alike saturates at
+$\bigl(\sqrt{\sum_r h_{sr}}/(2 y_c K)\bigr)^2$ (tested). The velocity follows the overstress $x
+= |\tau| - \tau_c > 0$. The obstacles are passed by thermal activation, and phonons drag the
+dislocations between them:
+
+$$\frac1v = \frac1{v_{th}} + \frac{B}{b\,x}, \qquad
+v_{th} = 2\nu_D\,\frac{c_l}{\sqrt\rho}\Bigl(\frac{b}{l_L}\Bigr)^2 e^{-Q/k_BT}\sinh\frac{x}{\tau_T}, \qquad
+\tau_T = \frac{k_BT}{c_a l_L b^2}, \qquad B = \frac{c_d k_B T}{v_s b^2},$$
+
+with $Q = Q_0 + c_q (T/T_0 - 1)^p$ above $T_0$ and $\mu = \mu_0 + \mu'(T - T_0)$. The
+temperature of a point is that of the crystal plus the change that the loading path gives.
+
+**Integration.** The rate runs over tens of decades with the stress, so that the flow rule is
+solved as a stress: $|\tau| - \tau_c = x(\Delta\gamma/(\Delta t\,\rho b))$, the inverse of the
+velocity, by Newton's iterations on $\ln x$ between bounds in closed form (the activated or the
+dragged velocity alone on one side, twice the slowness of the larger on the other). The
+densities at the end of the step solve their own implicit equations for given slips, and the
+active set and the tangent are those of §32. The tangent is not symmetric; it equals the finite
+differences of the stresses to $10^{-5}$ in small and finite strains, at two temperatures. A
+single crystal pulled along $[100]$ follows the rate equations integrated apart by a stiff
+solver.
+
+**In use.** With the constants of the paper, a modulus $\mu$ of 77 GPa at 298 K that falls by
+32 MPa/K, and a rate of $10^{-3}$ /s — two values that the paper does not state — 30 grains on
+$12^3$ voxels yield near 1050 MPa at 298 K and reach a true stress of 1212 at 10 % of strain,
+the density growing from $1.2\cdot10^{13}$ to $1.0\cdot10^{14}$ /m² over the twelve systems. At
+1088 K they yield near 530 MPa. The paper reports 1250 and 690 for its own aggregates: the
+ratio of the two temperatures is found again (0.50 against 0.55), the level depends on what is
+not stated. The constants are not offered as those of an alloy: at 1088 K they give a
+polycrystal a modulus of 87 GPa, where the data sheet of the alloy gives 147.
+
+The dislocations that the gradients of slip need are left out. In the blades of the paper their
+mean is $3\cdot10^9$ /m² against $10^{12}$ at the start on each system: at grains of half a
+millimetre they do not count.
+
+## 394. Parts shared between the processes of a cluster: FETI on subdomains of whole grains (`structures.domains`)
+
+The solvers of a part work in the memory of one machine: a factorization, or conjugate gradients
+preconditioned by multigrid. The grains of §392 fill it soon. Here the mesh is cut into
+subdomains, each factorized by the process that holds it, and the forces between them are the
+unknowns.
+
+**The cut.** The cells of the cut are the grains, or clusters of elements in a homogeneous part.
+Their graph is halved again and again along its axis of inertia, each half improved by the moves
+of Fiduccia & Mattheyses (1982) within 2 % of balance. A grain is whole in one subdomain, as in
+Bovet et al. (2026): the jumps of stiffness then lie on the interfaces, where the preconditioner
+sees them. A grain of more than half a subdomain is cut all the same.
+
+**The dual problem** (Farhat & Roux 1991). Torn apart, the subdomains are held together by the
+forces $\lambda$ between them:
+
+$$K_s u_s = f_s + B_s^T\lambda, \qquad \sum_s B_s u_s = 0, \qquad
+u_s = K_s^+(f_s + B_s^T\lambda) + R_s\alpha_s ,$$
+
+$R_s$ the rigid motions of a subdomain that floats. With $F = \sum_s B_s K_s^+ B_s^T$, $G =
+[B_s R_s]$ and $P = I - G(G^TG)^{-1}G^T$, the forces solve $P^TFP\,\lambda = -P^Td$ by
+conjugate gradients. $G^TG$ has six unknowns per subdomain and couples all of them at once: at
+a given number of elements in each, the conditioning does not depend on their number (Farhat,
+Mandel & Roux 1994). The preconditioner is $\sum_s \tilde B_s S_s \tilde B_s^T$, $S_s$ the
+Schur complement of the interface of the subdomain, each $\tilde B_s$ weighted by the
+stiffnesses on both sides (Rixen & Farhat 1999).
+
+**Several directions at once.** Each term of the preconditioner is a direction. To minimize
+over all of them costs a right-hand side per subdomain and saves iterations where the
+subdomains differ (Gosselet, Rixen, Roux & Spillane 2015). Spillane's (2016) local test
+chooses: with $x$ the change of the residual $r$ in an iteration and $H_s = \tilde B_s
+S_s\tilde B_s^T$, the subdomain gets its own direction when $x^TH_sx < \tau\,r^TH_sr$, the
+others share one (Bovet, Parret-Fréaud, Spillane & Gosselet 2017). Beyond 64 subdomains,
+neighbours share theirs (Bovet, Parret-Fréaud & Gosselet 2021). All the directions are kept and
+made conjugate again.
+
+**What is computed how.** A subdomain is ordered by nested dissection (George 1973) with
+separators of the least number of nodes (a minimal cover of the edges between the two halves,
+by a largest matching). Its generalized inverse holds six components, chosen by pivoting on the
+rigid motions. The iterations end on the residual of the whole problem, $|Ku - f|/|f|$,
+computed again from the displacements at the end; what is left is solved for in turn. Without
+these passes a contrast of $10^4$ stalls near $10^{-6}$: the first residual is far above the
+loads and leaves its round-off.
+
+**Measures.** The displacements are those of the direct solver to $10^{-9}$ (tested, for each
+choice of directions, with whole grains and with floating subdomains; to $10^{-6}$ under a
+contrast of $10^4$). Iterations to $10^{-10}$ on a bar of 9,405 unknowns, cut finer and finer:
+
+| Subdomains | One direction | Adaptive ($\tau = 0.1$) | One per subdomain |
+|---|---|---|---|
+| 4 | 35 | 36 | 28 |
+| 16 | 46 | 43 | 28 |
+| 64 | 73 | 62 | 28 |
+
+With stiff and soft cubes ($10^4$) in a checkerboard that the cut does not follow, eight
+subdomains take 112, 106 and 43 iterations to $10^{-8}$. The adaptive test saves little on these
+parts, at the threshold of 0.1; one direction per subdomain (`directions="all"`) is worth asking
+for where the contrasts cross the subdomains, or where there are many.
+
+A part of 188 grains, 221,319 unknowns, cut into 36 subdomains, on a machine of four cores:
+
+| Ranks (one thread each) | Setup | Iterations (100) | Whole | Memory of the largest |
+|---|---|---|---|---|
+| 1 | 12.0 s | 49.3 s | 61.7 s | 3.6 GB |
+| 2 | 6.9 s | 26.0 s | 33.2 s | 2.0 GB |
+| 4 | 8.3 s | 11.9 s | 20.6 s | 1.2 GB |
+
+The same solve takes 4.4 to 4.8 s by multigrid on the same four cores: in the memory of one
+machine, `auto` is the one to use. FETI is for the parts that do not fit there, and for the
+ranks of several. No run on more than one machine has been made; the exchanges between ranks
+are tested with three processes of MPI.
+
 ## 395. Ferrite and austenite in the pools of a printed steel (`models.laser_grains`, `kernels.solidification`, `validation.two_phase_steel`)
 
 A 316L steel printed by laser is austenitic, but its liquid solidifies in two ways. The crystals at
@@ -39543,6 +40738,106 @@ loss leaves ExaCA fewer small grains, hence its larger means.
 numbers are estimates. The pool of P22 is still less known than that of the calibration part. The
 transformation of the ferrite is taken as complete and without new grains, and the composition
 does not enter: the laws are those of one 316L.
+
+## 396. A specimen a few grains across, pulled to its fracture (`validation.ambench_microtensile`)
+
+**The question.** AM Bench 2022 pulled one alloy, IN625 printed by laser, at two sizes: flat
+bars of 2.54 × 1.51 mm (AMB2022-04-MaTTO, §353), and one specimen of 193 × 255 µm, a few grains
+across (AMB2022-04-MeTT; Kafka et al. 2023), both along X, the direction of the tracks. The bars
+reached 947 MPa and necked at an elongation of 0.26, the small specimen 902 MPa at 0.19. Its
+scan by X-ray tomography and the orientation map of its polished face were given to the entrants;
+its curve, its neck and its fracture were to be predicted. Does the law of the bars, with the
+shape and the grains of the specimen, give them? The answers were known when the model was
+made: this is a check, not a blind prediction.
+
+**The law of the metal** is fitted on the bars, with their fillets, in finite strains: a yield
+of 638 MPa and two terms of hardening, `87 (1 − e^(−477p)) + 813 (1 − e^(−3.9p))`. An eighth of
+a bar follows their mean curve, up to an elongation of 0.55, within 11 to 13 MPa in the root mean
+square on every mesh below, its neck included.
+
+**The fracture.** The bars broke at an elongation of 0.567 ± 0.011. The largest plastic strain
+there is no criterion: it grows with every refinement of the neck (1.10, 1.30 and 1.55 on three
+meshes). The area that the neck has lost is one, averaged over a length along the axis: the
+metal keeps its volume, so that its mean area over a length falls as the length stretches. Over
+a fifth of the square root of the section (`REACH`), its logarithmic reduction at the break is
+
+| Cells of an eighth of the bar | 8 × 3 × 3 | 11 × 4 × 3 | 14 × 5 × 4 | 18 × 6 × 5 | 24 × 8 × 6 |
+| --- | --- | --- | --- | --- | --- |
+| Logarithmic reduction of the area | 0.78 | 0.84 | 0.85 | 0.85 | 0.86 |
+
+`FRACTURE` is 0.85, the value that it converges to.
+
+**The grains.** In Taylor's model a grain of factor `M` whose slip systems share one hardening
+law, `τ(Γ)` with `Γ = M p`, resists by `M τ(M p)`; the metal, of mean factor `M̄`, by `σ(p) = M̄
+τ(M̄ p)`. So a grain of `s = M/M̄` has the law `s σ(s p)`. `taylor_factors` gives the factor of
+each crystal along a direction, its lateral strains free (the linear program of §353); `M̄ =
+2.567` is the mean over the 6,452 grains of the maps of the bars, lower than the 3.067 of a random
+texture. Over the face of the small specimen `s` is 0.978 on average, with a standard deviation
+of 0.06 between the cells of the mesh.
+
+The map shows one face. The factors of two of its points are alike over about 64 µm, a quarter
+of the thickness, and what lies below was not measured. Two assumptions bound it: the face is
+carried through the thickness, as if the grains were columns across it; or layers of 64 µm are
+laid under it, each the same face shifted and turned over at random (`interior`), ten draws.
+
+**Results**, on 48 × 6 × 5 cells of the scanned shape, without any number fitted on this
+specimen:
+
+| | Strength, MPa | at an elongation of | neck, µm | elongation at fracture | width lost |
+| --- | --- | --- | --- | --- | --- |
+| Measured | 902 | 0.189 | 1,058 | 0.242 | 0.55 to 0.65 |
+| The shape alone, one metal | 951 | 0.237 | 1,457 | 0.298 | 0.34 |
+| The grains of the face, carried through | 883 | 0.173 | 1,085 | 0.232 | 0.36 |
+| Ten random interiors | 902 ± 3 | 0.195 ± 0.012 | 262 to 1,658 | 0.250 ± 0.012 | 0.34 ± 0.02 |
+
+(± the standard deviation of the draws.) With the shape alone the specimen would behave as a
+large bar. Its grains bring the strength down by 5 %, the neck forward and the fracture with it:
+one critical reduction of the area, taken from bars whose section is 80 times larger, serves both
+sizes. The largest stress falls for two reasons, the face being 2 % softer than the bars on
+average and its sections unequal: the weakest one starts to neck while the others still harden.
+
+The place of the neck is another matter. The face carried through puts it 27 µm from the
+fracture, within the measured extent of the neck, 980 to 1,141 µm; but the frames of the scan
+and of the map agree to about 40 µm, the measured extent is a tenth of the gauge, and among the
+ten random interiors, which have the same face, two neck there and the others anywhere along the
+gauge. The grains below the face decide as much as those on it: one agreement in place is not
+evidence. Kafka et al. give the same reason for the difficulty that the entrants had with it.
+
+The width lost at the fracture is underestimated, 0.36 against 0.55 on the scan after the test
+and 0.65 on the micrographs. The model stops where the fracture starts, over a length of 43 µm;
+the measurement is of the narrowest place after the separation, and grains of one crystal
+through a neck deform unevenly across it, which an isotropic law by grain does not have.
+
+Two checks of the model itself, with the grains of the face carried through: on 72 × 8 × 6
+cells the strength is 879 MPa at 0.169, the neck at 1,059 µm and the fracture at 0.220 (883 MPa,
+0.173, 1,085 µm and 0.232 above): the fracture still moves with the mesh, by 5 %. The map
+mirrored across the width, whose sense the data leave open, changes none of them.
+
+**Through the fracture.** The same specimen, with the grains of its face carried through, was
+also broken by the nonlocal damage of §351 along its arc length: a threshold of 1.0 on the
+plastic strain, `S` = 1 MPa and a length `ℓ` of 50 µm. These break the bar, on 8 × 3 × 3 cells,
+where the bars broke: its neck is broken through at its centre at an elongation of 0.558, for
+0.567 ± 0.011 measured. The crack then runs faster than the arcs can follow, and the path ends at
+0.560 and half of the peak. The specimen, with the same three numbers, loses its load as
+
+| Cells | Strength, MPa | elongation at fracture | last load found, of the peak | width lost |
+| --- | --- | --- | --- | --- |
+| 24 × 4 × 3 | 879 | 0.255 | 11 % | 0.46 |
+| 32 × 5 × 4 | 883 | 0.242 | 23 % (stopped there) | 0.39 |
+| 48 × 6 × 5 | 883 | 0.233 | 21 % | 0.47 |
+
+for 0.242 measured. The load goes down at a nearly constant elongation and does not snap back.
+The specimen of the test broke from a higher load, 646 MPa. The agreement of the second mesh is
+an accident: the elongation falls with every refinement and has not converged, since `ℓ` is no
+larger than the elements (43 to 86 µm along the specimen, larger in the bar), which then set the
+width of the band in its place. A length that they would resolve would reach over the width of
+the specimen. This says how the specimen breaks, and supports the elongations of the table above,
+0.232 on the same cells by the area of the neck; it does not refine them.
+
+*Limits.* Each grain is isotropic: no shape change of its own, no rotation, no size effect, no
+free surface softer than the core. Taylor's factors are upper bounds, used here only as ratios.
+The interior is unknown, and the layers drawn repeat the grains of the face. One specimen was
+measured; its scatter is not known. The mesh smooths the asperities of the scan, 10 µm at most.
 
 ## References
 
@@ -42302,6 +43597,10 @@ See [specification.md](specification.md#14-references). In addition:
   Pasebani, S. (2024). Influence of travel speed on microstructure and mechanical behavior of
   Inconel 625 fabricated using wire fed laser directed energy deposition. *J. Mater. Process.
   Technol.* 330, 118464.
+* Kafka, O. L., Benzing, J. T., Moser, N., Liew, L.-A., Weaver, J., Hrabe, N. (2023). Additive
+  Manufacturing Benchmark 2022 subcontinuum mesoscale tensile challenge
+  (CHAL-AMB2022-04-MeTT) and summary of predictions. *Integr. Mater. Manuf. Innov.* 12,
+  doi:10.1007/s40192-023-00307-5. Data: doi:10.18434/mds2-2587.
 * Moser, N., Benzing, J., Kafka, O. L., Weaver, J., Derimow, N., Rentz, R., Hrabe, N. (2024).
   AM Bench 2022 macroscale tensile challenge at different orientations
   (CHAL-AMB2022-04-MaTTO) and summary of predictions. *Integr. Mater. Manuf. Innov.* 13,
@@ -42490,6 +43789,93 @@ See [specification.md](specification.md#14-references). In addition:
   network-accelerated multi-scale model for elasto-plastic heterogeneous materials subjected to
   random cyclic and non-proportional loading paths. *Comput. Methods Appl. Mech. Eng.* 369,
   113234. Data: doi:10.5281/zenodo.3902663.
+* Berveiller, M., Fassi-Fehri, O., Hihi, A. (1987). The problem of two plastic and
+  heterogeneous inclusions in an anisotropic medium. *Int. J. Eng. Sci.* 25, 691–709.
+* Bovet, C., Chiaruttini, V., Vattré, A. (2026). Full-scale crystal plasticity modeling and
+  data-driven learning of microstructure effects in polycrystalline turbine blades. *Comput.
+  Methods Appl. Mech. Eng.* 460, 119085.
+* Bovet, C., Parret-Fréaud, A., Gosselet, P. (2021). Two-level adaptation for Adaptive
+  Multipreconditioned FETI. *Adv. Eng. Softw.* 152, 102952.
+* Bovet, C., Parret-Fréaud, A., Spillane, N., Gosselet, P. (2017). Adaptive multipreconditioned
+  FETI: scalability results and robustness assessment. *Comput. Struct.* 193, 1–20.
+* Farhat, C., Mandel, J., Roux, F.-X. (1994). Optimal convergence properties of the FETI domain
+  decomposition method. *Comput. Methods Appl. Mech. Eng.* 115, 365–385.
+* Farhat, C., Roux, F.-X. (1991). A method of finite element tearing and interconnecting and its
+  parallel solution algorithm. *Int. J. Numer. Methods Eng.* 32, 1205–1227.
+* Fiduccia, C. M., Mattheyses, R. M. (1982). A linear-time heuristic for improving network
+  partitions. *19th Design Automation Conference*, 175–181.
+* George, A. (1973). Nested dissection of a regular finite element mesh. *SIAM J. Numer. Anal.*
+  10, 345–363.
+* Gosselet, P., Rixen, D., Roux, F.-X., Spillane, N. (2015). Simultaneous FETI and block FETI:
+  robust domain decomposition with multiple search directions. *Int. J. Numer. Methods Eng.*
+  104, 905–927.
+* Kocks, U. F., Mecking, H. (2003). Physics and phenomenology of strain hardening: the FCC case.
+  *Prog. Mater. Sci.* 48, 171–273.
+* Mecking, H., Kocks, U. F. (1981). Kinetics of flow and strain-hardening. *Acta Metall.* 29,
+  1865–1875.
+* Molinari, A., El Mouden, M. (1996). The problem of elastic inclusions at finite concentration.
+  *Int. J. Solids Struct.* 33, 3131–3150.
+* Orowan, E. (1940). Problems of plastic gliding. *Proc. Phys. Soc.* 52, 8–22.
+* Rixen, D. J., Farhat, C. (1999). A simple and efficient extension of a class of substructure
+  based preconditioners to heterogeneous structural mechanics problems. *Int. J. Numer. Methods
+  Eng.* 44, 489–516.
+* Spillane, N. (2016). An adaptive multipreconditioned conjugate gradient algorithm. *SIAM J.
+  Sci. Comput.* 38, A1896–A1918.
+* Teodosiu, C., Sidoroff, F. (1976). A theory of finite elastoviscoplasticity of single crystals.
+  *Int. J. Eng. Sci.* 14, 165–176.
+* Elahi, S. M., Tavakoli, R., Boukellal, A. K., Isensee, T., Romero, I., Tourret, D. (2022).
+  Multiscale simulation of powder-bed fusion processing of metallic alloys.
+  arXiv:2203.10370.
+* Fang, L., Cheng, L., Glerum, J. A., Bennett, J., Cao, J., Wagner, G. J. (2021). Data-driven
+  analysis of thermal simulations, microstructure and mechanical properties of Inconel 718
+  thin walls deposited by metal additive manufacturing. arXiv:2110.07108.
+* Gan, Z., Kafka, O. L., Parab, N., Zhao, C., Fang, L., Heinonen, O., Sun, T., Liu, W. K.
+  (2021). Universal scaling laws of keyhole stability and porosity in 3D printing of metals.
+  *Nat. Commun.* 12, 2379.
+* Gouffé, A. (1945). Corrections d'ouverture des corps-noirs artificiels compte tenu des
+  diffusions multiples internes. *Revue d'Optique* 24, 1–10 (cited from later works, not
+  read).
+* Khorasani, M., Ghasemi, A. H., Leary, M., O'Neil, W., Gibson, I., Cordova, L., Rolfe, B.
+  (2021). Numerical and analytical investigation on meltpool temperature of laser-based
+  powder bed fusion of IN718. *Int. J. Heat Mass Transf.* 177, 121477.
+* Praniewicz, M., Lane, B., Kim, F., Saldana, C. (2020). X-ray computed tomography data of
+  Additive Manufacturing Metrology Testbed (AMMT) parts: "Overhang Part X4". NIST,
+  doi:10.18434/mds2-2291.
+* Tang, M., Pistorius, P. C., Beuth, J. L. (2017). Prediction of lack-of-fusion porosity for
+  powder bed fusion. *Addit. Manuf.* 14, 39–48.
+* Weaver, J., Williams, M., Ricker, R. E., Deisenroth, D., Mekhontsev, S., Young, S., Lane,
+  B., Levine, L. (2022). AM Bench 2022 Measurement Results Data: Optical Microscopy of
+  Laser-scanned Single Tracks and Pads (AMB2022-03). NIST, doi:10.18434/mds2-2718.
+* Yeung, H., Hutchinson, K., Lin, D. (2021). Design and implementation of laser powder bed
+  fusion additive manufacturing testbed control software. *Proc. 32nd Int. Solid Freeform
+  Fabrication Symposium*, Austin. doi:10.26153/tsw/17660.
+* Yeung, H., Lane, B. M., Donmez, M. A., Fox, J. C., Neira, J. (2018). Implementation of
+  advanced laser control strategies for powder bed fusion systems. *Procedia Manuf.* 26,
+  871–879.
+* Forés-Garriga, A., Pérez, M. A., Gómez-Gras, G., Reyes, G. (2020). Role of infill parameters
+  on the mechanical performance and weight reduction of PEI Ultem processed by FFF. *Mater.
+  Des.* 193, 108810. Data: Mendeley Data, doi:10.17632/xw37dn4549.1.
+* Aktepe, E., Ergün, U. (2026). HMQ-ES-Stack-GBR: a hybrid ensemble learning model for
+  mechanical and physical quality prediction in FDM 3D printing. *Micromachines* 17(7), 859.
+  doi:10.3390/mi17070859. Data: Mendeley Data, doi:10.17632/zd6td6svd6.2.
+* Creuziger, A., Hu, L., Gnäupel-Herold, T., Rollett, A. D. (2014). Crystallographic texture
+  evolution in 1008 steel sheet during multi-axial tensile strain paths. *Integr. Mater.
+  Manuf. Innov.* 3, 1–19.
+* Gao, J., Shakoor, M., Domel, G., Merzkirch, M., Zhou, G., Zeng, D., Su, X., Liu, W. K. (2020).
+  Predictive multiscale modeling for unidirectional carbon fiber reinforced polymers. *Compos.
+  Sci. Technol.* 186, 107922.
+* Matheson, K. E., Cross, K. K., Nowell, M. M., Spear, A. D. (2017). A multiscale comparison of
+  stochastic open-cell aluminum foam produced via conventional and additive-manufacturing
+  routes. *Mater. Sci. Eng. A* 707, 181–192.
+* Pagan, D. C., Shade, P. A., Barton, N. R., Park, J.-S., Kenesei, P., Menasche, D. B., Bernier,
+  J. V. (2017). Modeling slip system strength evolution in Ti-7Al informed by in-situ grain
+  stress measurements. *Acta Mater.* 128, 406–417.
+* Pólya, G., Szegő, G. (1951). *Isoperimetric Inequalities in Mathematical Physics*. Princeton
+  University Press.
+* Turner, T. J., Shade, P. A., Bernier, J. V., Li, S. F., Schuren, J. C., Lind, J., Lienert, U.,
+  Kenesei, P., Suter, R. M., Blank, B., Almer, J. (2016). Combined near- and far-field
+  high-energy diffraction microscopy dataset for Ti-7Al tensile specimen elastically loaded in
+  situ. *Integr. Mater. Manuf. Innov.* 5, 94–102.
 * Knapp, G. L., Reeve, S. T., Coleman, J., Rolchigo, M., Stump, B., DeWitt, S., Plotkowski, A.
   (2025). Myna: connecting powder bed fusion build data to simulation tools for digital twin
   applications. *Comput. Mater. Sci.* doi:10.1016/j.commatsci.2025.114094.

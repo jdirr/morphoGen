@@ -6,6 +6,29 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Printed beads (`models.PrintedBeads`, the model `printed_beads`, and `BeadStructure`;
+  [theory notes](docs/theory.md) §373): the solid that the beads of material extrusion leave,
+  gaps included. Beads of a width and a height, their section a rectangle with rounded
+  corners, lie along rasters turned from layer to layer (density or air gap, stagger) or along
+  infill patterns, in periodic cells or free boxes. The volume fractions of the lines and of
+  the grid are exact. `printing.printed_solid` gives the same solid for a toolpath or for a
+  file of G-code, whose bead heights it finds from what lies under each path, and their
+  widths from the filament pushed.
+  `homogenization.gaps.gap_sample` keeps, in the stiffness and the conductivity by the FFT, the
+  gaps beside the contacts of the beads that are thinner than the voxels, which an image alone
+  closes; the runs of a configuration do it by themselves. `bonded_width` and `bonded_height`
+  set how far touching beads fuse, beyond or short of the flats that touch, and
+  `PrintedBeads.with_voids` the rounding that then leaves the voids of a part.
+* Infill patterns of the toolpaths (`printing.toolpath(..., pattern=)`, `models.infills`;
+  §374): `lines`, `grid`, `triangles`, `trihexagon`, `cubic`, `quarter_cubic`, `octet`,
+  `gyroid` and `concentric` beside the zig-zag, which stays the default, all laying the
+  density asked; and `overlap`, how far the infill enters the last perimeter (1, the
+  default, as before).
+* The bars of ULTEM 9085 of Forés-Garriga et al. (2020), solid and with air gaps, against their
+  beads (`validation.printed_bars`, §375): with a rounding and a modulus of the beads that come
+  from solid bars, the fifteen moduli of the sparse bars are found within 19 % on average
+  (−38 % to +6 %, all but one too soft). `examples/infill_ranking.py` asks the table of
+  Aktepe & Ergün (2026) whether the infill patterns of PLA+ bars rank by stiffness.
 * Fatigue from the pores of a scan (`morphogen.homogenization.pore_fatigue`; [theory
   notes](docs/theory.md) §352; [a paragraph of the page of
   fracture](docs/fracture.md)): the severity of each pore from its projected `√area`, its
@@ -30,6 +53,18 @@ What changed from one version of morphoGen to the next, newest first.
   (`morphogen.io.dream3d`, with h5py; [theory notes](docs/theory.md) §354): the whole or a box,
   from a disk or a server, their grains, volumes and intercepts, and their polycrystal for every
   solver.
+* The micro-tensile specimen of AM Bench 2022, AMB2022-04-MeTT
+  (`morphogen.validation.ambench_microtensile`; [theory notes](docs/theory.md) §396): a
+  specimen of IN625 a fifth of a millimetre wide, meshed from its tomography, each grain with
+  the strength of its Taylor factor (`taylor_factors`, in
+  `morphogen.homogenization.polycrystal_yield`), pulled past its neck in finite strains with
+  the law of the large bars. Its shape alone would have it behave as a large bar (951 MPa at an
+  elongation of 0.24); with ten random interiors under its measured face it carries 902 ± 3 MPa
+  at 0.195 ± 0.012 and breaks at 0.250 ± 0.012, for 902 MPa, 0.189 and 0.242 measured, nothing
+  being fitted on it but its answers being known. The place of its neck depends on grains that
+  were not measured, and the width that it loses is underestimated. Broken by the nonlocal
+  damage calibrated on the bars, along its arc length, it parts at 0.255, 0.242 and 0.233 on
+  three meshes, not converged.
 * The printed legs of AM Bench grain by grain (`morphogen.validation.ambench_volumes`): the FFT
   solver on the grains that NIST measured in three dimensions in IN625 and IN718. IN625 yields
   4 % more across the build direction than along it, IN718 4 % less. Young's modulus of IN718
@@ -51,6 +86,40 @@ What changed from one version of morphoGen to the next, newest first.
   times as long along the build direction, raise the ratio of the yield across it to that along
   it from 1.035 (texture alone) to 1.041, for 1.142 measured. NIST's compression tests, where
   the two directions change order, point to internal stresses for more than half of it.
+* Fibres of kidney-shaped section (the model `kidney_fibers`; [theory notes](docs/theory.md)
+  §384): long parallel fibres whose section is a circular arc thickened on both sides, the beans of
+  the carbon fibres spun into a coagulating bath, a disc and a capsule among them. Their exact
+  distances pack them at random up to 0.75, their directions free, and give their voxels, meshes and
+  implicit functions; area, perimeter and specific surface in closed form.
+* Four public records of NIST's Materials Data Repository measured again, each with its example:
+    * the elastic strains of the 605 grains of a Ti-7Al specimen under load (Turner et al. 2016;
+      `morphogen.validation.grain_strains`, `examples/ti7al_grains.py`, §382). The neighbours of a
+      grain raise the rank correlation from 0.42 to 0.71 at 181 MPa where the shapes are known; at
+      496 MPa slip gives the strains their spread, and hardly ranks the grains better;
+    * a carbon-fibre ply from the constants of its fibre and resin (`morphogen.validation.carbon_ply`,
+      `examples/carbon_ply.py`, §384), its bean-shaped sections measured on a micrograph: with the
+      shear modulus of the resin by torsion every constant is within the spread of the tests; the
+      beans raise the axial shear modulus by 3 %, and nothing else;
+    * the pole figures of a 1008 steel sheet stretched along five paths (Creuziger et al. 2014;
+      `morphogen.validation.steel_texture`, `examples/steel_texture.py`, §385), against crystal
+      plasticity in the full field and the authors' self-consistent model;
+    * an open-cell aluminium foam and two printed copies of it, crushed (Matheson et al. 2017;
+      `morphogen.validation.foam_crush`, `examples/foam_crush.py`, §386): their scale, their likeness
+      and the loads of their first collapse, 9 % above the test for the cast foam.
+* The synthetic scans of plies of Creveling et al. (2019), whose fibres are known one by one, in
+  `morphogen.validation.fibre_scans` (`fetch_creveling`, `creveling_stack`, `compare_tracks`,
+  `track_errors`) and in `examples/fibre_scans.py` (§383): from 8.8 pixels across, every fibre is
+  followed whole, up to 60° from the axis. By the measures of their paper, more fibres of the plies
+  at an angle are found than by their own algorithm, but the centres are less exact on the finer
+  scans.
+* `SurfaceMesh.voxelize`: the solid that a closed surface encloses, on voxels, by its winding
+  number (§386).
+* `read_stl` reads STL files of text.
+* `NonlinearFFTProblem(preconditioner="factorized")`: loading paths on images that are nearly all
+  pores, preconditioned by the factorized elastic stiffness of their solid instead of a homogeneous
+  medium (§386): the same solution in 6 iterations instead of 73 on the elastic path of its test.
+* popLA's files of textures (`morphogen.io.popla`, §385): measured pole figures (`.epf`) and lists of
+  weighted orientations (`.wts`, `.tex`).
 * Limit analysis of periodic cells: the domain of strength of cells of rigid and
   perfectly plastic phases (von Mises's or Drucker and Prager's criterion, pores) between
   a static and a kinematic bound, by second-order cone programs on the same mesh of
@@ -217,13 +286,17 @@ What changed from one version of morphoGen to the next, newest first.
   proportional path of strains is an unknown of each step, under Crisfield's constraint on
   the fluctuation (the affine part would hide a strut that snaps), through limit points and
   snap-backs; after a failure at a kink (a law that starts to soften), the step starts
-  again from the tangent ahead, in the direction along which it dissipates; where the
+  again from the tangent ahead, in the direction along which it dissipates (measured against
+  the elastic unloading of the structure as it is, plastic and damaged); where the
   tangent is indefinite (past a snap) and multigrid fails, its iterations solve a shifted
   tangent, the equilibria unchanged (`LinearSolver.solve` takes a `maxiter`).
 * A nonlocal ductile damage (`DuctileDamage(length=...)`): Lemaitre's damage grows at its
   point without bound, the source of an implicit-gradient field that degrades the stress,
   settled between the equilibria of each step on meshes; the energy to break a bar no
-  longer goes with its elements.
+  longer goes with its elements. Along an arc length, once it grows, each step is predicted
+  from the last one with its field, the passes are mixed (Anderson), and a step that only
+  unloads the damaged structure elastically is given up: the paths no longer leave the
+  fracture for that branch.
 * Mixed boundary conditions along loading paths (`NonlinearFEProblem(mesh, materials,
   "mixed")`; [theory notes](docs/theory.md) §350): on each face of the box the normal
   displacement follows the macroscopic strain and the tangential one is free, so that a
@@ -437,6 +510,55 @@ What changed from one version of morphoGen to the next, newest first.
   paper. They err by 1 % on random walks and by 5 to 8 % on cycles, which neither the domain nor
   the conformal band signals. `morphogen.validation.composite_paths` fetches the paths and
   that network.
+* The stress of each grain of a part whose grains are not meshed (`morphogen.homogenization.
+  Polycrystal`, `morphogen.structures.part_grains`, `grain_stresses`; [theory
+  notes](docs/theory.md) §391, [parts made of grains](docs/structures.md#parts-made-of-grains)).
+  The part is analysed with the self-consistent behaviour of its polycrystal; the grains are
+  drawn in it, of a size that may vary (`graded_size`), and the stress of each follows from the
+  strain around it, its orientation and its neighbours, in closed form. Against full fields of a
+  nickel alloy in elastic tension the von Mises stress of the grains is 4.2 % off (root mean
+  square), 6.4 % without the neighbours and 17 % if each grain had the macroscopic stress.
+  `largest_grain` gives the law of the largest over the parts that one can draw. In
+  configurations, a `polycrystal` material and a section `grains`; the template
+  `structure_polycrystal`.
+* Grains inside a part, meshed and computed one by one (`morphogen.mesh.grains.grain_mesh`,
+  `morphogen.structures.analyze_grains`; §392): the CAD kernel cuts the part along its grains,
+  up to a few hundred of them, and each has its crystal. It is the one to use for a wall of a
+  few grains.
+* The load of a part that turns (`structures.centrifugal`, the condition `centrifugal`), written
+  for Abaqus, CalculiX and Code_Aster too.
+* Slip by dislocations in crystal plasticity (`crystal_plasticity: {dislocations: {...}}`,
+  `morphogen.homogenization.Dislocations`; §393), after Bovet, Chiaruttini & Vattré (2026): the
+  density of each slip system hardens the others, and a thermally activated velocity gives the
+  rate and the dependence on the temperature, in the finite element and FFT solvers. The field
+  `dislocation_density`; the template `homogenization_dislocations`.
+* Parts too large for one machine (`solver="feti"`, `morphogen.structures.Domains`; §394, [large
+  parts and clusters](docs/structures.md#large-parts-and-clusters)): the mesh is cut into
+  subdomains that keep each grain whole, and an adaptive multipreconditioned FETI method solves
+  for the forces between them, on threads or on the ranks of MPI (`mpirun -n 32 morphogen
+  structure part.yaml --mpi`). `morphogen submit` writes the MPI job of a part for the usual
+  schedulers (`--launcher`). On one machine the multigrid solver stays the faster.
+* Melt pools of laser tracks, in conduction and with a keyhole, and the metal that
+  overlapping tracks leave unmelted (`morphogen.laser.meltpool`; [theory
+  notes](docs/theory.md) §370; [the page of laser
+  treatment](docs/laser.md#melt-pools-keyholes-and-lack-of-fusion)): `melt_pool`,
+  `fit_melt_pools`, `fusion_index`, `unmelted_fraction` and `track_stack`, for IN718, IN625,
+  Ti-6Al-4V, 316L or an alloy of one's own; `moving_source` spreads its heat over a depth
+  (`penetration`). Compared with the tracks of NIST's AM-Bench
+  (`morphogen.validation.melt_pools`): widths and depths within 14 % on the IN718 tracks it
+  was fitted on, up to 30 % off on IN625 without a new fit, and lengths too short by 14 to
+  54 %. The lack of fusion, with the pools of Tang et al. (2017), gives 76 measured densities
+  to 1.7 points (root mean square).
+* Parts and channels as built by powder bed fusion (`morphogen.printing.as_built_part`,
+  `as_built_channel`; §371; [the page of
+  printing](docs/printing.md#parts-and-channels-as-built)): surfaces moved by their slope,
+  for structures, voxel images and triangle surfaces, and `compensated_channel`, the
+  section to draw so that a channel is built round. `AsBuilt` gains the terms `sink` and
+  `in_plane`, off by default. Fitted on the channels of four parts scanned by NIST
+  (`morphogen.validation.overhangs`) to 8 to 10 µm; the page gives its limits.
+* Laser toolpaths written as commands point by point (`.csv`, `.h5`: the position, the power
+  and the triggers every 10 µs, the format of NIST's public records) by `Toolpath.write` and
+  `morphogen.io.write_xypt`, and read back by `read_xypt` and `xypt_toolpath` (§372).
 
 * Cracks measured in the tomography of a thin wall (`morphogen.analysis`; [theory
   notes](docs/theory.md) §360; [the page of
@@ -486,6 +608,10 @@ What changed from one version of morphoGen to the next, newest first.
 * `read_gcode` cuts a wall deposited in one continuous spiral into its turns, one layer each
   (`morphogen.io.gcode.spiral_turns`; §364): it returned a path at as many heights as points as so
   many layers without a move. Each layer now has the `heights` of its points.
+* `track_fibres` looks for the second section of a fibre, whose motion is not known yet, within the
+  radius of a fibre (`first_shift`) instead of half of it: fibres at 45° and more to the axis are
+  followed from their first slice at a few pixels across ([theory notes](docs/theory.md) §383). Pass
+  `first_shift` equal to `max_shift` for the former links; tracks near the axis hardly change.
 * The DOI of version 1.5.0, 10.5281/zenodo.25597627, replaces that of 1.4.0 in
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 

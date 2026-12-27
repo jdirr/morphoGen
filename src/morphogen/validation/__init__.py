@@ -106,6 +106,11 @@ with them.
   fetched at run time (:func:`~morphogen.validation.ambench_anisotropy.fetch`), and what
   texture and the size of the grains along the slip directions explain of its anisotropy
   (:mod:`morphogen.homogenization.polycrystal_yield` and the FFT solver);
+* :mod:`morphogen.validation.ambench_microtensile`: a specimen of the same alloy a few grains
+  across (AMB2022-04-MeTT), its scan and its map fetched at run time
+  (:func:`~morphogen.validation.ambench_microtensile.fetch`), pulled past its neck with the law
+  of the large bars and the strengths of its grains
+  (:func:`~morphogen.validation.ambench_microtensile.predict`);
 * :mod:`morphogen.validation.ambench_volumes`: the grains of printed IN625 and IN718 measured in
   three dimensions (AMB2018-01 and AMB2022-01), fetched at run time
   (:func:`~morphogen.validation.ambench_volumes.fetch`), their moduli and their yield by the FFT
@@ -123,11 +128,28 @@ with them.
   (:func:`~morphogen.validation.diameter_fatigue.fetch`), its published strengths found again
   by the random fatigue limit, and its size effect predicted by the weakest link, by the
   residual stress and by both (:func:`~morphogen.validation.diameter_fatigue.explain`);
+* :mod:`morphogen.validation.melt_pools`: the melt pools of single laser tracks on bare plates
+  of IN718 and IN625 measured by NIST (AMB2022-03 and AMB2018-02): their widths, depths and
+  lengths (``IN718``, ``IN625``), the table of the cross-sections fetched at run time
+  (:func:`~morphogen.validation.melt_pools.fetch`), the fit of the model of
+  :mod:`morphogen.laser.meltpool` on the first and its errors on the others
+  (:func:`~morphogen.validation.melt_pools.compare`);
+* :mod:`morphogen.validation.overhangs`: the channel and the face at 45° of four parts of
+  nickel alloy 625 built and scanned by NIST (Overhang Part X4), their surfaces fetched at run
+  time (:func:`~morphogen.validation.overhangs.fetch`), placed on the drawing and measured by
+  slope, the law of :mod:`morphogen.printing.asbuilt` fitted on the channel and its error on
+  the face (:func:`~morphogen.validation.overhangs.compare`);
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented
   volumes, the nanoindentation of their walls, their compression tests with the strains of
   image correlation, and the authors' homogenization and simulated tests;
+* :mod:`morphogen.validation.printed_bars`: the bars of ULTEM 9085 that Forés-Garriga et al.
+  (2020) printed by material extrusion, solid and with air gaps, and tested in tension,
+  bending and shear: the moduli of the paper, the archives of the records read in place once
+  downloaded by hand (:func:`~morphogen.validation.printed_bars.coupons`), and the weights and
+  moduli computed from the beads of their toolpaths
+  (:func:`~morphogen.validation.printed_bars.pull`);
 * :mod:`morphogen.validation.waam_walls`: twelve steel walls welded bead by bead, of the
   Wire-arc Additive Manufacturing Open Repository on Zenodo: the layers, the temperatures of
   their plates and the hardness of six of them, shipped
@@ -139,7 +161,22 @@ with them.
   :func:`~morphogen.validation.fibre_scans.fetch_emerson`) and read (Zeiss TXM files, an
   archive cut before its directory), the settings of their notebooks and the values of their
   papers, against which :mod:`morphogen.analysis.fibre_orientation` and
-  :mod:`morphogen.morphology.fibre_tracking` are checked;
+  :mod:`morphogen.morphology.fibre_tracking` are checked; and the synthetic scans of plies of
+  Creveling et al. (2019) at NIST, whose fibres are known one by one
+  (:func:`~morphogen.validation.fibre_scans.fetch_creveling`,
+  :func:`~morphogen.validation.fibre_scans.compare_tracks`);
+* :mod:`morphogen.validation.grain_strains`: the elastic strains of the grains of a Ti-7Al
+  specimen under load, measured by high-energy X-ray diffraction (Turner et al. 2016), against
+  those computed on the same grains, elastic and with slip;
+* :mod:`morphogen.validation.carbon_ply`: a carbon-fibre ply from the published constants of its
+  resin and its bean-shaped fibres, their sections measured on a public micrograph, against the
+  tests of the ply;
+* :mod:`morphogen.validation.steel_texture`: the pole figures of a 1008 steel sheet stretched
+  along five paths, measured by neutron diffraction (Creuziger et al. 2014), against crystal
+  plasticity in the full field and against the self-consistent model of the authors;
+* :mod:`morphogen.validation.foam_crush`: an open-cell aluminium foam and two printed copies of
+  it, scanned and crushed by Matheson et al. (2017): their scale, their likeness and the loads
+  of their first collapse;
 * :mod:`morphogen.validation.ply_cracking`: the cross-ply laminates of TU Delft whose 90° plies
   crack in fatigue (Li et al. 2022), fetched at run time
   (:func:`~morphogen.validation.ply_cracking.fetch`), and a coupon of NASA (Chiachío et al.

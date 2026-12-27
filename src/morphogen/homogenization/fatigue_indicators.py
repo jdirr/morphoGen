@@ -133,6 +133,9 @@ class SlipHistory(Mapping):
             raise ValueError("SlipHistory: no phase of the problem has a crystal plasticity")
         if any(c.reorients for c in crystals):
             raise ValueError("SlipHistory: not with twins that turn the lattice")
+        if any(c.dislocations is not None for c in crystals):
+            raise ValueError("SlipHistory: not with the law of the dislocations (its variables "
+                             "are the densities, not the cumulated slips)")  # fmt: skip
         self.problem = problem
         self.times = tuple(float(t) for t in np.atleast_1d(np.asarray(times, dtype=float)))
         self.states: dict[float, SlipState] = {}

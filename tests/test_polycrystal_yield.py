@@ -12,8 +12,11 @@ from morphogen.homogenization.crystal import HallPetch, mean_chords, slip_system
 from morphogen.homogenization.materials import material_table
 from morphogen.homogenization.nonlinear import CP_KIND, behaviour_table
 from morphogen.homogenization.polycrystal_yield import (
+    _BASIS,
+    _schmid,
     sachs_yield,
     slip_resistances,
+    taylor_factors,
     taylor_yield,
 )
 from morphogen.image import VoxelImage
@@ -69,6 +72,35 @@ def test_factors_without_texture():
     g = Rotation.random(40_000, random_state=0).as_matrix()
     assert sachs_yield(g, 1.0, (0, 0, 1)) == pytest.approx(sachs, rel=1e-3)
     assert taylor_yield(g[:600], 1.0, (0, 0, 1)) == pytest.approx(3.067, abs=0.04)
+
+
+def test_the_factor_of_each_grain():
+    """The factors of a cube, of a crystal pulled along <111> and of one along <110>
+    (√6, 3/2 √6 and 3/2 √6 under axisymmetric flow), those of a
+    texture of random orientations (3.067), and the bound of the polycrystal, which the free
+    contraction of :func:`taylor_yield` lowers."""
+    n = np.array([0.0, 0.0, 1.0])
+    turned = Rotation.align_vectors([[1, 1, 1]], [n])[0].as_matrix()  # crystal = g sample
+    edge = Rotation.align_vectors([[0, 1, 1]], [n])[0].as_matrix()
+    factors = taylor_factors(np.stack([np.eye(3), turned, edge]), n)
+    assert factors == pytest.approx([6**0.5, 1.5 * 6**0.5, 1.5 * 6**0.5], rel=1e-6)
+    g = Rotation.random(400, random_state=np.random.RandomState(0)).as_matrix()
+    many = taylor_factors(g, (1.0, 2.0, 3.0))
+    assert many.mean() == pytest.approx(3.067, abs=0.03)
+    assert many.max() <= 1.5 * 6**0.5 + 1e-6  # <111> and <110> are the hardest
+    # the dual, of Bishop & Hill: the work of the stress that no system resists
+    m = _schmid(g[:5], "octahedral")
+    along = np.array([1.0, 2.0, 3.0]) / 14**0.5
+    rate = 1.5 * np.outer(along, along) - 0.5 * np.eye(3)
+    for k, systems in enumerate(m):
+        rows = np.einsum("sij,bij->sb", systems, _BASIS)
+        found = linprog(-np.einsum("bij,ij->b", _BASIS, rate), A_ub=np.vstack([rows, -rows]),
+                        b_ub=np.ones(2 * len(rows)), bounds=(None, None))  # fmt: skip
+        assert -found.fun == pytest.approx(many[k], rel=1e-6)
+    assert taylor_yield(g[:60], 1.0, n) <= taylor_factors(g[:60], n).mean() + 1e-9
+    # what the sample is turned by turns the factors with it
+    turn = Rotation.from_rotvec([0.3, -0.2, 0.5]).as_matrix()
+    assert taylor_factors(g[:20] @ turn, turn.T @ n) == pytest.approx(taylor_factors(g[:20], n))
 
 
 def test_taylor_is_the_bound_of_bishop_and_hill():

@@ -1,0 +1,34 @@
+# The inside of a part printed by material extrusion: beads 0.45 mm wide in layers of 0.2 mm
+# along the "cubic" infill of slicers at 20 %, the cubes of a cubic lattice standing on a
+# corner. Each layer holds three families of lines at 60 degrees that shift as the layers
+# rise, from triangles to triangles and hexagons and back. The beads have half-round sides
+# (rounding 1) and leave gaps between them; the void is phase 0. The cell is the period of
+# the pattern (PrintedBeads.cell), 48 layers high; its stiffness by FFT, the void empty, the
+# gaps thinner than the voxels between the beads kept. The voxels are coarse, for a first
+# look: the stiffness along z asks for four or more per layer.
+model:
+  type: printed_beads
+  width: 0.45                # mm, of a bead
+  height: 0.2                # of a layer
+  # bonded_width: 0.3        # over which two layers are bonded (default: the flats that touch)
+  # bonded_height: 0.1       # over which two beads of a layer that touch are
+  pattern: cubic             # or lines (with angles, gap or infill, stagger), grid, triangles,
+                             # trihexagon, quarter_cubic, octet, gyroid
+  infill: 0.2                # the density: the length of bead laid, times its width
+domain:
+  size: [7.794228634059947, 13.5, 9.6]
+  periodic: true
+  unit: mm
+voxels:
+  voxel_size: 0.15
+outputs:
+  directory: out/printed_beads
+  name: printed_beads
+  surface: {formats: [stl], phases: [1]}
+analysis: [volume_fraction, specific_surface]
+homogenization:
+  method: fft
+  materials:
+    0: void
+    1: {young: 3500.0, poisson: 0.36}   # MPa, a printed polymer
+  properties: [stiffness]
