@@ -50,7 +50,8 @@ length of the path in the specimen (time and energy).
    along x, y and z) check the quasi-steady cycles and give the heat that the
    previous tracks leave.
    A part that grows bead by bead on a substrate (an arc or a laser melting a wire or a
-   powder) has its own solver, `laser.deposition` ([theory notes](theory.md) §365).
+   powder) has its own solver, `laser.deposition` ([theory notes](theory.md) §365); what the
+   thermocouples of its plate read has formulas (§5 below).
 2. **Metallurgy** (`laser.metallurgy`). C–Mn steels: austenite at the peak of each cycle
    (lever rule with the `A3` line, `Ac1` and `Ac3` of Andrews plus a superheat of the
    laser heating rates), martensite on cooling (Koistinen–Marburger below Andrews's `Ms`
@@ -295,6 +296,93 @@ morphogen laser laser.yaml            # results/ laser.json, curves, history, G-
 morphogen laser laser.yaml --no-optimization
 ```
 
+### Melt pools, keyholes and lack of fusion
+
+`morphogen.laser.meltpool` computes the melt pool of a track on a plate, in conduction or with
+the keyhole that opens where the beam boils the metal, and what overlapping tracks leave
+unmelted ([theory](theory.md) §370). A pool takes a fraction of a second:
+
+```python
+from morphogen.laser.meltpool import MELTS, fusion_index, melt_pool, track_stack, unmelted_fraction
+
+beam = MELTS["IN718"].beam(power=285.0, speed=960.0, radius=0.0335)  # W, mm/s, mm (1/e²)
+pool = melt_pool(beam, 3.17, "IN718")  # on a plate 3.17 mm thick
+print(pool.regime, pool.width, pool.depth, pool.penetration)  # keyhole, 0.132, 0.140 mm...
+
+print(fusion_index(pool.width, pool.depth, 0.11, 0.04))  # up to 1: melted through
+print(unmelted_fraction(pool, 0.14, 0.04, rotation=67.0))  # a hatch wider than the pool
+image = track_stack(pool, 0.14, 0.04, rotation=67.0)  # the metal (1) and what is left (0)
+```
+
+`MELTS` holds IN718, IN625, Ti-6Al-4V and 316L, each value with its source; `Melt` takes
+any other alloy. The absorptivity given is that of a flat surface, and the reflections in
+the keyhole raise it. `fit_melt_pools` fits it, with the place of the front wall of the
+keyhole, on the widths and depths of measured tracks. A fitted absorptivity belongs to the
+thermal properties it was fitted with.
+
+`morphogen.validation.melt_pools` compares the pools with the tracks that NIST measured
+for AM-Bench. The model was fitted on seven settings of IN718, whose widths and depths it
+gives within 14 % (root mean squares of 7.5 and 5.6 %). It was then compared, without a
+new fit, with IN625:
+
+| Tracks | Widths | Depths | Lengths |
+|---|---|---|---|
+| testbed (spot measured) | +8 to +29 % | −4 to +14 % | −14 to −28 % |
+| commercial machine (spot presumed) | −7 to +9 % | −30 to −29 % | −38 to −54 % |
+
+What to expect from it:
+
+* **Widths and depths**: 14 % at worst on the tracks of the fit, 30 % on another alloy or
+  machine. Fit it on a few tracks of your own before you rely on it.
+* **Lengths**: an order of magnitude. The model has no flow of the liquid and no latent heat.
+* **The threshold of the keyhole** is not sharp: shallow keyholes are computed on two tracks
+  that melted in conduction.
+* **Lack of fusion** comes from the geometry of steady pools. The volume left unmelted is
+  not empty: it stays full of powder, about 64 % dense, and adds a porosity of about 0.36
+  times itself. So counted, with pools in conduction and the alloy properties of Tang et
+  al. (2017), 76 densities measured in the literature are given to 1.7 points (root mean
+  square; 6 at most), from 76 to 100 % dense. With the pools of the keyhole model, only
+  the overlap was compared: two tracks 110 µm apart still meet at a depth of 83 µm, where
+  86 and 87 µm were measured on two pads. The pores of an unstable keyhole, those of the
+  gas and the spatter are not in it.
+
+## 5. The heat of a deposited wall
+
+The beams of §4 treat a sheet that is there. In directed energy deposition the laser follows its
+toolpath on a plate, and the part grows under it. `morphogen.laser.deposition_heat` computes, in
+closed form or along one dimension, what the thermocouples of the plate read
+([theory](theory.md), §363). It takes seconds, and averages the wall along its length. For the
+temperature of each point of the part, bead by bead in three dimensions, use `laser.GrowingPart`
+(§365):
+
+* `path_temperature`: a plate at given points and times under a beam that follows any path;
+* `locate_sensors`: the places of thermocouples that a record does not give, and the thickness
+  and absorbed power of the plate, from the first layers of a process log;
+* `grow_wall`: the wall averaged along its length, layer after layer, on a plate held at its
+  temperature, insulated, or that warms up (`BasePlate`); `growing_wall_profile`, its profile
+  far from its base in closed form.
+
+```python
+import numpy as np
+from morphogen.laser import BasePlate, Beam, ThermalProperties, grow_wall, path_temperature
+
+steel = ThermalProperties(conductivity=20.0, density=7800.0, heat_capacity=540.0,
+                          convection=10.0, emissivity=0.3)  # fmt: skip
+turn = np.linspace(0, 2 * np.pi, 200)
+path = np.column_stack([25 * turn / 6, 25 * np.cos(turn), 25 * np.sin(turn)])  # t, x, y at 6 mm/s
+beam = Beam(power=850.0, speed=6.0, radius=2.0, absorptivity=0.5)
+read = path_temperature([[30.0, 0.0], [0.0, 33.0]], [5, 15, 30], path, beam, 12.0, steel)
+
+wall = grow_wall(0.5 * 850, length=157.0, thickness=2.7, layer=0.7, layers=40, period=28.0,
+                 props=steel, heating=26.0, plate=BasePlate(capacity=400.0, loss=2.5, resistance=0.1))  # fmt: skip
+wall.plate, wall.top, wall.down  # °C, °C and W into the plate, at the end of each layer
+```
+
+On four coupons of 316L whose record gives the readings but not the places of the
+thermocouples, the places are found 3 to 8 mm from the path, and the plate, calibrated on one build, is
+predicted in two others within 7 °C (rms) and in the last 22 °C too cold ([case
+study](case_ded_walls.md)).
+
 ## References
 
 * Wang Z. (2022) *Architecturation de tôles métalliques par traitement laser localisé*.
@@ -350,3 +438,15 @@ morphogen laser laser.yaml --no-optimization
   [10.1007/s11665-008-9225-5](https://doi.org/10.1007/s11665-008-9225-5)
 * Lankford W.T., Snyder S.C., Bauscher J.A. (1950) New criteria for predicting the press
   performance of deep drawing sheets. *Trans. ASM* 42, 1197–1232.
+* Weaver J., et al. (2022) AM Bench 2022 Measurement Results Data: Optical Microscopy of
+  Laser-scanned Single Tracks and Pads (AMB2022-03). NIST.
+  [10.18434/mds2-2718](https://doi.org/10.18434/mds2-2718)
+* Lane B., Heigel J., Ricker R., et al. (2020) Measurements of melt pool geometry and cooling
+  rates of individual laser traces on IN625 bare plates. *Integr. Mater. Manuf. Innov.* 9,
+  16–30. [10.1007/s40192-020-00169-1](https://doi.org/10.1007/s40192-020-00169-1)
+* Gan Z., Kafka O.L., Parab N., et al. (2021) Universal scaling laws of keyhole stability and
+  porosity in 3D printing of metals. *Nat. Commun.* 12, 2379.
+  [10.1038/s41467-021-22704-0](https://doi.org/10.1038/s41467-021-22704-0)
+* Tang M., Pistorius P.C., Beuth J.L. (2017) Prediction of lack-of-fusion porosity for powder
+  bed fusion. *Addit. Manuf.* 14, 39–48.
+  [10.1016/j.addma.2016.12.001](https://doi.org/10.1016/j.addma.2016.12.001)

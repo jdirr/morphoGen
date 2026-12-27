@@ -240,6 +240,12 @@ The case studies that compare are written so that each step can be checked:
   lie within twice the validation uncertainty (with the smaller brackets), and the twist of
   the torque at the tip a hundred times outside it: an error of the beam's form, whose
   sections keep their shape where those of the open tip do not.
+* Bars of ULTEM 9085 printed with air gaps ([theory notes](theory.md) §375): the moduli of the
+  sparse bars of Forés-Garriga et al. (2020) from the beads of their toolpaths, the two
+  parameters of the beads identified on the solid bars; within 19 % on average, all but one too
+  soft, by more than a third for the widest gap lying flat in tension. The width of the bonds
+  between the beads, not measured, moves the bars printed upright by 12 to 15 % at the same
+  weight, those lying flat by 1 to 12 %; the mean error then is 13 %.
 * [A closed-cell aluminium foam](case_alsi_foam.md): the stiffness of the cores of three
   plates of an AlSi10Mg foam computed from their scans, between platens as tested, against
   their compression tests and the paper's own computations (Schlüter et al. 2026). The
@@ -250,6 +256,12 @@ The case studies that compare are written so that each step can be checked:
   scans, the plates are isotropic in their plane within 10 %, where the tests find 32 to
   42 %; the walls of their ends that the platens touch make them read as anisotropic as the
   tests (0.44 to 1.58 over the placings), bracketing two plates of three, not the third.
+* [Thin walls built by laser](case_ded_walls.md): the tomographies, toolpaths and process
+  logs of thirteen walls of 316L (Gonzalez-Val et al. 2021). What can be predicted is: the
+  layer that follows those from which the places of the thermocouples are found (14 to 24 °C
+  rms on rises of 83 to 94), and the plate of three builds from a fourth, within 7 °C for two
+  and 22 °C too cold for the third. The cracks of six walls and their cost in stiffness are measures
+  and computations without a test to set them against: the record has none.
 * [Twelve walls welded bead by bead](case_waam_walls.md): two numbers of the heat of a growing
   wall fitted on one wall and judged on the eleven others. The temperatures between the
   layers are predicted within 4 to 15 K on the nine with a dwell; on the two without one the
@@ -327,6 +339,48 @@ The case studies that compare are written so that each step can be checked:
   torsions (median 0.96), its multiaxial tests and its plates on the safe side (0.14 to 0.48,
   0.39); the notched strengths of Ti-6Al-4V at 2 × 10⁶ cycles lie within 2 to 33 % of the
   paper's, on the safe side.
+* The pores of printed Ti-6Al-4V in fatigue (`morphogen.validation.ambench_fatigue`,
+  [theory notes](theory.md) §352), the benchmark AMB2025-03 of AM Bench 2025: from the tests of
+  the bars whose pores were closed and the scans of four porous bars, the pore that broke each
+  ranks 1st, 1st, 1st and 10th of 2,223 to 4,554, their stresses at their lives are predicted
+  at +10, −4, +3 and −9 %, and the median S–N curve of the porous bars 6 to 13 % below that of
+  NIST (within 4 % from the pores of the fracture surfaces). The answers were known when the
+  model was chosen: this is a check, not a blind prediction. Paris' law from the pores alone
+  gives lives 38 times too short.
+* The tensile anisotropy of printed IN625 (`morphogen.validation.ambench_anisotropy`, [theory
+  notes](theory.md) §353), the benchmark AMB2022-04-MaTTO of AM Bench 2022: with one
+  resistance calibrated along the build direction, the yield across it is predicted 9 % low.
+  Its ratio to that along it is 1.035 by texture and 1.041 with slip resistances that follow
+  the size of the grains along each slip direction, for 1.142 measured; the mean of tension and
+  compression gives 1.059. The model has no internal stresses, which the difference between
+  tension and compression points to. Young's moduli come out 11 to 21 % high.
+* Printed IN625 and IN718 on their real grains (`morphogen.validation.ambench_volumes`, [theory
+  notes](theory.md) §354), from the volumes of AM Bench: IN625 yields 1.040 ± 0.004 times as
+  much across the build direction as along it, IN718 0.962 ± 0.006 times (not tested). Young's
+  modulus of IN718 along it comes out at 207 GPa for 123.6 ± 5.9 reported by AMB2025-02, a value
+  below the softest direction of the crystal (140 GPa): the curves of the tests bend from the
+  first load, from 146 GPa to 110 GPa at 550 MPa, which the model without internal stresses does
+  not reproduce. The grains found agree with those that NIST published for 99.6 % of the pairs of
+  neighbouring voxels.
+* A micro-tensile specimen of printed IN625 (`morphogen.validation.ambench_microtensile`,
+  [theory notes](theory.md) §396), the benchmark AMB2022-04-MeTT of AM Bench 2022: with the law
+  and the fracture of bars whose section is 80 times larger, its scanned shape and the Taylor
+  factors of the grains of its face, over ten random interiors, its strength is found at
+  902 ± 3 MPa for 902 measured, at an elongation of 0.195 ± 0.012 for 0.189, and its fracture
+  at 0.250 ± 0.012 for 0.242; without the grains, 951 MPa, 0.237 and 0.298. The answers were
+  known when the model was made. The place of the neck is not predicted: it goes with the
+  grains below the face, which were not measured. Broken by a nonlocal damage calibrated on the
+  bars, the specimen parts at 0.255, 0.242 and 0.233 on three meshes, not converged. The width lost at the fracture is 0.34 to
+  0.36 for 0.55 to 0.65 measured.
+* [The grains of printed IN625, grown from the scan](theory.md) (§355): the melt pool of single
+  tracks measured by NIST, and no other data, give the columns and the `<100>` texture of the two
+  scans of AMB2022-04, but grains a third to twice too wide and about twice too tall. One density
+  of nuclei, fitted, brings the six mean intercepts within about a fifth of the measured ones; the
+  texture of the X scan stays too weak along the tracks.
+* [The stiffness of the sintered polyamide 12 of AM Bench 2018](theory.md) (§356), a negative
+  result: with the pores measured by tomography, the modulus across the layers would be 0.86 of
+  that in them, for 0.98 measured, and the four bars are 6 to 22 % stiffer than computed: the
+  polymer between the pores seems stiffer than the melt-pressed reference, within its spread.
 * Cracked cross-ply laminates against the coupons of TU Delft (Li, Benedictus & Zarouchas 2022)
   and a coupon of NASA (`morphogen.validation.ply_cracking`, [theory notes](theory.md) §368 and
   §369). From the density of cracks counted, nothing fitted, the modulus of the six `[0/90₂]s`
@@ -348,6 +402,19 @@ The case studies that compare are written so that each step can be checked:
   published (0.998) with a median ratio of 0.997 to 1.008; the highest grain 1 and 2 % high in two
   volumes and 14 and 22 % low in the two others, probably because the published backstress
   saturates and morphoGen's does not. Computations against computations: no crack, no life.
+* [The melt pools of single laser tracks](laser.md#melt-pools-keyholes-and-lack-of-fusion)
+  measured by NIST (`morphogen.validation.melt_pools`, [theory notes](theory.md) §370):
+  the two numbers of the model fitted on seven settings of IN718 (widths and depths within
+  14 %), then six settings of IN625 without a new fit. On the machine whose spot was
+  measured the depths are within 14 % and the widths 8 to 29 % too large; on the other the
+  depths are 29 to 30 % too small. The lengths are 14 to 54 % too short. The lack of
+  fusion, with the pools and the properties of Tang et al. (2017), gives 76 densities of
+  the literature to 1.7 points (root mean square).
+* [Channels and overhangs as built](printing.md#parts-and-channels-as-built) on four parts
+  scanned by NIST (`morphogen.validation.overhangs`, [theory notes](theory.md) §371): the
+  law fitted on a channel (8 to 10 µm, root mean square) gives a face at 45° to 13 to 20
+  µm of 123 to 173 µm. That face does not tell two of its terms apart, and the outer walls
+  do not follow the offset of the channel.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
   the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out

@@ -2,18 +2,19 @@
 
 The architected materials of morphoGen (strut and plate lattices, TPMS, foams, aperiodic
 tilings...) are made by additive manufacturing, and each process has limits: the thinnest
-wall and strut it builds, the narrowest hole that stays open, the opening through which the
-powder or the resin of a closed cavity is removed, the overhangs it builds without supports.
-`morphogen.printing` checks a part against the limits of a process, makes it printable, and
-writes it for the machine: its closed surface as STL or 3MF, the struts of a lattice as a
-3MF beam lattice, its layers as a 3MF slice stack, its toolpaths (contours and hatches of a
-laser, perimeters and infill of a nozzle) with the toolpath extension of 3MF or as G-code.
-The checks and the fixes live in `morphogen.analysis.printability`, which also measures a
-part against thresholds of one's own without a process ([measures](measures.md)); the files
-in `morphogen.io.printing`, which also writes the bodies of several phases as 3MF (a
-material per body) and STEP ([interoperability](interop.md)); the parts ready to print,
-infills in shapes with shells, skins and supports, are the model `part`
-([models](models.md)).
+wall and strut it builds, the narrowest hole that stays open, the opening through which
+the powder or the resin of a closed cavity is removed, the overhangs it builds without
+supports. `morphogen.printing` checks a part against the limits of a process, makes it
+printable, and writes it for the machine: its closed surface as STL or 3MF, the struts of
+a lattice as a 3MF beam lattice, its layers as a 3MF slice stack, its toolpaths (contours
+and hatches of a laser, perimeters and infill of a nozzle) with the toolpath extension of
+3MF, as G-code or, for a laser, as commands point by point. It also draws parts and
+channels as they are built. The checks and the fixes live in
+`morphogen.analysis.printability`, which also measures a part against thresholds of one's
+own without a process ([measures](measures.md)); the files in `morphogen.io.printing`,
+which also writes the bodies of several phases as 3MF (a material per body) and STEP
+([interoperability](interop.md)); the parts ready to print, infills in shapes with shells,
+skins and supports, are the model `part` ([models](models.md)).
 
 ## The processes and their limits
 
@@ -243,6 +244,47 @@ image = mg.printing.make_printable(part, "pbf_lb_m", fixes=["walls", "trapped", 
 print(image.metadata["printable"]["volume_changes"])
 ```
 
+## Parts and channels as built
+
+Powder bed fusion does not leave the surfaces that were drawn. A roof comes down into the
+powder under it, and the sides of a channel come in. `as_built_part` moves the surface of
+a part by the slope of each of its points, `as_built_channel` gives the section of a
+straight circular channel in closed form, and `compensated_channel` the section to draw so
+that it is built round ([theory notes](theory.md) §371). The process is the `AsBuilt` of
+the struts ([lattices](lattices.md)).
+
+```python
+from morphogen.printing import as_built_channel, as_built_part, compensated_channel
+from morphogen.validation.overhangs import process
+
+surface = process()  # IN625, layers of 20 µm, from scans of NIST: see the limits below
+channel = as_built_channel(2.0, surface)  # drawn 4 mm in diameter, along the plate
+print(channel.width, channel.height, channel.area, channel.hydraulic_diameter)  # 3.86, 3.39...
+as_built_channel(2.0, surface, angle=45)  # its axis at 45° from the plate
+
+drawn = compensated_channel(2.0, surface).drawn_contour  # to draw instead: it ends in a peak
+image = as_built_part(part, surface, voxel_size=0.05)  # voxels, to measure or to homogenize
+```
+
+The displacement has three causes: the `offset` of the contours in the plane of the layers
+(`in_plane`), the depth `sink` to which a pool melts below its layer, and the `dross` of the
+flattest surfaces. `as_built_part` takes a structure of morphoGen, a voxel image or a closed
+triangle surface; it also draws the layers and, where the process has them, the particles and
+beads of the powder. Voxels too coarse for the powder are refused.
+
+These constants were fitted on the channels, 4 mm in diameter, of four parts built and
+scanned by NIST (`morphogen.validation.overhangs`), which they give to 8 to 10 µm (root
+mean square). A face at 45°, left out of the fit, comes out 13 to 20 µm off, for 123 to
+173 µm measured. Before you use them:
+
+* they are those of one alloy, one machine and one diameter. Fit your own with
+  `overhangs.calibrate` on a scan of a channel;
+* on the outer walls of the same parts the metal lies 25 to 52 µm inside the drawing,
+  where the sides of the channel have about 70 µm in excess. One `offset` does not
+  describe both;
+* the law sees the slope of a surface, not the width of its overhang. It does not hold for
+  a wide flat roof, nor for a surface held by supports.
+
 ## Walls as deposited
 
 A wall built bead by bead is not the plate that was drawn. `morphogen.analysis.walls` measures
@@ -261,6 +303,27 @@ print(wall.machined()["thickness"])  # the flat plate inside
 Twelve walls of steel welded by an arc are measured in a
 [case study](case_waam_walls.md): 4.9 to 6.9 mm thick, they hold a flat plate of 54 to 68 % of
 that thickness.
+
+### Walls drawn as built
+
+`DepositedWall` draws more walls like one that was measured, one bead thick: their mean
+thickness, the ripple of their layers and the random relief of each face.
+`DepositedWall.measured` identifies them on the faces of a wall, curved or not, [straightened out of
+its tomography](measures.md#cracks-found-in-the-tomography-of-a-wall). `COUPONS_316L` holds four
+walls of 316L stainless steel identified on public tomographies, two settings of a laser and a
+powder (§362):
+
+```python
+import numpy as np
+from morphogen.printing.deposited_walls import COUPONS_316L, section_moduli
+
+wall = COUPONS_316L[10]  # 850 W, 6 mm/s, layers of 0.69 mm
+wall.thickness, wall.right.rms, wall.left.rms  # 2.68 mm; outer and inner relief, mm
+image = wall.image(16.0, 14.0, 0.2, seed=0)  # voxels, periodic along and up the wall
+right, left, spacing = wall.faces(16.0, 14.0, 0.2, seed=0)
+even = section_moduli(left - right, 0.5 * (left + right))
+even["mean"], even["tension_along"], even["bending_up"]  # the even plates as stiff, mm
+```
 
 ## STL and 3MF
 
@@ -306,6 +369,31 @@ Toolpath extension (powers and speeds of a machine, in W and mm/s). The Toolpath
 is recent (1.0): the reference library lib3mf 2.5.0 does not read it yet, and the files are
 checked against the specification (`check_3mf`).
 
+The infill of beads follows a `pattern` ([theory notes](theory.md) §374): `zigzag` (lines
+joined into one path, the default) or `lines`, which turn from layer to layer; `grid`,
+`triangles`, `trihexagon`, `cubic`, `quarter_cubic`, `octet` and `gyroid`, whose directions
+stay; `concentric`, the outline repeated inwards. All lay the density `infill`. `overlap` sets
+how far the lines enter the last perimeter: 1 (the default) to its axis, 0 beside it.
+`printed_solid` gives back the solid that the beads leave, gaps included, of a toolpath or
+of a file of G-code: a morphology like any other, to measure, mesh or homogenize (§373). In
+G-code each bead goes from the height of the nozzle down to what lies under its path, so that
+a thicker first layer or a spiral are read as they are, and the filament pushed gives its
+width. `bonded_width` and `bonded_height` say how
+far the beads fuse with the layers above and below and with their neighbours; by default they
+hold along the flats that touch.
+
+```python
+import numpy as np
+
+block = mg.VoxelImage(np.ones((40, 40, 4), np.uint8), spacing=(0.2, 0.2, 0.2))
+path = mg.printing.toolpath(block, "mex", unit="mm", pattern="cubic", infill=0.2)
+beads = mg.printing.printed_solid(path, separate=True)  # 1: perimeters, 2: infill
+image = beads.voxelize(voxel_size=0.1)
+print((image.data > 0).mean(), (image.data == 2).mean())  # of the beads, of the infill
+path.write("block.gcode", speed=50)  # mm/s
+again = mg.printing.printed_solid("block.gcode")
+```
+
 The paths of a layer are printed in the order they are traced: the contours, then the
 hatches or the infill line after line across the whole layer. In a lattice, each line
 crosses many struts, and the moves between the paths can be longer than the paths. `order`
@@ -338,6 +426,28 @@ path.write("bcc_fan.gcode", speed=1000, power=255, on="M106 S{power}", off="M107
 back = mg.io.read_gcode("bcc_toolpath.gcode")  # back["layers"][0]["paths"]...
 ```
 
+A wall deposited in one move that climbs without a stop, a spiral, has as many heights as
+points: `read_gcode` cuts it into its turns, one per layer, whatever its section, and keeps
+the heights of its points (`spiral_turns`). `mg.io.read_automationml` reads the toolpaths that
+planners of directed energy deposition write in AutomationML (`.aml`, IEC 62714) into the same
+layers and paths, with the speed and the power of each track, the dwells and the other
+parameters (§364).
+
+The commands of a laser are also written point by point (`.csv`, a file per layer, or
+`.h5`; `morphogen.io.xypt.write_xypt`): the position of the beam, its power and the
+triggers of the instruments every 10 µs, the format in which NIST publishes the builds of
+its testbed. The beam runs at constant speed wherever its power is on, reaches this speed
+before each path and brakes after it, and passes the sharp corners with the power off
+([theory notes](theory.md) §372). `mg.io.read_xypt` reads such files, NIST's zip archives
+included, and `mg.io.xypt_toolpath` makes them a toolpath again. The files are large: 3 MB
+a layer for this lattice, 1 GB in all.
+
+```python
+path.write("bcc_commands.h5", speed=800, power=195)  # mm/s, W; acceleration=1e6 mm/s²
+commands = mg.io.read_xypt("bcc_commands.h5", layers=[1])  # its paths, speeds and powers
+mg.io.xypt_toolpath(commands)
+```
+
 ## In configurations and on the command line
 
 ```yaml
@@ -348,7 +458,8 @@ printability:                  # the checks of each realization by a process
 outputs:
   surface: [stl, 3mf]          # the surface of the solid of each realization
   beams: true                  # its struts as a 3MF beam lattice (unions of spherocylinders)
-  toolpath: true               # its toolpath as 3MF, for the process above
+  toolpath: true               # its toolpath as 3MF, for the process above; or its options:
+                               # {process: mex, infill: 0.2, pattern: gyroid}
 ```
 
 The report goes to `<name>_printability.json` (and that of the part made printable to

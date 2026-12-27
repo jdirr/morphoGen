@@ -14,6 +14,8 @@ Meshes         ``.inp`` (Abaqus/CalculiX), ``.msh`` (Gmsh 2.2), ``.vtu``, ``.stl
                as the surfaces of the properties in every direction
                (:mod:`morphogen.homogenization.directional`)
 Geometries     ``.json`` (full description), ``.csv`` (tables), ``.geo`` (Gmsh script)
+Toolpaths      ``.gcode`` (:mod:`morphogen.io.gcode`) and the commands of a laser point by
+               point, ``.csv`` or ``.h5`` (:mod:`morphogen.io.xypt`)
 Solvers        periodic equations (Abaqus/CalculiX), DAMASK grids and materials, Neper
                seeds (:mod:`morphogen.io.solvers`); the runs of AMITEX_FFTP and their
                results (:mod:`morphogen.io.amitex`); MFront sources of the nonlinear
@@ -34,10 +36,18 @@ Solvers        periodic equations (Abaqus/CalculiX), DAMASK grids and materials,
                (``.vtu`` and ``.pvd``) with the script that shows them
                (:mod:`morphogen.io.calculix`)
 Orientations   ``.ang`` (EDAX/TSL) and ``.ctf`` (Oxford Instruments/HKL) orientation
-               maps of EBSD, and their grains (:mod:`morphogen.io.ebsd`)
+               maps of EBSD, and their grains (:mod:`morphogen.io.ebsd`); the
+               orientation volumes of serial sectioning in the files of DREAM.3D
+               (``.dream3d``), and their grains (:mod:`morphogen.io.dream3d`); measured pole
+               figures (``.epf``) and lists of weighted orientations (``.wts``, ``.tex``) of
+               popLA (:mod:`morphogen.io.popla`)
 Sections       the stiffness of a homogenized periodic plate as the section of its shells
                (Abaqus' ``*SHELL GENERAL SECTION`` and ``*TRANSVERSE SHEAR STIFFNESS``;
                :mod:`morphogen.io.shells`)
+Toolpaths      G-code, written and read back, its continuous spirals cut into turns
+               (:mod:`morphogen.io.gcode`); the AutomationML files of the planners of
+               metal deposition, read (:mod:`morphogen.io.automationml`); 3MF
+               (:mod:`morphogen.io.printing`)
 Particles      one phase without its matrix, for the discrete element method: a closed
                surface per particle (``.stl``, ``.obj``, ``.vtu``), tables, LAMMPS /
                LIGGGHTS data files and YADE columns of the spheres
@@ -62,6 +72,7 @@ from morphogen.io.amitex import (
     write_amitex_field,
     write_amitex_loading,
 )
+from morphogen.io.automationml import read_automationml
 from morphogen.io.calculix import (
     ccx_executable,
     frd_to_vtu,
@@ -153,6 +164,7 @@ from morphogen.io.vtk import (
     write_vtu,
 )
 from morphogen.io.xdmf import read_xdmf, voxelize_to_file, write_xdmf
+from morphogen.io.xypt import read_xypt, write_xypt, xypt_toolpath
 from morphogen.mesh.surface import SurfaceMesh
 from morphogen.mesh.tetra import TetMesh
 from morphogen.mesh.triangles import TriMesh
@@ -302,6 +314,7 @@ __all__ = [
     "read_amitex_run",
     "read_amitex_zones",
     "read_aster_mesh",
+    "read_automationml",
     "read_code_aster",
     "read_dat",
     "read_ebsd",
@@ -331,6 +344,7 @@ __all__ = [
     "read_vtp",
     "read_vtu",
     "read_xdmf",
+    "read_xypt",
     "run_calculix",
     "run_code_aster",
     "run_openfoam",
@@ -388,4 +402,6 @@ __all__ = [
     "write_vtu_tet",
     "write_vtu_tri",
     "write_xdmf",
+    "write_xypt",
+    "xypt_toolpath",
 ]

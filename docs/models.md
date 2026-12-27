@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 140 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 143 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -61,6 +61,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `hardcore_fibers` | Non-overlapping fibres (spherocylinders) by random sequential addition, isotropic, aligned or planar, with a minimal gap; hollow (lumens); their sections meshed in the plane by their exact contours |
 | `random_walk_fibers` | Bending fibres without overlap at high volume fractions (Altendorf & Jeulin 2011): random walks whose steps follow a von Mises–Fisher law between the main direction of their fibre (isotropic, aligned, planar, Schladitz's beta law, or mixtures of laws, as the orthotropic glass fibres of the 2014 paper) and the previous step, packed by repulsions against springs on the segments and the joints after an initial placement of least overlap (Altendorf, Jeulin & Willot 2014), then drawn into contact by the contact forces of Keilmann, Redenbach & Willot (2026); their sections meshed in the plane by their exact contours |
 | `long_fibers` | Long fibres along an axis, the unidirectional composites: their sections a random packing (to 0.8) or a hexagonal or square array with a disorder, the fibres parallel or misaligned by an RMS angle (waving together over correlation lengths along and across them, or each on its own), monodisperse or polydisperse; their sections meshed by their exact contours, the ply's stiffness, conductivities and expansion estimated from them (`homogenization.misaligned`) |
+| `kidney_fibers` | Long parallel fibres of kidney-shaped section, the beans of the carbon fibres spun into a coagulating bath: a circular arc thickened on both sides, of a given ratio of its developed length to its thickness and turning by a given angle (a disc and a capsule among them), of the area of a disc of the radius (monodisperse or polydisperse), its direction uniform; packed without overlap up to 0.75 by a Monte Carlo of hard bodies on their exact distances; the area, the perimeter and the specific surface in closed form ([theory notes](theory.md) §384) |
 | `cross_linked_fibers` | Entangled cross-linked fibres (Mezeix et al. 2009; Chatti et al. 2018, 2020): straight fibres, infinite on Poisson lines or finite, isotropic or in the Gaussian girdle of moulded fibres, bonded by cross-links (phase 2) at a fraction of their contacts, with the exact mean spacing of the contacts and cross-links |
 | `delaunay_network` | Fibre networks on the edges of the periodic Delaunay triangulation of Poisson or hard-core points (Ban et al. 2016), in space or in a plane, cross-linked at every node (15.5 fibres per node in space, 6 in a plane), with the stiffness of their frame of beams |
 | `random_laminate` | Layers of random thicknesses with holes through the thin layers (nanolayered films, Bironeau et al. 2016) |
@@ -69,6 +70,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `composite_laminate` | Multilayer composite laminates: plies of unidirectional composites, fabrics, mats, 3D weaves, metals, ceramics and foams (the catalog of `morphogen.laminates`, or plies given by their values) at their angles, repeated and mirrored, stacked along an axis as slabs of their phases; the classical lamination theory as their theory: thickness, mass per unit area, moduli, `A`, `B`, `D`, the share of each phase; their failure ply by ply, the choice of their plies by a genetic algorithm and filament-wound pressure vessels in [laminates.md](laminates.md) ([theory notes](theory.md) §229 to §231) |
 | `strand` | Stranded structures: layers of helical wires about a straight core, laid Z or S, cross-lay (each layer on the envelope of the one below, its wires crossing those below at points) or equal lay (Seale and filler wires in the valleys of the layer below, touching two of its wires), closed side by side or at given radii and lay angles; periodic along the axis of a periodic domain (the lay lengths of each lay made whole numbers of their periods in the cell); the phases by layer or merged; the exact distances to the tubes of the wires; the mechanics of the cell of a strand, its wires beams in contact and friction (Durville), in the runs (`strand_mechanics`) and the interface (tab Cables) |
 | `wire_rope` | Ropes of strands (wire ropes, cables of strands): `strands` strands of given layers laid in helices about a core strand (an independent wire rope core, the layers of another strand, or none), on the core or closed side by side, regular or Lang's lay; each wire along a nested helix, a helix about the axis of its strand in the Frenet frame of the helix of that axis; periodic along the axis (the lay of the rope and those of the layers of its strands); the phases of the layers of the core strand, then of the strands |
+| `printed_beads` | The inside of parts built by material extrusion: beads of a width and a height, their section rounded, laid in layers along rasters turned from layer to layer (air gaps, overlaps, stagger) or along infill patterns (grid, triangles, trihexagon, cubic, octet, quarter cubic, gyroid) of a given density; the volume fraction of the lines and of the grid exactly; the solid of a toolpath or of a file of G-code by `printing.printed_solid` |
 | `coextrusion` | Wires of accumulative drawing and bundling (Cu-Nb conductors): `elements` hexagonal elements (85) stacked and drawn `stages` times, `elements^stages` filaments in a hierarchy of channels (Cu-0 between the filaments, Cu-k between the bundles of stage k, the jacket), at the volume fractions of the phases and the diameter of the wire; co-cylindrical filaments (tubes about cores); a prism along the axis, or twisted stage by stage (`twist`: the lay lengths, the filaments along nested helices). Its multiscale homogenization (textured polycrystals, composite cylinders scale by scale, the size effects of the channels on conduction and strength, the proof stress) in the runs (`coextrusion`) |
 
 ### Tessellations and polycrystals
@@ -88,6 +90,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `seeded_laguerre` | Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): seeds of laws of equivalent diameters and of ratios a/b and b/c, their axes at random or aligned with the box, broken down into the spheres of their medial surfaces and placed the largest first within an overlap tolerance; the grain of a seed is the union of the Laguerre cells of its spheres, elongated and turned as the seed, of two or more phases and of crystal orientations; the seeds of each phase of their own laws, amorphous phases merged into one region (a matrix, a glass; a void left out of the meshes); boxes and cubes, or rectangles and squares in the plane (`shape: box`); ellipses in the plane (`dimension: 2`: columnar grains); meshed grain by grain, and verified against their seeds on their exact cells (`exact_grains`, the figures and the tool *Grains and their seeds*; [theory notes](theory.md) §115–§118) |
 | `nested_grains` | Grains with subgrains: the germs of a finer tessellation in each grain, the subgrains turned by small angles from the crystal of their grain (low-angle boundaries), laths along an axis of the crystal; or grains filled with another model turned with their crystals (lamellar colonies, precipitates) |
 | `ebsd` | Measured polycrystals: windows of an orientation map (EBSD: `.ang` and `.ctf` files), its grains found from the disorientations of its points, each with its mean orientation |
+| `laser_grains` | The grains of a metal printed by laser powder bed fusion: each track melts again what lies under its pool, and the liquid solidifies from the crystals at its border, whose tips grow fastest along `<100>` (Gandin & Rappaz 1997); the melt pool, the hatch, the layers and the angle of the tracks of each layer shape the grains and their texture; nuclei in the liquid, powder left unmelted ([theory notes](theory.md) §355) |
 
 ### Metallic alloys
 
@@ -144,7 +147,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `tpms` | Ten surfaces: gyroid, Schwarz P and D, Neovius, Schoen's I-WP and F-RD, Fischer–Koch S, the lidinoid, split P and I2-Y; the network on either side of the surface or the sheet, at a level, a volume fraction or a profile of the fraction along an axis (graded TPMS, [theory notes](theory.md) §140) |
 | `tpms_layers` | Layers of a TPMS for composites of several materials: the bands of the levels of a surface (the sheet, then the layers on both of its sides) or of a network, at given volume fractions, whose closed bodies tile the box ([theory notes](theory.md) §145) |
 | `spinodoid` | Spinodoids (Kumar et al. 2020): the level of a sum of waves of one wavelength in random directions, isotropic or within cones about the axes (lamellar, columnar, cubic), network, sheet or the other network, at a fraction or graded; periodic in periodic boxes; their specific surface by Rice's formula ([theory notes](theory.md) §141) |
-| `strut_lattice` | Cubic, BCC, FCC, octet, Kelvin, diamond, pyrochlore, octahedral and rhombic dodecahedral lattices, or cells of one's own struts, with solid or hollow struts; reinforced along an axis (bcc-z, fcc-z), curved struts ([theory notes](theory.md) §144); rotated and functionally graded lattices (non-periodic samples); their sections meshed in the plane by their exact contours |
+| `strut_lattice` | Cubic, BCC, FCC, octet, Kelvin, diamond, pyrochlore, octahedral and rhombic dodecahedral lattices, or cells of one's own struts, with solid or hollow struts; reinforced along an axis (bcc-z, fcc-z), curved struts ([theory notes](theory.md) §144); nodes rounded by fillets (§349); rotated and functionally graded lattices (non-periodic samples); their sections meshed in the plane by their exact contours |
 | `plate_lattice` | Plate lattices: closed cells walled by plates on the closest-packed planes of the cubic lattices, the {100} (`cubic`), {110} (`bcc`) and {111} (`fcc`, the octet plates) planes and their mixtures (Berger et al. 2017; Tancogne-Dejean et al. 2018), of a thickness or an exact relative density, in the ratio of an isotropic stiffness at low density (`isotropic`, which reaches the Hashin–Shtrikman bounds); turned, shifted and graded; the exact density and specific surface, the stiffness of the membranes at low density, exact meshes of their convex pieces ([below](#plate-lattices)) |
 | `random_lattice` | Strut lattices with missing struts and displaced nodes, with their rigidity (Maxwell–Calladine); their sections meshed in the plane by their exact contours |
 | `hierarchical_lattice` | Hierarchical lattices of (hollow) tubes: frames of generation G of regular octahedra (Rayneau-Kirkhope, Mao & Farr 2012); their sections meshed in the plane by their exact contours |
@@ -2024,6 +2027,61 @@ res.curve  # the moment against the curvature: the hysteresis of the slips
 In a run, the section `strand_mechanics:` of a configuration does the same for each
 realization (the template `strand`, [configuration](configuration.md)), and the tab
 Cables of the interface for a strand of the workspace.
+
+## Printed beads
+
+A part built by material extrusion is lighter and softer than its material by the place that
+its beads leave between them. `printed_beads` lays beads of `width` and `height`, their
+section rounded (`rounding` 1: half-round sides; 0: sharp, no gap between neighbours), along
+the lines of an infill `pattern` ([theory notes](theory.md) §373 and §374). The `lines` turn
+by the `angles` from layer to layer, at a density `infill` or an air `gap` from edge to edge;
+the other patterns are `grid`, `triangles`, `trihexagon`, `cubic`, `quarter_cubic`, `octet`
+and `gyroid`. `cell` gives the smallest periodic box.
+
+```python
+import morphogen as mg
+from morphogen.homogenization import VOID, Material, homogenize
+from morphogen.homogenization.gaps import gap_sample
+from morphogen.homogenization.postprocess import engineering_constants
+
+raster = mg.models.PrintedBeads(width=0.5, height=0.25, gap=0.25, angles=(45, -45))
+beads = raster.generate(raster.cell(unit="mm"))
+print(raster.theory()["volume_fraction"])  # 0.595: 2/3 less the rounded corners
+phases = {0: VOID, 1: Material(young=2300.0, poisson=0.36)}  # MPa
+sample = gap_sample(beads, phases, voxel_size=0.05)
+found = homogenize(**sample, properties=("stiffness",))
+print(engineering_constants(found["stiffness.periodic"]["tensor"])["G12"])  # in the plane, MPa
+
+cubes = mg.models.PrintedBeads(width=0.45, height=0.2, pattern="cubic", infill=0.2)
+print(cubes.cell().size)  # the cubes repeat after 48 layers
+```
+
+Rounded beads that touch part along a gap thinner than any voxel. An image alone closes it,
+which makes the beads look bonded too widely: the stiffness across them comes out too large, by
+10 to 30 % in solid layers (rounding 0.5, 8 to 32 voxels per layer), and by more in open infills.
+`gap_sample` keeps these gaps, and so do the runs of a configuration by the FFT (`method: fft`,
+linear elasticity and conduction, the void empty). Take 8 voxels or more per layer: the moduli
+across the beads are within some 7 % at 8 voxels and 3 % at 16, and a contact thinner than a
+voxel is cut.
+
+Beads that touch are bonded over the flats of their sections. `bonded_width` (between layers)
+and `bonded_height` (between the beads of a layer) set other bonds, those seen on a
+micrograph for instance: larger, they fill the gap beside the contact; smaller, they leave the
+rest of the contact open, which only `gap_sample` sees. `with_voids` then finds the rounding
+that leaves the voids of the part:
+
+```python
+fused = mg.models.PrintedBeads(width=0.5, height=0.25, bonded_width=0.4, bonded_height=0.15)
+print(fused.with_voids(0.04).rounding)  # rounder than beads bonded over their flats alone
+```
+
+`BeadStructure` takes beads given by their segments, and
+[`printing.printed_solid`](printing.md#toolpaths) those of a toolpath or of a file of G-code,
+with their perimeters. A bar holds its contour as well as its infill: against the
+tests of Forés-Garriga et al. (2020), the moduli of the sparse bars come within 19 % on
+average with it, nearly all too soft, and several times too low from the cell of the rasters
+alone (§375). Wider bonds at the same weight stiffen the sparse bars printed upright by 12 to
+15 %, those lying flat by 1 to 12 % and do not change those on their edge.
 
 ## Wires of accumulative drawing and bundling
 

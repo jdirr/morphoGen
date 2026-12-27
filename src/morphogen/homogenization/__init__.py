@@ -35,7 +35,8 @@ or of a finer one through its inner and outer media, has guaranteed bounds
 fluxes free of divergence, each integrated exactly.
 
 Materials may yield (von Mises elasto-(visco)plasticity, :class:`Plasticity`), slip
-on the systems of their lattice (crystal plasticity of Méric and Cailletaud,
+on the systems of their lattice (crystal plasticity of Méric and Cailletaud, or by the
+densities of the dislocations and the temperature, :class:`Dislocations`:
 :class:`CrystalPlasticity`), relax (:class:`Viscoelasticity`), stretch as rubbers
 (:class:`Hyperelasticity`) or soften (:class:`Damage`): loading paths
 (:class:`LoadingPath`) are then followed in
@@ -52,12 +53,18 @@ yield (:mod:`morphogen.homogenization.strain_life`: Smith–Watson–Topper, Fat
 Brown–Miller), read over a critical distance where the stress peaks over a small volume
 (:mod:`morphogen.homogenization.critical_distance`), and those of a path by the criterion
 of cleavage of Beremin (:mod:`morphogen.homogenization.beremin`: the Weibull stress).
+The pores of a scan, taken for cracks, give the one that breaks a specimen and the S–N curve
+of the porous alloy (:mod:`morphogen.homogenization.pore_fatigue`: Murakami, El Haddad).
 The slip of a cycle ranks the grains of a polycrystal by fatigue indicator parameters, whose
 highest values follow the laws of extremes
-(:mod:`morphogen.homogenization.fatigue_indicators`).
+(:mod:`morphogen.homogenization.fatigue_indicators`). The elastic stress of each grain of a
+polycrystal follows from its orientation and its neighbours without a full-field computation
+(:class:`Polycrystal`).
 Cells, plates and frames of rigid and perfectly plastic phases have their domains of
 strength bracketed by a static and a kinematic bound, by cone programs
 (:mod:`morphogen.homogenization.limit_analysis`).
+The yield stress of a textured polycrystal lies between those of Sachs and Taylor
+(:mod:`morphogen.homogenization.polycrystal_yield`).
 
 Typical use::
 
@@ -138,6 +145,7 @@ from morphogen.homogenization.coupled import (
     coupled_tensors,
 )
 from morphogen.homogenization.crystal import CrystalPlasticity
+from morphogen.homogenization.dislocations import Dislocations
 from morphogen.homogenization.fatigue import (
     Crossland,
     DangVan,
@@ -171,6 +179,7 @@ from morphogen.homogenization.limit_analysis import (
     LimitAnalysis,
     LimitCell,
 )
+from morphogen.homogenization.localization import GrainFields, Polycrystal
 from morphogen.homogenization.materials import VOID, Material, materials_from_config
 from morphogen.homogenization.mesh_flow import mesh_permeability
 from morphogen.homogenization.nonlinear import KINEMATICS, NonlinearFEProblem, simulate_point
@@ -230,6 +239,7 @@ __all__ = [
     "CrystalPlasticity",
     "Damage",
     "DangVan",
+    "Dislocations",
     "EffectiveLaw",
     "FEElasticProblem",
     "FEThermalProblem",
@@ -239,6 +249,7 @@ __all__ = [
     "FiniteLife",
     "Frame",
     "FrameLimitAnalysis",
+    "GrainFields",
     "Hyperelasticity",
     "LevelSetSample",
     "LimitAnalysis",
@@ -263,6 +274,7 @@ __all__ = [
     "PlateBuckling",
     "PlateCollapse",
     "PlateStrength",
+    "Polycrystal",
     "Response",
     "Sines",
     "Solution",

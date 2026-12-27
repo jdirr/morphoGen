@@ -295,7 +295,13 @@ fibre's `radius` (found if not given) against a darker surround, matched to the 
 It finds touching fibres that the watershed merges, and it holds at four pixels across a
 fibre, where the sections fail. On the hand-marked slice of Emerson et al. (2017) it finds
 99.7 % of the fibres against 97.3 % for the sections (§337). `score="likelihood"` is the
-score of Creveling et al. (2019), which merges touching fibres.
+score of Creveling et al. (2019), which merges touching fibres. On their synthetic scans, whose
+fibres are known, the templates follow every fibre whole from 8.8 pixels across, up to 60° from the
+axis, and 84 to 96 % of them at 4.1 pixels (§383).
+
+A fibre seen once has no known motion: its next section is looked for within `first_shift`, by
+default the radius of a fibre. Fibres are then followed from two pixels across at 45° to the axis,
+and from 3.5 at 60°.
 
 ```python
 import morphogen as mg
@@ -332,6 +338,49 @@ height is taken off so that it closes on itself, and the overlaps that the seams
 torus bring are removed. The cell is a periodic image of the region, not the region; its
 summary says what was moved or left out (§328).
 
+### Cracks found in the tomography of a wall
+
+A thin wall built along a curved path (a deposited wall, a tube) is a curved sheet in its
+scan. `register_wall` lays its toolpath on it, whatever the axes of the scan, and
+`straighten_wall` samples it in its own frame: along the path, across the wall and up.
+`faces` and `thickness` measure it at every point, and `sheet` averages the grey levels of
+its middle into a flat image, in which `find_cracks` finds the dark lines, narrower than a voxel
+or not, and measures their lengths, openings and angles (§360):
+
+```python
+import numpy as np
+import morphogen as mg
+
+# a tube 3 mm thick in voxels of 0.2 mm, three cracks across its wall
+h, turn = 0.2, np.linspace(0, 2 * np.pi, 200, endpoint=False)
+path = 12.0 * np.column_stack([np.cos(turn), np.sin(turn)])  # mm, that of the laser
+x, y, z = np.meshgrid(*(h * (np.arange(n) + 0.5) for n in (140, 140, 80)), indexing="ij")
+r, s = np.hypot(x - 14, y - 14), 12.0 * np.arctan2(y - 14, x - 14)
+scan = 1.0 * (np.abs(r - 12) < 1.5)
+for place, height, half in ((8.0, 6.0, 2.0), (20.0, 9.0, 1.5), (-15.0, 8.0, 2.5)):
+    scan[(np.abs(s - place) < 0.1) & (np.abs(z - height) < half)] *= 0.4
+scan += np.random.default_rng(0).normal(0.0, 0.1, scan.shape)  # the noise of the scan
+
+fit = mg.analysis.register_wall(scan, path, spacing=h, half_width=2.6)
+wall = mg.analysis.straighten_wall(scan, fit, spacing=h, half_width=2.6)
+np.nanmedian(wall.thickness())  # 3.0 mm
+cracks = mg.analysis.find_cracks(wall.sheet(), (wall.spacing[0], wall.spacing[2]), closed=True)
+len(cracks), cracks.lengths, cracks.density  # three; mm; the sum of a² over the area
+false = mg.analysis.false_cracks(wall.sheet(), (wall.spacing[0], wall.spacing[2]), cracks,
+                                 closed=True)  # fmt: skip
+cracks.moduli()["young_along"]  # the modulus left along the wall, without interactions
+solved = cracks.stiffness(0.2)  # with them, by the FFT solver
+model = cracks.model()  # the model of cracked media with these sizes and directions
+```
+
+`false_cracks` counts the *bright* lines found by the same search: what noise alone would give.
+`openings_through` and `crack_limits` follow each crack through the thickness, and
+`stiffness(thickness=..., depths=...)` solves cracks that do not cross the wall, which cost much less
+(§361). The [case study of thirteen walls](case_ded_walls.md) uses all of it on public scans.
+
+A straight wall scanned by its surface only (triangles, no grey levels) is measured by
+[`measure_wall`](printing.md#walls-as-deposited).
+
 ## Printability for additive manufacturing
 
 `morphogen.analysis.printability.printability(micro or image, build="+z", min_wall=...,
@@ -355,7 +404,8 @@ for cubic crystals), mean orientations, pole figures in multiples of a random te
 inverse pole figures and their colours; EBSD maps read and written (`.ang`, `.ctf`, with
 the axes of each acquisition system), their grains, and the polycrystal of a map for
 every solver (the model `ebsd`); the texture of a map given to the cells of a
-tessellation of space (`texture: {type: measured, file: map.ctf}`); `morphogen texture`
+tessellation of space (`texture: {type: measured, file: map.ctf}`); the volumes of serial
+sectioning written by DREAM.3D, and their grains (`morphogen.io.dream3d`); `morphogen texture`
 for the numbers, the tables and the figures of a map. Along a loading path in finite
 strains, the lattices that slip turns (`PathResult.texture`, the `orientation` of a
 material point), checked against Schmid and Boas in single slip and against the fibres of

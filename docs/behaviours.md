@@ -220,6 +220,87 @@ print(curve.stress[:, 0], curve.cauchy[:, 0], curve.log_strain[:, 0])  # S, TS, 
 print(curve.fields[100.0]["orientation"][:5])  # current lattice orientations (Bunge)
 ```
 
+**The size of the grains** ([theory notes](theory.md) §353). `hall_petch` adds `k / √λ` to the
+`tau0` of each slip system, `λ` the mean chord of the grain along its slip direction: grains
+longer one way than another resist more on some systems than on others. `lengths` are the mean
+linear intercepts along the axes of the sample; with `cells: [0, 0, 1]` they are those of
+solidification cells that follow, in each crystal, the edge of the cube closest to that
+direction.
+
+```python
+printed = Material.from_config(
+    {
+        "cubic": [243.3e3, 156.7e3, 117.8e3],  # MPa
+        "crystal_plasticity": {
+            "tau0": 224,
+            "K": 10,
+            "n": 15,
+            "hall_petch": {"k": 244, "lengths": [25, 23, 54]},  # MPa µm^½, µm
+        },
+    }
+)
+```
+
+The bounds of Sachs and Taylor on the yield stress in tension of the same polycrystal, without
+a computation of its fields:
+
+```python
+from morphogen.homogenization.crystal import HallPetch
+from morphogen.homogenization.polycrystal_yield import (
+    sachs_yield,
+    slip_resistances,
+    taylor_yield,
+)
+import numpy as np
+from morphogen.orientations import random_orientations
+
+angles = random_orientations(
+    np.random.default_rng(0), 300
+)  # or the grains of an EBSD map, with their areas
+tau = slip_resistances(angles, 224, HallPetch(244, (25, 23, 54)))
+sachs_yield(angles, tau, (0, 0, 1)), taylor_yield(angles, tau, (0, 0, 1))
+```
+
+`taylor_factors(angles, (1, 0, 0))` gives the Taylor factor of each grain along a direction. In a
+specimen a few grains across, each grain can take the law of the metal scaled by its factor
+([theory notes](theory.md) §396).
+
+### Slip by dislocations
+
+The rate and the hardening may come from the dislocations: the density of each slip system
+hardens the others, and their velocity, thermally activated then dragged by phonons, depends on
+the stress and on the temperature ([theory notes](theory.md) §393, after Bovet et al. 2026).
+One set of constants then holds over a range of temperatures. The law is in SI units and the
+time in seconds:
+
+```python
+nickel = Material.from_config(
+    {
+        "cubic": [259.6e3, 179.0e3, 109.6e3],  # MPa, at the temperature of the computation
+        "crystal_plasticity": {
+            "families": ["octahedral"],
+            "dislocations": {
+                "temperature": 298.0,  # K
+                "density": 1e12,  # of each slip system at the start (1/m^2)
+                "burgers": 2.57e-10,  # m
+                "storage": 40,  # the mean free path over the spacing of the forest
+                "annihilation": 2.57e-9,  # m
+                "shear_modulus": 77e9,  # Pa, with its slope shear_slope (Pa/K)
+                "energy": 2.9e-19,  # J, of activation
+            },
+        },
+    }
+)
+```
+
+The other constants have default values (`frequency`, `obstacle_spacing`, `forest`, `segment`,
+`activation_area`, `drag`, `sound_speed`, the slopes with the temperature): identify them for
+your alloy. The `temperature` of a loading path is added to that of the crystal; the
+elastic constants do not follow it. The field `dislocation_density` is the sum over the systems,
+in 1/m². The law runs in the finite element and FFT solvers on processors, in small and finite
+strains. `hall_petch` may be given with it: the size of the grains then adds to the friction
+`tau0`. It is not available with twins or cleavage, on GPUs or in the export to MFront.
+
 ## Twins and cleavage
 
 Crystals also twin and cleave ([theory notes](theory.md) §86–87). Hexagonal
@@ -677,7 +758,7 @@ morphogen homogenize composite.vti --materials alloy.yaml --device gpu \
 particle-reinforced viscoplastic alloy), `homogenization_crystal_plasticity` (tension of
 a polycrystal to 10 % in finite strains, Méric–Cailletaud crystal plasticity),
 `homogenization_crystal_plasticity_fft` (the same on 24³ voxels of 20 grains, to 5 %,
-FFT), `homogenization_twinning` (the twins of a textured magnesium, pulled and
+FFT), `homogenization_dislocations` (slip by dislocations, at 298 K and 698 K, FFT), `homogenization_twinning` (the twins of a textured magnesium, pulled and
 compressed), `homogenization_detwinning` (the same pulled and brought back: twins that
 shear back, lattices that turn), `homogenization_cleavage` (a polycrystal of iron that
 cleaves through its grains), `homogenization_crack_closure` (the same pushed back: its

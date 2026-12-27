@@ -206,6 +206,103 @@ class PartStructure(Microstructure):
     def contains(self, points) -> np.ndarray:
         return self.level_set_at(points) <= 0.0
 
+    def implicit_tree(self, depth: float = 0.0):
+        """The tree of the part (:mod:`morphogen.models.trees`): the shape (its surface
+        ``shape``, the bore ``bore`` of a tube; nothing for the box, which is the domain),
+        then the infill (the leaves ``infill/...`` of :func:`~morphogen.models.trees.tree_of`)
+        in a union with the walls of the shell (``shell``, the shell of the bore of a tube
+        ``shell bore``, the walls at the faces of the domain ``shell x0`` ... ``shell z1``,
+        those at the ends of a cylinder or a tube, but where a skin or a support at least as
+        thick holds them), the skins (``skin z0``, ``skin z1`` along ``skin_axis``) and the
+        supports (``support x0``, ``support x1``): the same phase as :meth:`level_set_at`
+        in the domain. None when the infill has no point-wise function."""
+        from morphogen.models.trees import AXES, Tree, plane, tree_of
+
+        infill = tree_of(self.infill, depth, "infill")
+        if infill is None:
+            return None
+        lower = np.asarray(self.domain.lower, dtype=float)
+        upper = np.asarray(self.domain.upper, dtype=float)
+        a, centre = self.axis, np.asarray(self.center, dtype=float)
+
+        def radius(points):
+            d = np.asarray(points, dtype=float) - centre
+            if self.shape != "sphere":
+                d[:, a] = 0.0
+            return np.linalg.norm(d, axis=1)
+
+        def offset_of(value, sign):
+            # ``sign * (r - value)``: the surface of a cylinder or a sphere of radius value
+            return lambda points, band: sign * (radius(points) - value)
+
+        def covered(axis: int, side: int) -> bool:
+            # a skin or a support at least as thick as the shell at that face of the domain
+            return any(
+                thick is not None and along == axis and thick[side] >= self.shell
+                for thick, along in (
+                    (self.skins, self.skin_axis),
+                    (self.supports, self.support_axis),
+                )
+            )
+
+        def end_walls(axis: int) -> list:
+            # the walls of the shell at the faces of the domain along an axis (those that a
+            # skin or a support holds are left out: the same solid)
+            out = []
+            if not covered(axis, 0):
+                out.append(
+                    Tree.leaf(f"shell {AXES[axis]}0", plane(axis, lower[axis] + self.shell, 1))
+                )
+            if not covered(axis, 1):
+                out.append(
+                    Tree.leaf(f"shell {AXES[axis]}1", plane(axis, upper[axis] - self.shell, -1))
+                )
+            return out
+
+        shape = None
+        walls = []
+        if self.shape == "box":
+            if self.shell > 0.0:
+                for d in range(3):
+                    walls.extend(end_walls(d))
+        elif self.shape == "mesh":
+            shape = Tree.leaf("shape", lambda points, band: self.shape_distance(points))
+            if self.shell > 0.0:
+                walls.append(Tree.leaf(
+                    "shell", lambda points, band: -self.shape_distance(points) - self.shell
+                ))  # fmt: skip
+        else:
+            shape = Tree.leaf("shape", offset_of(self.radius, 1.0))
+            if self.shape == "tube":
+                bore = Tree.leaf("bore", offset_of(self.inner_radius, -1.0))
+                shape = Tree.combine("max", [shape, bore])
+            if self.shell > 0.0:
+                walls.append(Tree.leaf("shell", offset_of(self.radius - self.shell, -1.0)))
+                if self.shape == "tube":
+                    walls.append(
+                        Tree.leaf("shell bore", offset_of(self.inner_radius + self.shell, 1.0))
+                    )
+                if self.shape != "sphere":  # the walls at the ends, on the faces of the domain
+                    walls.extend(end_walls(a))
+        for kind, thicknesses, axis in (
+            ("skin", self.skins, self.skin_axis),
+            ("support", self.supports, self.support_axis),
+        ):
+            if thicknesses is None:
+                continue
+            if thicknesses[0] > 0.0:
+                walls.append(
+                    Tree.leaf(f"{kind} {AXES[axis]}0", plane(axis, lower[axis] + thicknesses[0], 1))
+                )
+            if thicknesses[1] > 0.0:
+                walls.append(
+                    Tree.leaf(
+                        f"{kind} {AXES[axis]}1", plane(axis, upper[axis] - thicknesses[1], -1)
+                    )
+                )
+        solid = Tree.combine("min", [infill, *walls])
+        return solid if shape is None else Tree.combine("max", [shape, solid])
+
     @property
     def lipschitz(self) -> float:
         """The slopes of the distances (1) and of the function of the infill."""

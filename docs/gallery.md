@@ -1415,6 +1415,30 @@ morphogen run long_fibers.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-kidney-fibers
+
+```{image} _static/gallery/kidney_fibers.png
+:alt: kidney_fibers
+:loading: lazy
+```
+
+**`kidney_fibers`** — The bean-shaped carbon fibres of a unidirectional ply at 0.5: arcs thickened on both sides, as measured in its micrograph.
+
+```bash
+morphogen template kidney_fibers -o kidney_fibers.yaml
+morphogen run kidney_fibers.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/kidney_fibers.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-fibre-bed-plane
 
 ```{image} _static/gallery/fibre_bed_plane.png
@@ -2255,6 +2279,30 @@ morphogen run ebsd.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/ebsd.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-laser-grains
+
+```{image} _static/gallery/laser_grains.png
+:alt: laser_grains
+:loading: lazy
+```
+
+**`laser_grains`** — The grains of IN625 printed by laser powder bed fusion, layers scanned along x and y in turn: grown track by track from the crystals at the border of the melt pool, columns along the build direction; their stiffness by FFT.
+
+```bash
+morphogen template laser_grains -o laser_grains.yaml
+morphogen run laser_grains.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/laser_grains.yaml
 :language: yaml
 ```
 
@@ -3639,6 +3687,32 @@ morphogen run part.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-printed-beads
+
+```{image} _static/gallery/printed_beads.png
+:alt: printed_beads
+:loading: lazy
+```
+
+**`printed_beads`** — The beads of a part printed by material extrusion along a cubic infill at 20 %: three families of lines in each layer, which shift with the height; one period of the pattern and its stiffness by FFT.
+
+*Needs scikit-image (extra `surface`).*
+
+```bash
+morphogen template printed_beads -o printed_beads.yaml
+morphogen run printed_beads.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/printed_beads.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-tpms-layers
 
 ```{image} _static/gallery/tpms_layers.png
@@ -4869,6 +4943,35 @@ morphogen run homogenization_crystal_plasticity_fft.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-homogenization-dislocations
+
+```{image} _static/gallery/homogenization_dislocations.png
+:alt: homogenization_dislocations
+:loading: lazy
+```
+
+```{image} _static/gallery/homogenization_dislocations_result.png
+:alt: the result of homogenization_dislocations
+:loading: lazy
+```
+
+**`homogenization_dislocations`** — A nickel polycrystal whose slip is that of dislocations, pulled at 298 K and at 698 K: their density hardens the grains, and thermal activation softens them (the nonlinear FFT solver, 16³ voxels).
+
+```bash
+morphogen template homogenization_dislocations -o homogenization_dislocations.yaml
+morphogen run homogenization_dislocations.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/homogenization_dislocations.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-homogenization-rubber
 
 ```{image} _static/gallery/homogenization_rubber.png
@@ -6028,7 +6131,7 @@ morphogen laser laser_cells.yaml
 
 ## Parts from CAD files
 
-Parts read from their CAD files (STEP, IGES, BREP, meshes, CATIA and SolidWorks files) and computed with the homogenized behaviour of an architecture (`morphogen structure`); the image shows the macroscopic von Mises stress on the part.
+Parts read from their CAD files (STEP, IGES, BREP, meshes, CATIA and SolidWorks files) and computed with the homogenized behaviour of an architecture (`morphogen structure`); the image shows the macroscopic von Mises stress on the part, or that of each of its grains.
 
 ::::{container} gallery
 
@@ -6052,6 +6155,32 @@ morphogen structure structure_gyroid_beam.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/structure_gyroid_beam.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-structure-polycrystal
+
+```{image} _static/gallery/structure_polycrystal.png
+:alt: structure_polycrystal
+:loading: lazy
+```
+
+**`structure_polycrystal`** — The grains of a plate that turns at 26,000 rpm: 2,700 grains of a nickel alloy drawn in the part, finer near its surface, the stress of each from the strain around it, its orientation and its neighbours, without meshing them; the most loaded ones and the law of the largest.
+
+*Needs gmsh (extra `cad`).*
+
+```bash
+morphogen template structure_polycrystal -o structure_polycrystal.yaml
+morphogen structure structure_polycrystal.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/structure_polycrystal.yaml
 :language: yaml
 ```
 

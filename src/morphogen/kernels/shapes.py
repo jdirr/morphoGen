@@ -3,8 +3,9 @@
 
 The shapes of a cell are rows of a table: a kind, a flag (solid or hole) and parameters.
 In the plane: capsules (a segment thickened by a radius), annuli (a disc when the inner
-radius is zero), convex polygons (at most :data:`MAX_VERTICES` vertices, counterclockwise)
-and polar holes (a curve ``r(φ)``: an ellipse, or ``r0 (1 + c2 cos 2φ + c4 cos 4φ)``). In
+radius is zero), convex polygons (at most :data:`MAX_VERTICES` vertices, counterclockwise),
+polar holes (a curve ``r(φ)``: an ellipse, or ``r0 (1 + c2 cos 2φ + c4 cos 4φ)``) and arcs (a
+circular arc thickened by a radius: a kidney). In
 space: capsules, spherical shells (balls), oriented boxes with rounded edges and finite
 cylinders. The images of the shapes that reach the cell are registered in a uniform grid
 of bins over the cell (compressed sparse rows, as :mod:`morphogen.kernels.raster`), so that
@@ -12,7 +13,8 @@ a point only tests the candidates of its own bin. The function of a point is ``m
 -d_h)``, ``d_s`` the smallest distance to the solids and ``d_h`` to the holes (the solid
 fills the cell when ``matrix`` is set), clipped to the reach.
 
-The distances are exact for the capsules, annuli, polygons, shells, boxes and cylinders;
+The distances are exact for the capsules, annuli, polygons, arcs (no thicker than their radius
+of curvature), shells, boxes and cylinders;
 for a polar hole, ``(ρ - r) / sqrt(1 + (r' / ρ)²)``, the first-order distance to the
 curve, exact on it.
 """
@@ -25,7 +27,7 @@ import numpy as np
 from numba import njit, prange
 
 #: The kinds of the shapes, by name
-CAPSULE, ANNULUS, POLYGON, POLAR = 0, 1, 2, 3
+CAPSULE, ANNULUS, POLYGON, POLAR, ARC = 0, 1, 2, 3, 4
 #: The kinds of the shapes of space (same codes: capsules, shells, boxes, cylinders)
 SHELL, BOX, CYLINDER = 1, 2, 3
 #: The most vertices of a convex polygon
@@ -51,6 +53,28 @@ def _segment_2d(px, py, ax, ay, bx, by):
 
 
 @njit(cache=True)
+def arc_distance(x, y, cx, cy, rho, psi, half):
+    """The distance from the point ``(x, y)`` to the arc of the circle of centre ``(cx, cy)``
+    and radius ``rho`` seen from it within the angle ``half`` of the direction ``psi``."""
+    dx, dy = x - cx, y - cy
+    c, s = math.cos(psi), math.sin(psi)
+    u, v = c * dx + s * dy, abs(c * dy - s * dx)  # along the middle of the arc, and across
+    ch, sh = math.cos(half), math.sin(half)
+    if v * ch <= u * sh:  # within the angle of the arc (half: at most a right angle)
+        return abs(math.hypot(u, v) - rho)
+    return math.hypot(u - rho * ch, v - rho * sh)
+
+
+@njit(cache=True)
+def evaluate_arc(points, row):
+    """The distances from points of the plane (rows) to the arc ``cx, cy, rho, psi, half``."""
+    out = np.empty(len(points))
+    for i in range(len(points)):
+        out[i] = arc_distance(points[i, 0], points[i, 1], row[0], row[1], row[2], row[3], row[4])
+    return out
+
+
+@njit(cache=True)
 def _polar_radius(mode, p1, p2, p3, phi):
     """``r(φ)`` and ``r'(φ)`` of a polar curve: an ellipse of semi-axes ``p1, p2`` (mode
     1), or ``p1 (1 + p2 cos 2φ + p3 cos 4φ)`` (mode 0)."""
@@ -73,6 +97,8 @@ def _distance_2d(kind, p, x, y):
     if kind == ANNULUS:
         rho = math.hypot(x - p[0], y - p[1])
         return max(rho - p[3], p[2] - rho)
+    if kind == ARC:
+        return arc_distance(x, y, p[0], p[1], p[2], p[3], p[4]) - p[5]
     if kind == POLYGON:
         n = int(p[2])
         inside = True

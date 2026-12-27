@@ -378,12 +378,12 @@ class StructuralResult:
 
         mesh = self.problem.mesh
         elements = mesh.elements
-        phase = np.ascontiguousarray(mesh.phase, dtype=np.int64)
+        phase = np.ascontiguousarray(self.problem.regions, dtype=np.int64)
         if chosen is not None:  # the elements of the solids chosen
-            keep = np.isin(phase, chosen)
+            keep = np.isin(mesh.phase, chosen)
             elements, phase = np.ascontiguousarray(elements[keep]), phase[keep]
         gp, _ = GAUSS[mesh.order]
-        matrices = np.array([m.part_stiffness for m in self.problem.materials])
+        matrices = self.problem.region_stiffnesses()
         u = np.ascontiguousarray(self.displacement.reshape(-1))
         points = _point_stresses(mesh.nodes, elements, mesh.order, phase, matrices, u, gp)
         dt = self.problem.temperature_change()
@@ -398,6 +398,11 @@ class StructuralResult:
             mids = 0.5 * (corners[:, TET_EDGES[:, 0]] + corners[:, TET_EDGES[:, 1]])
             values = np.concatenate([corners, mids], axis=1)
         nodes = elements.ravel()
+        if self.problem.jumps:  # within each region; at a node of several, the highest
+            out = _highest_means(nodes, np.repeat(phase, elements.shape[1]),
+                                 values.reshape(-1, 6), mesh.n_nodes)  # fmt: skip
+            cache[chosen] = out
+            return out
         count = np.bincount(nodes, minlength=mesh.n_nodes).astype(float)
         flat = values.reshape(-1, 6)
         out = np.stack([np.bincount(nodes, weights=flat[:, r], minlength=mesh.n_nodes)
@@ -452,6 +457,21 @@ class StructuralResult:
         from morphogen.structures.exports import write_fields
 
         return write_fields(path, self)
+
+
+def _highest_means(nodes, regions, values, n_nodes: int) -> np.ndarray:
+    """The means at each node of ``values`` (stresses) over the elements of each region that
+    hold it: at a node of several regions, that of the largest von Mises stress."""
+    key = nodes.astype(np.int64) * (int(regions.max()) + 1) + regions
+    pairs, inverse, count = np.unique(key, return_inverse=True, return_counts=True)
+    means = np.stack([np.bincount(inverse, weights=values[:, r]) for r in range(6)], axis=1)
+    means /= count[:, None]
+    node = pairs // (int(regions.max()) + 1)
+    order = np.lexsort((von_mises(means), node))
+    last = np.flatnonzero(np.append(node[order][1:] != node[order][:-1], True))
+    out = np.full((n_nodes, 6), np.nan)
+    out[node[order][last]] = means[order][last]
+    return out
 
 
 def solid_materials(cad, materials) -> list[EffectiveMaterial]:
@@ -545,6 +565,10 @@ class StructuralProblem:
     ``reference`` temperature at which it is free of stress by the thermal expansion of
     its materials (see the module)."""
 
+    #: The stresses at the nodes averaged within each region alone (across the boundary of
+    #: two regions the stress jumps)
+    jumps = False
+
     def __init__(self, mesh, materials, conditions=(), *, integration: str = "full",
                  temperature=None, reference: float = 0.0):  # fmt: skip
         self.cad = mesh
@@ -583,6 +607,24 @@ class StructuralProblem:
         temperature)."""
         return None if self.temperature is None else self.temperature - self.reference
 
+    @property
+    def regions(self) -> np.ndarray:
+        """The region of each element, whose material it has: its solid (its grain in a part
+        made of grains, :class:`~morphogen.structures.resolved.GrainProblem`)."""
+        return self.mesh.phase
+
+    def sections(self) -> list[tuple[str, str, np.ndarray, EffectiveMaterial]]:
+        """The groups of elements of one material that the inputs of the solvers write: the
+        name of each, a title, its elements and its material (here the solids)."""
+        return [(f"SOLID_{k + 1}", f"solid {k + 1}: {solid.name}",
+                 np.flatnonzero(self.mesh.phase == k), material)
+                for k, (solid, material) in enumerate(
+                    zip(self.cad.body.solids, self.materials, strict=True))]  # fmt: skip
+
+    def region_stiffnesses(self) -> np.ndarray:
+        """The stiffness of the material of each region, in the axes of the part."""
+        return np.array([m.part_stiffness for m in self.materials])
+
     def _expansions(self) -> np.ndarray:
         """The thermal strain of a unit change of temperature of each material (Voigt,
         engineering shears, in the axes of the part)."""
@@ -597,9 +639,9 @@ class StructuralProblem:
         from morphogen.homogenization.fe import GAUSS
 
         gp, gw = GAUSS[self.mesh.order]
-        matrices = np.array([m.part_stiffness for m in self.materials])
+        matrices = self.region_stiffnesses()
         return _temperature_loads(self.mesh.nodes, self.mesh.elements, self.mesh.order,
-                                  np.ascontiguousarray(self.mesh.phase, dtype=np.int64),
+                                  np.ascontiguousarray(self.regions, dtype=np.int64),
                                   matrices, self._expansions(), dt, gp, gw,
                                   shape_values(self.mesh.order, gp))  # fmt: skip
 
@@ -608,8 +650,8 @@ class StructuralProblem:
         from morphogen.homogenization.fe import assemble
 
         if self._k is None:
-            matrices = np.array([m.part_stiffness for m in self.materials])
-            self._k = assemble(self.mesh, 3, self.mesh.phase, matrices, self.integration)
+            matrices = self.region_stiffnesses()
+            self._k = assemble(self.mesh, 3, self.regions, matrices, self.integration)
         return self._k
 
     def _area_of(self, mask) -> float:
@@ -642,8 +684,7 @@ class StructuralProblem:
         nodes = self.mesh.nodes
         if c.kind in ("fixed", "displacement"):
             return part
-        if c.kind == "gravity":
-            integrals = body_integrals(self.mesh)
+        if c.kind in ("gravity", "centrifugal"):
             density = []
             for k, m in enumerate(self.materials):
                 if m.density is None:
@@ -651,6 +692,12 @@ class StructuralProblem:
                                      f"{self.cad.body.solids[k].name!r} is not known")  # fmt: skip
                 density.append(float(m.density))
             rho = np.asarray(density)[self.mesh.phase]
+            if c.kind == "centrifugal":  # ρ ω² r, r linear in the positions of the nodes
+                axis = np.asarray(c.value["axis"])
+                r = nodes - np.asarray(c.value["center"])
+                r = r - np.outer(r @ axis, axis)
+                return (mass_matrix(self.mesh, rho) @ (c.value["speed"] ** 2 * r)).ravel()
+            integrals = body_integrals(self.mesh)
             g = np.asarray(c.value)
             el = self.mesh.elements
             for d in range(3):
@@ -700,6 +747,28 @@ class StructuralProblem:
                 "components (a face, or points) so that it cannot move as a rigid body"
             )
 
+    def _displacements(self, held, values, f, solver, tolerance: float):
+        """The displacements under nodal loads ``f``, the components ``held`` at their
+        ``values``, the internal forces ``K u`` and the course of the solution."""
+        if solver == "feti" or not isinstance(solver, str):
+            from morphogen.structures.domains import Domains, solve_by_domains
+
+            options = Domains() if solver == "feti" else solver
+            if not isinstance(options, Domains):
+                raise ValueError(f"solver: the name of a solver or Domains, got {solver!r}")
+            return solve_by_domains(self, held, values, f, options, float(tolerance))
+        t0 = time.perf_counter()
+        k = self.stiffness()
+        u = np.zeros(self.n_dofs)
+        u[held] = values[held]
+        free = np.flatnonzero(~held)
+        rhs = f[free] - k[free][:, np.flatnonzero(held)] @ u[held]
+        kff = k[free][:, free].tocsr()
+        assembled = time.perf_counter()
+        x, info = self._solver(kff, free, solver, tolerance).solve(rhs)
+        u[free] = x
+        return u, k @ u, {**info.to_dict(), "assembly_s": assembled - t0}
+
     def _solver(self, kff, free: np.ndarray, method: str, tolerance: float):
         from morphogen.homogenization.fe import linear_interpolation
         from morphogen.homogenization.solvers import LinearSolver, choose_method
@@ -725,11 +794,13 @@ class StructuralProblem:
               points: int = 3, candidates: int = CANDIDATES,
               strength: float | None = None) -> StructuralResult:  # fmt: skip
         """The solution (:class:`StructuralResult`): ``solver`` among ``auto``,
-        ``direct``, ``amg`` and ``cg`` (:mod:`morphogen.homogenization.solvers`) and its
-        relative ``tolerance``; ``local``: the local stresses of the architecture at the
-        ``points`` most loaded points (of the ``candidates`` elements of the largest von
-        Mises stress), against the ``strength`` of its solid (by default the yield stress
-        of its plasticity, when it has one)."""
+        ``direct``, ``amg`` and ``cg`` (:mod:`morphogen.homogenization.solvers`), or ``feti``
+        and the :class:`~morphogen.structures.domains.Domains` that set it (the subdomains of
+        :mod:`morphogen.structures.domains`, on the threads of a machine or the ranks of a
+        cluster), and its relative ``tolerance``; ``local``: the local stresses of the
+        architecture at the ``points`` most loaded points (of the ``candidates`` elements of
+        the largest von Mises stress), against the ``strength`` of its solid (by default the
+        yield stress of its plasticity, when it has one)."""
         from morphogen.homogenization.fe import GAUSS, _elastic_fields
 
         t0 = time.perf_counter()
@@ -738,17 +809,9 @@ class StructuralProblem:
         self._check_rigid(np.flatnonzero(held))
         loads, resultants = self.load_vector()
         f = loads + self.thermal_loads()
-        k = self.stiffness()
-        u = np.zeros(self.n_dofs)
-        u[held] = values[held]
-        free = np.flatnonzero(~held)
-        rhs = f[free] - k[free][:, np.flatnonzero(held)] @ u[held]
-        kff = k[free][:, free].tocsr()
-        assembled = time.perf_counter()
-        linear = self._solver(kff, free, solver, tolerance)
-        x, info = linear.solve(rhs)
-        u[free] = x
-        residual = k @ u - f
+        started = time.perf_counter()
+        u, internal, info = self._displacements(held, values, f, solver, tolerance)
+        residual = internal - f
         reactions = {}
         for c in self.conditions:
             if c.label in held_by:
@@ -756,21 +819,21 @@ class StructuralProblem:
                 dofs = held_by[c.label]
                 part[dofs] = residual[dofs]
                 reactions[c.label] = part.reshape(-1, 3).sum(axis=0)
-        matrices = np.array([m.part_stiffness for m in self.materials])
+        matrices = self.region_stiffnesses()
         gp, gw = GAUSS[self.mesh.order]
         dt = self.temperature_change()
         if dt is None:
             eigen = np.zeros((len(matrices), 6))
             strain, stress, work = _elastic_fields(self.mesh.nodes, self.mesh.elements,
-                                                   self.mesh.order, self.mesh.phase, matrices,
+                                                   self.mesh.order, self.regions, matrices,
                                                    eigen, 0.0, u, gp, gw)  # fmt: skip
-            strain_energy = 0.5 * float(u @ (k @ u))
+            strain_energy = 0.5 * float(u @ internal)
         else:
             strain, stress, work, measure = _thermoelastic_fields(
                 self.mesh.nodes,
                 self.mesh.elements,
                 self.mesh.order,
-                np.ascontiguousarray(self.mesh.phase, dtype=np.int64),
+                np.ascontiguousarray(self.regions, dtype=np.int64),
                 matrices,
                 self._expansions(),
                 dt,
@@ -794,8 +857,8 @@ class StructuralProblem:
             reactions=reactions,
             loads=resultants,
             info={
-                **info.to_dict(),
-                "assembly_s": round(assembled - t0, 4),
+                **info,
+                "assembly_s": round(started - t0 + info.get("assembly_s", 0.0), 4),
                 "total_s": round(solved - t0, 4),
             },
         )

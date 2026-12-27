@@ -1517,6 +1517,7 @@ CRYSTAL_FIELDS = (
     ("cleavage_damage", "damage of the cleavage planes (crystals that cleave)"),
     ("cleavage_opening", "opening of the cleavage planes (crystals that cleave)"),
     ("cleavage_microdamage", "microdamage of the cleavage planes (planes with a damage band)"),
+    ("dislocation_density", "density of the dislocations (crystals with dislocations, 1/m²)"),
 )
 FATIGUE = (
     ("none", "none"),
@@ -1993,7 +1994,9 @@ def loading_path(p: dict, ctx) -> dict:
     judged = _fatigue(p)
     if p["video"] and p["field"] in dict(CRYSTAL_FIELDS):
         crystal = materials[phase].get("crystal_plasticity") or {}
-        needed = "twins" if p["field"].startswith("twin") else "cleavage"
+        needed = {"twin": "twins", "cleavage": "cleavage", "dislocation": "dislocations"}[
+            p["field"].split("_")[0]
+        ]
         if needed not in crystal:
             raise ValueError(
                 f"field of the video: {p['field']} is a field of the crystals with {needed} "
