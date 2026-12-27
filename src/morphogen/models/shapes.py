@@ -2,8 +2,8 @@
 holes, in the plane (prisms along an axis) or in space.
 
 A :class:`ShapeTable` holds the shapes of one cell of a lattice (or of a whole periodic
-box): capsules, annuli, convex polygons and polar holes in the plane; capsules, spherical
-shells, rounded boxes and finite cylinders in space (:mod:`morphogen.kernels.shapes`). The
+box): capsules, annuli, convex polygons, polar holes and thick arcs in the plane; capsules,
+spherical shells, rounded boxes and finite cylinders in space (:mod:`morphogen.kernels.shapes`). The
 structure is periodic with the cell: a point of space is brought into the cell, and the
 images of the shapes that reach it are those of the neighbouring cells. A point is solid
 when it lies in a solid shape (or in the matrix, when the solid fills the cell around the
@@ -88,6 +88,20 @@ def polar(centre, r0: float, c2: float, c4: float = 0.0, angle: float = 0.0,
                             float(r.min())])  # fmt: skip
 
 
+def arc(centre, radius: float, direction: float, half_angle: float, thickness: float,
+        hole: bool = False) -> tuple:  # fmt: skip
+    """A kidney of the plane: the arc of the circle of ``centre`` and ``radius`` within
+    ``half_angle`` (radians, at most a right angle) of ``direction``, thickened by
+    ``thickness`` on either side (at most the radius)."""
+    if not 0.0 <= half_angle <= 0.5 * math.pi + 1e-12:
+        raise ValueError("arc: a half angle from 0 to a right angle")
+    if not 0.0 < thickness <= radius * (1.0 + 1e-12):
+        raise ValueError("arc: a thickness above 0, at most the radius of the arc")
+    c = np.asarray(centre, dtype=float)
+    return (K.ARC, hole, [*c, float(radius), float(direction), float(half_angle),
+                          float(thickness)])  # fmt: skip
+
+
 def box(centre, half, rotation=None, rounding: float = 0.0, hole: bool = False) -> tuple:
     """A box of space: centre, half sizes along its axes (the columns of ``rotation``),
     edges rounded by ``rounding``."""
@@ -139,8 +153,9 @@ class ShapeTable:
         self.kinds = np.asarray(self.kinds, dtype=np.int64).reshape(-1)
         self.holes = np.asarray(self.holes, dtype=np.bool_).reshape(-1)
         params = np.zeros((len(self.kinds), width))
-        given = np.asarray(self.params, dtype=float).reshape(len(self.kinds), -1)
-        params[:, : given.shape[1]] = given[:, :width]
+        if len(self.kinds):
+            given = np.asarray(self.params, dtype=float).reshape(len(self.kinds), -1)
+            params[:, : given.shape[1]] = given[:, :width]
         self.params = params
         if np.any(self.period <= 0):
             raise ValueError("shapes: a positive period")
@@ -148,7 +163,8 @@ class ShapeTable:
     @classmethod
     def of(cls, dimension: int, period, shapes, matrix: bool = False) -> ShapeTable:
         """The table of a list of shapes (the tuples of :func:`capsule`, :func:`annulus`,
-        :func:`polygon`, :func:`ellipse`, :func:`polar`, :func:`box`, :func:`cylinder`)."""
+        :func:`polygon`, :func:`ellipse`, :func:`polar`, :func:`arc`, :func:`box`,
+        :func:`cylinder`)."""
         width = K.WIDTH_2D if int(dimension) == 2 else K.WIDTH_3D
         params = np.zeros((len(shapes), width))
         for k, (_, _, p) in enumerate(shapes):
@@ -175,6 +191,13 @@ class ShapeTable:
             elif d == 2 and kind == K.POLYGON:
                 v = row[3 : 3 + 2 * int(row[2])].reshape(-1, 2)
                 lo[k], hi[k] = v.min(axis=0), v.max(axis=0)
+            elif d == 2 and kind == K.ARC:
+                c, r, psi, half = row[:2], row[2], row[3], row[4]
+                turns = np.array([psi - half, psi + half, *(0.5 * math.pi * np.arange(4))])
+                off = np.abs((turns[2:] - psi + math.pi) % (2.0 * math.pi) - math.pi)
+                turns = np.concatenate([turns[:2], turns[2:][off <= half]])
+                ends = c + r * np.column_stack([np.cos(turns), np.sin(turns)])
+                lo[k], hi[k] = ends.min(axis=0) - row[5], ends.max(axis=0) + row[5]
             elif d == 2:  # polar
                 if int(row[3]) == 1:
                     r = max(row[4], row[5])

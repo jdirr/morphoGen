@@ -38,7 +38,9 @@ Solvers        periodic equations (Abaqus/CalculiX), DAMASK grids and materials,
 Orientations   ``.ang`` (EDAX/TSL) and ``.ctf`` (Oxford Instruments/HKL) orientation
                maps of EBSD, and their grains (:mod:`morphogen.io.ebsd`); the
                orientation volumes of serial sectioning in the files of DREAM.3D
-               (``.dream3d``), and their grains (:mod:`morphogen.io.dream3d`)
+               (``.dream3d``), and their grains (:mod:`morphogen.io.dream3d`); measured pole
+               figures (``.epf``) and lists of weighted orientations (``.wts``, ``.tex``) of
+               popLA (:mod:`morphogen.io.popla`)
 Sections       the stiffness of a homogenized periodic plate as the section of its shells
                (Abaqus' ``*SHELL GENERAL SECTION`` and ``*TRANSVERSE SHEAR STIFFNESS``;
                :mod:`morphogen.io.shells`)
