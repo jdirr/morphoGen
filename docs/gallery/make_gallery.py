@@ -746,6 +746,9 @@ FAMILIES = [
             ("swelling_honeycomb", "The wet keel of an ice plant seed capsule: elongated "
              "hexagonal cells whose lignified walls hold a swollen cellulosic layer, which opens "
              "them across their long axis (Harrington et al. 2011)."),
+            ("stereom", "The stereom of a sea urchin plate: from the inside of the animal "
+             "(below), a disordered, a Diamond and a Primitive network of calcite in one "
+             "connected solid (Jessop et al. 2024)."),
             ("graded", "The stem of a palm graded in density from its centre to its "
              "periphery: the excursion of one Gaussian field in 16 rings whose solid fraction "
              "grows as the square of the radius, 2.44 times as stiff in bending as a uniform "

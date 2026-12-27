@@ -378,6 +378,13 @@ The case studies that compare are written so that each step can be checked:
   grains below the face, which were not measured. Broken by a nonlocal damage calibrated on the
   bars, the specimen parts at 0.255, 0.242 and 0.233 on three meshes, not converged. The width lost at the fracture is 0.34 to
   0.36 for 0.55 to 0.65 measured.
+* The stereom of a sea urchin (`morphogen.validation.sea_urchin`, [theory notes](theory.md) §402):
+  the three networks of the plate of Jessop et al. (2024) as displaced nodal networks. The
+  fractions and the cells of the two ordered ones are those of the paper; the displacements are
+  fitted on the order of the scan, and the cell of the disordered one on its surface and widths.
+  The surfaces, the widths of the trabeculae and the conductions come out within 12 %, the pores
+  4 to 14 % too narrow; the small cubes are more ordered than the scan's, and the disordered
+  network has a fifth fewer handles.
 * [The grains of printed IN625, grown from the scan](theory.md) (§355): the melt pool of single
   tracks measured by NIST, and no other data, give the columns and the `<100>` texture of the two
   scans of AMB2022-04, but grains a third to twice too wide and about twice too tall. One density

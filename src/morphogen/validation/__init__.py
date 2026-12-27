@@ -121,6 +121,9 @@ with them.
 * :mod:`morphogen.validation.two_phase_steel`: the 316L steel of Rolchigo et al. (2027), whose
   pools solidify as austenite at their border and as ferrite in their middle, by the same model
   with two phases: the share of ferrite, the size of its grains and the texture;
+* :mod:`morphogen.validation.sea_urchin`: the stereom of a sea urchin (Jessop et al. 2024): the 24
+  samples of their Table 1 (``TABLE``), windows of their scan, and the sizes, the order and the
+  connections of its networks, against which :mod:`morphogen.models.stereom` is set;
 * :mod:`morphogen.validation.ambench_polyamide`: Young's modulus of the sintered polyamide 12 of
   AMB2018-04 from its flat pores measured by tomography;
 * :mod:`morphogen.validation.diameter_fatigue`: the fatigue of 316L printed by laser at three

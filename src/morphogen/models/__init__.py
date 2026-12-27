@@ -175,6 +175,8 @@
 ``tubules``                  Tubules in an intertubular matrix: hoof, horn, dentin
 ``foam_core_tube``           Foam-core tubes: porcupine quills, feather shafts, beaks
 ``swelling_honeycomb``       Swelling honeycombs: the hygroscopic keels of ice plants
+``stereom``                  Stereom of echinoderms: layers of Primitive, Diamond and
+                             disordered networks of calcite in one connected solid
 ``open_foam``                Open-cell foams and trabecular bone (struts on Voronoi edges)
 ``delaunay_network``         Fibre networks on the edges of Delaunay triangulations (Ban et
                              al.), in space or in a plane
@@ -440,6 +442,7 @@ from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
 from morphogen.models.stacking import AccumulativeStacking, StackedStructure
 from morphogen.models.staggered import StaggeredComposite, StaggeredStructure
 from morphogen.models.steel import Steel
+from morphogen.models.stereom import Stereom, StereomStructure
 from morphogen.models.stit import StitStructure, StitTessellation, StitTree
 from morphogen.models.strand import RopeStructure, Strand, StrandStructure, WireRope
 from morphogen.models.superalloy import Superalloy
@@ -666,6 +669,8 @@ __all__ = [
     "StaggeredComposite",
     "StaggeredStructure",
     "Steel",
+    "Stereom",
+    "StereomStructure",
     "StitStructure",
     "StitTessellation",
     "StitTree",

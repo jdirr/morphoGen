@@ -4415,6 +4415,32 @@ morphogen run swelling_honeycomb.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-stereom
+
+```{image} _static/gallery/stereom.png
+:alt: stereom
+:loading: lazy
+```
+
+**`stereom`** — The stereom of a sea urchin plate: from the inside of the animal (below), a disordered, a Diamond and a Primitive network of calcite in one connected solid (Jessop et al. 2024).
+
+*Needs scikit-image (extra `surface`).*
+
+```bash
+morphogen template stereom -o stereom.yaml
+morphogen run stereom.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/stereom.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-graded
 
 ```{image} _static/gallery/graded.png
