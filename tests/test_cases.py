@@ -1,14 +1,17 @@
 """The case studies of the documentation (docs/case_implant.md, docs/case_fatigue.md,
 docs/case_lattices.md, docs/case_packings.md, docs/case_mortar.md,
 docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_wing_box.md,
-docs/case_alsi_foam.md, docs/case_electrodes.md) stay correct:
+docs/case_alsi_foam.md, docs/case_electrodes.md, docs/case_ded_walls.md,
+docs/case_waam_walls.md, docs/case_pa12_lattices.md,
+docs/case_learned_paths.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes, and
 come to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one. The
 volumes of the electrodes are fetched from the library of NLR (37 MB for the four that the
 test takes); without the network, their test is skipped. The coupons of the fatigue case
 are fetched from figshare (7 MB); without the network, its page is run up to them and its
-test skipped there."""
+test skipped there. A few loading paths of the case of the learned laws are fetched from
+Zenodo (2 MB), or its test is skipped."""
 
 from __future__ import annotations
 
@@ -34,6 +37,10 @@ POLYURETHANE = DOCS / "case_polyurethane.md"
 WING_BOX = DOCS / "case_wing_box.md"
 ALSI_FOAM = DOCS / "case_alsi_foam.md"
 ELECTRODES = DOCS / "case_electrodes.md"
+DED_WALLS = DOCS / "case_ded_walls.md"
+WAAM_WALLS = DOCS / "case_waam_walls.md"
+PA12_LATTICES = DOCS / "case_pa12_lattices.md"
+LEARNED_PATHS = DOCS / "case_learned_paths.md"
 #: The electrodes of the test of the case of the electrodes: a calendered and an uncalendered
 #: one of each material, those of its sections on the anisotropy and the resolution
 FOUR = ["1-UNCAL", "1-CAL", "6-UNCAL", "6-CAL"]
@@ -67,6 +74,10 @@ PAGES = {
         "RUNS = {1: np.arange(2, 668, 2), 2: np.arange(1, 228)}": "RUNS = "
         "{1: np.r_[np.arange(30, 667, 30), 666], 2: np.r_[np.arange(10, 227, 10), 227]}",
         "STRIDE = 5  # images per step, about": "STRIDE = 150  # images per step, about",
+        "MORE_RUNS = {3: np.arange(1, 281), 4: np.arange(1, 92), 5: np.arange(1, 335)}  # every "
+        "image": "MORE_RUNS = {3: np.array([70, 120, 280]), 4: np.array([91]), "
+        "5: np.array([127, 334])}",
+        "COARSER = 5  # images per step of the runs on the finer grid": "COARSER = 9",
     },
     POLYURETHANE: {"STRETCH = np.linspace(1.0, 2.0, 1001)": "STRETCH = np.linspace(1.0, 2.0, 201)"},
     WING_BOX: {
@@ -86,6 +97,33 @@ PAGES = {
         "for factor in (3, 2, 1):": "for factor in (4, 2, 1):",
     },
     ELECTRODES: {"NAMES = list(be.ELECTRODES)": f"NAMES = {FOUR!r}", "EDGE = None": "EDGE = 64"},
+    DED_WALLS: {
+        "SPACING = 0.3  # mm": "SPACING = 0.6  # mm",
+        "for n in (7, 8, 10, 11, 12, 13):\n    m = dc.crack_map(n, joined=True)": "for n in (10,):"
+        "\n    m = dc.crack_map(n, joined=True)",
+        "for n in (7, 10):": "for n in (10,):",
+        "VOXEL = 0.1  # mm": "VOXEL = 0.25  # mm",
+    },
+    WAAM_WALLS: {
+        'for name in ("M1_0", "M1_30", "M1_90", "M1_120", "M1_240", "M2_60"):': "for name in "
+        '("M1_90",):',
+        "for name, wall in walls.items() if len(wall.hardness)}": "for name, wall in walls.items() "
+        'if name in ("M1_30", "M1_60", "M1_90")}',
+        "GRAINS = (4, 6, 8, 10, 12, 14, 16, 20, 30)": "GRAINS = (6, 10, 30)",
+    },
+    PA12_LATTICES: {
+        "PER_DIAMETER = 8": "PER_DIAMETER = 4",
+        "VOXEL = 0.03  # mm": "VOXEL = 0.05",
+    },
+    LEARNED_PATHS: {
+        'cp.fetch_composite_paths("composite_paths")': 'cp.fetch_composite_paths("composite_paths"'
+        ", paths=50)",
+        "SIZES = (300, 1000, 3000)": "SIZES = (10, 20, 30)",
+        "validation=100, calibration=200": "validation=5, calibration=10",
+        "UPDATES = 37500": "UPDATES = 75",
+        "    epochs=10,\n": "    epochs=2,\n",
+        "SIZES[1], epochs=30": "SIZES[1], epochs=10",
+    },
 }
 #: The foam's section on its anisotropy, which reads the raw scans (12 GB, fetched only with
 #: ``MORPHOGEN_ALSI_FOAM_SCANS``; otherwise its snippets stop before the first that fetches
@@ -103,6 +141,9 @@ ALSI_FOAM_SCANS = {
 }
 #: The first snippet of the foam's page that reads the raw scans
 ALSI_FOAM_STOP = "af.fetch_scans(DATA, name)"
+#: The snippets of the case of the deposited walls that read the scan of a coupon run with
+#: ``MORPHOGEN_DED_COUPONS``, the folder to fetch it into; the others need no data
+DED_WALLS_STOP = "dc.fetch(DATA, COUPON)"
 #: The first snippet of the fatigue case that fetches the coupons of FatigueData-AM2022
 FATIGUE_STOP = "ac.fetch(DATA)"
 
@@ -140,8 +181,45 @@ def test_the_sizes_replaced_are_in_the_page(page):
         assert code.count(text) == 1, text
     if page == ALSI_FOAM:
         assert sum(ALSI_FOAM_STOP in block for block in _blocks(page)) == 1
+    if page == DED_WALLS:
+        assert sum(DED_WALLS_STOP in block for block in _blocks(page)) == 1
     if page == FATIGUE:
         assert sum(FATIGUE_STOP in block for block in _blocks(page)) == 1
+
+
+@pytest.mark.slow
+def test_learned_paths_case_snippets(tmp_path, monkeypatch):
+    """The learned laws on the loading paths of Wu et al. (2020), a few of them and short
+    trainings: the network of the paper has the errors that the page gives on the whole
+    test sets; the laws train, are read back from their files and leave their start as it
+    was; no test path leaves a domain drawn from thirty walks by much; the figures are
+    there. Skipped when Zenodo cannot be reached (a record that it no longer has fails)."""
+    import urllib.error
+
+    from morphogen.validation import composite_paths as cp
+
+    try:
+        cp.fetch_composite_paths(tmp_path / "composite_paths", paths=50)
+    except urllib.error.HTTPError as error:
+        if error.code in (404, 410):
+            raise
+        pytest.skip(f"Zenodo cannot be reached: {error}")
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+        pytest.skip(f"Zenodo cannot be reached: {error}")
+    ns = _run(LEARNED_PATHS, tmp_path, monkeypatch)
+    results = ns["results"]
+    for name, value in (("random", 9.42e-6), ("cyclic", 4.21e-5), ("monotonic", 5.82e-6)):
+        assert results["published"][f"test, {name}"][0] == pytest.approx(value, rel=5e-3), name
+    laws = ns["laws"]
+    assert set(results) == {"published", *laws}
+    for law in laws.values():
+        assert law.ready and law.metadata["cpu_s"] > 0.0
+    start, longer = laws["recurrent, 30"].params, laws["recurrent, longer"].params
+    assert any(np.any(start[k] != longer[k]) for k in start)
+    assert ns["band"].n == 10 and np.all(np.isfinite(ns["band"].halfwidths))
+    assert 0.0 < ns["count"] < 31.0  # the thirty paths of the training, and the training
+    for name in ("learned_paths_curve.png", "learned_paths_cyclic.png"):
+        assert (tmp_path / name).is_file(), name
 
 
 def test_the_figures_of_the_case_studies_are_there():
@@ -293,7 +371,8 @@ def test_mixed_mode_case_snippets(tmp_path, monkeypatch):
     """The mixed-mode tests of mortar driven by their measured edges, at a few steps: the
     elastic pre-tests read a modulus near that of the benchmark, the two tests run through,
     the comparison of V&V 20 of each has all its parts, the numerical one from the grids, the
-    steps and the tolerance, the data one the uncertainty of the load cell."""
+    steps and the tolerance, the data one the uncertainty of the load cell; the three more
+    tests are compared at their measured peaks in the same terms."""
     ns = _run(MIXED_MODE, tmp_path, monkeypatch)
     assert 15.0 < ns["together"] < 35.0 and len(ns["moduli"]) == 4
     for images, forces, result, steps in ns["curves"].values():
@@ -306,7 +385,18 @@ def test_mixed_mode_case_snippets(tmp_path, monkeypatch):
         assert set(effects) == {"f_t", "G_F", "E", "faces"}
         assert out["u_D"] == pytest.approx(0.08)
         assert out["u_val"] >= max(out["u_num"], out["u_input"], out["u_D"]) > 0.0
-    for name in ("loading", "forces", "cracks", "validation"):
+    peaks = {3: 6.8439, 4: 4.4918, 5: 5.6009}
+    assert set(ns["checks"]) == set(ns["later"]) == set(peaks)
+    for number, (numerics, effects, comparison) in ns["checks"].items():
+        out = comparison.to_dict()
+        assert set(numerics) == {"grid", "tolerance"}
+        assert set(effects) == {"f_t", "G_F", "E", "faces"} and effects["E"] > 0.0
+        assert out["measured"] == pytest.approx(peaks[number])
+        images, forces, result, steps = ns["later"][number]
+        assert forces.shape[0] == len(images) + 1 and np.all(np.isfinite(forces))
+        assert set(result.snapshots) == set(steps)
+    assert set(ns["asked"]) == set(ns["errors"]) == {1, 2, 3, 4, 5}
+    for name in ("loading", "forces", "cracks", "validation", "more"):
         assert (tmp_path / f"mixed_mode_{name}.png").is_file(), name
 
 
@@ -444,3 +534,102 @@ def test_electrodes_case_snippets(tmp_path, monkeypatch):
         assert out["u_val"] >= max(out["u_num"], out["u_input"], out["u_D"]) > 0.0
     for name in ("electrodes_sections.png", "electrodes_tortuosity.png"):
         assert (tmp_path / name).is_file(), name
+
+
+@pytest.mark.slow
+def test_ded_walls_case_snippets(tmp_path, monkeypatch):
+    """The walls built by laser, one cracked wall solved on coarse voxels: six coupons of
+    thirteen cracked, each far denser than any other, their cracks leaning where the travel is
+    always the same; most of them inside; the stiffness lost along the wall, more with the tips
+    of the cracks and more still through the wall, hardly any up it; the walls thicker than
+    drawn and their relief worth a few per cent; the thermocouples outside of the loop; the
+    plate of the coupons predicted from one. With ``MORPHOGEN_DED_COUPONS``, a folder for
+    0.4 GB, a coupon from its raw scan too: the map shipped, again."""
+    folder = os.environ.get("MORPHOGEN_DED_COUPONS")
+    more = {'DATA = "ded_coupons"': f"DATA = {folder!r}"} if folder else None
+    ns = _run(DED_WALLS, tmp_path, monkeypatch, more, until=None if folder else DED_WALLS_STOP)
+    dc, maps = ns["dc"], ns["maps"]
+    cracked = {n for n, c in dc.COUPONS.items() if c.cracked}
+    assert cracked == {7, 8, 10, 11, 12, 13} and all(a not in cracked for a, _ in dc.TWINS)
+    densest = max(m.density for n, m in maps.items() if n not in cracked)
+    lean = {}
+    for n in cracked:
+        assert maps[n].density > 5 * densest and len(maps[n]) > 5 * dc.MEASURED[n]["false"], n
+        lean[n] = np.average(maps[n].angles, weights=maps[n].lengths)
+        limits, thickness = dc.crack_depths(n)
+        assert np.median(np.diff(limits, axis=1)) < 2 / 3 * thickness, n
+        through = (limits[:, 0] <= -thickness / 2 + 0.15) & (limits[:, 1] >= thickness / 2 - 0.15)
+        assert through.mean() < 0.1, n
+        assert dc.COUPONS[n].alternate == (abs(lean[n]) < 2.0) and lean[n] > -1.0, n
+    seen, whole = ns["cost"][10, 1.0], ns["cost"][10, 1.24]
+    assert 0.7 < seen["young_along"] < 0.9 and whole["young_along"] < seen["young_along"] - 0.05
+    assert ns["sheet"]["young_along"] < seen["young_along"] - 0.05
+    assert min(seen["young_up"], whole["young_up"]) > 0.95
+    assert 1.3 < min(ns["thick"]) / 2.0 and max(ns["thick"]) / 2.0 < 1.6
+    closed = ns["closed"]
+    assert np.all(ns["even"] < closed["mean"]) and np.all(ns["even"] > 0.93 * closed["mean"])
+    for n in dc.LOGS:
+        fit = ns["fits"][n, "outside"]
+        assert 9.0 < fit.thickness < 14.0, n
+        away = fit.distances(ns["first"][n]["path"][:, 1:3])
+        assert np.all((away > 2.0) & (away < 9.0)), n
+    assert 300 < ns["capacity"] < 600 and 2.0 < ns["loss"] < 4.5
+    for n, most in ((4, 5.0), (5, 10.0), (10, 10.0), (11, 30.0)):
+        _, read, wall = ns["plate"](n, ns["capacity"], ns["loss"])
+        assert np.sqrt(np.mean((wall.plate - read)[3:] ** 2)) < most, n
+    for name in ("maps", "sensors", "plate", *(["sheet"] if folder else [])):
+        assert (tmp_path / f"ded_walls_{name}.png").is_file(), name
+    if folder:
+        assert ns["same"] < 0.05
+        profile = ns["profile"]  # rounded, not a slot
+        assert np.all(np.diff(profile) < 0.02) and profile[-1] < 0.8 * profile[0]
+
+
+def test_waam_walls_case_snippets(tmp_path, monkeypatch):
+    """The welded walls, the hardness of three of them: the temperatures of the walls with a
+    dwell predicted from one of them, those of the two others missed; the hardness missed by
+    the published laws (farther than the scatter of the indents), nearer with one grain
+    fitted, and nearer still by the copy of another wall."""
+    ns = _run(WAAM_WALLS, tmp_path, monkeypatch)
+    assert ns["efficiency"] == pytest.approx(0.724, abs=0.01)
+    assert ns["support"] == pytest.approx(23.05, abs=1.0)
+    for name, errors in ns["errors"].items():
+        if name.endswith("_0"):
+            assert 40.0 < errors["interpass"] < 55.0, name
+        else:
+            assert errors["interpass"] < 16.0, name
+    assert 0.65 < ns["p"][0] < 0.80 and max(ns["e"]) < 20.0  # calibrated on another wall
+    ww, steels, copied = ns["ww"], ns["steels"], ns["steels"]["M1_60"]
+    assert ns["GRAIN"] == 10
+    for name, wall in steels.items():
+        scatter = wall.hardness[wall.heights > 0].std()
+        assert ww.hardness_error(wall, *ns["free"][name][:2])[0] > 1.5 * scatter, name
+        heights, _, parts = ns["fitted"][name, 10]
+        middle = abs(heights - 0.5 * wall.height) < 0.1 * wall.height
+        assert (parts["ferrite"] + parts["pearlite"])[middle].mean() > 0.8, name
+        assert parts["bainite"][heights < 4.0].mean() > 0.4, name
+        if name != "M1_60":
+            copy = ww.hardness_error(wall, *ww.transferred_profile(copied))[0]
+            assert copy < ns["rms"][name, 10], name
+    for name in ("waam_walls_interpass.png", "waam_walls_hardness.png", "waam_walls_shape.png"):
+        assert (tmp_path / name).is_file(), name
+
+
+def test_pa12_lattices_case_snippets(tmp_path, monkeypatch):
+    """The lattices of sintered polyamide: the moduli of the cells fall fourfold from the
+    largest to the smallest, the largest that of its design; the as-built struts have the
+    diameters of the tomographies; the strengths of the struts fall with their diameter, those
+    of the thickest upright ones near the bulk law; the skin of the oblique struts gives the
+    moduli of the cells within a fifth of the design's; the lattices keep more than their
+    cells."""
+    ns = _run(PA12_LATTICES, tmp_path, monkeypatch)
+    cells, struts = ns["cells"], ns["struts"]
+    assert cells[5.0] / cells[0.5] == pytest.approx(4.0, abs=0.1)
+    assert ns["design"] == pytest.approx(85.15, rel=0.15)  # 4 voxels across a strut
+    assert np.sqrt(np.mean(np.square(ns["gaps"]))) < 0.06
+    assert all(0.8 < r < 1.0 for r in struts["V", 1.5].values())
+    assert max(struts["T", 0.5].values()) < 0.25
+    assert 0.04 < ns["depths"]["V"][0] < 0.08 < ns["depths"]["T"][0] < 0.16
+    assert np.abs(ns["oblique"] - np.array(list(cells.values())) / 85.15).max() < 0.2
+    assert ns["lattice"] == pytest.approx(47.95, rel=0.06)
+    assert (tmp_path / "pa12_lattices_size.png").is_file()

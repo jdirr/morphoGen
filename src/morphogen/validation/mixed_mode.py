@@ -1,5 +1,5 @@
-"""The two mixed-mode crack propagation tests of the CARPIUC benchmark (Poncelet 2018), shipped
-with their source, their licence and how they were processed.
+"""The five mixed-mode crack propagation tests of the CARPIUC benchmark (Poncelet 2018, 2019),
+shipped with their source, their licence and how they were processed.
 
 **The tests.** Two blocks of mortar 200 × 200 × 50 mm, of the batch of the notched beams of
 :mod:`morphogen.validation.mortar`, glued between the plates of a hexapod: the lower plate is
@@ -18,35 +18,54 @@ A passive hexapod measures the forces and the torques, within 80 N and 20 N m, t
 about the centre of the upper face of the block. :data:`MIXED_MODE_TESTS` holds the geometry,
 the mortar and these uncertainties, with the pages of the description where they are.
 
-**The data shipped** (``data/mixed_mode_tests.csv``): every correlated image of both tests,
-668 and 228, none left out. For each, its number and time, the motion of the two edges seen
-on each face, the shear and tensile forces and the torque about the normal to the faces:
+Poncelet (2019) published three more blocks of the same mortar, tested on the same machine and
+measured in the same way, each with two notches, one in each side. Test 3 (IT1 of the record)
+has notches 25 mm long: a rotation with a shear starts a crack, which jumps, the shear is
+reversed to turn it, then the centre of the rotation moves to one side. Test 4 (P4) has
+notches 40 mm long and pulls and shears the block in proportion up to its failure, as the
+test 6a of Nooru-Mohamed (1992). Test 5 (NP2), same notches, shears the block first, then
+pulls it at a constant shear displacement, up to its failure, close to his test 5. Tests 1
+and 2 are IT3 and IT2 of the same records, whose files of them are the same to the byte.
+
+**The data shipped** (``data/mixed_mode_tests.csv``): every correlated image of the five
+tests, 668, 228, 281, 92 and 335, none left out. For each, its number and time, the motion
+of the two edges seen on each face, the shear and tensile forces and the torque about the
+normal to the faces:
 
 * the edges: each file of boundary conditions gives, image after image, the two displacements
   (in mm: p. 7 and the values say so, against the "micrometre" of p. 8) of 49 to 66 nodes of
-  the correlation along the edge, from about -95 to 94 mm. morphoGen reduces them by least
-  squares to an affine field along the edge, ``u_y = a + b y`` and ``u_z = c + t y`` (``y``
-  from the middle of the edge): a translation, a stretch and a rotation, whose root mean
-  square residual over the nodes is kept. In the first test it is below the correlation's
-  noise (1.3 and 2.4 µm along z and y, p. 3, 2.7 µm together): a median of 1.7 to 2.1 µm,
-  at most 5.3 µm, the two displacements together. The files of the second test are already
-  affine (residuals below 0.01 µm). A rigid motion alone would leave out stretches of up to
-  129 µm/m, 12 µm at the ends of the edge, above the noise; prescribing the nodes themselves
-  would load the edges with their noise, which the benchmark warns may localize damage
-  there (p. 8);
+  the correlation along the edge, from about -95 to 94 mm (44 to 65 in the tests 3 to 5).
+  morphoGen reduces them by least squares to an affine field along the edge, ``u_y = a + b y``
+  and ``u_z = c + t y`` (``y`` from the middle of the edge): a translation, a stretch and a
+  rotation, whose root mean square residual over the nodes is kept. In the first test it is
+  below the correlation's noise (1.3 and 2.4 µm along z and y, p. 3, 2.7 µm together): a median
+  of 1.7 to 2.1 µm, at most 5.3 µm, the two displacements together. The files of the second test
+  are already affine (residuals below 0.01 µm), and those of the last three leave 4.7 µm at
+  most. A rigid motion alone would leave out stretches of up to 129 µm/m, 12 µm at the ends of
+  the edge, above the noise; prescribing the nodes themselves would load the edges with their
+  noise, which the benchmark warns may localize damage there (p. 8);
 * the forces: ``Test1_Forces.txt`` (kN, decimal commas) and ``Test2_Forces.mat`` (variable
   ``cons``) give the shear force F_Y and the tensile force F_Z for the images from the
   first, 666 of the 668 of the first test and 225 of the 228 of the second; the last images
-  have none (empty fields, NaN). Their first row is the unloaded reference, zero;
+  have none (empty fields, NaN). Their first row is the unloaded reference, zero. The forces of
+  the last three tests are in ``IT1_forces.rtf``, ``P4_forces.txt`` and ``NP2_Forces.txt``
+  (decimal points), for 280 of 281, 92 of 92 and 334 of 335 images. The two columns of
+  ``NP2_Forces.txt`` are the same: it repeats the shear force where the tensile force should
+  be, which is therefore left out (NaN). Its description draws it against the displacement
+  (Fig. 8b), with a largest value of 16.8 kN, too loosely tied to the images to be read back;
 * the torque M_X (kN m), about the normal to the faces at the centre of the upper face, at
   the time of the image, linearly interpolated in ``Test*_Torques.txt`` (about one sample a
   second, as recorded, not set to zero at the start). The time of the image ``n`` is
-  5 (n - 1) s, that of the reference (the first image, unloaded) 0.
+  5 (n - 1) s, that of the reference (the first image, unloaded) 0; the files of the test 4
+  start from the image 760, after an elastic loading that they leave out, and that image is
+  its reference. No torque was published for the tests 3 to 5 (NaN).
 
 The description (``benchmark_long _description_ZENODO_2ndpart_corrected.pdf``) and the
 crack paths (raster maps of the correlation, ``Test*_DIC_paths_face*.pdf``) are not shipped.
 The raw files are on Zenodo (doi:10.5281/zenodo.3233491, licence CC BY 4.0, M. Poncelet,
-LMT, ENS Paris-Saclay/CNRS); :func:`fetch_mixed_mode_tests` downloads them (their MD5 sums
+LMT, ENS Paris-Saclay/CNRS), those of the tests 3 to 5 in two more records of the same author
+and licence (doi:10.5281/zenodo.2625006 and doi:10.5281/zenodo.2624327);
+:func:`fetch_mixed_mode_tests` downloads them (their MD5 sums
 checked against those that Zenodo publishes) and :func:`prepare_mixed_mode_tests` processes
 them again.
 """
@@ -61,19 +80,23 @@ from pathlib import Path
 
 import numpy as np
 
-from morphogen.validation.mortar import RAW_URL, _md5
+from morphogen.validation.mortar import _md5
 
-#: The tests of the CARPIUC benchmark: the block and the section between the measured edges
-#: (mm), the notches of each test (the sides of the section seen on face 1, their length and
-#: width, mm), the mortar (mean and standard deviation: MPa, the fracture energy in N/mm), the
-#: uncertainties of the measurements (kN, kN m, mm), the time between two images (s), the
-#: point of the torques in the section (mm, from its centre), the pages of the description
-#: for each item, and the sources
+#: The tests of the CARPIUC benchmark: the names of the tests in their records, the block and
+#: the section between the measured edges (mm), the notches of each test (the sides of the
+#: section seen on face 1, their length and width, mm), the mortar (mean and standard deviation:
+#: MPa, the fracture energy in N/mm), the uncertainties of the measurements (kN, kN m, mm), the
+#: time between two images (s), the point of the torques in the section (mm, from its centre),
+#: the pages of the description of the first two tests for each item, and the sources
 MIXED_MODE_TESTS = {
+    "names": {1: "IT3", 2: "IT2", 3: "IT1", 4: "P4", 5: "NP2"},
     "block": {"width": 200.0, "height": 200.0, "thickness": 50.0},
     "section": {"width": 200.0, "height": 150.0},
     "notches": {1: {"sides": ("right",), "length": 25.0, "width": 5.0},
-                2: {"sides": ("left", "right"), "length": 40.0, "width": 5.0}},
+                2: {"sides": ("left", "right"), "length": 40.0, "width": 5.0},
+                3: {"sides": ("left", "right"), "length": 25.0, "width": 5.0},
+                4: {"sides": ("left", "right"), "length": 40.0, "width": 5.0},
+                5: {"sides": ("left", "right"), "length": 40.0, "width": 5.0}},
     "mortar": {
         "young": (20.03e3, 0.005e3),
         "flexural_strength": (4.1, 0.4),
@@ -94,12 +117,19 @@ MIXED_MODE_TESTS = {
         "A. Carpiuc (2015), Innovative tests for characterizing mixed-mode fracture of "
         "concrete: from pre-defined to interactive and hybrid tests, PhD thesis, Université "
         "Paris-Saclay (ENS Cachan), HAL tel-01272985",
+        "M. Poncelet (2019), Concrete mixed mode fracture test CARPIUC Benchmark 'Interactive "
+        "loadings' IT1, IT2 & IT3, Zenodo, doi:10.5281/zenodo.2625006, CC BY 4.0 (test 3)",
+        "M. Poncelet (2019), Concrete mixed mode fracture test CARPIUC Benchmark 'Predefined "
+        "loadings' NP2 & P4, Zenodo, doi:10.5281/zenodo.2624327, CC BY 4.0 (tests 4 and 5)",
     ),
 }  # fmt: skip
 
 FACES = (1, 2)
 EDGES = ("top", "bottom")
-#: The raw files of the two tests on Zenodo and their MD5 sums
+#: The records of Zenodo that hold the raw files of each test
+RAW_RECORDS = {1: 3233491, 2: 3233491, 3: 2625006, 4: 2624327, 5: 2624327}
+_RAW_URL = "https://zenodo.org/api/records/{}/files/{}/content"
+#: The raw files of the tests on Zenodo and their MD5 sums
 RAW_FILES = {
     "test1_face1_top": ("Test1_Face_1_BC_top.txt", "fbb59c9815669eb002f8130d9ceb5e61"),
     "test1_face1_bottom": ("Test1_Face_1_BC_bottom.txt", "1570734ac4702990ee73a8fa5a5a0c42"),
@@ -113,23 +143,41 @@ RAW_FILES = {
     "test2_face2_bottom": ("Test2_Face_2_BC_bottom.txt", "ad90d32d6df6abf475b2e194dd9bb585"),
     "test2_forces": ("Test2_Forces.mat", "0d7d6d114f70e69ebee1db28984cb6ae"),
     "test2_torques": ("Test2_Torques.txt", "b712794bfa9407bb086a536a58ce8320"),
+    "test3_face1_top": ("IT1_Face_1_BC_top_I3.txt", "566d1bbf8e113ae759a9c28901ad0c31"),
+    "test3_face1_bottom": ("IT1_Face_1_BC_bottom_I3.txt", "c9407afcff91fedbe6092ba871dcf847"),
+    "test3_face2_top": ("IT1_Face_2_BC_top_I3.txt", "c56e54c7c8a8445ca7563eaba6658656"),
+    "test3_face2_bottom": ("IT1_Face_2_BC_bottom_I3.txt", "cbff6f753a4a073681af509efdc281a3"),
+    "test3_forces": ("IT1_forces.rtf", "76084ef5315f83fd987839f224bdd360"),
+    "test4_face1_top": ("P4_Face_1_BC_top.txt", "a1010ddfed9b08a3fae081629cf5bfd8"),
+    "test4_face1_bottom": ("P4_Face_1_BC_bottom.txt", "7a27d835cf133451de1df28e1f3bc4dd"),
+    "test4_face2_top": ("P4_Face_2_BC_top.txt", "92942535285fc1e002ee831663afd588"),
+    "test4_face2_bottom": ("P4_Face_2_BC_bottom.txt", "af9240f7364fd0a4e52d7eb626ca0a43"),
+    "test4_forces": ("P4_forces.txt", "da8ad1fb2490883eb6541b14aa77e09a"),
+    "test5_face1_top": ("NP2_Face1_BC_top.txt", "351dcf568a0490a979d1ec1162b95cd2"),
+    "test5_face1_bottom": ("NP2_Face1_BC_bottom.txt", "b7de670bc65100768e453fafa95c6382"),
+    "test5_face2_top": ("NP2_Face2_BC_top.txt", "62c3af10788e8d97aae7caae885beac0"),
+    "test5_face2_bottom": ("NP2_Face2_BC_bottom.txt", "5dc8a261cf82e63fce8569c46d78974b"),
+    "test5_forces": ("NP2_Forces.txt", "23df3f8f139706c8f81317f3a7f31a1c"),
 }
 _DATA = "mixed_mode_tests.csv"
-_PHOTO = re.compile(r"photo_(\d+)")
+_PHOTO = re.compile(r"f?photo_(\d+)")
+_NUMBER = r"[+-]?\d[\d.,]*(?:[eE][+-]?\d+)?"
+_ROW = re.compile(rf"{_NUMBER}(\s+{_NUMBER})*")
 
 
 @dataclass(frozen=True)
 class MixedModeTest:
-    """One test of the benchmark (:func:`mixed_mode_tests`): its ``number`` (1 or 2), and for
-    each correlated image its number ``image`` (0 for the unloaded reference) and its
-    ``time`` (s); the affine motion of each edge (``"top"``, ``"bottom"``) seen on each face
-    (1, 2): ``edges[face, edge]`` of shape (images, 4), the displacements ``u_y``, ``u_z``
-    (mm) of the middle of the edge and their gradients ``du_y/dy``, ``du_z/dy`` along it,
-    and ``residuals[face, edge]``, the root mean square residual of the affine fit over the
-    nodes (mm); the measured ``force`` (kN, the shear F_Y and the tension F_Z, NaN where
-    none was recorded) and ``torque`` (kN m, M_X about the centre of the upper face). The
-    coordinates are those of the benchmark: y horizontal along the edges, z vertical, from
-    the centre of the section, as seen on face 1."""
+    """One test of the benchmark (:func:`mixed_mode_tests`): its ``number`` (1 to 5), and for
+    each correlated image its number ``image`` (0 for the unloaded reference, but 760 in the
+    test 4) and its ``time`` (s); the affine motion of each edge (``"top"``, ``"bottom"``)
+    seen on each face (1, 2): ``edges[face, edge]`` of shape (images, 4), the displacements
+    ``u_y``, ``u_z`` (mm) of the middle of the edge and their gradients ``du_y/dy``, ``du_z/dy``
+    along it, and ``residuals[face, edge]``, the root mean square residual of the affine fit
+    over the nodes (mm); the measured ``force`` (kN, the shear F_Y and the tension F_Z, NaN
+    where none was recorded) and ``torque`` (kN m, M_X about the centre of the upper face, NaN
+    in the tests 3 to 5, which have none). The coordinates are those of the benchmark: y
+    horizontal along the edges, z vertical, from the centre of the section, as seen on face
+    1."""
 
     number: int
     image: np.ndarray
@@ -143,6 +191,11 @@ class MixedModeTest:
     def steps(self) -> int:
         """The number of loaded images, after the reference."""
         return len(self.time) - 1
+
+    @property
+    def name(self) -> str:
+        """The name of the test in the records of the benchmark (``"IT3"``, …)."""
+        return MIXED_MODE_TESTS["names"][self.number]
 
     @property
     def notches(self) -> dict:
@@ -200,7 +253,7 @@ class MixedModeTest:
 
 
 def mixed_mode_tests() -> dict[int, MixedModeTest]:
-    """The two tests of the benchmark (see the module), by their number."""
+    """The five tests of the benchmark (see the module), by their number."""
     text = (resources.files("morphogen.validation") / "data" / _DATA).read_text(encoding="utf-8")
     return _parse(text)
 
@@ -253,16 +306,17 @@ def _parse(text: str) -> dict[int, MixedModeTest]:
 
 
 def fetch_mixed_mode_tests(directory, *, timeout: float = 60.0) -> list[Path]:
-    """Download the raw files of the two tests (edges, forces and torques, 9.5 MB) from Zenodo
+    """Download the raw files of the five tests (edges, forces and torques, 14 MB) from Zenodo
     into ``directory`` (those already there with the right MD5 sum are kept), each checked
     against the MD5 sum that Zenodo publishes; their paths."""
     folder = Path(directory)
     folder.mkdir(parents=True, exist_ok=True)
     paths = []
-    for file, md5 in RAW_FILES.values():
+    for name, (file, md5) in RAW_FILES.items():
         path = folder / file
         if not (path.is_file() and _md5(path) == md5):
-            with urllib.request.urlopen(RAW_URL.format(file), timeout=timeout) as response:
+            record = RAW_RECORDS[int(name[len("test") : name.index("_")])]
+            with urllib.request.urlopen(_RAW_URL.format(record, file), timeout=timeout) as response:
                 path.write_bytes(response.read())
             if _md5(path) != md5:
                 path.unlink()
@@ -273,10 +327,10 @@ def fetch_mixed_mode_tests(directory, *, timeout: float = 60.0) -> list[Path]:
 
 def read_raw_edge(path) -> dict:
     """A raw file of the boundary conditions of an edge: blocks headed by the image
-    (``photo_<n>``, the first ``Etat initial``, the unloaded reference), each with a line of
-    titles and the rows ``y`` (mm), ``u_y``, ``u_z`` (mm) of the nodes; its ``image`` (0 for
-    the reference), ``y`` (nodes) and ``u`` (images, nodes, 2). Every block must hold the
-    same nodes."""
+    (``photo_<n>``, the first ``Etat initial``, the unloaded reference, or a ``photo_<n>``
+    without any displacement), each with a line of titles and the rows ``y`` (mm), ``u_y``,
+    ``u_z`` (mm) of the nodes; its ``image`` (0 for ``Etat initial``), ``y`` (nodes) and
+    ``u`` (images, nodes, 2). Every block must hold the same nodes."""
     blocks: list[tuple[int, list[list[float]]]] = []
     for line in Path(path).read_text(encoding="latin-1").splitlines():
         text = line.strip()
@@ -284,16 +338,16 @@ def read_raw_edge(path) -> dict:
             continue
         if text.startswith("Etat"):
             blocks.append((0, []))
-        elif text.startswith("photo"):
+        elif text.startswith(("photo", "fphoto")):
             match = _PHOTO.match(text)
             blocks.append((int(match.group(1)) if match else -1, []))
         elif blocks:
             blocks[-1][1].append([float(v) for v in text.split()])
         else:
             raise ValueError(f"{path}: a row before the first block")
-    if not blocks or blocks[0][0] != 0 or any(len(rows) == 0 for _, rows in blocks):
-        raise ValueError(f"{path}: not a file of boundary conditions (Etat initial, photo_<n>)")
     arrays = [np.asarray(rows) for _, rows in blocks]
+    if not blocks or any(a.size == 0 for a in arrays) or np.any(arrays[0][:, 1:] != 0.0):
+        raise ValueError(f"{path}: not a file of boundary conditions (Etat initial, photo_<n>)")
     y = arrays[0][:, 0]
     if any(a.shape != arrays[0].shape or not np.allclose(a[:, 0], y) for a in arrays):
         raise ValueError(f"{path}: the blocks do not hold the same nodes")
@@ -303,21 +357,27 @@ def read_raw_edge(path) -> dict:
 
 def read_raw_forces(path) -> np.ndarray:
     """The forces of a test (kN), the shear F_Y and the tension F_Z, one row per image from
-    the first: a text file with a line of titles and decimal commas, or a MATLAB file with
-    the variable ``cons``."""
+    the first: a text file with a line of titles, decimal commas or points, the same in rich
+    text (the rows of numbers are kept, the titles and the commands of the format are not), or
+    a MATLAB file with the variable ``cons``. A tensile force that repeats the shear force row
+    after row was not recorded: NaN."""
     path = Path(path)
     if path.suffix == ".mat":
         from scipy.io import loadmat
 
         forces = np.asarray(loadmat(path)["cons"], dtype=float)
     else:
-        rows = []
-        for line in path.read_text(encoding="latin-1").splitlines()[1:]:
-            if line.strip():
-                rows.append([float(v.replace(",", ".")) for v in line.split()])
+        lines = (line.strip().rstrip("\\}").strip()
+                 for line in path.read_text(encoding="latin-1").splitlines())  # fmt: skip
+        rows = [[float(v.replace(",", ".")) for v in line.split()]
+                for line in lines if _ROW.fullmatch(line)]  # fmt: skip
+        if len({len(row) for row in rows}) != 1:
+            raise ValueError(f"{path}: not the two forces of a test (shear, tension)")
         forces = np.asarray(rows)
     if forces.ndim != 2 or forces.shape[1] != 2 or len(forces) == 0:
         raise ValueError(f"{path}: not the two forces of a test (shear, tension)")
+    if np.any(forces) and np.array_equal(forces[:, 0], forces[:, 1]):
+        forces[:, 1] = np.nan
     return forces
 
 
@@ -346,7 +406,9 @@ def affine_edge(y, u) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _number(value: float, digits: int) -> str:
-    """A value with ``digits`` decimals, without the sign of a zero."""
+    """A value with ``digits`` decimals, without the sign of a zero; nothing for a NaN."""
+    if np.isnan(value):
+        return ""
     text = f"{value:.{digits}f}"
     return text[1:] if text.startswith("-") and float(text) == 0.0 else text
 
@@ -363,16 +425,22 @@ def prepare_mixed_mode_tests(directory, output=None) -> str:
         "# section 200 x 150 mm seen on each face (f1, f2), y along the edge from its middle:",
         "# a, c (um), b, t (1e-6), and the rms residual of the fit over the nodes (um); the shear",
         "# force F_Y and the tensile force F_Z (kN, empty where none was recorded) and the",
-        "# torque M_X about the centre of the upper face (kN m). Coordinates as seen on face 1.",
-        f"# Source: {meta['sources'][0]}; files Test*_Face_*_BC_*.txt, Test1_Forces.txt,",
-        "# Test2_Forces.mat, Test*_Torques.txt.",
+        "# torque M_X about the centre of the upper face (kN m, empty where none was published).",
+        "# Coordinates as seen on face 1.",
+        f"# Source of the tests 1 and 2: {meta['sources'][0]};",
+        "# files Test*_Face_*_BC_*.txt, Test1_Forces.txt, Test2_Forces.mat, Test*_Torques.txt.",
+        f"# Source of the test 3: {meta['sources'][2]};",
+        "# files IT1_Face_*_BC_*_I3.txt, IT1_forces.rtf.",
+        f"# Source of the tests 4 and 5: {meta['sources'][3]};",
+        "# files P4_Face_*_BC_*.txt, P4_forces.txt, NP2_Face*_BC_*.txt, NP2_Forces.txt (which",
+        "# repeats the shear force as the tensile one: left empty here). They have no torques.",
         "# Processed by morphoGen (morphogen.validation.mixed_mode.prepare_mixed_mode_tests):",
         "# every image kept; the nodes of each edge reduced to their least squares affine field;",
-        "# the time of the image n is 5 (n - 1) s, that of the reference 0; the torque linearly",
-        "# interpolated at that time.",
+        "# the time of the image n is 5 (n - 1) s, that of the reference 0 (but the image 760 in",
+        "# the test 4); the torque linearly interpolated at that time.",
         ",".join(_columns()),
     ]
-    for number in (1, 2):
+    for number in RAW_RECORDS:
         stem = f"test{number}"
         tables, images = [], None
         for face in FACES:
@@ -384,22 +452,21 @@ def prepare_mixed_mode_tests(directory, output=None) -> str:
                     raise ValueError(f"test {number}: the edges do not hold the same images")
                 tables.append(affine_edge(raw["y"], raw["u"]))
         forces = read_raw_forces(folder / RAW_FILES[f"{stem}_forces"][0])
-        torques = read_raw_torques(folder / RAW_FILES[f"{stem}_torques"][0])
         if len(forces) > len(images):
             raise ValueError(f"test {number}: more forces than images")
         time = np.where(images > 0, meta["image_period"] * (images - 1.0), 0.0)
-        torque = np.interp(time, torques[:, 0], torques[:, 1])
+        torque = np.full(len(time), np.nan)
+        if f"{stem}_torques" in RAW_FILES:
+            torques = read_raw_torques(folder / RAW_FILES[f"{stem}_torques"][0])
+            torque = np.interp(time, torques[:, 0], torques[:, 1])
         for k in range(len(images)):
             values = [f"{number}", f"{images[k]}", f"{time[k]:g}"]
             for table, residual in tables:
                 a, c, b, t = table[k]
                 values += [_number(1e3 * a, 2), _number(1e3 * c, 2), _number(1e6 * b, 2),
                            _number(1e6 * t, 2), _number(1e3 * residual[k], 2)]  # fmt: skip
-            if k < len(forces):
-                values += [_number(forces[k, 0], 4), _number(forces[k, 1], 4)]
-            else:
-                values += ["", ""]
-            values.append(_number(torque[k], 4))
+            row = forces[k] if k < len(forces) else (np.nan, np.nan)
+            values += [_number(row[0], 4), _number(row[1], 4), _number(torque[k], 4)]
             lines.append(",".join(values))
     text = "\n".join(lines) + "\n"
     if output is not None:
@@ -412,6 +479,7 @@ __all__ = [
     "FACES",
     "MIXED_MODE_TESTS",
     "RAW_FILES",
+    "RAW_RECORDS",
     "MixedModeTest",
     "affine_edge",
     "fetch_mixed_mode_tests",

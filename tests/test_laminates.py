@@ -1036,6 +1036,28 @@ def test_the_stacks_of_a_long_panel():
             assert np.count_nonzero(exact > exact.max() * (1 - 1e-9)) == 57
 
 
+def test_the_ritz_buckling_of_a_long_panel():
+    """``buckling="ritz"`` on the long panel (42.5 x 5 in) of the all-90° stack: the
+    evaluation of the design takes the panel of Ritz of the laminate, its polynomials along
+    the panel as many as its 15 half-waves need; its load factor 0.5 % below Whitney's with
+    the transverse shear, and Whitney's within 1e-4 without it (the stack has no D16, D26),
+    where ten polynomials along each edge overrated it by 40 %."""
+    design = LaminateDesign([Option(GRAPHITE, angles=(90.0,))], 8,
+                            [LoadCase(N=(-1.0, 0.0, 0.0))], objective="buckling",
+                            panel=(42.5, 5.0), buckling="ritz",
+                            rules=Rules(max_contiguous=None))  # fmt: skip
+    found = design.evaluate((0,) * 8)
+    laminate, ritz = found.laminate, -found.objective
+    whitney = whitney_buckling(laminate, 42.5, 5.0, (-1.0, 0.0))
+    panel = laminate.buckling((42.5, 5.0), "SSSS", (-1.0, 0.0, 0.0), modes=1)
+    assert ritz == pytest.approx(panel.values[0], rel=1e-12)
+    assert 0.004 < 1.0 - ritz / whitney < 0.006
+    plate = laminate.buckling((42.5, 5.0), "SSSS", (-1.0, 0.0, 0.0), modes=1, shear=False)
+    assert plate.values[0] == pytest.approx(whitney, rel=1e-4)
+    ten = laminate.buckling((42.5, 5.0), "SSSS", (-1.0, 0.0, 0.0), modes=1, order=10)
+    assert ten.values[0] / whitney - 1.0 > 0.39
+
+
 def test_the_fewest_plies_of_a_long_panel():
     """The fewest plies of 0° and 90° that do not buckle on a panel of 40 x 5 in (``a/b`` =
     8) under ``Nx`` = -150 lb/in, alone, with a transverse tension and with a compression:
@@ -1313,5 +1335,6 @@ def test_the_page_runs(tmp_path, monkeypatch):
         and round(tank.netting["hoop"] * 1e3, 2) == 12.59
     )
     assert round(tank.volume() * 1e3, 1) == 134.7 and round(tank.dome.height * 1e3) == 116
+    assert round(ns["stiffness_left"], 3) == 0.938  # of the cracked laminate
     burst = tank.burst()
     assert round(burst["first"] / 1e6, 1) == 66.8 and round(burst["last"] / 1e6, 1) == 157.6
