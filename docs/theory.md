@@ -21,7 +21,7 @@ them by these numbers (§75); by theme:
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification, [§334](#334-porous-plasticity-of-a-hill-matrix-homogenizationporous) Porous plasticity of a Hill matrix, [§353](#353-yield-of-textured-polycrystals-and-the-size-of-the-grains-along-the-slip-directions-homogenizationpolycrystal_yield-homogenizationcrystal-validationambench_anisotropy) Yield of textured polycrystals, and the size of the grains along the slip directions, [§354](#354-polycrystals-measured-in-three-dimensions-and-the-printed-legs-of-am-bench-iodream3d-validationambench_volumes) Polycrystals measured in three dimensions, and the printed legs of AM Bench, [§355](#355-the-grains-of-a-metal-printed-by-laser-grown-behind-its-melt-pool-modelslaser_grains-kernelssolidification-validationambench_grains) The grains of a metal printed by laser, grown behind its melt pool, [§356](#356-the-stiffness-of-a-sintered-polyamide-and-of-its-flat-pores-validationambench_polyamide) The stiffness of a sintered polyamide and of its flat pores, [§376](#376-thermoplastic-polymers-a-viscoelastic-viscoplastic-law-homogenizationthermoplastics) Thermoplastic polymers: a viscoelastic, viscoplastic law, [§377](#377-thermoplastic-polymers-temperature-softening-under-cycles-and-self-heating-homogenizationthermoplastics) Thermoplastic polymers: temperature, softening and self-heating, [§378](#378-the-parameters-of-a-law-given-its-tests-bayesian-calibration-behavioursposterior) Bayesian calibration, [§380](#380-learned-laws-against-the-published-paths-of-a-fibre-composite-validationcomposite_paths) Learned laws against the published paths of a fibre composite, [§382](#382-the-strains-of-the-grains-of-a-titanium-alloy-validationgrain_strains) The strains of the grains of a titanium alloy, [§385](#385-the-texture-of-a-steel-sheet-stretched-along-five-paths-validationsteel_texture-iopopla) The texture of a steel sheet stretched along five paths, [§393](#393-slip-by-dislocations-densities-that-harden-a-velocity-that-depends-on-the-temperature-homogenizationdislocations) Slip by dislocations, and its temperature, [§396](#396-a-specimen-a-few-grains-across-pulled-to-its-fracture-validationambench_microtensile) A specimen a few grains across, pulled to its fracture |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
-| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz, [§352](#352-fatigue-from-the-pores-of-a-scan-and-the-benchmark-amb2025-03-homogenizationpore_fatigue-validationambench_fatigue) Fatigue from the pores of a scan, and the benchmark AMB2025-03, [§361](#361-the-stiffness-of-a-cracked-wall-its-cracks-through-it-or-inside-analysiscrack_maps) The stiffness of a cracked wall, its cracks through it or inside, [§388](#388-fatigue-indicator-parameters-of-crystal-plasticity-and-their-extreme-values-homogenizationfatigue_indicators) Fatigue indicator parameters of crystal plasticity and their extreme values, [§389](#389-the-random-fatigue-limit-and-the-fatigue-of-printed-316l-against-its-diameter-homogenizationrandom_fatigue_limit-validationdiameter_fatigue) The random fatigue limit, and the fatigue of printed 316L against its diameter |
+| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz, [§352](#352-fatigue-from-the-pores-of-a-scan-and-the-benchmark-amb2025-03-homogenizationpore_fatigue-validationambench_fatigue) Fatigue from the pores of a scan, and the benchmark AMB2025-03, [§361](#361-the-stiffness-of-a-cracked-wall-its-cracks-through-it-or-inside-analysiscrack_maps) The stiffness of a cracked wall, its cracks through it or inside, [§388](#388-fatigue-indicator-parameters-of-crystal-plasticity-and-their-extreme-values-homogenizationfatigue_indicators) Fatigue indicator parameters of crystal plasticity and their extreme values, [§389](#389-the-random-fatigue-limit-and-the-fatigue-of-printed-316l-against-its-diameter-homogenizationrandom_fatigue_limit-validationdiameter_fatigue) The random fatigue limit, and the fatigue of printed 316L against its diameter, [§397](#397-the-least-energy-of-a-crack-through-a-microstructure-fracturecrack_energy) The least energy of a crack through a microstructure |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS, [§364](#364-toolpaths-of-deposition-automationml-and-spirals-cut-into-turns-ioautomationml-iogcode) Toolpaths of deposition: AutomationML, and spirals cut into turns |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume, [§363](#363-heat-of-deposition-a-plate-under-its-toolpath-the-thermocouples-on-it-a-wall-that-grows-laserdeposition_heat) Heat of deposition: a plate under its toolpath, the thermocouples on it, a wall that grows, [§365](#365-the-heat-of-a-part-that-grows-bead-by-bead-laserdeposition) The heat of a part that grows bead by bead, [§366](#366-phases-and-hardness-over-many-thermal-cycles-and-the-walls-that-test-them-lasermulticycle-validationwaam_walls) Phases and hardness over many thermal cycles, [§367](#367-the-shape-of-a-deposited-wall-measured-on-its-scan-analysiswalls) The shape of a deposited wall, measured on its scan, [§370](#370-melt-pools-with-a-keyhole-and-lack-of-fusion-lasermeltpool) Melt pools with a keyhole, and lack of fusion |
@@ -40670,6 +40670,135 @@ free surface softer than the core. Taylor's factors are upper bounds, used here 
 The interior is unknown, and the layers drawn repeat the grains of the face. One specimen was
 measured; its scatter is not known. The mesh smooths the asperities of the scan, 10 µm at most.
 
+## 397. The least energy of a crack through a microstructure (`fracture.crack_energy`)
+
+**The question.** A crack crosses a composite of phases of toughness `γ(x)`, an energy per unit
+area. How tough is the composite? When its heterogeneities are small, the energy of Francfort and
+Marigo (1998) tends to that of a homogeneous solid with the usual effective stiffness, and with a
+toughness that depends on the normal `n` of the crack only (Braides, Defranceschi & Vitali 1996;
+Cagnetti, Dal Maso, Scardia & Zeppieri 2019 for random media):
+
+`γ_eff(n) = min_p ⟨γ(x) |n + ∇p|⟩`,  `p` periodic,
+
+the area, weighted by the toughness, of the least surface of mean normal `n` through the
+periodic cell, per unit area of its plane. The stiffness has no part in it. It is the energy that
+the crack has spent once it is through. A crack may need more on its way, pinned at a tough
+obstacle (Hossain et al. 2014): `γ_eff` is a lower bound of that larger number.
+
+**Maximum flow.** The dual of this minimal cut (Strang 1983) is the largest flow that the medium
+carries along `n` when `γ` limits its flux:
+
+`γ_eff(n) = max {⟨v⟩·n : div v = 0, |v(x)| ≤ γ(x)}`.
+
+A field `n + ∇p` gives an upper bound, whatever `p`; an admissible flow a lower bound. The solver
+computes both, and stops once they agree to the tolerance. A crystal that cleaves, or a fibre, has
+a toughness `|G(x) n|`, `G` a symmetric tensor whose eigenvalues are the toughnesses of the
+cracks normal to its axes (Ernesti & Schneider 2022); its flow stays in the ellipsoid
+`|G⁻¹v| ≤ 1`, on which it is projected by the Newton iterations of a scalar equation.
+
+**The voxels.** The flow `q` is on the faces of the voxels (Ernesti & Schneider 2021, after the
+combinatorial continuous maximum flow of Couprie, Grady, Talbot & Najman 2011). Its divergence is
+exact, and the mean square of the six faces of a voxel limits it: with `A q = (q, S q)/√2`, `S`
+the shift by one voxel, `A*A = 1`, the constraint is `|G⁻¹ A q| ≤ 1` in each voxel. No direction
+is preferred, and the flow has no ripples.
+
+**The iterations** are the alternating directions of the same authors, with their damping `δ =
+1/4`, written here on two fields of six components: `w = v + ρe` and `r = 2v − w`, `v` the flow
+of the six faces, `e` the field of the crack. One iteration is
+
+`q = A*r`,  `Δp = div q`,  `h = A(ρn + q − ∇p) − r`,
+
+`w ← v + 2(1−δ) h − (1−2δ) ρe`,  `v = P(w)`,
+
+one pair of scalar FFTs and one loop over the voxels. `h/ρ` is compatible: its energy is an upper
+bound at each iteration, for nothing. The penalty `ρ` decides the number of iterations. Ernesti &
+Schneider (2021) compare the least toughness, a constant, with the step of Barzilai and Borwein,
+which they keep. Here the scale of the fields sets it: the field of a crack one voxel wide is as
+high as the number `N` of voxels between two cracks, and its flow as large as the energy `E`: `ρ =
+2E/N` balances them. Then, every 25 iterations, `ρ` is raised when the energy of the field lags
+behind the flow by more than ten times the excess of the flow over the toughness, and lowered in
+the opposite case: these are the two gaps that the bounds must close. Iterations to a gap of 1e-3:
+
+| Cell | least toughness | `2E/N`, constant | `2E/N`, adjusted |
+| --- | --- | --- | --- |
+| Balls, 30 %, 32³: pores | 929 | 116 | 98 |
+| the same, 0.1 times as tough | 234 | 201 | 187 |
+| the same, 10 times as tough | 736 | 214 | 214 |
+| the same, 50 times as tough | 367 | 311 | 311 |
+| Discs, 50 %, 128², 50 times as tough | 2,595 | 1,196 | 1,118 |
+| the same, 10 times as tough, an oblique crack | 2,896 | 368 | 368 |
+| Discs, 30 %, 128², 0.01 times as tough, oblique | 710 | 901 | 776 |
+| 100 grains of the plane, 96², β = 10 | 1,749 | 1,711 | 1,265 |
+| the same, β = 50 | 4,525 | 3,938 | 5,219 |
+| 64 grains in space, 32³, β = 10 | 567 | 396 | 396 |
+| the same, β = 50 | 844 | 1,251 | 982 |
+
+The start does most of the work, on composites; the adjustment gains up to a quarter, and loses a
+third on one cell. On grains of high contrast no choice is much better than another. The step of
+Barzilai and Borwein was not compared.
+
+**The lower bound.** The flow of the iterations is not quite free of divergence, and exceeds the
+toughness a little in some voxels. It is corrected by `−k∇p`, `div(k∇p) = div q`, with a weight
+`k = min(γ/(E/2), 1)²`: little in the weak phases, which it would overload, and none through the
+faces of the pores, which are closed. What divergence is left moves the bound by one per cent of
+the tolerance at most. The flow is then divided by its largest excess. When a few weak voxels rule
+it, the flow is clipped there and corrected again, up to thirty times: with balls a hundred times
+weaker than the matrix, 107 iterations are enough in place of 1,855. A solid
+that its pores cut through is found first (no flow without divergence goes through it): 0.
+
+**Interfaces.** The toughness of an interface limits that of the voxels on both sides, a layer two
+voxels thick. Check: a tough disk of radius `R` in a square cell of side 1, its interface weak,
+`γ_i < γ`. The crack reaches the disk where the normal of the interface makes with `n` the angle
+`φ`, `cos φ = γ_i/γ`, and follows it: `γ_eff/γ = 1 − 2R (sin φ − φ cos φ)`. For `R = 0.3`:
+
+| Pixels | 32² | 64² | 128² | 256² |
+| --- | --- | --- | --- | --- |
+| `γ_i = 0.2 γ` (0.5765) | −12.8 % | −6.3 % | −3.1 % | −1.5 % |
+| `γ_i = 0.5 γ` (0.7945) | −5.4 % | −3.4 % | −1.6 % | −0.7 % |
+| `γ_i = 0.5 γ`, a layer on the side of the matrix only | −2.4 % | −1.0 % | +0.1 % | +0.7 % |
+
+The error of the two-sided layer is of the first order: two grids extrapolate it. The one-sided
+layer looks better on coarse grids, but it is one voxel wide, a staircase that a crack does not
+follow at its cost: its error changes sign and grows, to +1.0 % on 512² pixels. Gaps between
+particles thinner than four voxels are filled by the layers.
+
+**Checks.** (1) Layers at any angle `θ` to the crack, whose flow is known up to one number `s ≤
+min γ`: `γ_eff = max_s [s cos θ + ⟨√(γ² − s²)⟩ sin θ]`, to the tolerance for contrasts between
+0.01 and 100. (2) Small cells of disks, balls, holes, weak interfaces and grains, solved also as
+cone programs on their faces by an interior-point solver (Clarabel): the bounds hold its optimum.
+(3) A minimal cut on a graph of 26 neighbours, by the combinatorial maximum flow of SciPy
+(`graph_cut_energy`). A tilted facet costs up to 9 % more than its area on this graph (Boykov &
+Kolmogorov 2003), at any resolution, and the cuts lie between `γ_eff` and that much above it. (4)
+Published values, relative to the matrix or to the weak plane:
+
+| Cell | here | published |
+| --- | --- | --- |
+| One ball (12.89 %) 0.01, 0.1, 10, 100 times as tough, 32³ | 0.6945, 0.7222, 1, 1 | 0.6946, 0.7225, 1, 1 (a) |
+| Continuous fibres, 50 %, 10 times tougher, 100 on 256² | 1.026 ± 0.011 | 1.034 ± 0.009 (a) |
+| The same, 400 on 512² | 1.025 ± 0.005 | 1.027 ± 0.004 (a) |
+| 200 equal pores, 5 %, 64³ | 0.878 ± 0.007 | 0.871 (b) |
+| 200 equal pores, 25 %, 64³ | 0.563 ± 0.007 | 0.535 (b) |
+| Grains of the plane, a weak plane, `β` = 10, 1,024 on 512² | 1.41 ± 0.04 | 1.42 ± 0.04 (c) |
+| The same, `β` = 50 | 1.47 ± 0.06 | 1.47 ± 0.04 (c) |
+| Grains in space, a weak plane, `β` = 10, 216 on 64³ | 5.15 ± 0.15 | 5.17 (c) |
+
+(a) Schneider 2020, on another grid; (b) Ernesti & Schneider 2021, 256³; (c) Ernesti & Schneider
+2022, the toughness across the weak plane `β` times that along it, read on their Figs. 4 and 7 to
+about 0.01. (± the standard deviation of a value, between directions and draws.) The cells of the
+papers are not published, and these are other draws. The pores at 25 % come out 5 % above the
+paper, four times the scatter of the draws; on a finer grid the difference grows (0.547, 0.562,
+0.569 and 0.572 on 32³ to 128³ for one draw). The bounds hold for the cells computed here. The
+arrangement of the pores, which the paper packs by mechanical contraction, is the likely cause; it
+was not checked. `examples/crack_energy.py` computes most of this table.
+
+*Limits.* A periodic cell, brittle phases, and cracks that go through: no crack front, no
+initiation, no plasticity and no pinning. A tough phase deflects the cracks up to a contrast
+beyond which `γ_eff` no longer rises (about 40 for the short fibres of Ernesti & Schneider 2021),
+so that phases that do not break take a large value. The size of the voxels remains to be checked
+by refinement: the bounds do not measure its error. Very oblique cracks through nearly
+disconnected solids may stop at the last iteration with wide bounds, which they give, with a
+warning.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -43707,3 +43836,22 @@ See [specification.md](specification.md#14-references). In addition:
   Kenesei, P., Suter, R. M., Blank, B., Almer, J. (2016). Combined near- and far-field
   high-energy diffraction microscopy dataset for Ti-7Al tensile specimen elastically loaded in
   situ. *Integr. Mater. Manuf. Innov.* 5, 94–102.
+* Boykov, Y., Kolmogorov, V. (2003). Computing geodesics and minimal surfaces via graph cuts.
+  *Proc. 9th IEEE Int. Conf. Computer Vision*, 26–33.
+* Braides, A., Defranceschi, A., Vitali, E. (1996). Homogenization of free discontinuity
+  problems. *Arch. Ration. Mech. Anal.* 135, 297–356.
+* Cagnetti, F., Dal Maso, G., Scardia, L., Zeppieri, C. I. (2019). Stochastic homogenisation of
+  free-discontinuity problems. *Arch. Ration. Mech. Anal.* 233, 935–974.
+* Couprie, C., Grady, L., Talbot, H., Najman, L. (2011). Combinatorial continuous maximum flow.
+  *SIAM J. Imaging Sci.* 4, 905–930.
+* Ernesti, F., Schneider, M. (2021). A fast Fourier transform based method for computing the
+  effective crack energy of a heterogeneous material on a combinatorially consistent grid. *Int.
+  J. Numer. Methods Eng.*, doi:10.1002/nme.6792.
+* Ernesti, F., Schneider, M. (2022). Computing the effective crack energy of heterogeneous and
+  anisotropic microstructures via anisotropic minimal surfaces. *Comput. Mech.* 69, 45–57.
+* Hossain, M. Z., Hsueh, C.-J., Bourdin, B., Bhattacharya, K. (2014). Effective toughness of
+  heterogeneous media. *J. Mech. Phys. Solids* 71, 15–32.
+* Schneider, M. (2020). An FFT-based method for computing weighted minimal surfaces in
+  microstructures with applications to the computational homogenization of brittle fracture.
+  *Int. J. Numer. Methods Eng.* 121, 1367–1387.
+* Strang, G. (1983). Maximal flow through a domain. *Math. Program.* 26, 123–143.

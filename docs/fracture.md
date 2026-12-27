@@ -46,6 +46,40 @@ benchmarks with measured edges recommend. The
 [case study of the mixed-mode tests](case_mixed_mode.md) drives a notched section by the
 edges measured in five tests of mortar under tension, shear and rotation.
 
+## Effective crack energy
+
+Without a loading path, `morphogen.fracture.crack_energy` gives the toughness of a composite
+as the least energy of a crack through its periodic cell, for each normal: the surface that
+avoids the tough phases when the detour costs less, and seeks the weak ones, the pores and the
+weak interfaces. It needs the toughness of the phases only. It comes between two bounds, to the
+tolerance asked ([theory notes](theory.md), §397):
+
+```python
+import numpy as np
+from morphogen.fracture import CrackEnergyProblem
+
+x = (np.arange(48) + 0.5) / 48 - 0.5
+fibre = (x[:, None] ** 2 + x[None] ** 2 < 0.3**2).astype(int)[:, :, None]  # a section
+problem = CrackEnergyProblem(fibre, {0: 1.0, 1: 10.0}, interfaces=0.4)
+crack = problem.solve("x")  # a crack normal to x
+print(crack.energy, crack.lower, crack.upper)  # round the fibre, along its interface
+print(crack.area, crack.phases["interfaces"])  # its length, its share along the interface
+rose = [c.energy for c in problem.rose(range(0, 180, 30))]  # the normals in the plane xy
+crack.crack  # the crack in the voxels, an image
+```
+
+A toughness is a number (0 for a pore), three numbers for a crystal with cleavage planes (the
+cracks normal to its axes 1, 2 and 3), turned by the `orientations` of its `grains`, or a symmetric
+tensor. A phase that does not break takes a large value, some fifty times those around it. In a
+configuration, the property `crack_energy` and its options (`homogenization.crack_energy`:
+[Configuration](configuration.md)) give the energies of each realization and their
+representative volume (`rve.properties: [crack_energy.energy]`); the template
+`homogenization_crack_energy` is a ply seen across its fibres. `graph_cut_energy` finds the least
+crack by another method, a minimal cut on a graph, as a check on small cells.
+
+This is the energy of a crack once it is through. The phase field above gives the path under a
+loading, the strength, and the peaks that obstacles add on the way.
+
 ## Cohesive zones and cracks
 
 `morphogen.fracture` opens the interfaces of a tetrahedral mesh (between phases, or

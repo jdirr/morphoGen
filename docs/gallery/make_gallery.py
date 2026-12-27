@@ -171,6 +171,11 @@ RESULTS = {
     "fracture_composite": {"kind": "fracture"},
     "fracture_rubber": {"kind": "fracture", "stretch": True},
     "homogenization_magnet": {"kind": "hysteresis"},
+    "homogenization_crack_energy": {
+        "kind": "cracks",
+        "crack": "xy0",
+        "title": "a crack normal to x",
+    },
 }
 #: Pixels of the figures of the results, their ink (legible on light and dark pages) and
 #: the colours of their curves
@@ -937,6 +942,9 @@ FAMILIES = [
             ("homogenization_magnet", "The magnetic domains of a nanocrystalline Nd-Fe-B "
              "magnet along its hysteresis loop (micromagnetics): thirty grains of random easy "
              "axes coupled by their exchange, the coercive field and the remanence."),
+            ("homogenization_crack_energy", "The effective crack energy of a ply across its "
+             "fibres: the least energy of a crack through a periodic section for each normal, "
+             "with bounds, round tough fibres along their weak interfaces."),
             ("homogenization_poroelastic", "The poroelastic law of a porous solid: drained "
              "stiffness, tensor and modulus of Biot, undrained response with water in the "
              "pores."),
@@ -2037,6 +2045,44 @@ def _hysteresis(left, right, name: str, outdir: Path) -> None:
     _axes(right, "applied field μ0H (T)", "M / Ms along it")
 
 
+def _cracks(left, right, name: str, outdir: Path, options: dict) -> None:
+    """The crack of one normal of a template (left: ``options["crack"]``, on the phases of
+    the section) and the effective crack energies of all its normals (right: a polar plot,
+    the same for opposite normals)."""
+    import csv
+
+    from morphogen import io
+
+    stem = config(name)["outputs"]["name"]
+    image = next(outdir.glob(f"{stem}_*_crack_energy_periodic.vti"))
+    arrays = {im.name: np.asarray(im.data, dtype=float)[:, :, 0] for im in io.read_vti(image)}
+    crack = arrays[f"crack_{options['crack']}"]
+    rgb = np.where(arrays["phase"][..., None] > 0, 0.72, 0.93) * np.ones(3)
+    share = np.clip(4.0 * crack / crack.max(), 0.0, 1.0)[..., None]
+    colour = np.array([int(CURVES[2][k : k + 2], 16) / 255 for k in (1, 3, 5)])
+    left.imshow(np.transpose(rgb * (1.0 - share) + colour * share, (1, 0, 2)), origin="lower",
+                interpolation="nearest")  # fmt: skip
+    left.set_xticks([])
+    left.set_yticks([])
+    for side in left.spines.values():
+        side.set_color(INK)
+    left.set_title(options["title"], color=INK, fontsize=13)
+    with image.with_suffix(".csv").open(encoding="utf-8", newline="") as f:
+        rows = [[float(r[k]) for k in ("nx", "ny", "energy")] for r in csv.DictReader(f)]
+    nx, ny, energies = np.array(rows).T
+    angles = np.arctan2(ny, nx)
+    angles = np.concatenate([angles, angles + np.pi, angles[:1]])
+    right.plot(angles, np.concatenate([energies, energies, energies[:1]]), "-o", ms=4, lw=2.2,
+               color=CURVES[0])  # fmt: skip
+    right.set_ylim(0.0, 1.0)
+    right.set_yticks([0.5, 1.0])
+    right.patch.set_alpha(0.0)
+    right.tick_params(colors=INK, labelsize=10)
+    right.grid(color=INK, alpha=0.35)
+    right.spines["polar"].set_color(INK)
+    right.set_title("energy, by the normal", color=INK, fontsize=13)
+
+
 def _strand(left, right, name: str, outdir: Path) -> None:
     """The mechanics of the cell of a strand (``strand_mechanics``): the bending moment
     against the curvature under tension (left: the way there and the cycle, with the slopes
@@ -2123,6 +2169,9 @@ def result_image(name: str, outdir: Path, canvas=RESULT_CANVAS) -> np.ndarray:
     elif options["kind"] == "hysteresis":
         left, right = fig.subplots(1, 2, width_ratios=(1.0, 1.25))
         _hysteresis(left, right, name, outdir)
+    elif options["kind"] == "cracks":
+        left = fig.add_subplot(1, 2, 1)
+        _cracks(left, fig.add_subplot(1, 2, 2, projection="polar"), name, outdir, options)
     elif options["kind"] == "strand":
         left, right = fig.subplots(1, 2, width_ratios=(1.4, 1.0))
         _strand(left, right, name, outdir)

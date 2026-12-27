@@ -372,6 +372,13 @@ The case studies that compare are written so that each step can be checked:
   grains below the face, which were not measured. Broken by a nonlocal damage calibrated on the
   bars, the specimen parts at 0.255, 0.242 and 0.233 on three meshes, not converged. The width lost at the fracture is 0.34 to
   0.36 for 0.55 to 0.65 measured.
+* The effective crack energy (`morphogen.fracture.crack_energy`, [theory notes](theory.md) §397):
+  layers at any angle, a flat section through a ball and a crack that follows a weak circular
+  interface, in closed form; the optimum of small cells by an interior-point solver, held by the
+  bounds; a minimal cut on a graph; and published values (Schneider 2020; Ernesti & Schneider 2021,
+  2022): sections of fibres (1.025 ± 0.005 for 1.027), polycrystals with a weak plane (1.41 ± 0.04
+  in the plane and 5.15 ± 0.15 in space, for 1.42 ± 0.04 and 5.17 read on their figures). Cells of pores, whose arrangement the paper
+  does not give, come out 1 % and 5 % above it, at 5 and 25 %.
 * [The grains of printed IN625, grown from the scan](theory.md) (§355): the melt pool of single
   tracks measured by NIST, and no other data, give the columns and the `<100>` texture of the two
   scans of AMB2022-04, but grains a third to twice too wide and about twice too tall. One density

@@ -468,6 +468,12 @@ dynamic, with their couplings:
   (`reversal_curves`) and their FORC distribution: the coercive and the interaction
   fields of its peak and the irreversible share of the magnetization
   (`reversal_curves.coercivity_peak`...).
+* The effective crack energy (`crack_energy`, with the options
+  `homogenization.crack_energy`): the toughness of a composite of brittle phases for each
+  normal of the crack, the least energy of a crack through the periodic voxel image, between
+  two bounds, from the `toughness` of the phases (of the cleavage planes of the grains too)
+  and of their `interfaces`. It needs no elastic moduli; RVE studies can take it
+  (`crack_energy.energy`, `crack_energy.energy_x`; [Fracture](fracture.md#effective-crack-energy)).
 * Magnetoelastic coupling at finite strains (magnetorheological elastomers): the
   magnetostriction of a free rod along the field or of a thin film across it
   (`magnetostriction`, `specimen`) and the shear modulus of the film between the plates
@@ -779,8 +785,9 @@ conductivities, permittivity and diffusivity on the same voxels),
 (`method: xfem`: the level set of the model cuts the grid of the `voxels` section) and
 `homogenization_acoustic_foam` (Darcy's permeability and the acoustic parameters of an
 open-cell foam), `magnetorheological_elastomer` (its magnetization curve, magnetostriction
-and stiffening in a field) and `homogenization_magnet` (the magnetic domains of a
-nanocrystalline magnet along its hysteresis loop). The templates of the loading paths are in
+and stiffening in a field), `homogenization_magnet` (the magnetic domains of a
+nanocrystalline magnet along its hysteresis loop) and `homogenization_crack_energy` (the
+effective crack energy of a ply across its fibres). The templates of the loading paths are in
 [Behaviours along loading paths](behaviours.md), those of the RVE studies in
 [Size of the representative volume](rve.md), and the [gallery](gallery.md) shows every
 template with its image.

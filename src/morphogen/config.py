@@ -502,6 +502,10 @@ class HomogenizationSpec:
     #: of morphogen.homogenization.micromagnetics.micromagnetic_options (its fields, the
     #: exchange between grains, the shape of the specimen, the metres of a unit of length)
     micromagnetics: dict | None = None
+    #: the effective crack energy (the property 'crack_energy'): the options of
+    #: morphogen.fracture.crack_energy.crack_energy_options (the toughness of the phases and
+    #: of their interfaces, the normals of the cracks)
+    crack_energy: dict | None = None
     #: the materials of the library of materials of the phases (morphogen.library), for
     #: the record of the run: for each phase that takes one, its name, the units of its
     #: values and the material it gave
@@ -564,6 +568,7 @@ class HomogenizationSpec:
             "buckling": self.buckling,
             "panel": self.panel,
             "micromagnetics": self.micromagnetics,
+            "crack_energy": self.crack_energy,
         }
 
 
@@ -1173,8 +1178,13 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         "panel",
         "levels",
         "micromagnetics",
+        "crack_energy",
     }
-    _check_keys("homogenization", data, allowed, {"materials"})
+    # (the crack energy depends on the toughness of the phases alone)
+    alone = data.get("properties") in ("crack_energy", ["crack_energy"]) and not (
+        data.get("loadings") or data.get("paths")
+    )
+    _check_keys("homogenization", data, allowed, set() if alone else {"materials"})
     method = data.get("method", "auto")
     if method not in HOMOGENIZATION_METHODS:
         raise ConfigError(
@@ -1184,9 +1194,10 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
             "by level from the smallest) or 'auto'"
         )
     try:
-        raw = data["materials"] if base is None else _mfront_paths(data["materials"], base)
-        materials = materials_from_config(raw)
-        record = materials_record(raw)
+        raw = data.get("materials", {})
+        raw = raw if base is None else _mfront_paths(raw, base)
+        materials = materials_from_config(raw) if raw or not alone else {}
+        record = materials_record(raw) if raw or not alone else {}
     except ValueError as exc:
         raise ConfigError(f"homogenization.{exc}") from None
     units = raw.get("units") if isinstance(raw, dict) else None
@@ -1422,6 +1433,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         panel=_panel(data.get("panel"), props, materials),
         levels=_levels(data.get("levels"), method),
         micromagnetics=_micromagnetics(data.get("micromagnetics"), props, materials),
+        crack_energy=_crack_energy(data.get("crack_energy"), props),
         library=record,
         **spectra,
     )
@@ -1455,6 +1467,25 @@ def _micromagnetics(value, properties, materials) -> dict | None:
                           "'fields'")  # fmt: skip
     try:
         micromagnetic_options(value)
+    except (TypeError, ValueError) as exc:
+        raise ConfigError(f"homogenization.{exc}") from None
+    return dict(value)
+
+
+def _crack_energy(value, properties) -> dict | None:
+    """``homogenization.crack_energy``: the options of the property 'crack_energy' (the
+    ``toughness`` of the phases and of their ``interfaces``, the ``normals`` or the
+    ``angles`` of the cracks: :func:`~morphogen.fracture.crack_energy.
+    crack_energy_options`)."""
+    from morphogen.fracture.crack_energy import crack_energy_options
+
+    if "crack_energy" not in properties:
+        if value is not None:
+            raise ConfigError("homogenization.crack_energy: the options of the property "
+                              "'crack_energy'")  # fmt: skip
+        return None
+    try:
+        crack_energy_options(value)
     except (TypeError, ValueError) as exc:
         raise ConfigError(f"homogenization.{exc}") from None
     return dict(value)
@@ -2184,10 +2215,11 @@ def path_quantities(names, homog: HomogenizationSpec | None) -> list[PathQuantit
 
 def _entry_properties(homog: HomogenizationSpec) -> list[str]:
     """The properties computed whose results are named scalars: the strong couplings, the
-    harmonic properties, the flows, the stiffness of plates, the magnetization curves and
-    the hysteresis loops."""
+    harmonic properties, the flows, the stiffness of plates, the magnetization curves, the
+    hysteresis loops and the crack energies."""
     named = ("thermal_expansion", "swelling", "poroelastic")
-    families = ("coupled", "harmonic", "flow", "plate", "magnetic_curve", "micromagnetic")
+    families = ("coupled", "harmonic", "flow", "plate", "magnetic_curve", "micromagnetic",
+                "crack")  # fmt: skip
     return [p for p in homog.properties if PHYSICS.get(p) in families or p in named]
 
 
@@ -2278,6 +2310,10 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
                    if not m.void and m.ferromagnet is not None]  # fmt: skip
         strains = any(magnet.magnetostrictive for magnet in magnets)
         return loop_names(len(micromagnetic_options(homog.micromagnetics)["fields"]), strains)
+    if PHYSICS[prop] == "crack":
+        from morphogen.fracture.crack_energy import crack_entry_names
+
+        return crack_entry_names(homog.crack_energy)
     if PHYSICS[prop] == "magnetic_curve":
         count = len(homog.applied_fields or ())
         if prop != "magnetization_curve":
@@ -2956,7 +2992,8 @@ def voxels_only(
     reasons = []
     if homog.device == "gpu":
         reasons.append("the GPU (device: gpu) runs the FFT solver")
-    voxel = [p for p in homog.properties if PHYSICS[p] in ("coupled", "flow", "micromagnetic")
+    images = ("coupled", "flow", "micromagnetic", "crack")
+    voxel = [p for p in homog.properties if PHYSICS[p] in images
              and not (plane and p in PLANE_FLOW)]  # fmt: skip
     if plane:  # (the harmonic problems: voxels, or the tetrahedra of cells in space)
         voxel += [p for p in homog.properties if PHYSICS[p] == "harmonic"]
@@ -3058,6 +3095,11 @@ def _check_method(
         raise ConfigError(
             f"homogenization.properties: {domains} is computed on voxel images (method: fft, "
             "periodic conditions): the magnetic domains of micromagnetics"
+        )
+    if homog.method != "fft" and "crack_energy" in homog.properties:
+        raise ConfigError(
+            "homogenization.properties: 'crack_energy' is computed on voxel images (method: "
+            "fft, periodic conditions): the least surface through their cell"
         )
     curves = [p for p in homog.properties if PHYSICS[p] == "magnetic_curve"]
     if homog.method == "fft" and curves:
@@ -3698,8 +3740,16 @@ def load_config(source, *, base_dir=None) -> RunConfig:
                 "(homogenization.method: fft, periodic conditions)"
             )
         phases = model.active_phases()
+        if homog.crack_energy is not None and isinstance(homog.crack_energy["toughness"], dict):
+            given = {int(p) for p in homog.crack_energy["toughness"]} | homog.void_phases
+            missing = sorted(set(phases) - given)
+            if missing:
+                raise ConfigError(
+                    f"homogenization.crack_energy.toughness: none for phase(s) {missing} of "
+                    f"model {model.name} ({', '.join(f'{p}: {n}' for p, n in phases.items())})"
+                )
         missing = sorted(set(phases) - set(homog.materials))
-        if missing:
+        if missing and homog.materials:
             raise ConfigError(
                 f"homogenization.materials: no material for phase(s) {missing} of model "
                 f"{model.name} ({', '.join(f'{p}: {phases[p]}' for p in missing)})"
