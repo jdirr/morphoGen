@@ -85,6 +85,7 @@ SOLID = {"strand": SURFACE_VOXELS, "wire_rope": 512}
 #: ``path`` (the stress of a loading path against its strain; ``stretch``: against the
 #: stretch, the nominal stress; ``time``: against the time, on a logarithmic axis;
 #: ``labels``: the names of its segments, those of the same name drawn alike),
+#: ``paths`` (the stress of each path against its strain; ``labels``: their names),
 #: ``fracture`` (the damage at the end of the path on the phases, beside the curve),
 #: ``plane`` (the grains of a mesh of the plane and a field of a result on its triangles),
 #: ``flow`` (the speeds of the flows across and along the fibres of a mesh of the plane),
@@ -101,6 +102,7 @@ RESULTS = {
         "labels": ["stretching", "strain held", "strain held"],
     },
     "homogenization_crystal_plasticity_fft": {"kind": "path"},
+    "homogenization_dislocations": {"kind": "paths", "labels": {"cold": "298 K", "hot": "698 K"}},
     "homogenization_rubber": {
         "kind": "path",
         "stretch": True,
@@ -817,6 +819,9 @@ FAMILIES = [
              "finite strains, Méric–Cailletaud crystal plasticity (finite elements)."),
             ("homogenization_crystal_plasticity_fft", "The same on 24³ voxels of 20 grains, "
              "to 5 % (the nonlinear FFT solver)."),
+            ("homogenization_dislocations", "A nickel polycrystal whose slip is that of "
+             "dislocations, pulled at 298 K and at 698 K: their density hardens the grains, "
+             "and thermal activation softens them (the nonlinear FFT solver, 16³ voxels)."),
             ("homogenization_rubber", "A filled rubber stretched by half its length, "
              "unloaded and stretched again: the eight chains of Arruda and Boyce and the "
              "softening of Mullins, in finite strains (the nonlinear FFT solver)."),
@@ -1013,13 +1018,18 @@ FAMILIES = [
         "Parts from CAD files",
         "Parts read from their CAD files (STEP, IGES, BREP, meshes, CATIA and SolidWorks "
         "files) and computed with the homogenized behaviour of an architecture (`morphogen "
-        "structure`); the image shows the macroscopic von Mises stress on the part.",
+        "structure`); the image shows the macroscopic von Mises stress on the part, or that "
+        "of each of its grains.",
         [
             ("structure_gyroid_beam", "A cantilever beam of 316L steel made of a gyroid "
              "sheet at 30 %: its STEP file meshed with 10-node tetrahedra, the effective "
              "stiffness of the gyroid computed on its cell, the local stresses of the sheet "
              "at the most loaded points against the yield strength of the steel, and the "
              "beam filled with the gyroid for printing."),
+            ("structure_polycrystal", "The grains of a plate that turns at 26,000 rpm: "
+             "2,700 grains of a nickel alloy drawn in the part, finer near its surface, the "
+             "stress of each from the strain around it, its orientation and its neighbours, "
+             "without meshing them; the most loaded ones and the law of the largest."),
         ],
     ),
     (
@@ -1471,8 +1481,8 @@ def fracture_design_image(name: str, canvas=CANVAS) -> np.ndarray:
 
 def structure_image(name: str, canvas=CANVAS) -> np.ndarray:
     """RGBA of a structure template: the part in axonometry, its faces coloured by the
-    macroscopic von Mises stress of their elements (the template run in a temporary folder,
-    its outputs and its filling left out)."""
+    macroscopic von Mises stress of their elements, or by that of their grains (the template
+    run in a temporary folder, its outputs and its filling left out)."""
     import tempfile
 
     from matplotlib import colormaps
@@ -1500,13 +1510,25 @@ def structure_image(name: str, canvas=CANVAS) -> np.ndarray:
 
         module.StructuralProblem.solve = keep
         try:
-            run_structure(cfg)
+            _, outdir = run_structure(cfg)
         finally:
             module.StructuralProblem.solve = solve
+        grains = _rows(outdir / f"{cfg.name}_grains.csv") if cfg.grains else None
     result = captured["result"]
     cad = result.problem.cad
     triangles = result.problem.mesh.nodes[cad.faces[:, :3]]
     values = result.von_mises[cad.elements]
+    if grains is not None:  # small triangles, each in the grain of its nearest centre
+        from morphogen.mesh.grains import grains_at
+
+        for _ in range(3):
+            a, b, c = np.moveaxis(triangles, 1, 0)
+            ab, bc, ca = 0.5 * (a + b), 0.5 * (b + c), 0.5 * (c + a)
+            triangles = np.concatenate(
+                [np.stack(t, axis=1) for t in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))]
+            )
+        centres = np.column_stack([grains["x"], grains["y"], grains["z"]])
+        values = grains["von_mises"][grains_at(triangles.mean(axis=1), centres)]
     width, height = canvas
     fig = Figure(figsize=(width / 100.0, height / 100.0), dpi=100)
     fig.patch.set_alpha(0.0)
@@ -1702,6 +1724,23 @@ def _curve(ax, name: str, outdir: Path, options: dict) -> None:
     kind = "nominal stress" if options.get("stretch") else "stress"
     ax.xaxis.set_major_locator(MaxNLocator(nbins=6))  # small strains: long tick labels
     _axes(ax, f"{what} {component}", f"{kind} {component}")
+
+
+def _paths(ax, name: str, outdir: Path, options: dict) -> None:
+    """The stress of each path of a template against its strain."""
+    from matplotlib.ticker import MaxNLocator
+
+    spec = config(name)
+    stem = spec["outputs"]["name"]
+    component = _driven(spec)[2]
+    for k, (path, label) in enumerate(options["labels"].items()):
+        table = _rows(next(outdir.glob(f"{stem}_*_{path}_periodic.csv")))
+        ax.plot(table[f"E{component}"], table[f"S{component}"], "-o", ms=3.5, lw=2.2,
+                color=CURVES[k % len(CURVES)], label=label)  # fmt: skip
+    for text in ax.legend(frameon=False, fontsize=12, loc="lower right").get_texts():
+        text.set_color(INK)
+    ax.xaxis.set_major_locator(MaxNLocator(nbins=5))
+    _axes(ax, f"strain {component}", f"stress {component}")
 
 
 def _damage(ax, name: str, outdir: Path) -> None:
@@ -2084,6 +2123,8 @@ def result_image(name: str, outdir: Path, canvas=RESULT_CANVAS) -> np.ndarray:
     elif options["kind"] == "strand":
         left, right = fig.subplots(1, 2, width_ratios=(1.4, 1.0))
         _strand(left, right, name, outdir)
+    elif options["kind"] == "paths":
+        _paths(fig.subplots(), name, outdir, options)
     else:
         _curve(fig.subplots(), name, outdir, options)
     drawn = FigureCanvasAgg(fig)

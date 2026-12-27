@@ -105,6 +105,8 @@ def _arrays(result) -> tuple[dict, dict]:
         "energy": np.asarray(result.energy, dtype=np.float64),
         "solid": mesh.phase.astype(np.int32),
     }
+    if result.problem.jumps:
+        cell["grain"] = mesh.cell.astype(np.int32)
     return point, cell
 
 
@@ -235,7 +237,7 @@ def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
     path = Path(path)
     etype = "C3D4" if mesh.order == 1 else "C3D10"
     temperature = getattr(problem, "temperature", None)
-    solids = problem.cad.body.solids
+    sections = problem.sections()
     with open(path, "w", encoding="ascii", errors="replace", newline="\n") as out:
         out.write("*HEADING\n")
         out.write(f"morphoGen {__version__}: {Path(problem.cad.body.source or '').name}, "
@@ -251,10 +253,9 @@ def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
         rows = np.column_stack([np.arange(1, mesh.n_elements + 1), mesh.elements + 1])
         if rows.shape[1] <= 16:
             np.savetxt(out, rows, fmt="%d", delimiter=", ")
-        for k in range(len(solids)):
-            own = np.flatnonzero(mesh.phase == k)
+        for group, _, own, _ in sections:
             if len(own):
-                out.write(f"*ELSET, ELSET=SOLID_{k + 1}\n")
+                out.write(f"*ELSET, ELSET={group}\n")
                 out.write(_lines(own + 1))
         for label, c, _, nodes in _held(problem):
             out.write(f"*NSET, NSET={_name(label)}_{'XYZ'[c]}\n")
@@ -270,8 +271,8 @@ def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
             for side in range(4):
                 if np.any(sides == side):
                     out.write(f"{name}_S{side + 1}, S{side + 1}\n")
-        for k, (solid, material) in enumerate(zip(solids, problem.materials, strict=True)):
-            out.write(f"** solid {k + 1}: {solid.name}; {material.name}\n")
+        for k, (group, title, _, material) in enumerate(sections):
+            out.write(f"** {title}; {material.name}\n")
             out.write(f"*MATERIAL, NAME=MATERIAL_{k + 1}\n")
             isotropic = _isotropic(material.part_stiffness)
             if isotropic is not None:
@@ -285,7 +286,7 @@ def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
                 out.write(f"*DENSITY\n{float(material.density):.12g}\n")
             if temperature is not None:
                 out.write(_expansion(material, problem.reference))
-            out.write(f"*SOLID SECTION, ELSET=SOLID_{k + 1}, MATERIAL=MATERIAL_{k + 1}\n")
+            out.write(f"*SOLID SECTION, ELSET={group}, MATERIAL=MATERIAL_{k + 1}\n")
         if temperature is not None:
             out.write("*INITIAL CONDITIONS, TYPE=TEMPERATURE\n"
                       f"ALL_NODES, {problem.reference:.13g}\n")  # fmt: skip
@@ -534,11 +535,12 @@ def write_code_aster(directory, source, *, name: str = "structure", memory: floa
     mesh = problem.mesh
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
-    keywords = [_aster_elasticity(m, k) for k, m in enumerate(problem.materials)]
-    solids = [f"SOLID_{k + 1}" for k in range(len(problem.materials))]
+    sections = problem.sections()
+    keywords = [_aster_elasticity(m, k) for k, (_, _, _, m) in enumerate(sections)]
+    solids = [group for group, _, _, _ in sections]
     faces, elements, nodes = {}, {}, {}
     for k, group in enumerate(solids):
-        elements[group] = np.flatnonzero(mesh.phase == k)
+        elements[group] = sections[k][2]
     start = mesh.n_elements
     surfaces = {}
     for c in problem.conditions:
@@ -579,7 +581,7 @@ def write_code_aster(directory, source, *, name: str = "structure", memory: floa
     if oriented:
         massif = []
         for k in oriented:
-            euler = matrix_to_euler(problem.materials[k].rotation)[0]
+            euler = matrix_to_euler(sections[k][3].rotation)[0]
             massif.append(f'_F(GROUP_MA="{solids[k]}", ANGL_EULER={_tuple(euler)})')
         comm += _call("AFFE_CARA_ELEM", "CARA", ["MODELE=MODEL", f"MASSIF={_factors(massif)}"])
     comm.append("")
@@ -613,6 +615,10 @@ def write_code_aster(directory, source, *, name: str = "structure", memory: floa
             size = float(np.linalg.norm(g))
             args = [f"PESANTEUR=_F(GRAVITE={_number(size)}, "
                     f"DIRECTION={_tuple(g / max(size, 1e-300))})"]  # fmt: skip
+        elif c.kind == "centrifugal":
+            args = [f"ROTATION=_F(VITESSE={_number(c.value['speed'])}, "
+                    f"AXE={_tuple(c.value['axis'])}, "
+                    f"CENTRE={_tuple(c.value['center'])})"]  # fmt: skip
         else:
             continue
         comm += [f"# {c.label}: {c.kind} {c.value}"]

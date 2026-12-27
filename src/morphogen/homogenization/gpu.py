@@ -1020,8 +1020,8 @@ class VoxelPaths(_VoxelPaths):
         matrices, eigen, params, nk, systems, cp_par, cp_h, cp_n = beh.data
         if any(crystal.extended for crystal in beh.crystals):
             raise ValueError(
-                "GPU: the twins and the cleavage planes of the crystals are integrated on the "
-                "CPU only (device: cpu)"
+                "GPU: the twins, the cleavage planes and the dislocations of the crystals are "
+                "integrated on the CPU only (device: cpu)"
             )
         porous = np.unique(np.asarray(p.pmat)[np.asarray(p.kind) == _vm.POROUS])
         if porous.size and np.any(np.asarray(params)[porous, _pp.P_NKIN] < 0.0):
