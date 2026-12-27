@@ -35639,11 +35639,11 @@ through the whole depth, against their 5635:
 
 | | `⟨θ⟩` | `⟨\|θ_x\|⟩` | `⟨\|θ_y\|⟩` | `θ_MF` |
 |---|---|---|---|---|
-| morphoGen's tracks | 1.591° | 1.230° | 0.773° | 2.127° |
+| morphoGen's tracks | 1.593° | 1.232° | 0.774° | 2.128° |
 | their centre lines, here | 1.609° | 1.235° | 0.790° | |
 | Emerson et al., Table 2 and section 5.2 | 1.61° | 1.23° | 0.79° | 2.14° |
 
-The angles agree within 1.3 %, 0 % and 2.2 %, the tilt of the mean direction within 0.6 %.
+The angles agree within 1.1 %, 0.2 % and 2.1 %, the tilt of the mean direction within 0.6 %.
 Its azimuth `φ_MF` and the turn `φ_PC` (108.9° and 74.5° here, 18.85° and 16.60° theirs)
 depend on the directions they give to `x` and `y` in their images, which their files do not
 state; no one relabelling of the axes maps both, so they are not compared.
@@ -39288,7 +39288,8 @@ the origin. The scatter is taken about it. The radii come out small, by 12 to 25
 images imitate the profile of fibres in real scans, which their authors put down to beam
 hardening: brightest in a ring at half the radius, and darker at the edge than the matrix. Give
 `radius` where the size of the fibres matters. Emerson et al.'s region (§337) is tracked with
-the new default as before: 31 491 tracks instead of 31 807, the angles the same to 0.001°.
+the new default as before: 31 491 tracks instead of 31 807, the angles the same to 0.001°. The
+frame cuts 3 % of their sections, and putting them back whole changes the angles by 0.002°.
 
 *Limits.* The scans are synthetic: fibres perfectly straight, of two phases, without voids or
 cracks. Their profile is that of a real fibre, but the noise is Gaussian. The templates are discs:
