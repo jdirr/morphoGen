@@ -589,7 +589,11 @@ def whole_centres(centroid, radius, slope, box, *, tol: float = 1e-4) -> np.ndar
             z = y.copy()
             z[:, a] += step
             jac[:, :, a] = (_framed(z, ry, sy, box)[1] - at) / step[:, None]
-        move = (np.linalg.pinv(jac, rcond=1e-3) @ (at - g[todo])[..., None])[..., 0]
+        # by its pseudo-inverse: a direction along which the centroid does not follow the centre
+        # (the section covers the frame) is left out, whatever the rounding makes of the other
+        u, d, vt = np.linalg.svd(jac)
+        d = np.divide(1.0, d, out=np.zeros_like(d), where=d > 1e-3)
+        move = np.einsum("nji,nj,nkj,nk->ni", vt, d, u, at - g[todo])
         size = np.linalg.norm(move, axis=1)
         move *= np.minimum(1.0, 0.3 * ry / np.maximum(size, 1e-300))[:, None]
         for _ in range(20):  # a step that takes the section out of the frame: halved

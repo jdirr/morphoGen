@@ -216,6 +216,12 @@ def test_the_centre_where_the_frame_is_narrower_than_the_section():
     for box in ([2.0, 20.0], [2.0, 2.0]):
         g = np.array([[1.0, 1.0 if box[1] == 2.0 else 9.0]])
         np.testing.assert_allclose(whole_centres(g, 2.5, [0.0, 0.0], box), g, atol=1e-6)
+    # frames that sections of any size and direction cover: rounding moves none
+    rng = np.random.default_rng(0)
+    for _ in range(300):
+        box, slope = rng.uniform(1.0, 2.5, 2), rng.uniform(-2.0, 2.0, 2)
+        kept = whole_centres(box[None] / 2, rng.uniform(2.6, 6.0), slope, box)
+        np.testing.assert_allclose(kept, box[None] / 2, atol=1e-9)
     # a frame of 2 across, a fibre of 5: across it kept, along it found from its part
     found = whole_centres([[1.0, 1.0]], 2.5, [0.0, 0.0], [2.0, 20.0])
     assert found[0, 0] == pytest.approx(1.0, abs=1e-6) and -1.0 < found[0, 1] < 0.0
