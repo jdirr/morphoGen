@@ -376,7 +376,7 @@ What changed from one version of morphoGen to the next, newest first.
   flat plate inside. The twelve welded walls are 4.9 to 6.9 mm thick and hold a plate of 54 to
   68 % of that; their measures are shipped (`waam_walls.wall_shapes`).
 * Wire-arc additive manufacturing among the processes of `morphogen.printing`
-  (`ded_arc_m_wire`, or `waam`), with four results of the literature on it.
+  (`ded_arc_m_wire`, or `waam`), with twelve results of the literature on it.
 * The order of the paths of a toolpath (`toolpath(..., order="ranks")` or `"free"`,
   `Toolpath.ordered`; [printing](docs/printing.md#toolpaths), [theory notes](docs/theory.md)
   §203): the moves between the paths, which print nothing, are shortened by a search from
