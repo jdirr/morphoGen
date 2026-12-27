@@ -1115,7 +1115,8 @@ along `axis`, from the lower face up (the inside of the animal first). A layer i
 type, `primitive`, `diamond` or `disordered`, with the dimensions of the sea urchin in
 micrometres, or a mapping of a `type` and of what differs from it:
 
-* `thickness`: the layers without one share what the others leave of the box;
+* `thickness`: the layers without one share what the others leave of the box; in a box that is
+  not periodic, the last layer always goes on to the upper face, whatever its thickness;
 * `cell_size`, `volume_fraction` (one, or two from its lower to its upper face) and `angle`
   between the axes of the cell (77 degrees in the Primitive network of the sea urchin);
 * `disorder` and `correlation`: the root mean square and the length, in cells, of the smooth

@@ -690,8 +690,9 @@ class Stereom(Model):
         ("disordered", "diamond", "primitive"),
         doc="The layers from the lower face up (the inside of the animal first): 'primitive', "
         "'diamond' or 'disordered' (the stereoms of a sea urchin, in micrometres), or mappings "
-        "of a 'type' and of what differs from it: thickness, cell_size, volume_fraction (one, "
-        "or two from its lower to its upper face), angle between the axes of the cell, "
+        "of a 'type' and of what differs from it: thickness (in a box that is not periodic, "
+        "the last layer goes on to the upper face), cell_size, volume_fraction (one, or two "
+        "from its lower to its upper face), angle between the axes of the cell, "
         "disorder (rms displacement of the network) and correlation (its length), in cells, "
         "planes, tilt, azimuth and twist (null: random) of the lattice",
         kind="json",
