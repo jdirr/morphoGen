@@ -1415,6 +1415,30 @@ morphogen run long_fibers.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-kidney-fibers
+
+```{image} _static/gallery/kidney_fibers.png
+:alt: kidney_fibers
+:loading: lazy
+```
+
+**`kidney_fibers`** — The bean-shaped carbon fibres of a unidirectional ply at 0.5: arcs thickened on both sides, as measured in its micrograph.
+
+```bash
+morphogen template kidney_fibers -o kidney_fibers.yaml
+morphogen run kidney_fibers.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/kidney_fibers.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-fibre-bed-plane
 
 ```{image} _static/gallery/fibre_bed_plane.png

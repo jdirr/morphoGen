@@ -142,6 +142,7 @@ CONFIGS = {
         },
         False,
     ),
+    "kidney_fibers": ({"radius": 0.4, "volume_fraction": 0.4, "aspect_ratio": 2.2}, False),
     "layered_fibers": (
         {"radius": 0.5, "length": 20.0, "intensity": 0.05, "course_scale": 0.2},
         True,
