@@ -73,6 +73,7 @@ FIELDS = {
         "cleavage_opening",
         "cleavage_damage",
         "cleavage_microdamage",
+        "dislocation_density",  # and of those that slip by the law of their dislocations
         # of the cells whose interfaces debond, and of the fatigue of a cycle
         "interface_damage",
         "interface_opening",

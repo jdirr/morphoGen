@@ -134,6 +134,7 @@ fixed({"line": {"box": [[0, 0, 0], [0, 20, 0]]}}, "z")
 | `traction` | a force per unit area |
 | `force` | a total force spread over the faces by their area, or at a point |
 | `gravity` | the acceleration acting on the mass of the part |
+| `centrifugal` | the rotation of the part: `{speed (rad/s) or rpm, axis, center}` |
 
 ```python
 from morphogen.structures import analyze, fixed, force, gravity
@@ -252,6 +253,95 @@ those of the part: in millimetres, tonnes and seconds, the conductivity in W/(m 
 as mW/(mm K) (the same number), the heat capacity per unit volume in mJ/(mm³ K), the heat
 fluxes in mW/mm² and the coefficients of exchange in mW/(mm² K), so that the library
 gives the specific heat of its materials in `mJ/(Mg K)` (`units` above).
+
+## Parts made of grains
+
+The part may be a polycrystal instead of an architecture. A crack starts in one grain, not in
+the average of many: morphoGen gives the stress of each grain, in two ways.
+
+**From the analysis of the part, without meshing the grains.** The material is a
+`Polycrystal`, whose effective behaviour is the self-consistent one. The grains are drawn in
+the part, and the stress of each follows from the macroscopic strain around it, its orientation
+and its neighbours ([theory notes](theory.md) §391). Ten thousand grains take a few seconds:
+
+```python
+from morphogen.homogenization import Material, Polycrystal
+from morphogen.io.cad import mesh_cad, shape_step
+from morphogen.structures import analyze, centrifugal, fixed, grain_stresses, graded_size
+from morphogen.structures import largest_grain, neighbour_scatter, part_grains
+
+shape_step("plate.step", {"box": [20, 10, 4], "holes": [{"center": [10, 5], "radius": 2}]})
+mesh = mesh_cad("plate.step", size=1.0, order=2)
+crystal = Material.cubic(259.6e3, 179.0e3, 109.6e3)  # MPa
+alloy = Polycrystal(crystal, density=8.2e-9)  # t/mm^3; a uniform texture
+turning = [
+    fixed({"plane": {"x": "min"}}),
+    centrifugal(2722.7, axis="z", center=(-100, 5, 2)),  # rad/s: 26,000 rpm
+]
+result = analyze(mesh, alloy.effective(), turning)
+
+size = graded_size(mesh, surface=0.7, core=1.0, depth=1.5)  # or a number: the mean diameter
+grains = part_grains(mesh, size, polycrystal=alloy, seed=1)
+stresses = grain_stresses(result, grains)
+print(stresses.highest(5))  # the most loaded grains: place, orientation, stress
+print(stresses.highest(5, "octahedral"))  # by their largest resolved shear stress
+stresses.write("grains.csv")
+
+law = largest_grain(result, grains, scatter=neighbour_scatter(alloy))
+print(law.quantile([0.05, 0.5, 0.95]))  # the largest stress over the parts one can draw
+```
+
+Against full-field computations of a nickel alloy in elastic tension, the von Mises stress of
+the grains has an error of 4 % (root mean square), where the macroscopic stress is wrong by
+17 %. It is the mean stress of a grain, in elasticity.
+
+**With its grains meshed.** Where a grain is not small before the part (a wall of a few grains,
+a notch of their size), the mesh follows the grains and each has its crystal (§392):
+
+```python
+from morphogen.mesh.grains import grain_mesh
+from morphogen.structures import analyze_grains, resolved_stresses
+
+coarse = part_grains(mesh, 2.0, polycrystal=alloy, seed=1)
+fine = grain_mesh(mesh, coarse, per_diameter=4, order=2)  # 4 elements across a grain
+resolved = analyze_grains(fine, alloy, turning)
+print(resolved_stresses(resolved).highest(5))
+```
+
+The CAD kernel cuts the part along the grains, which suits a few hundred of them (21 s for
+600); parts known by triangles only (STL) have no faces to cut. The analysis is linear elastic.
+
+## Large parts and clusters
+
+`solver="auto"` factorizes the stiffness of a small part and solves a large one by conjugate
+gradients and multigrid, in the memory of one machine. `solver="feti"` cuts the mesh into
+subdomains, each factorized on its own, and solves for the forces between them (§394); a grain
+stays whole in one subdomain. The subdomains may be shared between the processes of a cluster
+(MPI):
+
+```python
+# part.py: mpirun -n 32 python part.py
+from morphogen.structures import Domains, analyze, run_on_ranks
+
+
+def main(comm):  # on the first rank; the others wait for their subdomains
+    ...
+    return analyze(mesh, material, conditions, solver=Domains(comm=comm, directions="adaptive"))
+
+
+result = run_on_ranks(main)  # None on the other ranks
+```
+
+```bash
+mpirun -n 32 morphogen structure part.yaml --mpi    # `solver: {method: feti}` in the file
+morphogen submit part.yaml --scheduler slurm --tasks 32 --time 01:00:00 --submit
+```
+
+The first rank meshes the part and gathers the displacements; the factorizations, which take
+most of the memory, are shared. Use it when the part does not fit in one machine: a part of
+221,000 unknowns takes 21 s on 4 ranks (1.2 GB each) and 62 s on one (3.6 GB), but 4.5 s by
+multigrid on the 4 cores of the same machine. `directions` chooses how many search directions an
+iteration has: `"all"`, one per subdomain, where stiff and soft regions cross the subdomains.
 
 ## Solved by CalculiX, drawn by ParaView
 
@@ -420,6 +510,33 @@ structure:
 The run then writes `thermal` in `structure.json` (the extreme temperatures, the heat of
 each condition and the heat stored), and `structure_thermal.vtu` or, transient,
 `structure_thermal/structure_thermal.pvd` with a file per time kept.
+
+A part made of grains has a `polycrystal` material and a section `grains` (the template
+`structure_polycrystal`, a plate that turns):
+
+```yaml
+structure:
+  part: {box: {size: [20, 10, 4]}, holes: [{center: [10, 5], radius: 2, axis: z}]}
+  unit: millimeter
+  mesh: {size: 1.0, order: 2}
+  material:
+    polycrystal:
+      crystal: {cubic: [259600, 179000, 109600]}
+      orientations: texture.txt    # Euler angles in degrees; without it, a uniform texture
+    density: 8.2e-9
+  grains:
+    size: {surface: 0.7, core: 1.0, depth: 1.5}
+    seed: 1
+    measure: octahedral
+    resolved: false                # true: the mesh follows the grains
+  conditions:
+    - {type: fixed, plane: {x: min}}
+    - {type: centrifugal, value: {rpm: 26000, axis: z, center: [-100, 5, 2]}}
+  solver: {method: auto}           # feti: subdomains (subdomains, directions, threshold, ...)
+```
+
+The run writes the most loaded grains and the law of the largest under `grains` in
+`structure.json`, and a line per grain in `structure_grains.csv`.
 
 ## Verification
 
