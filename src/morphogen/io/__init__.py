@@ -14,6 +14,8 @@ Meshes         ``.inp`` (Abaqus/CalculiX), ``.msh`` (Gmsh 2.2), ``.vtu``, ``.stl
                as the surfaces of the properties in every direction
                (:mod:`morphogen.homogenization.directional`)
 Geometries     ``.json`` (full description), ``.csv`` (tables), ``.geo`` (Gmsh script)
+Toolpaths      ``.gcode`` (:mod:`morphogen.io.gcode`) and the commands of a laser point by
+               point, ``.csv`` or ``.h5`` (:mod:`morphogen.io.xypt`)
 Solvers        periodic equations (Abaqus/CalculiX), DAMASK grids and materials, Neper
                seeds (:mod:`morphogen.io.solvers`); the runs of AMITEX_FFTP and their
                results (:mod:`morphogen.io.amitex`); MFront sources of the nonlinear
@@ -160,6 +162,7 @@ from morphogen.io.vtk import (
     write_vtu,
 )
 from morphogen.io.xdmf import read_xdmf, voxelize_to_file, write_xdmf
+from morphogen.io.xypt import read_xypt, write_xypt, xypt_toolpath
 from morphogen.mesh.surface import SurfaceMesh
 from morphogen.mesh.tetra import TetMesh
 from morphogen.mesh.triangles import TriMesh
@@ -339,6 +342,7 @@ __all__ = [
     "read_vtp",
     "read_vtu",
     "read_xdmf",
+    "read_xypt",
     "run_calculix",
     "run_code_aster",
     "run_openfoam",
@@ -396,4 +400,6 @@ __all__ = [
     "write_vtu_tet",
     "write_vtu_tri",
     "write_xdmf",
+    "write_xypt",
+    "xypt_toolpath",
 ]

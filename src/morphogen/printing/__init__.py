@@ -23,7 +23,12 @@ toolpaths of parts; with them, the checks of printability and the fixes of
   :func:`morphogen.export` calls for ``.stl`` and ``.3mf``);
 * :mod:`~morphogen.printing.toolpaths`: the toolpaths of a part, layer by layer (the
   contours and hatches of a beam, the perimeters and infill of beads), written with the
-  Toolpath extension of 3MF or as G-code (:func:`toolpath`, a :class:`Toolpath`).
+  Toolpath extension of 3MF, as G-code or as the commands of a laser point by point
+  (:func:`toolpath`, a :class:`Toolpath`);
+* :mod:`~morphogen.printing.asbuilt`: parts of any shape as powder bed fusion builds them,
+  their surfaces moved by their slope (:func:`as_built_part`), and the sections of channels
+  as built (:func:`as_built_channel`) or to draw for a round one
+  (:func:`compensated_channel`).
 
 ::
 
@@ -51,6 +56,12 @@ from morphogen.analysis.printability import (
 )
 from morphogen.io.printing import part_surface, write_part
 from morphogen.printing import literature
+from morphogen.printing.asbuilt import (
+    Channel,
+    as_built_channel,
+    as_built_part,
+    compensated_channel,
+)
 from morphogen.printing.deposited_walls import DepositedWall, FaceRelief, section_moduli
 from morphogen.printing.literature import (
     Comparison,
@@ -76,6 +87,7 @@ __all__ = [
     "CHECKS",
     "FIXES",
     "LABELS",
+    "Channel",
     "Comparison",
     "DepositedWall",
     "Evidence",
@@ -85,8 +97,11 @@ __all__ = [
     "Process",
     "Toolpath",
     "ToolpathLayer",
+    "as_built_channel",
+    "as_built_part",
     "build_directions",
     "compare_literature",
+    "compensated_channel",
     "deposited_wall",
     "evidence",
     "get_process",

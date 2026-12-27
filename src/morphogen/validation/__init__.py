@@ -125,6 +125,17 @@ with them.
   (:func:`~morphogen.validation.diameter_fatigue.fetch`), its published strengths found again
   by the random fatigue limit, and its size effect predicted by the weakest link, by the
   residual stress and by both (:func:`~morphogen.validation.diameter_fatigue.explain`);
+* :mod:`morphogen.validation.melt_pools`: the melt pools of single laser tracks on bare plates
+  of IN718 and IN625 measured by NIST (AMB2022-03 and AMB2018-02): their widths, depths and
+  lengths (``IN718``, ``IN625``), the table of the cross-sections fetched at run time
+  (:func:`~morphogen.validation.melt_pools.fetch`), the fit of the model of
+  :mod:`morphogen.laser.meltpool` on the first and its errors on the others
+  (:func:`~morphogen.validation.melt_pools.compare`);
+* :mod:`morphogen.validation.overhangs`: the channel and the face at 45° of four parts of
+  nickel alloy 625 built and scanned by NIST (Overhang Part X4), their surfaces fetched at run
+  time (:func:`~morphogen.validation.overhangs.fetch`), placed on the drawing and measured by
+  slope, the law of :mod:`morphogen.printing.asbuilt` fitted on the channel and its error on
+  the face (:func:`~morphogen.validation.overhangs.compare`);
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented

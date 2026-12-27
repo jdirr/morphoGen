@@ -33,7 +33,7 @@ import time
 from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -373,11 +373,13 @@ SCHEDULERS = {
         "index": "${SLURM_ARRAY_TASK_ID}",
         "name": "--job-name={name}",
         "cores": "--cpus-per-task={cores}",
+        "ranks": "--ntasks={ranks} --cpus-per-task={threads}",
         "time": "--time={time}",
         "memory": "--mem={memory}",
         "queue": "--partition={queue}",
         "account": "--account={account}",
         "log": ["--output={logs}/%x_%A_%a.log"],
+        "log_one": ["--output={logs}/%x_%j.log"],
         "submit": ["sbatch", "--parsable"],
         "after": ["--dependency=afterok:{job}"],
     },
@@ -387,6 +389,7 @@ SCHEDULERS = {
         "index": "${PBS_ARRAY_INDEX}",
         "name": "-N {name}",
         "cores": "-l select=1:ncpus={cores}",
+        "ranks": "-l select={ranks}:ncpus={threads}:mpiprocs=1",
         "time": "-l walltime={time}",
         "memory": "-l mem={memory}",
         "queue": "-q {queue}",
@@ -401,6 +404,7 @@ SCHEDULERS = {
         "index": "${PBS_ARRAYID}",
         "name": "-N {name}",
         "cores": "-l nodes=1:ppn={cores}",
+        "ranks": "-l procs={cores}",
         "time": "-l walltime={time}",
         "memory": "-l mem={memory}",
         "queue": "-q {queue}",
@@ -415,6 +419,7 @@ SCHEDULERS = {
         "index": "$((SGE_TASK_ID - 1))",
         "name": "-N {name}",
         "cores": "-pe smp {cores}",
+        "ranks": "-pe mpi {cores}",
         "time": "-l h_rt={time}",
         "memory": "-l h_vmem={memory}",
         "queue": "-q {queue}",
@@ -429,6 +434,7 @@ SCHEDULERS = {
         "index": "$((OAR_ARRAY_INDEX - 1))",
         "name": "-n {name}",
         "cores": "-l /nodes=1/core={cores},walltime={time}",
+        "ranks": "-l /core={cores},walltime={time}",
         "time": None,  # with the cores
         "memory": None,
         "queue": "-q {queue}",
@@ -443,11 +449,13 @@ SCHEDULERS = {
         "index": "$((LSB_JOBINDEX - 1))",
         "name": "-J {name}[1-{count}]",
         "cores": "-n {cores}",
+        "ranks": "-n {cores}",
         "time": "-W {time}",
         "memory": "-M {memory}",
         "queue": "-q {queue}",
         "account": "-P {account}",
         "log": ["-o {logs}/%J_%I.log"],
+        "log_one": ["-o {logs}/%J.log"],
         "submit": ["bsub"],
         "after": ["-w", "done({job})"],
     },
@@ -467,6 +475,7 @@ class JobOptions:
     account: str | None = None
     name: str = "morphogen"
     setup: list[str] = field(default_factory=list)  # shell lines (modules, environments)
+    launcher: str = "mpirun -n {ranks}"  # what starts the ranks of an MPI job
 
     @property
     def cores(self) -> int:
@@ -577,24 +586,63 @@ def _job_id(scheduler: str, output: str) -> str:
     return match.group(1) if match.groups() else match.group(0)
 
 
+def mpi_script(
+    scheduler: str, config, outdir, opts: JobOptions, *, executable: str | None = None
+) -> str:
+    """Script of the job that analyses the part of a configuration (``morphogen structure``)
+    on ``opts.tasks`` MPI ranks of ``opts.threads`` threads, started by ``opts.launcher``. The
+    lines of the ranks are those of common installations: the parallel environment of SGE is
+    named ``mpi``, and ``memory`` is counted as the scheduler does."""
+    if scheduler not in SCHEDULERS:
+        raise ValueError(f"scheduler: one of {sorted(SCHEDULERS)}")
+    if opts.tasks < 1 or opts.threads < 1 or opts.jobs != 1:
+        raise ValueError("tasks and threads: positive integers (jobs: 1, for an MPI job)")
+    outdir = Path(outdir).resolve()
+    logs = outdir / "logs"
+    lines = _directives(scheduler, replace(opts, tasks=1), logs, array=True)
+    spec = SCHEDULERS[scheduler]
+    values = {"ranks": opts.tasks, "threads": opts.threads,
+              "cores": opts.tasks * opts.threads, "time": opts.time}  # fmt: skip
+    alone = f"{spec['prefix']} " + spec["cores"].format(**{**values, "cores": opts.threads})
+    lines[lines.index(alone)] = f"{spec['prefix']} " + spec["ranks"].format(**values)
+    if "log_one" in spec:
+        first = f"{spec['prefix']} " + spec["log"][0].format(logs=logs)
+        lines[lines.index(first)] = f"{spec['prefix']} " + spec["log_one"][0].format(logs=logs)
+    if scheduler == "lsf":
+        lines[0] = f"{spec['prefix']} -J {opts.name}"
+    command = [
+        opts.launcher.format(ranks=opts.tasks),
+        executable or f"{shlex.quote(sys.executable)} -m morphogen",
+        "structure",
+        shlex.quote(str(Path(config).resolve())),
+        "-o",
+        shlex.quote(str(outdir)),
+        "--mpi",
+        "--threads",
+        str(opts.threads),
+    ]
+    body = ["set -euo pipefail", *opts.setup, f"mkdir -p {shlex.quote(str(logs))}"]
+    return "\n".join(["#!/bin/bash", *lines, *body, " ".join(command)]) + "\n"
+
+
+def submit_script(scheduler: str, script: Path, extra=()) -> str:
+    """Submit a script, with ``extra`` arguments of the scheduler; returns the id of its job."""
+    spec = SCHEDULERS[scheduler]
+    Path(script).chmod(0o755)
+    if scheduler == "lsf":  # bsub reads the directives of a script from its input
+        with open(script, encoding="utf-8") as f:
+            res = subprocess.run(
+                [*spec["submit"], *extra], stdin=f, capture_output=True, text=True, check=True
+            )
+    else:
+        res = subprocess.run(
+            [*spec["submit"], *extra, str(script)], capture_output=True, text=True, check=True
+        )
+    return _job_id(scheduler, res.stdout)
+
+
 def submit(scheduler: str, array_script: Path, merge_script: Path) -> list[str]:
     """Submit the job array, then the merging job after it; returns their ids."""
-    spec = SCHEDULERS[scheduler]
-
-    def call(extra, script):
-        if scheduler == "lsf":  # bsub reads the directives of a script from its input
-            with open(script, encoding="utf-8") as f:
-                res = subprocess.run(
-                    [*spec["submit"], *extra], stdin=f, capture_output=True, text=True, check=True
-                )
-        else:
-            res = subprocess.run(
-                [*spec["submit"], *extra, str(script)], capture_output=True, text=True, check=True
-            )
-        return _job_id(scheduler, res.stdout)
-
-    for script in (array_script, merge_script):
-        Path(script).chmod(0o755)
-    first = call([], array_script)
-    after = [part.format(job=first) for part in spec["after"]]
-    return [first, call(after, merge_script)]
+    first = submit_script(scheduler, array_script)
+    after = [part.format(job=first) for part in SCHEDULERS[scheduler]["after"]]
+    return [first, submit_script(scheduler, merge_script, after)]

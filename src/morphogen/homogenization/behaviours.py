@@ -57,7 +57,7 @@ from morphogen.homogenization.tensors import symmetrize
 #: defines it alone: a change of those kernels comes with a change of this number, and
 #: so of this file, which makes the caches of the earlier versions stale (2: twins and
 #: cleavage planes among the systems of the crystals).
-_KERNELS = 25
+_KERNELS = 26
 
 #: Most nonlinear isotropic terms ``Q (1 - exp(-b p))`` and kinematic terms ``(C, D)``.
 MAX_ISOTROPIC = 3
@@ -915,7 +915,7 @@ def _update_chunk(kind, mat, pmat, data, eps, dtemp, dt, old, new, sigma, tangen
             # (the Schmid tensors of a material are kept from a point to the next)
             failed += cp_small(systems[m], cp_par[c], cp_h[c], cp_n[c], matrices[m], eps[i],
                                eth, dt, old[i], new[i], sigma[i], tangent[i], guess, ratio,
-                               work, symmetric, m)  # fmt: skip
+                               work, symmetric, m, dtemp)  # fmt: skip
     return failed
 
 

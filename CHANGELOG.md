@@ -433,6 +433,55 @@ What changed from one version of morphoGen to the next, newest first.
   paper. They err by 1 % on random walks and by 5 to 8 % on cycles, which neither the domain nor
   the conformal band signals. `morphogen.validation.composite_paths` fetches the paths and
   that network.
+* The stress of each grain of a part whose grains are not meshed (`morphogen.homogenization.
+  Polycrystal`, `morphogen.structures.part_grains`, `grain_stresses`; [theory
+  notes](docs/theory.md) §391, [parts made of grains](docs/structures.md#parts-made-of-grains)).
+  The part is analysed with the self-consistent behaviour of its polycrystal; the grains are
+  drawn in it, of a size that may vary (`graded_size`), and the stress of each follows from the
+  strain around it, its orientation and its neighbours, in closed form. Against full fields of a
+  nickel alloy in elastic tension the von Mises stress of the grains is 4.2 % off (root mean
+  square), 6.4 % without the neighbours and 17 % if each grain had the macroscopic stress.
+  `largest_grain` gives the law of the largest over the parts that one can draw. In
+  configurations, a `polycrystal` material and a section `grains`; the template
+  `structure_polycrystal`.
+* Grains inside a part, meshed and computed one by one (`morphogen.mesh.grains.grain_mesh`,
+  `morphogen.structures.analyze_grains`; §392): the CAD kernel cuts the part along its grains,
+  up to a few hundred of them, and each has its crystal. It is the one to use for a wall of a
+  few grains.
+* The load of a part that turns (`structures.centrifugal`, the condition `centrifugal`), written
+  for Abaqus, CalculiX and Code_Aster too.
+* Slip by dislocations in crystal plasticity (`crystal_plasticity: {dislocations: {...}}`,
+  `morphogen.homogenization.Dislocations`; §393), after Bovet, Chiaruttini & Vattré (2026): the
+  density of each slip system hardens the others, and a thermally activated velocity gives the
+  rate and the dependence on the temperature, in the finite element and FFT solvers. The field
+  `dislocation_density`; the template `homogenization_dislocations`.
+* Parts too large for one machine (`solver="feti"`, `morphogen.structures.Domains`; §394, [large
+  parts and clusters](docs/structures.md#large-parts-and-clusters)): the mesh is cut into
+  subdomains that keep each grain whole, and an adaptive multipreconditioned FETI method solves
+  for the forces between them, on threads or on the ranks of MPI (`mpirun -n 32 morphogen
+  structure part.yaml --mpi`). `morphogen submit` writes the MPI job of a part for the usual
+  schedulers (`--launcher`). On one machine the multigrid solver stays the faster.
+* Melt pools of laser tracks, in conduction and with a keyhole, and the metal that
+  overlapping tracks leave unmelted (`morphogen.laser.meltpool`; [theory
+  notes](docs/theory.md) §370; [the page of laser
+  treatment](docs/laser.md#melt-pools-keyholes-and-lack-of-fusion)): `melt_pool`,
+  `fit_melt_pools`, `fusion_index`, `unmelted_fraction` and `track_stack`, for IN718, IN625,
+  Ti-6Al-4V, 316L or an alloy of one's own; `moving_source` spreads its heat over a depth
+  (`penetration`). Compared with the tracks of NIST's AM-Bench
+  (`morphogen.validation.melt_pools`): widths and depths within 14 % on the IN718 tracks it
+  was fitted on, up to 30 % off on IN625 without a new fit, and lengths too short by 14 to
+  54 %. The lack of fusion, with the pools of Tang et al. (2017), gives 76 measured densities
+  to 1.7 points (root mean square).
+* Parts and channels as built by powder bed fusion (`morphogen.printing.as_built_part`,
+  `as_built_channel`; §371; [the page of
+  printing](docs/printing.md#parts-and-channels-as-built)): surfaces moved by their slope,
+  for structures, voxel images and triangle surfaces, and `compensated_channel`, the
+  section to draw so that a channel is built round. `AsBuilt` gains the terms `sink` and
+  `in_plane`, off by default. Fitted on the channels of four parts scanned by NIST
+  (`morphogen.validation.overhangs`) to 8 to 10 µm; the page gives its limits.
+* Laser toolpaths written as commands point by point (`.csv`, `.h5`: the position, the power
+  and the triggers every 10 µs, the format of NIST's public records) by `Toolpath.write` and
+  `morphogen.io.write_xypt`, and read back by `read_xypt` and `xypt_toolpath` (§372).
 
 * Cracks measured in the tomography of a thin wall (`morphogen.analysis`; [theory
   notes](docs/theory.md) §360; [the page of
