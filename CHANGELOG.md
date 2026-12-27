@@ -6,6 +6,51 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Fatigue from the pores of a scan (`morphogen.homogenization.pore_fatigue`; [theory
+  notes](docs/theory.md) §352; [a paragraph of the page of
+  fracture](docs/fracture.md)): the severity of each pore from its projected `√area`, its
+  distance to the surface and the stress there (`Pores`, from a labelled image or for a round
+  bar in tension or rotating bending), by its stress intensity factor or by the fatigue limits
+  of Murakami and El Haddad; Gumbel's law of the largest pore of a volume (`fit_largest`); the
+  S–N curve of the porous alloy from that of the sound one (`PorousCurve`); Paris' law from
+  the pore, a lower bound of the life (`growth_life`).
+* The fatigue benchmark of AM Bench 2025, AMB2025-03, read from the NIST Public Data Repository
+  (`morphogen.validation.ambench_fatigue`): the tests of Ti-6Al-4V printed by laser, and the
+  pores of four bars measured on their segmented scans, about 100 MB read out of 24 GB of
+  archives. The pore that broke each bar ranks 1st, 1st, 1st and 10th of 2,223 to 4,554; the
+  stresses of the four bars at their lives are predicted within 10 %, the median curve of the
+  porous bars 6 to 13 % below NIST's, without a test of a porous bar but with the answers known.
+* Slip resistances that depend on the size of the grains along each slip direction
+  (`crystal_plasticity: {hall_petch: {k, lengths, cells}}`, `HallPetch`; [theory
+  notes](docs/theory.md) §353): Hall and Petch's law with the mean chord of an elongated grain
+  along the direction, or of the solidification cells of a printed alloy, in the finite
+  elements and the FFT solver; and the yield stress in tension of a textured polycrystal
+  between the bounds of Sachs and Taylor (`morphogen.homogenization.polycrystal_yield`).
+* Orientation volumes of serial sectioning read from the files of DREAM.3D 6
+  (`morphogen.io.dream3d`, with h5py; [theory notes](docs/theory.md) §354): the whole or a box,
+  from a disk or a server, their grains, volumes and intercepts, and their polycrystal for every
+  solver.
+* The printed legs of AM Bench grain by grain (`morphogen.validation.ambench_volumes`): the FFT
+  solver on the grains that NIST measured in three dimensions in IN625 and IN718. IN625 yields
+  4 % more across the build direction than along it, IN718 4 % less. Young's modulus of IN718
+  along it is 207 GPa from the crystal, for 124 GPa reported by AMB2025-02, whose curves bend
+  from the first load.
+* The grains of a metal printed by laser, grown from its scan (the model `laser_grains` and its
+  template; [theory notes](docs/theory.md) §355): each track melts again what lies under its pool,
+  and the dendrites grow from the crystals at its border, computed event by event without a time
+  step. Compared with the maps of IN625 of AM Bench 2022 (`morphogen.validation.ambench_grains`):
+  the columns and the texture come out of the measured melt pool alone, the sizes only once a
+  density of nuclei is fitted.
+* The sintered polyamide 12 of AM Bench 2018 (`morphogen.validation.ambench_polyamide`; [theory
+  notes](docs/theory.md) §356): Young's modulus from the flat pores of the scans, against the
+  tests. A negative result: these pores overestimate the anisotropy, and the bars are 6 to 22 %
+  stiffer than computed.
+* The tensile anisotropy of printed IN625, AMB2022-04-MaTTO of AM Bench 2022, with its
+  orientation maps read from the NIST Public Data Repository
+  (`morphogen.validation.ambench_anisotropy`). A negative result: the grains, two to three
+  times as long along the build direction, raise the ratio of the yield across it to that along
+  it from 1.035 (texture alone) to 1.041, for 1.142 measured. NIST's compression tests, where
+  the two directions change order, point to internal stresses for more than half of it.
 * Fibres of kidney-shaped section (the model `kidney_fibers`; [theory notes](docs/theory.md)
   §384): long parallel fibres whose section is a circular arc thickened on both sides, the beans of
   the carbon fibres spun into a coagulating bath, a disc and a capsule among them. Their exact

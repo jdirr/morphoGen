@@ -152,8 +152,8 @@ program, runs the scenes of `morphogen.interop.blender` (`blender` on the path, 
 OpenFOAM and CalculiX (`ccx`), separate programs, run the studies, cases and input decks
 that `morphogen.io.code_aster`, `morphogen.io.openfoam` and `morphogen.structures`
 write, and ParaView draws the results of CalculiX: morphoGen writes their files and reads
-their results without them; the MED meshes of Code_Aster need h5py (`python -m pip
-install h5py`), its own format does not. morphoGen never requires them. All are on
+their results without them; the MED meshes of Code_Aster and the volumes of DREAM.3D need
+h5py (`python -m pip install h5py`), the format of Code_Aster itself does not. morphoGen never requires them. All are on
 conda-forge, each in an environment of its own (CalculiX and ParaView for Linux, macOS and
 Windows):
 
