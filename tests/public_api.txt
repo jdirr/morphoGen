@@ -2720,12 +2720,13 @@ morphogen.homogenization.crystal.CP_SOFT
 morphogen.homogenization.crystal.CP_TURN
 morphogen.homogenization.crystal.CP_TURNED
 morphogen.homogenization.crystal.CP_WIDTH
-morphogen.homogenization.crystal.CrystalPlasticity(families, interaction=(), twins=(), cleavage=(), c_over_a=None, twin_saturation=1.0, twin_reorientation=None, twin_detwinning=True, cleavage_closure=True, cleavage_friction=0.0, twin_reorientation_growth=None, cleavage_coupling=0.0, cleavage_regularization=None)
+morphogen.homogenization.crystal.CrystalPlasticity(families, interaction=(), twins=(), cleavage=(), c_over_a=None, twin_saturation=1.0, twin_reorientation=None, twin_detwinning=True, cleavage_closure=True, cleavage_friction=0.0, twin_reorientation_growth=None, cleavage_coupling=0.0, cleavage_regularization=None, hall_petch=None)
 morphogen.homogenization.crystal.CrystalPlasticity.by_grain
 morphogen.homogenization.crystal.CrystalPlasticity.check_softening(self, stiffness, force=False)
 morphogen.homogenization.crystal.CrystalPlasticity.extended
 morphogen.homogenization.crystal.CrystalPlasticity.field_names
 morphogen.homogenization.crystal.CrystalPlasticity.from_config(cls, spec)
+morphogen.homogenization.crystal.CrystalPlasticity.grain_params(self, rotations)
 morphogen.homogenization.crystal.CrystalPlasticity.interaction_matrix(self)
 morphogen.homogenization.crystal.CrystalPlasticity.kinds_array(self)
 morphogen.homogenization.crystal.CrystalPlasticity.lattice
@@ -2745,6 +2746,11 @@ morphogen.homogenization.crystal.CrystalPlasticity.to_config(self)
 morphogen.homogenization.crystal.FAMILIES
 morphogen.homogenization.crystal.FIELDS
 morphogen.homogenization.crystal.HEXAGONAL
+morphogen.homogenization.crystal.HallPetch(k, lengths, cells=None)
+morphogen.homogenization.crystal.HallPetch.added(self, rotations, directions)
+morphogen.homogenization.crystal.HallPetch.chords(self, rotations, directions)
+morphogen.homogenization.crystal.HallPetch.from_config(cls, spec)
+morphogen.homogenization.crystal.HallPetch.to_config(self)
 morphogen.homogenization.crystal.INTERACTIONS
 morphogen.homogenization.crystal.OPENING
 morphogen.homogenization.crystal.PARAMS
@@ -2755,6 +2761,7 @@ morphogen.homogenization.crystal.cleavage_systems(planes, c_over_a=None)
 morphogen.homogenization.crystal.disorientation(rotations, lattice)
 morphogen.homogenization.crystal.interaction_types(normals, directions)
 morphogen.homogenization.crystal.lattice_of(family)
+morphogen.homogenization.crystal.mean_chords(semi_axes, directions)
 morphogen.homogenization.crystal.microdamage_band(strength, softening, modulus, length)
 morphogen.homogenization.crystal.microdamage_parameters(strength, energy, width, ratio=0.3333333333333333)
 morphogen.homogenization.crystal.slip_systems(family, c_over_a=None)
@@ -3573,6 +3580,46 @@ morphogen.homogenization.polycrystal.self_consistent(stiffnesses, weights=None, 
 morphogen.homogenization.polycrystal.texture_stiffnesses(crystal, components)
 morphogen.homogenization.polycrystal.to_mandel(stiffness)
 morphogen.homogenization.polycrystal.transversely_isotropic(stiffness, *, turns=8)
+morphogen.homogenization.polycrystal_yield.sachs_yield(orientations, resistances, direction, *, weights=None, family='octahedral')
+morphogen.homogenization.polycrystal_yield.slip_resistances(orientations, tau0, hall_petch=None, *, family='octahedral')
+morphogen.homogenization.polycrystal_yield.taylor_yield(orientations, resistances, direction, *, weights=None, family='octahedral')
+morphogen.homogenization.pore_fatigue.CONSTANTS
+morphogen.homogenization.pore_fatigue.ElHaddadLimit(plain, threshold_range)
+morphogen.homogenization.pore_fatigue.ElHaddadLimit.length
+morphogen.homogenization.pore_fatigue.ElHaddadLimit.limit(self, root_area, location='surface')
+morphogen.homogenization.pore_fatigue.ElHaddadLimit.size(self, limit, location='surface')
+morphogen.homogenization.pore_fatigue.ElHaddadLimit.threshold(self, root_area, location='surface')
+morphogen.homogenization.pore_fatigue.LARGEST_ROOT_AREA
+morphogen.homogenization.pore_fatigue.LOCATIONS
+morphogen.homogenization.pore_fatigue.Largest(mode, scale)
+morphogen.homogenization.pore_fatigue.Largest.over(self, blocks)
+morphogen.homogenization.pore_fatigue.Largest.probability(self, size)
+morphogen.homogenization.pore_fatigue.Largest.quantile(self, probability)
+morphogen.homogenization.pore_fatigue.Largest.returned(self, period)
+morphogen.homogenization.pore_fatigue.MurakamiLimit(hardness, ratio=-1.0, plain=None)
+morphogen.homogenization.pore_fatigue.MurakamiLimit.from_plain(cls, plain, ratio=-1.0)
+morphogen.homogenization.pore_fatigue.MurakamiLimit.limit(self, root_area, location='surface')
+morphogen.homogenization.pore_fatigue.MurakamiLimit.size(self, limit, location='surface')
+morphogen.homogenization.pore_fatigue.MurakamiLimit.threshold(self, root_area, location='surface')
+morphogen.homogenization.pore_fatigue.NEAR
+morphogen.homogenization.pore_fatigue.Pores(root_area, location='internal', stress=1.0, labels=None)
+morphogen.homogenization.pore_fatigue.Pores.critical
+morphogen.homogenization.pore_fatigue.Pores.equivalent(self, law=None)
+morphogen.homogenization.pore_fatigue.Pores.from_labels(cls, image, spacing=1.0, *, axis=2, depth=None, stress=None, near='ligament', ratio=0.8)
+morphogen.homogenization.pore_fatigue.Pores.order(self, law=None)
+morphogen.homogenization.pore_fatigue.Pores.rank(self, label, law=None)
+morphogen.homogenization.pore_fatigue.Pores.round_bar(cls, positions, root_area, radius, *, bending=True, near='ligament', ratio=0.8, ligament=None, section=None, labels=None)
+morphogen.homogenization.pore_fatigue.Pores.severity(self, law=None)
+morphogen.homogenization.pore_fatigue.PorousCurve(sound, law, tensile=None, cycles=10000000.0, start=1.0)
+morphogen.homogenization.pore_fatigue.PorousCurve.life(self, stress, root_area, location='surface', *, longest=1000000000000.0)
+morphogen.homogenization.pore_fatigue.PorousCurve.quantile(self, cycles, root_areas, survival=0.5)
+morphogen.homogenization.pore_fatigue.PorousCurve.stress(self, cycles, root_area, location='surface')
+morphogen.homogenization.pore_fatigue.SHAPES
+morphogen.homogenization.pore_fatigue.SOUND
+morphogen.homogenization.pore_fatigue.fit_largest(maxima)
+morphogen.homogenization.pore_fatigue.growth_life(stress, root_area, coefficient, exponent, *, final=1000.0, location='surface')
+morphogen.homogenization.pore_fatigue.intensity(stress, root_area, location='surface')
+morphogen.homogenization.pore_fatigue.projected_root_areas(labels, spacing=1.0, axis=2)
 morphogen.homogenization.poroelastic.POROELASTIC_ENTRIES
 morphogen.homogenization.poroelastic.UNDRAINED_ENTRIES
 morphogen.homogenization.poroelastic.poroelastic_tensors(sample, materials, bc='periodic', *, fluid_bulk=None, **options)
@@ -4415,6 +4462,20 @@ morphogen.io.dem.particles(obj, phase=1, *, shape=None, voxel_size=None, connect
 morphogen.io.dem.remesh_surfaces(surfaces, size)
 morphogen.io.dem.sphere_surfaces(spheres, level=2)
 morphogen.io.dem.write_particles(path, obj, phase=1, *, shape=None, voxel_size=None, connectivity=6, min_voxels=1, exact=None, separate=False, clump_spacing=0.5, density=1.0, format=None, elements='triangles', size=None)
+morphogen.io.dream3d.CRYSTAL_STRUCTURES
+morphogen.io.dream3d.OrientationVolume(euler, phase, spacing=(1.0, 1.0, 1.0), phases=None, *, origin=(0.0, 0.0, 0.0), labels=None, unit='um')
+morphogen.io.dream3d.OrientationVolume.box(self, x=slice(None, None, None), y=slice(None, None, None), z=slice(None, None, None))
+morphogen.io.dream3d.OrientationVolume.grains(self, threshold=5.0, *, min_size=1, fill=False)
+morphogen.io.dream3d.OrientationVolume.indexed
+morphogen.io.dream3d.OrientationVolume.shape
+morphogen.io.dream3d.VolumeGrains(labels, orientations, phase, size, spread, spacing, phases=(), unit='um')
+morphogen.io.dream3d.VolumeGrains.count
+morphogen.io.dream3d.VolumeGrains.diameters
+morphogen.io.dream3d.VolumeGrains.intercepts
+morphogen.io.dream3d.VolumeGrains.microstructure(self, *, periodic=False)
+morphogen.io.dream3d.VolumeGrains.table(self)
+morphogen.io.dream3d.VolumeGrains.volumes
+morphogen.io.dream3d.read_dream3d(path, *, container=None, box=None, step=1)
 morphogen.io.ebsd.ANG_SETTINGS
 morphogen.io.ebsd.ANG_SYMMETRY
 morphogen.io.ebsd.AXES
@@ -4442,6 +4503,7 @@ morphogen.io.ebsd.Grains.table(self)
 morphogen.io.ebsd.Phase(name='', lattice='cubic', cell=(1.0, 1.0, 1.0, 90.0, 90.0, 90.0))
 morphogen.io.ebsd.Phase.c_over_a
 morphogen.io.ebsd.example_map(name='ebsd_map.ctf')
+morphogen.io.ebsd.mean_intercepts(labels, steps)
 morphogen.io.ebsd.read_ang(path, *, axes='map', setting=1)
 morphogen.io.ebsd.read_ctf(path, *, axes='map')
 morphogen.io.ebsd.read_ebsd(path, *, axes='map', setting=1)
@@ -6789,6 +6851,7 @@ morphogen.models: Kirigami
 morphogen.models: KirigamiSheet
 morphogen.models: Laguerre
 morphogen.models: Laminate
+morphogen.models: LaserGrains
 morphogen.models: LatticeField
 morphogen.models: LatticeGas
 morphogen.models: LatticeGasStructure
@@ -8211,6 +8274,9 @@ morphogen.models.laminate.RandomLaminate.expected_count(self, domain)
 morphogen.models.laminate.RandomLaminate.generate(self, domain, seed=None)
 morphogen.models.laminate.RandomLaminate.period
 morphogen.models.laminate.RandomLaminate.theory(self, domain=None)
+morphogen.models.laser_grains.LaserGrains(width=133.0, depth=38.0, length=782.0, speed=800.0, cooling_rate=935000.0, hatch=100.0, layer=20.0, angles=(0.0, 90.0), rotation=0.0, shift=0.0, alternate=True, cell=4.0, growth=(0.0022196, 0.00010533, -1.0302e-07), freezing_range=210.0, nuclei=0.0, nucleation=(5.0, 0.5), substrate_grain=20.0, run_in=200.0)
+morphogen.models.laser_grains.LaserGrains.generate(self, domain, seed=None)
+morphogen.models.laser_grains.METRES
 morphogen.models.lattice.CELLS
 morphogen.models.lattice.CellSpec(cell='octet', struts=(), reinforcement=None, axis=2, curvature=0.0, segments=8)
 morphogen.models.lattice.CellSpec.plain
@@ -11373,6 +11439,79 @@ morphogen.validation.am_coupons.fit(tests, *, stress='maximum', cycles=1000000.0
 morphogen.validation.am_coupons.select(tests, *, material='Ti-6Al-4V', process='L-PBF', surface='as-built', hip=False, loadings=('uniaxial', 'uniaxial; resonance'), ratio=0.1, plain=True, ambient=True, exclude=None)
 morphogen.validation.am_coupons.strengths(tests, *, stress='maximum', cycles=1000000.0, draws=4000, seed=0)
 morphogen.validation.am_coupons.tests(path)
+morphogen.validation.ambench_anisotropy.ARCHIVE
+morphogen.validation.ambench_anisotropy.BLOCKS
+morphogen.validation.ambench_anisotropy.COMPRESSION
+morphogen.validation.ambench_anisotropy.COMPRESSION_DOI
+morphogen.validation.ambench_anisotropy.DOI
+morphogen.validation.ambench_anisotropy.K_SHEAR
+morphogen.validation.ambench_anisotropy.PAPER_DOI
+morphogen.validation.ambench_anisotropy.PLANES
+morphogen.validation.ambench_anisotropy.STIFFNESS
+morphogen.validation.ambench_anisotropy.TENSION
+morphogen.validation.ambench_anisotropy.TENSION_FLOW
+morphogen.validation.ambench_anisotropy.Texture(rotations, weights, lengths)
+morphogen.validation.ambench_anisotropy.Texture.draw(self, count, rng)
+morphogen.validation.ambench_anisotropy.asymmetry()
+morphogen.validation.ambench_anisotropy.bounds(grains, angle, tau0, hall_petch=None, *, count=450, seed=0)
+morphogen.validation.ambench_anisotropy.fetch(directory, *, every=4)
+morphogen.validation.ambench_anisotropy.intercepts(labels, steps)
+morphogen.validation.ambench_anisotropy.proof_stress(strain, stress, offset=0.002)
+morphogen.validation.ambench_anisotropy.pull(labels, orientations, spacing, axis, law, stiffness, *, strain=0.007, increments=14)
+morphogen.validation.ambench_anisotropy.read_map(path)
+morphogen.validation.ambench_anisotropy.tension(grains, axis, tau0, hall_petch=None, *, count=100, side=12, seed=0)
+morphogen.validation.ambench_anisotropy.texture(directory, block, *, threshold=10.0)
+morphogen.validation.ambench_anisotropy.thin(stream, every)
+morphogen.validation.ambench_fatigue.ANSWER
+morphogen.validation.ambench_fatigue.ARCHIVE
+morphogen.validation.ambench_fatigue.COLUMNS
+morphogen.validation.ambench_fatigue.Comparison(ranks, broken, scanned, curve, fracture, growth)
+morphogen.validation.ambench_fatigue.DOI
+morphogen.validation.ambench_fatigue.IMAGES
+morphogen.validation.ambench_fatigue.KILLERS
+morphogen.validation.ambench_fatigue.PAPER_DOI
+morphogen.validation.ambench_fatigue.PARIS
+morphogen.validation.ambench_fatigue.RECORD
+morphogen.validation.ambench_fatigue.SOURCES
+morphogen.validation.ambench_fatigue.Scan(specimen, pores, height, length)
+morphogen.validation.ambench_fatigue.Scan.killer
+morphogen.validation.ambench_fatigue.Scan.maxima(self, height)
+morphogen.validation.ambench_fatigue.TENSILE
+morphogen.validation.ambench_fatigue.Test(condition, specimen, stress, cycles, runout, root_area, location, note)
+morphogen.validation.ambench_fatigue.VOXEL
+morphogen.validation.ambench_fatigue.WORKBOOK
+morphogen.validation.ambench_fatigue.compare(directory, *, near='ligament', height=2000.0)
+morphogen.validation.ambench_fatigue.fetch(directory, *, timeout=120.0)
+morphogen.validation.ambench_fatigue.measure(archive, voxel=5.4994)
+morphogen.validation.ambench_fatigue.porous_curve(sound, *, cycles=10000000.0)
+morphogen.validation.ambench_fatigue.scan(directory, specimen, *, near='ligament', ratio=0.8)
+morphogen.validation.ambench_fatigue.sound_curve(found, *, draws=4000, seed=0)
+morphogen.validation.ambench_fatigue.tests(path)
+morphogen.validation.ambench_grains.FILTER
+morphogen.validation.ambench_grains.GrainShape(lengths, rough, alignment)
+morphogen.validation.ambench_grains.POOL
+morphogen.validation.ambench_grains.SCANS
+morphogen.validation.ambench_grains.alignment(rotations, weights)
+morphogen.validation.ambench_grains.grown(block, *, seed=0, size=(320.0, 320.0, 320.0), run_in=720.0, **changes)
+morphogen.validation.ambench_grains.measured(directory, block)
+morphogen.validation.ambench_grains.smooth(labels, steps, width=10.0)
+morphogen.validation.ambench_polyamide.POLYAMIDE
+morphogen.validation.ambench_polyamide.PRESSED
+morphogen.validation.ambench_polyamide.Sintered(angle, porosity, length, width, modulus)
+morphogen.validation.ambench_polyamide.Sintered.aspect
+morphogen.validation.ambench_polyamide.flat_pore_moduli(porosity, aspect, angles=(0.0, 45.0, 90.0), *, modulus=2.375, poisson=0.4)
+morphogen.validation.ambench_volumes.CURVES
+morphogen.validation.ambench_volumes.GAUGE
+morphogen.validation.ambench_volumes.Record(doi, url, stiffness)
+morphogen.validation.ambench_volumes.TENSION
+morphogen.validation.ambench_volumes.TENSION_DOI
+morphogen.validation.ambench_volumes.VOLUMES
+morphogen.validation.ambench_volumes.curves(directory)
+morphogen.validation.ambench_volumes.fetch(directory, alloy, *, every=2)
+morphogen.validation.ambench_volumes.leg(volume, heights=(60.0, 560.0))
+morphogen.validation.ambench_volumes.moduli(grains, stiffness, axes='XYZ')
+morphogen.validation.ambench_volumes.read_volume(path)
+morphogen.validation.ambench_volumes.slopes(strain, stress, bands)
 morphogen.validation.battery_electrodes.COLUMNS_THROUGH_PLANE
 morphogen.validation.battery_electrodes.ELECTRODES
 morphogen.validation.battery_electrodes.FILES
