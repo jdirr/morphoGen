@@ -246,6 +246,12 @@ The case studies that compare are written so that each step can be checked:
   soft, by more than a third for the widest gap lying flat in tension. The width of the bonds
   between the beads, not measured, moves the bars printed upright by 12 to 15 % at the same
   weight, those lying flat by 1 to 12 %; the mean error then is 13 %.
+* [Printed polycarbonate](case_printed_polycarbonate.md): the sheets of parallel beads of
+  NIST's benchmark AMB2018-03 (Cole et al. 2020). Their porosity alone shapes the beads. With
+  the polymer that the test along the beads demands, the moduli at 45 and 90 degrees are
+  within one validation uncertainty of the tests (+6 %, −11 %, for tests that scatter by 13
+  to 15 %). With the moulded polymer the modulus along the beads is 24 % too high, 3.5
+  validation uncertainties: a gap that no shape of pore closes, and that stays unexplained.
 * [A closed-cell aluminium foam](case_alsi_foam.md): the stiffness of the cores of three
   plates of an AlSi10Mg foam computed from their scans, between platens as tested, against
   their compression tests and the paper's own computations (Schlüter et al. 2026). The
