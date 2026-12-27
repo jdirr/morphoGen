@@ -356,6 +356,16 @@ The case studies that compare are written so that each step can be checked:
   first load, from 146 GPa to 110 GPa at 550 MPa, which the model without internal stresses does
   not reproduce. The grains found agree with those that NIST published for 99.6 % of the pairs of
   neighbouring voxels.
+* A micro-tensile specimen of printed IN625 (`morphogen.validation.ambench_microtensile`,
+  [theory notes](theory.md) §396), the benchmark AMB2022-04-MeTT of AM Bench 2022: with the law
+  and the fracture of bars whose section is 80 times larger, its scanned shape and the Taylor
+  factors of the grains of its face, over ten random interiors, its strength is found at
+  902 ± 3 MPa for 902 measured, at an elongation of 0.195 ± 0.012 for 0.189, and its fracture
+  at 0.250 ± 0.012 for 0.242; without the grains, 951 MPa, 0.237 and 0.298. The answers were
+  known when the model was made. The place of the neck is not predicted: it goes with the
+  grains below the face, which were not measured. Broken by a nonlocal damage calibrated on the
+  bars, the specimen parts at 0.255, 0.242 and 0.233 on three meshes, not converged. The width lost at the fracture is 0.34 to
+  0.36 for 0.55 to 0.65 measured.
 * [The grains of printed IN625, grown from the scan](theory.md) (§355): the melt pool of single
   tracks measured by NIST, and no other data, give the columns and the `<100>` texture of the two
   scans of AMB2022-04, but grains a third to twice too wide and about twice too tall. One density

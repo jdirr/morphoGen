@@ -442,6 +442,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H128 | The stress of each grain of a part from its homogenized analysis, the grains not meshed: the self-consistent estimate with thermal strains, the interactions of the grains with their neighbours in closed form, the grains drawn in the part at a size that may vary, the most loaded ones, and the law of the largest over the parts that one can draw; checked against full fields | S | Done |
 | FR-H129 | Slip by dislocations in crystal plasticity: a density per slip system, stored and annihilated, the resistance of the forest, a velocity thermally activated then dragged by phonons, the temperature of the loading path; small and finite strains, consistent tangents | S | Done |
 | FR-H130 | The analysis of a part shared between the processes of a cluster: subdomains that keep each grain whole, an adaptive multipreconditioned FETI solver, on threads or MPI ranks, from Python, the command line and the job scripts of the usual schedulers | S | Done |
+| FR-H131 | A tensile specimen a few grains across, meshed from its tomography, each grain with the strength of its Taylor factor along the tension (`taylor_factors`), pulled past its neck in finite strains and through its fracture along its arc length; its fracture where its neck has lost the area that the necks of large bars had lost at theirs, a measure that does not go with the mesh. Against the micro-tensile specimen of printed IN625 of AMB2022-04-MeTT of NIST, its scan and its orientation map read at run time by ranges of bytes, with the law of the large bars (`validation.ambench_microtensile`; theory notes §396) | S | Done |
 
 ### 4.6 Automata, design and optimization
 
@@ -870,6 +871,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.170 | 2026-12-26 | Grains inside a part, meshed and computed one by one (`mesh.grains`, `structures.resolved`), and the centrifugal load of a part that turns (FR-G135; theory notes §392) |
 | 2.171 | 2026-12-26 | Slip by dislocations in crystal plasticity, with the temperature (`homogenization.dislocations`, after Bovet, Chiaruttini & Vattré 2026; the template `homogenization_dislocations`) (FR-H129; theory notes §393) |
 | 2.172 | 2026-12-26 | Parts solved by subdomains of whole grains, on the threads of a machine or the ranks of a cluster (`structures.domains`, `solver: {method: feti}`, `morphogen structure --mpi`, `morphogen submit`) (FR-H130; theory notes §394) |
+| 2.174 | 2026-12-26 | The micro-tensile specimen of printed IN625 of AM Bench 2022 (`validation.ambench_microtensile`) pulled past its neck with the law of the large bars and the Taylor factors of its grains (`polycrystal_yield.taylor_factors`); the arc length in finite strains with averaged volume changes, its direction after a failure set by the unloading of the plastic and damaged structure, and kept on the branch that breaks, away from the elastic unloading of the damaged structure, once a nonlocal damage grows (FR-H131; theory notes §396) |
 
 ## 14. References
 

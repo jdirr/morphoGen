@@ -926,6 +926,16 @@ _CUT = 1e-3
 #: first, unshifted try
 _SHIFTS = (0.0, 1e-3, 1e-2, 1e-1, 1.0)
 _QUICK = 300
+#: A step of the arc length is given up, and tried again with half its arc, once its residual
+#: goes past this many times the forces at its start: its iterations run away, and the
+#: factorization of tangents so far from any equilibrium takes minutes
+_RUNAWAY = 10.0
+#: The share of its strains that a structure gives back to measure the slope of its unloading,
+#: and the dissipation, over the work of its stress, below which a branch counts as elastic
+_UNLOADING = 1e-3
+#: The growth of the plastic strain over a step of the arc length, once a nonlocal damage
+#: grows, below which the structure only unloads: the step is given up
+_STILL = 1e-9
 #: The largest systems of the fields of the microdamage and of the nonlocal damage factorized
 #: (sparse LU); larger ones by conjugate gradients
 _SMOOTH_DIRECT = 30000
@@ -949,6 +959,8 @@ _REACH = 10.0
 #: The depth of Anderson's mix of the updates of the microdamage (1: the secant
 #: extrapolation of the last two)
 _DEPTH = 1
+#: That of the updates of the fields of a nonlocal damage along an arc length
+_FIELD_DEPTH = 5
 #: The share of the merit of the last iterate above which a correction was a poor one:
 #: the condensation of the macroscopic unknowns is then computed again (with regularized
 #: cleavage planes: where one breaks, the tangents of the cell are no longer those of
@@ -1041,6 +1053,7 @@ class _Microdamage:
         self.passes = 0
         self.unsettled = 0
         self.accelerated = bool(solver.microdamage_acceleration)
+        self.window = _MICRO_WINDOW  # the merits of the line search (a plane that breaks)
         self._restart()
 
     def _restart(self) -> None:
@@ -1232,7 +1245,9 @@ class _NonlocalDamage:
     no flux through the boundaries. As the microdamage of the cleavage planes
     (:class:`_Microdamage`, the same passes of the steps), the equilibrium is solved for a
     given field, the field then becomes that of the damage reached, and the equilibrium is
-    solved again until the field settles (a fixed point, by plain updates). The field is an
+    solved again until the field settles (a fixed point, by plain updates; along an arc
+    length by Anderson's mix of them, ``accelerated``: where a crack runs, an update grows
+    more than the one before it, and the plain ones do not settle). The field is an
     internal variable of the points, which their stress follows, written in the state of
     the start of the step (which the integration reads) and in that of its end."""
 
@@ -1244,6 +1259,8 @@ class _NonlocalDamage:
         self.solver, self.ng = solver, solver.ng
         self.tol, self.most = float(solver.microdamage_tol), int(solver.microdamage_passes)
         self.accelerated = False  # (plain updates: the run keeps its tolerance)
+        self._mix = None
+        self.window = 1  # (the plasticity of a given field: Newton's search decreases always)
         #: (length, elements, points, column of the field, column of the law's damage)
         self.parts: list = []
         for c, law in enumerate(beh.mfront or []):
@@ -1260,6 +1277,7 @@ class _NonlocalDamage:
         if self.parts and type(solver)._smooth is _PathSolver._smooth:
             solver._smooth(np.zeros(0, dtype=np.int64), np.zeros(0), 1.0)  # (refuses them)
         self.kept: list = []
+        self.growth: list = []  # of the fields over the last step (:meth:`advance`)
         self.passes = 0
         self.unsettled = 0
         self.key = "nonlocal"  # (of the counts in the information of the paths)
@@ -1271,15 +1289,35 @@ class _NonlocalDamage:
         """The fields of the last converged step (in the points ``old``), kept for the steps
         that are divided."""
         self.kept = [old[points, column].copy() for _, _, points, column, _ in self.parts]
+        self._mix = Anderson(_FIELD_DEPTH, reach=1e12, ridge=1e-14) if self.accelerated else None
 
     def rollback(self, old) -> None:
         for (_, _, points, column, _), kept in zip(self.parts, self.kept, strict=True):
             old[points, column] = kept
 
+    def grown(self, old) -> bool:
+        """Whether the fields of the points ``old`` have started to grow."""
+        return any(old[points, column].max() > self.tol for _, _, points, column, _ in self.parts)
+
+    def advance(self, state) -> None:
+        """A converged step, at whose end the points have the ``state``: the growth of its
+        fields, for :meth:`extrapolate`."""
+        self.growth = [state[points, column] - kept for (_, _, points, column, _), kept
+                       in zip(self.parts, self.kept, strict=True)]  # fmt: skip
+
+    def extrapolate(self, old, ratio: float) -> None:
+        """The fields at the start of a step ``ratio`` times as long as the last one, grown
+        as they did over it."""
+        for (_, _, points, column, _), kept, grown in zip(self.parts, self.kept, self.growth,
+                                                          strict=True):  # fmt: skip
+            old[points, column] = np.clip(kept + ratio * grown, 0.0, 1.0)
+
     def settle(self, old, new, wts, last: bool = False) -> float:
         """The fields of the damage reached (``new``), given to the points of the step
-        (``old`` and ``new``): their largest change."""
-        change = 0.0
+        (``old`` and ``new``): their largest change. Along an arc length, unless they have
+        settled or the pass is the ``last`` one, Anderson's mix of the passes is given
+        instead, no less than the fields at the start of the step."""
+        change, found = 0.0, []
         ng = self.ng
         lengths = sorted({part[0] for part in self.parts})
         for length in lengths:
@@ -1297,9 +1335,21 @@ class _NonlocalDamage:
                 field = np.repeat(np.clip(smooth[start : start + elements.size], 0.0, 1.0), ng)
                 start += elements.size
                 change = max(change, float(np.abs(field - old[points, column]).max()))
-                old[points, column] = field
-                new[points, column] = field
+                found.append((points, column, field))
         self.passes += 1
+        if self._mix is not None and not last and change > self.tol:
+            current = np.concatenate([old[points, column] for points, column, _ in found])
+            target = np.concatenate([field for _, _, field in found])
+            _, mixed = self._mix.propose(current, target - current)
+            if mixed is not None:
+                ends = np.cumsum([points.size for points, _, _ in found])[:-1]
+                start = {(p[0], c): k for (_, _, p, c, _), k in zip(self.parts, self.kept,
+                                                                    strict=True)}  # fmt: skip
+                found = [(p, c, np.clip(field, start[p[0], c], 1.0)) for (p, c, _), field
+                         in zip(found, np.split(mixed, ends), strict=True)]  # fmt: skip
+        for points, column, field in found:
+            old[points, column] = field
+            new[points, column] = field
         return change
 
 
@@ -2188,7 +2238,7 @@ class _PathSolver:
             window = getattr(self, "_window", 1)
             if micro is not None:
                 # (a plane that breaks is a kink of the residual: as the interfaces)
-                window = max(window, _MICRO_WINDOW)
+                window = max(window, micro.window)
                 micro.begin(old)
             merits = deque(maxlen=window)
             scales[0] = scales[1] = 0.0
@@ -2404,16 +2454,30 @@ class _PathSolver:
             work["total"] = fin.macro_part(total) if finite else total
             return r_q, fscale, e_try
 
-        def dissipating(q_f) -> float:
-            """The energy that a unit increase of the load factor along the response ``q_f``
-            of the tangent of the arrays dissipates from the last equilibrium (Gutiérrez
-            2004: the area swept in the plane of the macroscopic stress and strain, ``½
-            (Σ₀·ΔE - E₀·ΔΣ)`` of the volume): positive forward along a branch that softens
-            or hardens, zero along an elastic one."""
+        def steepness(q_f) -> float:
+            """The slope of the macroscopic stress along the driven strains (times the
+            volume) against the load factor, of the response ``q_f`` of the tangent of
+            the arrays."""
             g, kee = disc.coupling(tangent, wts, np.arange(6))
-            change = times(g.T, q_f) + kee @ direction  # V ΔΣ
+            return float(np.dot(direction, times(g.T, q_f) + kee @ direction))
+
+        def dissipating(ahead: float) -> float:
+            """The energy that a unit increase of the load factor dissipates from the last
+            equilibrium, along a branch whose slope is ``ahead`` (Gutiérrez 2004: the area
+            swept in the plane of the macroscopic stress and strain, ``½ (Σ₀·ΔE - Eᵉ·ΔΣ)``
+            of the volume): positive forward along a branch that hardens or softens,
+            negative along one that snaps back, zero along the elastic unloading. ``Eᵉ``,
+            the strain that the structure would give back, is ``Σ₀`` over the slope of its
+            unloading, that of the tangent when its strains go back a little towards rest:
+            not the whole strain, which only a damage without plasticity gives back (the
+            elastic unloading of a plastic structure would seem to dissipate), nor ``Σ₀``
+            over the stiffness at rest, that of a structure without damage."""
             work_done = float(np.dot(reached_total, direction))
-            return 0.5 * (work_done - float(np.dot(reached_e, change)))
+            less = 1.0 - _UNLOADING
+            if evaluate(less * q, less * lam, _UNLOADING * abs(lam) * duration, 0) is None:
+                return 0.0
+            unloading = steepness(solutions(None, True, self.tol)[1])
+            return 0.5 * work_done * (1.0 - ahead / unloading) if unloading > 0.0 else 0.0
 
         def solutions(r_q, first: bool, eta: float):
             """``δq_r`` (None without ``r_q``) and ``δq_f`` of the tangent of the arrays.
@@ -2421,12 +2485,13 @@ class _PathSolver:
             of the snap), and the iterative solves fail: they are then those of ``K + μ
             diag(K)``, ``μ`` from 10⁻³ up by tens until they converge (a damped Newton
             iteration; the residual, and the equilibrium reached, stay those of ``K``)."""
-            g, _ = disc.coupling(tangent, wts, driven)
-            force = times(g, direction[driven])
+            force = None
             # (a step goes on from the shift that served its last iteration)
             for shift in _SHIFTS[_SHIFTS.index(work["current"]) :]:
                 solver = disc.linearize(tangent, wts, first, symmetric, shift=shift)
                 work["linearizations"] += 1
+                if force is None:  # (with B-bar, those of the tangent just linearized)
+                    force = times(disc.coupling(tangent, wts, driven)[0], direction[driven])
                 cap = _QUICK if shift == 0.0 and disc.iterative else None
                 q_f, info = solver.solve(-force, tol=self.tol, maxiter=cap)
                 work["solves"] += 1
@@ -2447,7 +2512,7 @@ class _PathSolver:
         n_q = disc.n_q
         q = np.zeros(n_q)
         lam = 0.0
-        reached_total, reached_e = np.zeros(6), start.copy()  # (V Σ and E of the last equilibrium)
+        reached_total = np.zeros(6)  # (V Σ of the last equilibrium)
         rec = {"t": [], "e": [], "s": [], "T": [], "p": [], "groups": [], "fields": {}}
         rec.update({"cauchy": [], "log": [], "f": [], "crystals": {}})
         self._record(rec, t0, start, 0.0, None, None, None, None, n_groups, first=True)
@@ -2464,6 +2529,11 @@ class _PathSolver:
             raise ValueError("arc length: the driven strains move nothing")
         arc = first_arc
         last = None  # the increments (Δq, Δλ) of the last step
+        nonlocal_ = micro if isinstance(micro, _NonlocalDamage) else None
+        if nonlocal_ is not None:
+            nonlocal_.accelerated = True
+        damaged = nonlocal_ is not None and nonlocal_.grown(old)
+        rate = q_f  # the response of the tangent at the last equilibrium (kept after a failure)
         probed = None  # after a failure: the response of the tangent ahead, and the sign
         lams, iterations, cuts, fmax = [0.0], [], 0, 0.0
         peak, ended = 0.0, "end of the path"
@@ -2471,18 +2541,27 @@ class _PathSolver:
             if len(iterations) >= control.max_steps:
                 ended = "the most steps"
                 break
-            if probed is None:
-                if last is not None:  # the tangent of the last equilibrium
-                    _, q_f = solutions(None, True, self.tol)
-                along = 1.0 if last is None else dot(last[0], q_f) + psi2 * last[1]
-            else:  # after a failure at a kink: the tangent ahead, the direction that dissipates
-                q_f, along = probed
-            d_lam = math.copysign(arc / math.sqrt(dot(q_f, q_f) + psi2), along or 1.0)
-            dq, dl = d_lam * q_f, d_lam
-            predicted = (dq.copy(), dl)
-            work["current"] = 0.0  # (each step tries the tangent itself first)
             if micro is not None:
                 micro.begin(old)
+            # the tangent of a nonlocal damage keeps its field, and does not soften: once it
+            # grows, the last step goes on, its field with it
+            goes_on = damaged and last is not None
+            if goes_on:
+                ratio = arc / math.sqrt(dot(last[0], last[0]) + psi2 * last[1] ** 2)
+                nonlocal_.extrapolate(old, ratio)
+                dq, dl = ratio * last[0], ratio * last[1]
+            else:
+                if probed is None:
+                    if rate is None:  # the tangent of the last equilibrium
+                        _, rate = solutions(None, True, self.tol)
+                    q_f = rate
+                    along = 1.0 if last is None else dot(last[0], q_f) + psi2 * last[1]
+                else:  # after a failure at a kink: the tangent ahead, the direction that
+                    q_f, along = probed  # dissipates
+                d_lam = math.copysign(arc / math.sqrt(dot(q_f, q_f) + psi2), along or 1.0)
+                dq, dl = d_lam * q_f, d_lam
+            predicted = (dq.copy(), dl)
+            work["current"] = 0.0  # (each step tries the tangent itself first)
             ok, its, passes, total = False, 0, 0, 0
             while True:
                 ok = False
@@ -2492,10 +2571,15 @@ class _PathSolver:
                         break
                     r_q, fscale, e_try = res
                     scale = max(fscale, unloaded * fmax)
-                    if its > 1 and norm(r_q) <= self.newton_tol * scale:
+                    size = norm(r_q)
+                    if its > 1 and size <= self.newton_tol * scale:
                         ok = True
                         break
-                    ratio = norm(r_q) / max(scale, 1e-300)
+                    if its == 1:
+                        most = _RUNAWAY * max(size, scale)
+                    elif not size <= most:
+                        break  # (away from any equilibrium: the step again, its arc halved)
+                    ratio = size / max(scale, 1e-300)
                     eta = min(_MAX_FORCING, max(self.tol, 0.1 * ratio))
                     q_r, q_f = solutions(r_q, False, eta)
                     u = dq + q_r
@@ -2511,17 +2595,17 @@ class _PathSolver:
                         roots = ((-b + root_d) / (2.0 * a), (-b - root_d) / (2.0 * a))
                         turn = [dot(dq, u + r * q_f) + psi2 * dl * (dl + r) for r in roots]
                         root = roots[int(np.argmax(turn))]
-                    else:  # the correction misses the arc (after an update of a damage):
-                        # Newton's step on the constraint, linearized at the increment
-                        slope = 2.0 * (dot(dq, q_f) + psi2 * dl)
-                        if slope == 0.0:
-                            break
-                        miss = dot(dq, dq) + psi2 * dl * dl - arc * arc
-                        root = -(miss + 2.0 * dot(dq, q_r)) / slope
+                    elif not (damaged or passes):  # it misses the arc: a step too long
+                        break
+                    else:  # after an update of a damage no equilibrium may lie on the arc (the
+                        # structure gives back more than it): the nearest one to it
+                        root = -b / (2.0 * a)
                     dq, dl = u + root * q_f, dl + root
                 total += its
                 if ok and dot(dq, predicted[0]) + psi2 * dl * predicted[1] <= 0.0:
                     ok = False  # turned back against its predictor: the other point of the arc
+                if ok and damaged and float((new[:, STATE_P] - old[:, STATE_P]).max()) <= _STILL:
+                    ok = False  # the elastic unloading of the damaged structure, not its fracture
                 if not ok or micro is None:
                     break
                 passes += 1
@@ -2534,21 +2618,24 @@ class _PathSolver:
             if not ok:
                 if micro is not None:
                     micro.rollback(old)
-                if probed is None and last is not None:
+                if probed is None and last is not None and not goes_on:
                     # a kink of the path (a law that starts to soften, a strut that snaps):
                     # its tangent a tenth of the predictor ahead, and the direction along
                     # which the step dissipates (the angle with the last step misleads
                     # where the branch turns back), at the same arc
-                    probe = evaluate(q + 0.1 * d_lam * q_f, lam + 0.1 * d_lam,
+                    probe = evaluate(q + 0.1 * d_lam * rate, lam + 0.1 * d_lam,
                                      0.1 * abs(d_lam) * duration, 0)  # fmt: skip
                     if probe is not None:
                         work["current"] = 0.0  # (the response of the tangent itself)
                         _, ahead = solutions(None, True, self.tol)
-                        energy = dissipating(ahead)
-                        scale_w = abs(float(np.dot(reached_total, direction))) + 1e-300
                         # (a shifted response, stiffer, would misjudge the energy: the
-                        # direction of the last step then)
-                        exact = work["current"] == 0.0 and abs(energy) > 1e-9 * scale_w
+                        # direction of the last step then, as along an elastic branch)
+                        exact, energy = work["current"] == 0.0, 0.0
+                        if exact:
+                            energy = dissipating(steepness(ahead))
+                            work["current"] = 0.0
+                        scale_w = abs(float(np.dot(reached_total, direction))) + 1e-300
+                        exact = exact and abs(energy) > _UNLOADING * scale_w
                         sign = math.copysign(1.0, energy if exact else d_lam)
                         probed = (ahead, sign)
                         log.info("arc length: step from load factor %.6g not converged: "
@@ -2564,11 +2651,14 @@ class _PathSolver:
                     ended = "no arc above the smallest"
                     break
                 continue
-            probed = None
+            probed = rate = None
+            if nonlocal_ is not None:
+                damaged = nonlocal_.grown(new)
+                nonlocal_.advance(new)
             lam += dl
             q = q + dq
             fmax = max(fmax, scale)
-            reached_total, reached_e = work["total"].copy(), e_try.copy()
+            reached_total = work["total"].copy()
             old, new = new, old
             t = t0 + lam * duration
             self._record(rec, t, e_try, 0.0, *disc.host(wts, sigma, grads, old[:, STATE_P]),
@@ -2586,7 +2676,7 @@ class _PathSolver:
             level = float(np.min(rec["s"][-1][driven] * np.sign(direction[driven])))
             peak = max(peak, level)
             reached = StepState(t, e_try.copy(), q.copy(), np.zeros(0, dtype=np.int64), disc,
-                                grads, wts, sigma, tangent)  # fmt: skip
+                                grads, wts, sigma, tangent, old)  # fmt: skip
             if monitor is not None and monitor(reached):
                 ended = "the monitor"
                 break

@@ -3616,6 +3616,7 @@ morphogen.homogenization.polycrystal.to_mandel(stiffness)
 morphogen.homogenization.polycrystal.transversely_isotropic(stiffness, *, turns=8)
 morphogen.homogenization.polycrystal_yield.sachs_yield(orientations, resistances, direction, *, weights=None, family='octahedral')
 morphogen.homogenization.polycrystal_yield.slip_resistances(orientations, tau0, hall_petch=None, *, family='octahedral')
+morphogen.homogenization.polycrystal_yield.taylor_factors(orientations, direction, *, family='octahedral')
 morphogen.homogenization.polycrystal_yield.taylor_yield(orientations, resistances, direction, *, weights=None, family='octahedral')
 morphogen.homogenization.pore_fatigue.CONSTANTS
 morphogen.homogenization.pore_fatigue.ElHaddadLimit(plain, threshold_range)
@@ -11612,6 +11613,43 @@ morphogen.validation.ambench_grains.alignment(rotations, weights)
 morphogen.validation.ambench_grains.grown(block, *, seed=0, size=(320.0, 320.0, 320.0), run_in=720.0, **changes)
 morphogen.validation.ambench_grains.measured(directory, block)
 morphogen.validation.ambench_grains.smooth(labels, steps, width=10.0)
+morphogen.validation.ambench_microtensile.ALLOY
+morphogen.validation.ambench_microtensile.ARCHIVE
+morphogen.validation.ambench_microtensile.AREA
+morphogen.validation.ambench_microtensile.BAR_FRACTURE
+morphogen.validation.ambench_microtensile.BULK_FACTOR
+morphogen.validation.ambench_microtensile.DOI
+morphogen.validation.ambench_microtensile.FRACTURE
+morphogen.validation.ambench_microtensile.GAUGE
+morphogen.validation.ambench_microtensile.LAYER
+morphogen.validation.ambench_microtensile.LENGTH
+morphogen.validation.ambench_microtensile.MAP
+morphogen.validation.ambench_microtensile.MEASURED
+morphogen.validation.ambench_microtensile.PAPER_DOI
+morphogen.validation.ambench_microtensile.Pull(stations, elongation, stress, necking, widths, info)
+morphogen.validation.ambench_microtensile.Pull.at_necking(self, reduction=0.85)
+morphogen.validation.ambench_microtensile.Pull.neck
+morphogen.validation.ambench_microtensile.Pull.peak
+morphogen.validation.ambench_microtensile.REACH
+morphogen.validation.ambench_microtensile.SCAN
+morphogen.validation.ambench_microtensile.Specimen(mesh, cells, grid, stations, areas, ends, area, mirrored=False)
+morphogen.validation.ambench_microtensile.Specimen.measure(self, displacement)
+morphogen.validation.ambench_microtensile.Specimen.places
+morphogen.validation.ambench_microtensile.Specimen.reach
+morphogen.validation.ambench_microtensile.Specimen.section_areas(self)
+morphogen.validation.ambench_microtensile.Specimen.sections(self, positions)
+morphogen.validation.ambench_microtensile.VOXEL
+morphogen.validation.ambench_microtensile.alloy(strength=1.0, damage=None)
+morphogen.validation.ambench_microtensile.bar(cells=(14, 5, 4))
+morphogen.validation.ambench_microtensile.fetch(directory)
+morphogen.validation.ambench_microtensile.interior(face, cells, seed=None, *, thickness=255.0, layer=64.0)
+morphogen.validation.ambench_microtensile.on_elements(made, places, layers)
+morphogen.validation.ambench_microtensile.on_map(places)
+morphogen.validation.ambench_microtensile.predict(directory, seed=None, *, cells=(48, 6, 5), grains=True, **options)
+morphogen.validation.ambench_microtensile.pull(made, strength=None, *, damage=None, elongation=0.4, until=0.8925, increments=60, grades=24, control=None, solver='auto')
+morphogen.validation.ambench_microtensile.read_scan(path)
+morphogen.validation.ambench_microtensile.specimen(solid, cells=(48, 6, 5), *, voxel=1.0001)
+morphogen.validation.ambench_microtensile.strengths(path, *, count=40, threshold=10.0)
 morphogen.validation.ambench_polyamide.POLYAMIDE
 morphogen.validation.ambench_polyamide.PRESSED
 morphogen.validation.ambench_polyamide.Sintered(angle, porosity, length, width, modulus)

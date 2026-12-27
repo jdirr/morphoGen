@@ -30,6 +30,18 @@ What changed from one version of morphoGen to the next, newest first.
   (`morphogen.io.dream3d`, with h5py; [theory notes](docs/theory.md) §354): the whole or a box,
   from a disk or a server, their grains, volumes and intercepts, and their polycrystal for every
   solver.
+* The micro-tensile specimen of AM Bench 2022, AMB2022-04-MeTT
+  (`morphogen.validation.ambench_microtensile`; [theory notes](docs/theory.md) §396): a
+  specimen of IN625 a fifth of a millimetre wide, meshed from its tomography, each grain with
+  the strength of its Taylor factor (`taylor_factors`, in
+  `morphogen.homogenization.polycrystal_yield`), pulled past its neck in finite strains with
+  the law of the large bars. Its shape alone would have it behave as a large bar (951 MPa at an
+  elongation of 0.24); with ten random interiors under its measured face it carries 902 ± 3 MPa
+  at 0.195 ± 0.012 and breaks at 0.250 ± 0.012, for 902 MPa, 0.189 and 0.242 measured, nothing
+  being fitted on it but its answers being known. The place of its neck depends on grains that
+  were not measured, and the width that it loses is underestimated. Broken by the nonlocal
+  damage calibrated on the bars, along its arc length, it parts at 0.255, 0.242 and 0.233 on
+  three meshes, not converged.
 * The printed legs of AM Bench grain by grain (`morphogen.validation.ambench_volumes`): the FFT
   solver on the grains that NIST measured in three dimensions in IN625 and IN718. IN625 yields
   4 % more across the build direction than along it, IN718 4 % less. Young's modulus of IN718
@@ -251,13 +263,17 @@ What changed from one version of morphoGen to the next, newest first.
   proportional path of strains is an unknown of each step, under Crisfield's constraint on
   the fluctuation (the affine part would hide a strut that snaps), through limit points and
   snap-backs; after a failure at a kink (a law that starts to soften), the step starts
-  again from the tangent ahead, in the direction along which it dissipates; where the
+  again from the tangent ahead, in the direction along which it dissipates (measured against
+  the elastic unloading of the structure as it is, plastic and damaged); where the
   tangent is indefinite (past a snap) and multigrid fails, its iterations solve a shifted
   tangent, the equilibria unchanged (`LinearSolver.solve` takes a `maxiter`).
 * A nonlocal ductile damage (`DuctileDamage(length=...)`): Lemaitre's damage grows at its
   point without bound, the source of an implicit-gradient field that degrades the stress,
   settled between the equilibria of each step on meshes; the energy to break a bar no
-  longer goes with its elements.
+  longer goes with its elements. Along an arc length, once it grows, each step is predicted
+  from the last one with its field, the passes are mixed (Anderson), and a step that only
+  unloads the damaged structure elastically is given up: the paths no longer leave the
+  fracture for that branch.
 * Mixed boundary conditions along loading paths (`NonlinearFEProblem(mesh, materials,
   "mixed")`; [theory notes](docs/theory.md) §350): on each face of the box the normal
   displacement follows the macroscopic strain and the tangential one is free, so that a
