@@ -90,7 +90,8 @@ def test_catalog_forms_and_cells(workspace):
     catalog = tools.catalog()
     assert next(t for t in catalog["tabs"] if t["name"] == "stability")["order"] == 60
     mine = [t for t in catalog["tools"] if t["tab"] == "stability"]
-    names = ["frame_bifurcation", "morphology_bifurcation", "path_bifurcation", "band_structure"]
+    names = ["frame_bifurcation", "morphology_bifurcation", "path_bifurcation", "band_structure",
+             "row_of_cells", "dynamic_density"]  # fmt: skip
     assert [t["name"] for t in mine] == names
     fields = {f["name"]: f for f in mine[2]["fields"]}
     assert fields["source"]["when"] == {"cell": ["morphology"]} and fields["source"]["required"]
@@ -254,6 +255,64 @@ def test_band_gap_of_stiff_heavy_cubes(workspace):
     gamma = _table(r, "frequencies")[0]
     assert gamma["corner"] == "Γ" and max(gamma[f"band {k}"] for k in (1, 2, 3)) < 1e-3
     assert r["figures"][0]["title"] == "band structure"
+
+
+def test_band_gaps_under_a_load(workspace):
+    """The band gaps of the stiff heavy cubes in a soft matrix stretched by 20 %, in finite
+    strains: a table and a figure of the gaps at both ends of the loading."""
+    session, keys = workspace
+    materials = {"0": {"young": 1.0, "poisson": 0.35}, "1": {"young": 100.0, "poisson": 0.3}}
+    params = {"source": keys["cubes"], "materials": materials, "densities": [1, 10],
+              "resolution": 4, "order": "1", "points": 1, "path": "G X M",
+              "load": "t=0,1 n=3 E11=0,0.2"}  # fmt: skip
+    r = _run(session, "band_structure", params)
+    v = r["values"]
+    rows = _table(r, "under the load")
+    assert {row["time"] for row in rows} == {0.0, 1.0} and v["band gaps under the load"] >= 1
+    before, after = (next(g for g in rows if g["time"] == t and g["bands"] == "6 – 7")
+                     for t in (0.0, 1.0))  # fmt: skip
+    assert before["low"] == pytest.approx(next(
+        g for g in _table(r, "band gaps") if g["bands"] == "6 – 7")["low"], rel=1e-5)  # fmt: skip
+    assert after["strain 11"] == pytest.approx(0.2) and after["strain 22"] < 0
+    assert after["low"] != pytest.approx(before["low"], rel=1e-2)
+    assert [f["title"] for f in r["figures"]][-1] == "band gaps under the load"
+
+
+def test_waves_through_a_row_of_cells(workspace):
+    """Three cells of stiff heavy cubes in a soft matrix: the shares of the power of a wave
+    sum to one, less passes in the band gap than below it; the row shaken at its base."""
+    session, keys = workspace
+    materials = {"0": {"young": 1.0, "poisson": 0.35}, "1": {"young": 100.0, "poisson": 0.3}}
+    params = {"source": keys["cubes"], "materials": materials, "densities": [1, 10],
+              "resolution": 4, "order": "1", "count": 3, "steps": 6, "loss": [0.02],
+              "wave": "S", "lowest": 0.1, "highest": 1.1}  # fmt: skip
+    r = _run(session, "row_of_cells", params)
+    rows = _table(r, "shares of the power")
+    assert len(rows) == 6 and r["values"]["cells"] == 3
+    for row in rows:
+        shares = row["reflected"] + row["transmitted"] + row["dissipated"]
+        assert shares == pytest.approx(1.0, abs=1e-4)
+    assert rows[-1]["transmitted"] < 0.05 < 0.5 < rows[0]["transmitted"]
+    shaken = _run(session, "row_of_cells", {**params, "excitation": "base", "steps": 3})
+    assert len(_table(shaken, "transmissibility")) == 3
+    assert shaken["figures"][0]["title"] == "transmissibility of the row"
+
+
+def test_dynamic_density_of_heavy_cubes(workspace):
+    """Heavy, soft cubes held in a stiff matrix: a first resonance whose density is negative
+    above it, the same along the three axes; a matrix that is not there is refused."""
+    session, keys = workspace
+    materials = {"0": {"young": 1000.0, "poisson": 0.3}, "1": {"young": 1.0, "poisson": 0.3}}
+    params = {"source": keys["cubes"], "materials": materials, "densities": [1, 10],
+              "resolution": 4, "order": "2", "axis": "y", "modes": 6}  # fmt: skip
+    r = _run(session, "dynamic_density", params)
+    v = r["values"]
+    assert v["band gaps"] >= 1 and 0 < v["first gap: low"] < v["first gap: high"]
+    shares = _table(r, "resonances")[:3]
+    assert sum(row["share of the mass along x"] for row in shares) > 0.2
+    assert r["figures"][0]["title"] == "dynamic density"
+    with pytest.raises(AssertionError, match="matrix: a solid phase"):
+        _run(session, "dynamic_density", {**params, "matrix": 7})
 
 
 def test_views_of_patterns_without_vtk():
