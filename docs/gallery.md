@@ -4893,6 +4893,35 @@ morphogen run homogenization_crystal_plasticity_fft.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-homogenization-dislocations
+
+```{image} _static/gallery/homogenization_dislocations.png
+:alt: homogenization_dislocations
+:loading: lazy
+```
+
+```{image} _static/gallery/homogenization_dislocations_result.png
+:alt: the result of homogenization_dislocations
+:loading: lazy
+```
+
+**`homogenization_dislocations`** — A nickel polycrystal whose slip is that of dislocations, pulled at 298 K and at 698 K: their density hardens the grains, and thermal activation softens them (the nonlinear FFT solver, 16³ voxels).
+
+```bash
+morphogen template homogenization_dislocations -o homogenization_dislocations.yaml
+morphogen run homogenization_dislocations.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/homogenization_dislocations.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-homogenization-rubber
 
 ```{image} _static/gallery/homogenization_rubber.png
@@ -6052,7 +6081,7 @@ morphogen laser laser_cells.yaml
 
 ## Parts from CAD files
 
-Parts read from their CAD files (STEP, IGES, BREP, meshes, CATIA and SolidWorks files) and computed with the homogenized behaviour of an architecture (`morphogen structure`); the image shows the macroscopic von Mises stress on the part.
+Parts read from their CAD files (STEP, IGES, BREP, meshes, CATIA and SolidWorks files) and computed with the homogenized behaviour of an architecture (`morphogen structure`); the image shows the macroscopic von Mises stress on the part, or that of each of its grains.
 
 ::::{container} gallery
 
@@ -6076,6 +6105,32 @@ morphogen structure structure_gyroid_beam.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/structure_gyroid_beam.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-structure-polycrystal
+
+```{image} _static/gallery/structure_polycrystal.png
+:alt: structure_polycrystal
+:loading: lazy
+```
+
+**`structure_polycrystal`** — The grains of a plate that turns at 26,000 rpm: 2,700 grains of a nickel alloy drawn in the part, finer near its surface, the stress of each from the strain around it, its orientation and its neighbours, without meshing them; the most loaded ones and the law of the largest.
+
+*Needs gmsh (extra `cad`).*
+
+```bash
+morphogen template structure_polycrystal -o structure_polycrystal.yaml
+morphogen structure structure_polycrystal.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/structure_polycrystal.yaml
 :language: yaml
 ```
 

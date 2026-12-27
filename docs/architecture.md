@@ -188,6 +188,7 @@ src/morphogen/
     octree.py         adaptive octrees of a box and their tetrahedra
     polyhedra.py      exact cells of Voronoi and Laguerre tessellations
     polycrystal.py    meshes of polycrystals, grain by grain
+    grains.py         meshes of the grains of a part from a CAD file
     regularize.py     removal of the small features of cell complexes
     curved.py         10-node elements whose nodes lie on the interfaces
     triangles.py      TriMesh: meshes of the plane
@@ -212,6 +213,8 @@ src/morphogen/
     paths.py          macroscopic loadings that vary in time, and the responses to them
     behaviours.py     behaviours of the integration points: von Mises and Hill plasticity
     crystal.py        crystal plasticity
+    dislocations.py   slip by dislocations: densities, thermally activated velocity
+    localization.py   the stress of each grain of a polycrystal, without full fields
     porous.py         porous plasticity
     laws.py           viscoelasticity, hyperelasticity, damage
     finite.py         finite strains: behaviours and total Lagrangian elements
@@ -239,6 +242,9 @@ src/morphogen/
   interop/            arrays of other libraries; Microgen, Blender, CAD programs, VIMSEO...
     hosts/            files run inside Fusion and Rhino, not imported by morphoGen
   structures/         parts from CAD files computed with the homogenized architecture
+    grains.py         the grains of a part, their stresses, the law of the largest
+    resolved.py       the analysis of a part grain by grain
+    domains.py        the solver by subdomains (FETI), on threads or MPI ranks
   printing/           additive manufacturing: processes, printability, toolpaths, 3MF (printing.md)
   library/            materials by name: values, units and sources (data/*.yaml)
   behaviours/         behaviours assembled from bricks, and their identification
