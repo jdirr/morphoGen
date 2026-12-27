@@ -49,7 +49,7 @@ range:
 * `bjt`: Stainless steels. Layers of 0.1 mm (35 to 140 µm). Walls of 1.0 mm for parts up to 76 mm (1.5 to 3.2 mm for larger parts), bosses of 0.75 mm; machines with fine powders build 0.1 to 0.2 mm. The powder carries the part while it is printed; in sintering, overhangs longer than their thickness sag, and the part shrinks by 15 to 20 % (scale it before the check). Sources: ISOASTM52900, Mostafaei2021, BlunkSeibel2024, ProtolabsPoster, HubsBJ, HPMetalJet.
 * `ded_lb_m_powder`: 316L, a spot of 3 mm and a bead of 2.93 mm; layers of 0.4 mm (0.2 to 0.5 mm). Walls of one bead; features of 0.38 to 1 mm with fine spots. Single beads lean to 72° from the plate with a three-axis head, walls of several beads to 77° to 81°; a tilting head lifts the limit. Lines 2.2 mm apart: beads overlapped by 25 %. Accuracy 0.5 to 1.0 mm. Sources: ISOASTM52926_4, Ahn2021, Belchou2022, DebRoy2018.
 * `ded_lb_m_wire`: Beads of 1 to 2 mm, layers of 0.6 to 1.2 mm. Holes of 4 mm along the build direction; across it, a teardrop or machining. No bridge: spans are built on supports of wire, machined off. Allow about 1.5 mm for machining. Sources: ISOASTM52926_4, Ahn2021, Meltio.
-* `ded_arc_m_wire`: Low-alloy steels, a wire of 1.2 mm and one bead per layer. Layers of 0.8 to 1.7 mm (1 to 2 mm is usual). Walls of 5 to 5.6 mm when each layer cools for 60 s or more before the next, 6 to 10 mm without a dwell, then thicker at the top than at the foot; 2.5 mm built in mild steel by cold metal transfer. Walls of one bead were built leaning to 30° from the plate and lower, without supports; so were horizontal features, out of position, best at a travel speed of 0.2 m/min and unacceptable at 0.5 m/min. The faces are wavy (0.3 to 0.6 mm, root mean square): the flat plate inside walls of 185 x 45 mm keeps 54 to 68 % of their thickness, so allow 1 to 1.5 mm per face for machining. Sources: ISOASTM52900, Pereira2022, Williams2016, WAAMRepository2025.
+* `ded_arc_m_wire`: Low-alloy steels, a wire of 1.2 mm and one bead per layer. Layers of 0.8 to 1.7 mm (1 to 2 mm is usual). Walls of 5 to 5.6 mm when each layer cools for 60 s or more before the next, 6 to 10 mm without a dwell, then thicker at the top than at the foot; 4 mm built with a wire of 0.8 mm, 2.5 mm in mild steel by cold metal transfer. Overhangs at 45° with the torch kept vertical. A torch turned along the wall built walls at 15° without supports, and horizontal ones that reach out 80 to 100 mm, smoothest at a travel speed near 0.2 m/min; faster, a heavy bead drips. The flat plate inside a horizontal wall of steel is a third thinner than inside a vertical one. The faces are wavy (0.3 to 0.6 mm, root mean square): the flat plate inside walls of 185 x 45 mm keeps 54 to 68 % of their thickness, so allow 1 to 1.5 mm per face for machining. Sources: ISOASTM52900, Pereira2022, Kazanas2012, Williams2016, WAAMRepository2025.
 
 The references, by their keys (the vendor documents read on 1 December 2026):
 
@@ -87,6 +87,7 @@ The references, by their keys (the vendor documents read on 1 December 2026):
 * ISOASTM52926_4: ISO/ASTM 52926-4:2023, Additive manufacturing of metals - Qualification principles - Part 4: Qualification of operators for DED-LB, ISO, Geneva, 2023. https://www.iso.org/standard/78531.html
 * Jiang2018: J. Jiang, X. Xu, J. Stringer, Support Structures for Additive Manufacturing: A Review, J. Manuf. Mater. Process. 2(4) (2018) 64. doi:10.3390/jmmp2040064
 * Jiang2019: J. Jiang, X. Xu, J. Stringer, Effect of Extrusion Temperature on Printable Threshold Overhang in Additive Manufacturing, Procedia CIRP 81 (2019) 1376-1381. doi:10.1016/j.procir.2019.04.047
+* Kazanas2012: P. Kazanas, P. Deherkar, P. Almeida, H. Lockett, S. Williams, Fabrication of geometrical features using wire and arc additive manufacture, Proc. Inst. Mech. Eng. B J. Eng. Manuf. 226(6) (2012) 1042-1051. doi:10.1177/0954405412437126
 * Lhuissier2016: P. Lhuissier, C. de Formanoir, G. Martin, R. Dendievel, S. Godet, Geometrical control of lattice structures produced by EBM through chemical etching: Investigations at the scale of individual struts, Mater. Des. 110 (2016) 485-493. doi:10.1016/j.matdes.2016.08.029
 * Liu2018: Y. Liu, J.H. Campbell, O. Stein, L. Jiang, J. Hund, Y. Lu, Deformation Behavior of Foam Laser Targets Fabricated by Two-Photon Polymerization, Nanomaterials 8(7) (2018) 498. doi:10.3390/nano8070498
 * MaterialisePA12SLS: Materialise, Design guidelines, PA 12 (SLS). https://www.materialise.com/en/academy/industrial/design-am/pa12-sls (read on 1 December 2026)
@@ -131,7 +132,7 @@ mine = lpbf.replace("mm", min_wall=0.3, overhang=40)  # a machine of one's own
 ## The limits against the literature
 
 The limits above are design recommendations for usual conditions. What the peer-reviewed
-literature reports on them is in `morphogen.printing.literature`: 71 results from 36 journal
+literature reports on them is in `morphogen.printing.literature`: 76 results from 37 journal
 articles, theses and reviewed proceedings (no guide of a maker or a service bureau;
 gathered in December 2026), each a value with its kind, its material, its conditions and
 its source. A result is a design rule of its authors (`recommended`), the extreme that was
@@ -168,7 +169,7 @@ refs = mg.printing.literature.literature_sources()  # the references by their ke
 | `bjt` | - | walls 1 (0.15 built after sintering), holes 1.5 (0.2 advised) | - | 0.1 (0.035) |
 | `ded_lb_m_powder` | - | walls 1 (0.46 to 0.49 built), overhangs at 72° (45° built) | - | 0.4 (0.18 to 0.2) |
 | `ded_lb_m_wire` | - | walls 2 (0.7 to 0.8 built by micro wire deposition) | - | 1 (0.3 to 0.375) |
-| `ded_arc_m_wire` | walls 5 (4.9 to 5.6 built, 2.5 for a cone) | overhangs at 45° (30° built) | - | 1.5, within (1 to 2 advised) |
+| `ded_arc_m_wire` | walls 5 (4 to 5.6 built, 2.5 for a cone), overhangs at 45° (the limit of a vertical torch; 15° built with the torch turned along the wall) | - | - | 1.5, within (1 to 2 advised) |
 
 Lengths in millimetres, angles from the plate. The limits of the processes are kept as
 they are: most results were built with tuned parameters on one machine. A check of
