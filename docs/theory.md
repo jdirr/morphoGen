@@ -39379,6 +39379,62 @@ error of the paper at 1000 points is 20 times that on the points of the paths; t
 creeps when its strain is held, 7 % of the stress in 500 points, because its dissipation is
 smoothed.
 
+## 381. Printed polycarbonate: a stack of beads from its porosity, against NIST's tests (`validation.printed_polycarbonate`)
+
+**The tests** (AMB2018-03, Cole et al. 2020). Sheets of 15 layers of $h = 0.127$ mm, all
+their beads parallel, a pitch $s$ apart (0.216 mm on the paper's figure 8), were cut into bars
+at 0, 45 and 90 degrees from the beads (axes: 1 along the beads, 2 across them in the sheet, 3
+through it). Three moduli and the Poisson's ratios overdetermine the sheet, elastic and
+orthotropic (`orthotropic_constants`):
+
+$$\frac{1}{G_{12}} = \frac{4}{E_{45}} - \frac{1}{E_1} - \frac{1}{E_2} + \frac{2 \nu_{12}}{E_1},
+\qquad G_{12} = \frac{E_{45}}{2 (1 + \nu_{45})}, \qquad
+\frac{\nu_{12}}{E_1} = \frac{\nu_{21}}{E_2}.$$
+
+In the second, a tension $\sigma$ at 45 degrees shears the axes of the beads by $\sigma / 2$,
+and the strain $\gamma_{12}$ is the difference of those along and across the load. The two
+shear moduli agree within the scatter of the tests, and so do the two sides of the last
+relation.
+
+**The section** (`bead_section`). Beads side by side, their corners rounded to the radius $r$,
+leave between four of them the void $(4 - \pi) r^2$: the porosity $p$ sets $r =
+\sqrt{p s h / (4 - \pi)}$, and with it the fraction $b = 1 - 2 r / h$ of the height of the
+layer over which neighbours touch: 0.26 for $p = 0.069$. Another height is had at the same porosity by
+beads of rounder corners that overlap. With $u$ the distance along a layer from the joint to
+the end of a pore (its half-width), the void of a quarter of a pore and the height in contact are
+
+$$\frac{p s h}{4} = r u - \frac{1}{2} \left( u \sqrt{r^2 - u^2} + r^2 \arcsin \frac{u}{r} \right),
+\qquad b = 1 - \frac{2 r}{h} + \frac{2}{h} \sqrt{r^2 - u^2},$$
+
+solved for $u$ and $r$; $r = h / 2$ (half-round sides) gives the largest height, 0.53. Smaller
+heights than 0.26 are those of beads that touch over 0.26 and hold over $b$ only: a joint
+without thickness, open beyond.
+
+**The cusps in images** (`bead_image`). Two arcs that touch are $x^2 / r$ apart at the
+distance $x$ from the end of their contact. Sampled at the centres of voxels of size $\delta$,
+the void is lost where it is thinner than about a voxel, over $x \sim \sqrt{r \delta}$: the bond
+is too high by a length that falls with the square root of the voxel only, and so does the
+error on the stiffness across the beads (25 %, 17 % and 13 % with 64, 128 and 256 voxels in a pitch,
+against finite elements on the exact section, $E_2 / E_s = 0.611$). The voxels along the joints
+are therefore made void beyond the length in contact, and the number of voxels through a layer
+is chosen, within a tenth of cubic voxels, so that a whole number of them spans it. The cusp
+is then too thick, by a voxel at most, and not too short: the moduli are within 1 % with 128
+voxels, about 2 % with 64. The sheets cut along their gaps of `gap_sample` (§373), which serve any
+beads, give $E_{45}$ and $E_2$ within 2 % and 1 % of the finite elements with 128 voxels.
+
+**The comparison** (`compare_moduli`, `cell_uncertainties`). The pores carry nothing, so that the
+moduli of the cell are proportional to that of the polymer, $E_s$, and along the beads
+$E_1 = (1 - p) E_s$ exactly, whatever the shape of the pores: each fibre along the beads is in
+uniaxial tension, and Poisson's contraction is free and uniform in the solid. That test therefore
+measures the polymer, not the model. With the moulded polymer (2.73 GPa) the errors at 0, 45
+and 90 degrees are $+0.50 \pm 0.14$, $+0.46 \pm 0.25$ and $+0.16 \pm 0.24$ GPa (one validation
+uncertainty); with $E_s = 2.04 / 0.930$ GPa, that of the test along the beads, $+0.09 \pm
+0.22$ and $-0.17 \pm 0.22$. The inputs of the cell (porosity, pitch, Poisson's ratio) are
+varied by one standard uncertainty each. The ratios $E_{45} / E_1$ and $E_2 / E_1$ of the tests
+ask for beads bonded over 0.12 to 0.35 and 0.24 to 0.49 of the layer (one standard
+deviation), and hold together from 0.24 to 0.35. The [case study](case_printed_polycarbonate.md)
+shows what the tomography of such pores, with voxels of 13.1 µm, leaves of them.
+
 ## 382. The strains of the grains of a titanium alloy (`validation.grain_strains`)
 
 Turner et al. (2016) pulled a specimen of Ti-7Al (hexagonal, grains of about 100 µm, a section
@@ -43884,6 +43940,10 @@ See [specification.md](specification.md#14-references). In addition:
   Kenesei, P., Suter, R. M., Blank, B., Almer, J. (2016). Combined near- and far-field
   high-energy diffraction microscopy dataset for Ti-7Al tensile specimen elastically loaded in
   situ. *Integr. Mater. Manuf. Innov.* 5, 94–102.
+* Cole, D. P., Gardea, F., Henry, T. C., Seppala, J. E., Garboczi, E. J., Migler, K. D.,
+  Shumeyko, C. M., Westrich, J. R., Orski, S. V., Gair, J. L. (2020). AMB2018-03: Benchmark
+  physical property measurements for material extrusion additive manufacturing of
+  polycarbonate. *Integr. Mater. Manuf. Innov.* 9, 358–375. doi:10.1007/s40192-020-00188-y.
 * Knapp, G. L., Reeve, S. T., Coleman, J., Rolchigo, M., Stump, B., DeWitt, S., Plotkowski, A.
   (2025). Myna: connecting powder bed fusion build data to simulation tools for digital twin
   applications. *Comput. Mater. Sci.* doi:10.1016/j.commatsci.2025.114094.

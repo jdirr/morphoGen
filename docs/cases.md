@@ -1,18 +1,19 @@
 # Case studies
 
-Fourteen studies from start to end, each set against published work: two from industry,
+Fifteen studies from start to end, each set against published work: two from industry,
 where a lattice of titanium is sized and its fatigue is read from tests on specimens;
 two from research, where the classical laws of lattices and of packed beds are found
 again; one from public tomographies, where the cracks that a record does not mention are
-found, measured and costed; and nine validations, where a model of fracture is compared with beams that
+found, measured and costed; and ten validations, where a model of fracture is compared with beams that
 were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
 V&V 20, fitted laws of a polymer with tests that they were not fitted to, the beam of a
 composite wing box with its bending and twist measured, the stiffness of a foam
 computed from its tomography with its compression tests, the lattices of one shape printed
 in polyamide at five sizes, learned laws with the loading paths and the network of others,
 the tortuosity factors computed on the tomographies of battery electrodes with those
-measured on the electrodes, and the temperatures and the hardness of walls welded bead by bead with
-those of walls that the model had not seen. Each page
+measured on the electrodes, the temperatures and the hardness of walls welded bead by bead with
+those of walls that the model had not seen, and the stiffness of printed beads with that of the
+sheets of a benchmark of NIST. Each page
 is a script in snippets that follow each other in one session, with the values that
 they print and the figures that they draw; the tests of morphoGen run them at smaller
 sizes, so that they stay correct. Their data come from the papers cited on each page;
@@ -220,6 +221,20 @@ the domain, the conformal band and a held strain say of it.
 *Research. About forty-five minutes, most of it training.*
 :::
 
+:::{container} gallery-card
+```{image} _static/cases/printed_pc_moduli.png
+:alt: the Young's moduli of sheets of printed polycarbonate at three angles from their beads, measured and computed, and their dependence on the height over which the beads are bonded
+```
+
+**[Printed polycarbonate, its stiffness from its pores and its bonds](case_printed_polycarbonate.md)**
+— NIST's benchmark AMB2018-03 (Cole et al. 2020), sheets of parallel beads: the shape of the
+beads from the porosity of the scans, what the scanner loses of their pores, the bonds that a
+grid of voxels adds, and the moduli at 0, 45 and 90 degrees against the tests, with the moulded
+polymer and with the one that the test along the beads demands.
+
+*Research. About a minute.*
+:::
+
 ::::
 
 The [benchmarks](benchmarks.md) go the other way: cases with references of known
@@ -243,4 +258,5 @@ case_ded_walls
 case_waam_walls
 case_pa12_lattices
 case_learned_paths
+case_printed_polycarbonate
 ```
