@@ -368,6 +368,31 @@ Toolpath extension (powers and speeds of a machine, in W and mm/s). The Toolpath
 is recent (1.0): the reference library lib3mf 2.5.0 does not read it yet, and the files are
 checked against the specification (`check_3mf`).
 
+The infill of beads follows a `pattern` ([theory notes](theory.md) §374): `zigzag` (lines
+joined into one path, the default) or `lines`, which turn from layer to layer; `grid`,
+`triangles`, `trihexagon`, `cubic`, `quarter_cubic`, `octet` and `gyroid`, whose directions
+stay; `concentric`, the outline repeated inwards. All lay the density `infill`. `overlap` sets
+how far the lines enter the last perimeter: 1 (the default) to its axis, 0 beside it.
+`printed_solid` gives back the solid that the beads leave, gaps included, of a toolpath or
+of a file of G-code: a morphology like any other, to measure, mesh or homogenize (§373). In
+G-code each bead goes from the height of the nozzle down to what lies under its path, so that
+a thicker first layer or a spiral are read as they are, and the filament pushed gives its
+width. `bonded_width` and `bonded_height` say how
+far the beads fuse with the layers above and below and with their neighbours; by default they
+hold along the flats that touch.
+
+```python
+import numpy as np
+
+block = mg.VoxelImage(np.ones((40, 40, 4), np.uint8), spacing=(0.2, 0.2, 0.2))
+path = mg.printing.toolpath(block, "mex", unit="mm", pattern="cubic", infill=0.2)
+beads = mg.printing.printed_solid(path, separate=True)  # 1: perimeters, 2: infill
+image = beads.voxelize(voxel_size=0.1)
+print((image.data > 0).mean(), (image.data == 2).mean())  # of the beads, of the infill
+path.write("block.gcode", speed=50)  # mm/s
+again = mg.printing.printed_solid("block.gcode")
+```
+
 The paths of a layer are printed in the order they are traced: the contours, then the
 hatches or the infill line after line across the whole layer. In a lattice, each line
 crosses many struts, and the moves between the paths can be longer than the paths. `order`
@@ -432,7 +457,8 @@ printability:                  # the checks of each realization by a process
 outputs:
   surface: [stl, 3mf]          # the surface of the solid of each realization
   beams: true                  # its struts as a 3MF beam lattice (unions of spherocylinders)
-  toolpath: true               # its toolpath as 3MF, for the process above
+  toolpath: true               # its toolpath as 3MF, for the process above; or its options:
+                               # {process: mex, infill: 0.2, pattern: gyroid}
 ```
 
 The report goes to `<name>_printability.json` (and that of the part made printable to

@@ -6,6 +6,29 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Printed beads (`models.PrintedBeads`, the model `printed_beads`, and `BeadStructure`;
+  [theory notes](docs/theory.md) §373): the solid that the beads of material extrusion leave,
+  gaps included. Beads of a width and a height, their section a rectangle with rounded
+  corners, lie along rasters turned from layer to layer (density or air gap, stagger) or along
+  infill patterns, in periodic cells or free boxes. The volume fractions of the lines and of
+  the grid are exact. `printing.printed_solid` gives the same solid for a toolpath or for a
+  file of G-code, whose bead heights it finds from what lies under each path, and their
+  widths from the filament pushed.
+  `homogenization.gaps.gap_sample` keeps, in the stiffness and the conductivity by the FFT, the
+  gaps beside the contacts of the beads that are thinner than the voxels, which an image alone
+  closes; the runs of a configuration do it by themselves. `bonded_width` and `bonded_height`
+  set how far touching beads fuse, beyond or short of the flats that touch, and
+  `PrintedBeads.with_voids` the rounding that then leaves the voids of a part.
+* Infill patterns of the toolpaths (`printing.toolpath(..., pattern=)`, `models.infills`;
+  §374): `lines`, `grid`, `triangles`, `trihexagon`, `cubic`, `quarter_cubic`, `octet`,
+  `gyroid` and `concentric` beside the zig-zag, which stays the default, all laying the
+  density asked; and `overlap`, how far the infill enters the last perimeter (1, the
+  default, as before).
+* The bars of ULTEM 9085 of Forés-Garriga et al. (2020), solid and with air gaps, against their
+  beads (`validation.printed_bars`, §375): with a rounding and a modulus of the beads that come
+  from solid bars, the fifteen moduli of the sparse bars are found within 19 % on average
+  (−38 % to +6 %, all but one too soft). `examples/infill_ranking.py` asks the table of
+  Aktepe & Ergün (2026) whether the infill patterns of PLA+ bars rank by stiffness.
 * Fatigue from the pores of a scan (`morphogen.homogenization.pore_fatigue`; [theory
   notes](docs/theory.md) §352; [a paragraph of the page of
   fracture](docs/fracture.md)): the severity of each pore from its projected `√area`, its

@@ -141,6 +141,12 @@ with them.
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented
   volumes, the nanoindentation of their walls, their compression tests with the strains of
   image correlation, and the authors' homogenization and simulated tests;
+* :mod:`morphogen.validation.printed_bars`: the bars of ULTEM 9085 that Forés-Garriga et al.
+  (2020) printed by material extrusion, solid and with air gaps, and tested in tension,
+  bending and shear: the moduli of the paper, the archives of the records read in place once
+  downloaded by hand (:func:`~morphogen.validation.printed_bars.coupons`), and the weights and
+  moduli computed from the beads of their toolpaths
+  (:func:`~morphogen.validation.printed_bars.pull`);
 * :mod:`morphogen.validation.waam_walls`: twelve steel walls welded bead by bead, of the
   Wire-arc Additive Manufacturing Open Repository on Zenodo: the layers, the temperatures of
   their plates and the hardness of six of them, shipped

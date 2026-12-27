@@ -24,7 +24,7 @@ How the structures are sampled (:attr:`Section.sampling`):
   foams, osteons, the prismatic layers, wood cells, tesserae, sutures, staggered
   composites, crossed lamellae, tubules, foam-core tubes and swelling honeycombs of
   biological materials, fractal sponges, scale-rich networks, plate lattices, woven
-  textiles, coextruded wires, accumulative stackings, grains with subgrains or filled
+  textiles, coextruded wires, printed beads, accumulative stackings, grains with subgrains or filled
   with another structure, the shapes of Microgen and the images segmented into their
   phases: they only evaluate the points of the grid they are given. So are the
   combinations of such structures, the graded structures whose bands are such
@@ -78,6 +78,7 @@ import numpy as np
 
 from morphogen.domain import Domain, Grid
 from morphogen.models.aggregates import AggregateUnion
+from morphogen.models.beads import BeadStructure
 from morphogen.models.bouligand import BouligandStructure
 from morphogen.models.chocolate import ChocolateBarStructure, ChocolateStructure
 from morphogen.models.coconut import CoconutStructure
@@ -227,6 +228,7 @@ _POINTWISE = (
     MicrogenStructure,
     TextileStructure,
     StrandStructure,
+    BeadStructure,
     CoextrudedStructure,
     StackedStructure,
     SandwichStructure,  # its layers by their point queries
