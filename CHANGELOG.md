@@ -386,6 +386,26 @@ What changed from one version of morphoGen to the next, newest first.
   lattice of 10 mm by laser, 277 m as traced and 54 m once ordered, for 136 m of contours
   and hatches. By default the paths are printed as traced, as before. In a configuration:
   `outputs.toolpath: {order: ranks}`.
+* The ferrite and the austenite of a 316L steel printed by laser (`second_growth` of the model
+  `laser_grains`, `STEEL_316L`; [theory notes](docs/theory.md) §395), after Rolchigo et al.
+  (2027): the crystals at the border of the melt pool grow on as austenite, the nuclei in its
+  middle as ferrite, which turns into austenite of the same orientation. The result marks the
+  metal that solidified as ferrite, as etching does. The laws of growth can also be powers and
+  exponentials (`growth_law`), as in ExaCA. On the etched section of the
+  article (`morphogen.validation.two_phase_steel`), with its nuclei and a pool partly estimated,
+  0.77 of the last layer is ferrite for 0.68 measured, in grains a third to a half smaller,
+  whatever the cells and the estimated pool. On the part P22 one phase gives grains as small as
+  two, where the article finds that the second phase removes very large ones. ExaCA, run on the
+  same pool, agrees: these large grains come, with one phase or two, when the velocity of growth
+  is not limited, and in the files of the article only the runs with two phases limit it.
+* The grain structures of printed parts computed by ExaCA, read as polycrystals
+  (`morphogen.io.read_exaca`, `GrainVolume`; [measures](docs/measures.md), [theory
+  notes](docs/theory.md) §92): its volumes (`.vtk`, or `.vti` as the workflow Myna writes
+  them) with the table of their orientations. A volume gives its parts (`crop`, `trim`), its
+  grains with their numbers, orientations, sizes and origins (nucleated in the liquid or
+  not), their profile along the height, their pole figures, its horizontal sections as the
+  grains of an EBSD map, and the polycrystal for the solvers. Checked on the six volumes of
+  the dataset of Knapp, Coleman & Rolchigo (2025), of about 90 million voxels each.
 * The stiffness of laminates whose plies are cracked and delaminated
   (`morphogen.laminates.cracking`: `CrackedLaminate`, `opening_compliance`, `blocks`;
   [theory notes](docs/theory.md) §368; [the
@@ -698,6 +718,12 @@ What changed from one version of morphoGen to the next, newest first.
   and Levin (1967) once in English and once in Russian, now one entry with both. A test
   checks that no work is listed twice, its authors, year and title compared without their
   punctuation.
+* `io.vtk.vti_names`, and with it the surfaces of the fields of a `.vti` file, took a time
+  that grew much faster than the size of a file whose values are written inside its tags
+  (VTK's binary mode; 11 s for 40 MB): every piece read was joined to those before it and the
+  whole searched again. The file is read in one pass and its values are not kept (0.2 s for
+  180 MB). The files that morphoGen writes, whose values follow the tags, were not concerned.
+  A file that is not a VTK XML image is a `ValueError`.
 * The patterns of spinodal decomposition older than the age 9.6 (`coarsening` of `Spinodal`,
   `cahn_hilliard` with its default steps) had wrinkled interfaces and coarsened too slowly: the
   time steps grew up to `1/ω_m`, where the linear stabilization of the scheme slows the short

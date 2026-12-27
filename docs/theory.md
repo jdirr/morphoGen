@@ -19,7 +19,7 @@ them by these numbers (§75); by theme:
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
 | Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction, [§207](#207-the-periodic-element-of-a-cell-of-any-shape-its-couplings-and-its-meshes-homogenizationperiodic_element-meshperiodic) The periodic element of a cell of any shape, its couplings and its meshes, [§335](#335-mean-field-estimates-against-tfelmaterial-validationtfel_mean_field) Mean-field estimates against TFEL/Material, [§338](#338-limit-analysis-of-periodic-cells-the-static-and-kinematic-bounds-of-their-domains-of-strength-homogenizationlimit_analysis) Limit analysis of periodic cells, [§339](#339-plates-the-domain-of-strength-of-their-resultants-homogenizationlimit_analysis) Plates: the domain of strength of their resultants, [§340](#340-frames-of-struts-their-limit-analysis-homogenizationlimit_analysis) Frames of struts: their limit analysis |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
-| Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification, [§334](#334-porous-plasticity-of-a-hill-matrix-homogenizationporous) Porous plasticity of a Hill matrix, [§353](#353-yield-of-textured-polycrystals-and-the-size-of-the-grains-along-the-slip-directions-homogenizationpolycrystal_yield-homogenizationcrystal-validationambench_anisotropy) Yield of textured polycrystals, and the size of the grains along the slip directions, [§354](#354-polycrystals-measured-in-three-dimensions-and-the-printed-legs-of-am-bench-iodream3d-validationambench_volumes) Polycrystals measured in three dimensions, and the printed legs of AM Bench, [§355](#355-the-grains-of-a-metal-printed-by-laser-grown-behind-its-melt-pool-modelslaser_grains-kernelssolidification-validationambench_grains) The grains of a metal printed by laser, grown behind its melt pool, [§356](#356-the-stiffness-of-a-sintered-polyamide-and-of-its-flat-pores-validationambench_polyamide) The stiffness of a sintered polyamide and of its flat pores, [§376](#376-thermoplastic-polymers-a-viscoelastic-viscoplastic-law-homogenizationthermoplastics) Thermoplastic polymers: a viscoelastic, viscoplastic law, [§377](#377-thermoplastic-polymers-temperature-softening-under-cycles-and-self-heating-homogenizationthermoplastics) Thermoplastic polymers: temperature, softening and self-heating, [§378](#378-the-parameters-of-a-law-given-its-tests-bayesian-calibration-behavioursposterior) Bayesian calibration, [§380](#380-learned-laws-against-the-published-paths-of-a-fibre-composite-validationcomposite_paths) Learned laws against the published paths of a fibre composite, [§382](#382-the-strains-of-the-grains-of-a-titanium-alloy-validationgrain_strains) The strains of the grains of a titanium alloy, [§385](#385-the-texture-of-a-steel-sheet-stretched-along-five-paths-validationsteel_texture-iopopla) The texture of a steel sheet stretched along five paths, [§393](#393-slip-by-dislocations-densities-that-harden-a-velocity-that-depends-on-the-temperature-homogenizationdislocations) Slip by dislocations, and its temperature, [§396](#396-a-specimen-a-few-grains-across-pulled-to-its-fracture-validationambench_microtensile) A specimen a few grains across, pulled to its fracture |
+| Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification, [§334](#334-porous-plasticity-of-a-hill-matrix-homogenizationporous) Porous plasticity of a Hill matrix, [§353](#353-yield-of-textured-polycrystals-and-the-size-of-the-grains-along-the-slip-directions-homogenizationpolycrystal_yield-homogenizationcrystal-validationambench_anisotropy) Yield of textured polycrystals, and the size of the grains along the slip directions, [§354](#354-polycrystals-measured-in-three-dimensions-and-the-printed-legs-of-am-bench-iodream3d-validationambench_volumes) Polycrystals measured in three dimensions, and the printed legs of AM Bench, [§355](#355-the-grains-of-a-metal-printed-by-laser-grown-behind-its-melt-pool-modelslaser_grains-kernelssolidification-validationambench_grains) The grains of a metal printed by laser, grown behind its melt pool, [§356](#356-the-stiffness-of-a-sintered-polyamide-and-of-its-flat-pores-validationambench_polyamide) The stiffness of a sintered polyamide and of its flat pores, [§376](#376-thermoplastic-polymers-a-viscoelastic-viscoplastic-law-homogenizationthermoplastics) Thermoplastic polymers: a viscoelastic, viscoplastic law, [§377](#377-thermoplastic-polymers-temperature-softening-under-cycles-and-self-heating-homogenizationthermoplastics) Thermoplastic polymers: temperature, softening and self-heating, [§378](#378-the-parameters-of-a-law-given-its-tests-bayesian-calibration-behavioursposterior) Bayesian calibration, [§380](#380-learned-laws-against-the-published-paths-of-a-fibre-composite-validationcomposite_paths) Learned laws against the published paths of a fibre composite, [§382](#382-the-strains-of-the-grains-of-a-titanium-alloy-validationgrain_strains) The strains of the grains of a titanium alloy, [§385](#385-the-texture-of-a-steel-sheet-stretched-along-five-paths-validationsteel_texture-iopopla) The texture of a steel sheet stretched along five paths, [§393](#393-slip-by-dislocations-densities-that-harden-a-velocity-that-depends-on-the-temperature-homogenizationdislocations) Slip by dislocations, and its temperature, [§395](#395-ferrite-and-austenite-in-the-pools-of-a-printed-steel-modelslaser_grains-kernelssolidification-validationtwo_phase_steel) Ferrite and austenite in the pools of a printed steel, [§396](#396-a-specimen-a-few-grains-across-pulled-to-its-fracture-validationambench_microtensile) A specimen a few grains across, pulled to its fracture |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz, [§352](#352-fatigue-from-the-pores-of-a-scan-and-the-benchmark-amb2025-03-homogenizationpore_fatigue-validationambench_fatigue) Fatigue from the pores of a scan, and the benchmark AMB2025-03, [§361](#361-the-stiffness-of-a-cracked-wall-its-cracks-through-it-or-inside-analysiscrack_maps) The stiffness of a cracked wall, its cracks through it or inside, [§388](#388-fatigue-indicator-parameters-of-crystal-plasticity-and-their-extreme-values-homogenizationfatigue_indicators) Fatigue indicator parameters of crystal plasticity and their extreme values, [§389](#389-the-random-fatigue-limit-and-the-fatigue-of-printed-316l-against-its-diameter-homogenizationrandom_fatigue_limit-validationdiameter_fatigue) The random fatigue limit, and the fatigue of printed 316L against its diameter |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
@@ -11364,6 +11364,28 @@ way (`io.ebsd.synthetic_map`: a layer of its cells, with the scatter of the
 orientations and the points not indexed of an acquisition), which is how the
 demonstration map of the template `ebsd` was written (`examples/ebsd_map.py`).
 
+**Computed grain structures** (`io.exaca`). ExaCA (Rolchigo et al. 2022) computes the
+grains of a part printed layer by layer by a cellular automaton of solidification, from its
+thermal history, and writes the number of the grain of each cell (`GrainID` in its `.vtk`
+files, `Grain ID` in the `.vti` files of the workflow Myna, Knapp et al. 2025), in metres,
+the third axis along the build direction. The cells are the points of the file: a voxel is
+centred on each. The orientations are those of a table of `n` lines, shared by the grains
+in turn: the grain `i` has the line `(|i| − 1) mod n`, from 0. A line holds the three ⟨100⟩
+directions of the crystal in the axes of the sample, that is the rows of `g`, or its Bunge
+angles. The sign of `i` tells where the grain comes from: the substrate or the powder
+(`i > 0`), the liquid, where it nucleated (`i < 0`); the cells without material have 0.
+`GrainVolume` gives the number, the orientation, the volume `V` and the diameter
+`(6V/π)^(1/3)` of each grain, their profile along the height (the grains cut by each layer
+of cells, their mean area, the share of the area of nucleated grains), the largest density
+of their pole figures (the grains weighted by their volumes) and the grains of a horizontal
+section, with the numbers of those of an EBSD map (their areas, boundaries and textures).
+The substrate is arbitrary, the last layers were not remelted and the sides feel the edge of
+the computation: `trim` and `crop` keep the part to measure, and the grains that they cut
+count for their parts inside. Such a volume is a computation, not a measurement: for 316L,
+Knapp et al. found the grains and the textures of theirs different from those of the maps of
+the parts, which Rolchigo et al. (2027) attribute to the ferrite that solidifies first in the
+melt pools and that the automaton left out.
+
 **The texture of a map in a computed polycrystal** (`texture: {type: measured, file,
 spread}` of the tessellations, `orientations.Measured`). Where the third dimension
 matters, the map gives its texture to a polycrystal of space: each cell of a Voronoi or
@@ -11443,6 +11465,15 @@ workspace, where the tools of the mechanics take it.
 | the map of a layer of a polycrystal and the polycrystal of its grains | the layer, cell by cell, with its orientations | 10⁻⁶ degrees |
 | a map of one crystal (any orientation) | its stiffness in the axes of the sample, by the solver and by the rotation of the tensor | 10⁻⁹ |
 | windows of a map of cubic crystals, homogenized from a configuration | the bulk modulus `(C₁₁ + 2C₁₂)/3` for every window; the shear modulus within the bounds | 10⁻⁶ |
+
+The grain structures of ExaCA are checked in `tests/test_exaca.py`.
+
+| Check | Reference | Result |
+|---|---|---|
+| files as ExaCA (`.vtk`, binary and text) and Myna (`.vti`) lay them out | the number of every voxel, the voxels of every grain, the position of the first one, the line of the table of each number | exact; 10⁻⁷ for the orientations |
+| the directions of a line of the table | poles of {100}; the modulus of the crystal along each, by the solver, is `1/S₁₁` | 10⁻⁸; 10⁻⁶ |
+| parts, profiles, sections and summaries of a volume | counts made voxel by voxel; the pole figure of all the grains | exact; 10⁻⁹ |
+| the six volumes of Knapp, Coleman & Rolchigo (2025), 89.7 to 92.8 million voxels (where `MORPHOGEN_EXACA_DATA` gives their folder) | the grains of a window and of a section, the voxels of the nucleated ones, counted with NumPy alone; the colours of the file, which crystals of neighbouring directions share | exact; a median difference of the colours below 0.02 |
 ## 93. Scale-rich networks (`scale_rich_network`)
 
 The scale-rich metamaterials of Both, Chen, Gao,
@@ -40626,6 +40657,152 @@ machine, `auto` is the one to use. FETI is for the parts that do not fit there, 
 ranks of several. No run on more than one machine has been made; the exchanges between ranks
 are tested with three processes of MPI.
 
+## 395. Ferrite and austenite in the pools of a printed steel (`models.laser_grains`, `kernels.solidification`, `validation.two_phase_steel`)
+
+A 316L steel printed by laser is austenitic, but its liquid solidifies in two ways. The crystals at
+the border of the pool are austenite and grow on as austenite. In the middle, where the front is
+fast, ferrite nucleates, grows, and turns into austenite before the next track; etching still
+shows which metal it was. Rolchigo et al. (2027) added this to the cellular automaton ExaCA,
+where the nuclei stop the columns that cross the layers, and with them the texture. The model
+`laser_grains` (§355) takes the same rule on its growth by events.
+
+**The rule.**
+
+* Each phase has its law of growth, both at the undercooling under the liquidus of the ferrite.
+* The solid that a pool wets grows as the first phase, austenite, whatever it had solidified as.
+* A nucleus takes the phase whose tips are the faster at its undercooling, and a captured cell the
+  phase of its parent.
+* Ferrite turns into austenite of the same orientation, grain for grain (`second_growth`). The
+  part is thus of one phase for the solvers; phase 2 of the result marks the metal that solidified
+  as ferrite last. A grain can hold both, where a track cut a ferrite grain that grew on as
+  austenite.
+
+The laws of 316L (`STEEL_316L`, from the files of ExaCA) are, in m/s and K,
+
+    austenite  v = 3.1718 × 10⁻¹⁸ ΔT^12.024   up to 24.9 K, then 0.195,
+    ferrite    v = 5.6442 × 10⁻⁵ exp(0.37259 ΔT)   up to 23.9 K, then 0.416.
+
+Ferrite is the faster at every undercooling, so that every nucleus is ferrite.
+
+**Steep laws.** The step of §355, `u = u0 + q (δ / v(u) - τ)`, is solved by Newton's method. With a
+power of 12 the velocity is flat near zero and the method leaves for infinity: on 40 000 random
+steps, more than a third of the roots were wrong. The velocity being constant above the freezing range, the
+root is either explicit there or bounded by it, and Newton's method is kept between the bounds.
+The same steps then agree with a bracketing solver within 10⁻¹⁰ for the three laws.
+
+*Checks* (`tests/test_laser_grains.py`): the undercooling of a steady front of each phase is that
+of its law, within 2 %; a nucleus of ferrite takes over a front at 0.1 m/s that a nucleus of
+austenite of the same orientation only shares; nuclei take the faster of two laws that cross; two
+phases with one law give the grains of one phase, cell for cell, and their stiffness.
+
+**Against the calibration part** (`last_layer`). Rolchigo et al. etched a vertical section of a part
+printed at 200 W and 750 mm/s, tracks 75 µm apart in layers of 50 µm turned by 67°. In the last
+layer, 0.68 of the area had solidified as ferrite, in grains of 263.7 µm² on average. They fitted
+the density and the undercooling of the nuclei of ExaCA to these two numbers, on a simulation of
+the pool. The same nuclei are used here, 2.72 × 10¹⁴ per m³ at 2.94 ± 0.98 K, and nothing is
+fitted again. The pool differs:
+
+* its depth, 114 µm, is measured;
+* its width, 157 µm, is read on their figure 7b, where the scale bar gives 167 µm and the distance
+  between the tracks 147 µm;
+* its length, 255 µm, and its cooling rate, 4.65 × 10⁶ K/s, are not in the article. They come from
+  the conduction of an isolated track (`track`) with the properties and the absorption of 0.36 of
+  Knapp et al. (2025). For 300 W and 750 mm/s this gives 3.0 × 10⁶ K/s where they report a median
+  of 2.4 × 10⁶: the heat of the earlier tracks is missing.
+
+| Last layer of the calibration part | Runs | Ferrite | Mean area of its grains, µm² |
+| --- | --- | --- | --- |
+| Measured | | 0.68 | 263.7 |
+| ExaCA, two numbers fitted to them | | 0.67 | 216.8 |
+| Here, cells of 5 µm | 4 | 0.77 | 154 |
+| cells of 2.5 µm | 2 | 0.77 | 144 |
+| cells of 1.25 µm, a smaller box | 1 | 0.76 | 139 |
+| *Cells of 5 µm:* pool 147 µm wide | 2 | 0.78 | 159 |
+| pool 167 µm wide | 2 | 0.79 | 164 |
+| pool 287 µm long, 3.7 × 10⁶ K/s | 2 | 0.78 | 165 |
+| pool 380 µm long, 2.4 × 10⁶ K/s | 2 | 0.80 | 188 |
+| half the nuclei | 2 | 0.71 | 207 |
+| twice the nuclei | 2 | 0.84 | 117 |
+| without the grains of one cell, 25 µm² | 1 | 0.77 | 200 |
+| without those of one and two cells | 1 | 0.77 | 232 |
+
+There is a little too much ferrite, and its grains are a third to a half smaller than measured.
+Neither the cells nor the estimated numbers of the pool explain it; the nuclei that ExaCA loses at
+the border of the pool may explain a part of it (below). The density of the nuclei moves both
+numbers, and half of it would bring them closer; it was fitted to these two numbers through another
+model and another pool, and it is kept here, since to fit it again would leave nothing to compare.
+The mean area is a weak test: it is over the number of grains, so that the small pieces that a
+section cuts weigh on it, and the article gives its own value within 25 %. The way of counting does
+not make the difference. The scripts of the article (Rolchigo, Knapp & Coleman 2026) count the
+connected patches of the section, once those of at most six cells of 1.25 µm have gone to their
+neighbours; counted so, the grains are 161 µm² instead of 141 with cells of 1.25 µm, and 145 and 153
+instead of 142 and 146 in two draws with cells of 2.5 µm.
+
+**One phase against two** (`cross_section`). The part P22 was printed at 350 W and 1050 mm/s,
+tracks 90 µm apart. Its depth, 140 µm, is read on figure 7 of Knapp et al. (2025), and its width,
+193 µm, is only taken in the proportion of the other pool. On a horizontal section of 300 µm,
+500 µm above the plate, with cells of 4 µm:
+
+| P22 | Areas, mean / median / deviation, µm² | `<100>` / `<110>` / `<111>` along Y | along Z |
+| --- | --- | --- | --- |
+| EBSD | 130 / 63 / 195 | 1.0 / 0.9 / 1.2 | 0.6 / 1.8 / 0.8 |
+| ExaCA, one phase | 430 / 56 / 1238 | 0.88 / 1.18 / 0.70 | 0.38 / 0.55 / 1.58 |
+| Here, one phase, 3 seeds | 132 / 80 / 180 | 0.87 / 1.10 / 0.97 | 0.86 / 0.94 / 1.09 |
+| ExaCA, two phases | 160 / 84 / 199 | 0.90 / 0.95 / 1.00 | 0.90 / 1.00 / 1.03 |
+| Here, two phases, 3 seeds | 177 / 96 / 205 | 0.95 / 1.03 / 0.92 | 0.96 / 1.06 / 1.03 |
+
+The densities of the axes are in multiples of a random texture, here in cones of 15°. With
+two phases the areas are near those of ExaCA, a third above the measured mean, and there is almost
+no texture; the weak `<110>` texture of the measurement along Z is missing, as it is from ExaCA.
+
+*The contrast of the article comes from the limit of the velocity.* With one phase the article finds
+very large grains that the second phase removes. Here one phase already gives small grains without
+texture, smaller than two phases do in the three seeds: with the laws of this section, the agreement
+with two phases is no evidence for the second phase on this part. Neither the height of the section
+nor the cells explain it (137 µm² at 1 mm above the plate; 176, 152 and 131 µm² for cells of 10,
+6.25 and 5 µm). ExaCA itself (version 2.2.0-dev, commit 6d59f5e) was then run on the history of
+melting of this pool, with the same tracks and the same times of the liquidus. On one scan, 200 µm
+above the plate, over 300 µm, the patches counted as the article counts them:
+
+| Mean / median / deviation of the areas, µm² | Cells, µm | ExaCA | Here |
+| --- | --- | --- | --- |
+| One phase, velocity limited | 2.5 | 122 / 75 / 164 | 108 / 62 / 150 |
+| Two phases, velocity limited | 2.5 | 168 / 94 / 191 | 175 / 88 / 214 |
+| One phase, no limit | 2.5 | 230 / 44 / 563 | 246 / 62 / 622 |
+| Two phases, no limit | 2.5 | 224 / 44 / 589 | |
+| One phase, no limit, over 280 µm | 1.25 | 382 / 44 / 916 | |
+
+The two codes agree, with the limit and without it. With it neither gives the contrast. Without it
+the very large grains grow, with one phase and with two, and with the cells of the article ExaCA
+comes near its 430 / 56 / 1238, on 205 patches. The files of the article tell which laws it took:
+`SS316L_Austenite.json` of ExaCA 2.1.0 for its runs with one phase, which has no limit, and
+`SS316L_AusteniteFerrite.json` for those with two, which limits both. On this pool, the large grains
+thus go with the limit, and not with the ferrite. That holds for a pool partly estimated; the
+article compares runs with and without the limit in its supplement, not read here. The austenite is
+limited to 0.19 m/s where the beam moves at 1.05 m/s: the front falls behind, and the nuclei have a
+thick undercooled layer to grow in. The one-phase law of Knapp et al. (2025) does the same in ExaCA
+(cells of 5 µm: 112 µm² with a limit, 423 and 437 without).
+`cross_section(phases=1, freezing_range=60)` lifts the limit here; it counts each grain once,
+whatever its patches.
+
+*The cells near the border.* On the pool of P22 ExaCA gives 0.49 of ferrite and this model 0.68
+(0.42 in the article). On a slice of one track, refined, this model stays at 0.82 for cells of 2.5,
+1.25 and 0.6 µm (means of five, three and three draws, deviation 0.02), while ExaCA rises: 0.69 and
+0.71 for 2.5 and 1.25 µm. On half of the slice, one draw, it gives 0.73, 0.77 and 0.78 for 1.25, 0.6
+and 0.3 µm where this model gives 0.84, 0.85 and 0.82. Under the border the undercooled layer is 0.2
+to 1 µm thick, less than a cell. ExaCA lets a cell be captured before it has cooled to the
+undercooling of its nucleus, which is then lost (about a tenth of them at 1.25 µm); here the nuclei
+start in time order, and all do. The density of the article was fitted with ExaCA and cells of
+1.25 µm. It may make up for the nuclei lost there, which would explain a part of the excess of ferrite
+on the calibration part, 0.77 for 0.68; this was not tested. Without the limit the same loss leaves
+ExaCA fewer and larger grains, 978 µm² for 341 on average when each is counted once, but about as
+many patches (392 and 366).
+
+**Limits.** The pool is the half ellipsoid of §355 with one rate of cooling, and two of its four
+numbers are estimates. The pool of P22 is still less known than that of the calibration part. The
+transformation of the ferrite is taken as complete and without new grains, and the composition
+does not enter: the laws are those of one 316L.
+
 ## 396. A specimen a few grains across, pulled to its fracture (`validation.ambench_microtensile`)
 
 **The question.** AM Bench 2022 pulled one alloy, IN625 printed by laser, at two sizes: flat
@@ -43767,3 +43944,15 @@ See [specification.md](specification.md#14-references). In addition:
   Shumeyko, C. M., Westrich, J. R., Orski, S. V., Gair, J. L. (2020). AMB2018-03: Benchmark
   physical property measurements for material extrusion additive manufacturing of
   polycarbonate. *Integr. Mater. Manuf. Innov.* 9, 358–375. doi:10.1007/s40192-020-00188-y.
+* Knapp, G. L., Reeve, S. T., Coleman, J., Rolchigo, M., Stump, B., DeWitt, S., Plotkowski, A.
+  (2025). Myna: connecting powder bed fusion build data to simulation tools for digital twin
+  applications. *Comput. Mater. Sci.* doi:10.1016/j.commatsci.2025.114094.
+* Knapp, G., Coleman, J., Rolchigo, M. (2025). Simulated microstructures for laser powder bed
+  fusion additive manufacturing using Myna, AdditiveFOAM, and ExaCA. Dataset, Oak Ridge
+  National Laboratory. doi:10.13139/ORNLNCCS/2526204.
+* Rolchigo, M., Knapp, G., Coleman, J. (2026). Input data for multiphase stainless steel
+  process-microstructure modeling using ExaCA. Dataset, Oak Ridge National Laboratory.
+  doi:10.13139/OLCF/3438646.
+* Rolchigo, M., Coleman, J., Knapp, G., Nayir, S., Plotkowski, A., Nandwana, P. (2027). A
+  two-phase cellular automata model of grain structure in laser powder bed fusion-processed
+  stainless steel. *Acta Mater.* 324, 123003.

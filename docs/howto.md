@@ -135,6 +135,32 @@ built = scan.generate(mg.Domain((100, 100, 100), periodic=False, unit="um"), see
 print(len(built.orientations), built.attributes)
 ```
 
+An austenitic steel can solidify as ferrite, which turns into austenite before the next track.
+`STEEL_316L` holds the growth laws of both phases and the nuclei of 316L; phase 2 of the result
+is the metal that solidified as ferrite, which etching shows, and the solvers take the same
+crystal for both phases ([theory](theory.md), §395):
+
+```python
+from morphogen.models.laser_grains import STEEL_316L
+
+steel = LaserGrains(
+    **STEEL_316L,
+    width=157,
+    depth=114,
+    length=255,
+    speed=750,
+    cooling_rate=4.65e6,
+    hatch=75,
+    layer=50,
+    angles=(0,),
+    rotation=67,
+    cell=5,
+    run_in=50,
+)
+part = steel.generate(mg.Domain((100, 100, 100), periodic=False, unit="um"), seed=0)
+print(part.attributes["second_phase"])  # the share of ferrite
+```
+
 A map is a section: where the third dimension matters, a polycrystal of space takes the
 texture of the map, each cell the orientation of a grain drawn with its area:
 
@@ -148,6 +174,9 @@ polycrystal = textured.generate(mg.Domain.cube(10.0), seed=1)
 poles = texture.pole_figure(polycrystal.orientations, (1, 0, 0))
 print(round(poles.at([0, 0, 1]), 1))  # the cube component of the map: 5.7 times random
 ```
+
+The grains of a printed part computed by ExaCA are read as a volume, with their
+orientations: [measures](measures.md#grain-structures-computed-by-exaca).
 
 ### ... get a surface for a printer or a CAD tool?
 
