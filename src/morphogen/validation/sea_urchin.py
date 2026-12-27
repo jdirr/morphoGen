@@ -38,7 +38,7 @@ from morphogen.domain import Domain
 from morphogen.image import VoxelImage
 from morphogen.models.stereom import Stereom
 
-#: The scan of the plate: name, address, size, SHA-256 sum
+#: The scan of the plate (name, address, size in bytes, SHA-256 sum)
 SCAN = {
     "name": "1_69_inner_interambulacral_plate.tif",
     "url": "https://zenodo.org/records/10549062/files/1_69_inner_interambulacral_plate.tif",
@@ -52,7 +52,7 @@ THRESHOLD = 33124
 COLUMNS = ("volume_fraction", "cell", "solid_largest", "solid_radius", "solid_deviation",
            "pore_largest", "pore_radius", "pore_deviation", "surface", "curvature")  # fmt: skip
 _NAN = float("nan")
-#: Table 1 of Jessop et al. (2024): the eight samples of each stereom
+#: The eight samples of each stereom, Table 1 of Jessop et al. (2024)
 TABLE = {
     "diamond": np.array([
         (0.30, 39, 8.45, 5.43, 1.07, 12.65, 10.07, 1.27, 0.09, 0.0209),
@@ -85,7 +85,7 @@ TABLE = {
         (0.51, _NAN, 16.29, 11.47, 1.94, 16.98, 11.80, 2.31, 0.07, 0.0039),
     ]),
 }  # fmt: skip
-#: First voxels (z, y, x: page, row, column) of cubes of 94 voxels of the scan
+#: First voxels (page, row and column of the scan) of cubes of 94 voxels in each stereom
 WINDOWS = {
     "primitive": ((0, 564, 852), (94, 846, 664), (282, 846, 476), (564, 658, 476),
                   (658, 752, 476)),

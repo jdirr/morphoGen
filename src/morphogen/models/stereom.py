@@ -75,17 +75,18 @@ from morphogen.seeding import SeedLike, make_rng
 
 #: The nodal functions, by their code in the kernels
 SURFACES = {"primitive": 0, "diamond": 1}
-#: The largest value of the nodal functions (their least: its opposite)
+#: The largest value of the nodal functions (the least is its opposite)
 _HIGHEST = {"primitive": 3.0, "diamond": math.sqrt(2.0)}
-#: The harmonics of the nodal functions (cycles per cell along its axes): one of each pair
+#: The harmonics of the nodal functions (cycles per cell along its axes), one of each pair
 _HARMONICS = {
     "primitive": np.eye(3),
     "diamond": np.array([(1, 1, 1), (-1, 1, 1), (1, -1, 1), (1, 1, -1)], dtype=float),
 }
-#: The three stereoms of the sea urchin *Cidaris rugosa* (micrometres and degrees): cells,
-#: fractions, angle of the axes and orientation of the Diamond of Jessop et al. (2024),
-#: Table 1 (means of eight samples each); orientation of the Primitive, disorder of the
-#: three and cell of the disordered one fitted on their scan (theory notes 402)
+#: The three stereoms of the sea urchin *Cidaris rugosa* (micrometres and degrees). The
+#: fractions, the cells of the first two, the angle of the axes and the orientation of the
+#: Diamond are those of Jessop et al. (2024), Table 1 (means of eight samples each). The
+#: orientation of the Primitive, the disorder of the three and the cell of the disordered one
+#: are fitted on their scan (theory notes 402)
 STEREOMS = {
     "primitive": {
         "surface": "primitive", "cell_size": 26.0, "volume_fraction": 0.38, "angle": 77.0,
