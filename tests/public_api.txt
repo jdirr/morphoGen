@@ -10371,7 +10371,7 @@ morphogen.morphology.boolean_checks.boolean_checks(image, phase=1, *, false_alar
 morphogen.morphology.fibre_tracking.AREA_REACH
 morphogen.morphology.fibre_tracking.ASSIGNMENTS
 morphogen.morphology.fibre_tracking.DETECTIONS
-morphogen.morphology.fibre_tracking.FibreTracks(axis, fibre, slice, centre, area, spacing, origin, shape, gaps, cut=None, merged=None, stitches=0)
+morphogen.morphology.fibre_tracking.FibreTracks(axis, fibre, slice, centre, area, spacing, origin, shape, gaps, cut=None, merged=None, stitches=0, centroid=None)
 morphogen.morphology.fibre_tracking.FibreTracks.angles(self, *, smoothing=None, min_slices=2)
 morphogen.morphology.fibre_tracking.FibreTracks.centreline(self, i, *, smoothing=0.0)
 morphogen.morphology.fibre_tracking.FibreTracks.count
@@ -10382,12 +10382,14 @@ morphogen.morphology.fibre_tracking.FibreTracks.radii(self)
 morphogen.morphology.fibre_tracking.FibreTracks.slices_of(self, i)
 morphogen.morphology.fibre_tracking.FibreTracks.span(self)
 morphogen.morphology.fibre_tracking.FibreTracks.structure(self, *, radius=None, smoothing=None, min_slices=2)
+morphogen.morphology.fibre_tracking.FibreTracks.uncut(self)
 morphogen.morphology.fibre_tracking.FibreTracks.whole(self)
 morphogen.morphology.fibre_tracking.MEMORY
 morphogen.morphology.fibre_tracking.MERGED_AREA
 morphogen.morphology.fibre_tracking.SCORES
 morphogen.morphology.fibre_tracking.model_centrelines(micro, heights)
 morphogen.morphology.fibre_tracking.track_fibres(image, *, axis=2, phase=None, threshold=None, denoise=0.0, separate=True, prominence=None, min_pixels=4, max_shift=None, first_shift=None, max_gap=2, assignment='optimal', stitch=None, detect='sections', radius=None, score='contrast', min_score=None)
+morphogen.morphology.fibre_tracking.whole_centres(centroid, radius, slope, box, *, tol=0.0001)
 morphogen.morphology.identification.CANDIDATES
 morphogen.morphology.identification.Candidate(name, model, predicted, score, note='')
 morphogen.morphology.identification.Candidate.total

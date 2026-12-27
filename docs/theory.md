@@ -34753,10 +34753,32 @@ it across a few diameters within much less than half a radius. A gate growing wi
 stitched the fragments of noisy scans to the ends of fibres: 770 stitches and a
 misalignment four times too large at 500 photons, before the lengths were required.
 
+**The sections cut by the frame** (`FibreTracks.uncut`, `whole_centres`). The centroid of a
+section that a side of the image cuts is that of its part in the image. A side through the middle
+of an upright fibre of radius `r` leaves half a disc, whose centroid is `4r/3π = 0.42r` inside; the
+section of a tilted fibre is longer, and its centroid further off. The centre line would bend
+inwards at its ends, and the short tracks of the fibres that cross a corner would turn. Once the
+fibres are linked, the centre of each such section is moved to that of the whole section. A
+cylinder of radius `r` along `(s, 1)`, `s` its shift in the plane per unit of height, cuts the
+plane in the ellipse
+
+$$E(c) = \{x : |x - c|^2 - \frac{((x - c)\cdot s)^2}{1 + |s|^2} \le r^2\},$$
+
+and the centre sought is the `c` for which the centroid of `E(c)` inside the frame is the one
+measured. One side, two at a corner and any tilt are alike. The integrals are taken over strips
+normal to one side, exact along each, at 24 heights of Gauss and Legendre, and the equation is
+solved by Newton's method in steps of at most `0.3r`. `s` is fitted on the sections of the fibre clear of
+the frame when there are five or more, else on all; a fibre of fewer than five sections has no
+known direction and is taken upright. `r` is the fibre's own radius below. The centroid gives
+both coordinates of the centre, where the area of the part would give one. Where the frame is narrower
+than the section, the centroid says nothing of the centre that way and is kept. A centre may lie
+out of the image; the centroids measured stay in `FibreTracks.centroid`. §383 measures the gain.
+
 **The fibres.** The centre line of a fibre is its centroids in the order of the slices, the
 slices it missed interpolated. Its equivalent radius is `√(A cos t/π)`, with `A` the median
-area of its sections and `t` its mean tilt: a fibre tilted by `t` cuts a plane in an ellipse
-of area `πr²/cos t`. A fibre is *whole* where its centre line stays at least its radius and
+area of its sections clear of the frame and `t` its mean tilt: a fibre tilted by `t` cuts a plane
+in an ellipse of area `πr²/cos t`. A fibre whose every section is cut takes the median radius of
+the others. A fibre is *whole* where its centre line stays at least its radius and
 a pixel from the sides of the slices. Its sections may be merged with others that reach the
 frame, so the sections that touch the frame do not decide it. `structure` makes the fibres
 a realization, chains of spherocylinders through their centre lines smoothed along the axis
@@ -34808,6 +34830,15 @@ fraction, radius, smoothed misalignment and correlation lengths measured.
   right radius; the radius found within 6 % at four and ten pixels across; Creveling et
   al.'s likelihood: the two Gaussians of a mixture found, four separated fibres in noise
   found; a fibre cut by the frame found, flagged cut, of its visible area;
+- the centre of a disc cut at −1.5, −0.4, 0, 0.7 and 1.9 radii from each side, found again from the
+  centroid of its part (that of a circular segment); ellipses of tilts up to 60°, cut by a side or
+  at a corner, their parts sampled on a grid, within 0.02 for radii of 1 to 1.6; a section clear of
+  the frame left alone, and a frame narrower than the section;
+- fibres of radius 4 at 0°, 30° and 45° that leave by the sides, and rows that the frame cuts all
+  along: the centres of the sections cut four times nearer at least than their centroids, by
+  sections and by templates, every direction within 2°, the radii of the rows cut all along
+  those of the others; the realization of the tracks has the fraction of the image beside its
+  sides;
 - two fibres drifting into each other, the watershed off: their merged sections shared,
   both kept to the end;
 - the frame: a fibre across it not whole, the other whole;
@@ -34909,13 +34940,8 @@ its sides and load it without periodicity, shrinking the radii of fibres that to
 
 **The fibres kept.** The fibres span at least 0.9 of the slices (`min_fraction`). Their
 centres are held at the ends over the slices they miss, and smoothed along the axis by
-their median radius. A section cut by a side of the frame has a centroid pulled inside
-and an area short of the fibre's. The centre of a disc of radius `r` at the signed
-distance `x` from a side has the area `A(x) = r² acos(−x/r) + x√(r² − x²)` inside, so `x`
-solves `A(x) = A` (Brent's method). The centre is moved along the normal of the side
-nearest the centroid, its tangential coordinate kept. `r` is the fibre's own radius from
-the sections clear of the frame; for a fibre whose every section is cut, it is the median
-radius of the others.
+their median radius. The sections cut by the sides of the frame have the centres and the radii of
+the whole fibres (§327).
 
 A fibre is kept whole if its mean centre lies in the box, and left out otherwise. Each
 fibre then counts once and whole, and the expected fraction of the cell is the region's.
@@ -34936,8 +34962,6 @@ radius). A fibre that cannot be freed is dropped, the one pushed hardest first. 
 become closed chains of spherocylinders, a `PrimitiveUnion` of a periodic domain.
 
 **Checked** (`tests/test_fibre_tracking.py`):
-- the centre of a disc cut at `x` = −1.5, −0.4, 0, 0.7 and 1.9 radii by each side, found
-  again from its area; an uncut disc left alone;
 - the image of a periodic realization of `long_fibers` (0.45, radius 2.5, RMS 3°, `l` =
   12, 80 × 80 × 160 voxels), its periodicity forgotten: its 37 fibres rebuilt, none dropped,
   the fraction within 1 %, the drifts below 0.3°, no overlap, the centre lines within 0.15
@@ -39176,11 +39200,11 @@ one track in 95 % of their slices or more:
 | pixels across, plies | sections found | false | fibres whole | tracks | scatter of the centres (pixels) | radius over the true one |
 |---|---|---|---|---|---|---|
 | 4.1, 0° | 0.976 | 0 | 0.914 of 525 | 816 | 0.12 | 0.79 |
-| 4.1, ±45° | 0.992 | 0 | 0.958 of 1196 | 1472 | 0.16 | 0.76 |
-| 4.1, +45/−60° | 0.977 | 0.002 | 0.838 of 1162 | 2165 | 0.20 | 0.77 |
-| 8.8, all three | 1.000 | 0 | 1.000 of 526, 1285, 1253 | 839, 1472, 1443 | 0.09 to 0.28 | 0.75 to 0.90 |
-| 14.4, all three | 1.000 | 0 | 1.000 of 525, 1295, 1267 | 669, 1448, 1437 | 0.17 to 0.41 | 0.87 to 0.89 |
-| 17, all three | 1.000 | 0 | 1.000 of 525, 1303, 1276 | 716, 1447, 1489 | 0.12 to 0.39 | 0.86 to 0.89 |
+| 4.1, ±45° | 0.992 | 0 | 0.958 of 1196 | 1472 | 0.16 | 0.75 |
+| 4.1, +45/−60° | 0.977 | 0.002 | 0.838 of 1162 | 2165 | 0.20 | 0.76 |
+| 8.8, all three | 1.000 | 0 | 1.000 of 526, 1285, 1253 | 839, 1472, 1443 | 0.09 to 0.28 | 0.75 to 0.88 |
+| 14.4, all three | 1.000 | 0 | 1.000 of 525, 1295, 1267 | 669, 1448, 1437 | 0.17 to 0.41 | 0.87 |
+| 17, all three | 1.000 | 0 | 1.000 of 525, 1303, 1276 | 716, 1447, 1489 | 0.12 to 0.39 | 0.86 to 0.87 |
 
 (The tracks outnumber the fibres compared because these leave out the fibres near the frame.)
 With the former gate the results from 8.8 pixels are the same; at 4.1 pixels 0.919 of the fibres
@@ -39199,22 +39223,23 @@ use on such images.
 size and tilt, a Kalman filter, broken tracks stitched) on these twelve scans by five measures.
 `track_errors` takes them on our tracks, over the whole field, the fibres cut by the frame
 included. In per cent: the true fibres that have a track, and the mean errors of the centres
-over the diameter, of the length of the tracks and of the area of the sections.
+over the diameter, of the length of the tracks and of the area of the sections. The truth lists a
+fibre as long as its centre is in the image, so our centres out of it are left out.
 
 | pixels across, plies | fibres found: tracks of 3 slices, of 11 | theirs | position: all, clear of the frame | theirs | length | theirs | area | theirs | direction, median (°) |
 |---|---|---|---|---|---|---|---|---|---|
-| 4.1, 0° | 99.5, 99.2 | 100.0 | 5.0, 3.0 | 5.9 | 0.9 | 0.1 | 39 | 63 | 0.012 |
-| 4.1, ±45° | 98.3, 89.5 | 93.9 | 6.1, 3.8 | 7.4 | 1.9 | 7.4 | 43 | 64 | 0.090 |
-| 4.1, +45/−60° | 96.8, 86.0 | 94.2 | 7.1, 4.8 | 8.5 | 5.5 | 6.2 | 41 | 48 | 0.102 |
-| 8.8, 0° | 100.0, 99.8 | 99.5 | 4.4, 1.0 | 4.4 | 0.1 | 0.0 | 45 | 48 | 0.003 |
-| 8.8, ±45° | 100.0, 96.2 | 96.3 | 5.8, 2.0 | 5.2 | 1.3 | 7.5 | 21 | 35 | 0.174 |
-| 8.8, +45/−60° | 99.8, 95.4 | 94.4 | 6.8, 3.2 | 5.2 | 1.9 | 7.6 | 20 | 24 | 0.261 |
-| 14.4, 0° | 100.0, 100.0 | 100.0 | 4.5, 1.2 | 4.2 | 0.0 | 0.2 | 25 | 39 | 0.001 |
-| 14.4, ±45° | 100.0, 99.9 | 95.7 | 5.7, 1.6 | 5.0 | 1.4 | 6.7 | 22 | 34 | 0.180 |
-| 14.4, +45/−60° | 99.6, 98.7 | 96.2 | 6.8, 2.9 | 5.6 | 2.2 | 6.6 | 20 | 25 | 0.270 |
-| 17, 0° | 100.0, 100.0 | 100.0 | 1.0, 0.8 | 0.4 | 0.0 | 0.0 | 26 | 35 | 0.001 |
-| 17, ±45° | 100.0, 100.0 | 96.1 | 2.3, 1.1 | 1.2 | 1.1 | 6.2 | 22 | 35 | 0.181 |
-| 17, +45/−60° | 99.9, 99.4 | 96.5 | 3.7, 2.4 | 1.8 | 1.9 | 5.9 | 21 | 26 | 0.279 |
+| 4.1, 0° | 99.5, 99.2 | 100.0 | 4.9, 3.0 | 5.9 | 0.9 | 0.1 | 39 | 63 | 0.012 |
+| 4.1, ±45° | 98.3, 89.5 | 93.9 | 5.8, 3.8 | 7.4 | 1.5 | 7.4 | 44 | 64 | 0.044 |
+| 4.1, +45/−60° | 96.8, 86.0 | 94.2 | 6.9, 4.8 | 8.5 | 5.0 | 6.2 | 42 | 48 | 0.057 |
+| 8.8, 0° | 100.0, 99.8 | 99.5 | 4.3, 1.0 | 4.4 | 0.1 | 0.0 | 44 | 48 | 0.003 |
+| 8.8, ±45° | 100.0, 96.2 | 96.3 | 5.2, 2.0 | 5.2 | 1.0 | 7.5 | 23 | 35 | 0.030 |
+| 8.8, +45/−60° | 99.8, 95.4 | 94.4 | 6.2, 3.2 | 5.2 | 1.0 | 7.6 | 23 | 24 | 0.046 |
+| 14.4, 0° | 100.0, 100.0 | 100.0 | 4.3, 1.2 | 4.2 | 0.0 | 0.2 | 25 | 39 | 0.001 |
+| 14.4, ±45° | 100.0, 99.9 | 95.7 | 5.2, 1.6 | 5.0 | 1.2 | 6.7 | 24 | 34 | 0.028 |
+| 14.4, +45/−60° | 99.6, 98.7 | 96.2 | 6.1, 2.9 | 5.6 | 1.0 | 6.6 | 23 | 25 | 0.047 |
+| 17, 0° | 100.0, 100.0 | 100.0 | 0.8, 0.8 | 0.4 | 0.0 | 0.0 | 25 | 35 | 0.001 |
+| 17, ±45° | 100.0, 100.0 | 96.1 | 1.6, 1.1 | 1.2 | 1.2 | 6.2 | 24 | 35 | 0.025 |
+| 17, +45/−60° | 99.9, 99.4 | 96.5 | 3.0, 2.4 | 1.8 | 0.9 | 5.9 | 23 | 26 | 0.043 |
 
 (Theirs: Tables 1 and 2, and the bars of Figs. 12 to 14, measured. "Clear of the frame" is over
 the sections that do not touch it, the shift below taken off. They say that tracks of 10 slices
@@ -39224,33 +39249,52 @@ they miss 6 % only: the rule was not strict, so that both counts are given.)
 *Fibres.* With tracks of 3 slices and more, 97 to 100 % of the fibres of the plies at an angle
 are found, for their 94 to 97 %; with 11, more than theirs from 14.4 pixels, as many at 8.8, and
 fewer at 4.1 (86 to 90 % for 94 %). The tracks of these plies are nearer to their true length (1
-to 6 % off, for 6 to 8 %). At 0° both find nearly all, over their whole length.
+to 5 % off, for 6 to 8 %). At 0° both find nearly all, over their whole length.
 
-*Centres.* Ours are the nearer at 4.1 pixels, theirs on the finer scans: at 17, theirs are off
-by 0.4 to 1.8 % of a diameter and ours by 1.0 to 3.7 %. Much of ours comes from the sections cut
-by the frame, 5 to 11 % off, whose centre is that of the part in the image (`FibreTracks.cut`
-marks them); clear of the frame the error is 0.8 to 2.4 %. On the scans of 8.8 and 14.4 pixels
+*Centres.* Ours are the nearer at 4.1 pixels, as near at 0° and ±45° on the scans of 8.8 and 14.4,
+and theirs are the nearer elsewhere: at 17, theirs are off by 0.4 to 1.8 % of a diameter and ours
+by 0.8 to 3.0 %. On the scans of 8.8 and 14.4 pixels
 both hold the shift of the tables (next paragraph), which alone makes 4.2 %. They do not mention
 it, but it explains why their error at 0° falls from 4.2 to 0.4 % between 14.4 and 17 pixels.
 
-*Areas* are too small in both, for the profile of the fibres (below): by 20 to 45 % here, and by
+*Areas* are too small in both, for the profile of the fibres (below): by 23 to 44 % here, and by
 24 to 64 % there, as they keep the least radius along each track, where we take the median.
-*Directions*: half our fibres are within 0.3° of the true line, but the mean goes up to 1.2° in
-the plies at an angle. At ±45° and 17 pixels, the tracks with less than a tenth of their
-sections cut by the frame are 0.16° off on average, and those with more than three tenths,
-mostly short, 5 to 9°: leave them out where directions matter. The paper gives the error in per
+*Directions*: half our fibres are within 0.06° of the true line, and the mean is 0.35° at most. At
+±45° and 17 pixels, the tracks with less than a tenth of their sections cut by the frame are 0.02°
+off on average, and those with more than three tenths, mostly short (28 slices, the median), 2.1°.
+The paper gives the error in per
 cent, 0.03 to 1.04 for these plies, without saying of what angle, so that it is not compared.
+
+**The sections cut by the frame** are 6 to 14 % of those of the tracks. With their centres at the
+centroids of their parts in the image, as in the first version of these tables, they were 4.6 to
+11.3 % of a diameter off, for 0.8 to 4.9 % clear of the frame. Put back whole (§327), the shift of
+the stack taken off:
+
+| pixels across (0° / ±45° / +45, −60°) | cut sections (%): centroids | whole | clear sections (%) | mean error of the directions (°): centroids | whole |
+|---|---|---|---|---|---|
+| 4.1 | 5.9 / 8.0 / 9.7 | 3.7 / 4.9 / 7.1 | 3.0 / 3.8 / 4.9 | 0.01 / 0.17 / 0.16 | 0.02 / 0.08 / 0.09 |
+| 8.8 | 4.6 / 9.6 / 11.3 | 2.4 / 3.3 / 5.2 | 1.0 / 2.0 / 3.2 | 0.00 / 0.60 / 0.53 | 0.00 / 0.12 / 0.12 |
+| 14.4 | 5.8 / 9.2 / 11.1 | 1.9 / 2.8 / 4.8 | 1.2 / 1.6 / 2.9 | 0.00 / 1.14 / 1.08 | 0.00 / 0.29 / 0.35 |
+| 17 | 5.4 / 8.9 / 10.9 | 1.8 / 2.4 / 4.6 | 0.8 / 1.1 / 2.4 | 0.00 / 1.16 / 1.17 | 0.00 / 0.28 / 0.35 |
+
+At ±45° and 17 pixels, the tracks with less than a tenth of their sections cut were 0.16° off, and
+those with more than three tenths 7.5°. The model is a section of one grey level, where these
+fibres are brighter inside: the radii of the tracks, too small for that reason (below), put the
+centres nearer than the true radii would. The 30 956 cut sections of the largest scan take 1.4 s.
 
 The centres are off by a constant 0.03 of a diameter from those of the tables, which is half a
 pixel of the finest scans on each axis: the coarser scans were made from these without moving
-the origin. The scatter is taken about it. The radii come out small, by 10 to 25 %, because the
+the origin. The scatter is taken about it. The radii come out small, by 12 to 25 %, because the
 images imitate the profile of fibres in real scans, which their authors put down to beam
 hardening: brightest in a ring at half the radius, and darker at the edge than the matrix. Give
 `radius` where the size of the fibres matters. Emerson et al.'s region (§337) is tracked with
 the new default as before: 31 491 tracks instead of 31 807, the angles the same to 0.001°.
 
 *Limits.* The scans are synthetic: fibres perfectly straight, of two phases, without voids or
-cracks. Their profile is that of a real fibre, but the noise is Gaussian.
+cracks. Their profile is that of a real fibre, but the noise is Gaussian. The templates are discs:
+on an image of sharp edges, of fibres 8 voxels across, a section at 55° or 60° to the axis, twice as
+long as wide, is often found twice (1.4 to 1.9 centres for one). A blur of a voxel, which scans have,
+nearly removes it (1.0 to 1.2).
 
 ## 384. Fibres of kidney-shaped section, and a carbon-fibre ply from its constituents (`models.kidney_fibers`, `validation.carbon_ply`)
 
