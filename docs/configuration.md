@@ -238,8 +238,10 @@ homogenization:        # apparent properties of every realization
   properties: [bulk_modulus, shear_modulus, conductivity, stiffness, conductivity_tensor,
                thermal_expansion]   # materials with expansion: alpha | [a_a, a_c] | 3 x 3
                # the other transports: electrical_conductivity, permittivity, permeability,
-               # diffusivity and their tensors (<name>_tensor); weak couplings: swelling,
-               # poroelastic; strong couplings (fft): piezoelectric, piezomagnetic,
+               # diffusivity and their tensors (<name>_tensor); worst_stress (fe, fft: the
+               # largest von Mises stress over all the macroscopic stresses of unit norm, its
+               # peak, q99, q95 and mean; with fields, that of each point); weak couplings:
+               # swelling, poroelastic; strong couplings (fft): piezoelectric, piezomagnetic,
                # magnetoelectroelastic, magnetoelectric, thermoelectric; harmonic regimes
                # (fft): dynamic_stiffness, complex_conductivity, refractive_index,
                # wave_attenuation (the waves of the homogenized medium: densities);
@@ -493,7 +495,7 @@ rve:                   # turns the run into an RVE study
                # tension.strength, tension.work (and .fracture_energy with a fracture);
                # named results: <property>.<result>[.<bc>], piezoelectric.e33,
                # dynamic_stiffness.shear_loss_1, wave_attenuation.s_attenuation_1,
-               # poroelastic.biot_coefficient,
+               # worst_stress.q95, poroelastic.biot_coefficient,
                # hydraulic_permeability.mean, acoustic.tortuosity, plate_stiffness.A11
                # (plate_stiffness.bending_E1, .swelling_kappa1 ...: the windows of a
                # plate of mesh.plate by their areas);

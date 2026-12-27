@@ -11,7 +11,7 @@ from typing import ClassVar
 import numpy as np
 from scipy import optimize
 
-from morphogen._utils import check_fraction, check_positive
+from morphogen._utils import as_triplet, check_fraction, check_positive
 from morphogen.distributions import Distribution
 from morphogen.domain import Domain, Grid
 from morphogen.kernels.union import UnionAccelerator
@@ -48,9 +48,11 @@ def _pairs_at(nodes_a, nodes_b, distance, same: bool):
     return out
 
 
-def unit_cell_struts(cell) -> np.ndarray:
+def unit_cell_struts(cell, whole: bool = False) -> np.ndarray:
     """Struts of a unit cell (a name of :data:`CELLS` or a :class:`CellSpec`) in
-    fractional coordinates, shape (n, 2, 3)."""
+    fractional coordinates, shape (n, 2, 3). The struts of the cells of
+    :data:`CROSSING_CELLS` that cross the faces of the cube are cut there (the other part
+    is that of the neighbouring cell), or left ``whole``, their middles on the faces."""
     if isinstance(cell, CellSpec):
         if cell.cell == "custom":
             base = np.asarray(cell.struts, dtype=float).reshape(-1, 2, 3)
@@ -58,10 +60,26 @@ def unit_cell_struts(cell) -> np.ndarray:
             base = _named_struts(cell.cell)
         if cell.reinforcement is not None:
             base = np.concatenate([base, _reinforcement(cell.reinforcement, cell.axis)])
-        if cell.curvature != 0.0:
+        if cell.curvature != 0.0:  # (the struts across the faces stay straight)
             base = _arcs(base, cell.curvature, cell.segments)
-        return base
-    return _named_struts(cell)
+        name = cell.cell
+    else:
+        base, name = _named_struts(cell), cell
+    return _cut_at_faces(base) if name in CROSSING_CELLS and not whole else base
+
+
+def _cut_at_faces(struts: np.ndarray) -> np.ndarray:
+    """The struts whose middle lies on a face of the cube and that cross it, each cut
+    there to its half inside; the others as they are."""
+    out = struts.copy()
+    middle = struts.mean(axis=1)
+    for axis in range(3):
+        for face, sign in ((0.0, 1.0), (1.0, -1.0)):
+            on = np.abs(middle[:, axis] - face) < 1e-9
+            for end in (0, 1):
+                beyond = on & (sign * (struts[:, end, axis] - face) < -1e-9)
+                out[beyond, end] = middle[beyond]
+    return out
 
 
 def _named_struts(cell: str) -> np.ndarray:
@@ -116,15 +134,73 @@ def _named_struts(cell: str) -> np.ndarray:
         middles = [p for p in itertools.product((0.0, 0.5, 1.0), repeat=3)
                    if sorted(p).count(0.5) == 1 or p == (0.5, 0.5, 0.5)]  # fmt: skip
         pairs = _pairs_at(tetrahedral, np.array(middles), 0.25 * math.sqrt(3.0), False)
+    elif cell == "fluorite":
+        # the bonds of the fluorite structure: each tetrahedral site joined to the four
+        # nearest nodes of the fcc lattice (the struts of the rhombic dodecahedron, moved
+        # by half an edge: another cell of the same lattice)
+        tetrahedral = np.array(list(itertools.product((0.25, 0.75), repeat=3)))
+        sites = np.vstack([_CORNERS, _FACE_CENTERS])
+        pairs = _pairs_at(tetrahedral, sites, 0.25 * math.sqrt(3.0), False)
+    elif cell == "truncated_cube":
+        # the edges of the regular truncated cube, whose corners leave regular octahedra
+        # (the truncated cubic honeycomb): edges sqrt(2) - 1, coordination 5
+        c = 1.0 - math.sqrt(0.5)
+        base = {p for a, b in itertools.product((0.0, 1.0), repeat=2) for d in (c, 1.0 - c)
+                for p in set(itertools.permutations((d, a, b)))}  # fmt: skip
+        vertices = np.array(sorted(base))
+        pairs = _pairs_at(vertices, vertices, math.sqrt(2.0) - 1.0, True)
+    elif cell == "isotruss":
+        # each node of the bcc lattice joined to its 8 first and 6 second neighbours
+        # (Messner 2016): the half diagonals, the edges and the axes from centre to centre
+        pairs = _pairs_at(_BODY_CENTER, _CORNERS, math.sqrt(3.0) / 2.0, False)
+        pairs += _pairs_at(_CORNERS, _CORNERS, 1.0, True)
+        neighbours = 2.0 * _FACE_CENTERS - 0.5
+        pairs += _pairs_at(_BODY_CENTER, neighbours, 1.0, False)
+    elif cell == "weaire_phelan":
+        pairs = _weaire_phelan()
     else:
         raise ValueError(f"cell: expected one of {sorted(CELLS)}, got {cell!r}")
     return np.array([[p, q] for p, q in pairs], dtype=float)
 
 
+def _weaire_phelan() -> list:
+    """The edges of the Weaire-Phelan structure (Weaire & Phelan 1994) with flat faces: the
+    partition of space into cells of equal volumes (1/8) around the sites of the A15
+    structure, two dodecahedra (at the corners and the centre of the cube) and six
+    tetrakaidecahedra. The faces between the two kinds are moved from the middles of their
+    sites (power diagram) until the volumes are equal: the dodecahedron, of volume 125/1024
+    in the Voronoi partition, grows by ``2^(7/3)/5``, which gives its vertices ``s/24 (1, 1,
+    1)`` and ``s/32 (0, 2, 1)``, ``s = 2^(7/3)``, their signs and cyclic permutations; the
+    other six are held by the symmetry. The struts whose middles are in the cube, whole."""
+    s = 2.0 ** (7.0 / 3.0)
+    signs = np.array(list(itertools.product((-1.0, 1.0), repeat=3)))
+
+    def cyclic(p):  # a point with its signs and its cyclic permutations
+        points = np.vstack([signs * np.roll(p, k) for k in range(3)])
+        return np.unique(points + 0.0, axis=0)
+
+    corner = np.vstack([signs * s / 24.0, cyclic((0.0, s / 16.0, s / 32.0))])
+    centre = np.vstack([signs * s / 24.0, cyclic((0.0, s / 32.0, s / 16.0))])
+    held = [np.roll((0.25 * k, 0.0, 0.5), j) for k in (1, 3) for j in range(3)]
+    cell = np.vstack([corner, centre + 0.5, np.array(held)])
+    shifts = np.array(list(itertools.product((-1.0, 0.0, 1.0), repeat=3)))
+    nodes = np.unique(np.round((cell[None] + shifts[:, None]).reshape(-1, 3), 12), axis=0)
+    nodes = nodes[np.all((nodes > -0.4) & (nodes < 1.4), axis=1)]
+    third = math.sqrt(3.0) * (0.5 - s / 12.0)  # between the dodecahedra, along a diagonal
+    held_to = math.sqrt((0.5 - s / 16.0) ** 2 + (0.25 - s / 32.0) ** 2)
+    pairs = []
+    for length in (s / 16.0, s * math.sqrt(21.0) / 96.0, third, held_to):
+        pairs += _pairs_at(nodes, nodes, length, True)
+    return [(p, q) for p, q in pairs
+            if np.all((0.5 * (p + q) > -1e-9) & (0.5 * (p + q) < 1.0 + 1e-9))]  # fmt: skip
+
+
 CELLS = (
     "cubic", "bcc", "fcc", "octet", "kelvin", "diamond", "pyrochlore", "octahedral",
-    "rhombic_dodecahedron",
+    "rhombic_dodecahedron", "fluorite", "truncated_cube", "isotruss", "weaire_phelan",
 )  # fmt: skip
+#: The cells some of whose struts cross the faces of the cube, their middles on them.
+CROSSING_CELLS = ("isotruss", "weaire_phelan")
 #: Struts added to a cell along an axis: the four edges of the cube along it, or the strut
 #: through its centre from face to face.
 REINFORCEMENTS = ("edges", "axis")
@@ -195,7 +271,7 @@ def _arcs(struts: np.ndarray, curvature: float, segments: int) -> np.ndarray:
     return np.array(out, dtype=float)
 
 
-def _unique_segments(start: np.ndarray, end: np.ndarray, scale: float):
+def _unique_segments(start: np.ndarray, end: np.ndarray, scale):
     """Remove duplicated struts (shared by neighbouring cells)."""
     a = np.round(start / scale, 9)
     b = np.round(end / scale, 9)
@@ -232,9 +308,11 @@ def periodic_struts(start, end, domain: Domain) -> tuple[np.ndarray, np.ndarray]
     return a[keep], b[keep]
 
 
-def lattice_struts(cell: str, cell_size: float, lower, upper) -> tuple[np.ndarray, np.ndarray]:
-    """All struts of the lattice anchored at the origin whose cells meet [lower, upper]."""
-    unit = unit_cell_struts(cell) * cell_size
+def lattice_struts(cell: str, cell_size, lower, upper) -> tuple[np.ndarray, np.ndarray]:
+    """All struts of the lattice anchored at the origin whose cells (of edges
+    ``cell_size``: one value or three) meet [lower, upper]."""
+    cell_size = np.asarray(cell_size, dtype=float)
+    unit = unit_cell_struts(cell, whole=True) * cell_size
     lo_idx = np.floor(np.asarray(lower) / cell_size).astype(int)
     hi_idx = np.ceil(np.asarray(upper) / cell_size).astype(int) - 1
     ranges = [range(lo_idx[a], max(hi_idx[a], lo_idx[a]) + 1) for a in range(3)]
@@ -249,18 +327,33 @@ def lattice_struts(cell: str, cell_size: float, lower, upper) -> tuple[np.ndarra
 _JITTER = np.array([math.sqrt(2.0) - 1.0, math.sqrt(3.0) - 1.0, math.sqrt(5.0) - 2.0]) / 2.0
 
 
-def lattice_fraction(cell: str, radius: float, n: int | None = None) -> float:
-    """Solid volume fraction of a lattice of unit cell size 1 (voxel estimate)."""
+def _shape(cell_size) -> tuple[float, tuple | None]:
+    """The size of a cell of edges ``cell_size`` (one value or three) and its edges over
+    it: the edge of a cube and None, or the cube root of the volume and three ratios of
+    product 1."""
+    edges = as_triplet(cell_size, "cell_size", positive=True)
+    if edges[0] == edges[1] == edges[2]:
+        return edges[0], None
+    size = math.prod(edges) ** (1.0 / 3.0)
+    return size, tuple(e / size for e in edges)
+
+
+def lattice_fraction(
+    cell: str, radius: float, n: int | None = None, edges: tuple | None = None
+) -> float:
+    """Solid volume fraction of a lattice of unit cell size 1 (voxel estimate, on about
+    ``n^3`` voxels), or of the unit cell of three ``edges`` of product 1."""
     if n is None:
         n = int(np.clip(math.ceil(10.0 / radius), 48, 256))
-    unit = Domain.cube(1.0, periodic=True)
-    start, end = lattice_struts(cell, 1.0, unit.lower, unit.upper)
-    shift = _JITTER / n  # voxels aligned with the struts would count them in batches
+    unit = Domain((1.0, 1.0, 1.0) if edges is None else edges, periodic=True)
+    counts = (n, n, n) if edges is None else tuple(max(1, math.ceil(n * e)) for e in edges)
+    step = unit.lengths / counts
+    start, end = lattice_struts(cell, unit.lengths, unit.lower, unit.upper)
+    shift = _JITTER * step  # voxels aligned with the struts would count them in batches
     seg = Segments(start - shift, end - shift, np.full(len(start), radius), round_caps=True)
     seg = with_periodic_images(seg, unit)
     acc = UnionAccelerator(None, seg, unit.lower, unit.upper, min_cell=2.0 / n)
-    counts = acc.count(unit.lower, np.full(3, 1.0 / n), (n, n, n), 1)
-    return float(counts.mean())
+    return float(acc.count(unit.lower, step, counts, 1).mean())
 
 
 def _key(cell):
@@ -271,44 +364,52 @@ def _key(cell):
 
 
 @lru_cache(maxsize=512)
-def strut_fraction(cell, r: float, t: float = 0.0, n: int | None = None) -> float:
-    """Solid fraction of a lattice of unit cell size 1, struts of radius ``r`` hollow
-    with walls ``t`` (0: solid): the union of the struts minus that of their bores.
-    Exact for the cubic cell, a voxel estimate on ``n^3`` voxels otherwise (default: 8
-    voxels across the walls of hollow struts, 10 across the radius of solid ones)."""
+def strut_fraction(
+    cell, r: float, t: float = 0.0, n: int | None = None, edges: tuple | None = None
+) -> float:
+    """Solid fraction of a lattice of unit cell size 1 (or of three ``edges`` of product
+    1), struts of radius ``r`` hollow with walls ``t`` (0: solid): the union of the struts
+    minus that of their bores. Exact for the cubic cell, a voxel estimate on ``n^3`` voxels
+    otherwise (default: 8 voxels across the walls of hollow struts, 10 across the radius of
+    solid ones)."""
     hollow = 0 < t < r
     cell = _key(cell)
     if cell == "cubic":  # three orthogonal cylinders per node, minus their overlaps
+        length = 3.0 if edges is None else math.fsum(edges)
 
         def union(x):
-            return 3.0 * math.pi * x * x - 8.0 * math.sqrt(2.0) * x**3
+            return length * math.pi * x * x - 8.0 * math.sqrt(2.0) * x**3
 
     else:
         if n is None:
             n = int(np.clip(math.ceil(8.0 / t if hollow else 10.0 / r), 48, 256))
 
         def union(x):
-            return lattice_fraction(cell, x, n)
+            return lattice_fraction(cell, x, n, edges)
 
     return union(r) - (union(r - t) if hollow else 0.0)
 
 
 @lru_cache(maxsize=128)
-def strut_radius(cell: str, target: float, t: float = 0.0) -> float:
-    """Radius of the struts (unit cell size) of a lattice of solid fraction ``target``,
-    hollow with walls ``t``. The fraction of solid struts grows with their radius; that
-    of hollow struts peaks once their bores start to fill the cell: the radius is taken
-    below the peak."""
-    lo, hi = max(1e-4, 1.0001 * t), 0.499
+def strut_radius(cell: str, target: float, t: float = 0.0, edges: tuple | None = None) -> float:
+    """Radius of the struts (unit cell size, or three ``edges`` of product 1) of a lattice
+    of solid fraction ``target``, hollow with walls ``t``. The fraction of solid struts
+    grows with their radius; that of hollow struts peaks once their bores start to fill the
+    cell: the radius is taken below the peak."""
+    lo, hi = max(1e-4, 1.0001 * t), 0.499 * (1.0 if edges is None else min(edges))
     if t > 0:
         radii = np.linspace(lo, hi, 25)
-        k = int(np.argmax([strut_fraction(cell, r, t, 64) for r in radii]))
+        k = int(np.argmax([strut_fraction(cell, r, t, 64, edges) for r in radii]))
         hi = float(radii[max(k, 1)])
-    top = strut_fraction(cell, hi, t)
+    top = strut_fraction(cell, hi, t, None, edges)
     if top <= target:
         reach = f"hollow struts with walls of {t:.3g} cell" if t > 0 else "this lattice"
         raise ValueError(f"volume_fraction: at most {top:.3g} for {reach}")
-    return float(optimize.brentq(lambda r: strut_fraction(cell, r, t) - target, lo, hi, xtol=1e-5))
+
+    def excess(r):
+        return strut_fraction(cell, r, t, None, edges) - target
+
+    return float(optimize.brentq(excess, lo, hi, xtol=1e-5))
 
 
 @register
@@ -320,9 +421,15 @@ class StrutLattice(Model):
     Cells: ``cubic`` (cube edges), ``bcc`` (body diagonals), ``fcc`` (face diagonals),
     ``octet`` (face diagonals and inner octahedron), ``kelvin`` (edges of the Kelvin
     foam: truncated octahedra on a bcc lattice, 24 struts per cell), ``diamond``,
-    ``pyrochlore``, ``octahedral`` (the octahedron of the face centres) and
-    ``rhombic_dodecahedron`` (the edges of the Voronoi cells of the fcc lattice), or
-    ``custom`` struts (``struts``: six fractional coordinates each). ``reinforcement``
+    ``pyrochlore``, ``octahedral`` (the octahedron of the face centres),
+    ``rhombic_dodecahedron`` (the edges of the Voronoi cells of the fcc lattice),
+    ``fluorite`` (the same lattice from its fcc nodes), ``truncated_cube``, ``isotruss``
+    (the bcc lattice with its second neighbours, isotropic only when its struts along the
+    axes are thinner, which this model does not do) and ``weaire_phelan`` (the edges of
+    the foam of Weaire and Phelan, its faces flat), or
+    ``custom`` struts (``struts``: six fractional coordinates each). ``cell_size`` takes
+    one edge or three: the cell is then stretched along its axes, its struts still round,
+    of the radius given. ``reinforcement``
     adds the four ``edges`` of the cube along ``reinforcement_axis``, or its ``axis``
     from face to face (bcc-z, fcc-z, reinforced octet and octahedral cells), and
     ``curvature`` bends the struts inside the cell into circular arcs (the sagitta over
@@ -354,10 +461,12 @@ class StrutLattice(Model):
     cell: str = param(
         "octet",
         doc="Unit cell: cubic, bcc, fcc, octet, kelvin, diamond, pyrochlore, octahedral, "
-        "rhombic_dodecahedron or custom",
+        "rhombic_dodecahedron, fluorite, truncated_cube, isotruss, weaire_phelan or custom",
         kind="str",
     )
-    cell_size: float = param(1.0, doc="Edge of the cubic unit cell", unit="length")
+    cell_size: float | tuple = param(
+        1.0, doc="Edge of the unit cell (one value or three)", kind="vector", unit="length"
+    )
     strut_radius: Distribution | None = param(
         None,
         doc="Strut radius: a number (monodisperse) or a distribution (polydisperse, one "
@@ -442,7 +551,9 @@ class StrutLattice(Model):
             raise ValueError("fillet: the width of the smooth union over the radius, at least 0")
         if self.fillet > 0.0 and self.wall_thickness is not None:
             raise ValueError("fillet: solid struts only (no wall_thickness)")
-        check_positive(self.cell_size, "cell_size")
+        if self.cell == "isotruss" and self.reinforcement is not None:
+            raise ValueError("reinforcement: the isotruss has its edges and its axes already")
+        smallest = min(as_triplet(self.cell_size, "cell_size", positive=True))
         if self.rotation is not None and len(self.rotation) != 3:
             raise ValueError("rotation: three Bunge angles (degrees)")
         if self.gradient_axis not in (0, 1, 2):
@@ -456,14 +567,14 @@ class StrutLattice(Model):
                 raise ValueError("radius_gradient: solid struts only (no wall_thickness)")
             for r in self.radius_gradient:
                 check_positive(r, "radius_gradient")
-                if r >= 0.5 * self.cell_size:
+                if r >= 0.5 * smallest:
                     raise ValueError("radius_gradient: radii smaller than half the cell size")
             return
         sizes.check_scale(self.strut_radius, self.volume_fraction, "strut_radius")
         law = self.strut_radius
         if self.volume_fraction is not None:
             check_fraction(self.volume_fraction, "volume_fraction")
-        elif law.upper() >= 0.5 * self.cell_size:
+        elif law.upper() >= 0.5 * smallest:
             raise ValueError("strut_radius: must be smaller than half the cell size")
         if self.wall_thickness is not None:
             check_positive(self.wall_thickness, "wall_thickness")
@@ -484,21 +595,23 @@ class StrutLattice(Model):
             return 0.5 * (self.radius_gradient[0] + self.radius_gradient[1])
         if self.strut_radius is not None and self.volume_fraction is None:
             return self.strut_radius.moment(1)
-        t = 0.0 if self.wall_thickness is None else self.wall_thickness / self.cell_size
-        return strut_radius(_key(self.spec), float(self.volume_fraction), t) * self.cell_size
+        size, edges = _shape(self.cell_size)
+        t = 0.0 if self.wall_thickness is None else self.wall_thickness / size
+        return strut_radius(_key(self.spec), float(self.volume_fraction), t, edges) * size
 
     @property
     def length_density(self) -> float:
         """Length of the struts per unit volume, each strut of the periodic lattice once."""
-        unit = Domain.cube(1.0, periodic=True)
-        start, end = lattice_struts(_key(self.spec), 1.0, unit.lower, unit.upper)
+        size, edges = _shape(self.cell_size)
+        unit = Domain((1.0, 1.0, 1.0) if edges is None else edges, periodic=True)
+        start, end = lattice_struts(_key(self.spec), unit.lengths, unit.lower, unit.upper)
         start, end = periodic_struts(start, end, unit)
-        return float(np.linalg.norm(end - start, axis=1).sum()) / self.cell_size**2
+        return float(np.linalg.norm(end - start, axis=1).sum()) / size**2
 
     def _struts(self, domain: Domain) -> tuple[np.ndarray, np.ndarray]:
         """Ends of the struts that may meet the domain (turned by ``rotation``)."""
-        a = self.cell_size
-        margin = 0.0 if domain.periodic else a
+        a = np.asarray(self.cell_size, dtype=float)
+        margin = 0.0 if domain.periodic else float(np.max(a))
         if self.rotation is None:
             return lattice_struts(_key(self.spec), a, domain.lower - margin,
                                   domain.upper + margin)  # fmt: skip
@@ -532,7 +645,7 @@ class StrutLattice(Model):
             union = PrimitiveUnion(domain, segments=Segments(start, end, s * unit, True))
             return float(union.voxelize(grid=grid).data.mean())
 
-        limit = 0.5 * self.cell_size / float(np.max(unit))
+        limit = 0.5 * float(np.min(self.cell_size)) / float(np.max(unit))
         return sizes.solve_scale(fraction, float(self.volume_fraction), guess, limit,
                                  1e-3 * guess)  # fmt: skip
 
@@ -563,7 +676,7 @@ class StrutLattice(Model):
             def fraction(s):
                 return float(np.mean(union(s).signed_distance(points, band) <= 0.0))
 
-            limit = 0.5 * self.cell_size / float(np.max(radii))
+            limit = 0.5 * float(np.min(self.cell_size)) / float(np.max(radii))
             scale = sizes.solve_scale(fraction, float(self.volume_fraction), 1.0, limit, 1e-3)
             metadata = {**metadata, "fillet_scale": scale}
         else:
@@ -575,13 +688,12 @@ class StrutLattice(Model):
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> PrimitiveUnion:
         rng, seed_info = make_rng(seed)
-        a = self.cell_size
         if domain.periodic:
             if self.rotation is not None or self.radius_gradient is not None:
                 raise ValueError(
                     "strut_lattice: rotated and graded lattices need a non-periodic domain"
                 )
-            ratio = domain.lengths / a
+            ratio = domain.lengths / np.asarray(self.cell_size, dtype=float)
             if np.any(np.abs(ratio - np.rint(ratio)) > 1e-6 * np.maximum(ratio, 1.0)):
                 raise ValueError(
                     "strut_lattice: a periodic domain must contain a whole number of cells"
@@ -623,19 +735,24 @@ class StrutLattice(Model):
 
     def expected_count(self, domain: Domain) -> float:
         """Number of unit cells in the domain."""
-        return domain.volume / self.cell_size**3
+        size, _ = _shape(self.cell_size)
+        return domain.volume / size**3
 
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
+        size, edges = _shape(self.cell_size)
         if self.radius_gradient is not None:
             # the local density along the gradient, averaged (Gauss-Legendre)
             x, w = np.polynomial.legendre.leggauss(6)
-            r0, r1 = (r / self.cell_size for r in self.radius_gradient)
-            cell = _key(self.spec)
-            local = [strut_fraction(cell, float(r0 + (r1 - r0) * (1 + xi) / 2)) for xi in x]
+            r0, r1 = (float(r / size) for r in self.radius_gradient)
+
+            def fraction(r):
+                return strut_fraction(_key(self.spec), r, 0.0, None, edges)
+
+            local = [fraction(float(r0 + (r1 - r0) * (1 + xi) / 2)) for xi in x]
             return {
                 "volume_fraction": float(np.dot(w, local) / 2.0),
-                "volume_fraction_lower": strut_fraction(cell, float(r0)),
-                "volume_fraction_upper": strut_fraction(cell, float(r1)),
+                "volume_fraction_lower": fraction(r0),
+                "volume_fraction_upper": fraction(r1),
             }
         if sizes.polydisperse(self.strut_radius):  # the mean radius; thin struts
             if self.volume_fraction is not None:
@@ -646,8 +763,8 @@ class StrutLattice(Model):
                 "length_density": lv,
                 "volume_fraction_first_order": sizes.first_order_fraction(law, lv),
             }
-        r = self.radius / self.cell_size
-        t = 0.0 if self.wall_thickness is None else self.wall_thickness / self.cell_size
+        r = self.radius / size
+        t = 0.0 if self.wall_thickness is None else self.wall_thickness / size
         # solid struts on fine voxels, hollow ones on the voxels of the radius solve
-        fraction = strut_fraction(_key(self.spec), r, t, None if t else 256)
+        fraction = strut_fraction(_key(self.spec), r, t, None if t else 256, edges)
         return {"strut_radius": self.radius, "volume_fraction": fraction}

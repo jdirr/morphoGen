@@ -359,6 +359,37 @@ print(results["thermal_expansion.periodic"]["tensor"])
 print(results["tension.periodic"].components())  # E11 ... E12, S11 ... S12, energy
 ```
 
+## The largest stress over all the loadings
+
+The loads of an architectured part are rarely known when its cell is chosen.
+`worst_stress` gives, at each voxel or element, the largest von Mises stress that any
+macroscopic stress of unit norm (`Σ : Σ = 1`) can cause, and the loading that causes it:
+an eigenvalue problem of size 6 per point after the six solutions of the stiffness, no
+loading being sampled (Panetta, Rahimian & Zorin 2017;
+[theory](theory.md) §412):
+
+```python
+import morphogen as mg
+from morphogen.homogenization import Material, worst_stress
+
+box = mg.Domain.cube(1.0, periodic=True)
+titanium = {0: Material(void=True), 1: Material(young=114e3, poisson=0.34)}  # MPa
+for cell in ("octet", "kelvin"):  # 20 % of solid
+    lattice = mg.models.StrutLattice(cell=cell, volume_fraction=0.2).generate(box, seed=1)
+    worst = worst_stress(lattice.voxelize(32), titanium)
+    print(cell, worst.quantile(0.95), worst.peak())  # per unit macroscopic stress
+print(worst.loading())  # the macroscopic stress that loads the most stressed voxel the most
+print(worst.limit(900.0, q=0.95))  # MPa: 95 % of the solid below its yield stress, any loading
+```
+
+The peak of a cell with sharp nodes grows with the resolution, as the elastic stress of a
+re-entrant corner has no limit: compare cells by a quantile, or round their nodes
+(`fillet`) and mesh them. In a configuration, `properties: [worst_stress]`, whose results
+`worst_stress.peak`, `.q99`, `.q95` and `.mean` are statistics of volume elements like the
+others; with `fields: true`, the value and the loading of each point go to a file for
+ParaView. On the command line, `morphogen homogenize ... --property worst_stress`; in the
+interface, the tool of the linear tensors.
+
 ## The periodic element of a cell of any shape
 
 The periodic element has the macroscopic strain, or its dual stress, among the degrees

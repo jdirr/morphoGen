@@ -147,7 +147,7 @@ def automaton_rule(p: dict, ctx) -> dict:
 
 LATTICES = (
     "cubic", "bcc", "fcc", "octet", "kelvin", "diamond", "pyrochlore", "octahedral",
-    "rhombic_dodecahedron",
+    "rhombic_dodecahedron", "fluorite", "truncated_cube", "isotruss", "weaire_phelan",
 )  # fmt: skip
 
 
@@ -155,8 +155,8 @@ LATTICES = (
     "rigidity",
     "design",
     "Rigidity of a strut lattice",
-    "The periodic pin-jointed framework of a strut lattice (cubic, bcc, fcc, octet, "
-    "Kelvin, diamond, pyrochlore), its struts removed at random (to a mean coordination, "
+    "The periodic pin-jointed framework of a strut lattice (a cell of the model "
+    "strut_lattice), its struts removed at random (to a mean coordination, "
     "or a fraction of them) "
     "and its nodes perturbed: the mechanisms, the states of self-stress and the floppy "
     "macroscopic strains of its compatibility matrix (Maxwell 1864, Calladine 1978, "

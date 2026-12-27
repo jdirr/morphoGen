@@ -1171,6 +1171,17 @@ def test_linear_tensors(tmp_path):
     for i, row in enumerate(conduction["rows"]):  # between the harmonic and arithmetic means
         assert conductivity["reuss"] < row[1 + i] < conductivity["voigt"]
     assert "one per phase" in _error(session, "tensors", {**params, "expansions": [1e-5]})
+    # the largest stress over all the loadings, with the loading that gives its peak
+    out = _run(session, "tensors", {**params, "tensors": ["worst_stress"]})
+    values, table = out["values"], out["tables"][0]
+    assert values["worst_stress.peak"] >= values["worst_stress.q95"] > values["worst_stress.mean"]
+    assert values["worst_stress.peak"] > np.sqrt(1.5)  # (that of a homogeneous solid)
+    assert table["title"].startswith("macroscopic stress of unit norm")
+    load = np.array([row[1:] for row in table["rows"]], dtype=float)
+    assert np.sum(load * load) == pytest.approx(1.0, rel=1e-4)
+    assert "not by XFEM" in _error(
+        session, "tensors", {**params, "tensors": ["worst_stress"], "method": "xfem"}
+    )
 
 
 @pytest.mark.skipif(not has_mmg(), reason="the meshes of the plane need MMG (pip install pymmg)")

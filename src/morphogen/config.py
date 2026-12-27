@@ -2184,9 +2184,9 @@ def path_quantities(names, homog: HomogenizationSpec | None) -> list[PathQuantit
 
 def _entry_properties(homog: HomogenizationSpec) -> list[str]:
     """The properties computed whose results are named scalars: the strong couplings, the
-    harmonic properties, the flows, the stiffness of plates, the magnetization curves and
-    the hysteresis loops."""
-    named = ("thermal_expansion", "swelling", "poroelastic")
+    harmonic properties, the flows, the stiffness of plates, the magnetization curves, the
+    hysteresis loops and the worst stresses."""
+    named = ("thermal_expansion", "swelling", "poroelastic", "worst_stress")
     families = ("coupled", "harmonic", "flow", "plate", "magnetic_curve", "micromagnetic")
     return [p for p in homog.properties if PHYSICS.get(p) in families or p in named]
 
@@ -2199,6 +2199,10 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
 
         fluid = homog.fluid_bulk_modulus is not None
         return (*POROELASTIC_ENTRIES, *(UNDRAINED_ENTRIES if fluid else ()))
+    if prop == "worst_stress":
+        from morphogen.homogenization.worst_stress import WORST_ENTRIES
+
+        return WORST_ENTRIES
     if prop in ("thermal_expansion", "swelling"):
         letter = "A" if prop == "thermal_expansion" else "B"
         return (*(f"{letter}{name}" for name in VOIGT_NAMES), "mean")
@@ -3046,6 +3050,13 @@ def _check_method(
         raise ConfigError(
             "homogenization.device 'gpu': the GPU runs the FFT solver (method: fft); finite "
             "elements run on the CPU"
+        )
+    if "worst_stress" in homog.properties and (homog.method in ("xfem", "levels")
+                                               or homog.plane == "strain"):  # fmt: skip
+        raise ConfigError(
+            "homogenization.properties: 'worst_stress' is computed on voxel images or on "
+            "conforming meshes (method: fft or fe), under every macroscopic stress (not in "
+            "plane strain)"
         )
     coupled = [p for p in homog.properties if PHYSICS[p] == "coupled"]
     if homog.method != "fft" and coupled:

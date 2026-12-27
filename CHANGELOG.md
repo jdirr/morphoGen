@@ -6,6 +6,21 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Strut lattices of three cell sizes (`StrutLattice(cell_size=(a, b, c))`; [theory
+  notes](docs/theory.md) §411): the cell stretched along its axes, its struts still round, the
+  radius of a volume fraction solved on the stretched cell. `design.Framework.lattice` takes
+  three sizes too.
+* Four more cells of struts, everywhere a cell has a name (models, structures, frames, the
+  interface and the links to CAD programs): `fluorite` (the rhombic dodecahedron moved by half
+  an edge), `truncated_cube`, `isotruss` (Messner 2016) and `weaire_phelan` (cells of
+  equal volumes, their faces flat). The isotruss is isotropic when its struts along the axes
+  are thinner, by a structure of two families ([lattices](docs/lattices.md)).
+* The largest von Mises stress of each point of a cell over all the macroscopic loadings
+  (`homogenization.worst_stress`, §412; after Panetta, Rahimian & Zorin 2017): an eigenvalue
+  per point, the loading that gives it, the peak, quantiles and mean over the solid, and the
+  macroscopic stress below which no point yields. The property `worst_stress` of
+  `homogenize`, of the configurations, of the command line and of the tool of the linear
+  tensors of the interface.
 * Printed beads (`models.PrintedBeads`, the model `printed_beads`, and `BeadStructure`;
   [theory notes](docs/theory.md) §373): the solid that the beads of material extrusion leave,
   gaps included. Beads of a width and a height, their section a rectangle with rounded
@@ -733,6 +748,8 @@ What changed from one version of morphoGen to the next, newest first.
   seed gives another pattern past that age: at the default age, 10, no voxel of a pattern of
   48³ changes, at the age 20 2.6 % of them; the pattern is longer by 4 % at the age 30 and by
   15 % at 160.
+* `RandomLattice.theory()` knows the coordination of every named cell: it raised a `KeyError`
+  for those other than `cubic`, `bcc`, `fcc` and `octet`.
 
 ## 1.5.0 (2026-12-24)
 

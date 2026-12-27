@@ -736,12 +736,19 @@ def cmd_mfront(args) -> int:
 
 def _apparent_properties() -> tuple[str, ...]:
     """The apparent properties of ``morphogen homogenize --property``."""
-    from morphogen.homogenization.apparent import COUPLED, FLOW, HARMONIC, PROPERTIES, TENSORS
+    from morphogen.homogenization.apparent import (
+        COUPLED,
+        FLOW,
+        HARMONIC,
+        PROPERTIES,
+        TENSORS,
+        WORST,
+    )
 
     scalars = [p for p in PROPERTIES if p not in ("bulk_modulus", "shear_modulus")]
     return ("bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion", *scalars,
             *(t for t in TENSORS if t not in ("stiffness", "thermal_expansion")),
-            *COUPLED, *HARMONIC, *FLOW)  # fmt: skip
+            *WORST, *COUPLED, *HARMONIC, *FLOW)  # fmt: skip
 
 
 def _parse_material(text: str):
@@ -1207,6 +1214,14 @@ def cmd_homogenize(args) -> int:
             out[key] = {**res, "notation": COUPLED_NOTATION}
         elif key.partition(".")[0] in HARMONIC:
             out[key] = res
+        elif key.partition(".")[0] == "worst_stress":  # and its fields, in a file
+            worst = res.pop("field", None)
+            if args.fields and worst is not None:
+                folder = Path(args.fields)
+                folder.mkdir(parents=True, exist_ok=True)
+                stem = f"{Path(args.sample).stem}_{key.replace('.', '_')}.vtu"
+                pipeline.write_path_fields(folder / stem, worst.support, worst.fields())
+            out[key] = res
         elif isinstance(res, dict) and "compliance" in res:  # a stiffness, its compliance
             out[key] = {**res, "notation": notation(res["tensor"])}
         else:
@@ -1277,6 +1292,13 @@ def cmd_homogenize(args) -> int:
                 print(_matrix_text(res["skempton"]))
             constants = {n: v for n, v in res.items() if isinstance(v, float) and len(n) > 3}
             print("  constants: " + ", ".join(f"{n} {v:.6g}" for n, v in constants.items()))
+        elif key.partition(".")[0] == "worst_stress":  # over the macroscopic stresses of norm 1
+            print(f"{key} (largest von Mises stress per unit norm of the macroscopic stress, "
+                  "over all the loadings):")  # fmt: skip
+            constants = {n: v for n, v in res.items() if isinstance(v, float)}
+            print("  " + ", ".join(f"{n} {v:.6g}" for n, v in constants.items()))
+            print(f"  worst loading of the peak (phase {res['phase']}):")
+            print(_matrix_text(res["loading"]))
         elif isinstance(res, dict) and "compliance" in res:  # C, S = C^-1, the constants
             print(f"{key}:")
             _print_elastic(res["tensor"], res["compliance"])

@@ -55,6 +55,8 @@ Brown–Miller), read over a critical distance where the stress peaks over a sma
 of cleavage of Beremin (:mod:`morphogen.homogenization.beremin`: the Weibull stress).
 The pores of a scan, taken for cracks, give the one that breaks a specimen and the S–N curve
 of the porous alloy (:mod:`morphogen.homogenization.pore_fatigue`: Murakami, El Haddad).
+The largest stress of each point of a cell over all the macroscopic loadings is an
+eigenvalue (:func:`worst_stress`).
 The slip of a cycle ranks the grains of a polycrystal by fatigue indicator parameters, whose
 highest values follow the laws of extremes
 (:mod:`morphogen.homogenization.fatigue_indicators`). The elastic stress of each grain of a
@@ -213,6 +215,7 @@ from morphogen.homogenization.plate_strength import PlateStrength, plate_strengt
 from morphogen.homogenization.plates import plate_cell, plate_stiffness, plate_waves
 from morphogen.homogenization.poroelastic import poroelastic_tensors, swelling_tensor
 from morphogen.homogenization.tortuosity import Tortuosity, bruggeman_fit, tortuosity_factor
+from morphogen.homogenization.worst_stress import WorstStress, worst_stress
 from morphogen.homogenization.xfem import (
     LevelSetSample,
     NonlinearXFEMProblem,
@@ -282,6 +285,7 @@ __all__ = [
     "Tortuosity",
     "Viscoelasticity",
     "WaveAttenuation",
+    "WorstStress",
     "XFEMElasticProblem",
     "XFEMThermalProblem",
     "YieldLineMoments",
@@ -351,4 +355,5 @@ __all__ = [
     "tortuosity_factor",
     "train_ntfa",
     "wave_attenuation",
+    "worst_stress",
 ]

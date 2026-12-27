@@ -52,7 +52,8 @@ FAMILIES = (
 SURFACES = ("gyroid", "schwarz_p", "schwarz_d", "neovius", "schoen_iwp", "schoen_frd",
             "fischer_koch_s", "lidinoid", "split_p", "i2_y")  # fmt: skip
 CELLS = ("octet", "bcc", "fcc", "cubic", "kelvin", "diamond", "pyrochlore", "octahedral",
-         "rhombic_dodecahedron")  # fmt: skip
+         "rhombic_dodecahedron", "fluorite", "truncated_cube", "isotruss",
+         "weaire_phelan")  # fmt: skip
 SHAPES = ("box", "cylinder", "tube", "sphere")
 BUILDS = ("+z", "-z", "+x", "-x", "+y", "-y")
 FORMATS = ("stl", "3mf", "step")
