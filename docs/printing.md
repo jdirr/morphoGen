@@ -2,18 +2,19 @@
 
 The architected materials of morphoGen (strut and plate lattices, TPMS, foams, aperiodic
 tilings...) are made by additive manufacturing, and each process has limits: the thinnest
-wall and strut it builds, the narrowest hole that stays open, the opening through which the
-powder or the resin of a closed cavity is removed, the overhangs it builds without supports.
-`morphogen.printing` checks a part against the limits of a process, makes it printable, and
-writes it for the machine: its closed surface as STL or 3MF, the struts of a lattice as a
-3MF beam lattice, its layers as a 3MF slice stack, its toolpaths (contours and hatches of a
-laser, perimeters and infill of a nozzle) with the toolpath extension of 3MF or as G-code.
-The checks and the fixes live in `morphogen.analysis.printability`, which also measures a
-part against thresholds of one's own without a process ([measures](measures.md)); the files
-in `morphogen.io.printing`, which also writes the bodies of several phases as 3MF (a
-material per body) and STEP ([interoperability](interop.md)); the parts ready to print,
-infills in shapes with shells, skins and supports, are the model `part`
-([models](models.md)).
+wall and strut it builds, the narrowest hole that stays open, the opening through which
+the powder or the resin of a closed cavity is removed, the overhangs it builds without
+supports. `morphogen.printing` checks a part against the limits of a process, makes it
+printable, and writes it for the machine: its closed surface as STL or 3MF, the struts of
+a lattice as a 3MF beam lattice, its layers as a 3MF slice stack, its toolpaths (contours
+and hatches of a laser, perimeters and infill of a nozzle) with the toolpath extension of
+3MF, as G-code or, for a laser, as commands point by point. It also draws parts and
+channels as they are built. The checks and the fixes live in
+`morphogen.analysis.printability`, which also measures a part against thresholds of one's
+own without a process ([measures](measures.md)); the files in `morphogen.io.printing`,
+which also writes the bodies of several phases as 3MF (a material per body) and STEP
+([interoperability](interop.md)); the parts ready to print, infills in shapes with shells,
+skins and supports, are the model `part` ([models](models.md)).
 
 ## The processes and their limits
 
@@ -32,6 +33,7 @@ value with the references it comes from ([theory notes](theory.md) §203):
 | `bjt` (`binder_jetting`, `mbj`): binder jetting of metals | BJT | 0.1 | 1 | 0.75 | 1.5 | 5 | 0.2 | - | none, the powder bed | loose powder |
 | `ded_lb_m_powder` (`ded`, `ded_powder`, `lmd`, `dmd`): laser directed energy deposition of metal powder | DED-LB/M | 0.4 | 1 | - | - | - | - | 72° | below the angle | air |
 | `ded_lb_m_wire` (`ded_wire`, `wire_laser`): laser directed energy deposition of metal wire | DED-LB/M | 1 | 2 | - | 4 | - | 2 | 70° | below the angle | air |
+| `ded_arc_m_wire` (`waam`, `ded_arc`, `wire_arc`): arc directed energy deposition of metal wire (wire-arc additive manufacturing) | DED-Arc/M | 1.5 | 5 | - | - | - | - | 45° | below the angle | air |
 
 Lengths in millimetres (µm where marked), angles from the plate; a dash: the process has
 no such limit, or no source gives one. What each value stands for, its conditions and its
@@ -47,6 +49,7 @@ range:
 * `bjt`: Stainless steels. Layers of 0.1 mm (35 to 140 µm). Walls of 1.0 mm for parts up to 76 mm (1.5 to 3.2 mm for larger parts), bosses of 0.75 mm; machines with fine powders build 0.1 to 0.2 mm. The powder carries the part while it is printed; in sintering, overhangs longer than their thickness sag, and the part shrinks by 15 to 20 % (scale it before the check). Sources: ISOASTM52900, Mostafaei2021, BlunkSeibel2024, ProtolabsPoster, HubsBJ, HPMetalJet.
 * `ded_lb_m_powder`: 316L, a spot of 3 mm and a bead of 2.93 mm; layers of 0.4 mm (0.2 to 0.5 mm). Walls of one bead; features of 0.38 to 1 mm with fine spots. Single beads lean to 72° from the plate with a three-axis head, walls of several beads to 77° to 81°; a tilting head lifts the limit. Lines 2.2 mm apart: beads overlapped by 25 %. Accuracy 0.5 to 1.0 mm. Sources: ISOASTM52926_4, Ahn2021, Belchou2022, DebRoy2018.
 * `ded_lb_m_wire`: Beads of 1 to 2 mm, layers of 0.6 to 1.2 mm. Holes of 4 mm along the build direction; across it, a teardrop or machining. No bridge: spans are built on supports of wire, machined off. Allow about 1.5 mm for machining. Sources: ISOASTM52926_4, Ahn2021, Meltio.
+* `ded_arc_m_wire`: Low-alloy steels, a wire of 1.2 mm and one bead per layer. Layers of 0.8 to 1.7 mm. Walls of 5 to 5.6 mm when each layer cools for 60 s or more before the next, 6 to 10 mm without a dwell, then thicker at the top than at the foot. Walls of one bead were built leaning to 30° from the plate and lower, without supports. The faces are wavy (0.3 to 0.6 mm, root mean square): the flat plate inside walls of 185 x 45 mm keeps 54 to 68 % of their thickness, so allow 1 to 1.5 mm per face for machining. Sources: ISOASTM52900, Pereira2022, WAAMRepository2025.
 
 The references, by their keys (the vendor documents read on 1 December 2026):
 
@@ -98,6 +101,7 @@ The references, by their keys (the vendor documents read on 1 December 2026):
 * ProtolabsPoster: Protolabs, Design rules for 3D printing (poster, 2023). https://www.protolabs.com/media/viknghfd/pl_3dp_design_rules_en.pdf (read on 1 December 2026)
 * PrusaModeling: Prusa Research, Modeling with 3D printing in mind. https://help.prusa3d.com/article/modeling-with-3d-printing-in-mind_164135 (read on 1 December 2026)
 * PrusaNozzles: Prusa Research, Creating profiles for different nozzles. https://help.prusa3d.com/article/creating-profiles-for-different-nozzles_127540 (read on 1 December 2026)
+* Pereira2022: A. Pereira, D. Carou, M. Fenollera, T. Prado, B. Gapiński, M. Wieczorowski, Experimental study on the manufacturing of steel inclined walls by directed energy deposition based on dimensional and 3D surface roughness measurements, Materials 15(14) (2022) 4994. doi:10.3390/ma15144994
 * Renishaw2017: M. Saunders, Design for metal AM: a beginner's guide, Renishaw, 2017. https://www.renishaw.com/resourcecentre/en/details/feature-article-design-for-metal-am-a-beginners-guide--111752 (read on 1 December 2026)
 * Seepersad2012: C.C. Seepersad, T. Govett, K. Kim, M. Lundin, D. Pinero, A designer's guide for dimensioning and tolerancing SLS parts, Proc. 23rd Annual Int. Solid Freeform Fabrication Symposium, Austin, 2012, pp. 921-931.
 * StratasysDfAM: Stratasys, Design guide for PolyJet additive manufacturing (DOC-01103, July 2020). https://support.stratasys.com/SupportCenter/HTML5UserGuides/Design_DFAM_Guide_July_2020/Responsive%20HTML5/DOC-01103_x_Design-PJ-AM-Guide-HTML/DfAM_Guide-Chapter/DfAM_Guide-Chapter.htm (read on 1 December 2026)
@@ -105,6 +109,7 @@ The references, by their keys (the vendor documents read on 1 December 2026):
 * Thomas2009: D. Thomas, The development of design rules for selective laser melting, PhD thesis, University of Wales Institute, Cardiff, 2009. doi:10.25401/cardiffmet.20974597
 * UZHDLP: University of Zurich, Additive Manufacturing Facility, Design guideline DLP, 18 December 2019. https://www.amf.uzh.ch/dam/jcr:87dd30e8-3207-475d-b967-c4ba4aa677e1/Design-Guideline-DLP.pdf (read on 1 December 2026)
 * Vayre2014: B. Vayre, Conception pour la fabrication additive, application à la technologie EBM, PhD thesis, Université de Grenoble, 2014. https://theses.hal.science/tel-01304269
+* WAAMRepository2025: AIMEN, Fraunhofer SCAI, EBAMS, Wire-arc Additive Manufacturing Open Repository, Zenodo, 2025. doi:10.5281/zenodo.17608626 (the scans of its walls measured by morphoGen)
 * Wu2020: Z. Wu, S.P. Narra, A. Rollett, Exploring the fabrication limits of thin-wall structures in a laser powder bed fusion process, Int. J. Adv. Manuf. Technol. 110(1-2) (2020) 191-207. doi:10.1007/s00170-020-05827-4
 * XometryPolyJet: N. Mroncz, PolyJet design tips, Xometry Pro, 8 July 2025. https://xometry.pro/en/articles/3d-printing-polyjet-design-tips/ (read on 1 December 2026)
 
@@ -125,7 +130,7 @@ mine = lpbf.replace("mm", min_wall=0.3, overhang=40)  # a machine of one's own
 ## The limits against the literature
 
 The limits above are design recommendations for usual conditions. What the peer-reviewed
-literature reports on them is in `morphogen.printing.literature`: 64 results from 34 journal
+literature reports on them is in `morphogen.printing.literature`: 68 results from 35 journal
 articles, theses and reviewed proceedings (no guide of a maker or a service bureau;
 gathered on 5 December 2026), each a value with its kind, its material, its conditions and
 its source. A result is a design rule of its authors (`recommended`), the extreme that was
@@ -162,6 +167,7 @@ refs = mg.printing.literature.literature_sources()  # the references by their ke
 | `bjt` | - | walls 1 (0.15 built after sintering), holes 1.5 (0.2 advised) | - | 0.1 (0.035) |
 | `ded_lb_m_powder` | - | walls 1 (0.46 to 0.49 built), overhangs at 72° (45° built) | - | 0.4 (0.18 to 0.2) |
 | `ded_lb_m_wire` | - | walls 2 (0.7 to 0.8 built by micro wire deposition) | - | 1 (0.3 to 0.375) |
+| `ded_arc_m_wire` | walls 5 (4.9 to 5.6 built) | overhangs at 45° (30° built) | - | 1.5 (0.8 to 1.3) |
 
 Lengths in millimetres, angles from the plate. The limits of the processes are kept as
 they are: most results were built with tuned parameters on one machine. A check of
@@ -237,6 +243,87 @@ image = mg.printing.make_printable(part, "pbf_lb_m", fixes=["walls", "trapped", 
 print(image.metadata["printable"]["volume_changes"])
 ```
 
+## Parts and channels as built
+
+Powder bed fusion does not leave the surfaces that were drawn. A roof comes down into the
+powder under it, and the sides of a channel come in. `as_built_part` moves the surface of
+a part by the slope of each of its points, `as_built_channel` gives the section of a
+straight circular channel in closed form, and `compensated_channel` the section to draw so
+that it is built round ([theory notes](theory.md) §371). The process is the `AsBuilt` of
+the struts ([lattices](lattices.md)).
+
+```python
+from morphogen.printing import as_built_channel, as_built_part, compensated_channel
+from morphogen.validation.overhangs import process
+
+surface = process()  # IN625, layers of 20 µm, from scans of NIST: see the limits below
+channel = as_built_channel(2.0, surface)  # drawn 4 mm in diameter, along the plate
+print(channel.width, channel.height, channel.area, channel.hydraulic_diameter)  # 3.86, 3.39...
+as_built_channel(2.0, surface, angle=45)  # its axis at 45° from the plate
+
+drawn = compensated_channel(2.0, surface).drawn_contour  # to draw instead: it ends in a peak
+image = as_built_part(part, surface, voxel_size=0.05)  # voxels, to measure or to homogenize
+```
+
+The displacement has three causes: the `offset` of the contours in the plane of the layers
+(`in_plane`), the depth `sink` to which a pool melts below its layer, and the `dross` of the
+flattest surfaces. `as_built_part` takes a structure of morphoGen, a voxel image or a closed
+triangle surface; it also draws the layers and, where the process has them, the particles and
+beads of the powder. Voxels too coarse for the powder are refused.
+
+These constants were fitted on the channels, 4 mm in diameter, of four parts built and
+scanned by NIST (`morphogen.validation.overhangs`), which they give to 8 to 10 µm (root
+mean square). A face at 45°, left out of the fit, comes out 13 to 20 µm off, for 123 to
+173 µm measured. Before you use them:
+
+* they are those of one alloy, one machine and one diameter. Fit your own with
+  `overhangs.calibrate` on a scan of a channel;
+* on the outer walls of the same parts the metal lies 25 to 52 µm inside the drawing,
+  where the sides of the channel have about 70 µm in excess. One `offset` does not
+  describe both;
+* the law sees the slope of a surface, not the width of its overhang. It does not hold for
+  a wide flat roof, nor for a surface held by supports.
+
+## Walls as deposited
+
+A wall built bead by bead is not the plate that was drawn. `morphogen.analysis.walls` measures
+one on its scan, with its substrate or not ([theory notes](theory.md) §367): the positions of
+its two faces, its thickness and how it changes with the height, the thicknesses of the flat
+plates as stiff in tension and in bending, the waves of its faces, and the thickest flat plate
+that can be machined out of it:
+
+```python
+wall = mg.analysis.measure_wall(mg.io.read_stl("wall.stl"))  # millimetres
+print(wall.summary())  # height, thickness, waviness, machined...
+low, high = wall.equivalent_thickness("bending", axis="up")  # across the layers
+print(wall.machined()["thickness"])  # the flat plate inside
+```
+
+Twelve walls of steel welded by an arc are measured in a
+[case study](case_waam_walls.md): 4.9 to 6.9 mm thick, they hold a flat plate of 54 to 68 % of
+that thickness.
+
+### Walls drawn as built
+
+`DepositedWall` draws more walls like one that was measured, one bead thick: their mean
+thickness, the ripple of their layers and the random relief of each face.
+`DepositedWall.measured` identifies them on the faces of a wall, curved or not, [straightened out of
+its tomography](measures.md#cracks-found-in-the-tomography-of-a-wall). `COUPONS_316L` holds four
+walls of 316L stainless steel identified on public tomographies, two settings of a laser and a
+powder (§362):
+
+```python
+import numpy as np
+from morphogen.printing.deposited_walls import COUPONS_316L, section_moduli
+
+wall = COUPONS_316L[10]  # 850 W, 6 mm/s, layers of 0.69 mm
+wall.thickness, wall.right.rms, wall.left.rms  # 2.68 mm; outer and inner relief, mm
+image = wall.image(16.0, 14.0, 0.2, seed=0)  # voxels, periodic along and up the wall
+right, left, spacing = wall.faces(16.0, 14.0, 0.2, seed=0)
+even = section_moduli(left - right, 0.5 * (left + right))
+even["mean"], even["tension_along"], even["bending_up"]  # the even plates as stiff, mm
+```
+
 ## STL and 3MF
 
 `mg.export` (`morphogen.io.printing.write_part`) writes the closed surface of the solid of
@@ -287,8 +374,12 @@ joined into one path, the default) or `lines`, which turn from layer to layer; `
 stay; `concentric`, the outline repeated inwards. All lay the density `infill`. `overlap` sets
 how far the lines enter the last perimeter: 1 (the default) to its axis, 0 beside it.
 `printed_solid` gives back the solid that the beads leave, gaps included, of a toolpath or
-of a file of G-code, whose bead widths are found from the filament pushed: a morphology like
-any other, to measure, mesh or homogenize (§373).
+of a file of G-code: a morphology like any other, to measure, mesh or homogenize (§373). In
+G-code each bead goes from the height of the nozzle down to what lies under its path, so that
+a thicker first layer or a spiral are read as they are, and the filament pushed gives its
+width. `bonded_width` and `bonded_height` say how
+far the beads fuse with the layers above and below and with their neighbours; by default they
+hold along the flats that touch.
 
 ```python
 import numpy as np
@@ -302,6 +393,24 @@ path.write("block.gcode", speed=50)  # mm/s
 again = mg.printing.printed_solid("block.gcode")
 ```
 
+The paths of a layer are printed in the order they are traced: the contours, then the
+hatches or the infill line after line across the whole layer. In a lattice, each line
+crosses many struts, and the moves between the paths can be longer than the paths. `order`
+puts the paths in an order that shortens those moves, and `travel` gives their length:
+
+```python
+path.length(), path.travel()  # 136 m of contours and hatches, 277 m of moves between them
+short = path.ordered()  # the same paths, 54 m of moves; or toolpath(part, ..., order="ranks")
+```
+
+The contours still come before the hatches or the infill. With `"ranks"` (the default of
+`ordered`) they are traced from the boundary inwards, all the outer ones first; with
+`"free"` those of all ranks mix, which saves more when there are several contours or
+perimeters. A loop may start at another of its points, which moves the seam of a bead, and
+the hatches no longer follow a zig-zag. The order of the paths of a beam also sets where
+its heat accumulates: `order` looks at the length of the moves only. A program that reads
+the 3MF file may order the paths again; G-code is printed as written.
+
 A toolpath is also written as plain G-code (`.gcode`, `morphogen.io.gcode.write_gcode`), in
 millimetres: the speeds of the profiles or `speed` (mm/s); for a beam, the source switched
 around each path by `on` and `off` (`M3 S{power}` and `M5` by default; the power written as
@@ -314,6 +423,28 @@ of each layer and the travels.
 path.write("bcc_toolpath.gcode", speed=1000, power=200)  # mm/s, the power of the machine
 path.write("bcc_fan.gcode", speed=1000, power=255, on="M106 S{power}", off="M107")
 back = mg.io.read_gcode("bcc_toolpath.gcode")  # back["layers"][0]["paths"]...
+```
+
+A wall deposited in one move that climbs without a stop, a spiral, has as many heights as
+points: `read_gcode` cuts it into its turns, one per layer, whatever its section, and keeps
+the heights of its points (`spiral_turns`). `mg.io.read_automationml` reads the toolpaths that
+planners of directed energy deposition write in AutomationML (`.aml`, IEC 62714) into the same
+layers and paths, with the speed and the power of each track, the dwells and the other
+parameters (§364).
+
+The commands of a laser are also written point by point (`.csv`, a file per layer, or
+`.h5`; `morphogen.io.xypt.write_xypt`): the position of the beam, its power and the
+triggers of the instruments every 10 µs, the format in which NIST publishes the builds of
+its testbed. The beam runs at constant speed wherever its power is on, reaches this speed
+before each path and brakes after it, and passes the sharp corners with the power off
+([theory notes](theory.md) §372). `mg.io.read_xypt` reads such files, NIST's zip archives
+included, and `mg.io.xypt_toolpath` makes them a toolpath again. The files are large: 3 MB
+a layer for this lattice, 1 GB in all.
+
+```python
+path.write("bcc_commands.h5", speed=800, power=195)  # mm/s, W; acceleration=1e6 mm/s²
+commands = mg.io.read_xypt("bcc_commands.h5", layers=[1])  # its paths, speeds and powers
+mg.io.xypt_toolpath(commands)
 ```
 
 ## In configurations and on the command line

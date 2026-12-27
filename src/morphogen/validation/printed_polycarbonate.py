@@ -222,7 +222,8 @@ def bead_image(section: BeadSection, voxels: int = 128, *, cusps: bool = True) -
     across them (by 25 % with 64 voxels in a pitch, 13 % with 256). With ``cusps`` (default)
     the voxels along the joint of two beads are void beyond the height bonded, and those along
     the joint of two layers beyond the flats that touch: the bonds have their true size, and
-    the error falls with the size of a voxel (about 1 % with 128)."""
+    the error falls with the size of a voxel (about 1 % with 128). For beads that are not all
+    parallel, :func:`morphogen.homogenization.gaps.gap_sample` keeps the thin gaps."""
     n = int(voxels)
     if n < 8:
         raise ValueError("voxels: at least 8 across a bead")

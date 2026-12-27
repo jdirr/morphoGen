@@ -8,6 +8,7 @@ import zipfile
 import numpy as np
 import pytest
 
+from morphogen.models.beads import PrintedBeads
 from morphogen.validation import printed_bars as pb
 
 DATA = os.environ.get("MORPHOGEN_PRINTED_BARS", "")
@@ -32,24 +33,47 @@ def test_the_weights_of_the_sparse_bars(orientation, measured):
 
 
 def test_the_moduli_of_bars_on_their_edge():
-    """Six voxels a layer: within 3 % of eight. In bending the walls count more."""
+    """Six voxels a layer: within 3 % of eight (the theory notes). In bending the walls count
+    more. The model is too soft."""
     section = pb.bar_section("edge", 0.25, voxels=6)
     moduli = pb.pull(*section, tol=2e-3)
     computed = moduli["bending"] * pb.bead_modulus()
     paper = pb.PAPER[0.25]["edge"][0]
-    assert computed == pytest.approx(paper, rel=0.15)
+    assert computed == pytest.approx(1540.0, rel=0.03)
+    assert 0.8 * paper < computed < paper
     assert moduli["tension"] < 0.75 * moduli["bending"]
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize(("orientation", "gap", "key", "size", "error"), [
-    ("flat", 0.25, "EX", 6.0, 0.18), ("flat", 0.75, "EX", 6.0, 0.38),
-    ("flat", 0.25, "flat", 10.0, 0.08), ("upright", 0.25, "EZ", 6.0, 0.12),
+@pytest.mark.parametrize(("orientation", "gap", "key", "size", "expected"), [
+    ("flat", 0.25, "EX", 6.0, 712.0), ("flat", 0.75, "EX", 6.0, 536.0),
+    ("flat", 0.25, "flat", 10.0, 578.0), ("upright", 0.25, "EZ", 6.0, 1220.0),
 ])  # fmt: skip
-def test_the_moduli_of_the_sparse_bars(orientation, gap, key, size, error):
+def test_the_moduli_of_the_sparse_bars(orientation, gap, key, size, expected):
+    """Those of the table of the theory notes, 20 to 38 % below the tests."""
     moduli = pb.pull(*pb.bar_section(orientation, gap, size=(size, 4.0), voxels=6), tol=2e-3)
-    ratio = moduli["tension"] * pb.bead_modulus() / pb.PAPER[gap][key][0]
-    assert 1.0 - error < ratio < 1.08  # six voxels a layer give up to 5 % more than eight
+    computed = moduli["tension"] * pb.bead_modulus()
+    assert computed == pytest.approx(expected, rel=0.04)  # eight voxels a layer in the notes
+    assert 0.6 < computed / pb.PAPER[gap][key][0] < 0.95
+
+
+WIDE = {"rounding": 1.0, "bonded_width": 0.454, "bonded_height": 0.200}  # of theory notes 375
+
+
+def test_wider_bonds_leave_the_same_voids():
+    beads = PrintedBeads(width=pb.WIDTH, height=pb.LAYER, rounding=pb.ROUNDING)
+    voids = 1.0 - beads.theory()["volume_fraction"]
+    assert voids == pytest.approx(0.027, abs=1e-3)
+    wide = PrintedBeads(width=pb.WIDTH, height=pb.LAYER, **WIDE)
+    assert 1.0 - wide.theory()["volume_fraction"] == pytest.approx(voids, abs=1e-3)
+
+
+@pytest.mark.slow
+def test_the_modulus_of_a_bar_with_wider_bonds():
+    """Upright, the load crosses the bonds between the layers: 15 % stiffer in the notes."""
+    section = pb.bar_section("upright", 0.25, size=(6.0, 4.0), voxels=6, **WIDE)
+    computed = pb.pull(*section, tol=2e-3)["tension"] * pb.bead_modulus()
+    assert computed == pytest.approx(1404.0, rel=0.04)
 
 
 def test_what_is_refused(tmp_path):

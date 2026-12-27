@@ -1,0 +1,67 @@
+# Tension of a polycrystal of a nickel alloy at two temperatures, its slip that of
+# dislocations (the law of Bovet, Chiaruttini & Vattre 2026, theory notes, section 393): the
+# density of each slip system hardens the others, grows as dislocations are stored and falls
+# as they annihilate; their velocity is thermally activated, then dragged by phonons. A
+# periodic Voronoi tessellation of 20 grains with random orientations on 16^3 voxels, solved
+# by the nonlinear FFT solver in small strains. The two paths share the elasticity (that of
+# 298 K: the law gives the temperature to the slip, not to the elastic constants) and differ
+# by their temperature: "cold" at 298 K, "hot" heated by 400 K in the first second, free of
+# stress, then pulled at the same rate of 1e-3 /s.
+# The constants are those that the paper prints, but the shear modulus and its slope, which
+# it does not state: they show the law, and are not a set identified for an alloy.
+# Curves (dislocations_0000_cold_periodic.csv...): strains E, stresses S, mean cumulated
+# plastic strain p. Fields (.vti, at 0.5 and 2 %): stresses, plastic strain and
+# dislocation_density (1/m^2, summed over the slip systems).
+model:
+  type: voronoi
+  n_cells: 20
+  crystal_orientations: true
+domain:
+  size: 1.0
+  periodic: true
+seed: 11
+voxels:
+  shape: 16
+homogenization:
+  method: fft                           # voxel image, periodic conditions
+  materials:
+    1:
+      cubic: [259600, 179000, 109600]   # MPa
+      crystal_plasticity:
+        families: [octahedral]
+        dislocations:                   # in SI units
+          temperature: 298              # K, without the change of temperature of a path
+          density: 1.0e+12              # of each slip system at the start (1/m^2)
+          burgers: 2.57e-10             # m
+          storage: 40                   # mean free path / spacing of the forest
+          annihilation: 2.57e-9         # m
+          forest: 0.3                   # tau_c = tau0 + alpha mu b sqrt(sum h rho)
+          shear_modulus: 77.0e+9        # Pa
+          shear_slope: -32.0e+6         # Pa/K
+          frequency: 9.13e+13           # 1/s
+          energy: 2.9e-19               # J, Q = energy + energy_slope (T / T0 - 1)^p
+          energy_slope: 6.5e-20
+          energy_exponent: 1.1
+          obstacle_spacing: 5.14e-9     # m
+          segment: 2
+          activation_area: 1.32
+          drag: 10
+          sound_speed: 3500             # m/s
+  boundary_conditions: [periodic]
+  paths:
+    cold:
+      times: [0, 1, 6, 21]
+      increments: [1, 10, 10]
+      strain: {"11": [0, 0, 0.005, 0.02]}
+    hot:
+      times: [0, 1, 6, 21]
+      increments: [1, 10, 10]
+      strain: {"11": [0, 0, 0.005, 0.02]}
+      temperature: [0, 400, 400, 400]
+  nonlinear:
+    kinematics: small                   # or finite
+    integration: bbar
+  fields: true
+outputs:
+  directory: out/homogenization_dislocations
+  name: dislocations

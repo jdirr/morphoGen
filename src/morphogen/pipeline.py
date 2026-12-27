@@ -336,6 +336,7 @@ def _homogenize(
     keep=False,
     tables=(),
     entries=(),
+    gaps: dict | None = None,
 ):
     """Apparent properties of one sample (mesh or image; ``grains``: labels and
     orientations of the grains of an image): wide values, long rows and the results.
@@ -344,7 +345,8 @@ def _homogenize(
     studies, as do the ``entries`` ``(property, entry)`` of the strong couplings and of the
     harmonic properties (rows ``<property>.<entry>``). ``keep``: the fields kept for the
     figures and videos (true, or ``"steps"`` for the loading paths); ``tables``: formats of
-    the curves of the paths besides .csv."""
+    the curves of the paths besides .csv. ``gaps``: the image with its thin gaps, which takes
+    the place of the sample in the computation (:func:`_thin_gaps`)."""
     extra = {} if grains is None else {"grains": grains[0], "orientations": grains[1]}
     if isinstance(sample, TriMesh):  # the elastic problems of the plane
         extra["plane"] = spec.plane
@@ -361,7 +363,8 @@ def _homogenize(
         if spec.levels.get("buckling"):
             values.update(_level_buckling(sample, spec))
     else:
-        results = homogenize(sample, spec.materials, **spec.options(), fields=fields, **extra)
+        solved = {"sample": sample, "materials": spec.materials, **extra} if gaps is None else gaps
+        results = homogenize(**solved, **spec.options(), fields=fields)
     for key, res in results.items():
         if isinstance(res, PathResult):
             if spec.fatigue and res.name == spec.fatigue["path"] and res.fields:
@@ -640,6 +643,7 @@ def _process(
             if labels is None:
                 labels = micro.labels(grid=image.grid())
             grains = (labels, micro.orientations)
+        gaps = _thin_gaps(micro, image, homog) if sample is image else None
         quantities = path_quantities(cfg.rve.properties, homog) if cfg.rve is not None else []
         entries = property_entries(cfg.rve.properties, homog) if cfg.rve is not None else []
         keep = viz.fields() if viz is not None else False
@@ -653,6 +657,7 @@ def _process(
             keep=keep,
             tables=out.tables,
             entries=entries,
+            gaps=gaps,
         )
         values.update(fe_values)
         if fibres is not None:
@@ -770,6 +775,32 @@ def _misaligned(results: dict, directions, volumes, stem: str) -> dict:
 def _oriented(micro: Microstructure, homog: HomogenizationSpec) -> bool:
     """Whether the materials include crystals and the microstructure orients its grains."""
     return any_oriented(homog.materials) and getattr(micro, "orientations", None) is not None
+
+
+def _thin_gaps(micro: Microstructure, image, homog: HomogenizationSpec) -> dict | None:
+    """The sample of an image of beads whose thin gaps are kept
+    (:func:`morphogen.homogenization.gaps.gap_sample`), for the linear elasticity and
+    conduction of isotropic beads in a void; None for the other models, and with a warning
+    where the image closes gaps and the problem is another one."""
+    from morphogen.homogenization.gaps import gap_sample, isotropic
+
+    if not hasattr(micro, "thin_gaps"):
+        return None
+    grid = image.grid()
+    width = micro.thin_gaps(grid=grid)[0]
+    if not width.any():
+        return None
+    linear = {"stiffness", "bulk_modulus", "shear_modulus", "conductivity", "conductivity_tensor"}
+    beads = [homog.materials.get(int(p)) for p in micro.implicit_phases() if p]
+    void = homog.materials.get(0)
+    if (np.issubdtype(np.asarray(image.data).dtype, np.integer) and not homog.paths
+            and set(homog.properties) <= linear and void is not None and void.void
+            and all(m is not None and not m.void and isotropic(m) for m in beads)):  # fmt: skip
+        return gap_sample(micro, homog.materials, grid=grid)
+    log.warning("the image closes the gaps thinner than its voxels beside the contacts of the "
+                "beads (%.2g %% of its voxels): the properties across the beads come out too "
+                "large", 100.0 * float(np.mean(width > 0)))  # fmt: skip
+    return None
 
 
 def _kinematics(homog: HomogenizationSpec) -> str:

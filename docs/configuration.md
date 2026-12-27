@@ -104,7 +104,8 @@ outputs:
                        # spherocylinders), <name>_<index>_beams.3mf (docs/printing.md)
   toolpath: {layer: 0.03}  # its toolpath as 3MF, <name>_<index>_toolpath.3mf: true, a
                        # process, or the options of morphogen.printing.toolpath (process,
-                       # layer, hatch, angle, infill, pattern...; that of printability by default)
+                       # layer, hatch, angle, infill, pattern, order: ranks or free, to shorten
+                       # the moves between the paths...; the process of printability by default)
 analysis: [volume_fraction, specific_surface, connectivity, phase_fractions, cells]
                        # on the voxels; on the implicit geometry itself, without voxels:
                        # exact_fraction, exact_surface (with the deviations of their
@@ -183,7 +184,10 @@ homogenization:        # apparent properties of every realization
                        # {stiffness: 6 x 6}, conductivity: k | [k_a, k_c] | 3 x 3;
                        # tows: {unidirectional: {fibre, matrix, fibre_fraction}}
                        # paths: plasticity: {...}, crystal_plasticity: {families,
-                       # tau0, Q, b, C, D, K, n, interaction; c_over_a (hexagonal
+                       # tau0, Q, b, C, D, K, n, interaction, or dislocations:
+                       # {temperature, density, burgers, storage, annihilation,
+                       # shear_modulus, energy, ...} for Q to n; hall_petch: {k,
+                       # lengths, cells} (the size of the grains); c_over_a (hexagonal
                        # families); twins: {twin1012: {tau0: ..}}, twin_saturation,
                        # twin_reorientation (the fraction at which the lattice of a
                        # point becomes that of its twin, or {threshold, growth}:
@@ -640,21 +644,25 @@ part `{box: ..., holes: [...]}` written as STEP; its `unit` and `file_unit`, the
 of the faces of a mesh; the `mesh`: `size`, `order`, `min_size`, `curvature`,
 `optimize`; the `material` of every solid, or `materials` by solid: an `architecture`
 (`model`, `volume_fraction`, `solid` or `materials`, `units`, `cell_size`, `voxels`,
-`method`, `mesh_size`, `seed`, `tolerance`, `thermal`, `capacity`), a `stiffness` or a
-material, with its `density`, its `expansion`, `conductivity` and `capacity` and the
+`method`, `mesh_size`, `seed`, `tolerance`, `thermal`, `capacity`), a `polycrystal`
+(`crystal`, `orientations`, `weights`, `aspect`, `axis`), a `stiffness` or a material, with its `density`, its `expansion`, `conductivity` and `capacity` and the
 `rotation` of its axes; the `conditions`, each a `type` (`fixed`, `displacement`,
-`pressure`, `traction`, `force`, `gravity`) with its `value`, its `components`, its
+`pressure`, `traction`, `force`, `gravity`, `centrifugal`) with its `value`, its `components`, its
 `name` and its selection: `faces`, `names`, `plane`, `box`, `sphere`, `normal` and
 `angle`, `line`, or `point`; `thermal`, the heat conducted in the part before its
 analysis (`conditions`, each a `type`: `temperature`, `flux`, `heat`, `convection` with
 its `ambient`, `source`, their values numbers or tables `[[t, value], ...]`; `transient`:
 `duration`, `steps`, `theta`, `initial`, `save`; the `reference` temperature free of
-stress; `stresses`); the `solver` (`method`, `tolerance`); `local` (`points`,
+stress; `stresses`); the `grains` of a polycrystal (`size`, a number or `{surface, core,
+depth}`, `seed`, `hard_core`, `neighbours`, `measure`, `largest`, `count`, `resolved`); the
+`solver` (`method`: `auto`, `direct`, `amg`, `cg` or `feti`; `tolerance`; with `feti`, the
+`subdomains`, `directions`, `threshold`, `groups`, `iterations`); `local` (`points`,
 `candidates`, `strength`, or `false`); `fill` (`model`, `shell`, `resolution`,
 `formats`); `integration`) and `outputs` (`directory`, `name`, `fields`: `vtu`, `xdmf`;
 `solvers`: `abaqus`, `calculix`, `code_aster`; `run`: `calculix`, the analysis solved by
 CalculiX too). The template `structure_gyroid_beam` is
-a cantilever beam made of a gyroid sheet.
+a cantilever beam made of a gyroid sheet, `structure_polycrystal` a turning plate and its
+grains.
 
 Lattice structures of struts have theirs (`morphogen lattice`, [lattices.md](lattices.md)):
 a `lattice` section (the `cells` along x, y, z, the `cell_size`, the `families` of each
@@ -708,7 +716,7 @@ learning:
 | `morphogen run CONFIG [-o DIR] [--seed S] [--task-id I\|auto --n-tasks N] [-j J] [--threads T] [--resume] [--mpi]` | batch or RVE study, in J processes, one task of a split run, or one task per MPI rank |
 | `morphogen merge DIR [--no-report]` | gather the records of the tasks of a split run into its results and report |
 | `morphogen status DIR [--json]` | realizations done and missing in a run directory |
-| `morphogen submit CONFIG --scheduler slurm\|pbs\|torque\|sge\|oar\|lsf --tasks N [-j J] [--threads T] [--time T] [--memory M] [--queue Q] [--account A] [--setup LINE...] [--submit]` | job array and merging job scripts for a cluster, submitted with `--submit` (the merging job waits for the array) |
+| `morphogen submit CONFIG --scheduler slurm\|pbs\|torque\|sge\|oar\|lsf --tasks N [-j J] [--threads T] [--time T] [--memory M] [--queue Q] [--account A] [--setup LINE...] [--launcher L] [--submit]` | job array and merging job scripts for a cluster, submitted with `--submit` (the merging job waits for the array); for a part (a section `structure`), one MPI job of N ranks started by L (`mpirun -n {ranks}`) |
 | `morphogen fit RESULTS... [--property P] [--group-by C] [--volume-column C] [--eps E...] [--n N...] [--gamma G] [--bootstrap B] [--weights n] [-o DIR]` | statistical RVE analysis of CSV tables (morphoGen results directories, or external FE/FFT results) |
 | `morphogen homogenize SAMPLE --material P=... [--units U] [--material-library FILE] [--bc ...] [--property ...] [--size H --order O --min-feature F] [--voxels N] [--device cpu\|gpu\|auto] [--fields DIR] [--save-mesh FILE] [--json]` | apparent properties of a geometry (`.json`: meshed, by default a light mesh of the shortest edge of its domain over 10, or voxelized with `--voxels` for the FFT solver), a tetrahedral mesh (`.vtu`, `.mesh`: FE) or an image (FFT, on the CPU or an NVIDIA GPU); the materials of the library by their names (`P=epoxy`, `P=epoxy,young:3.0`, their values in `--units`); crystals as `P=cubic:C11/C12/C44` or `hexagonal:...`; a stiffness printed with its compliance S = C^-1, their notation and its engineering constants (in the JSON: `tensor`, `compliance`, `notation`) |
 | `morphogen homogenize ... [--path [NAME:]PATH ...] [--paths FILE] [--finite] [--contact [MU]] [--interfaces KEY:VALUE,...] [--curves DIR]` | loading paths followed with the nonlinear behaviours of the materials (their curves as `.csv`); in finite strains; with the contact of the walls of the pores of a mesh (friction `MU`); with the interfaces of the phases of a mesh that debond (`normal_strength:30,mode_I:0.05,friction:0.3,viscosity:0.02`; `law:exponential,strength:..,energy:..`; `law:contact`; `faces:phases\|grains\|0-1+0-2`) |
@@ -734,7 +742,7 @@ learning:
 | `morphogen openfoam forchheimer SAMPLE [--reynolds RE...] [--fit-from RE] [--viscosity NU] [--phases P...] [--axis 0\|1\|2] [--lateral symmetryPlane\|cyclic] [--convection linear\|linearUpwind] [--iterations N] [--voxels N\|--size H] [--periodic] [-o DIR] [--json]` | Forchheimer's law of the pores of a periodic sample, by OpenFOAM: a creeping flow (Darcy's permeability `k`) and periodic flows at the Reynolds numbers `U √k / ν` (default 0.1 0.3 1 3 10), run, read and fitted: `k_F`, `β` and `c_F = β √k` from `--fit-from` (default 1), the weak inertia `k / k_app − 1 = A Re²` below, the exponents from flow to flow; the flows that do not converge left out; `forchheimer.json` and `forchheimer.csv` |
 | `morphogen openfoam run DIR [--json] [-o CSV]` | the case run by OpenFOAM (`Allrun`, with its solvers on the path, or after the file that `MORPHOGEN_OPENFOAM` names, its `etc/bashrc`), then its results as `read` gives them; a program that fails stops with the end of its log |
 | `morphogen cad install fusion\|rhino [--target DIR] [--python PYTHON]` | the add-in of Autodesk Fusion (its folder `MorphoGen`, in Fusion's folder of add-ins by default) or the script of Rhino 8 (`morphogen_rhino.py`, in `Documents/morphoGen/rhino`), with the bridge and the Python of morphoGen they run (`settings.json`): a body of the program filled with a TPMS, a strut lattice or a spinodoid inside a shell ([Rhino, Grasshopper and Autodesk Fusion](interop.md#rhino-grasshopper-and-autodesk-fusion)) |
-| `morphogen structure CONFIG [-o DIR] [--json]` | the static analysis of a part read from its CAD file with the homogenized behaviour of an architecture: its displacements, stresses, reactions and compliance, the local stresses of the architecture at the most loaded points, the fields for ParaView, the inputs of Abaqus, CalculiX and Code_Aster, the analysis solved by CalculiX (`outputs.run: [calculix]`), the part filled ([structures.md](structures.md)) |
+| `morphogen structure CONFIG [-o DIR] [--mpi] [--threads T] [--json]` | the static analysis of a part read from its CAD file with the homogenized behaviour of an architecture: its displacements, stresses, reactions and compliance, the local stresses of the architecture at the most loaded points, the fields for ParaView, the inputs of Abaqus, CalculiX and Code_Aster, the analysis solved by CalculiX (`outputs.run: [calculix]`), the part filled, the stress of its grains; shared between the ranks of MPI with `--mpi` ([structures.md](structures.md)) |
 | `morphogen verify [CASES] [--refine F] [--size H] [--order N] [--convergence] [--refinements F F F] [-o DIR] [--json]` | the analysis of parts checked on benchmarks of published reference values, NAFEMS LE1 and LE10 and Cook's membrane, the thermal stresses of NAFEMS LE11 and T1, and the conduction of heat and its stresses, NAFEMS T3 and T4 and a thick hollow sphere: each value against its reference (exit status 1 outside its tolerance), or its convergence on three meshes with Richardson's extrapolation ([structures.md](structures.md#verification)) |
 | `morphogen calculix FILE [-o DIR] [--name N] [--threads N] [--field F] [--view V] [--scale S] [--levels N] [--frames N] [--render] [--json]` | an input deck of CalculiX run by `ccx` (or a results file `.frd` read): the files of ParaView (`.vtu`, `.pvd`), the script of ParaView that draws the deformed part coloured by a field and animates it, the largest displacement and von Mises stress of each output and the sums of the reactions; `--render` draws the picture with ParaView, `--view=-z` from above ([CalculiX and ParaView](interop.md#calculix-and-paraview)) |
 | `morphogen cad info\|mesh\|fill FILE [--unit U] [--file-unit U] ...` | a part of a CAD file (STEP, IGES, BREP, STL, OBJ, PLY, 3MF, 3DM, CATIA V5 and SolidWorks files): its solids, faces, volume, area and box (`info [--json]`), its tetrahedral mesh (`mesh --size H --order 1\|2 -o MESH`), the part filled with an architecture inside a shell (`fill --architecture A --cell-size C --volume-fraction F --shell T --resolution N -o OUT`) |
@@ -783,7 +791,9 @@ morphogen merge out/study
 The seed must be fixed for split runs (`submit` draws one if the configuration has
 none). `--resume` reruns only the realizations without a record, e.g. after a time
 limit; `morphogen status` lists them. Under MPI, `mpirun -n 64 morphogen run study.yaml
---mpi` gives each rank its share and merges at the end (mpi4py, optional). Scripts using
+--mpi` gives each rank its share and merges at the end (mpi4py, optional). One part is
+shared between the ranks by `mpirun -n 32 morphogen structure part.yaml --mpi`, and
+`submit` writes its MPI job (`--tasks` its ranks, `--launcher` what starts them). Scripts using
 `-j` above 1 must guard their entry point with `if __name__ == "__main__":` (processes
 are spawned).
 

@@ -7,9 +7,16 @@ The chain of a study (after Wang's thesis, PIMM 2022, and the ANR project SCOLAS
 * :mod:`morphogen.laser.heat`: the moving beams on a plate (one face, or both faces at
   once), quasi-steady cycles of a track (Rosenthal's limits) and transient finite volumes
   of a whole blank;
+* :mod:`morphogen.laser.meltpool`: the melt pool of a track, in conduction and with a
+  keyhole (its width, depth and length), and the metal that overlapping tracks and layers
+  leave unmelted;
+* :mod:`morphogen.laser.deposition`: the heat of a part that grows bead by bead (directed
+  energy deposition of a wire or a powder), its thermal histories;
 * :mod:`morphogen.laser.metallurgy`: austenite, martensite and tempering of C–Mn steels
   (lever rule, Koistinen–Marburger, Maynier, Hollomon–Jaffe), the peak-temperature
   hardening of ferritic stainless steels, melt-pool carburizing, nitriding and alloying;
+* :mod:`morphogen.laser.multicycle`: ferrite, pearlite, bainite and martensite of a
+  low-alloy steel heated and cooled many times, and its hardness;
 * :mod:`morphogen.laser.materials`: flow laws from tensile properties (Considère), the
   strength of each hardness, the steels of the PIMM studies (AISI 430, annealed
   MS1500, DP1180);
@@ -36,6 +43,9 @@ The chain of a study (after Wang's thesis, PIMM 2022, and the ANR project SCOLAS
 * :mod:`morphogen.laser.architectures`: any morphology treated at the scale of the spot,
   its treatment and the sheet it makes (the periodic cell of a design of pixels), smooth
   tracks over a periodic cell, phases of different stiffness;
+* :mod:`morphogen.laser.deposition_heat`: the heat of directed energy deposition, a plate
+  under a toolpath, the places of its thermocouples found from what they read, a wall that
+  grows on it;
 * :mod:`morphogen.laser.solid`: the treated sheet in its volume, voxels of graded
   elastoplastic phases with free faces for the solvers of three-dimensional fields
   (its tensile test by FFT, its fields across the thickness);
@@ -67,6 +77,25 @@ from morphogen.laser.cells import (
     topology,
     treatable,
     wang_phases,
+)
+from morphogen.laser.deposition import (
+    CARBON_STEEL,
+    Bead,
+    DepositionResult,
+    Fixture,
+    GrowingPart,
+    MetalProperties,
+    follow,
+    straight_wall,
+)
+from morphogen.laser.deposition_heat import (
+    BasePlate,
+    SensorFit,
+    WallHeat,
+    grow_wall,
+    growing_wall_profile,
+    locate_sensors,
+    path_temperature,
 )
 from morphogen.laser.design import (
     LOADINGS,
@@ -112,6 +141,21 @@ from morphogen.laser.mechanics import (
     yld2000_from_data,
     yld2000_profile,
 )
+from morphogen.laser.meltpool import (
+    MELTS,
+    Melt,
+    MeltPool,
+    MeltPoolFit,
+    cavity_absorptivity,
+    fit_melt_pools,
+    fusion_index,
+    keyhole_aspect,
+    keyhole_depth,
+    keyhole_number,
+    melt_pool,
+    track_stack,
+    unmelted_fraction,
+)
 from morphogen.laser.metallurgy import (
     Alloying,
     PeakHardening,
@@ -123,6 +167,7 @@ from morphogen.laser.metallurgy import (
     maynier_hardness,
     sieverts_nitrogen,
 )
+from morphogen.laser.multicycle import MulticycleSteel
 from morphogen.laser.patterns import (
     PATTERNS,
     LaserPath,
@@ -139,13 +184,17 @@ from morphogen.laser.specimen import QuadMesh, Specimen
 from morphogen.laser.structures import CompactTension, LPlate, TensionCase, load_test
 
 __all__ = [
+    "CARBON_STEEL",
     "LOADINGS",
     "MEASURES",
+    "MELTS",
     "METHODS",
     "OBJECTIVES",
     "PATTERNS",
     "PRESETS",
     "Alloying",
+    "BasePlate",
+    "Bead",
     "Beam",
     "BendingResult",
     "CellEvaluation",
@@ -153,13 +202,21 @@ __all__ = [
     "CellOptimization",
     "CellProblem",
     "CompactTension",
+    "DepositionResult",
+    "Fixture",
     "FlowLaw",
     "Fracture",
     "GaussianProcess",
+    "GrowingPart",
     "LPlate",
     "LaserPath",
     "LaserTreatment",
+    "Melt",
+    "MeltPool",
+    "MeltPoolFit",
     "Membrane",
+    "MetalProperties",
+    "MulticycleSteel",
     "OptimizationResult",
     "Parameter",
     "PeakHardening",
@@ -168,6 +225,7 @@ __all__ = [
     "Phase",
     "QuadMesh",
     "Replay",
+    "SensorFit",
     "SheetCase",
     "SheetMaterial",
     "SheetResult",
@@ -182,11 +240,13 @@ __all__ = [
     "TransformationHardening",
     "TransientHeat",
     "TreatmentResult",
+    "WallHeat",
     "andrews_ac",
     "andrews_ms",
     "band_fractions",
     "beso",
     "case_volume",
+    "cavity_absorptivity",
     "cell_test",
     "clip_path",
     "contrast_phases",
@@ -195,19 +255,30 @@ __all__ = [
     "design_tracks",
     "distance_to_polyline",
     "failure_measures",
+    "fit_melt_pools",
     "flow_parameters",
     "flow_plasticity",
+    "follow",
+    "fusion_index",
+    "grow_wall",
+    "growing_wall_profile",
     "hca",
     "hill48",
     "hill_from_r",
+    "keyhole_aspect",
+    "keyhole_depth",
+    "keyhole_number",
     "lattice",
     "load_laser_config",
     "load_test",
+    "locate_sensors",
     "make_pattern",
     "maynier_hardness",
+    "melt_pool",
     "moving_source",
     "moving_source_grid",
     "optimize",
+    "path_temperature",
     "periodic_lines",
     "pixelate",
     "reduce_basis",
@@ -220,13 +291,16 @@ __all__ = [
     "sheet_volume",
     "sieverts_nitrogen",
     "spot_opening",
+    "straight_wall",
     "tensile_test",
     "three_point_bending",
     "topology",
     "track_kernel",
     "track_membrane",
+    "track_stack",
     "treatable",
     "treatment_measures",
+    "unmelted_fraction",
     "volume_tension",
     "wang_phases",
     "yld2000_from_data",

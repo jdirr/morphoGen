@@ -111,15 +111,15 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
     "homogenization": {
         "problems and their solvers": (
             "core", "apparent", "fe", "elements", "solvers", "amg", "anderson", "fft", "kernels",
-            "voxel_fe", "gpu", "xfem", "plane", "periodic_element", "dilatation",
+            "voxel_fe", "gpu", "xfem", "gaps", "plane", "periodic_element", "dilatation",
             "fenicsx"),
         "materials and behaviours of the phases": (
-            "materials", "behaviours", "crystal", "porous", "laws", "finite", "flow_stress",
-            "mfront", "zmat", "identification", "ntfa", "tensors"),
+            "materials", "behaviours", "crystal", "dislocations", "porous", "laws", "finite",
+            "flow_stress", "thermoplastics", "mfront", "zmat", "identification", "ntfa", "tensors"),
         "loading paths": ("paths", "nonlinear", "fft_nonlinear"),
         "bounds, mean fields and post-processing": (
-            "bounds", "polycrystal", "unidirectional", "postprocess", "directional",
-            "guaranteed"),
+            "bounds", "polycrystal", "polycrystal_yield", "localization", "unidirectional",
+            "postprocess", "directional", "guaranteed"),
         "transport, flow and coupled physics": (
             "coupled", "poroelastic", "flow", "mesh_flow", "plane_flow", "packed_beds",
             "tortuosity", "magnetics", "magnetoelastic", "micromagnetics"),
@@ -130,8 +130,9 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
             "plate_strength", "frames", "networks", "strands", "coextrusion", "hierarchy",
             "hierarchy_buckling"),
         "instabilities, fatigue and failure": (
-            "bifurcation", "fatigue", "sn_curves", "strain_life", "critical_distance",
-            "beremin", "limit_analysis"),
+            "bifurcation", "fatigue", "sn_curves", "random_fatigue_limit", "strain_life",
+            "fatigue_indicators", "critical_distance", "pore_fatigue", "beremin",
+            "limit_analysis"),
     },
 }  # fmt: skip
 

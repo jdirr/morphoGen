@@ -1,16 +1,19 @@
 # Case studies
 
-Eleven studies from start to end, each set against published work: two from industry,
+Fifteen studies from start to end, each set against published work: two from industry,
 where a lattice of titanium is sized and its fatigue is read from tests on specimens;
 two from research, where the classical laws of lattices and of packed beds are found
-again; and seven validations, where a model of fracture is compared with beams that
+again; one from public tomographies, where the cracks that a record does not mention are
+found, measured and costed; and ten validations, where a model of fracture is compared with beams that
 were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
 V&V 20, fitted laws of a polymer with tests that they were not fitted to, the beam of a
 composite wing box with its bending and twist measured, the stiffness of a foam
-computed from its tomography with its compression tests, the tortuosity factors
-computed on the tomographies of battery electrodes with those measured on the
-electrodes, and the stiffness of printed beads with that of the sheets of a benchmark of
-NIST. Each page
+computed from its tomography with its compression tests, the lattices of one shape printed
+in polyamide at five sizes, learned laws with the loading paths and the network of others,
+the tortuosity factors computed on the tomographies of battery electrodes with those
+measured on the electrodes, the temperatures and the hardness of walls welded bead by bead with
+those of walls that the model had not seen, and the stiffness of printed beads with that of the
+sheets of a benchmark of NIST. Each page
 is a script in snippets that follow each other in one session, with the values that
 they print and the figures that they draw; the tests of morphoGen run them at smaller
 sizes, so that they stay correct. Their data come from the papers cited on each page;
@@ -96,12 +99,12 @@ uncertainty of its grids, of its inputs and of the data, and what the comparison
 ```
 
 **[Mixed-mode cracks in mortar, driven by their measured edges](case_mixed_mode.md)** —
-the two tests of the CARPIUC benchmark: a notched section whose edges follow those
+five tests of the CARPIUC benchmark: a notched section whose edges follow those
 measured by image correlation, image after image, through tension, shear and rotation;
 its forces and cracks against the measured ones, and the comparison of V&V 20 of the
 peak shear of the first propagation of each test.
 
-*Research. About fifteen minutes.*
+*Research. About twenty-five minutes.*
 :::
 
 :::{container} gallery-card
@@ -164,6 +167,61 @@ Bruggeman's relation, and the resolution and size of the volumes.
 :::
 
 :::{container} gallery-card
+```{image} _static/cases/ded_walls_sheet.png
+:alt: the middle of a cracked wall straightened out of its tomography, and the cracks found in it
+```
+
+**[Thin walls built by laser, sound and cracked](case_ded_walls.md)** — thirteen walls of
+316L deposited by laser (Gonzalez-Val et al. 2021), six of them cracked, which their
+record does not say: the cracks counted, measured and followed through the thickness, their
+cost in stiffness, the walls as built against their drawing, where the thermocouples of
+the plate were, and the temperature of three builds predicted from a fourth.
+
+*Research. About a quarter of an hour; one scan of 0.4 GB fetched by range requests from Zenodo.*
+
+```{image} _static/cases/waam_walls_interpass.png
+:alt: the temperature of the plates of twelve welded walls as each layer starts, measured and computed
+```
+
+**[Twelve steel walls welded bead by bead, their heat, hardness and shape](case_waam_walls.md)**
+— the walls of an open repository of wire-arc additive manufacturing, with dwells of 0 to
+240 s between their layers: the heat of the growing wall calibrated on one of them and
+predicted on the others, within 15 K but for the two without a dwell; and their hardness by
+the metallurgy of many thermal cycles, which does no better than a copy of the
+profile measured on another wall. Their scans give the thickness, the waves and the flat plate
+that each wall holds.
+
+*Research. About ten minutes.*
+:::
+
+:::{container} gallery-card
+```{image} _static/cases/pa12_lattices_size.png
+:alt: the strength of struts and the modulus of cells of polyamide 12 over those of the bulk, against the diameter of the struts
+```
+
+**[Why small printed lattices are softer than they should be](case_pa12_lattices.md)** — one
+cell of laser-sintered polyamide 12 at five sizes, its struts and its lattices (Cobian et al.
+2024): the design computed and the largest cell on it, the smallest four times softer; the
+surface and the pores cleared, the loss found in 230 single struts, and most of it recovered in
+a block of a thousand cells.
+
+*Research. About two minutes.*
+:::
+
+:::{container} gallery-card
+```{image} _static/cases/learned_paths_cyclic.png
+:alt: the stress along two cyclic paths, by finite elements and by three learned laws
+```
+
+**[A learned law on the loading paths of others](case_learned_paths.md)** — the learned laws of
+morphoGen on 9,957 published paths of a fibre composite, against the network of their authors
+(Wu et al. 2020): 1 % on random walks after minutes of training, up to 37 % on cycles, and what
+the domain, the conformal band and a held strain say of it.
+
+*Research. About forty-five minutes, most of it training.*
+:::
+
+:::{container} gallery-card
 ```{image} _static/cases/printed_pc_moduli.png
 :alt: the Young's moduli of sheets of printed polycarbonate at three angles from their beads, measured and computed, and their dependence on the height over which the beads are bonded
 ```
@@ -196,5 +254,9 @@ case_polyurethane
 case_wing_box
 case_alsi_foam
 case_electrodes
+case_ded_walls
+case_waam_walls
+case_pa12_lattices
+case_learned_paths
 case_printed_polycarbonate
 ```

@@ -21,7 +21,12 @@ builds that solid from the paths:
 
 The beads touch along the flats of their sections, perfectly bonded there: beads of the
 same layer along a flat of height ``h - 2 r`` (a line when ``rounding`` is 1), those of two
-layers along the flats of width ``w - 2 r``. The material that crossing lines lay twice is
+layers along the flats of width ``w - 2 r``. ``bonded_height`` and ``bonded_width`` give other
+bonds, measured on a micrograph for instance: where they are larger than the flats, the gap
+between the two beads is filled up to them (:meth:`PrintedBeads.with_voids` gives the
+rounding that leaves the same voids); where they are smaller, the rest of the contact is a
+joint without thickness, open, that an image does not show and that the stiffness keeps
+through :meth:`BeadStructure.thin_gaps`. The material that crossing lines lay twice is
 counted once (the solid is the union of the beads).
 
 ::
@@ -37,7 +42,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import ClassVar
 
 import numpy as np
@@ -100,15 +105,38 @@ def rounding_for_voids(voids: float, width: float, height: float) -> float:
     return min(rounding, 1.0)
 
 
-def _slices(width: float, height: float, rounding: float, order: int = 48):
+def _slices(width: float, height: float, rounding: float, order: int = 48, *, at_height=(),
+            at_width=()):  # fmt: skip
     """The widths of the section of a bead at the points of a quadrature over its height,
-    and their weights (of sum 1): exact for the area, the round part by its angle."""
+    their weights (of sum 1) and their distances to the middle of the bead: exact for the
+    area, the round part by its angle, cut at the distances ``at_height`` and at the widths
+    ``at_width``."""
     r = float(_corner(height, rounding))
+    flat = 0.5 * height - r
+    cuts = [0.0, 0.5 * math.pi]
+    if r > 0.0:
+        cuts += [math.asin(min(max((t - flat) / r, 0.0), 1.0)) for t in at_height]
+        cuts += [math.acos(min(max(0.5 * (b - width) / r + 1.0, 0.0), 1.0)) for b in at_width]
+    cuts = np.unique(cuts)
     x, w = np.polynomial.legendre.leggauss(order)
-    angle = 0.25 * math.pi * (x + 1.0)
-    widths = [np.array([width]), width - 2.0 * r + 2.0 * r * np.cos(angle)]
-    weights = [np.array([height - 2.0 * r]), 2.0 * r * np.cos(angle) * w * 0.25 * math.pi]
-    return np.concatenate(widths), np.concatenate(weights) / height
+    half = 0.5 * np.diff(cuts)[:, None]
+    angle, w = (cuts[:-1, None] + half * (x + 1.0)).ravel(), (half * w).ravel()
+    core = np.unique([0.0, flat, *(min(t, flat) for t in at_height)])
+    widths = [np.full(len(core) - 1, width), width - 2.0 * r + 2.0 * r * np.cos(angle)]
+    weights = [2.0 * np.diff(core), 2.0 * r * np.cos(angle) * w]
+    places = [0.5 * (core[1:] + core[:-1]), flat + r * np.sin(angle)]
+    return np.concatenate(widths), np.concatenate(weights) / height, np.concatenate(places)
+
+
+def _shared(first: float, second: float, offset: float) -> float:
+    """The length common to two strips of widths up to 1 repeated with the period 1, their
+    middles ``offset`` apart."""
+    total = 0.0
+    for k in (-1, 0, 1):
+        d = offset % 1.0 + k
+        lo, hi = max(-0.5 * first, d - 0.5 * second), min(0.5 * first, d + 0.5 * second)
+        total += max(hi - lo, 0.0)
+    return min(total, 1.0)
 
 
 # -- the structure ---------------------------------------------------------------------------
@@ -123,15 +151,17 @@ class _Accelerator:
         domain = micro.domain
         start, end = micro.start, micro.end
         reach = np.hypot(0.5 * micro.width, 0.5 * micro.height) + float(band)
+        if micro.bonded and len(start):  # from a bond, which reaches into the corner of the other
+            reach = reach + np.max(_corner(micro.height, micro.rounding))
         lo = np.minimum(start, end) - reach[:, None]
         hi = np.maximum(start, end) + reach[:, None]
         box_lo, box_hi = domain.lower - band, domain.upper + band
         index, offset = [], []
         lengths = domain.lengths
-        m = 1
-        if domain.periodic and len(lo):
-            m = int(np.ceil(np.max((hi - lo) / lengths))) + 1
-        shifts = itertools.product(range(-m, m + 1), repeat=3) if domain.periodic else [(0, 0, 0)]
+        shifts = [(0, 0, 0)]
+        if domain.periodic and len(lo):  # as many images along each axis as reach the box
+            m = np.ceil(np.max(hi - lo, axis=0) / lengths).astype(int) + 1
+            shifts = itertools.product(*(range(-k, k + 1) for k in m))
         for shift in shifts:
             s = np.array(shift, dtype=float) * lengths
             keep = np.flatnonzero(np.all((hi + s >= box_lo) & (lo + s <= box_hi), axis=1))
@@ -150,6 +180,7 @@ class _Accelerator:
         self.arrays = (taken(grown * micro.width), taken(grown * micro.height),
                        taken(_corner(micro.height, micro.rounding)), self.reach,
                        index.astype(np.int64), taken(micro.phase, np.int64))  # fmt: skip
+        self.arrays += tuple(taken(v) if micro.bonded else np.empty(0) for v in micro.bonds())
         extent = np.asarray(box_hi - box_lo, dtype=float)
         size = np.array([np.median(micro.width), np.median(micro.width),
                          np.median(micro.height)]) if len(index) else extent  # fmt: skip
@@ -174,7 +205,13 @@ class BeadStructure(Microstructure):
     ``start`` and ``end`` (rows of 3 coordinates of the same height), their ``width`` and
     ``height`` (one value, or one per segment), the ``rounding`` of their sections, and their
     ``phase`` (one value, or one per segment; 1 by default) in the void (phase 0). In a
-    periodic domain the segments are those of a period, clipped to it.
+    periodic domain the segments are those of a period, clipped to it. Where beads of two
+    phases overlap, the place is that of the lower phase, as of the bead laid first.
+
+    ``bonded_width`` and ``bonded_height`` (one value, or one per segment; by default those of
+    the flats that touch): the width over which the beads of two layers are bonded, at most
+    that of the beads, and the height over which those of a layer are, at most theirs (see the
+    module). Beads less than a hundredth of their size apart touch.
 
     The label of a point is the index of its segment, that of the void the last
     (:attr:`n_labels` - 1); :attr:`orientations` turns the axes of the material of each
@@ -182,11 +219,12 @@ class BeadStructure(Microstructure):
 
     kind = "beads"
     has_labels = True
-    #: The functions of two phases that touch meet by their difference
+    #: The slope of the functions of the bonds; that of the beads is 1
     lipschitz = 2.0
 
     def __init__(self, domain, start, end, width, height, *, rounding: float = 1.0, phase=1,
-                 names: dict[int, str] | None = None, **kwargs) -> None:  # fmt: skip
+                 names: dict[int, str] | None = None, bonded_width=None, bonded_height=None,
+                 **kwargs) -> None:  # fmt: skip
         super().__init__(domain, **kwargs)
         self.start = np.ascontiguousarray(start, dtype=float).reshape(-1, 3)
         self.end = np.ascontiguousarray(end, dtype=float).reshape(-1, 3)
@@ -202,6 +240,13 @@ class BeadStructure(Microstructure):
             raise ValueError("beads: positive heights, and widths of at least rounding x height")
         if n and not (self.phase.min() >= 1 and self.phase.max() <= 255):
             raise ValueError("beads: phases from 1 to 255")
+        self.bonded_width, self.bonded_height = (
+            None if v is None else np.broadcast_to(np.asarray(v, dtype=float), (n,)).copy()
+            for v in (bonded_width, bonded_height))  # fmt: skip
+        for name in ("bonded_width", "bonded_height"):
+            v = getattr(self, name)
+            if v is not None and n and not (np.isfinite(v).all() and v.min() >= 0.0):
+                raise ValueError(f"beads: {name}: lengths of 0 or more")
         self._names = {0: "void", **{int(k): str(v) for k, v in (names or {1: "beads"}).items()}}
         self._accelerators: dict = {}
 
@@ -240,6 +285,23 @@ class BeadStructure(Microstructure):
             out[:-1] = matrix_to_euler(np.stack([up, np.cross(t, up), t], axis=1))
         return out
 
+    @property
+    def bonded(self) -> bool:
+        """Whether the bonds between the beads are given (or are the flats that touch)."""
+        return self.bonded_width is not None or self.bonded_height is not None
+
+    def flats(self) -> tuple[np.ndarray, np.ndarray]:
+        """The width and the height of the flats of each bead, over which they touch."""
+        corner = _corner(self.height, self.rounding)
+        return self.width - 2.0 * corner, self.height - 2.0 * corner
+
+    def bonds(self) -> tuple[np.ndarray, np.ndarray]:
+        """The width bonded to the next layers and the height bonded to the beads of the same
+        layer, for each bead: those given, at most its own, or its flats."""
+        given = zip((self.bonded_width, self.bonded_height), self.flats(),
+                    (self.width, self.height), strict=True)  # fmt: skip
+        return tuple(flat if v is None else np.minimum(v, most) for v, flat, most in given)
+
     def implicit_phases(self) -> list[int]:
         return sorted({0, 1} | set(self.phase.tolist()))
 
@@ -253,7 +315,7 @@ class BeadStructure(Microstructure):
 
     def deposited_volume(self) -> float:
         """The volume of material laid along the paths, that of the crossings and overlaps
-        counted each time (the ends of the beads left out)."""
+        counted each time (the ends of the beads and what fills the bonds left out)."""
         lengths = np.linalg.norm(self.end - self.start, axis=1)
         return float(np.sum(lengths * bead_area(self.width, self.height, self.rounding)))
 
@@ -307,14 +369,14 @@ class BeadStructure(Microstructure):
 
     def _combined(self, depth: np.ndarray) -> dict[int, np.ndarray]:
         """The functions of the phases from the smallest distances ``D_p`` of the beads of
-        each: ``phi_0 = -min_p D_p``, ``phi_p = D_p - min(0, min_(q != p) D_q)``."""
+        each: ``phi_0 = -min_p D_p``, ``phi_p = max(D_p, -min_(q < p) D_q)``."""
         phases = [p for p in self.implicit_phases() if p]
-        out = {0: -np.min(depth[[p - 1 for p in phases]], axis=0)}
+        out, first = {}, None
         for p in phases:
-            others = [depth[q - 1] for q in phases if q != p]
-            rival = np.minimum(0.0, np.min(others, axis=0)) if others else 0.0
-            out[p] = depth[p - 1] - rival
-        return out
+            own = depth[p - 1]
+            out[p] = own if first is None else np.maximum(own, -first)
+            first = own if first is None else np.minimum(first, own)
+        return {0: -first, **out}
 
     def phase_of(self, points) -> np.ndarray:
         """The phase of each point (uint8)."""
@@ -346,6 +408,29 @@ class BeadStructure(Microstructure):
         data = inside.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
         return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
 
+    def thin_gaps(self, shape=None, *, voxel_size=None, grid: Grid | None = None):
+        """The voxels that a gap between two beads thinner than they are crosses, their centre
+        in a bead or in the gap: the width of the gap at each (0 elsewhere), its normal and,
+        where a gap of another direction crosses the voxel too, the direction of the line where
+        they meet (zeros elsewhere): arrays of the shape of the grid, the last two with one
+        more axis. Where rounded beads touch, the gap beside their contact is
+        thinner than any voxel, and :meth:`voxelize`, which samples the centres, closes it:
+        the stiffness across such beads needs :func:`morphogen.homogenization.gaps.gap_sample`.
+        Where the beads are bonded over less than they touch, the joint beyond the bond is a
+        gap too, of next to no width."""
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        spacing = np.asarray(grid.spacing, dtype=float)
+        acc = self._accelerator(2.0 * float(np.linalg.norm(spacing)))
+
+        width = np.zeros(grid.shape, dtype=np.float32)
+        normal, edge = (np.zeros((*grid.shape, 3), dtype=np.float32) for _ in range(2))
+        joints = any(np.any(b < flat * (1.0 - 1e-6))
+                     for b, flat in zip(self.bonds(), self.flats(), strict=True))  # fmt: skip
+        kernel.thin_gaps(*acc.args(), joints, acc.cell_lo, acc.cell_h, acc.cell_n,
+                         np.asarray(grid.origin, dtype=float), spacing,
+                         np.asarray(grid.shape, np.int64), width, normal, edge)  # fmt: skip
+        return width, normal, edge
+
     def labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The label of each voxel: its segment, or the void."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
@@ -354,7 +439,7 @@ class BeadStructure(Microstructure):
 
     def phase_level_set(self, phase, shape=None, *, voxel_size=None, grid: Grid | None = None):
         """The function of a phase: the signed distance to its beads (exact outside them),
-        less that of the others where they hold the point; the void outside them all."""
+        outside those of the phases before it; the void outside them all."""
         phase = int(phase)
         if phase not in self.implicit_phases():
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
@@ -365,7 +450,8 @@ class BeadStructure(Microstructure):
                                     metadata=self.image_metadata())  # fmt: skip
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
-        """The signed distance to the union of the beads, exact outside them."""
+        """The signed distance to the union of the beads, exact outside them (beside the bonds
+        given, at most the distance)."""
         image = self.phase_level_set(0, shape, voxel_size=voxel_size, grid=grid)
         return image.with_data(-np.asarray(image.data))
 
@@ -383,6 +469,7 @@ class BeadStructure(Microstructure):
         def compact(values):
             return values[:1].tolist() if len(values) and np.ptp(values) == 0 else values.tolist()
 
+        n = self.n_segments
         return {
             "start": self.start.tolist(),
             "end": self.end.tolist(),
@@ -390,6 +477,11 @@ class BeadStructure(Microstructure):
             "height": compact(self.height),
             "phase": compact(self.phase),
             "rounding": self.rounding,
+            **{
+                name: compact(getattr(self, name))
+                for name in ("bonded_width", "bonded_height")
+                if n and getattr(self, name) is not None
+            },
             "names": {str(k): v for k, v in self._names.items() if k},
         }
 
@@ -399,6 +491,8 @@ class BeadStructure(Microstructure):
         width, height, phase = (geometry[k] if n else 1 for k in ("width", "height", "phase"))
         return cls(domain, geometry["start"], geometry["end"], width, height,
                    rounding=geometry["rounding"], phase=phase,
+                   bonded_width=geometry.get("bonded_width"),
+                   bonded_height=geometry.get("bonded_height"),
                    names={int(k): v for k, v in geometry["names"].items()}, **kwargs)  # fmt: skip
 
 
@@ -433,6 +527,11 @@ class PrintedBeads(Model):
     the joints of the layer below). The others (:data:`morphogen.models.infills.PATTERNS`,
     all but ``concentric``) start from the first of the ``angles`` in every layer.
 
+    ``bonded_width`` and ``bonded_height`` say how far the beads fuse with those of the next
+    layers and with their neighbours of the same layer, beyond the flats of their sections or
+    short of them (see the module); :meth:`with_voids` then finds the rounding that leaves the
+    voids of a part.
+
     In a periodic domain the pitches, directions and heights are changed, by less than
     ``tolerance`` (relative), into periodic ones; :meth:`cell` gives the box of a period."""
 
@@ -464,6 +563,16 @@ class PrintedBeads(Model):
     rounding: float = param(
         1.0, doc="The rounding of the section: 1 for half-round sides, 0 for a rectangle"
     )
+    bonded_width: float | None = param(
+        None,
+        doc="The width over which the beads of two layers are bonded, up to that of the "
+        "beads; by default that of the flats that touch",
+    )
+    bonded_height: float | None = param(
+        None,
+        doc="The height over which two beads of a layer that touch are bonded, up to that "
+        "of the beads; by default that of the flats that touch",
+    )
     tolerance: float = param(
         TOLERANCE, doc="The largest relative change that makes the pattern periodic"
     )
@@ -474,6 +583,10 @@ class PrintedBeads(Model):
         if self.width < self.rounding * self.height * (1.0 - 1e-9):
             raise ValueError("width: at least rounding x height")
         _corner(self.height, self.rounding)
+        for name, most in (("bonded_width", self.width), ("bonded_height", self.height)):
+            value = getattr(self, name)
+            if value is not None and not 0.0 <= value <= most * (1.0 + 1e-9):
+                raise ValueError(f"{name}: from 0 to the size of the beads, {most:g}")
         infills.check_pattern(self.pattern)
         if self.pattern == "concentric":
             raise ValueError("pattern: concentric follows the outline of a part, it has no cell")
@@ -515,14 +628,27 @@ class PrintedBeads(Model):
     def _sequence(self) -> int:
         """The number of layers after which the pattern repeats (those of a fixed height)."""
         if self.straight:
-            return len(self.directions) * _recurrence(self.stagger)
+            turns = [_recurrence(self._rank(k)[1] * self.stagger)
+                     for k in range(len(self.directions))]  # fmt: skip
+            return len(self.directions) * math.lcm(*turns)
         return 1
+
+    def _rank(self, k: int) -> tuple[int, int, bool]:
+        """How many of the directions before the ``k``-th run along it, how many of all, and
+        whether it runs the other way than the first of them."""
+        same = [abs(math.remainder(d - self.directions[k], 180.0)) < 1e-9
+                for d in self.directions]  # fmt: skip
+        first = self.directions[same.index(True)]
+        back = abs(math.remainder(self.directions[k] - first, 360.0)) > 90.0
+        return sum(same[:k]), sum(same), back
 
     def _families(self, layer: int, phase: float) -> tuple[infills.Family, ...]:
         """The families of lines of a layer."""
         if self.straight:
             turn, k = divmod(layer, len(self.directions))
-            shift = (0.5 + turn * self.stagger) % 1.0
+            before, count, back = self._rank(k)
+            shift = 0.5 + (turn * count + before) * self.stagger
+            shift = (-shift if back else shift) % 1.0  # counted along the normal, which turns
             return (infills.Family(self.directions[k], self.spacing, shift),)
         return infills.line_families(self.pattern, self.spacing, phase,
                                      direction=self.directions[0], width=self.width)  # fmt: skip
@@ -530,7 +656,8 @@ class PrintedBeads(Model):
     def cell(self, *, unit: str = "") -> Domain:
         """The smallest periodic box of the pattern: along x and y, the least lengths that
         hold whole numbers of pitches of every family of lines; along the height, the layers
-        after which the pattern repeats, or the whole number of layers nearest to its rise."""
+        after which the pattern repeats, or the whole number of layers nearest to its rise, or
+        to the first multiple of it that they fit within the ``tolerance``."""
         rise = infills.rise(self.pattern, self.spacing)
         if self.pattern == "gyroid":
             lx = ly = rise
@@ -538,8 +665,18 @@ class PrintedBeads(Model):
             count = len(self.directions) if self.straight else 1
             families = [f for k in range(count) for f in self._families(k, 0.0)]
             lx, ly = (self._period([abs(f.normal[a]) / f.pitch for f in families]) for a in (0, 1))
-        layers = self._sequence() if rise is None else max(1, round(rise / self.height))
+        layers = self._sequence() if rise is None else self._rising(rise)
         return Domain(size=(lx, ly, layers * self.height), periodic=True, unit=unit)
+
+    def _rising(self, rise: float) -> int:
+        """The least number of layers that holds a whole number of rises, within the tolerance."""
+        for turns in range(1, 1001):
+            layers = max(1, round(turns * rise / self.height))
+            if _whole(layers * self.height / rise, self.tolerance) == turns:
+                return layers
+        raise ValueError(f"printed_beads: no whole number of layers of {self.height:g} holds "
+                         f"the rise {rise:g} of {self.pattern} within the tolerance "
+                         f"{self.tolerance:g}")  # fmt: skip
 
     def _period(self, waves: list[float]) -> float:
         """The least length that holds a whole number of each of the wave numbers."""
@@ -640,17 +777,79 @@ class PrintedBeads(Model):
             level = np.full((len(a), 1), domain.lower[2] + z)
             starts.append(np.hstack([a, level]))
             ends.append(np.hstack([b, level]))
+        bond = self.bonded_height
         return BeadStructure(domain, np.concatenate(starts), np.concatenate(ends), self.width,
-                             thickness, rounding=self.rounding, model=self, seed=None)  # fmt: skip
+                             thickness, rounding=self.rounding, bonded_width=self.bonded_width,
+                             bonded_height=None if bond is None else bond * thickness / self.height,
+                             model=self, seed=None)  # fmt: skip
+
+    @property
+    def _section(self) -> tuple[float, float, float]:
+        return self.width, self.height, self.rounding
+
+    def _bonded_fraction(self) -> float:
+        """The volume fraction of the lines with their bonds, exact: at each height, the strips
+        of the section there, whole between beads side by side up to ``bonded_height``, and
+        beyond, the part of the strips of ``bonded_width`` under or over those of the next
+        layer."""
+        p, h = self.spacing, self.height
+        flat = 2.0 * float(_corner(h, self.rounding))
+        wide = self.width - flat if self.bonded_width is None else self.bonded_width
+        tall = h - flat if self.bonded_height is None else self.bonded_height
+        widths, weights, places = _slices(*self._section, at_height=[0.5 * tall],
+                                          at_width=[wide, p])  # fmt: skip
+        own, bond = np.minimum(1.0, widths / p), min(1.0, wide / p)
+        whole = (places <= 0.5 * tall) & (p <= (1.0 + kernel.TOUCH) * self.width)
+        count, n = self._sequence(), len(self.directions)
+        total = 0.0
+        for layer in range(count):  # the half of each layer next to the one above it
+            k, m = layer % n, (layer + 1) % n
+            aligned = abs(math.remainder(self.directions[m] - self.directions[k], 180.0)) < 1e-9
+            shift = self.stagger
+            for sign in (1.0, -1.0):  # seen from below, then from above
+                if aligned:
+                    more = _shared(bond, bond, sign * shift) - np.array(
+                        [_shared(min(o, bond), bond, sign * shift) for o in own])  # fmt: skip
+                else:
+                    more = np.maximum(bond - own, 0.0) * bond
+                total += float(weights @ np.where(whole, 1.0, own + more))
+        return total / (2 * count)
+
+    def with_voids(self, voids: float) -> PrintedBeads:
+        """The same beads, lines side by side or apart, with the rounding that leaves the volume
+        fraction ``voids``, their bonds kept: a part weighed gives its voids and a micrograph its
+        bonds. (:func:`rounding_for_voids` gives that of beads side by side bonded along their
+        flats.)"""
+        from scipy.optimize import brentq
+
+        if not self.straight:
+            raise ValueError("with_voids: of the pattern lines")
+
+        def left(rounding: float) -> float:
+            model = replace(self, rounding=rounding)
+            return 1.0 - model.theory()["volume_fraction"] - float(voids)
+
+        most = min(1.0, self.width / self.height)
+        low, high = left(0.0), left(most)
+        if abs(low) < 1e-12:
+            return replace(self, rounding=0.0)
+        if low * high > 0.0:
+            raise ValueError(f"voids: these beads and bonds leave from {low + voids:.3g} to "
+                             f"{high + voids:.3g}, got {voids:g}")  # fmt: skip
+        return replace(self, rounding=float(brentq(left, 0.0, most, xtol=1e-12)))
 
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
         """The volume fraction of the beads: of the lines and of the grid, exact (at each
         height, the share of the plane under strips of the width of the section there); of the
-        others, the fraction laid, which counts their crossings each time."""
+        others, the fraction laid, which counts their crossings each time. With bonds given,
+        that of the lines alone."""
         laid = float(bead_area(self.width, self.height, self.rounding)) / self.height
         out = {"deposited_fraction": laid / self.spacing}
-        widths, weights = _slices(self.width, self.height, self.rounding)
-        if self.straight:
+        widths, weights, _ = _slices(*self._section, at_width=[self.spacing])
+        if self.bonded_width is not None or self.bonded_height is not None:
+            if self.straight:
+                out["volume_fraction"] = self._bonded_fraction()
+        elif self.straight:
             out["volume_fraction"] = float(weights @ np.minimum(1.0, widths / self.spacing))
         elif self.pattern == "grid":
             free = np.maximum(0.0, 1.0 - widths / (2.0 * self.spacing))

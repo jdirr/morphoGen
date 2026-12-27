@@ -127,8 +127,9 @@ ITEMS: tuple[Item, ...] = (
          "morphogen radioss install, or set OPENRADIOSS_PATH to the folder of an installation",
          ("MORPHOGEN_OPENRADIOSS", "OPENRADIOSS_PATH")),
     Item("mpi", "MPI", "program", "mpiexec",
-         "parallel runs of OpenRadioss, morphogen run --mpi (with mpi4py) and the scripts of "
-         "AMITEX_FFTP", "Open MPI or MPICH from the packages of the system (MS-MPI on Windows)"),
+         "parallel runs of OpenRadioss, morphogen run and structure --mpi (with mpi4py) and the "
+         "scripts of AMITEX_FFTP",
+         "Open MPI or MPICH from the packages of the system (MS-MPI on Windows)"),
     Item("amitex", "AMITEX_FFTP", "program", "amitex_fftp",
          "runs the FFT computations that morphogen amitex export writes",
          "AMITEX_FFTP of the CEA (Linux), its amitex_fftp on the path"),
@@ -172,9 +173,9 @@ ITEMS: tuple[Item, ...] = (
          "integrates MFront behaviours in the solvers", "conda install -c conda-forge mgis"),
     Item("fenicsx", "FEniCSx", "package", "dolfinx", "the finite element solver 'fenicsx'",
          "conda install -c conda-forge fenics-dolfinx dolfinx_mpc (Linux or WSL)"),
-    Item("mpi4py", "mpi4py", "package", "mpi4py", "the ranks of morphogen run --mpi",
+    Item("mpi4py", "mpi4py", "package", "mpi4py", "the ranks of --mpi (run, structure)",
          "python -m pip install mpi4py"),
-    Item("h5py", "h5py", "package", "h5py", "the MED meshes of Code_Aster",
+    Item("h5py", "h5py", "package", "h5py", "the MED meshes of Code_Aster, laser commands in HDF5",
          "python -m pip install h5py"),
 )  # fmt: skip
 

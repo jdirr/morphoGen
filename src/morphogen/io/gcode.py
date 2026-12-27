@@ -41,8 +41,11 @@ axes, ``E`` included, as the firmware do) and ``M82`` and ``M83`` (of ``E`` alon
 positions set by ``G92``, and the commands that switch the source on and off. A move
 prints when it moves in the plane and the source is on or the filament is pushed; the
 other moves are travels. The printed moves that follow one another make a path, and the
-paths at one height a layer. The other commands are skipped (homing among them: the
-positions go on from the last ones known).
+paths at one height a layer. A path that climbs as it goes round (the continuous spiral of
+a thin wall, whose moves nearly all change its height) has no such height: its layers are
+its turns (:func:`spiral_turns`), and the height of every point of every path is kept. The
+other commands are skipped (homing among them: the positions go on from the last ones
+known).
 """
 
 from __future__ import annotations
@@ -50,6 +53,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Mapping
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -450,6 +454,94 @@ def _arc(start, end, centre, clockwise: bool, tolerance: float) -> np.ndarray:
     return points
 
 
+def spiral_turns(points, heights, *, reach: float = 0.1) -> list[tuple[int, float]]:
+    """Where a path that goes round and round comes back to where its turns start: the
+    places ``(i, s)`` on its segments (from the point ``i`` to the point ``i + 1``, the
+    fraction ``s`` along it) at which it ends a turn and starts the next.
+
+    A turn ends where the path crosses again, in the direction in which it left, the line
+    through the start of the turn across its first move, no farther from this start than
+    ``reach`` times the diagonal of the box of the path (the first return to a section, as
+    Poincaré's): the section of a wall may change as it climbs, and need not be convex. A
+    path that never comes back has no turn, and an empty list."""
+    p = np.asarray(points, dtype=float).reshape(-1, 2)
+    z = np.asarray(heights, dtype=float).reshape(-1)
+    if len(z) != len(p):
+        raise ValueError("spiral_turns: a height for each point of the path")
+    if not (math.isfinite(reach) and 0 < reach <= 1):
+        raise ValueError(f"spiral_turns: reach must lie in (0, 1], got {reach!r}")
+    step = np.diff(p, axis=0)
+    moves = np.flatnonzero(np.hypot(step[:, 0], step[:, 1]) > 0)
+    if not len(moves):
+        return []
+    near = reach * float(np.hypot(*np.ptp(p, axis=0)))
+    out: list[tuple[int, float]] = []
+    start, along, k = p[moves[0]], step[moves[0]], int(moves[0]) + 1
+    while True:
+        after = p[k:] - start  # the points after the start of the turn
+        away = np.flatnonzero(np.hypot(after[:, 0], after[:, 1]) > near)
+        if not len(away):
+            return out
+        first = int(away[0])
+        d = after[first:] @ (along / np.hypot(*along))  # from the line of the section
+        for j in np.flatnonzero((d[:-1] < 0) & (d[1:] >= 0)):
+            i = k + first + int(j)
+            s = float(-d[j] / (d[j + 1] - d[j]))
+            back = p[i] + s * step[i]
+            if np.hypot(*(back - start)) <= near:
+                break
+        else:
+            return out
+        # a turn that ends at a point of the path starts along the move that leaves it
+        i, s = (i + 1, 0.0) if s >= 1.0 else (i, s)
+        ahead = moves[moves >= i]
+        if not len(ahead):
+            return out
+        out.append((i, s))
+        start, along, k = back, step[ahead[0]], int(ahead[0]) + 1
+
+
+def _climbs(points, heights) -> bool:
+    """Whether a printed path is a spiral: the height changes along most of its length, over
+    more than one move."""
+    length = np.hypot(*np.diff(points, axis=0).T)
+    rises = np.diff(heights) != 0
+    return bool(rises.sum() > 1 and length[rises].sum() > 0.5 * length.sum())
+
+
+def _pieces(path: dict) -> list[dict]:
+    """A path traced without a stop, cut into the paths of its layers: the turns of a
+    spiral, or the moves at each height. Each piece holds its points, their heights, the
+    filament pushed along it and the speed of its first move."""
+    p, z = np.array(path["points"]), np.array(path["heights"])
+    e = np.concatenate([[0.0], np.cumsum(path["pushed"])])
+    if _climbs(p, z):
+        cuts = [(0, 0.0), *spiral_turns(p, z), (len(p) - 1, 0.0)]
+        tops = None
+    else:
+        level = z[1:]
+        change = np.flatnonzero(np.abs(np.diff(level)) > 1e-9) + 1
+        cuts = [(0, 0.0), *((int(i), 0.0) for i in change), (len(p) - 1, 0.0)]
+        tops = level[[a for a, _ in cuts[:-1]]]
+
+    def at(values, i, s):
+        return values[i] if s == 0.0 else values[i] + s * (values[i + 1] - values[i])
+
+    out = []
+    for n, ((i, s), (j, t)) in enumerate(pairwise(cuts)):
+        if (i, s) == (j, t):
+            continue
+        inner = slice(i + 1, j + 1 if t > 0 else j)
+        points = np.vstack([at(p, i, s)[None], p[inner], at(p, j, t)[None]])
+        heights = np.concatenate([[at(z, i, s)], z[inner], [at(z, j, t)]])
+        out.append({"z": float(heights.max() if tops is None else tops[n]),
+                    "points": points, "heights": heights,
+                    "extruded": float(at(e, j, t) - at(e, i, s)),
+                    "speed": path["speeds"][min(i, len(path["speeds"]) - 1)],
+                    "power": path["power"], "turn": tops is None})  # fmt: skip
+    return out
+
+
 def read_gcode(path, *, on: str = ON, off: str = OFF, tolerance: float = CHORD) -> dict:
     """The paths of a G-code file, in millimetres.
 
@@ -461,11 +553,16 @@ def read_gcode(path, *, on: str = ON, off: str = OFF, tolerance: float = CHORD) 
 
     Returns a mapping: ``unit`` (``"mm"``); ``layers``, the layers in the order of the
     file, each with its height ``z`` and its ``paths`` (``(k, 2)`` arrays of the points of
-    the printed moves that follow one another, the first where the path starts), with the
-    length of filament pushed along each path (``extruded``, mm), its speed (``speeds``,
-    mm/s, None when no ``F`` was given) and the power of its source (``powers``, None when
-    unknown); ``travels``, the moves that print nothing, ``(m, 2, 3)`` (their start and end
-    points); ``dwells``, the times of the dwells, s.
+    the printed moves that follow one another, the first where the path starts), the
+    ``heights`` of their points (``(k,)`` arrays), with the length of filament pushed along
+    each path (``extruded``, mm), its speed (``speeds``, mm/s, None when no ``F`` was given)
+    and the power of its source (``powers``, None when unknown); ``travels``, the moves
+    that print nothing, ``(m, 2, 3)`` (their start and end points); ``dwells``, the times of
+    the dwells, s.
+
+    A path whose height changes along most of its length is a continuous spiral: each of
+    its turns (:func:`spiral_turns`) is a layer, whose ``z`` is the height it reaches, the
+    filament of the move in which one turn ends and the next starts shared between them.
     """
     tolerance = float(tolerance)
     if not (math.isfinite(tolerance) and tolerance > 0):
@@ -482,11 +579,16 @@ def read_gcode(path, *, on: str = ON, off: str = OFF, tolerance: float = CHORD) 
     def finish():
         nonlocal current
         if current is not None:
-            layer = layers[-1]
-            layer["paths"].append(np.array(current["points"]))
-            layer["extruded"].append(current["extruded"])
-            layer["speeds"].append(current["speed"])
-            layer["powers"].append(current["power"])
+            for piece in _pieces(current):
+                if piece["turn"] or not layers or abs(layers[-1]["z"] - piece["z"]) > 1e-9:
+                    layers.append({"z": piece["z"], "paths": [], "heights": [], "extruded": [],
+                                   "speeds": [], "powers": []})  # fmt: skip
+                layer = layers[-1]
+                layer["paths"].append(piece["points"])
+                layer["heights"].append(piece["heights"])
+                layer["extruded"].append(piece["extruded"])
+                layer["speeds"].append(piece["speed"])
+                layer["powers"].append(piece["power"])
             current = None
 
     for number, line in enumerate(text.splitlines(), start=1):
@@ -566,16 +668,17 @@ def read_gcode(path, *, on: str = ON, off: str = OFF, tolerance: float = CHORD) 
             in_plane = bool(np.any(target[:2] != pos[:2]))
         prints = motion != 0 and in_plane and (lit or pushed > 0)
         if prints:
-            z = float(target[2])
-            if not layers or abs(layers[-1]["z"] - z) > 1e-9:
-                finish()
-                layers.append({"z": z, "paths": [], "extruded": [], "speeds": [],
-                               "powers": []})  # fmt: skip
             if current is None:
-                current = {"points": [pos[:2].copy()], "extruded": 0.0, "speed": feed,
+                current = {"points": [pos[:2].copy()], "heights": [float(pos[2])],
+                           "pushed": [], "speeds": [],
                            "power": level if lit else None}  # fmt: skip
-            current["points"].extend(np.array(points, dtype=float))
-            current["extruded"] += float(pushed)
+            points = np.array(points, dtype=float)
+            legs = np.hypot(*np.diff(np.vstack([pos[:2], points]), axis=0).T)
+            share = np.cumsum(legs) / legs.sum()
+            current["points"].extend(points)
+            current["heights"].extend(pos[2] + share * (target[2] - pos[2]))
+            current["pushed"].extend(np.diff(share, prepend=0.0) * float(pushed))
+            current["speeds"].extend([feed] * len(points))
         else:
             moved = bool(np.any(target[:3] != pos[:3])) or motion in (2, 3)
             if motion == 0 or moved:

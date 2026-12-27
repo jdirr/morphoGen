@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 from morphogen.homogenization import VOID, Material, homogenize
+from morphogen.homogenization.gaps import gap_sample
 from morphogen.homogenization.postprocess import compliance, spatial_modulus
 from morphogen.image import VoxelImage
 from morphogen.mesh.triangles import TriMesh
@@ -188,6 +189,14 @@ def test_cell_of_beads_against_finite_elements():
               for n in (64, 128)]  # fmt: skip
     assert closed[0] == pytest.approx(1.25, abs=0.02)
     assert 1.1 < closed[1] < closed[0]
+    # the other way to keep the cusps, that of any beads: sheets cut along the thin gaps
+    section = pp.bead_section()
+    beads = section.model().generate(section.model().cell())
+    polymer = {0: VOID, 1: Material(young=1.0, poisson=pp.INPUTS["poisson"][0])}
+    sample = gap_sample(beads, polymer, shape=pp.bead_image(section, 128).shape)
+    kept = homogenize(**sample, properties=["stiffness"], tol=1e-5)["stiffness.periodic"]
+    for angle, value in pp.sheet_moduli(kept["tensor"]).items():
+        assert value == pytest.approx(moduli[angle], rel=0.025)
 
 
 @pytest.mark.parametrize("bonded", [None, 0.1, 0.3, 0.45])
@@ -196,8 +205,7 @@ def test_section_of_the_beads(bonded):
     height bonded, and that height is the one along the joint."""
     section = pp.bead_section(bonded=bonded)
     model = section.model()
-    # the model integrates the section by quadrature, over a kink where the beads overlap
-    assert 1.0 - model.theory()["volume_fraction"] == pytest.approx(0.069, abs=2e-5)
+    assert 1.0 - model.theory()["volume_fraction"] == pytest.approx(0.069, abs=1e-9)
     beads = model.generate(model.cell())
     z = (np.arange(4000) + 0.5) / 4000 * section.layer
     joint = beads.contains(np.column_stack([np.full_like(z, 0.1), np.zeros_like(z), z])).mean()

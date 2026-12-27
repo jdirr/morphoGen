@@ -31,7 +31,12 @@ those of a damage (``threshold``, ``strength``, ``ultimate``, ``fracture_energy`
 law (``A``, ``B``, ``n``, ``C``, ``m`` of Johnson and Cook; ``C0`` ... ``C5``, ``n`` of
 Zerilli and Armstrong; ``D``, ``q`` of Cowper and Symonds; ``K``, ``e0``, ``S``, ``b``...)
 and its ``heat_capacity``: curves at several strain rates and temperatures give a metal
-its law."""
+its law. Of a thermoplastic polymer
+(:class:`~morphogen.homogenization.thermoplastics.Thermoplastic`), its positive scalars
+(``young`` of the equilibrium spring, ``exponent``, ``beta``, ``viscosity``,
+``rate_exponent``, ``mullins``...), the coefficients of its hardenings (``compression0`` to
+``compression3``, ``tension0``..., ``kinematic0``...) and its branches (``E1``, ``tau1``...,
+or ``G1``, ``tauG1``, ``K1``, ``tauK1``...)."""
 
 from __future__ import annotations
 
@@ -62,6 +67,9 @@ _DAMAGE = ("threshold", "strength", "ultimate", "fracture_energy", "ratio", "vis
 #: The parameters of a flow stress that can be identified (those of its law)
 _FLOW = ("A", "B", "n", "C", "m", "C0", "C1", "C2", "C3", "C4", "C5", "D", "q", "K", "e0",
          "S", "b")  # fmt: skip
+#: The scalars of the law of a thermoplastic polymer that can be identified
+_THERMOPLASTIC = ("young", "poisson", "exponent", "beta", "viscosity", "rate_exponent",
+                  "mullins", "heat_capacity")  # fmt: skip
 #: The residuals of a material point that fails (its Newton iterations diverge)
 FAILED = 1e3
 
@@ -69,6 +77,8 @@ FAILED = 1e3
 def _where(config: dict, name: str) -> tuple[dict, str]:
     """The mapping of the configuration of a material that holds the parameter ``name``,
     and its key there."""
+    if config.get("thermoplastic") is not None:
+        return _where_thermoplastic(config, name)
     if name in ("young", "poisson"):
         if name not in config:
             raise ValueError(f"{name}: the material has no isotropic elasticity")
@@ -154,6 +164,37 @@ def _where_flow(flow: dict, name: str) -> tuple[dict, str]:
     return flow, name
 
 
+def _where_thermoplastic(config: dict, name: str) -> tuple[dict | list, str | int]:
+    """The mapping (or the list) of the configuration of a thermoplastic polymer that holds
+    ``name``: one of its scalars; ``compression0`` to ``compression3``, ``tension0`` to
+    ``tension3`` and ``kinematic0``... the coefficients of its hardenings; ``E1``, ``tau1``...
+    (its branches) or ``G1``, ``tauG1``, ``K1``, ``tauK1``... A law given by its name, or
+    from it, is written out first."""
+    from morphogen.homogenization.thermoplastics import Thermoplastic
+
+    law = config["thermoplastic"]
+    if not isinstance(law, dict) or "polymer" in law:
+        config["thermoplastic"] = law = Thermoplastic.from_config(law).to_config()
+    for own in ("young", "poisson"):  # those of the springs together, not of the law
+        config.pop(own, None)
+    if name in _THERMOPLASTIC and law.get(name) is not None:
+        return law, name
+    match = re.fullmatch(r"(compression|tension|kinematic)(\d+)", name)
+    if match and int(match.group(2)) < len(law.get(match.group(1)) or ()):
+        return law[match.group(1)], int(match.group(2))
+    match = re.fullmatch(r"(tau)?([EGK]?)(\d+)", name)
+    if match:
+        key = {"E": "branches", "": "branches", "G": "shear", "K": "bulk"}[match.group(2)]
+        terms, rank = law.get(key) or [], int(match.group(3))
+        if 1 <= rank <= len(terms) and (match.group(1) or match.group(2)):
+            terms[rank - 1] = list(terms[rank - 1])
+            return terms[rank - 1], 1 if match.group(1) else 0
+    raise ValueError(
+        f"parameter {name!r}: one of {', '.join(_THERMOPLASTIC)}, compression0..., tension0..., "
+        "kinematic0..., E1, tau1... or G1, tauG1, K1, tauK1... that the law has"
+    )
+
+
 def _where_porous(porous: dict, name: str) -> tuple[dict, str]:
     """The mapping of the configuration of a porous plasticity that holds ``name``."""
     if name == "yield":
@@ -193,7 +234,7 @@ def _where_porous(porous: dict, name: str) -> tuple[dict, str]:
 def get_parameter(config: dict, name: str) -> float:
     """The value of a parameter in the configuration of a material."""
     mapping, key = _where(config, name)
-    return float(mapping.get(key, 0.0))
+    return float(mapping[key] if isinstance(mapping, list) else mapping.get(key, 0.0))
 
 
 def set_parameter(config: dict, name: str, value: float) -> None:

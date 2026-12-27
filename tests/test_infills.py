@@ -8,11 +8,11 @@ import math
 
 import numpy as np
 import pytest
-from tests.test_toolpaths import FFF, solid, tube
 
 import morphogen as mg
 from morphogen.models import infills
 from morphogen.printing.toolpaths import toolpath
+from test_toolpaths import FFF, solid, tube
 
 STRAIGHT = tuple(infills.MULTIPLES)
 
@@ -185,6 +185,18 @@ def test_concentric_loops_are_closed_and_evenly_spaced():
     assert np.allclose(5.0 - np.array(halves), 0.225 + 0.9 * (1 + np.arange(len(loops))), atol=0.02)
 
 
+@pytest.mark.parametrize(("perimeters", "overlap"), [(2, 1.0), (2, 0.0), (0, 1.0)])
+def test_concentric_loops_fill_the_part(perimeters, overlap):
+    """At the density 1, each loop beside the next from the last perimeter or the outline."""
+    path = toolpath(solid((10.0, 10.0, 0.2)), FFF, unit="mm", perimeters=perimeters,
+                    overlap=overlap, pattern="concentric")  # fmt: skip
+    layer = path.layers[0]
+    halves = [float(np.ptp(p[:, 0])) / 2 for p in (*layer.contours, *layer.polylines)]
+    depths = 5.0 - np.sort(halves)[::-1]
+    assert np.allclose(depths, 0.225 + 0.45 * np.arange(len(depths)), atol=0.02)
+    assert depths[-1] > 5.0 - 0.7
+
+
 def test_overlap_moves_the_ends_of_the_infill():
     part = solid((10.0, 10.0, 0.2))
     for overlap, depth in ((1.0, 0.225), (0.5, 0.45), (0.0, 0.675)):
@@ -204,6 +216,8 @@ def test_options_that_do_not_go_together():
         toolpath(part, FFF, overlap=1.5)
     with pytest.raises(ValueError, match="extrusion"):
         toolpath(part, "pbf_lb_m", pattern="grid")
+    with pytest.raises(ValueError, match="extrusion"):
+        toolpath(part, "pbf_lb_m", overlap=0.5)
     turned = toolpath(solid((5.0, 5.0, 0.4)), FFF, pattern="grid", infill=0.3, angle=30.0)
     assert [lay.angle for lay in turned.layers] == [45.0, 75.0]
 

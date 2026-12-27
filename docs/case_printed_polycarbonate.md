@@ -120,11 +120,16 @@ for voxels in (VOXELS // 2, VOXELS):
 |---|---|---|---|
 | Finite elements on the exact section | 0.931 | 0.702 | 0.611 |
 | Cusps open, 128 voxels | 0.930 | 0.696 | 0.612 |
+| `gap_sample`, 128 voxels | 0.931 | 0.689 | 0.606 |
 | Cusps closed, 128 voxels | 0.932 | 0.778 | 0.713 |
 | Cusps closed, 64 voxels | 0.931 | 0.814 | 0.765 |
 
 The first row is the reference, a mesh that follows the arcs into their cusps (in
 `tests/test_printed_polycarbonate.py`). With the cusps open, 128 voxels are within 1 % of it.
+The third row is another way to the same end, written apart: `gap_sample`
+([theory notes](theory.md) §373) gives the voxels that a thin gap crosses the stiffness of a
+sheet cut along it. It is within 2 % here, and serves any beads, those whose layers cross among
+them, where opening the joints of a cell serves only parallel ones.
 With the cusps closed, 128 voxels are 17 % too stiff across the beads, and halving the voxels
 removes only about a third of the error. Along the beads nothing changes: the modulus there is
 that of the polymer times the fraction of solid, whatever the shape of the pores.

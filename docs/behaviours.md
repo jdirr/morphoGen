@@ -48,6 +48,10 @@ steel](tutorial_steel.md) and of [a resin](tutorial_resin.md).
   Hockett–Sherby as the yield stress of a von Mises plasticity, functions of the plastic
   strain, its rate and the temperature; the adiabatic heating of the plastic work
   (Taylor–Quinney); the failure of Johnson and Cook; written for OpenRadioss (LAW2).
+* The viscoelastic, viscoplastic law of thermoplastic polymers (`thermoplastic`): Maxwell
+  branches, yield stresses of their own in tension and compression, a flow that depends on the
+  pressure and on the rate; the temperature, Mullins' softening and self-heating; published
+  polyamide 12, polypropylene and polyurethane.
 * Behaviours written in MFront (TFEL), integrated by MGIS (optional, from conda-forge):
   standard behaviours in small or finite strains in place of morphoGen's own, by
   finite elements, on voxels (CPU or GPU) and at a material point, crystals turned by
@@ -131,6 +135,60 @@ The same material goes on a mesh, on a voxel image (the FFT solver) and in finit
 as the other behaviours; in explicit dynamics, the law of Johnson and Cook is written as
 OpenRadioss's LAW2 with its temperatures ([Explicit dynamics](dynamics.md)).
 
+## Thermoplastic polymers
+
+A polymer creeps, yields later in compression than in tension and hardens with the rate.
+`thermoplastic` gives a material the viscoelastic, viscoplastic law of Nguyen et al. (2016) and,
+with temperature, cycles and self-heating, of Jinaga et al. (2025) ([theory,
+§376](theory.md#376-thermoplastic-polymers-a-viscoelastic-viscoplastic-law-homogenizationthermoplastics)
+and [§377](theory.md#377-thermoplastic-polymers-temperature-softening-under-cycles-and-self-heating-homogenizationthermoplastics)).
+Four published materials go by their names:
+
+| `polymer` | Material | Identified by |
+| --- | --- | --- |
+| `pa12_vertical`, `pa12_horizontal` | laser-sintered polyamide 12, pulled along the building direction or across it, 23 °C | Wu et al. (2023) |
+| `polypropylene` | moulded polypropylene, −10 °C to 70 °C | Jinaga et al. (2025) |
+| `polyurethane` | laser-sintered thermoplastic polyurethane, 23 °C, to 185 % of strain | Jinaga et al. (2025) |
+
+```python
+import numpy as np
+
+from morphogen.homogenization import Material, simulate_point
+from morphogen.homogenization.thermoplastics import Thermoplastic
+
+pa12 = Material(thermoplastic="pa12_vertical")  # its elastic constants: the instantaneous ones
+path = {"times": [0, 10, 100], "increments": 40, "strain": {"11": [0, 0.04, 0.04]}}
+out = simulate_point(pa12, path, kinematics="finite")  # tension, then relaxation
+
+# a published polymer with values of one's own: warmer, and heated by its own work
+hot = Thermoplastic.from_config({"polymer": "polypropylene", "temperature": 343.15})
+strain, time = np.linspace(0, 0.1, 101), np.linspace(0, 10, 101)
+test = hot.uniaxial(strain, time)  # a bar of free sides: stress, transverse strain, heating
+print(test.stress[-1], test.heating[-1])
+
+mine = Material(
+    thermoplastic={  # MPa, s
+        "young": 1200, "poisson": 0.4,  # the equilibrium spring
+        "branches": [[300, 1.0], [200, 100.0]],  # Young's modulus and relaxation time
+        "compression": [40, 5, 20, 100],  # s0 + h0 g + h1 (1 - exp(-h2 g))
+        "tension": [28, 0, 15, 150],
+        "exponent": 3.0, "plastic_poisson": 0.35,
+        "viscosity": 5000, "rate_exponent": 0.2,
+    }
+)  # fmt: skip
+```
+
+The moduli are in the unit of the stresses and the relaxation times in that of the path. The
+law works at a material point, by finite elements and on voxel images, in small and finite
+strains; its tangent is not symmetric, so its solves cost more than a metal's. `identify_references`
+finds its parameters by their names (`viscosity`, `rate_exponent`, `tension0` … `tension3`,
+`compression0` …, `E1`, `tau1` …), and a Bayesian calibration gives them with their
+uncertainty ([guide](bricks.md#bayesian-calibration)).
+
+Two things to know. The strain rate matters at all strains, so a path needs the times of the
+test. And the instantaneous modulus of the polyamide (6.9 GPa) is that of a branch that relaxes in a
+microsecond: over a second it is 1.6 GPa, which `law.relaxation(times)` gives.
+
 ## Crystal plasticity
 
 Crystal plasticity (Méric–Cailletaud) in the grains of a polycrystal mesh, in finite
@@ -161,6 +219,87 @@ curve = problem.run({"times": [0, 100], "increments": 40, "strain": {"11": 0.1}}
 print(curve.stress[:, 0], curve.cauchy[:, 0], curve.log_strain[:, 0])  # S, TS, LE
 print(curve.fields[100.0]["orientation"][:5])  # current lattice orientations (Bunge)
 ```
+
+**The size of the grains** ([theory notes](theory.md) §353). `hall_petch` adds `k / √λ` to the
+`tau0` of each slip system, `λ` the mean chord of the grain along its slip direction: grains
+longer one way than another resist more on some systems than on others. `lengths` are the mean
+linear intercepts along the axes of the sample; with `cells: [0, 0, 1]` they are those of
+solidification cells that follow, in each crystal, the edge of the cube closest to that
+direction.
+
+```python
+printed = Material.from_config(
+    {
+        "cubic": [243.3e3, 156.7e3, 117.8e3],  # MPa
+        "crystal_plasticity": {
+            "tau0": 224,
+            "K": 10,
+            "n": 15,
+            "hall_petch": {"k": 244, "lengths": [25, 23, 54]},  # MPa µm^½, µm
+        },
+    }
+)
+```
+
+The bounds of Sachs and Taylor on the yield stress in tension of the same polycrystal, without
+a computation of its fields:
+
+```python
+from morphogen.homogenization.crystal import HallPetch
+from morphogen.homogenization.polycrystal_yield import (
+    sachs_yield,
+    slip_resistances,
+    taylor_yield,
+)
+import numpy as np
+from morphogen.orientations import random_orientations
+
+angles = random_orientations(
+    np.random.default_rng(0), 300
+)  # or the grains of an EBSD map, with their areas
+tau = slip_resistances(angles, 224, HallPetch(244, (25, 23, 54)))
+sachs_yield(angles, tau, (0, 0, 1)), taylor_yield(angles, tau, (0, 0, 1))
+```
+
+`taylor_factors(angles, (1, 0, 0))` gives the Taylor factor of each grain along a direction. In a
+specimen a few grains across, each grain can take the law of the metal scaled by its factor
+([theory notes](theory.md) §396).
+
+### Slip by dislocations
+
+The rate and the hardening may come from the dislocations: the density of each slip system
+hardens the others, and their velocity, thermally activated then dragged by phonons, depends on
+the stress and on the temperature ([theory notes](theory.md) §393, after Bovet et al. 2026).
+One set of constants then holds over a range of temperatures. The law is in SI units and the
+time in seconds:
+
+```python
+nickel = Material.from_config(
+    {
+        "cubic": [259.6e3, 179.0e3, 109.6e3],  # MPa, at the temperature of the computation
+        "crystal_plasticity": {
+            "families": ["octahedral"],
+            "dislocations": {
+                "temperature": 298.0,  # K
+                "density": 1e12,  # of each slip system at the start (1/m^2)
+                "burgers": 2.57e-10,  # m
+                "storage": 40,  # the mean free path over the spacing of the forest
+                "annihilation": 2.57e-9,  # m
+                "shear_modulus": 77e9,  # Pa, with its slope shear_slope (Pa/K)
+                "energy": 2.9e-19,  # J, of activation
+            },
+        },
+    }
+)
+```
+
+The other constants have default values (`frequency`, `obstacle_spacing`, `forest`, `segment`,
+`activation_area`, `drag`, `sound_speed`, the slopes with the temperature): identify them for
+your alloy. The `temperature` of a loading path is added to that of the crystal; the
+elastic constants do not follow it. The field `dislocation_density` is the sum over the systems,
+in 1/m². The law runs in the finite element and FFT solvers on processors, in small and finite
+strains. `hall_petch` may be given with it: the size of the grains then adds to the friction
+`tau0`. It is not available with twins or cleavage, on GPUs or in the export to MFront.
 
 ## Twins and cleavage
 
@@ -503,7 +642,9 @@ path nor for a given set of calibration paths. It holds only for paths drawn lik
 calibration paths, by the same random generator: a path of another kind (larger
 strains, other components, a long cyclic history) has no guarantee at all. With fewer
 than `level/(1 - level)` calibration paths (9 at 0.9, 19 at 0.95) the band is infinite,
-and a warning says so.
+and a warning says so. The [case study on published paths](case_learned_paths.md) shows what
+this means: a law at 1 % on random walks errs by 8 % on cycles within the same strains, and its
+band at 0.9 holds one cycle in twenty.
 
 The model keeps the domain of its training strains (`model.metadata["domain"]`, read by
 `Domain.from_dict`): the box of each strain component, and the ellipsoid of their mean
@@ -617,7 +758,7 @@ morphogen homogenize composite.vti --materials alloy.yaml --device gpu \
 particle-reinforced viscoplastic alloy), `homogenization_crystal_plasticity` (tension of
 a polycrystal to 10 % in finite strains, Méric–Cailletaud crystal plasticity),
 `homogenization_crystal_plasticity_fft` (the same on 24³ voxels of 20 grains, to 5 %,
-FFT), `homogenization_twinning` (the twins of a textured magnesium, pulled and
+FFT), `homogenization_dislocations` (slip by dislocations, at 298 K and 698 K, FFT), `homogenization_twinning` (the twins of a textured magnesium, pulled and
 compressed), `homogenization_detwinning` (the same pulled and brought back: twins that
 shear back, lattices that turn), `homogenization_cleavage` (a polycrystal of iron that
 cleaves through its grains), `homogenization_crack_closure` (the same pushed back: its

@@ -229,6 +229,43 @@ values read on the tests: give it the bricks that the material may have (`moves`
 several tests that load it differently (cycles, several rates, a creep or a
 relaxation), and check the standard errors of what it finds.
 
+## Bayesian calibration
+
+`calibrate` gives the best parameters and their linearized errors. `infer_behaviour` gives their
+whole distribution, which the errors do not describe when the tests leave a parameter free,
+fix two only together, or accept two different sets
+([theory, §378](theory.md#378-the-parameters-of-a-law-given-its-tests-bayesian-calibration-behavioursposterior)):
+
+```python
+from morphogen.behaviours import (
+    Behaviour, Isotropic, LogUniform, Mechanism, Norton, Uniform, Voce, infer,
+    infer_behaviour, tension,
+)  # fmt: skip
+
+law = Behaviour.chain(Isotropic(200e3, 0.3), [
+    Mechanism(200.0, flow=Norton(150.0, 6.0), isotropic=[Voce(120.0, 40.0)])])  # fmt: skip
+test = tension(strain=0.05, rate=1e-3, points=12)
+stress = test.run(law).stress[:, 0]  # in place of a measured curve
+post = infer_behaviour(law, [test.with_measured(stress)],
+                       {"R0": Uniform(100, 300), "Q1": LogUniform(10, 1000)},
+                       particles=40, runs=2, moves=4)  # fmt: skip
+print(post.table())  # the medians, the 90 % intervals and the agreement of the runs (rhat)
+print(post.correlation())  # what the test fixes only together
+```
+
+Without priors, `free=["R0", ...]` takes uniform ones within `span` decades of the values of the
+law. The noise of the measures is a parameter too, unless `noise=` gives it. More `particles`
+(20 or more per parameter) and four `runs` are for a result to keep; `rhat` above 1.1 asks for more.
+
+Any model has the same service through `infer(model, data, priors)`: `model` takes the parameters
+by name and returns the values to compare with `data`. With `vectorized=True` it receives
+arrays, one value a particle, and returns one row a particle: the 21 viscoelastic parameters of
+sintered polyamide 12 take two minutes this way, for hours one set at a time. The samples come as
+`post["E"]`, their bands on any curve as `post.predict(curve)`, and `post.log_evidence` compares
+two laws on the same tests. Two cautions. Give a few points of each curve: hundreds of points
+of one test are not hundreds of independent measures. And the posterior holds within the law: a
+law that cannot follow the tests gets a narrow posterior about a wrong place, and a large noise.
+
 ## In the solvers
 
 A behaviour of bricks is a material: `Material(bricks=chaboche)`, or
