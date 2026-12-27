@@ -594,6 +594,20 @@ CONFIGS = {
     "branching": ({"n_attractors": 300, "step": 0.4, "tip_radius": 0.1}, False),
     # (the demonstration map that comes with morphoGen)
     "ebsd": ({"file": "ebsd_map.ctf", "window": "random"}, False),
+    # (the domain of these tests is a few units wide: a small melt pool)
+    "laser_grains": (
+        {
+            "width": 1.2,
+            "depth": 0.6,
+            "length": 6.0,
+            "hatch": 0.8,
+            "layer": 0.4,
+            "cell": 0.2,
+            "run_in": 0.8,
+            "substrate_grain": 0.4,
+        },
+        False,
+    ),
     # (the volume that comes with morphoGen)
     "image": ({"file": "example_image.npz", "window": "random"}, False),
     "spinodal": ({"volume_fraction": 0.4, "wavelength": 2.0, "coarsening": 5.0}, True),

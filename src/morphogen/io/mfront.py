@@ -175,6 +175,11 @@ def _check(material, kinematics: str) -> str:
                 "mfront: no source for the twins and the cleavage planes of a crystal "
                 "(integrated by morphoGen's solvers only)"
             )
+        if material.crystal_plasticity.hall_petch is not None:
+            raise ValueError(
+                "mfront: no source for a crystal with hall_petch, whose resistances change "
+                "from grain to grain (integrated by morphoGen's solvers only)"
+            )
         return "crystal_finite" if kinematics == "finite" else "crystal"
     if not material.nonlinear:
         if not material.elastic:
