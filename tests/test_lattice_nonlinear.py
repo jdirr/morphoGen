@@ -5,6 +5,7 @@ pinned two-bar truss past its limit point against its closed form, and bars that
 
 import numpy as np
 import pytest
+from scipy.spatial.transform import Rotation
 
 from morphogen.lattices.buckling import StrutFrame, beam_matrices, section_stiffness
 from morphogen.lattices.conditions import displacement, fixed, force
@@ -34,6 +35,34 @@ def test_the_tangent_at_rest():
     stiffness = k.toarray()[np.ix_(order, order)]
     assert energy == pytest.approx(0.0, abs=1e-20)
     assert np.abs(stiffness - ke[0]).max() < 1e-7 * np.abs(ke[0]).max()
+
+
+@pytest.mark.parametrize("joints", ["none", "pinned"])
+def test_the_compiled_energies(joints):
+    """Far from rest, the energy that ``derivatives`` compiles is that of ``energy``, its forces are
+    the differences of the latter, and its tangent the differences of the forces."""
+    rng = np.random.default_rng(3)
+    nodes = rng.uniform(0.0, 4.0, (5, 3))
+    struts = np.array([[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [0, 2], [1, 3]])
+    frame = StrutFrame(nodes, struts, rng.uniform(0.05, 0.2, len(struts)), E, NU, 1.0)
+    nf = NonlinearFrame(frame, elements=2, joints=joints)
+    u = rng.normal(scale=0.2, size=(nf.n_nodes, 3))
+    rot = Rotation.from_rotvec(rng.normal(scale=0.6, size=(nf.n_owners, 3))).as_matrix()
+    total, forces, tangent = nf.derivatives(u, rot)
+    assert total == pytest.approx(nf.element_energy(u, rot).sum(), rel=1e-12)
+    way = rng.normal(size=nf.n_dofs)
+    way /= np.linalg.norm(way)
+    shift, turn = way[: 3 * nf.n_nodes].reshape(-1, 3), way[3 * nf.n_nodes :].reshape(-1, 3)
+
+    def moved(h):
+        return u + h * shift, Rotation.from_rotvec(h * turn).as_matrix() @ rot
+
+    h = 1e-4
+    slope = (nf.element_energy(*moved(h)).sum() - nf.element_energy(*moved(-h)).sum()) / (2 * h)
+    assert float(forces @ way) == pytest.approx(slope, rel=1e-5)
+    curve = (nf.element_energy(*moved(h)).sum() + nf.element_energy(*moved(-h)).sum()
+             - 2 * total) / h**2  # fmt: skip
+    assert float(way @ (tangent @ way)) == pytest.approx(curve, rel=1e-4)
 
 
 def test_a_circle():

@@ -25,6 +25,8 @@ with them.
 * :mod:`morphogen.validation.digital_rocks`: the digital rock physics benchmark of Andrä
   et al. (2013), fetched at run time (:func:`fetch_digital_rocks`): the Fontainebleau
   sandstone, the sphere pack and the properties that its codes computed (``REFERENCES``);
+  and a Castlegate sandstone whose permeability was measured on the plug that was scanned
+  (Esteves Ferreira et al. 2023, :func:`~morphogen.validation.digital_rocks.fetch_plug`);
 * :mod:`morphogen.validation.heather`: Diggle's heather (Diggle 1981), the mosaic of a plant
   in a plot of 10 x 20 m, fetched at run time from CRAN (:func:`fetch_heather`) and read
   without R: the classic test of the Boolean models of discs;
@@ -184,6 +186,16 @@ with them.
 * :mod:`morphogen.validation.foam_crush`: an open-cell aluminium foam and two printed copies of
   it, scanned and crushed by Matheson et al. (2017): their scale, their likeness and the loads
   of their first collapse;
+* :mod:`morphogen.validation.foam_scans`: a polyurethane foam scanned at six compressions by
+  Ruf & Steeb (2023): its struts measured on the gray levels of the scan at rest
+  (:mod:`morphogen.analysis.strut_network`), compressed as a frame, against its load and against
+  where it is crushed;
+* :mod:`morphogen.validation.reaction_cells`: the 120,000 plane cells grown by reaction and
+  diffusion of Deng et al. (2026): what their moduli are over, their stiffness computed again,
+  and cells grown again from their parameters;
+* :mod:`morphogen.validation.porous_ice`: a porous polycrystal of ice in creep (Védrine et al.
+  2025), from the image of its crystals to its flow stress at three strain rates, and a bound
+  that no dense polycrystal of the same law can pass;
 * :mod:`morphogen.validation.ply_cracking`: the cross-ply laminates of TU Delft whose 90° plies
   crack in fatigue (Li et al. 2022), fetched at run time
   (:func:`~morphogen.validation.ply_cracking.fetch`), and a coupon of NASA (Chiachío et al.

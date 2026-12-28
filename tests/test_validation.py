@@ -876,6 +876,68 @@ def test_rock_properties_of_known_images():
         dr.arns(0.25)
 
 
+def test_the_permeability_of_a_layer_of_pores():
+    """Plane layers of pores of 6 voxels in 10: ``φ h² / 12`` along them (Poiseuille), none across,
+    whatever the refinement and the way to close the box; the unit is the millidarcy."""
+    from morphogen.image import VoxelImage
+    from morphogen.validation import digital_rocks as dr
+
+    data = np.ones((4, 4, 10), dtype=np.uint8)
+    data[:, :, 2:8] = 0
+    image = VoxelImage(data, spacing=(2e-6,) * 3)
+    exact = 0.6 * (6 * 2e-6) ** 2 / 12 / 9.869233e-16
+    for boundary, refine in (("mirrored", 1), ("periodic", 2)):
+        out = dr.permeability(image, boundary=boundary, refine=refine, tol=1e-5)
+        assert out["porosity"] == pytest.approx(0.6) and out["refine"] == refine
+        assert out["permeabilities"] == pytest.approx([exact, exact, 0.0], rel=0.02, abs=1e-3)
+        assert out["permeability"] == pytest.approx(2 * exact / 3, rel=0.02)
+    one = dr.permeability(image, axes=(1,), tol=1e-5)
+    assert one["permeabilities"] == pytest.approx([exact], rel=0.02)
+    with pytest.raises(ValueError, match="boundary"):
+        dr.permeability(image, boundary="open")
+    with pytest.raises(ValueError, match="refine"):
+        dr.permeability(image, refine=0)
+
+
+def test_the_castlegate_plug_read(tmp_path, monkeypatch):
+    """The first slices of the plug out of its archive of several bzip2 streams, their voxels
+    gathered by majority; an archive without the cube, or cut short, refused."""
+    import bz2
+    import tarfile
+
+    from morphogen.validation import digital_rocks as dr
+
+    side, rng = 9, np.random.default_rng(0)
+    data = rng.integers(0, 2, (side,) * 3, dtype=np.uint8)
+    monkeypatch.setattr(dr, "PLUG", {**dr.PLUG, "side": side})
+
+    def archive(name, content):
+        blob = io.BytesIO()
+        with tarfile.open(fileobj=blob, mode="w") as out:
+            member = tarfile.TarInfo("cube.raw")
+            member.size = len(content)
+            out.addfile(member, io.BytesIO(content))
+        raw = blob.getvalue()
+        half = len(raw) // 2
+        (tmp_path / name).write_bytes(bz2.compress(raw[:half]) + bz2.compress(raw[half:]))
+        return tmp_path / name
+
+    image = dr.read_plug(archive("plug", data.tobytes()), slices=2, block=4)
+    assert image.shape == (2, 2, 2) and image.spacing == (9e-6,) * 3
+    share = data[4:8, 0:4, 4:8].sum()
+    assert image.data[1, 0, 1] == (2 * share >= 64)
+    with pytest.raises(ValueError, match="fewer"):
+        dr.read_plug(tmp_path / "plug", slices=3, block=4)
+    with pytest.raises(ValueError, match="no cube"):
+        dr.read_plug(archive("other", b"1234"))
+    payload = archive("whole", data.tobytes()).read_bytes()
+    file = ("https://example.org/plug", len(payload), hashlib.sha256(payload).hexdigest())
+    monkeypatch.setitem(dr.PLUG, "file", file)
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "plug").write_bytes(payload)
+    assert dr.fetch_plug(tmp_path / "data") == tmp_path / "data" / "plug"
+
+
 # -- Mechanical MNIST (Lejeune 2020) ------------------------------------------------------------
 
 
