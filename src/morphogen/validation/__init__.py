@@ -148,6 +148,13 @@ with them.
   these tests give, the cell of the beads that leave this porosity
   (:func:`~morphogen.validation.printed_polycarbonate.bead_stiffness`) and its moduli against
   the tests (:func:`~morphogen.validation.printed_polycarbonate.compare_moduli`);
+* :mod:`morphogen.validation.printed_concrete`: the specimens of the interlaboratory study of
+  RILEM TC 304-ADC on printed concrete, cast and printed, in bending, splitting, tension and
+  compression, without their laboratories
+  (:func:`~morphogen.validation.printed_concrete.printed_concrete_tests`), the strengths of the
+  bulk and of the layer interface identified on one bending test
+  (:class:`~morphogen.validation.printed_concrete.StrengthCurves`) and the other tests predicted
+  from them (:func:`~morphogen.validation.printed_concrete.predict`);
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented

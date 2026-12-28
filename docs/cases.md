@@ -1,10 +1,10 @@
 # Case studies
 
-Fifteen studies from start to end, each set against published work: two from industry,
+Sixteen studies from start to end, each set against published work: two from industry,
 where a lattice of titanium is sized and its fatigue is read from tests on specimens;
 two from research, where the classical laws of lattices and of packed beds are found
 again; one from public tomographies, where the cracks that a record does not mention are
-found, measured and costed; and ten validations, where a model of fracture is compared with beams that
+found, measured and costed; and eleven validations, where a model of fracture is compared with beams that
 were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
 V&V 20, fitted laws of a polymer with tests that they were not fitted to, the beam of a
 composite wing box with its bending and twist measured, the stiffness of a foam
@@ -12,8 +12,9 @@ computed from its tomography with its compression tests, the lattices of one sha
 in polyamide at five sizes, learned laws with the loading paths and the network of others,
 the tortuosity factors computed on the tomographies of battery electrodes with those
 measured on the electrodes, the temperatures and the hardness of walls welded bead by bead with
-those of walls that the model had not seen, and the stiffness of printed beads with that of the
-sheets of a benchmark of NIST. Each page
+those of walls that the model had not seen, the stiffness of printed beads with that of the
+sheets of a benchmark of NIST, and the strength of printed concrete in four tests with the one
+predicted from a single kind of bending. Each page
 is a script in snippets that follow each other in one session, with the values that
 they print and the figures that they draw; the tests of morphoGen run them at smaller
 sizes, so that they stay correct. Their data come from the papers cited on each page;
@@ -235,6 +236,19 @@ polymer and with the one that the test along the beads demands.
 *Research. About a minute.*
 :::
 
+:::{container} gallery-card
+```{image} _static/cases/printed_concrete_predictions.png
+:alt: the strengths of mixes of printed concrete predicted from three-point bending against those measured in four-point bending and in splitting
+```
+
+**[Printed concrete, its layer interfaces from one bending test](case_printed_concrete.md)** — the
+interlaboratory study of RILEM TC 304-ADC, 34 mixes: the strengths of the bulk and of the
+interface from three-point bending, and from them four-point bending (a tenth too strong),
+splitting (30 % too strong across the layers, 42 % in cast concrete) and the moduli, a plain miss.
+
+*Research. About four minutes.*
+:::
+
 ::::
 
 The [benchmarks](benchmarks.md) go the other way: cases with references of known
@@ -259,4 +273,5 @@ case_waam_walls
 case_pa12_lattices
 case_learned_paths
 case_printed_polycarbonate
+case_printed_concrete
 ```
