@@ -41465,11 +41465,12 @@ second to a strain of 0.4 % (the stress then still drifts by 2 % per step):
 | published, 150 | 0.321 |
 
 The three grids follow $0.196 + a h^{1.22}$, $h$ the size of the voxels, which gives 0.24 MPa at
-150 voxels a side: the published stress is a third higher. At the three rates the cell of 50 voxels
-gives 0.375, 0.181 and 0.086 MPa and an exponent of 3.14, where the table gives 0.321, 0.123 and
-0.047 MPa and 2.40. No grid brings the two together, as the rates part them. The dense polycrystal
-says the same: the published stresses are not those of the law of the record. That the stresses at
-$10^{-5}$ come within 5 % on the grid of 75 voxels is a coincidence.
+150 voxels a side: the published stress is a third higher. At the three rates the cell of 50
+voxels gives 0.375, 0.181 and 0.086 MPa and an exponent of 3.14 (3.17 on 30 voxels: the grid
+hardly changes it), where the table gives 0.321, 0.123 and 0.047 MPa and 2.40. No grid brings the
+two together, as the rates part them. The dense polycrystal says the same: the published stresses
+are not those of the law of the record. That the stresses at $10^{-5}$ come within 5 % on the grid
+of 75 voxels is a coincidence.
 
 *Limits.* The bound does not say what the law of the table is, only that it is not the one of the
 record at the highest rate. The elasticity plays no part in the steady stress.
