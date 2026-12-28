@@ -173,6 +173,11 @@ model = mg.models.Reconstruction(reference=spheres, cell_size=1.0, method="gradi
   curves, landscapes, persistence images, total persistence and entropy, the bottleneck
   and Wasserstein distances between diagrams ([below](#persistent-homology); [theory
   notes](theory.md) §312).
+* **Struts of a foam** (`analysis.strut_network`): the nodes, the struts and the section of each
+  strut of an open foam or of a printed lattice, from its skeleton. With the share of solid of each
+  voxel as `content`, struts a few voxels wide are measured on the gray levels of a scan, which a
+  threshold thickens. `StrutNetwork.frame` makes them a frame of beams for the solvers of
+  `morphogen.lattices` ([theory notes](theory.md) §409).
 * **Orientation of fibres** (`analysis.fibre_orientation`): the fibre direction of each
   voxel of a scan or of a phase by the structure tensor, the mean direction, the
   misalignment (its RMS, its law, its tilts in two planes), the orientation tensors `a2` and

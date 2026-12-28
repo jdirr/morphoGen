@@ -232,7 +232,15 @@ The case studies that compare are written so that each step can be checked:
   hyperelastic laws fitted to tension curves are scored on the coupons, the strain rates
   and the ranges of strain they were not fitted to (`cross_validate`), and read only up to
   the stretch where they stop rising (`stable_range`): within the range of the fit they
-  miss by a few per cent, beyond it by up to 80 %.
+  miss by a few per cent, beyond it by up to 80 %. Yeoh's law, identified from the measured
+  fields of a T-shaped specimen, predicts the dumb-bells within 5 to 7 %; Mooney and Rivlin's
+  is not determined by that test, and the published parameters are not found again.
+* The laws of simulated notched sheets, known, from their fields measured through the images of
+  virtual cameras (`morphogen.validation.notched_sheets`, [theory notes](theory.md) §404; the
+  data of Marek 2026, made with another finite element code): the flow curve of a von Mises steel
+  within 0.18 % (0.34 % published by the author of the data for his program), the ten parameters
+  of a Yld2000-2d sheet from three tests with its yield stresses within 0.6 % and its Lankford
+  coefficients 0.04 to 0.1 too low, and the force of a test held out within 0.26 %.
 * [A tailored composite wing box](case_wing_box.md): the bending and the twist of a box
   whose covers couple them, against morphoGen's beam of its cross-section. The test takes
   one of the report's two shear moduli and, through the strains of its root, the size of
@@ -392,6 +400,15 @@ The case studies that compare are written so that each step can be checked:
   The surfaces, the widths of the trabeculae and the conductions come out within 12 %, the pores
   4 to 14 % too narrow; the small cubes are more ordered than the scan's, and the disordered
   network has a fifth fewer handles.
+* The effective crack energy (`morphogen.fracture.crack_energy`, [theory notes](theory.md) §397):
+  layers at any angle, a flat section through a ball and a crack that follows a weak circular
+  interface, in closed form; the optimum of small cells by an interior-point solver, held by the
+  bounds; a minimal cut on a graph; and published values (Schneider 2020; Ernesti & Schneider
+  2021, 2022): sections of fibres (1.025 ± 0.005 for 1.027), polycrystals with a weak plane (1.41
+  ± 0.04 in the plane and 5.15 ± 0.15 in space, for 1.42 ± 0.04 and 5.17 read on their figures).
+  Pores packed as in the paper, with the gaps seen on its figure, give 0.880 ± 0.009, 0.556 ±
+  0.021, 0.406 ± 0.012 and 0.302 ± 0.006 at 5, 25, 40 and 50 %, for one cell each at 0.871, 0.535,
+  0.412 and 0.305.
 * [The grains of printed IN625, grown from the scan](theory.md) (§355): the melt pool of single
   tracks measured by NIST, and no other data, give the columns and the `<100>` texture of the two
   scans of AMB2022-04, but grains a third to twice too wide and about twice too tall. One density

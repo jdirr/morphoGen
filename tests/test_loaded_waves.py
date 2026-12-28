@@ -13,9 +13,10 @@ from scipy.optimize import brentq
 
 from helpers import box_mesh
 from morphogen.homogenization import VOID, Material, band_structure
-from morphogen.homogenization.attenuation import laminate_bloch
+from morphogen.homogenization.attenuation import bloch_attenuation, laminate_bloch
 from morphogen.homogenization.behaviours import Plasticity
-from morphogen.homogenization.loaded_waves import loaded_band_structure
+from morphogen.homogenization.loaded_waves import loaded_band_structure, loaded_cell
+from morphogen.homogenization.rows import row_scattering, row_transmissibility
 from morphogen.image import VoxelImage
 
 NEO = {"model": "neo_hookean"}
@@ -88,6 +89,87 @@ def test_band_gaps_of_a_stretched_laminate():
     rows = r.gaps()
     assert {row["state"] for row in rows} == {0, 1}
     assert abs(after[0][1] / before[0][1] - 1) > 0.02
+
+
+def test_rows_of_loaded_cells():
+    """A row of cells of the laminate stretched by 40 %: the damped waves and the motion of the
+    end of five cells are those of the matrices of the stretched layers, whose losses act on
+    their moduli and not on the stiffness ``S11`` that the tension adds."""
+    cell = box_mesh((16, 1, 1), upper=(1.0, 0.0625, 0.0625), order=2,
+                    phase=lambda c: (c[:, 0] >= 0.5).astype(int))  # fmt: skip
+    materials, losses = {0: SOFT, 1: HARD}, {0: 0.1, 1: 0.03}
+    natural, loaded = loaded_cell(cell, materials, held({"11": 0.4}), at=[0.0, 1.0])
+    assert (natural.time, loaded.time) == (0.0, 1.0) and "time 1" in repr(loaded)
+    np.testing.assert_allclose(loaded.strain, [0.4, 0, 0, 0, 0, 0], atol=1e-12)
+    soft = brentq(lambda l: stretched(SOFT, l)[0] - stretched(HARD, 2.8 - l)[0], 1.4, 1.8)
+    assert loaded.stress[0] == pytest.approx(stretched(SOFT, soft)[0], rel=1e-5)
+    omega = np.array([0.6, 1.7, 3.1])
+    for wave, which in (("p", 1), ("s", 2)):
+        period = []
+        for w in omega:
+            matrix = np.eye(2, dtype=complex)
+            for p, l in ((0, soft), (1, 2.8 - soft)):
+                values, density = stretched(materials[p], l), materials[p].density
+                modulus = values[which] + 1j * losses[p] * (values[which] - values[0] / l)
+                k, z = w * np.sqrt(density / modulus), w * np.sqrt(density * modulus)
+                matrix = np.array([[np.cos(0.5 * k), np.sin(0.5 * k) / z],
+                                   [-z * np.sin(0.5 * k), np.cos(0.5 * k)]]) @ matrix  # fmt: skip
+            period.append(matrix)
+        waves = bloch_attenuation(loaded, None, omega, loss_factors=losses, count=6).multipliers
+        for found, matrix in zip(waves, period, strict=True):
+            exact = np.linalg.eigvals(matrix)
+            exact = exact[np.argmin(np.abs(exact))]  # the wave that decays
+            assert np.abs(found - exact).min() < 2e-3
+        row = row_transmissibility(loaded, None, omega, count=5, direction=wave,
+                                   loss_factors=losses)  # fmt: skip
+        end = [1.0 / np.linalg.matrix_power(m, 5)[1, 1] for m in period]  # (unit determinant)
+        moved = row.motion[:, -1, 0 if wave == "p" else 1]
+        np.testing.assert_allclose(moved, end, atol=6e-3 * np.abs(end).max())
+    # the natural state, by its tangent or by its materials; a graded row of both
+    options = {"count": 2, "direction": "p", "loss_factors": losses}
+    start = row_transmissibility(natural, None, omega, **options)
+    same = row_transmissibility(cell, materials, omega, **options)
+    np.testing.assert_allclose(start.motion, same.motion, rtol=1e-7, atol=1e-9)
+    mixed = row_transmissibility([loaded, cell], [None, materials], omega, direction="p")
+    assert mixed.n_cells == 2
+
+
+def test_loaded_cells_reject():
+    cell, omega = box_mesh((2, 1, 1), order=2), [1.0]
+    state = loaded_cell(cell, {0: SOFT}, held({"11": 0.1}), losses=False)
+    with pytest.raises(ValueError, match="was not kept"):
+        row_transmissibility(state, None, omega, loss_factors={0: 0.1})
+    with pytest.raises(ValueError, match="none for a cell in its natural state"):
+        row_transmissibility(cell, None, omega)
+    with pytest.raises(ValueError, match="order"):
+        row_transmissibility(state, None, omega, order=1)
+    with pytest.raises(ValueError, match="natural state"):
+        row_scattering(state, None, omega)
+    with pytest.raises(ValueError, match="those of its loading path"):
+        bloch_attenuation(state, None, omega, dtemp=10.0)
+    with pytest.raises(ValueError, match="not ends of the steps"):
+        loaded_cell(cell, {0: SOFT}, held({"11": 0.1}), at=0.3)
+
+
+def test_a_heavy_mass_on_light_springs():
+    """Two rigid masses joined by a spring 1e-9 times as light, the resonance far below those of
+    the elements: the three translations at k = 0 are told from the resonance ``sqrt(2 K / m)``,
+    whose square is 1e-11 of that of the elements, in the natural state and in the loaded one."""
+    cell = box_mesh((6, 1, 1), upper=(6.0, 1.0, 1.0), order=2,
+                    phase=lambda c: np.where((c[:, 0] > 2) & (c[:, 0] < 4), 0,
+                                             np.where(np.abs(c[:, 0] - 3) > 2, 0, 1)))  # fmt: skip
+    materials = {0: Material(young=1.0, poisson=0.0, density=1e-9),
+                 1: Material(young=1e5, poisson=0.0, density=1.0)}  # fmt: skip
+    # springs of the lengths 2 and 2 between two masses 1: the relative motions along x and
+    # across it, of the reduced mass 1/2
+    exact = np.sqrt([1.0, 1.0, 2.0])
+    k = np.zeros((1, 3))
+    natural = band_structure(cell, materials, k, bands=6).frequencies[0]
+    r = loaded_band_structure(cell, materials, held({"11": 1e-6}, 1), k, bands=6)
+    for found in (natural, r[0].frequencies[0], r[1].frequencies[0]):
+        assert found[2] < 1e-2
+        np.testing.assert_allclose(found[3:], exact, rtol=0.02)
+    assert r.stable.all()
 
 
 def holes(n, cells, porosity=0.5):

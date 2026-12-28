@@ -397,6 +397,14 @@ morphogen.analysis.stereology.section_sizes(image, phase=1, axis=2, *, separate=
 morphogen.analysis.stereology.separate_sections(sections, spacing=(1.0, 1.0), prominence=None)
 morphogen.analysis.stereology.shape_consistency(sections, shape=(1.0, 1.0), rotation=None)
 morphogen.analysis.stereology.unfold_sections(sections, *, shape=(1.0, 1.0), rotation=None, bins=20, classes=None, percentile=99.0)
+morphogen.analysis.strut_network.PAD
+morphogen.analysis.strut_network.StrutNetwork(nodes, struts, radii, lengths, paths, volumes, node_volumes, info=<factory>)
+morphogen.analysis.strut_network.StrutNetwork.coordination(self)
+morphogen.analysis.strut_network.StrutNetwork.frame(self, young, poisson=0.3, density=1.0, *, pieces=1)
+morphogen.analysis.strut_network.StrutNetwork.n_nodes
+morphogen.analysis.strut_network.StrutNetwork.n_struts
+morphogen.analysis.strut_network.StrutNetwork.pieces(self, number=1)
+morphogen.analysis.strut_network.strut_network(image, phase=1, *, content=None, reach=0, merge=None, spur=None, keep=(), spacing=None)
 morphogen.analysis.surface.DIRECTIONS_13
 morphogen.analysis.surface.DIRECTIONS_3
 morphogen.analysis.surface.boundary_density(labels, *, directions=13, periodic=None)
@@ -663,8 +671,11 @@ morphogen.behaviours: DragHardening
 morphogen.behaviours: DruckerPrager
 morphogen.behaviours: EvolvingRecovery
 morphogen.behaviours: Experiment
+morphogen.behaviours: FieldIdentification
+morphogen.behaviours: FieldTest
 morphogen.behaviours: Garofalo
 morphogen.behaviours: Hill
+morphogen.behaviours: HyperelasticSheet
 morphogen.behaviours: Isotropic
 morphogen.behaviours: Kelvin
 morphogen.behaviours: Linear
@@ -690,11 +701,14 @@ morphogen.behaviours: calibrate
 morphogen.behaviours: creep
 morphogen.behaviours: cyclic
 morphogen.behaviours: discover
+morphogen.behaviours: displacement_gradient
 morphogen.behaviours: elasticity_from_config
 morphogen.behaviours: history
+morphogen.behaviours: identify_fields
 morphogen.behaviours: infer
 morphogen.behaviours: infer_behaviour
 morphogen.behaviours: mechanism_from_config
+morphogen.behaviours: phase_regions
 morphogen.behaviours: relaxation
 morphogen.behaviours: shear
 morphogen.behaviours: tension
@@ -918,6 +932,29 @@ morphogen.behaviours.rheology.prony(law)
 morphogen.behaviours.rheology.slider(sy, label='')
 morphogen.behaviours.rheology.spring(E, label='')
 morphogen.behaviours.rheology.svg(item, *, title='', scale=1.0)
+morphogen.behaviours.virtual_fields.FieldIdentification(laws, tests, fields, names, values, errors, correlation, condition, forces, imbalance, converged, evaluations, options)
+morphogen.behaviours.virtual_fields.FieldIdentification.by_name
+morphogen.behaviours.virtual_fields.FieldIdentification.check_steps(self, every=2)
+morphogen.behaviours.virtual_fields.FieldIdentification.force_error(self, test=0)
+morphogen.behaviours.virtual_fields.FieldIdentification.law
+morphogen.behaviours.virtual_fields.FieldIdentification.table(self)
+morphogen.behaviours.virtual_fields.FieldTest(points, gradients, force, areas, thickness, axis=0, ends=None, labels=None, angle=0.0, mesh=None, held=(False, False), sides=None, name='test')
+morphogen.behaviours.virtual_fields.FieldTest.from_displacements(cls, points, displacements, force, areas, thickness, *, window, order=1, regions=None, **options)
+morphogen.behaviours.virtual_fields.FieldTest.length
+morphogen.behaviours.virtual_fields.FieldTest.select(self, steps)
+morphogen.behaviours.virtual_fields.HyperelasticSheet(coefficients, free=None)
+morphogen.behaviours.virtual_fields.HyperelasticSheet.limits
+morphogen.behaviours.virtual_fields.HyperelasticSheet.names
+morphogen.behaviours.virtual_fields.HyperelasticSheet.piola(self, gradients, *, angle=0.0, derivatives=True)
+morphogen.behaviours.virtual_fields.HyperelasticSheet.scales
+morphogen.behaviours.virtual_fields.HyperelasticSheet.tension(self, stretch)
+morphogen.behaviours.virtual_fields.HyperelasticSheet.values
+morphogen.behaviours.virtual_fields.HyperelasticSheet.with_values(self, values)
+morphogen.behaviours.virtual_fields.VIRTUAL_FIELDS
+morphogen.behaviours.virtual_fields.displacement_gradient(points, displacements, window, *, order=1, regions=None)
+morphogen.behaviours.virtual_fields.gradient_operators(points, window, *, order=1, regions=None)
+morphogen.behaviours.virtual_fields.identify_fields(laws, tests, *, fields='sensitivity', scale_fraction=0.3, tolerance=1e-06, settled=0.02, max_updates=12)
+morphogen.behaviours.virtual_fields.phase_regions(points, labels, reach)
 morphogen.benchmarks: METHODS
 morphogen.benchmarks: NAMES
 morphogen.benchmarks: QUICK
@@ -1004,7 +1041,7 @@ morphogen.config.DiffusionSpec.boundary(self)
 morphogen.config.FATIGUE_QUANTITIES
 morphogen.config.FIGURE_FORMATS
 morphogen.config.HOMOGENIZATION_METHODS
-morphogen.config.HomogenizationSpec(materials, method='auto', boundary_conditions=<factory>, properties=<factory>, solver='auto', tolerance=1e-08, max_iterations=None, fields=False, loadings=<factory>, paths=<factory>, nonlinear=<factory>, device='cpu', ntfa=<factory>, mean_temperature=300.0, frequencies=None, wavelengths=None, applied_fields=None, specimen='rod', fracture=None, fluid_bulk_modulus=None, integration=None, fatigue=None, beremin=None, plane=None, misaligned=False, sound=None, strength=None, collapse=None, buckling=None, panel=None, levels=<factory>, micromagnetics=None, library=<factory>)
+morphogen.config.HomogenizationSpec(materials, method='auto', boundary_conditions=<factory>, properties=<factory>, solver='auto', tolerance=1e-08, max_iterations=None, fields=False, loadings=<factory>, paths=<factory>, nonlinear=<factory>, device='cpu', ntfa=<factory>, mean_temperature=300.0, frequencies=None, wavelengths=None, applied_fields=None, specimen='rod', fracture=None, fluid_bulk_modulus=None, integration=None, fatigue=None, beremin=None, plane=None, misaligned=False, sound=None, strength=None, collapse=None, buckling=None, panel=None, levels=<factory>, micromagnetics=None, crack_energy=None, library=<factory>)
 morphogen.config.HomogenizationSpec.options(self)
 morphogen.config.HomogenizationSpec.porous
 morphogen.config.HomogenizationSpec.series(self)
@@ -1914,6 +1951,8 @@ morphogen.fracture: CohesiveResult
 morphogen.fracture: CohesiveSolid
 morphogen.fracture: Contact
 morphogen.fracture: Crack
+morphogen.fracture: CrackEnergy
+morphogen.fracture: CrackEnergyProblem
 morphogen.fracture: CrackSolution
 morphogen.fracture: Disorder
 morphogen.fracture: DissipationControl
@@ -1956,9 +1995,11 @@ morphogen.fracture: direction_strain
 morphogen.fracture: dissipated
 morphogen.fracture: dissipation
 morphogen.fracture: edge_crack_factor
+morphogen.fracture: effective_crack_energy
 morphogen.fracture: energy_release_rate
 morphogen.fracture: face_forces
 morphogen.fracture: fracture_rose
+morphogen.fracture: graph_cut_energy
 morphogen.fracture: insert_interfaces
 morphogen.fracture: inside_elements
 morphogen.fracture: interface_law
@@ -2091,6 +2132,27 @@ morphogen.fracture.control.Path(loads, forces, dissipated, control, iterations, 
 morphogen.fracture.control.dissipated(f0, u0, f1, u1)
 morphogen.fracture.control.follow_path(system, prescribed, *, load=1.0, steps=20, forces=None, control=None, tol=1e-06, max_newton=25, max_cuts=12, fields=False, strict=True)
 morphogen.fracture.control.next_step(previous, iterations, optimal=5)
+morphogen.fracture.crack_energy.BALANCE
+morphogen.fracture.crack_energy.CrackEnergy(normal, lower, upper, mean, area, flat=None, phases=<factory>, iterations=0, converged=True, seconds=0.0, crack=None, flow=None)
+morphogen.fracture.crack_energy.CrackEnergy.energy
+morphogen.fracture.crack_energy.CrackEnergy.gap
+morphogen.fracture.crack_energy.CrackEnergy.to_dict(self)
+morphogen.fracture.crack_energy.CrackEnergyProblem(image, toughness, *, interfaces=None, grains=None, orientations=None)
+morphogen.fracture.crack_energy.CrackEnergyProblem.flat(self, axis='x')
+morphogen.fracture.crack_energy.CrackEnergyProblem.mean(self, normal='x')
+morphogen.fracture.crack_energy.CrackEnergyProblem.rose(self, angles=(0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 90.0, 105.0, 120.0, 135.0, 150.0, 165.0), plane='xy', **options)
+morphogen.fracture.crack_energy.CrackEnergyProblem.solve(self, normal='x', *, tol=0.001, maxiter=10000, fields=False)
+morphogen.fracture.crack_energy.DAMPING
+morphogen.fracture.crack_energy.ENTRIES
+morphogen.fracture.crack_energy.OPTIONS
+morphogen.fracture.crack_energy.PENALTY
+morphogen.fracture.crack_energy.ROSE
+morphogen.fracture.crack_energy.crack_energy_options(options)
+morphogen.fracture.crack_energy.crack_entry_names(options)
+morphogen.fracture.crack_energy.effective_crack_energy(image, toughness, normals=None, *, interfaces=None, grains=None, orientations=None, **options)
+morphogen.fracture.crack_energy.graph_cut_energy(image, toughness, axis='x', *, neighbours=26)
+morphogen.fracture.crack_energy.needs_grains(options)
+morphogen.fracture.crack_energy.run_crack_energy(image, options, *, voids=(), grains=None, orientations=None)
 morphogen.fracture.directions.FractureRose(directions, modulus, peak, work, solid_fraction, strain, curves, damage=<factory>)
 morphogen.fracture.directions.FractureRose.dependence(self, quantity, **kwargs)
 morphogen.fracture.directions.FractureRose.summary(self)
@@ -2314,6 +2376,7 @@ morphogen.homogenization: LevelSetSample
 morphogen.homogenization: LimitAnalysis
 morphogen.homogenization: LimitCell
 morphogen.homogenization: LoadedBands
+morphogen.homogenization: LoadedCell
 morphogen.homogenization: Loading
 morphogen.homogenization: LoadingPath
 morphogen.homogenization: Matake
@@ -2346,6 +2409,7 @@ morphogen.homogenization: SpaceFrame
 morphogen.homogenization: Tortuosity
 morphogen.homogenization: Viscoelasticity
 morphogen.homogenization: WaveAttenuation
+morphogen.homogenization: WorstStress
 morphogen.homogenization: XFEMElasticProblem
 morphogen.homogenization: XFEMThermalProblem
 morphogen.homogenization: YieldLineMoments
@@ -2380,6 +2444,7 @@ morphogen.homogenization: laminate_bloch
 morphogen.homogenization: laminate_buckling
 morphogen.homogenization: laminate_waves
 morphogen.homogenization: loaded_band_structure
+morphogen.homogenization: loaded_cell
 morphogen.homogenization: long_wavelength_speeds
 morphogen.homogenization: make_problem
 morphogen.homogenization: materials_from_config
@@ -2390,11 +2455,13 @@ morphogen.homogenization: panel_deflection
 morphogen.homogenization: panel_frequencies
 morphogen.homogenization: panel_orders
 morphogen.homogenization: patch_capacitance
+morphogen.homogenization: patched_beam
 morphogen.homogenization: path_beremin
 morphogen.homogenization: path_bifurcation
 morphogen.homogenization: path_fatigue
 morphogen.homogenization: periodic_element
 morphogen.homogenization: permeability_tensor
+morphogen.homogenization: piezoelectric_ceramic
 morphogen.homogenization: plane_permeability
 morphogen.homogenization: plane_waves
 morphogen.homogenization: plate_band_structure
@@ -2421,6 +2488,7 @@ morphogen.homogenization: tortuosity_factor
 morphogen.homogenization: train_ntfa
 morphogen.homogenization: tuned_inductance
 morphogen.homogenization: wave_attenuation
+morphogen.homogenization: worst_stress
 morphogen.homogenization.acoustics.Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0)
 morphogen.homogenization.acoustics.Fluid.impedance
 morphogen.homogenization.acoustics.Fluid.sound_speed
@@ -2484,6 +2552,7 @@ morphogen.homogenization.apparent.Apparent(property, bc, value, energy, isotropy
 morphogen.homogenization.apparent.Apparent.row(self)
 morphogen.homogenization.apparent.CONTACT_OPTIONS
 morphogen.homogenization.apparent.COUPLED
+morphogen.homogenization.apparent.CRACK
 morphogen.homogenization.apparent.FLOW
 morphogen.homogenization.apparent.HARMONIC
 morphogen.homogenization.apparent.INTERFACE_OPTIONS
@@ -2499,12 +2568,13 @@ morphogen.homogenization.apparent.Response.components(self)
 morphogen.homogenization.apparent.Response.row(self)
 morphogen.homogenization.apparent.TENSORS
 morphogen.homogenization.apparent.TRANSPORT_PROPERTIES
+morphogen.homogenization.apparent.WORST
 morphogen.homogenization.apparent.apparent_bulk_modulus(problem, *, fields=False)
 morphogen.homogenization.apparent.apparent_conductivity(problem, axis=0, *, fields=False)
 morphogen.homogenization.apparent.apparent_shear_modulus(problem, plane=(0, 1), *, fields=False)
 morphogen.homogenization.apparent.bulk_isotropy(tensor)
 morphogen.homogenization.apparent.conductivity_tensor(problem)
-morphogen.homogenization.apparent.homogenize(sample, materials, *, bcs=('periodic',), properties=('bulk_modulus', 'shear_modulus'), solver='auto', tol=1e-08, maxiter=None, fields=False, grains=None, orientations=None, loadings=None, paths=None, nonlinear=None, device='cpu', ntfa=None, mean_temperature=300.0, frequencies=None, wavelengths=None, applied_fields=None, specimen='rod', fracture=None, fluid_bulk_modulus=None, integration=None, plane=None, sound=None, strength=None, collapse=None, buckling=None, panel=None, micromagnetics=None)
+morphogen.homogenization.apparent.homogenize(sample, materials, *, bcs=('periodic',), properties=('bulk_modulus', 'shear_modulus'), solver='auto', tol=1e-08, maxiter=None, fields=False, grains=None, orientations=None, loadings=None, paths=None, nonlinear=None, device='cpu', ntfa=None, mean_temperature=300.0, frequencies=None, wavelengths=None, applied_fields=None, specimen='rod', fracture=None, fluid_bulk_modulus=None, integration=None, plane=None, sound=None, strength=None, collapse=None, buckling=None, panel=None, micromagnetics=None, crack_energy=None)
 morphogen.homogenization.apparent.isotropic_projection(stiffness)
 morphogen.homogenization.apparent.isotropy_errors(stiffness)
 morphogen.homogenization.apparent.make_problem(sample, materials, physics, bc='periodic', *, solver='auto', tol=1e-08, maxiter=None, grains=None, orientations=None, device='cpu', integration=None, plane=None)
@@ -2674,7 +2744,11 @@ morphogen.homogenization.condensed.LeadWaves(cell, omega, forward, backward)
 morphogen.homogenization.condensed.LeadWaves.impedance(self, side)
 morphogen.homogenization.condensed.LeadWaves.incident(self, wave)
 morphogen.homogenization.condensed.LeadWaves.propagating(self)
+morphogen.homogenization.condensed.LoadedCell(mesh, materials, density, stiffness, time=1.0, strain=None, stress=None, parts=None)
+morphogen.homogenization.condensed.LoadedCell.lossy(self, loss_factors, what='loaded cell')
+morphogen.homogenization.condensed.LoadedCondensedCell(cell, axis=0, *, free=(), loss_factors=None, what='a condensed cell')
 morphogen.homogenization.condensed.cell_mesh(sample, order=None, phases=None, what='the cell')
+morphogen.homogenization.condensed.checked_losses(loss_factors, what)
 morphogen.homogenization.condensed.direction_of(wave, axis, what)
 morphogen.homogenization.condensed.free_axes(free, axis, what)
 morphogen.homogenization.condensed.loss_factors_of(problem, loss_factors, what)
@@ -2703,7 +2777,9 @@ morphogen.homogenization.core.VECTOR_NAMES
 morphogen.homogenization.core.VOIGT_NAMES
 morphogen.homogenization.core.boundary_condition(name)
 morphogen.homogenization.core.superpose(problem, loading)
+morphogen.homogenization.coupled.CERAMICS
 morphogen.homogenization.coupled.COUPLINGS
+morphogen.homogenization.coupled.Ceramic(stiffness, coupling, permittivity, density)
 morphogen.homogenization.coupled.CoupledProblem(image, laws, layout, mat, *, eigen=None, stat=None, tol=1e-08, maxiter=None, pairs=False)
 morphogen.homogenization.coupled.CoupledProblem.eigen_flux(self)
 morphogen.homogenization.coupled.CoupledProblem.iterations
@@ -2725,7 +2801,8 @@ morphogen.homogenization.coupled.coupled_tensors(image, materials, coupling, *, 
 morphogen.homogenization.coupled.entry_names(coupling)
 morphogen.homogenization.coupled.laminate(laws, fractions, layout, eigen=None)
 morphogen.homogenization.coupled.layout_sizes(layout)
-morphogen.homogenization.coupled.poled_ceramic(e31, e33, e15)
+morphogen.homogenization.coupled.piezoelectric_ceramic(ceramic, axis='z')
+morphogen.homogenization.coupled.poled_ceramic(e31, e33, e15, axis='z')
 morphogen.homogenization.coupled.rotate_piezo(e, euler)
 morphogen.homogenization.coupled.split_law(law, coupling, *, temperature=300.0)
 morphogen.homogenization.critical_distance.CriticalDistance(length, method='point')
@@ -3252,6 +3329,7 @@ morphogen.homogenization.loaded_waves.LoadedBands.plot(self, ax=None, *, against
 morphogen.homogenization.loaded_waves.LoadedBands.stable
 morphogen.homogenization.loaded_waves.WAVES
 morphogen.homogenization.loaded_waves.loaded_band_structure(sample, materials, loading, path=None, *, at=None, bands=12, points=12, order=2, phases=None, waves='elastic', control=None, **options)
+morphogen.homogenization.loaded_waves.loaded_cell(sample, materials, loading, *, at=None, order=2, phases=None, losses=True, **options)
 morphogen.homogenization.localization.GrainFields(strain, stress, iterations=0)
 morphogen.homogenization.localization.Polycrystal(crystal, orientations=None, weights=None, *, aspect=1.0, axis=2, density=None, name='polycrystal')
 morphogen.homogenization.localization.Polycrystal.concentrations(self, orientations)
@@ -3810,9 +3888,10 @@ morphogen.homogenization.rows.row_scattering(cells, materials, frequencies, *, c
 morphogen.homogenization.rows.row_transmissibility(cells, materials, frequencies, *, count=1, direction='P', end='free', axis=0, free=(), loss_factors=None, dtemp=0.0, order=None, phases=None, integration='full', electrodes=None, shunts=None, dielectric_losses=None)
 morphogen.homogenization.shunts.CONNECTIONS
 morphogen.homogenization.shunts.Electrodes(live, ground)
+morphogen.homogenization.shunts.HELD
 morphogen.homogenization.shunts.PiezoCell(mesh, materials, axis=0, *, electrodes, dielectric_losses=None, what='a piezoelectric cell', **options)
 morphogen.homogenization.shunts.PiezoCell.blocks(self, omega, shunts=None)
-morphogen.homogenization.shunts.PiezoCell.capacitances(self)
+morphogen.homogenization.shunts.PiezoCell.capacitances(self, held='cell')
 morphogen.homogenization.shunts.PiezoCell.close(self, reduced, omega, shunts)
 morphogen.homogenization.shunts.PiezoCell.condense(self, omega)
 morphogen.homogenization.shunts.PiezoCell.dynamic(self, omega)
@@ -3821,7 +3900,8 @@ morphogen.homogenization.shunts.SIDES
 morphogen.homogenization.shunts.Shunt(resistance=None, inductance=None, capacitance=None, connection='parallel', inductor_resistance=0.0)
 morphogen.homogenization.shunts.Shunt.admittance(self, omega)
 morphogen.homogenization.shunts.Shunt.harvested(self, omega, voltage)
-morphogen.homogenization.shunts.patch_capacitance(sample, materials, electrodes, *, axis=0, free=(), order=None, phases=None)
+morphogen.homogenization.shunts.patch_capacitance(sample, materials, electrodes, *, axis=0, free=(), order=None, phases=None, held='cell')
+morphogen.homogenization.shunts.patched_beam(length, thickness, patch, patch_thickness, *, width, both=True, elements=12)
 morphogen.homogenization.shunts.tuned_inductance(capacitance, omega)
 morphogen.homogenization.shunts.wired_cell(mesh, materials, axis, electrodes, shunts, *, dielectric_losses=None, what, **options)
 morphogen.homogenization.sn_curves.CHARACTERISTIC
@@ -3964,6 +4044,19 @@ morphogen.homogenization.voxel_fe.VoxelFEElasticProblem(image, materials, bc='pe
 morphogen.homogenization.voxel_fe.VoxelFEThermalProblem(image, materials, bc='periodic', *, tol=1e-08, maxiter=None, grains=None, orientations=None, shift=1e-12)
 morphogen.homogenization.voxel_fe.load_bearing(mask, axis)
 morphogen.homogenization.voxel_fe.voxel_stiffness(shape, mat, matrices, nd)
+morphogen.homogenization.worst_stress.WORST_ENTRIES
+morphogen.homogenization.worst_stress.WorstStress(values, loadings, phases, weights, support)
+morphogen.homogenization.worst_stress.WorstStress.critical(self, phase=None)
+morphogen.homogenization.worst_stress.WorstStress.fields(self)
+morphogen.homogenization.worst_stress.WorstStress.limit(self, strengths, q=1.0)
+morphogen.homogenization.worst_stress.WorstStress.loading(self, index=None)
+morphogen.homogenization.worst_stress.WorstStress.mean(self, phase=None)
+morphogen.homogenization.worst_stress.WorstStress.peak(self, phase=None)
+morphogen.homogenization.worst_stress.WorstStress.quantile(self, q, phase=None)
+morphogen.homogenization.worst_stress.WorstStress.solid_phases
+morphogen.homogenization.worst_stress.WorstStress.to_dict(self)
+morphogen.homogenization.worst_stress.worst_stress(sample, materials, *, bc='periodic', problem=None, **options)
+morphogen.homogenization.worst_stress.worst_von_mises(amplification)
 morphogen.homogenization.xfem.LevelSetSample(values, lower=(0.0, 0.0, 0.0), upper=(1.0, 1.0, 1.0), inside=1, outside=0)
 morphogen.homogenization.xfem.LevelSetSample.of(cls, micro, shape=None, *, spacing=None)
 morphogen.homogenization.xfem.LevelSetSample.phase_fractions(self, snap=0.001)
@@ -5370,10 +5463,12 @@ morphogen.laser: MetalProperties
 morphogen.laser: MulticycleSteel
 morphogen.laser: OptimizationResult
 morphogen.laser: Parameter
+morphogen.laser: PatternTest
 morphogen.laser: PeakHardening
 morphogen.laser: PeakSoftening
 morphogen.laser: PeriodicCell
 morphogen.laser: Phase
+morphogen.laser: PlasticSheet
 morphogen.laser: QuadMesh
 morphogen.laser: Replay
 morphogen.laser: SensorFit
@@ -5420,6 +5515,7 @@ morphogen.laser: keyhole_aspect
 morphogen.laser: keyhole_depth
 morphogen.laser: keyhole_number
 morphogen.laser: lattice
+morphogen.laser: law_error
 morphogen.laser: load_laser_config
 morphogen.laser: load_test
 morphogen.laser: locate_sensors
@@ -5430,6 +5526,7 @@ morphogen.laser: moving_source
 morphogen.laser: moving_source_grid
 morphogen.laser: optimize
 morphogen.laser: path_temperature
+morphogen.laser: pattern_test
 morphogen.laser: periodic_lines
 morphogen.laser: pixelate
 morphogen.laser: reduce_basis
@@ -5447,6 +5544,7 @@ morphogen.laser: tensile_test
 morphogen.laser: three_point_bending
 morphogen.laser: topology
 morphogen.laser: track_kernel
+morphogen.laser: track_labels
 morphogen.laser: track_membrane
 morphogen.laser: track_stack
 morphogen.laser: treatable
@@ -5618,7 +5716,26 @@ morphogen.laser.heat.moving_source_grid(xi, y, z, beam, thickness, props, *, bot
 morphogen.laser.heat.rosenthal_line(xi, y, power, speed, thickness, props, ambient=20.0, *, losses=True)
 morphogen.laser.heat.rosenthal_point(xi, y, z, power, speed, props, ambient=20.0)
 morphogen.laser.heat.track_kernel(beam, thickness, props, *, bottom=None, configuration='single', layers=1, ambient=20.0, cutoff=None, distances=48, times=240, nodes=1200, max_reach=None)
-morphogen.laser.materials.FlowLaw(kind, sigma0, a, b, offset=0.0001)
+morphogen.laser.identification.FLOW_NAMES
+morphogen.laser.identification.HILL_NAMES
+morphogen.laser.identification.PatternTest(specimen, laws, labels, mesh, displacements, force, strains)
+morphogen.laser.identification.PatternTest.measured(self, spacing, window, *, order=1, inside=True, noise=0.0, margin=None, seed=0, angle=0.0, **options)
+morphogen.laser.identification.PlasticSheet(flow, anisotropy=None, exponent=6.0, young=210000.0, poisson=0.3, free=None, guess=None)
+morphogen.laser.identification.PlasticSheet.coefficients
+morphogen.laser.identification.PlasticSheet.criterion(self, angle=0.0)
+morphogen.laser.identification.PlasticSheet.from_alpha(cls, flow, alpha, exponent=6.0, **options)
+morphogen.laser.identification.PlasticSheet.limits
+morphogen.laser.identification.PlasticSheet.names
+morphogen.laser.identification.PlasticSheet.piola(self, gradients, *, angle=0.0, derivatives=True)
+morphogen.laser.identification.PlasticSheet.profile(self, angles=(0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 90.0))
+morphogen.laser.identification.PlasticSheet.scales
+morphogen.laser.identification.PlasticSheet.values
+morphogen.laser.identification.PlasticSheet.with_values(self, values)
+morphogen.laser.identification.YLD_NAMES
+morphogen.laser.identification.law_error(law, reference, strain, *, start=0.001)
+morphogen.laser.identification.pattern_test(specimen, laws, labels, *, max_strain=0.06, step=0.001, max_step=0.002, angle=0.0)
+morphogen.laser.identification.track_labels(path, width)
+morphogen.laser.materials.FlowLaw(kind, sigma0, a, b, offset=0.0)
 morphogen.laser.materials.FlowLaw.code
 morphogen.laser.materials.FlowLaw.from_tensile(cls, yield_strength, tensile_strength, uniform_elongation, young=210000.0)
 morphogen.laser.materials.FlowLaw.hollomon(cls, yield_strength, k, n)
@@ -5646,7 +5763,7 @@ morphogen.laser.mechanics.Fracture(centroids, w0, critical, radius=None)
 morphogen.laser.mechanics.Fracture.element_strain(self, plastic)
 morphogen.laser.mechanics.Fracture.ratios(self, plastic, alive=None)
 morphogen.laser.mechanics.ISOTROPIC
-morphogen.laser.mechanics.Membrane(mesh, flow, *, young=210000.0, poisson=0.3, thickness=1.0, critical=None, fracture_radius=None, springs=None, anisotropy=None)
+morphogen.laser.mechanics.Membrane(mesh, flow, *, young=210000.0, poisson=0.3, thickness=1.0, critical=None, fracture_radius=None, springs=None, anisotropy=None, offset=None)
 morphogen.laser.mechanics.Membrane.commit(self, u, trial)
 morphogen.laser.mechanics.Membrane.elastic_stiffness(self)
 morphogen.laser.mechanics.Membrane.evaluate(self, u)
@@ -5801,7 +5918,7 @@ morphogen.laser.run.write_cellular_results(cfg, cells_out)
 morphogen.laser.run.write_laser_results(cfg, designs, opt_out)
 morphogen.laser.solid.RATES
 morphogen.laser.solid.case_volume(case, resolution=None, **options)
-morphogen.laser.solid.flow_plasticity(kind, sigma0, a, b, *, strain=0.3)
+morphogen.laser.solid.flow_plasticity(kind, sigma0, a, b, *, strain=0.3, offset=0.0001)
 morphogen.laser.solid.hardening_stress(plasticity, p)
 morphogen.laser.solid.sheet_volume(hardness, material, spacing, thickness, *, classes=8, gap=2, depth=None, strain=0.3)
 morphogen.laser.solid.volume_tension(image, materials, *, axis=0, strain=0.05, increments=20, kinematics='small', **options)
@@ -6167,7 +6284,7 @@ morphogen.lattices.nonlinear.JOINTS
 morphogen.lattices.nonlinear.NonlinearFrame(frame, elements=8, *, joints='rigid', rule='angle', factor=1.5, fraction=0.9, shear='cowper')
 morphogen.lattices.nonlinear.NonlinearFrame.buckling_modes(self, conditions, modes=3, *, elements=None, rule='angle', factor=1.5, fraction=0.9)
 morphogen.lattices.nonlinear.NonlinearFrame.components(self, conditions)
-morphogen.lattices.nonlinear.NonlinearFrame.derivatives(self, u, rot, tangent=True, chunk=48)
+morphogen.lattices.nonlinear.NonlinearFrame.derivatives(self, u, rot, tangent=True)
 morphogen.lattices.nonlinear.NonlinearFrame.dof(self, node, component)
 morphogen.lattices.nonlinear.NonlinearFrame.element_energy(self, u, rot)
 morphogen.lattices.nonlinear.NonlinearFrame.imperfect(self, modes, amplitude, ratio=0.5)
@@ -8512,6 +8629,7 @@ morphogen.models.laser_grains.LaserGrains.velocities(self, undercooling)
 morphogen.models.laser_grains.METRES
 morphogen.models.laser_grains.STEEL_316L
 morphogen.models.lattice.CELLS
+morphogen.models.lattice.CROSSING_CELLS
 morphogen.models.lattice.CellSpec(cell='octet', struts=(), reinforcement=None, axis=2, curvature=0.0, segments=8)
 morphogen.models.lattice.CellSpec.plain
 morphogen.models.lattice.REINFORCEMENTS
@@ -8523,10 +8641,10 @@ morphogen.models.lattice.StrutLattice.radius
 morphogen.models.lattice.StrutLattice.spec
 morphogen.models.lattice.StrutLattice.theory(self, domain=None)
 morphogen.models.lattice.as_spec(cell)
-morphogen.models.lattice.lattice_fraction(cell, radius, n=None)
+morphogen.models.lattice.lattice_fraction(cell, radius, n=None, edges=None)
 morphogen.models.lattice.lattice_struts(cell, cell_size, lower, upper)
 morphogen.models.lattice.periodic_struts(start, end, domain)
-morphogen.models.lattice.unit_cell_struts(cell)
+morphogen.models.lattice.unit_cell_struts(cell, whole=False)
 morphogen.models.lattice_field.LatticeField(domain, phases, *, labels=None, orientations=None, smoothing=0.0, field=None, threshold=0.0, attributes=None, **kwargs)
 morphogen.models.lattice_field.LatticeField.binary
 morphogen.models.lattice_field.LatticeField.cell_size
@@ -11660,6 +11778,7 @@ morphogen.theory.spherocylinder_covariogram(along, across, radius, length)
 morphogen.validation: MIXED_MODE_TESTS
 morphogen.validation: MORTAR_BEAMS
 morphogen.validation: POLYURETHANE
+morphogen.validation: T_SPECIMEN
 morphogen.validation: WING_BOX
 morphogen.validation: Beam
 morphogen.validation: MixedModeTest
@@ -11673,6 +11792,7 @@ morphogen.validation: fetch_mechanical_mnist
 morphogen.validation: fetch_mixed_mode_tests
 morphogen.validation: fetch_mortar_beams
 morphogen.validation: fetch_polyurethane_curves
+morphogen.validation: fetch_polyurethane_fields
 morphogen.validation: fetch_wing_box_report
 morphogen.validation: input_uncertainty
 morphogen.validation: loading_stiffness
@@ -11680,6 +11800,7 @@ morphogen.validation: mixed_mode_tests
 morphogen.validation: mortar_beams
 morphogen.validation: numerical_uncertainty
 morphogen.validation: polyurethane_curves
+morphogen.validation: polyurethane_field_test
 morphogen.validation: prepare_mixed_mode_tests
 morphogen.validation: prepare_mortar_beams
 morphogen.validation: prepare_polyurethane_curves
@@ -12038,6 +12159,8 @@ morphogen.validation.digital_rocks.FONTAINEBLEAU_SHAPE
 morphogen.validation.digital_rocks.FONTAINEBLEAU_VOXEL
 morphogen.validation.digital_rocks.LABORATORY
 morphogen.validation.digital_rocks.LINDQUIST
+morphogen.validation.digital_rocks.MILLIDARCY
+morphogen.validation.digital_rocks.PLUG
 morphogen.validation.digital_rocks.QUARTZ
 morphogen.validation.digital_rocks.RAW_FILES
 morphogen.validation.digital_rocks.RAW_URL
@@ -12047,11 +12170,14 @@ morphogen.validation.digital_rocks.SPHERE_RADIUS
 morphogen.validation.digital_rocks.arns(porosity)
 morphogen.validation.digital_rocks.dry_moduli(image, *, pores=0, mineral=(37.0, 44.0), tol=1e-06, maxiter=None, device='cpu')
 morphogen.validation.digital_rocks.fetch_digital_rocks(directory, *, timeout=120.0)
+morphogen.validation.digital_rocks.fetch_plug(directory, *, timeout=900.0)
 morphogen.validation.digital_rocks.fontainebleau(path, *, voxel=None)
 morphogen.validation.digital_rocks.formation_factor(image, *, pores=0, boundary='mirrored', axes=(0, 1, 2), tol=1e-06, maxiter=None, device='cpu')
 morphogen.validation.digital_rocks.mirrored(image, axis)
+morphogen.validation.digital_rocks.permeability(image, *, pores=0, boundary='mirrored', axes=(0, 1, 2), refine=1, layers=15, tol=0.01, max_steps=None)
 morphogen.validation.digital_rocks.read_box(path)
 morphogen.validation.digital_rocks.read_centres(path)
+morphogen.validation.digital_rocks.read_plug(path, *, slices=160, block=4)
 morphogen.validation.digital_rocks.sphere_pack(centres_path, box_path, *, radius=3.5)
 morphogen.validation.digital_rocks.spread(values)
 morphogen.validation.digital_rocks.subsamples(image, divisions=2)
@@ -12102,6 +12228,30 @@ morphogen.validation.foam_crush.foam(surface, factor, voxel, *, margin=1)
 morphogen.validation.foam_crush.likeness(copy, original, motion)
 morphogen.validation.foam_crush.register(copy, original, *, step=0.2, blur=0.25, turns=90)
 morphogen.validation.foam_crush.scales(surface, density)
+morphogen.validation.foam_scans.AIR
+morphogen.validation.foam_scans.CROSSING
+morphogen.validation.foam_scans.DENSITY
+morphogen.validation.foam_scans.DIAMETER
+morphogen.validation.foam_scans.FILES
+morphogen.validation.foam_scans.HEIGHT
+morphogen.validation.foam_scans.LIGAMENT
+morphogen.validation.foam_scans.OFFSET
+morphogen.validation.foam_scans.SCANS
+morphogen.validation.foam_scans.SOLID
+morphogen.validation.foam_scans.THREE_POINTED
+morphogen.validation.foam_scans.VOXEL
+morphogen.validation.foam_scans.compress(frame, strain, *, steps=20, area=None, monitor=None, **options)
+morphogen.validation.foam_scans.core_frame(struts, *, radius=None, height=None, pieces=2, thinnest=0.03, young=1.0, poisson=0.45, crossing=None)
+morphogen.validation.foam_scans.fetch(names, directory, *, timeout=600.0, largest=50000000.0)
+morphogen.validation.foam_scans.flare(position)
+morphogen.validation.foam_scans.kelvin_modulus(density, elongation=1.0, *, poisson=0.49)
+morphogen.validation.foam_scans.load_curve(path)
+morphogen.validation.foam_scans.network(scan, content=None, *, merge=0.5)
+morphogen.validation.foam_scans.read_gray(path, shape=(593, 751, 751))
+morphogen.validation.foam_scans.read_scan(path)
+morphogen.validation.foam_scans.solid_content(gray, *, air=9070.0, solid=17200.0)
+morphogen.validation.foam_scans.solid_profile(image, *, radius=None)
+morphogen.validation.foam_scans.strut_profile(frame, translations, bins=10)
 morphogen.validation.grain_strains.GrainStrains(orientations, centroids, strains, stresses, confidence, macro_stress, macro_strain, constants, points, point_grains, shift)
 morphogen.validation.grain_strains.GrainStrains.count
 morphogen.validation.grain_strains.GrainStrains.mapped
@@ -12324,6 +12474,22 @@ morphogen.validation.notched_fatigue.read(field, distance)
 morphogen.validation.notched_fatigue.reader(field, method)
 morphogen.validation.notched_fatigue.santus_lengths(methods=('line', 'point', 'volume'))
 morphogen.validation.notched_fatigue.specimen_of(test)
+morphogen.validation.notched_sheets.ARCHIVES
+morphogen.validation.notched_sheets.DOI
+morphogen.validation.notched_sheets.IDENTIFIED
+morphogen.validation.notched_sheets.LICENCE
+morphogen.validation.notched_sheets.POISSON
+morphogen.validation.notched_sheets.PUBLISHED
+morphogen.validation.notched_sheets.SOURCES
+morphogen.validation.notched_sheets.TESTS
+morphogen.validation.notched_sheets.THICKNESS
+morphogen.validation.notched_sheets.TRUTH
+morphogen.validation.notched_sheets.URL
+morphogen.validation.notched_sheets.YOUNG
+morphogen.validation.notched_sheets.fetch(directory, *, timeout=600.0)
+morphogen.validation.notched_sheets.identified(directory, material, *, start=None, **options)
+morphogen.validation.notched_sheets.notched_test(directory, name, *, window=None, order=1, every=1, **options)
+morphogen.validation.notched_sheets.truth(material)
 morphogen.validation.opensg_cases.BEAMS
 morphogen.validation.opensg_cases.BeamCase(name, sg, refined, element_types, mesh, split, image, materials, reference, axis=2, aperiodic=False, thermal=None, thermal_index=None)
 morphogen.validation.opensg_cases.CASES
@@ -12439,13 +12605,55 @@ morphogen.validation.polyurethane.BLOCK
 morphogen.validation.polyurethane.POLYURETHANE
 morphogen.validation.polyurethane.POLYURETHANE_FILES
 morphogen.validation.polyurethane.POLYURETHANE_URL
+morphogen.validation.polyurethane.T_SPECIMEN
+morphogen.validation.polyurethane.T_SPECIMEN_FILES
 morphogen.validation.polyurethane.TensileCurve(name, batch, rate, strain, stress)
 morphogen.validation.polyurethane.TensileCurve.break_strain
 morphogen.validation.polyurethane.TensileCurve.nominal
 morphogen.validation.polyurethane.TensileCurve.stretch
 morphogen.validation.polyurethane.fetch_polyurethane_curves(directory, *, timeout=60.0)
+morphogen.validation.polyurethane.fetch_polyurethane_fields(directory, *, timeout=600.0)
 morphogen.validation.polyurethane.polyurethane_curves()
+morphogen.validation.polyurethane.polyurethane_field_test(directory, *, pixel=None, window=60.0, every=1, **options)
 morphogen.validation.polyurethane.prepare_polyurethane_curves(directory, output=None, *, block=4)
+morphogen.validation.porous_ice.ELASTICITY
+morphogen.validation.porous_ice.FILES
+morphogen.validation.porous_ice.GLEN
+morphogen.validation.porous_ice.IceCell(solid, crystal, axes)
+morphogen.validation.porous_ice.OTHER_LAWS
+morphogen.validation.porous_ice.RATES
+morphogen.validation.porous_ice.RATIO
+morphogen.validation.porous_ice.SLIP
+morphogen.validation.porous_ice.exponent(rates, stresses)
+morphogen.validation.porous_ice.fetch(directory, names=None, *, timeout=120.0)
+morphogen.validation.porous_ice.flow_stress(cell, rates=(1e-05, 1e-06, 1e-07), *, strain=0.004, increments=8, tol=0.001, newton_tol=0.001, monitor=None, slip=None, **options)
+morphogen.validation.porous_ice.glen_stress(rate)
+morphogen.validation.porous_ice.ice(slip=None)
+morphogen.validation.porous_ice.polycrystal(crystals, side, seed=0)
+morphogen.validation.porous_ice.read_cell(files)
+morphogen.validation.porous_ice.read_table(path)
+morphogen.validation.porous_ice.sampled(cell, side)
+morphogen.validation.porous_ice.surface_ratio(cell)
+morphogen.validation.porous_ice.uniform_strain(axes, strain_rate, slip=None)
+morphogen.validation.precompressed_beam.BEAM
+morphogen.validation.precompressed_beam.CAI
+morphogen.validation.precompressed_beam.CurvedBeam(slopes, lengths)
+morphogen.validation.precompressed_beam.CurvedBeam.centre_line(self, spacing)
+morphogen.validation.precompressed_beam.CurvedBeam.ends
+morphogen.validation.precompressed_beam.CurvedBeam.published(cls)
+morphogen.validation.precompressed_beam.FRAME
+morphogen.validation.precompressed_beam.LAYOUT
+morphogen.validation.precompressed_beam.MASS
+morphogen.validation.precompressed_beam.PLATE
+morphogen.validation.precompressed_beam.SPACER
+morphogen.validation.precompressed_beam.beam_cell(*, spacing=1.0, layers=3, thickness=None)
+morphogen.validation.precompressed_beam.beam_materials(mesh, *, poisson=None, light=False)
+morphogen.validation.precompressed_beam.guided_elastica(beam, bending, displacements)
+morphogen.validation.precompressed_beam.lumped_gap(stiffness, *, mass=None, width=None, points=4000)
+morphogen.validation.precompressed_beam.resonances(precompressions, *, mass=None, poisson=0.0, light=True, spacing=0.5, steps=8)
+morphogen.validation.precompressed_beam.resonator_cell(*, spacing=1.0, thickness=None)
+morphogen.validation.precompressed_beam.resonator_stiffness(precompression, *, bending=None)
+morphogen.validation.precompressed_beam.transfer_matrix(omega, stiffness, *, mass=None, width=None)
 morphogen.validation.printed_bars.Coupon(test, number, axis, side, raster, gap, width, thickness, weight, force, travel=None, strain=None, strain_force=None)
 morphogen.validation.printed_bars.Coupon.modulus(self, window=None)
 morphogen.validation.printed_bars.Coupon.orientation
@@ -12576,6 +12784,27 @@ morphogen.validation.prisms_fatigue.read_rotations(text)
 morphogen.validation.prisms_fatigue.read_table(text)
 morphogen.validation.prisms_fatigue.simulate(volume, *, cycles=1, steps=20, material=None, **options)
 morphogen.validation.prisms_fatigue.strain_path(cycles=1, steps=20)
+morphogen.validation.reaction_cells.CORNER
+morphogen.validation.reaction_cells.DATABASE
+morphogen.validation.reaction_cells.FILLER
+morphogen.validation.reaction_cells.HOURGLASS
+morphogen.validation.reaction_cells.PARAMETERS
+morphogen.validation.reaction_cells.POISSON
+morphogen.validation.reaction_cells.PROPERTIES
+morphogen.validation.reaction_cells.RECORD
+morphogen.validation.reaction_cells.SHEAR_POISSON
+morphogen.validation.reaction_cells.THRESHOLD
+morphogen.validation.reaction_cells.as_published(cell, refine=2)
+morphogen.validation.reaction_cells.by_young(properties)
+morphogen.validation.reaction_cells.converged(cell, refine=2, **options)
+morphogen.validation.reaction_cells.fetch(directory, *, timeout=900.0)
+morphogen.validation.reaction_cells.grow(parameters, seed=0, *, steps=10000, side=200, threshold=0.23)
+morphogen.validation.reaction_cells.read(path, rows=None)
+morphogen.validation.reaction_cells.repeated(parameters, least=8)
+morphogen.validation.reaction_cells.shear(properties)
+morphogen.validation.reaction_cells.spans(cell)
+morphogen.validation.reaction_cells.stiffness(cell, refine=2, *, tol=1e-05, maxiter=5000)
+morphogen.validation.reaction_cells.wavelength(cell)
 morphogen.validation.redenbach.CELLS
 morphogen.validation.redenbach.FACES
 morphogen.validation.redenbach.FACE_EDGES

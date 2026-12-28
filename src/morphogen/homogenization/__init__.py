@@ -58,6 +58,8 @@ Brown–Miller), read over a critical distance where the stress peaks over a sma
 of cleavage of Beremin (:mod:`morphogen.homogenization.beremin`: the Weibull stress).
 The pores of a scan, taken for cracks, give the one that breaks a specimen and the S–N curve
 of the porous alloy (:mod:`morphogen.homogenization.pore_fatigue`: Murakami, El Haddad).
+The largest stress of each point of a cell over all the macroscopic loadings is an
+eigenvalue (:func:`worst_stress`).
 The slip of a cycle ranks the grains of a polycrystal by fatigue indicator parameters, whose
 highest values follow the laws of extremes
 (:mod:`morphogen.homogenization.fatigue_indicators`). The elastic stress of each grain of a
@@ -146,6 +148,7 @@ from morphogen.homogenization.coupled import (
     Coupling,
     coupled_problem,
     coupled_tensors,
+    piezoelectric_ceramic,
 )
 from morphogen.homogenization.crystal import CrystalPlasticity
 from morphogen.homogenization.dislocations import Dislocations
@@ -183,7 +186,12 @@ from morphogen.homogenization.limit_analysis import (
     LimitAnalysis,
     LimitCell,
 )
-from morphogen.homogenization.loaded_waves import LoadedBands, loaded_band_structure
+from morphogen.homogenization.loaded_waves import (
+    LoadedBands,
+    LoadedCell,
+    loaded_band_structure,
+    loaded_cell,
+)
 from morphogen.homogenization.localization import GrainFields, Polycrystal
 from morphogen.homogenization.materials import VOID, Material, materials_from_config
 from morphogen.homogenization.mesh_flow import mesh_permeability
@@ -228,9 +236,11 @@ from morphogen.homogenization.shunts import (
     PiezoCell,
     Shunt,
     patch_capacitance,
+    patched_beam,
     tuned_inductance,
 )
 from morphogen.homogenization.tortuosity import Tortuosity, bruggeman_fit, tortuosity_factor
+from morphogen.homogenization.worst_stress import WorstStress, worst_stress
 from morphogen.homogenization.xfem import (
     LevelSetSample,
     NonlinearXFEMProblem,
@@ -275,6 +285,7 @@ __all__ = [
     "LimitAnalysis",
     "LimitCell",
     "LoadedBands",
+    "LoadedCell",
     "Loading",
     "LoadingPath",
     "Matake",
@@ -307,6 +318,7 @@ __all__ = [
     "Tortuosity",
     "Viscoelasticity",
     "WaveAttenuation",
+    "WorstStress",
     "XFEMElasticProblem",
     "XFEMThermalProblem",
     "YieldLineMoments",
@@ -341,6 +353,7 @@ __all__ = [
     "laminate_buckling",
     "laminate_waves",
     "loaded_band_structure",
+    "loaded_cell",
     "long_wavelength_speeds",
     "make_problem",
     "materials_from_config",
@@ -351,11 +364,13 @@ __all__ = [
     "panel_frequencies",
     "panel_orders",
     "patch_capacitance",
+    "patched_beam",
     "path_beremin",
     "path_bifurcation",
     "path_fatigue",
     "periodic_element",
     "permeability_tensor",
+    "piezoelectric_ceramic",
     "plane_permeability",
     "plane_waves",
     "plate_band_structure",
@@ -382,4 +397,5 @@ __all__ = [
     "train_ntfa",
     "tuned_inductance",
     "wave_attenuation",
+    "worst_stress",
 ]

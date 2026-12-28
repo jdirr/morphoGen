@@ -239,7 +239,11 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
   path in finite strains (the pattern transformation of a square array of holes) and the
   post-bifurcated branch; the Bloch-wave band structure of a morphology and its gaps, at rest
   and under a load in finite strains; a wave through a row of its cells, or the row shaken at its
-  base; the dynamic density of a resonant cell and its gaps;
+  base; the dynamic density of a resonant cell and its gaps; *Piezoelectric patches on a circuit*,
+  the power that a wave gives to a resistance through the ceramics (PZT-4, PZT-5A, PZT-5H or
+  constants of one's own) of a row of cells, a beam with patches on its faces or a morphology, with
+  an inductance tuned to a frequency, against the row without circuits
+  ([theory notes](theory.md) Â§401);
 * **Cables**: *Strand mechanics*, the cell of a strand of the workspace (or of layers
   given in the form; by default the strand of Utting & Jones), its wires beams whose
   sections deform in contact and Coulomb's friction (Durville): stretched by a tension

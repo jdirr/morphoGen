@@ -12,6 +12,7 @@ documents what it defines, so that each object is documented once.
 
 import importlib
 import inspect
+import runpy
 from pathlib import Path
 
 import morphogen
@@ -152,6 +153,18 @@ def keep_undocumented(app, what, name, obj, skip, options):
     return None
 
 
+def show_unreleased(app, docname, source):
+    """The changes since the last version (changes/, tools/changelog.py) in the page of the
+    change log, in place of its comment."""
+    if docname == "changelog":
+        tool = runpy.run_path(str(Path(app.srcdir).parent / "tools" / "changelog.py"))
+        new = tool["unreleased"](docs="")
+        head, rest = source[0].split("<!--", 1)
+        text = f"## Unreleased\n\n{new}" if new else ""
+        source[0] = head + text + rest.split("-->", 1)[1]
+
+
 def setup(app):
     app.connect("builder-inited", write_api_pages)
+    app.connect("source-read", show_unreleased)
     app.connect("autodoc-skip-member", keep_undocumented)

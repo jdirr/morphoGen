@@ -31,6 +31,7 @@ import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
+from morphogen._utils import as_triplet
 from morphogen.primitives import Segments
 
 
@@ -56,9 +57,9 @@ class Framework:
     # -- construction --------------------------------------------------------------------
 
     @classmethod
-    def lattice(cls, cell: str, n_cells=1, cell_size: float = 1.0) -> Framework:
-        """The periodic lattice of ``n_cells`` unit cells (cubic, bcc, fcc, octet, kelvin,
-        diamond or pyrochlore: :data:`morphogen.models.lattice.CELLS`)."""
+    def lattice(cls, cell: str, n_cells=1, cell_size=1.0) -> Framework:
+        """The periodic lattice of ``n_cells`` unit cells of edge ``cell_size`` (one value
+        or three), of a cell of :data:`morphogen.models.lattice.CELLS`."""
         from morphogen.models.lattice import CELLS, unit_cell_struts  # (models import us)
 
         if cell not in CELLS:
@@ -66,20 +67,26 @@ class Framework:
         n = np.broadcast_to(np.asarray(n_cells, dtype=int), (3,))
         if np.any(n < 1):
             raise ValueError("n_cells: at least one cell along each axis")
-        unit = unit_cell_struts(cell)  # fractional coordinates, (s, 2, 3)
+        size = as_triplet(cell_size, "cell_size", positive=True)
+        unit = unit_cell_struts(cell, whole=True)  # fractional coordinates, (s, 2, 3)
         offsets = np.stack(np.meshgrid(*[np.arange(k) for k in n], indexing="ij"), -1)
         ends = (offsets.reshape(-1, 1, 1, 3) + unit[None]).reshape(-1, 2, 3)
-        # the nodes of the cells are multiples of 1/8 of their edge (1/2 for the cubic
-        # lattices, 1/4 for the Kelvin and diamond cells, 1/8 for the pyrochlore)
-        keys = np.mod(np.rint(ends * 8).astype(np.int64), 8 * n)
-        wrapped = keys / 8.0
+        # the nodes of most cells are multiples of 1/8 of their edge (1/2 for the cubic
+        # lattices, 1/4 for the Kelvin and diamond cells, 1/8 for the pyrochlore); those of
+        # the others are merged on a grid of 1e-9
+        grid = 8 if np.all(np.abs(8 * unit - np.rint(8 * unit)) < 1e-9) else 10**9
+        keys = np.mod(np.rint(ends * grid).astype(np.int64), grid * n)
         flat = keys.reshape(-1, 3)
-        uniq, inverse = np.unique(flat, axis=0, return_inverse=True)
+        uniq, first, inverse = np.unique(flat, axis=0, return_index=True, return_inverse=True)
         ids = inverse.reshape(-1, 2)
+        nodes = uniq / 8.0
+        if grid != 8:  # (the positions themselves, rather than those of the grid)
+            nodes = np.where(uniq == 0, 0.0, np.mod(ends.reshape(-1, 3)[first], n))
+        wrapped = nodes[ids]
         shifts = np.rint((ends[:, 1] - wrapped[:, 1]) / n).astype(np.int64) - np.rint(
             (ends[:, 0] - wrapped[:, 0]) / n
         ).astype(np.int64)
-        frame = cls(uniq / 8.0 * cell_size, ids, shifts, n * float(cell_size))
+        frame = cls(nodes * size, ids, shifts, n * np.array(size))
         return frame._deduplicated()
 
     def _deduplicated(self) -> Framework:

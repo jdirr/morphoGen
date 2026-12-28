@@ -89,6 +89,9 @@ TENSORS = (
     "swelling",
     "poroelastic",
 )
+#: The largest stress of the points of the cell over all the macroscopic loadings
+#: (:mod:`morphogen.homogenization.worst_stress`)
+WORST = ("worst_stress",)
 #: The strong couplings (:mod:`morphogen.homogenization.coupled`): each gives the tensors of
 #: its coupled law (``piezoelectric``: the stiffness, the piezoelectric matrix and the
 #: permittivity, with the constants derived from them)
@@ -108,6 +111,9 @@ MAGNETIC = ("magnetization_curve", "magnetostriction", "field_stiffening")
 #: The micromagnetics of a voxel image (:mod:`morphogen.homogenization.micromagnetics`):
 #: the hysteresis loop of the domains of its ferromagnetic phases
 MICROMAGNETIC = ("hysteresis", "reversal_curves")
+#: The effective crack energy of a voxel image (:mod:`morphogen.fracture.crack_energy`): the
+#: least energy of a crack through its cell in each direction
+CRACK = ("crack_energy",)
 #: The properties of the flow of a fluid through the pores (the void phases) of a voxel
 #: image: ``hydraulic_permeability``, the tensor of Darcy's law
 #: (:mod:`morphogen.homogenization.flow`), and ``acoustic``, the parameters of the
@@ -124,7 +130,7 @@ PLATES = ("plate_stiffness", "plate_shear", "plate_sound", "plate_strength",
           "plate_bowing", "plate_permeance", "plate_inertance")  # fmt: skip
 #: The elastic properties of the finite elements of the plane (meshes of the plane), with
 #: those of the transport phenomena
-PLANE_PROPERTIES = ("bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion")
+PLANE_PROPERTIES = ("bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion", *WORST)
 #: The flows of the meshes of the plane (:mod:`morphogen.homogenization.plane_flow`): the
 #: permeability of their pores, under periodic conditions
 PLANE_FLOW = ("hydraulic_permeability",)
@@ -137,11 +143,13 @@ PHYSICS = {
     "thermal_expansion": "elastic",
     "swelling": "elastic",
     "poroelastic": "elastic",
+    **dict.fromkeys(WORST, "elastic"),
     **{name: physics for physics, names in TRANSPORT_PROPERTIES.items() for name in names},
     **dict.fromkeys(COUPLED, "coupled"),
     **dict.fromkeys(HARMONIC, "harmonic"),
     **dict.fromkeys(MAGNETIC, "magnetic_curve"),
     **dict.fromkeys(MICROMAGNETIC, "micromagnetic"),
+    **dict.fromkeys(CRACK, "crack"),
     **dict.fromkeys(FLOW, "flow"),
     **dict.fromkeys(PLATES, "plate"),
 }
@@ -584,6 +592,7 @@ def homogenize(
     buckling: dict | None = None,
     panel: dict | None = None,
     micromagnetics: dict | None = None,
+    crack_energy: dict | None = None,
 ) -> dict[str, Apparent | Response | PathResult | dict]:
     """Apparent properties of ``sample`` for every pair (property, boundary condition).
 
@@ -691,6 +700,12 @@ def homogenize(
     length of the image). ``reversal_curves``: the first-order reversal curves of the
     same domains on the grid of the ``amplitude`` and the ``steps`` of those options, and
     their FORC distribution (its peak, the irreversible share of the magnetization).
+    ``crack_energy`` (:data:`CRACK`; a voxel image, periodic): the effective crack energy of
+    the brittle phases, the least energy of a surface through the cell for each normal, with
+    its bounds (:mod:`morphogen.fracture.crack_energy`), from the toughness given in the
+    options ``crack_energy`` (:func:`~morphogen.fracture.crack_energy.crack_energy_options`;
+    the voids of the ``materials`` have none); anisotropic toughnesses turn with the
+    ``grains``.
 
     ``fracture`` (voxel images; a :class:`~morphogen.fracture.phasefield.PhaseField`, or
     a mapping of its parameters with the options ``staggered_tol``, ``max_staggered`` and
@@ -718,6 +733,13 @@ def homogenize(
     pressure, under periodic or kinematic uniform conditions: its drained stiffness, the
     tensor and the modulus of Biot and, with the bulk modulus of the fluid
     ``fluid_bulk_modulus``, its undrained response (Gassmann, Skempton).
+
+    ``worst_stress``: the largest von Mises stress of the points of the cell over all the
+    macroscopic stresses of unit norm (:mod:`morphogen.homogenization.worst_stress`): its
+    ``peak``, its quantiles ``q99`` and ``q95`` and its ``mean`` over the volume of the
+    solid, the ``phase`` of the most stressed point and its worst ``loading``; with
+    ``fields``, the whole :class:`~morphogen.homogenization.worst_stress.WorstStress` as
+    ``field``. Voxel images and meshes, under ``periodic``, ``kubc`` and ``subc`` conditions.
 
     A triangular mesh of the plane (:class:`~morphogen.mesh.triangles.TriMesh`) is solved
     by the finite elements of the plane (:mod:`morphogen.homogenization.plane`; ``kubc``,
@@ -818,6 +840,9 @@ def homogenize(
                              "and subc")  # fmt: skip
     elif plane is not None:
         raise ValueError("plane: the hypothesis of the elastic problems of a mesh of the plane")
+    if "worst_stress" in props and (isinstance(sample, LevelSetSample) or plane == "strain"):
+        raise ValueError("worst_stress: every macroscopic stress on a voxel image or a mesh (not "
+                         "the extended finite elements, nor the plane strain)")  # fmt: skip
     for prop in (p for p in props if p in PLATES):
         if not isinstance(sample, TetMesh):
             raise ValueError(f"{prop}: the cell of a plate is a tetrahedral mesh of its box "
@@ -949,6 +974,14 @@ def homogenize(
             out[f"reversal_curves.{bc}"] = run_reversal_curves(
                 sample, materials, micromagnetics, grains=grains, orientations=orientations
             ).to_dict()
+        if "crack_energy" in props and bc == "periodic":
+            from morphogen.fracture.crack_energy import run_crack_energy
+
+            checkpoint()
+            out[f"crack_energy.{bc}"] = run_crack_energy(
+                sample, crack_energy, voids=[p for p, m in materials.items() if m.void],
+                grains=grains, orientations=orientations,
+            )  # fmt: skip
         if "magnetization_curve" in props and bc == "periodic":
             from morphogen.homogenization.magnetics import magnetization_curve
 
@@ -1117,6 +1150,11 @@ def homogenize(
                         **engineering_constants(tensor),
                         **anisotropy(tensor),
                     }
+                elif prop == "worst_stress":
+                    from morphogen.homogenization.worst_stress import worst_stress
+
+                    worst = worst_stress(sample, materials, problem=problem)
+                    out[f"{prop}.{bc}"] = worst.to_dict() | ({"field": worst} if fields else {})
                 else:
                     tensor, _ = thermal_expansion(problem)
                     out[f"{prop}.{bc}"] = {

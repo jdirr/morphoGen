@@ -33,7 +33,20 @@ conductivity of the fluid over that of the saturated rock).
 solver of trilinear voxels with periodic conditions: the whole Fontainebleau sandstone or
 its blocks (:func:`subsamples`), its faces joined across the box, the image mirrored along
 the voltage (:func:`mirrored`) or a layer of brine added at its far face, as the codes of
-the paper did (``examples/digital_rocks.py``).
+the paper did (``examples/digital_rocks.py``). :func:`permeability` computes the permeability of a
+rock image by the lattice Boltzmann solver of :mod:`morphogen.homogenization.flow`, its faces
+joined, mirrored or open to layers of fluid and its voxels divided
+(``examples/rock_permeability.py``).
+
+**A plug measured in the laboratory.** Esteves Ferreira et al. (2023) scanned 18 plugs of rock at
+2.25 µm, three cubes of 2500³ voxels in each, and measured the porosity and the permeability of the
+plugs (Figshare+ 21375565, CDLA-Sharing 1.0). :data:`PLUG` is the Castlegate sandstone of the set
+(13A): :func:`fetch_plug` gets its middle cube (291 MB) and :func:`read_plug` its first slices, its
+voxels gathered in blocks.
+
+Esteves Ferreira, M., Rodrigues Del Grande, M., Neumann Barros Ferreira, R., et al. (2023). Full
+scale, microscopically resolved tomographies of sandstone and carbonate rocks augmented by
+experimental porosity and permeability values. *Sci. Data* 10, 368.
 """
 
 from __future__ import annotations
@@ -45,6 +58,8 @@ from pathlib import Path
 
 import numpy as np
 
+#: The millidarcy, in m²
+MILLIDARCY = 9.869233e-16
 #: The files of the supplement, their paths in the repository and MD5 sums
 RAW_FILES = {
     "fontainebleau": ("images/fontainebleau/segmented-exxon.raw.gz",
@@ -95,6 +110,17 @@ LINDQUIST = {
     "log10_pore_volume": (-3.37, -3.48, -3.42, -3.56),
     "log10_pore_volume_sd": (0.54, 0.48, 0.51, 0.50),
 }
+
+#: The Castlegate plug: the archive of its middle cube (address, bytes, SHA-256), the edge of the
+#: voxels (m) and their number along the cube, and as measured on the plug its porosity and its
+#: permeability to air and extrapolated to a liquid by Klinkenberg's law (mD); the segmented cubes
+#: hold less pores (0.172)
+PLUG = {
+    "file": ("https://ndownloader.figshare.com/files/38022580", 291239808,
+             "1d0ad58c39b008a3d72a078bd9a3b0662104d77a5c46084add0a0ea6068b8b0e"),
+    "voxel": 2.25e-6, "side": 2500,
+    "porosity": 0.2739, "image_porosity": 0.1723, "permeability": 638.56, "klinkenberg": 610.16,
+}  # fmt: skip
 
 #: The results of the paper (Part II, Table 2: the codes, their mid-range ``M`` and
 #: half-range over the mid-range ``spread``); moduli in GPa, permeability in mD. The
@@ -166,6 +192,45 @@ def fontainebleau(path, *, voxel: float | None = None):
     h = FONTAINEBLEAU_VOXEL if voxel is None else float(voxel)
     return VoxelImage(np.ascontiguousarray(data), spacing=(h, h, h), periodic=False,
                       name="fontainebleau")  # fmt: skip
+
+
+def fetch_plug(directory, *, timeout: float = 900.0) -> Path:
+    """The archive of the :data:`PLUG` in ``directory``, checked against its SHA-256 sum."""
+    from morphogen.validation._records import fetch_files
+
+    return fetch_files({"plug": PLUG["file"]}, "plug", directory, timeout=timeout,
+                       largest=4e8)["plug"]  # fmt: skip
+
+
+def read_plug(path, *, slices: int = 160, block: int = 4):
+    """The first ``slices`` of the :data:`PLUG` along its axis (the first axis of the image), each
+    of ``block`` slices of the scan: its voxels are cubes of ``block`` voxels of the scan, pores (0)
+    where more than half of these are pores, grains (1) elsewhere. The archive is read as far as
+    these slices alone (160 of 4: 4 GB unpacked, about a minute)."""
+    import bz2
+    import tarfile
+
+    from morphogen.image import VoxelImage
+
+    side = PLUG["side"]
+    n = side // block
+    out = np.empty((int(slices), n, n), dtype=np.uint8)
+    with bz2.open(path) as stream, tarfile.open(fileobj=stream, mode="r|") as archive:
+        for member in archive:
+            if member.isfile() and member.size == side**3:
+                break
+        else:
+            raise ValueError(f"{path}: no cube of {side} voxels")
+        inside = archive.extractfile(member)
+        for k in range(len(out)):
+            data = np.frombuffer(inside.read(block * side**2), dtype=np.uint8)
+            if data.size != block * side**2:
+                raise ValueError(f"{path}: fewer than {(k + 1) * block} slices")
+            grains = data.reshape(block, side, side)[:, : n * block, : n * block] > 0
+            share = grains.reshape(block, n, block, n, block).sum(axis=(0, 2, 4))
+            out[k] = 2 * share >= block**3
+    return VoxelImage(out, spacing=(block * PLUG["voxel"],) * 3, periodic=False,
+                      name="castlegate")  # fmt: skip
 
 
 def read_box(path) -> tuple[float, float, float]:
@@ -276,7 +341,8 @@ def subsamples(image, divisions: int = 2) -> list:
     return out
 
 
-#: The treatments of the faces of a rock image along the voltage (:func:`formation_factor`)
+#: The treatments of the faces of a rock image along the voltage (:func:`formation_factor`) or the
+#: flow (:func:`permeability`)
 BOUNDARIES = ("periodic", "mirrored", "layer")
 
 
@@ -362,6 +428,54 @@ def formation_factor(
             "conductivity": sigma.tolist(), "formation_factors": factors.tolist(),
             "iterations": iterations,
             "formation_factor": 1.0 / mean if mean > 0.0 else float("inf")}  # fmt: skip
+
+
+def permeability(image, *, pores: int = 0, boundary: str = "mirrored", axes=(0, 1, 2),
+                 refine: int = 1, layers: int = 15, tol: float = 1e-2,
+                 max_steps: int | None = None):  # fmt: skip
+    """The permeability of a rock image (mD) along ``axes``, its pores the phase ``pores`` and its
+    spacing in metres, by the lattice Boltzmann solver of :mod:`morphogen.homogenization.flow`
+    (options ``tol`` and ``max_steps``).
+
+    ``boundary``: the faces along the flow ``"periodic"`` (as they are, joined across the box, a
+    pore cut by the opposite face closed; so the explicit jumps of the benchmark, Andrä et al. 2013,
+    Part II), ``"mirrored"`` (the image followed by its mirror image, :func:`mirrored`: every pore
+    meets itself) or ``"layer"`` (that many ``layers`` of voxels of fluid at each end, as its
+    lattice Boltzmann code had: every pore is open at both ends; the fluid resists nothing, and the
+    pressure falls in the rock alone). ``refine``: each voxel divided into that
+    many along each axis, which leaves the rock as it is and tells the error of the lattice in its
+    throats, a few voxels wide. The memory is 304 bytes per voxel, twice that when mirrored.
+
+    Returns a dict: ``porosity``, ``boundary``, ``refine``, the ``permeabilities`` along the axes,
+    their mean ``permeability``, the ``steps`` and the largest ``error`` left."""
+    from morphogen.homogenization.flow import stokes_flow
+    from morphogen.image import VoxelImage
+
+    if boundary not in BOUNDARIES:
+        raise ValueError(f"boundary: one of {', '.join(BOUNDARIES)}, got {boundary!r}")
+    if int(refine) != refine or refine < 1:
+        raise ValueError(f"refine: a whole number, at least 1, got {refine!r}")
+    pore = np.asarray(image.data) == pores
+    values, steps, error = [], [], 0.0
+    for axis in (int(a) for a in axes):
+        fine = pore.astype(np.uint8)
+        for a in range(3):
+            fine = np.repeat(fine, int(refine), axis=a)
+        share = 1.0  # of the rock in the length of the box
+        if boundary == "layer":
+            pad = [(int(layers) * int(refine),) * 2 if a == axis else (0, 0) for a in range(3)]
+            share = fine.shape[axis] / (fine.shape[axis] + 2 * pad[axis][0])
+            fine = np.pad(fine, pad, constant_values=1)
+        sample = VoxelImage(fine, spacing=tuple(h / refine for h in image.spacing), periodic=True)
+        if boundary == "mirrored":
+            sample = mirrored(sample, axis)
+        flow = stokes_flow(sample, np.eye(3)[axis], pores=[1], tol=tol, max_steps=max_steps)
+        values.append(share * float(flow.velocity[axis]) / MILLIDARCY)
+        steps.append(int(flow.steps))
+        error = max(error, float(flow.error))
+    return {"porosity": float(pore.mean()), "boundary": boundary, "refine": int(refine),
+            "permeabilities": values, "permeability": float(np.mean(values)), "steps": steps,
+            "error": error}  # fmt: skip
 
 
 def dry_moduli(image, *, pores: int = 0, mineral=QUARTZ, tol: float = 1e-6,

@@ -346,6 +346,51 @@ What to expect from it:
   86 and 87 µm were measured on two pads. The pores of an unstable keyhole, those of the
   gas and the spatter are not in it.
 
+### The laws of a track and of the metal beside it
+
+The strength of a track is inferred from its hardness (§2), since no coupon isolates a metal one
+millimetre wide. A treated sheet pulled under a camera can give its law, with that of the base
+metal, from the displacements measured and the force ([theory](theory.md), §405). Whether it does
+depends on the pattern, which `pattern_test` tells before any sheet is treated: it pulls the
+pattern by finite elements with two laws of your choice, reads the displacements as a camera
+would, noise included, and `identify_fields` looks for the laws again.
+
+```python
+from morphogen.behaviours import identify_fields
+from morphogen.laser import (Beam, FlowLaw, PlasticSheet, Specimen, law_error, make_pattern,
+                             pattern_test, track_labels)  # fmt: skip
+
+base = PlasticSheet(FlowLaw("voce", 300.0, 350.0, 10.0))
+track = PlasticSheet(FlowLaw("voce", 1000.0, 300.0, 30.0))
+sheet = Specimen(kind="strip", length=30.0, width=5.0, thickness=1.0, element=0.25)
+path = make_pattern("corrugated", sheet.band(), count=1, amplitude=1.2, period=10.0,
+                    beam=Beam(power=1000.0, speed=20.0, radius=0.6))  # fmt: skip
+test = pattern_test(sheet, [base, track], track_labels(path, width=1.2), max_strain=0.06)
+seen = test.measured(spacing=0.25, window=0.9, order=2, noise=2e-4)  # mm
+start = PlasticSheet(FlowLaw("voce", 500.0, 250.0, 15.0))
+fit = identify_fields([start, start], seen)
+print(fit.table())
+for found, law, strain in zip(fit.laws, test.laws, test.strains):
+    print(law_error(found, law, strain))  # over the plastic strains that the phase reached
+```
+
+For a strip 5 mm wide with tracks of 1.2 mm, a camera point every 0.125 mm and a noise of 0.2 µm
+(`examples/laser_identification.py`; errors of the flow curves, base metal / tracks):
+
+| Pattern | Errors |
+|---|---|
+| one track gently corrugated along the pull | 1.4 to 1.7 / 3.2 to 3.6 % |
+| the same with a period half as long | 3.5 to 4.7 / 8.6 to 11.1 % |
+| one straight track along the pull | 7.6 to 19.8 / 10.9 to 25.9 % |
+| crossed at ± 60° | 0.3 to 0.9 / 4.2 to 5.4 %, to a plastic strain of 0.013 only |
+| parallel tracks at 60° or across the pull | 1.6 to 2.4 % / unknown: the tracks stay elastic |
+
+Keep the strain windows inside each phase (`inside=True`, the default): across the borders the
+errors of the corrugated track are 6.6 and 8.6 %, without any noise. On a real sheet, build the
+`FieldTest` from the measured displacements, the `labels` from a micrograph or a hardness map, and
+the `regions` with `phase_regions`. No treated sheet has been identified this way yet: these are
+simulations, with sharp borders, no residual stresses and tracks through the thickness.
+
 ## 5. The heat of a deposited wall
 
 The beams of §4 treat a sheet that is there. In directed energy deposition the laser follows its

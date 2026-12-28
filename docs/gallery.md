@@ -5644,6 +5644,35 @@ morphogen run homogenization_magnet.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-homogenization-crack-energy
+
+```{image} _static/gallery/homogenization_crack_energy.png
+:alt: homogenization_crack_energy
+:loading: lazy
+```
+
+```{image} _static/gallery/homogenization_crack_energy_result.png
+:alt: the result of homogenization_crack_energy
+:loading: lazy
+```
+
+**`homogenization_crack_energy`** — The effective crack energy of a ply across its fibres: the least energy of a crack through a periodic section for each normal, with bounds, round tough fibres along their weak interfaces.
+
+```bash
+morphogen template homogenization_crack_energy -o homogenization_crack_energy.yaml
+morphogen run homogenization_crack_energy.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/homogenization_crack_energy.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-homogenization-poroelastic
 
 ```{image} _static/gallery/homogenization_poroelastic.png

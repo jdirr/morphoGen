@@ -36,6 +36,10 @@ ARCHITECTURES = (
     ("diamond", "Diamond (struts)"),
     ("octahedral", "Octahedral (struts)"),
     ("rhombic_dodecahedron", "Rhombic dodecahedron (struts)"),
+    ("fluorite", "Fluorite (struts)"),
+    ("truncated_cube", "Truncated cube (struts)"),
+    ("isotruss", "Isotruss (struts)"),
+    ("weaire_phelan", "Weaire-Phelan foam (struts)"),
     ("spinodoid", "Spinodoid"),
 )
 #: The solids of TPMS and spinodoids: (name, label)

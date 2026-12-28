@@ -36,7 +36,11 @@ from morphogen.seeding import SeedLike, make_rng
 ASSEMBLY_METHODS = ("wfc", "uniform", "random")
 
 #: Mean coordination of the intact lattices.
-PARENT_COORDINATION = {"cubic": 6.0, "bcc": 8.0, "fcc": 6.0, "octet": 12.0}
+PARENT_COORDINATION = {
+    "cubic": 6.0, "bcc": 8.0, "fcc": 6.0, "octet": 12.0, "kelvin": 4.0, "diamond": 4.0,
+    "pyrochlore": 6.0, "octahedral": 8.0, "rhombic_dodecahedron": 16.0 / 3.0,
+    "fluorite": 16.0 / 3.0, "truncated_cube": 5.0, "isotruss": 14.0, "weaire_phelan": 4.0,
+}  # fmt: skip
 
 #: Largest framework (nodes) whose rigidity is analysed.
 MAX_RIGIDITY_NODES = 1000

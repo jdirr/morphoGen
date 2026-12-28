@@ -95,13 +95,14 @@ dynamic density
 shunt
   The circuit (a resistance, an inductance, a capacitance) that closes the electrodes of a
   piezoelectric patch: it harvests or dissipates the energy of a vibration, and with an inductance
-  resonates with the capacitance of the patch (`Shunt`; [theory notes](theory.md), §401).
+  resonates with the capacitance of the patch (`Shunt`, `patch_capacitance`; [theory
+  notes](theory.md), §401).
 
 transmissibility
   The motion of the free end of a structure over that of its shaken base at a frequency, often in
   decibels, `20 log10 |u_N / u_0|`: below zero, the structure isolates. For a row of cells in a
   {term}`band gap` it falls with their number (`row_transmissibility`; [theory notes](theory.md),
-  §399).
+  §399), and a load moves it (`loaded_cell`; §414).
 
 contrast
   The ratio of a property between two phases. The larger it is, the more iterations the
@@ -201,6 +202,11 @@ Prony series
 toughness
   `G_c`, the energy that a unit area of crack costs (J/m²): the critical energy release
   rate, the only fracture property that the {term}`phase field` asks for.
+
+effective crack energy
+  The toughness of a composite for cracks of a given normal: the least energy of a surface
+  that cuts its periodic cell, weighted by the toughness of the phases that it crosses. It
+  depends on their arrangement and not on their stiffness ([theory notes](theory.md), §397).
 
 phase field
   Of fracture: a field `d` from 0 (sound) to 1 (broken) that spreads the cracks over a

@@ -23,6 +23,13 @@ over blocks of 4 points (its first and last points kept), which changes the erro
 fits of the case study by less than a tenth of a point and their parameters by less than
 2.5 %; :func:`fetch_polyurethane_curves` downloads the three files and checks their MD5
 sums, and :func:`prepare_polyurethane_curves` processes them again.
+
+The same record holds the test on the T-shaped specimen (:data:`T_SPECIMEN`): its
+displacements measured by digital image correlation at 30 425 points in 63 images, and its
+force. :func:`fetch_polyurethane_fields` downloads them (125 MB) and
+:func:`polyurethane_field_test` reads them as a
+:class:`~morphogen.behaviours.virtual_fields.FieldTest`, from which
+:func:`~morphogen.behaviours.virtual_fields.identify_fields` finds the law again.
 """
 
 from __future__ import annotations
@@ -34,6 +41,8 @@ from importlib import resources
 from pathlib import Path
 
 import numpy as np
+
+from morphogen.behaviours.virtual_fields import FieldTest
 
 #: The tests, the material and the parameters of the virtual fields method (MPa)
 POLYURETHANE = {
@@ -60,6 +69,24 @@ POLYURETHANE_FILES = {
     "e3.npz": "6d1a51396af02edc8edf70ae40cf121e",
 }
 POLYURETHANE_URL = "https://zenodo.org/api/records/18617429/files/{}/content"
+#: The T-shaped specimen (Nowak et al. 2026, Fig. 3 and Table 3): cut from a sheet of 2.3 mm,
+#: held at the end of its leg and at its lower end, pulled by its upper end. The displacements
+#: are in pixels, and the paper does not give the scale of the images on the specimen
+#: without a doubt: ``pixel`` (mm) is the "pixel size" of its Table 3, ``pixel_drawing`` what
+#: its drawing and its images give (the heads, 32 mm wide, cover 986 pixels of its Fig. 12; the
+#: 55.77 mm between them 1725; the grip moves by 334 pixels for the 11.1 mm of its Fig. 13:
+#: 32 to 33 µm). The stresses found go as the inverse of the scale.
+T_SPECIMEN = {
+    "thickness": 2.3,
+    "pixel": 0.021,
+    "pixel_drawing": 0.0325,
+    "spacing": 5,  # pixels between two points of the correlation
+}
+#: The files of its test and their MD5 sums
+T_SPECIMEN_FILES = {
+    "TPS_2.hdf5": "0cf4cefa4475d0b1d87ae40eabb1888e",
+    "force_vfm.csv": "68c4ebb1bc6464367b133c7d2c675a61",
+}
 #: The points of a raw curve averaged into one point of the curves shipped
 BLOCK = 4
 
@@ -125,10 +152,20 @@ def fetch_polyurethane_curves(directory, *, timeout: float = 60.0) -> list[Path]
     """Download the three files of the curves from Zenodo into ``directory`` (those
     already there with the right MD5 sum are kept), each checked against the MD5 sum that
     Zenodo publishes; their paths."""
+    return _fetch(directory, POLYURETHANE_FILES, timeout)
+
+
+def fetch_polyurethane_fields(directory, *, timeout: float = 600.0) -> list[Path]:
+    """Download the test of the T-shaped specimen (:data:`T_SPECIMEN_FILES`, 125 MB) in the
+    same way; the paths of its displacements and of its force."""
+    return _fetch(directory, T_SPECIMEN_FILES, timeout)
+
+
+def _fetch(directory, files: dict[str, str], timeout: float) -> list[Path]:
     folder = Path(directory)
     folder.mkdir(parents=True, exist_ok=True)
     paths = []
-    for file, md5 in POLYURETHANE_FILES.items():
+    for file, md5 in files.items():
         path = folder / file
         if not (path.is_file() and _md5(path) == md5):
             with urllib.request.urlopen(POLYURETHANE_URL.format(file), timeout=timeout) as reply:
@@ -138,6 +175,33 @@ def fetch_polyurethane_curves(directory, *, timeout: float = 60.0) -> list[Path]
                 raise OSError(f"{file}: its MD5 sum is not the one Zenodo publishes")
         paths.append(path)
     return paths
+
+
+def polyurethane_field_test(
+    directory, *, pixel: float | None = None, window: float = 60.0, every: int = 1, **options
+) -> FieldTest:
+    """The test of the T-shaped specimen from its files in ``directory``
+    (:func:`fetch_polyurethane_fields`; h5py), one image out of ``every``: ``pixel``: the
+    scale of the images (mm, by default that of the paper: see :data:`T_SPECIMEN`),
+    ``window``: that of the gradients, in pixels; ``options``: those of
+    :meth:`~morphogen.behaviours.virtual_fields.FieldTest.from_displacements`. The y axis
+    points to the end pulled; the virtual displacements are zero at the lower end and at the
+    end of the leg, whose force was not measured."""
+    import h5py
+
+    folder = Path(directory)
+    scale = T_SPECIMEN["pixel"] if pixel is None else float(pixel)
+    force = np.loadtxt(folder / "force_vfm.csv", skiprows=1, ndmin=1)
+    steps = np.arange(len(force), 0, -int(every))[::-1]  # the image 0 is undeformed
+    up = np.array([1.0, -1.0])  # the rows of an image count downwards
+    with h5py.File(folder / "TPS_2.hdf5", "r") as file:
+        points = file["region/nodes"][:, :2] * up
+        moves = np.stack([file[f"output/u/{k:05d}"][:, :2] * up for k in steps])
+    options = {"axis": 1, "held": (True, False), "name": "T-shaped specimen", **options}
+    return FieldTest.from_displacements(
+        points * scale, moves * scale, force[steps - 1], (T_SPECIMEN["spacing"] * scale) ** 2,
+        T_SPECIMEN["thickness"], window=window * scale, **options,
+    )  # fmt: skip
 
 
 def _thin(x: np.ndarray, block: int) -> np.ndarray:
@@ -181,8 +245,12 @@ __all__ = [
     "POLYURETHANE",
     "POLYURETHANE_FILES",
     "POLYURETHANE_URL",
+    "T_SPECIMEN",
+    "T_SPECIMEN_FILES",
     "TensileCurve",
     "fetch_polyurethane_curves",
+    "fetch_polyurethane_fields",
     "polyurethane_curves",
+    "polyurethane_field_test",
     "prepare_polyurethane_curves",
 ]

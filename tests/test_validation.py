@@ -19,6 +19,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from morphogen.behaviours import HyperelasticSheet, identify_fields
 from morphogen.fracture.bending import BendingSpecimen, beam_stiffness, rilem_fracture_energy
 from morphogen.fracture.pfczm import SOFTENING, _omega
 from morphogen.homogenization import Hyperelasticity
@@ -40,6 +41,7 @@ from morphogen.validation import (
     numerical_uncertainty,
     polyurethane,
     polyurethane_curves,
+    polyurethane_field_test,
     prepare_mixed_mode_tests,
     prepare_mortar_beams,
     prepare_polyurethane_curves,
@@ -673,6 +675,38 @@ def test_the_raw_curves_fetched_and_checked(tmp_path, monkeypatch):
     assert not (tmp_path / "e2.npz").exists() and (tmp_path / "e1.npz").exists()
 
 
+def test_the_reader_of_the_t_shaped_specimen(tmp_path):
+    """Files like those of the record: the image 0 undeformed, the rows counted downwards,
+    the displacements in pixels; the gradients, the scale, the held sides, and the law whose
+    force was written found again."""
+    h5py = pytest.importorskip("h5py")
+    law = HyperelasticSheet({"c10": 1.2, "c01": 0.4})
+    x, y = np.meshgrid(np.arange(100, 300, 5.0), np.arange(500, 900, 5.0))
+    nodes = np.column_stack([x.ravel(), y.ravel(), np.ones(x.size)])
+    stretch = np.linspace(1.0, 1.3, 7)
+    scale = polyurethane.T_SPECIMEN["pixel"]
+    with h5py.File(tmp_path / "TPS_2.hdf5", "w") as file:
+        file["region/nodes"] = nodes
+        for k, s in enumerate(stretch):
+            u = np.column_stack([(s**-0.5 - 1) * nodes[:, 0], (s - 1) * (nodes[:, 1] - 900.0),
+                                 0 * nodes[:, 0]])  # fmt: skip
+            file[f"output/u/{k:05d}"] = u
+    force = law.tension(stretch[1:]) * 200 * scale * 2.3
+    np.savetxt(tmp_path / "force_vfm.csv", force, header="force [N]", comments="")
+    test = polyurethane_field_test(tmp_path)
+    assert test.gradients.shape == (6, 3200, 2, 2) and test.held == (True, False)
+    assert test.thickness == 2.3 and test.length == pytest.approx(400 * scale)
+    expected = np.array([np.diag([s**-0.5, s]) for s in stretch[1:]])
+    np.testing.assert_allclose(test.gradients[:, 17], expected, atol=1e-9)
+    half = polyurethane_field_test(tmp_path, every=2, held=(False, False))
+    np.testing.assert_allclose(half.force, force[1::2])
+    fit = identify_fields(HyperelasticSheet({"c10": 1.0, "c01": 1.0}), half)
+    np.testing.assert_allclose(fit.values, [1.2, 0.4], rtol=1e-6)
+    double = polyurethane_field_test(tmp_path, pixel=2 * scale, every=3, held=(False, False))
+    fit = identify_fields(HyperelasticSheet({"c10": 1.0, "c01": 1.0}), double)
+    np.testing.assert_allclose(fit.values, [0.6, 0.2], rtol=1e-6)
+
+
 # -- held-out groups and the stable range ---------------------------------------------------
 
 
@@ -874,6 +908,91 @@ def test_rock_properties_of_known_images():
     assert dr.arns(0.1467)["bulk_modulus"] == pytest.approx(23.88, abs=0.01)
     with pytest.raises(ValueError, match="porosity"):
         dr.arns(0.25)
+
+
+def test_the_permeability_of_a_layer_of_pores():
+    """Plane layers of pores of 6 voxels in 10: ``φ h² / 12`` along them (Poiseuille), none across,
+    whatever the refinement and the way to close the box; the unit is the millidarcy."""
+    from morphogen.image import VoxelImage
+    from morphogen.validation import digital_rocks as dr
+
+    data = np.ones((4, 4, 10), dtype=np.uint8)
+    data[:, :, 2:8] = 0
+    image = VoxelImage(data, spacing=(2e-6,) * 3)
+    exact = 0.6 * (6 * 2e-6) ** 2 / 12 / 9.869233e-16
+    for boundary, refine in (("mirrored", 1), ("periodic", 2)):
+        out = dr.permeability(image, boundary=boundary, refine=refine, tol=1e-5)
+        assert out["porosity"] == pytest.approx(0.6) and out["refine"] == refine
+        assert out["permeabilities"] == pytest.approx([exact, exact, 0.0], rel=0.02, abs=1e-3)
+        assert out["permeability"] == pytest.approx(2 * exact / 3, rel=0.02)
+    one = dr.permeability(image, axes=(1,), tol=1e-5)
+    assert one["permeabilities"] == pytest.approx([exact], rel=0.02)
+    with pytest.raises(ValueError, match="boundary"):
+        dr.permeability(image, boundary="open")
+    with pytest.raises(ValueError, match="refine"):
+        dr.permeability(image, refine=0)
+
+
+def test_the_permeability_between_layers_of_fluid():
+    """A long slit between layers of fluid: that of Poiseuille less the losses at its two ends. A
+    pore that leaves the image where it does not enter it is closed by the joined faces, open
+    between the layers."""
+    from morphogen.image import VoxelImage
+    from morphogen.validation import digital_rocks as dr
+
+    data = np.ones((60, 1, 12), dtype=np.uint8)
+    data[:, :, 3:9] = 0
+    slit = VoxelImage(data, spacing=(1e-6,) * 3)
+    exact = 0.5 * 6e-6**2 / 12 / dr.MILLIDARCY
+    found = [dr.permeability(slit, boundary="layer", axes=(0,), layers=n, tol=1e-4)["permeability"]
+             for n in (15, 30)]  # fmt: skip
+    assert 0.9 * exact < found[0] < exact
+    assert found[1] == pytest.approx(found[0], rel=0.005)  # the fluid itself resists nothing
+    bent = np.ones((40, 1, 12), dtype=np.uint8)
+    bent[:20, :, 1:5] = bent[20:, :, 7:11] = bent[18:22, :, 1:11] = 0
+    pore = VoxelImage(bent, spacing=(1e-6,) * 3)
+    closed = dr.permeability(pore, boundary="periodic", axes=(0,), tol=1e-4)["permeability"]
+    opened = dr.permeability(pore, boundary="layer", axes=(0,), tol=1e-4)["permeability"]
+    assert abs(closed) < 1e-3 * opened
+
+
+def test_the_castlegate_plug_read(tmp_path, monkeypatch):
+    """The first slices of the plug out of its archive of several bzip2 streams, their voxels
+    gathered by majority; an archive without the cube, or cut short, refused."""
+    import bz2
+    import tarfile
+
+    from morphogen.validation import digital_rocks as dr
+
+    side, rng = 9, np.random.default_rng(0)
+    data = rng.integers(0, 2, (side,) * 3, dtype=np.uint8)
+    monkeypatch.setattr(dr, "PLUG", {**dr.PLUG, "side": side})
+
+    def archive(name, content):
+        blob = io.BytesIO()
+        with tarfile.open(fileobj=blob, mode="w") as out:
+            member = tarfile.TarInfo("cube.raw")
+            member.size = len(content)
+            out.addfile(member, io.BytesIO(content))
+        raw = blob.getvalue()
+        half = len(raw) // 2
+        (tmp_path / name).write_bytes(bz2.compress(raw[:half]) + bz2.compress(raw[half:]))
+        return tmp_path / name
+
+    image = dr.read_plug(archive("plug", data.tobytes()), slices=2, block=4)
+    assert image.shape == (2, 2, 2) and image.spacing == (9e-6,) * 3
+    share = data[4:8, 0:4, 4:8].sum()
+    assert image.data[1, 0, 1] == (2 * share >= 64)
+    with pytest.raises(ValueError, match="fewer"):
+        dr.read_plug(tmp_path / "plug", slices=3, block=4)
+    with pytest.raises(ValueError, match="no cube"):
+        dr.read_plug(archive("other", b"1234"))
+    payload = archive("whole", data.tobytes()).read_bytes()
+    file = ("https://example.org/plug", len(payload), hashlib.sha256(payload).hexdigest())
+    monkeypatch.setitem(dr.PLUG, "file", file)
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "plug").write_bytes(payload)
+    assert dr.fetch_plug(tmp_path / "data") == tmp_path / "data" / "plug"
 
 
 # -- Mechanical MNIST (Lejeune 2020) ------------------------------------------------------------

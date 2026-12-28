@@ -115,6 +115,8 @@ src/morphogen/       the package
 tests/               the test suite (§5)
 docs/                this documentation; the scripts of its figures in gallery/, tutorials/
 examples/            scripts of complete studies and benchmarks
+changes/             the changes since the last version, one file each
+tools/changelog.py   the change log gathered from them at a release
 tools/ci_local.sh    the jobs of the continuous integration, on a development machine
 packaging/           conda-forge recipe, desktop application, JupyterLab installers
 paper/               the paper that presents morphoGen
@@ -254,6 +256,7 @@ src/morphogen/
     points.py         the points of the solvers: Material(bricks=...)
     experiments.py    tests of a material point: tension, cycles, creep, data files
     calibration.py    identification of the parameters (calibrate) and bricks (discover)
+    virtual_fields.py the laws of sheets from their measured fields and the force
   viz/                figures, sections, surfaces, videos; PNG without plotting libraries
   gui/                the interface: local server, JSON actions, page, 3D viewer, window
     tools/            the tools of the tabs: run(params, ctx), registered by @tool
@@ -619,8 +622,9 @@ ruff check src tests examples docs && ruff format --check src tests examples doc
   `test_public_api.py` keeps the list of public names (`tests/public_api.txt`).
 * **Continuous integration** (`.github/workflows/ci.yml`) runs ruff, builds the
   documentation with its warnings as errors, and runs the tests against the built wheel
-  on Linux, Windows and macOS. The slow tier runs in one job. `tools/ci_local.sh` runs
-  the same jobs on a development machine.
+  on Linux and Windows, and every night on macOS too. Several jobs share the tests, and the
+  slow tier runs under one version of Python ([Development](development.md)).
+  `tools/ci_local.sh` runs the same checks on a development machine.
 
 ## 6. Performance notes
 

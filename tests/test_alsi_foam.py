@@ -247,6 +247,37 @@ def test_whole_archive_where_ranges_are_ignored(monkeypatch, server, tmp_path):
     assert af.simulated_compression(tmp_path, "B")["y"] == pytest.approx((0.02, -0.04, -292.4))
 
 
+def test_a_server_behind_a_gateway_that_times_out(monkeypatch, server, tmp_path):
+    """A server that answers 504 is asked again; one that keeps doing so gives this error, not
+    that of a file that is no archive, which would hide that the server cannot be reached."""
+    import time
+    import urllib.error
+
+    from morphogen.validation import composite_paths as cp
+
+    members = {"B/compression_x.txt": b"0 0 0 0\n0.02 0.1 -309.4 -2.3\n"}
+    _record(monkeypatch, server, members)
+    answer, failures, waits = af.urllib.request.urlopen, [504, 502], []
+
+    def busy(request, timeout):
+        if failures:
+            raise urllib.error.HTTPError(request.full_url, failures.pop(), "busy", None, None)
+        return answer(request, timeout)
+
+    monkeypatch.setattr(af.urllib.request, "urlopen", busy)
+    monkeypatch.setattr(time, "sleep", waits.append)
+    paths = af.fetch(tmp_path)
+    assert paths["B/compression_x.txt"].read_bytes() == members["B/compression_x.txt"]
+    assert waits == [2.0, 4.0] and not failures
+    failures += [504] * 50
+    with pytest.raises(urllib.error.HTTPError, match="504"):
+        cp.fetch_composite_paths(tmp_path, paths=2)
+    failures[:] = [404]
+    with pytest.raises(urllib.error.HTTPError, match="404"):  # a record that is gone: at once
+        cp.fetch_composite_paths(tmp_path, paths=2)
+    assert waits == [2.0, 4.0, 2.0, 4.0, 8.0, 16.0]
+
+
 def test_remote_file_reads_by_blocks(monkeypatch, server):
     """A file on the server read as a seekable file: the blocks read once, long reads in one
     request, a range refused when the answer is not that range."""

@@ -247,3 +247,48 @@ fields method misses all the curves by 7.7 % (the slowest by 3.2 %) and is stabl
 * **Validate on the conditions of use.** The range of the tests and the range of stability
   are what a fitted law carries with it. Within both, an error on held-out coupons says
   how well the law predicts; outside either, it says nothing.
+
+## 6. The same adhesive as a T, its law found again from its fields
+
+The parameters of the virtual fields method above come from another specimen: a bar pulled at
+its top and held at its bottom, whose leg on one side is held too, followed by image correlation.
+The record holds its displacements (30 425 points, 63 images) and its force, so that the
+identification can be done again, with `morphogen.behaviours.identify_fields` ([theory
+notes](theory.md), §406), and judged on the eighteen dumb-bells, which take no part in it.
+This snippet downloads 125 MB, reads them with h5py and is not run with the others:
+
+```{code-block} python
+from morphogen.behaviours import HyperelasticSheet, identify_fields
+from morphogen.validation import fetch_polyurethane_fields, polyurethane_field_test
+
+fetch_polyurethane_fields("adhesive")
+test = polyurethane_field_test("adhesive")  # 21 µm per pixel, 2.3 mm thick, as in the paper
+fit = identify_fields(HyperelasticSheet({"c10": 2.0, "c20": 0.01, "c30": 0.01}), test)
+print(fit.table())
+print(fit.law.tension([1.02, 1.05, 1.1, 1.2, 1.3]))  # nominal stress, MPa
+```
+
+Two laws, each with three choices of the virtual displacements that weigh the measured
+fields; the last column is the error of §2 on the dumb-bells, over their strains up to 0.3:
+
+| Law | Virtual fields | Parameters (MPa) | Force of the T | Dumb-bells |
+|---|---|---|---|---|
+| Yeoh | sensitivity | 3.63, −4.95, 4.20 | 3.2 % | 5.0 % |
+| Yeoh | uniform | 3.84, −5.99, 6.22 | 1.0 % | 6.8 % |
+| Yeoh | mesh | 4.00, −7.62, 8.21 | 2.6 % | 6.7 % |
+| Mooney-Rivlin | sensitivity | −8.50, 12.43 | 8.8 % | 19.5 % |
+| Mooney-Rivlin | uniform | −8.41, 12.75 | 0.4 % | 10.9 % |
+| Mooney-Rivlin | mesh | 2.96, −0.26 | 9.2 % | 12.4 % |
+| Mooney-Rivlin, published | the authors' | −5.023, 9.103 | | 2.7 % |
+
+* **One specimen gives Yeoh's law**, and the law predicts the dumb-bells within 5 to 7 %, whichever
+  the virtual displacements; the dumb-bells scatter by 4 %.
+* **It does not give Mooney and Rivlin's.** The parameters change with the virtual displacements, to
+  the point of their signs. The fit that follows the force the best (0.4 %) misses the dumb-bells
+  by 11 %: a good balance on the test fitted is, here too, no validation. The published
+  parameters are not found again; they predict the dumb-bells better than these fits do.
+* **The scale of the images is in doubt.** The table of the paper gives 21 µm per pixel; its
+  drawing and its figures give 32 to 33, and the stresses go as the inverse of the scale. The
+  dumb-bells side with the table: at 32.5 µm the three fits of Yeoh's law miss them by 20 to
+  22 %. Only the authors can tell. `polyurethane_field_test(..., pixel=0.0325)` reads the
+  test at the other scale.

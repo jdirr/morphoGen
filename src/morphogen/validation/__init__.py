@@ -10,7 +10,11 @@ with them.
   fetched in the same way;
 * :mod:`morphogen.validation.polyurethane`: the uniaxial tension of eighteen dumb-bells of
   a polyurethane adhesive at three strain rates (:func:`polyurethane_curves`), shipped in
-  the same way;
+  the same way, and the displacements of a T-shaped specimen measured by digital image
+  correlation (:func:`polyurethane_field_test`), fetched at run time;
+* :mod:`morphogen.validation.notched_sheets`: the public virtual tests of Marek (2026) for the
+  virtual fields method, notched steel sheets whose laws are known, simulated and measured
+  as in an experiment (:func:`~morphogen.validation.notched_sheets.notched_test`);
 * :mod:`morphogen.validation.composite_paths`: the 9,957 random loading paths of an
   elasto-plastic fibre composite of Wu et al. (2020), fetched at run time
   (:func:`~morphogen.validation.composite_paths.fetch_composite_paths`), the measure of the
@@ -25,6 +29,8 @@ with them.
 * :mod:`morphogen.validation.digital_rocks`: the digital rock physics benchmark of Andrä
   et al. (2013), fetched at run time (:func:`fetch_digital_rocks`): the Fontainebleau
   sandstone, the sphere pack and the properties that its codes computed (``REFERENCES``);
+  and a Castlegate sandstone whose permeability was measured on the plug that was scanned
+  (Esteves Ferreira et al. 2023, :func:`~morphogen.validation.digital_rocks.fetch_plug`);
 * :mod:`morphogen.validation.heather`: Diggle's heather (Diggle 1981), the mosaic of a plant
   in a plot of 10 x 20 m, fetched at run time from CRAN (:func:`fetch_heather`) and read
   without R: the classic test of the Boolean models of discs;
@@ -151,6 +157,12 @@ with them.
   these tests give, the cell of the beads that leave this porosity
   (:func:`~morphogen.validation.printed_polycarbonate.bead_stiffness`) and its moduli against
   the tests (:func:`~morphogen.validation.printed_polycarbonate.compare_moduli`);
+* :mod:`morphogen.validation.precompressed_beam`: the metamaterial beam of Cai et al. (2022),
+  whose resonators soften when they are compressed: the elastica of their curved beams
+  (:func:`~morphogen.validation.precompressed_beam.resonator_stiffness`), the transfer matrix of
+  a cell (:func:`~morphogen.validation.precompressed_beam.lumped_gap`), the Bloch waves of the
+  loaded resonator (:func:`~morphogen.validation.precompressed_beam.resonances`) and the mesh of
+  a whole cell (:func:`~morphogen.validation.precompressed_beam.beam_cell`);
 * :mod:`morphogen.validation.printed_concrete`: the specimens of the interlaboratory study of
   RILEM TC 304-ADC on printed concrete, cast and printed, in bending, splitting, tension and
   compression, without their laboratories
@@ -196,6 +208,16 @@ with them.
 * :mod:`morphogen.validation.foam_crush`: an open-cell aluminium foam and two printed copies of
   it, scanned and crushed by Matheson et al. (2017): their scale, their likeness and the loads
   of their first collapse;
+* :mod:`morphogen.validation.foam_scans`: a polyurethane foam scanned at six compressions by
+  Ruf & Steeb (2023): its struts measured on the gray levels of the scan at rest
+  (:mod:`morphogen.analysis.strut_network`), compressed as a frame, against its load and against
+  where it is crushed;
+* :mod:`morphogen.validation.reaction_cells`: the 120,000 plane cells grown by reaction and
+  diffusion of Deng et al. (2026): what their moduli are over, their stiffness computed again,
+  and cells grown again from their parameters;
+* :mod:`morphogen.validation.porous_ice`: a porous polycrystal of ice in creep (Védrine et al.
+  2025), from the image of its crystals to its flow stress at three strain rates, and a bound
+  that no dense polycrystal of the same law can pass;
 * :mod:`morphogen.validation.ply_cracking`: the cross-ply laminates of TU Delft whose 90° plies
   crack in fatigue (Li et al. 2022), fetched at run time
   (:func:`~morphogen.validation.ply_cracking.fetch`), and a coupon of NASA (Chiachío et al.
@@ -270,9 +292,12 @@ from morphogen.validation.mortar import (
 )
 from morphogen.validation.polyurethane import (
     POLYURETHANE,
+    T_SPECIMEN,
     TensileCurve,
     fetch_polyurethane_curves,
+    fetch_polyurethane_fields,
     polyurethane_curves,
+    polyurethane_field_test,
     prepare_polyurethane_curves,
 )
 from morphogen.validation.wing_box import WING_BOX, fetch_wing_box_report
@@ -281,6 +306,7 @@ __all__ = [
     "MIXED_MODE_TESTS",
     "MORTAR_BEAMS",
     "POLYURETHANE",
+    "T_SPECIMEN",
     "WING_BOX",
     "Beam",
     "MixedModeTest",
@@ -294,6 +320,7 @@ __all__ = [
     "fetch_mixed_mode_tests",
     "fetch_mortar_beams",
     "fetch_polyurethane_curves",
+    "fetch_polyurethane_fields",
     "fetch_wing_box_report",
     "input_uncertainty",
     "loading_stiffness",
@@ -301,6 +328,7 @@ __all__ = [
     "mortar_beams",
     "numerical_uncertainty",
     "polyurethane_curves",
+    "polyurethane_field_test",
     "prepare_mixed_mode_tests",
     "prepare_mortar_beams",
     "prepare_polyurethane_curves",

@@ -47,6 +47,8 @@ from morphogen.laser import (
     track_kernel,
 )
 from morphogen.laser.design import expected_improvement
+from morphogen.laser.materials import LUDWIK_OFFSET
+from morphogen.laser.mechanics import replay
 
 STEEL = ThermalProperties(conductivity=25.0, density=7700.0, heat_capacity=600.0, convection=0.0)
 
@@ -350,6 +352,58 @@ def test_tension_of_a_homogeneous_strip_is_exact():
     np.testing.assert_allclose(res.stress[plastic], np.interp(res.strain[plastic], e, s), rtol=2e-4)
     assert res.tensile_strength == pytest.approx(s.max(), rel=1e-4)
     assert res.uniform_elongation == pytest.approx(e[np.argmax(s)], rel=2e-3)
+
+
+@pytest.mark.parametrize("n", [0.2, 0.51])
+def test_ludwik_parameters_of_the_literature_give_their_law(n):
+    """A law given by its parameters is ``σ0 + K p^n``, in the law as in the finite
+    elements (whose offset of 1e-4 lowered it by ``K δ^n``: 79 MPa for n = 0.2), and the
+    laws fitted to tensile properties keep the offset they were fitted with."""
+    law = FlowLaw("ludwik", 200.0, 500.0, n)
+    p = np.linspace(0.0, 0.5, 20001)
+    sig = 200.0 + 500.0 * p**n
+    np.testing.assert_allclose(law.stress(p), sig, rtol=1e-13)
+    assert law.slope(0.1) == pytest.approx(500.0 * n * 0.1 ** (n - 1.0))
+    sp = Specimen(kind="strip", length=10.0, width=2.0, thickness=0.5, clamped=False, element=1.0)
+    mesh = sp.mesh()
+    e_young, nu = 210000.0, 0.3
+    e = np.expm1(sig / e_young + p)
+    s = sig * np.exp(-2.0 * nu * sig / e_young - p)
+    for flow, offset in ((law, None), (_uniform(mesh, law), 0.0)):
+        membrane = Membrane(mesh, flow, thickness=0.5, offset=offset)
+        assert np.all(membrane.law[..., 9:] == 0.0)
+        res = tensile_test(sp, membrane, max_strain=0.1, record_history=True)
+        plastic = res.strain > 1.05 * e[0]
+        np.testing.assert_allclose(
+            res.stress[plastic], np.interp(res.strain[plastic], e, s), rtol=3e-4
+        )
+    # the replay follows the offset of the membrane: the work of the test itself
+    again = replay(membrane, res.history)
+    nine = replay(membrane, res.history, law=membrane.law[..., :9])
+    np.testing.assert_array_equal(again.work, nine.work)
+    fitted = FlowLaw.from_tensile(346.0, 502.9, 0.1939)
+    assert fitted.offset == LUDWIK_OFFSET and float(fitted.stress(0.002)) == pytest.approx(346.0)
+    with pytest.raises(ValueError, match="offset"):
+        FlowLaw("ludwik", 200.0, 500.0, 0.2, offset=-1e-4)
+    with pytest.raises(ValueError, match="offset"):
+        Membrane(mesh, law, offset=-1.0)
+
+
+def test_two_laws_of_a_point_keep_their_offsets():
+    """A mixture of two Ludwik laws, each with its offset, is that of their stresses."""
+    one, two = FlowLaw("ludwik", 200.0, 500.0, 0.3), FlowLaw.from_tensile(346.0, 502.9, 0.1939)
+    sp = Specimen(kind="strip", length=10.0, width=2.0, thickness=0.5, clamped=False, element=1.0)
+    mesh = sp.mesh()
+    w = np.full((len(mesh.quads), 4, 1), 0.4)
+    flow = (*_uniform(mesh, one), *_uniform(mesh, two), w)
+    membrane = Membrane(mesh, flow, thickness=0.5, offset=(one.offset, two.offset))
+    res = tensile_test(sp, membrane, max_strain=0.1)
+    p = np.linspace(0.0, 0.3, 20001)
+    sig = 0.6 * one.stress(p) + 0.4 * two.stress(p)
+    e = np.expm1(sig / 210000.0 + p)
+    s = sig * np.exp(-0.6 * sig / 210000.0 - p)
+    plastic = res.strain > 1.05 * e[0]
+    np.testing.assert_allclose(res.stress[plastic], np.interp(res.strain[plastic], e, s), rtol=3e-4)
 
 
 def test_tangent_matches_finite_differences():

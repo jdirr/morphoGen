@@ -29,25 +29,34 @@ import numpy as np
 from morphogen.homogenization.behaviours import Plasticity
 from morphogen.homogenization.materials import Material
 from morphogen.image import VoxelImage
-from morphogen.laser.materials import LAWS, FlowLaw
+from morphogen.laser.materials import LAWS, LUDWIK_OFFSET, FlowLaw
 
 #: The rates of the three exponentials fitted to a power law, over the range of plastic
 #: strain: the fastest, the middle and the slowest are chosen among these
 RATES = ((3000.0, 1000.0, 300.0), (150.0, 60.0, 25.0), (10.0, 5.0, 2.0))
 
 
-def flow_plasticity(kind, sigma0: float, a: float, b: float, *, strain: float = 0.3) -> Plasticity:
+def flow_plasticity(
+    kind,
+    sigma0: float,
+    a: float,
+    b: float,
+    *,
+    strain: float = 0.3,
+    offset: float = LUDWIK_OFFSET,
+) -> Plasticity:
     """The von Mises plasticity of a flow law of the sheets (``kind``: its name, or its
     index in :data:`~morphogen.laser.materials.LAWS`; ``sigma0``, ``a``, ``b``: its
     parameters): exact for Voce's law, fitted over the plastic strains up to ``strain``
     for the power laws (see the module; the rates of the exponentials: those of
-    :data:`RATES` that leave the least error)."""
+    :data:`RATES` that leave the least error). ``offset``: that of a Ludwik law, by
+    default the one of the laws fitted to tensile properties; 0 for ``σ0 + K p^n``."""
     from itertools import product
 
     from scipy.optimize import nnls
 
     name = kind if isinstance(kind, str) else LAWS[int(kind)]
-    law = FlowLaw(name, float(sigma0), float(a), float(b))
+    law = FlowLaw(name, float(sigma0), float(a), float(b), float(offset))
     if name == "voce":
         return Plasticity(yield_stress=law.sigma0, isotropic=((law.a, law.b),))
     if not strain > 0:

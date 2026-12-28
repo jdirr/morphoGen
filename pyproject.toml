@@ -118,6 +118,8 @@ include = [
     "benchmarks",
     "README.md",
     "CHANGELOG.md",
+    "changes",
+    "tools/changelog.py",
     "CITATION.cff",
     "CONTRIBUTING.md",
     "LICENSE",

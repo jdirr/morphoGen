@@ -64,8 +64,10 @@ from dataclasses import dataclass, field
 import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
+from numba import njit, prange
 from scipy.spatial.transform import Rotation
 
+from morphogen._sparse import spd_lu
 from morphogen.lattices.analysis import local_axes
 from morphogen.lattices.buckling import StrutFrame, mesh_frame, section_stiffness
 from morphogen.lattices.joints import END_FRACTION, PENALTY_FACTOR
@@ -129,6 +131,119 @@ def energy(stretch, start, end, length, ea, ei, gj, phi, spin=None, hold=None):
     return w
 
 
+@njit(cache=True, inline="always")
+def _log(m00, m01, m02, m10, m11, m12, m20, m21, m22):  # pragma: no cover - compiled
+    """The rotation vector of a rotation matrix, through its quaternion (the largest component
+    first, as SciPy does)."""
+    trace = m00 + m11 + m22
+    if trace >= max(m00, m11, m22):
+        w, x, y, z = 1.0 + trace, m21 - m12, m02 - m20, m10 - m01
+    elif m00 >= m11 and m00 >= m22:
+        w, x, y, z = m21 - m12, 1.0 - trace + 2.0 * m00, m10 + m01, m20 + m02
+    elif m11 >= m22:
+        w, x, y, z = m02 - m20, m10 + m01, 1.0 - trace + 2.0 * m11, m21 + m12
+    else:
+        w, x, y, z = m10 - m01, m20 + m02, m21 + m12, 1.0 - trace + 2.0 * m22
+    size = np.sqrt(w * w + x * x + y * y + z * z)
+    if w < 0.0:
+        size = -size
+    w, x, y, z = w / size, x / size, y / size, z / size
+    s = np.sqrt(x * x + y * y + z * z)
+    angle = 2.0 * np.arctan2(s, w)
+    scale = 2.0 + angle * angle / 12.0 if angle < 1e-3 else angle / s
+    return scale * x, scale * y, scale * z
+
+
+@njit(cache=True, parallel=True)
+def _energies(x1, x2, r1, r2, axes, length, ea, ei, gj, phi, hold, h, patterns, turns,
+              which, out):  # pragma: no cover - compiled  # fmt: skip
+    """The energies ``out`` (beams x patterns) of the beams moved by each of the ``patterns``
+    times their steps ``h`` (the rotations ``turns[which[k]]`` of the pattern ``k`` at the two
+    ends): :func:`natural` and :func:`energy`, beam after beam."""
+    for b in prange(len(length)):
+        e = axes[b]
+        d = np.empty(3)
+        q = np.empty(3)
+        f = np.empty((3, 3))
+        g = np.empty((3, 3))
+        theta = np.empty((2, 3))
+        # the axes of the beam carried by each end, turned by each of the rotations
+        carried = np.zeros((2, len(turns), 3, 3))
+        for end in range(2):
+            turned = r1[b] if end == 0 else r2[b]
+            for i in range(3):
+                for j in range(3):
+                    g[i, j] = (
+                        turned[i, 0] * e[j, 0] + turned[i, 1] * e[j, 1] + turned[i, 2] * e[j, 2]
+                    )
+            for n in range(len(turns)):
+                for i in range(3):
+                    for j in range(3):
+                        carried[end, n, i, j] = (turns[n, i, 0] * g[0, j] + turns[n, i, 1] * g[1, j]
+                                                 + turns[n, i, 2] * g[2, j])  # fmt: skip
+        for k in range(len(patterns)):
+            p = patterns[k]
+            first, second = which[k, 0], which[k, 1]
+            for i in range(3):
+                d[i] = (x2[b, i] + p[6 + i] * h[b, 6 + i]) - (x1[b, i] + p[i] * h[b, i])
+            ln = np.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2])
+            for i in range(3):
+                f[0, i] = d[i] / ln
+                q[i] = 0.5 * (carried[0, first, i, 1] + carried[1, second, i, 1])
+            f[2, 0] = f[0, 1] * q[2] - f[0, 2] * q[1]
+            f[2, 1] = f[0, 2] * q[0] - f[0, 0] * q[2]
+            f[2, 2] = f[0, 0] * q[1] - f[0, 1] * q[0]
+            size = np.sqrt(f[2, 0] ** 2 + f[2, 1] ** 2 + f[2, 2] ** 2)
+            for i in range(3):
+                f[2, i] /= size
+            f[1, 0] = f[2, 1] * f[0, 2] - f[2, 2] * f[0, 1]
+            f[1, 1] = f[2, 2] * f[0, 0] - f[2, 0] * f[0, 2]
+            f[1, 2] = f[2, 0] * f[0, 1] - f[2, 1] * f[0, 0]
+            for end in range(2):
+                n = first if end == 0 else second
+                for i in range(3):
+                    for j in range(3):
+                        g[i, j] = (f[i, 0] * carried[end, n, 0, j] + f[i, 1] * carried[end, n, 1, j]
+                                   + f[i, 2] * carried[end, n, 2, j])  # fmt: skip
+                theta[end] = _log(g[0, 0], g[0, 1], g[0, 2], g[1, 0], g[1, 1], g[1, 2],
+                                  g[2, 0], g[2, 1], g[2, 2])  # fmt: skip
+            stretch = ln - length[b]
+            w = 0.5 * ea[b] / length[b] * stretch**2
+            w += 0.5 * gj[b] / length[b] * (theta[1, 0] - theta[0, 0]) ** 2
+            scale = 0.5 * ei[b] / (length[b] * (1.0 + phi[b]))
+            for i in (1, 2):
+                s, o = theta[0, i], theta[1, i]
+                w += scale * ((4.0 + phi[b]) * (s * s + o * o) + 2.0 * (2.0 - phi[b]) * s * o)
+            if hold[b] != 0.0:
+                # the spin: the initial second axis carried by the least rotation of the axis
+                cos = e[0, 0] * f[0, 0] + e[0, 1] * f[0, 1] + e[0, 2] * f[0, 2]
+                q[0] = e[0, 1] * f[0, 2] - e[0, 2] * f[0, 1]
+                q[1] = e[0, 2] * f[0, 0] - e[0, 0] * f[0, 2]
+                q[2] = e[0, 0] * f[0, 1] - e[0, 1] * f[0, 0]
+                along = (q[0] * e[1, 0] + q[1] * e[1, 1] + q[2] * e[1, 2]) / (1.0 + cos)
+                d[0] = e[1, 0] * cos + (q[1] * e[1, 2] - q[2] * e[1, 1]) + q[0] * along
+                d[1] = e[1, 1] * cos + (q[2] * e[1, 0] - q[0] * e[1, 2]) + q[1] * along
+                d[2] = e[1, 2] * cos + (q[0] * e[1, 1] - q[1] * e[1, 0]) + q[2] * along
+                s = ((d[1] * f[1, 2] - d[2] * f[1, 1]) * f[0, 0]
+                     + (d[2] * f[1, 0] - d[0] * f[1, 2]) * f[0, 1]
+                     + (d[0] * f[1, 1] - d[1] * f[1, 0]) * f[0, 2])  # fmt: skip
+                o = d[0] * f[1, 0] + d[1] * f[1, 1] + d[2] * f[1, 2]
+                w += 0.5 * hold[b] * np.arctan2(s, o) ** 2
+            out[b, k] = w
+
+
+def _solved(matrix, rhs):
+    """The solution of a symmetric sparse system, by its symmetric factors, or with partial pivoting
+    where these lose digits (an indefinite matrix may); None if the matrix is singular."""
+    try:
+        x = spd_lu(matrix).solve(rhs)
+        if np.linalg.norm(matrix @ x - rhs) <= 1e-8 * np.linalg.norm(rhs):
+            return x
+        return spla.spsolve(matrix, rhs)
+    except Exception:  # a singular matrix
+        return None
+
+
 def _patterns():
     """The perturbations of the differences (rows of 12: ±1 on one or two degrees of
     freedom) and their roles: the base state, the ``±e_i`` and the ``±e_i ± e_j``."""
@@ -153,6 +268,10 @@ def _patterns():
 
 
 PATTERNS, _SINGLE, _DOUBLE = _patterns()
+#: The distinct rotations of an end among them, and those of the two ends in each
+TURNS, WHICH = np.unique(np.concatenate([PATTERNS[:, 3:6], PATTERNS[:, 9:12]]), axis=0,
+                         return_inverse=True)  # fmt: skip
+WHICH = WHICH.reshape(2, -1).T.copy()
 
 
 @dataclass
@@ -273,7 +392,7 @@ class NonlinearFrame:
         return energy(stretch, start, end, self.L0, self.EA, self.EI, self.GJ, self.phi, spin,
                       self.hold)  # fmt: skip
 
-    def derivatives(self, u, rot, tangent: bool = True, chunk: int = 48):
+    def derivatives(self, u, rot, tangent: bool = True):
         """The energy, the nodal forces (n_dofs) and the tangent (sparse, n_dofs²) of the
         frame at the translations ``u`` (nodes x 3) and rotations ``rot`` (owners x 3 x
         3), by the differences of the module."""
@@ -284,22 +403,9 @@ class NonlinearFrame:
         h[:, [3, 4, 5, 9, 10, 11]] = STEP
         rows = PATTERNS if tangent else PATTERNS[: 1 + 24]
         values = np.empty((m, len(rows)))
-        for lo in range(0, len(rows), chunk):
-            p = rows[lo : lo + chunk]
-            k = len(p)
-            dx1 = p[None, :, 0:3] * h[:, None, 0:3]
-            dx2 = p[None, :, 6:9] * h[:, None, 6:9]
-            turn1 = _rotations(p[:, 3:6] * STEP).reshape(k, 3, 3)
-            turn2 = _rotations(p[:, 9:12] * STEP).reshape(k, 3, 3)
-            a1 = (x1[:, None] + dx1).reshape(-1, 3)
-            a2 = (x2[:, None] + dx2).reshape(-1, 3)
-            b1 = np.einsum("pij,mjk->mpik", turn1, r1).reshape(-1, 3, 3)
-            b2 = np.einsum("pij,mjk->mpik", turn2, r2).reshape(-1, 3, 3)
-            rep = np.repeat(np.arange(m), k)
-            stretch, start, end, spin = natural(a1, a2, b1, b2, self.axes[rep], self.L0[rep])
-            w = energy(stretch, start, end, self.L0[rep], self.EA[rep], self.EI[rep],
-                       self.GJ[rep], self.phi[rep], spin, self.hold[rep])  # fmt: skip
-            values[:, lo : lo + k] = w.reshape(m, k)
+        _energies(x1, x2, r1, r2, self.axes, self.L0, self.EA, self.EI, self.GJ, self.phi,
+                  self.hold, h, rows, _rotations(TURNS * STEP), WHICH[: len(rows)],
+                  values)  # fmt: skip
         w0 = values[:, 0]
         grad = np.empty((m, 12))
         for i in range(12):
@@ -357,10 +463,7 @@ class NonlinearFrame:
         eye = sp.identity(kff.shape[0], format="csc")
         mu = 0.0
         for _ in range(16):
-            try:
-                c = spla.spsolve((kff + mu * eye).tocsc(), -residual)
-            except Exception:  # a singular matrix
-                c = None
+            c = _solved((kff + mu * eye).tocsc(), -residual)
             if c is not None and np.all(np.isfinite(c)) and float(residual @ c) < 0.0:
                 return c
             mu = 1e-8 * diag if mu == 0.0 else 10.0 * mu
@@ -522,8 +625,8 @@ class NonlinearFrame:
             if tangent is not None:  # the predictor: the linear response to the increments
                 fixed_part = delta[prescribed]
                 rhs = -(tangent[free][:, prescribed] @ fixed_part)
-                guess = spla.spsolve(tangent[free][:, free].tocsc(), rhs)
-                if np.all(np.isfinite(guess)):
+                guess = _solved(tangent[free][:, free].tocsc(), rhs)
+                if guess is not None and np.all(np.isfinite(guess)):
                     delta[free] = guess
             converged, new_u, new_rot, forces, k, it = solve(*apply(u, rot, delta))
             if not converged:

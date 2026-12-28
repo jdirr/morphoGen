@@ -1,13 +1,20 @@
 name: CI
 
+# Three amounts of checks (docs/development.md):
+#   a pull request   everything but macOS, whose runners are few: a run without one fails
+#   a push to main   the quick jobs alone: the pull request has run the others
+#   every night      everything, on main; by hand too, on any branch, before a release
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 1 * * *" # 01:17 UTC
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # by event too: a push to main does not cancel the run of the night
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -22,8 +29,25 @@ jobs:
         with:
           python-version: "3.14"
       - run: python -m pip install ruff
-      - run: ruff check src tests examples docs benchmarks
-      - run: ruff format --check src tests examples docs benchmarks
+      - run: ruff check src tests tools examples docs benchmarks
+      - run: ruff format --check src tests tools examples docs benchmarks
+
+  structure:
+    # what merges break without a conflict, told in minutes: the layers of the packages, the
+    # public interface, the pages and their references, the change log, the configurations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: python -m pip install ".[test,io,plot,mesh]"
+      - name: The tests of the structure
+        run: |
+          cd tests && python -m pytest -q -p no:cacheprovider --rootdir .. -c ../pyproject.toml \
+            -n auto --dist loadfile test_architecture.py test_changelog.py test_config_cli.py \
+            test_doc_pages.py test_gallery.py test_public_api.py test_release.py \
+            test_shards.py
 
   docs:
     runs-on: ubuntu-latest
@@ -43,47 +67,47 @@ jobs:
           retention-days: 14
 
   test:
-    name: test (${{ matrix.os }}, Python ${{ matrix.python }})
+    name: test (${{ matrix.os }}, Python ${{ matrix.python }}, part ${{ matrix.part }})
+    if: github.event_name != 'push'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        # the slow tests (marker slow) on one job; the fast tier elsewhere; gmsh 4 on one
-        # job, the latest gmsh (5) on the others: the extra cad takes gmsh 4.13 and later
+        # the slow tests (marker slow) under one Python, the fast tier elsewhere, in parts of
+        # about the same time; gmsh 4 under one Python, the latest gmsh (5) elsewhere: the
+        # extra cad takes gmsh 4.13 and later
         include:
-          - { os: ubuntu-latest, python: "3.12", tests: "not slow", gmsh: "gmsh>=4.13,<5" }
-          - { os: ubuntu-latest, python: "3.14", tests: "" }
-          - { os: windows-latest, python: "3.14", tests: "not slow" }
-          - { os: macos-latest, python: "3.14", tests: "not slow" } # Apple Silicon
+          - { os: ubuntu-latest, python: "3.14", part: 1/4 }
+          - { os: ubuntu-latest, python: "3.14", part: 2/4 }
+          - { os: ubuntu-latest, python: "3.14", part: 3/4 }
+          - { os: ubuntu-latest, python: "3.14", part: 4/4 }
+          - { os: ubuntu-latest, python: "3.12", part: 1/2, tests: "not slow", gmsh: "gmsh>=4.13,<5" }
+          - { os: ubuntu-latest, python: "3.12", part: 2/2, tests: "not slow", gmsh: "gmsh>=4.13,<5" }
+          - { os: windows-latest, python: "3.14", part: 1/2, tests: "not slow" }
+          - { os: windows-latest, python: "3.14", part: 2/2, tests: "not slow" }
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: ./.github/actions/tests
         with:
-          python-version: ${{ matrix.python }}
-      - name: The system libraries of Gmsh (the extra cad), missing on Ubuntu
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libglu1-mesa libxcursor1 libxft2 libxinerama1
-      - name: Build and install the wheel with the optional dependencies
-        shell: bash
-        run: |
-          python -m pip install --upgrade pip build
-          python -m build --wheel
-          python -m pip install "$(ls dist/*.whl)[test,surface,io,plot,mesh,conic,rhino,cad]"
-      - name: An earlier gmsh on this job
-        if: matrix.gmsh
-        run: python -m pip install "${{ matrix.gmsh }}"
-      - name: Tests (against the installed wheel, in parallel)
-        shell: bash
-        run: |
-          cd tests && python -m pytest -q -p no:cacheprovider --rootdir .. -c ../pyproject.toml \
-            -n auto --dist loadfile -m "${{ matrix.tests }}" .
-      - name: Command-line smoke test
-        shell: bash
-        run: |
-          morphogen info
-          morphogen template boolean_spheres -o smoke.yaml
-          morphogen run smoke.yaml -o smoke_out -q
-          test -f smoke_out/results.csv
-          python -c "from morphogen.mesh import mmg_executable; print(mmg_executable())"
+          python: ${{ matrix.python }}
+          part: ${{ matrix.part }}
+          tests: ${{ matrix.tests }}
+          gmsh: ${{ matrix.gmsh }}
+      - name: What each file of tests took, to deal them again (docs/development.md)
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.14'
+        uses: actions/upload-artifact@v4
+        with:
+          name: durations-${{ strategy.job-index }}
+          path: durations.json
+          retention-days: 30
+
+  macos:
+    name: test (macos-latest, Python 3.14)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest # Apple Silicon
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/tests
+        with:
+          python: "3.14"
+          tests: "not slow"

@@ -199,6 +199,7 @@ def design_membrane(
     i = np.floor((pts[..., 1] - origin[1]) / pixel).astype(np.int64) % ny
     ph = d[i, j]
     laws = np.array([[p.law.code, p.law.sigma0, p.law.a, p.law.b] for p in phases], dtype=float)
+    offsets = np.array([p.law.offset for p in phases], dtype=float)
     crit = np.array([p.critical for p in phases], dtype=float)
     flow = [np.ascontiguousarray(laws[ph][..., k][..., None]) for k in range(4)]
     critical = np.ascontiguousarray(crit[ph][..., None])
@@ -211,6 +212,7 @@ def design_membrane(
         thickness=thickness,
         critical=critical if brittle else None,
         fracture_radius=fracture_radius if brittle else None,
+        offset=offsets[ph][..., None],
     )
 
 
@@ -355,6 +357,7 @@ def track_membrane(
     shares[..., 0] = 1.0 - total
     top = 1 + np.argmax(shares[..., 1:], axis=-1)
     laws = np.array([[p.law.code, p.law.sigma0, p.law.a, p.law.b] for p in phases], dtype=float)
+    offsets = np.array([p.law.offset for p in phases], dtype=float)
     shape = (ne, 4, 1)
     flow = [np.full(shape, v) for v in laws[0]]
     flow += [np.ascontiguousarray(laws[top][..., k][..., None]) for k in range(4)]
@@ -372,4 +375,5 @@ def track_membrane(
         thickness=thickness,
         critical=np.ascontiguousarray(critical) if brittle else None,
         fracture_radius=fracture_radius if brittle else None,
+        offset=(offsets[0], offsets[top][..., None]),
     )

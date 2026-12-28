@@ -53,6 +53,7 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen.validation._remote import opened
 from morphogen.validation.alsi_foam import RangesRefused, RemoteFile, _digest, _request
 
 #: The Zenodo record, its DOI and its licence
@@ -331,7 +332,7 @@ def fetch(directory, coupons=None, *, scans: bool = True, logs: bool = False, wo
                 missing.append((f"Raw/CC-Coupons-AIMEN/{part}/{path.name}", path, total))
     if missing:
         remote = RemoteFile(URL.format(ARCHIVE), ARCHIVE_SIZE, timeout=timeout)
-        with zipfile.ZipFile(remote) as archive:
+        with opened(remote) as archive:
             for member, path, total in missing:
                 _extract(remote, archive.getinfo(member), path, total, workers, timeout)
     return out

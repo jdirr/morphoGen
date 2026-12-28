@@ -736,12 +736,19 @@ def cmd_mfront(args) -> int:
 
 def _apparent_properties() -> tuple[str, ...]:
     """The apparent properties of ``morphogen homogenize --property``."""
-    from morphogen.homogenization.apparent import COUPLED, FLOW, HARMONIC, PROPERTIES, TENSORS
+    from morphogen.homogenization.apparent import (
+        COUPLED,
+        FLOW,
+        HARMONIC,
+        PROPERTIES,
+        TENSORS,
+        WORST,
+    )
 
     scalars = [p for p in PROPERTIES if p not in ("bulk_modulus", "shear_modulus")]
     return ("bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion", *scalars,
             *(t for t in TENSORS if t not in ("stiffness", "thermal_expansion")),
-            *COUPLED, *HARMONIC, *FLOW)  # fmt: skip
+            *WORST, *COUPLED, *HARMONIC, *FLOW)  # fmt: skip
 
 
 def _parse_material(text: str):
@@ -1207,6 +1214,14 @@ def cmd_homogenize(args) -> int:
             out[key] = {**res, "notation": COUPLED_NOTATION}
         elif key.partition(".")[0] in HARMONIC:
             out[key] = res
+        elif key.partition(".")[0] == "worst_stress":  # and its fields, in a file
+            worst = res.pop("field", None)
+            if args.fields and worst is not None:
+                folder = Path(args.fields)
+                folder.mkdir(parents=True, exist_ok=True)
+                stem = f"{Path(args.sample).stem}_{key.replace('.', '_')}.vtu"
+                pipeline.write_path_fields(folder / stem, worst.support, worst.fields())
+            out[key] = res
         elif isinstance(res, dict) and "compliance" in res:  # a stiffness, its compliance
             out[key] = {**res, "notation": notation(res["tensor"])}
         else:
@@ -1277,6 +1292,13 @@ def cmd_homogenize(args) -> int:
                 print(_matrix_text(res["skempton"]))
             constants = {n: v for n, v in res.items() if isinstance(v, float) and len(n) > 3}
             print("  constants: " + ", ".join(f"{n} {v:.6g}" for n, v in constants.items()))
+        elif key.partition(".")[0] == "worst_stress":  # over the macroscopic stresses of norm 1
+            print(f"{key} (largest von Mises stress per unit norm of the macroscopic stress, "
+                  "over all the loadings):")  # fmt: skip
+            constants = {n: v for n, v in res.items() if isinstance(v, float)}
+            print("  " + ", ".join(f"{n} {v:.6g}" for n, v in constants.items()))
+            print(f"  worst loading of the peak (phase {res['phase']}):")
+            print(_matrix_text(res["loading"]))
         elif isinstance(res, dict) and "compliance" in res:  # C, S = C^-1, the constants
             print(f"{key}:")
             _print_elastic(res["tensor"], res["compliance"])
@@ -1512,6 +1534,16 @@ def cmd_row(args) -> int:
             image.periodic = True
             cells.append(image)
     omega, losses = _sweep(args), _losses(args.loss)
+    if args.at is not None and not args.load:
+        raise ValueError("--at: the time of a state of the path of --load")
+    if args.load:
+        from morphogen.homogenization import loaded_cell
+
+        if not args.shaken:
+            raise ValueError("--load: with --shaken; a wave between two media meets cells in their "
+                             "natural state")  # fmt: skip
+        cells = [loaded_cell(c, materials, args.load, at=args.at, order=args.order,
+                             phases=args.phases) for c in cells]  # fmt: skip
     direction = args.wave[0] if len(args.wave) == 1 else [float(v) for v in args.wave]
     axis = "xyz".index(args.axis)
     options = {"count": args.count, "axis": axis, "free": args.free or (), "order": args.order,
@@ -5443,6 +5475,16 @@ def build_parser() -> argparse.ArgumentParser:
                    help="the first face moves by a unit displacement, the last one is free: the "
                    "transmissibility, in decibels")  # fmt: skip
     p.add_argument("--held", action="store_true", help="--shaken: the last face held")
+    p.add_argument("--load", metavar="PATH",
+                   help="--shaken: the small vibrations of the row under a load, each cell at a "
+                   "state of the endless medium in finite strains: the text of a loading path, as "
+                   "for morphogen bands")  # fmt: skip
+    p.add_argument(
+        "--at",
+        type=float,
+        metavar="T",
+        help="--load: the time of the state, the end of a step (default: the last one)",
+    )
     p.add_argument("--decibels", type=float, default=20.0, metavar="DB",
                    help="--shaken: report where the end moves at least DB decibels less than the "
                    "base (default 20)")  # fmt: skip

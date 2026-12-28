@@ -238,14 +238,18 @@ homogenization:        # apparent properties of every realization
   properties: [bulk_modulus, shear_modulus, conductivity, stiffness, conductivity_tensor,
                thermal_expansion]   # materials with expansion: alpha | [a_a, a_c] | 3 x 3
                # the other transports: electrical_conductivity, permittivity, permeability,
-               # diffusivity and their tensors (<name>_tensor); weak couplings: swelling,
-               # poroelastic; strong couplings (fft): piezoelectric, piezomagnetic,
+               # diffusivity and their tensors (<name>_tensor); worst_stress (fe, fft: the
+               # largest von Mises stress over all the macroscopic stresses of unit norm, its
+               # peak, q99, q95 and mean; with fields, that of each point); weak couplings:
+               # swelling, poroelastic; strong couplings (fft): piezoelectric, piezomagnetic,
                # magnetoelectroelastic, magnetoelectric, thermoelectric; harmonic regimes
                # (fft): dynamic_stiffness, complex_conductivity, refractive_index,
                # wave_attenuation (the waves of the homogenized medium: densities);
                # magnetism: magnetization_curve, magnetostriction, field_stiffening (fe),
                # hysteresis, reversal_curves (fft: the magnetic domains, their loop and
-               # their first-order reversal curves, homogenization.micromagnetics); flow
+               # their first-order reversal curves, homogenization.micromagnetics);
+               # crack_energy (fft: the least energy of a crack through the cell in each
+               # direction, homogenization.crack_energy; materials not needed for it); flow
                # through the pores (fft, the voids, cubic voxels): hydraulic_permeability,
                # acoustic; hydraulic_permeability on the conforming meshes too (fe, the
                # pores meshed with the solid; auto on the meshes of the plane); plates
@@ -301,6 +305,23 @@ homogenization:        # apparent properties of every realization
                        # viscoelastic (relaxed)
   specimen: rod        # of magnetostriction: rod (a long rod along the field) or film (a
                        # thin film across it)
+  crack_energy:        # crack_energy (fft, periodic): the effective crack energy, the least
+    {toughness: {0: 1.0, 1: 10.0}, interfaces: 0.5, angles: [0, 45, 90, 135]}
+                       # energy of a crack through the cell for each normal, with its bounds
+                       # (theory notes §397). toughness (energy per unit area): one value, or
+                       # one per phase: a number (0: a void, as the voids of the materials),
+                       # [g1, g2, g3] (the cracks normal to the axes 1, 2, 3 of the crystals of
+                       # the grains) or a symmetric 3 x 3 tensor; interfaces: one value, or
+                       # {phases: ..., grains: ..., 0-1: ...} (the boundaries of the grains,
+                       # the interface of two phases); normals ([x, y, z]; or vectors) and
+                       # angles (degrees) in the plane (xy) from its first axis; tolerance
+                       # (the relative width of the bounds, 1e-3), max_iterations (10000).
+                       # Results: for each normal (x, n1 for the first vector of a list, xy45)
+                       # energy_x, lower_x, upper_x, mean_x (the mean toughness), area_x;
+                       # energy (their mean), anisotropy (the largest over the smallest);
+                       # <name>_<k>_crack_energy_periodic.csv (one row per normal, the shares
+                       # of the phases and of the interfaces) and, with fields: true, the
+                       # cracks (.vti: crack_x...)
   micromagnetics:      # hysteresis (fft, periodic): the hysteresis loop of the magnetic
     {amplitude: 6.0e+6, steps: 20, length_unit: 1.0e-9}   # domains of the phases whose
                        # material has a ferromagnet (the others not magnetic), along the
@@ -493,7 +514,7 @@ rve:                   # turns the run into an RVE study
                # tension.strength, tension.work (and .fracture_energy with a fracture);
                # named results: <property>.<result>[.<bc>], piezoelectric.e33,
                # dynamic_stiffness.shear_loss_1, wave_attenuation.s_attenuation_1,
-               # poroelastic.biot_coefficient,
+               # worst_stress.q95, poroelastic.biot_coefficient,
                # hydraulic_permeability.mean, acoustic.tortuosity, plate_stiffness.A11
                # (plate_stiffness.bending_E1, .swelling_kappa1 ...: the windows of a
                # plate of mesh.plate by their areas);
@@ -727,7 +748,7 @@ learning:
 | `morphogen compress SAMPLE --material P=... --strain E [--axis 0\|1\|2] [--friction MU] [--no-self-contact] [--points gauss\|nodes] [--steps N] [--small] [--size H --order O] [--curve F] [--fields F] [-o F] [--json]` | compression of a sample (a geometry, meshed, or a tetrahedral mesh; its solid phases) between two rigid platens, with contact and friction on the platens and of its walls on themselves: nominal stress against strain, areas in contact |
 | `morphogen indent SAMPLE --material P=... --depth D [--indenter sphere\|cone] [--radius R] [--half-angle A] [--point U V] [--unload] [--base fixed\|smooth] [--poisson NU] [--steps N] [--small] [--curve F] [--fields F] [-o F] [--json]` | indentation of the upper face of a sample by a rigid sphere or cone: force against depth, area of the contact, the reduced modulus read (Hertz, Sneddon, the layer on its base, the slope of the unloading) |
 | `morphogen bands SAMPLE --material P=... [--waves elastic\|plane\|acoustic\|shear\|tm\|te\|electromagnetic] [--plate [--forces N11 N22 N12] [--temperature DT --held plane\|flat]] [--load PATH [--at T ...]] [--path G X M G] [--bands N] [--points N] [--order O] [--coarsen N] [-o bands.csv] [--figure F] [--json]` | band structure of the Bloch waves of a periodic cell (an image or a tetrahedral mesh): elastic waves, the scalar waves of sonic and planar photonic crystals, or light in a three-dimensional crystal (plane waves on the voxels of an image, `--coarsen` times coarser with averaged interfaces); the band gaps along the path; with `--plate` the guided waves of the cell of a plate, prestressed by membrane forces or held and heated (its flexural waves softening toward its buckling); with `--load` the waves of the cell at states of a loading path in finite strains, their gaps, the first instability |
-| `morphogen row SAMPLE [SAMPLE ...] --material P=... [--count N] (--frequencies W ... \| --range LOW HIGH N) [--wave P\|S\|X Y Z] [--axis x\|y\|z] [--free yz] [--shaken [--held] [--decibels DB]] [--loss P=ETA ...] [--live P:SIDE ... --ground P:SIDE ... [--shunt R=.. L=.. C=.. RL=.. [series]] [--dielectric-loss P=TAN ...]] [--order O] [-o row.csv] [--figure F] [--json]` | a wave through a finite number of cells, the same or graded: the shares of its power reflected, transmitted and dissipated in each cell; with `--shaken` the transmissibility, in decibels, of the row whose first face moves; with `--live` and `--ground`, the electrodes of piezoelectric patches (`1:+z`: the upper side of the phase 1), the power harvested by the resistance of their circuit |
+| `morphogen row SAMPLE [SAMPLE ...] --material P=... [--count N] (--frequencies W ... \| --range LOW HIGH N) [--wave P\|S\|X Y Z] [--axis x\|y\|z] [--free yz] [--shaken [--held] [--decibels DB] [--load PATH [--at T]]] [--loss P=ETA ...] [--live P:SIDE ... --ground P:SIDE ... [--shunt R=.. L=.. C=.. RL=.. [series]] [--dielectric-loss P=TAN ...]] [--order O] [-o row.csv] [--figure F] [--json]` | a wave through a finite number of cells, the same or graded: the shares of its power reflected, transmitted and dissipated in each cell; with `--shaken` the transmissibility, in decibels, of the row whose first face moves, its cells at a state of a loading path in finite strains with `--load`; with `--live` and `--ground`, the electrodes of piezoelectric patches (`1:+z`: the upper side of the phase 1), the power harvested by the resistance of their circuit |
 | `morphogen dynamic-density SAMPLE --material P=... [--matrix P ...] [--modes N] [--frequencies W ... \| --range LOW HIGH N] [--loss P=ETA ...] [--order O] [--axis x\|y\|z] [-o density.csv] [--figure F] [--json]` | the dynamic density of a cell with soft resonators in a stiff matrix: the resonances with the mass that each moves, the band gaps where the density is negative along each axis |
 | `morphogen percolation CONFIG [--parameter P] [--lower L] [--upper U] [--phase N] [--axis x\|y\|z\|any\|all] [--connectivity 4\|6\|8\|18\|26] [--periodic\|--no-periodic] [--method labels\|fire] [--directions axes\|lattice\|N] [--sizes L1,L2,...] [--nu NU] [--fit-nu] [--rigidity] [--cut C] [--exponent thermal\|elastic] [--threshold P] [--threshold-stderr S] [--fractions F1,F2,...] [--contrast C] [--device cpu\|gpu\|auto] [--solver fft\|fe] [--realizations N] [--tol T] [--seed S] [--json]` | percolation threshold of the model of a configuration (its domain and voxel grid) against a parameter, by default the volume fraction: the threshold, its bracket and the probabilities tried (a 2-D configuration, one voxel along z: along x or y, through 4 or 8 neighbours); with `--directions`, its anisotropy: the thresholds across the cores of the box along the axes, the axes and diagonals of the lattice or N directions sampled, their paired deviations and ratio, the threshold tensor; with `--sizes`, the thresholds of cubes of these sizes at its voxel size extrapolated to p_c + a L^(-1/nu); with `--rigidity`, those of its elastic moduli by the solver of the voxels (where half the realizations bear a uniaxial strain above `--cut`, 1e-8 of the phase's modulus, the others void), extrapolated alike, with the solutions counted; with `--exponent`, the critical exponent of the conductivity (t) or of the elastic moduli (f) by the solver of the voxels: the means of the realizations of the `--sizes` at the threshold (given, or extrapolated first: through 26 neighbours wrapping around the box for t, by the moduli as with `--rigidity` for f) fitted to L^(-t/nu), the error of the threshold propagated, a sweep over `--fractions`, the other phases at `--contrast` (1e-8); `--solver fe`: the voxels assembled and factorized instead of the FFT solver (on the CPU; a few iterations near the rigidity threshold, void around) |
 | `morphogen homogenize ... [--cells whole\|box] [--loading [NAME:]COMPONENTS ...]` | whole periodic grains; macroscopic loadings such as `tension: S11=100`, `E11=0.001 S22=0 dT=10` (strain `E`, stress `S`, gradient `G`, flux `Q`; components not given are free) |
