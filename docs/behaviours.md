@@ -510,6 +510,49 @@ of its phase, its voids as the porosity, q1 and q2 identified on loadings of sev
 triaxialities (`loadings=["11", "confined11"]`: a tension, then one whose lateral
 strains are held), as on unit cells.
 
+## Identification from measured fields
+
+A notched, holed or patterned sheet, filmed while it is pulled, strains its points along many
+paths at once. `identify_fields` finds the law whose stresses, under the strains measured,
+balance the force measured: the virtual fields method, with the sensitivity-based virtual fields
+of Marek et al. (2017), in finite strains and without a finite element model of the test
+([theory notes](theory.md) §404). The displacements come from image correlation; here they are made
+from a known law, on a uniform bar in tension:
+
+```python
+import numpy as np
+from morphogen.behaviours import FieldTest, HyperelasticSheet, identify_fields
+
+truth = HyperelasticSheet({"c10": 0.6, "c01": 0.2})  # Mooney and Rivlin, MPa
+x, y = np.meshgrid(np.arange(0.25, 20, 0.5), np.arange(0.25, 5, 0.5), indexing="ij")
+points = np.column_stack([x.ravel(), y.ravel()])  # mm
+stretch = np.linspace(1.0, 1.4, 9)[1:]
+u = np.stack([points * [s - 1.0, s**-0.5 - 1.0] for s in stretch])  # (images, points, 2)
+force = truth.tension(stretch) * 5.0 * 1.5  # N
+test = FieldTest.from_displacements(points, u, force, areas=0.25, thickness=1.5, window=1.5)
+fit = identify_fields(HyperelasticSheet({"c10": 1.0, "c01": 0.1}), test)
+print(fit.table())  # c10 0.6, c01 0.2, their errors, the condition number, the force
+```
+
+* `FieldTest` holds the points, their deformation gradients at each image and the force;
+  `from_displacements` finds the gradients by polynomials over windows (`window`, `order`),
+  which `regions` keeps inside each phase of a sheet of several.
+* The laws: `HyperelasticSheet` (incompressible polynomials of the invariants: Mooney and
+  Rivlin's, Yeoh's) and, for metals, `morphogen.laser.PlasticSheet`: Ludwik's, Voce's or Swift's
+  hardening with von Mises's, Hill's or Barlat's Yld2000-2d criterion ([laser
+  treatment](laser.md) uses it for the two metals of a treated sheet).
+* `condition` tells whether the test holds the parameters apart, and a parameter that it does not
+  see comes out as unknown. `check_steps` tells whether the images are frequent enough. A force
+  followed closely proves little: on simulated tests of a rolled sheet, the uniform virtual field
+  follows three forces within 0.2 % with an equibiaxial yield stress 42 % too low. Keep a
+  test aside and predict it.
+
+On public simulated tests measured through images of virtual cameras, the flow curve of a von Mises
+steel is found within 0.2 %, and the ten parameters of an anisotropic one from three tests with its
+yield stresses within 0.6 % (`morphogen.validation.notched_sheets`). On a real T-shaped
+specimen of an adhesive, Yeoh's law predicts within 5 % the dumb-bells it was not fitted to, and
+Mooney and Rivlin's fails to be determined ([case study](case_polyurethane.md)).
+
 ## Z-mat material files
 
 The material files of Z-mat (Z-set) run as they are: a `gen_evp` behaviour of von Mises

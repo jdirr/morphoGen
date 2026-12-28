@@ -16,7 +16,9 @@ data (:mod:`morphogen.behaviours.calibration`): least squares on the curves
 (:func:`calibrate`), and a search of the assembly that explains them with the fewest
 parameters (:func:`discover`, by an information criterion). What the tests leave open is the
 posterior distribution of the parameters (:mod:`morphogen.behaviours.posterior`,
-:func:`infer`).
+:func:`infer`). Where the deformation of a whole sheet was measured with the force, its law
+comes from these fields without a finite element model (:mod:`morphogen.behaviours.
+virtual_fields`, :func:`identify_fields`).
 
 The modules, from the bricks to their identification:
 
@@ -28,6 +30,7 @@ The modules, from the bricks to their identification:
 :mod:`~.experiments`      the tests of a material point, from functions or data files
 :mod:`~.calibration`      the identification of the parameters and of the bricks
 :mod:`~.posterior`        the Bayesian calibration of a brick law or of any model
+:mod:`~.virtual_fields`   the laws of sheets from measured fields: the virtual fields method
 ========================  ===============================================================
 
 Typical use::
@@ -102,6 +105,14 @@ from morphogen.behaviours.posterior import (
     infer,
     infer_behaviour,
 )
+from morphogen.behaviours.virtual_fields import (
+    FieldIdentification,
+    FieldTest,
+    HyperelasticSheet,
+    displacement_gradient,
+    identify_fields,
+    phase_regions,
+)
 
 __all__ = [
     "CRITERIA",
@@ -123,8 +134,11 @@ __all__ = [
     "DruckerPrager",
     "EvolvingRecovery",
     "Experiment",
+    "FieldIdentification",
+    "FieldTest",
     "Garofalo",
     "Hill",
+    "HyperelasticSheet",
     "Isotropic",
     "Kelvin",
     "Linear",
@@ -150,11 +164,14 @@ __all__ = [
     "creep",
     "cyclic",
     "discover",
+    "displacement_gradient",
     "elasticity_from_config",
     "history",
+    "identify_fields",
     "infer",
     "infer_behaviour",
     "mechanism_from_config",
+    "phase_regions",
     "relaxation",
     "shear",
     "tension",

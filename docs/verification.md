@@ -232,7 +232,15 @@ The case studies that compare are written so that each step can be checked:
   hyperelastic laws fitted to tension curves are scored on the coupons, the strain rates
   and the ranges of strain they were not fitted to (`cross_validate`), and read only up to
   the stretch where they stop rising (`stable_range`): within the range of the fit they
-  miss by a few per cent, beyond it by up to 80 %.
+  miss by a few per cent, beyond it by up to 80 %. Yeoh's law, identified from the measured
+  fields of a T-shaped specimen, predicts the dumb-bells within 5 to 7 %; Mooney and Rivlin's
+  is not determined by that test, and the published parameters are not found again.
+* The laws of simulated notched sheets, known, from their fields measured through the images of
+  virtual cameras (`morphogen.validation.notched_sheets`, [theory notes](theory.md) §404; the
+  data of Marek 2026, made with another finite element code): the flow curve of a von Mises steel
+  within 0.18 % (0.34 % published by the author of the data for his program), the ten parameters
+  of a Yld2000-2d sheet from three tests with its yield stresses within 0.6 % and its Lankford
+  coefficients 0.04 to 0.1 too low, and the force of a test held out within 0.26 %.
 * [A tailored composite wing box](case_wing_box.md): the bending and the twist of a box
   whose covers couple them, against morphoGen's beam of its cross-section. The test takes
   one of the report's two shear moduli and, through the strains of its root, the size of

@@ -44,7 +44,7 @@ from numba import njit, prange
 from scipy import sparse
 from scipy.sparse import linalg as splinalg
 
-from morphogen.laser.materials import LUDWIK_OFFSET
+from morphogen.laser.materials import LUDWIK_OFFSET, FlowLaw
 from morphogen.laser.specimen import QuadMesh, Specimen
 
 # -- material point --------------------------------------------------------------------
@@ -53,10 +53,15 @@ from morphogen.laser.specimen import QuadMesh, Specimen
 @njit(cache=True)
 def _flow(kind, s0, a, b, p, offset):  # pragma: no cover - compiled
     """Flow stress and hardening modulus: 0 Ludwik, 1 Voce, 2 Swift (Hollomon from the
-    yield stress ``s0``: ``K (ε0 + p)^n``, ``ε0 = (s0/K)^(1/n)``)."""
+    yield stress ``s0``: ``K (ε0 + p)^n``, ``ε0 = (s0/K)^(1/n)``). ``offset``: that of
+    Ludwik's law (0: the law itself, its slope at ``p = 0``, infinite, that of ``1e-12``)."""
     if kind == 0:
         q = p + offset
-        return s0 + a * (q**b - offset**b), b * a * q ** (b - 1.0)
+        if offset > 0.0:
+            return s0 + a * (q**b - offset**b), b * a * q ** (b - 1.0)
+        if p <= 0.0:
+            return s0, b * a * 1e-12 ** (b - 1.0)
+        return s0 + a * p**b, b * a * p ** (b - 1.0)
     if kind == 2:
         q = (s0 / a) ** (1.0 / b) + p
         return a * q**b, b * a * q ** (b - 1.0)
@@ -65,19 +70,37 @@ def _flow(kind, s0, a, b, p, offset):  # pragma: no cover - compiled
 
 
 @njit(cache=True)
-def _flowm(law, p, offset):  # pragma: no cover - compiled
+def _flowm(law, p):  # pragma: no cover - compiled
     """The mixture ``(1 − w) σ_1(p) + w σ_2(p)`` of the two laws of a point
-    (``law``: kind, σ0, a, b of each, then w)."""
+    (``law``: kind, σ0, a, b of each, then w, then the offset of each)."""
     w = law[8]
-    s1, h1 = _flow(int(law[0]), law[1], law[2], law[3], p, offset)
+    s1, h1 = _flow(int(law[0]), law[1], law[2], law[3], p, law[9])
     if w == 0.0:
         return s1, h1
-    s2, h2 = _flow(int(law[4]), law[5], law[6], law[7], p, offset)
+    s2, h2 = _flow(int(law[4]), law[5], law[6], law[7], p, law[10])
     return (1.0 - w) * s1 + w * s2, (1.0 - w) * h1 + w * h2
 
 
+@njit(cache=True, error_model="numpy")
+def _first_increment(q, slope, law, p):  # pragma: no cover - compiled
+    """The plastic increment ``d`` of ``q − slope d = σ_y(p + d)`` for ``q > σ_y(p)``:
+    Newton's method on ``ln d`` from the increment without hardening, always above the
+    root and closer to it at every step (the residual is convex in ``ln d``). At its first
+    yielding a point of Ludwik's law without offset hardens with an infinite slope: its
+    increment may be of 1e-30, which Newton's method on ``d`` does not reach."""
+    d = (q - _flowm(law, p)[0]) / slope
+    for _ in range(200):
+        sy, h = _flowm(law, p + d)
+        gap = q - slope * d - sy
+        step = gap / (d * (slope + max(h, 0.0)))
+        d *= math.exp(max(step, -20.0))
+        if abs(step) < 1e-8 or d < 1e-60:
+            break
+    return d
+
+
 @njit(cache=True)
-def _return_3d(sig, de, p_old, law, G, K, offset, out, C):  # pragma: no cover
+def _return_3d(sig, de, p_old, law, G, K, out, C):  # pragma: no cover
     """Radial return of the trial stress ``sig + C_e de`` (Voigt 11, 22, 33, 23, 13,
     12; engineering shears in ``de``); writes the stress in ``out`` and the consistent
     tangent in ``C``; returns the plastic strain increment."""
@@ -95,7 +118,7 @@ def _return_3d(sig, de, p_old, law, G, K, offset, out, C):  # pragma: no cover
         s[i] = out[i]
     norm = math.sqrt(s[0] ** 2 + s[1] ** 2 + s[2] ** 2 + 2.0 * (s[3] ** 2 + s[4] ** 2 + s[5] ** 2))
     q = math.sqrt(1.5) * norm
-    sy, h = _flowm(law, p_old, offset)
+    sy, h = _flowm(law, p_old)
     for i in range(6):
         for j in range(6):
             C[i, j] = 0.0
@@ -113,7 +136,7 @@ def _return_3d(sig, de, p_old, law, G, K, offset, out, C):  # pragma: no cover
     for _ in range(100):
         if dp <= lo or dp >= hi:
             dp = 0.5 * (lo + hi)
-        sy, h = _flowm(law, p_old + dp, offset)
+        sy, h = _flowm(law, p_old + dp)
         g = q - 3.0 * G * dp - sy
         if abs(g) <= 1e-12 * max(sy, 1.0):
             break
@@ -122,7 +145,7 @@ def _return_3d(sig, de, p_old, law, G, K, offset, out, C):  # pragma: no cover
         else:
             hi = dp
         dp = dp + g / (3.0 * G + h)
-    sy, h = _flowm(law, p_old + dp, offset)
+    sy, h = _flowm(law, p_old + dp)
     ratio = 3.0 * G * dp / q
     for i in range(6):
         out[i] = (mean if i < 3 else 0.0) + (1.0 - ratio) * s[i]
@@ -361,9 +384,7 @@ def _hill_state(dg, tr, C, P, out):  # pragma: no cover - compiled
 
 
 @njit(cache=True)
-def _hill_update(
-    sig_old, de, p_old, law, aniso, phi, E, nu, offset, out, Cp, mloc
-):  # pragma: no cover
+def _hill_update(sig_old, de, p_old, law, aniso, phi, E, nu, out, Cp, mloc):  # pragma: no cover
     """The plane-stress return mapping of Hill's 1948 criterion (associated flow
     ``Δε_p = Δγ P σ``, ``Δp = Δγ σ_eq``; de Souza Neto, Perić & Owen 2008, ch. 9-10):
     the stress (11, 22, 12) in ``out``, the consistent tangent in ``Cp``, ``d ln J / dε``
@@ -383,7 +404,7 @@ def _hill_update(
         for j in range(3):
             q += tr[i] * P[i, j] * tr[j]
     q = math.sqrt(max(q, 0.0))
-    sy, h = _flowm(law, p_old, offset)
+    sy, h = _flowm(law, p_old)
     if q - sy <= 1e-10 * max(sy, 1.0):  # elastic
         for i in range(3):
             out[i] = tr[i]
@@ -399,13 +420,13 @@ def _hill_update(
     sig = np.empty(3)
     for _ in range(60):
         seq = _hill_state(hi, tr, C, P, sig)
-        if seq - _flowm(law, p_old + hi * seq, offset)[0] < 0.0:
+        if seq - _flowm(law, p_old + hi * seq)[0] < 0.0:
             break
         lo, hi = hi, 2.0 * hi
     dg = 0.5 * (lo + hi)
     for _ in range(80):
         seq = _hill_state(dg, tr, C, P, sig)
-        res = seq - _flowm(law, p_old + dg * seq, offset)[0]
+        res = seq - _flowm(law, p_old + dg * seq)[0]
         if abs(res) <= 1e-11 * max(sy, 1.0):
             break
         if res > 0.0:
@@ -414,7 +435,7 @@ def _hill_update(
             hi = dg
         step = 1e-6 * max(dg, 1e-12)
         seq2 = _hill_state(dg + step, tr, C, P, out)
-        res2 = seq2 - _flowm(law, p_old + (dg + step) * seq2, offset)[0]
+        res2 = seq2 - _flowm(law, p_old + (dg + step) * seq2)[0]
         slope = (res2 - res) / step
         new = dg - res / slope if slope < 0.0 else 0.5 * (lo + hi)
         if new <= lo or new >= hi:
@@ -422,7 +443,7 @@ def _hill_update(
         dg = new
     seq = _hill_state(dg, tr, C, P, sig)
     dp = dg * seq
-    sy, h = _flowm(law, p_old + dp, offset)
+    sy, h = _flowm(law, p_old + dp)
     # the consistent tangent: E_xi = (C^-1 + dg P)^-1, n = P sigma
     Ci = np.empty((3, 3))
     _inv3(C, Ci)
@@ -568,13 +589,13 @@ def _yld_hessian(sig, al, a, T, N):  # pragma: no cover - compiled
 
 
 @njit(cache=True)
-def _yld_return(tr, p_old, law, al, a, T, Ci, offset, sig, n, N):  # pragma: no cover
+def _yld_return(tr, p_old, law, al, a, T, Ci, sig, n, N):  # pragma: no cover
     """The closest-point return of Yld2000-2d from the trial stress ``tr``: Newton's
     method on ``C⁻¹(σ − σ*) + Δγ n(σ) = 0``, ``σ_eq(σ) = σ_y(p + Δγ)`` with a
     backtracking line search on the residual (the large curvature of the biaxial region:
     Zhang et al. 2018); returns ``(Δγ, converged)``, the stress in ``sig``."""
     seq = _yld_eq(tr, al, a, T, n)
-    sy, h = _flowm(law, p_old, offset)
+    sy = _flowm(law, p_old)[0]
     scale = max(sy, 1.0)
     C = np.empty((3, 3))
     _inv3(Ci, C)
@@ -582,7 +603,7 @@ def _yld_return(tr, p_old, law, al, a, T, Ci, offset, sig, n, N):  # pragma: no 
     for i in range(3):
         Cn[i] = C[i, 0] * n[0] + C[i, 1] * n[1] + C[i, 2] * n[2]
     nCn = n[0] * Cn[0] + n[1] * Cn[1] + n[2] * Cn[2]
-    dg = max((seq - sy) / (nCn + max(h, 0.0)), 0.0)
+    dg = _first_increment(seq, nCn, law, p_old) if seq > sy else 0.0
     for i in range(3):
         sig[i] = tr[i] - dg * Cn[i]
     J = np.empty((4, 4))
@@ -593,7 +614,7 @@ def _yld_return(tr, p_old, law, al, a, T, Ci, offset, sig, n, N):  # pragma: no 
     dgt = dg
     for _ in range(80):
         seq = _yld_eq(sig, al, a, T, n)
-        syk, hk = _flowm(law, p_old + dg, offset)
+        syk, hk = _flowm(law, p_old + dg)
         err = 0.0
         for i in range(3):
             R[i] = (
@@ -623,7 +644,7 @@ def _yld_return(tr, p_old, law, al, a, T, Ci, offset, sig, n, N):  # pragma: no 
                 for i in range(3):
                     st[i] = sig[i] + t * dx[i]
                 seqt = _yld_eq(st, al, a, T, nt)
-                syt = _flowm(law, p_old + dgt, offset)[0]
+                syt = _flowm(law, p_old + dgt)[0]
                 errt = 0.0
                 for i in range(3):
                     ri = (
@@ -647,9 +668,7 @@ def _yld_return(tr, p_old, law, al, a, T, Ci, offset, sig, n, N):  # pragma: no 
 
 
 @njit(cache=True)
-def _yld_update(
-    sig_old, de, p_old, law, aniso, phi, E, nu, offset, out, Cp, mloc
-):  # pragma: no cover
+def _yld_update(sig_old, de, p_old, law, aniso, phi, E, nu, out, Cp, mloc):  # pragma: no cover
     """The plane-stress return mapping of Yld2000-2d (associated flow ``Δε_p = Δγ n``,
     ``Δp = Δγ``; the increment split in substeps if Newton's method fails): the stress
     (11, 22, 12) in ``out``, the consistent tangent ``Ξ − (Ξn)(Ξn)ᵀ/(nᵀΞn + h)``,
@@ -688,13 +707,13 @@ def _yld_update(
             for i in range(3):
                 tr[i] = start[i] + (C[i, 0] * de[0] + C[i, 1] * de[1] + C[i, 2] * de[2]) / nsub
             q = _yld_eq(tr, al, a, T, n)
-            sy = _flowm(law, p_cur, offset)[0]
+            sy = _flowm(law, p_cur)[0]
             if q - sy <= 1e-10 * max(sy, 1.0):  # an elastic substep
                 for i in range(3):
                     start[i] = tr[i]
                 last_plastic = False
                 continue
-            dg, conv = _yld_return(tr, p_cur, law, al, a, T, Ci, offset, sig, n, N)
+            dg, conv = _yld_return(tr, p_cur, law, al, a, T, Ci, sig, n, N)
             if not conv:
                 ok = False
                 break
@@ -718,7 +737,7 @@ def _yld_update(
         return p_cur - p_old, de33
     _yld_eq(start, al, a, T, n)
     _yld_hessian(start, al, a, T, N)
-    h = _flowm(law, p_cur, offset)[1]
+    h = _flowm(law, p_cur)[1]
     A = np.empty((3, 3))
     for i in range(3):
         for j in range(3):
@@ -743,7 +762,7 @@ def _yld_update(
 
 
 @njit(cache=True)
-def _point(F, Fn, sig_old, p_old, lam_old, law, aniso, E, nu, offset, sig_out, Cps, mvec):
+def _point(F, Fn, sig_old, p_old, lam_old, law, aniso, E, nu, sig_out, Cps, mvec):
     """Update of a layer of a Gauss point from ``Fn`` to ``F`` (2 x 2): the new in-plane
     Cauchy stress (11, 22, 12) in ``sig_out``, the condensed spatial tangent in ``Cps``,
     the derivative of ``ln J`` (in-plane trace plus thickness strain) in ``mvec``;
@@ -781,7 +800,7 @@ def _point(F, Fn, sig_old, p_old, lam_old, law, aniso, E, nu, offset, sig_out, C
         dp = 0.0
         ok = False
         for _ in range(60):
-            dp = _return_3d(sig3, de, p_old, law, G, K, offset, out, C)
+            dp = _return_3d(sig3, de, p_old, law, G, K, out, C)
             f = out[2]
             scale = abs(out[0]) + abs(out[1]) + abs(out[5]) + 1.0
             if abs(f) <= 1e-10 * scale:
@@ -810,11 +829,11 @@ def _point(F, Fn, sig_old, p_old, lam_old, law, aniso, E, nu, offset, sig_out, C
         dvec[0], dvec[1], dvec[2] = e00, e11, 2.0 * e01
         if yld:
             dp, de33 = _yld_update(
-                sig_old, dvec, p_old, law, aniso, aniso[9] + turn, E, nu, offset, outv, Cp, mloc
+                sig_old, dvec, p_old, law, aniso, aniso[9] + turn, E, nu, outv, Cp, mloc
             )
         else:
             dp, de33 = _hill_update(
-                sig_old, dvec, p_old, law, aniso, aniso[4] + turn, E, nu, offset, outv, Cp, mloc
+                sig_old, dvec, p_old, law, aniso, aniso[4] + turn, E, nu, outv, Cp, mloc
             )
         ok = True
     # turn the stress and the tangent by the rotation of the increment
@@ -856,7 +875,6 @@ def _elements(
     aniso,
     E,
     nu,
-    offset,
     h0,
     Ke,
     fe,
@@ -914,7 +932,6 @@ def _elements(
                     aniso[e, g, layer],
                     E[e, g, layer],
                     nu,
-                    offset,
                     so,
                     Cl,
                     ml,
@@ -975,7 +992,7 @@ def _elements(
 
 
 @njit(parallel=True, cache=True)
-def _replay(Fh, law, aniso, w0, h0, E, nu, offset, work, plastic):  # pragma: no cover
+def _replay(Fh, law, aniso, w0, h0, E, nu, work, plastic):  # pragma: no cover
     """Replay of the deformation gradients ``Fh`` (steps, e, 4, 2, 2) of the Gauss points
     with the flow laws ``law`` (e, 4, layers, 9): the stress work of each element up to
     each step (``work``, steps x e, N mm = mJ) and the plastic strain of its points
@@ -1011,7 +1028,6 @@ def _replay(Fh, law, aniso, w0, h0, E, nu, offset, work, plastic):  # pragma: no
                             aw,
                             E[e, g, layer],
                             nu,
-                            offset,
                             so,
                             Cl,
                             ml,
@@ -1234,7 +1250,8 @@ class Membrane:
     points and layers ``(kind, σ0, a, b)``, each ``(elements, 4, layers)`` — or two laws
     and the weight ``w`` of the second, ``(kind1, σ01, a1, b1, kind2, σ02, a2, b2, w)``,
     the flow stress of a point then ``(1 − w) σ_1(p) + w σ_2(p)`` (the phases of an
-    ideal design, the densities of a topology optimization) —, elasticity (MPa; Young's
+    ideal design, the densities of a topology optimization), or one
+    :class:`~morphogen.laser.materials.FlowLaw` for the whole specimen —, elasticity (MPa; Young's
     modulus one value or one per point and layer, ``(elements, 4, layers)``: phases of
     different stiffness), thickness (mm) and the critical plastic strains of the points
     (``critical``: the fracture of a brittle phase; infinite by default), local or averaged over
@@ -1243,7 +1260,11 @@ class Membrane:
     specimen, which turn freely about them); ``anisotropy``: Hill's 1948 coefficients and
     the angle of the rolling direction of the points ``(..., 5)`` (:func:`hill_from_r`;
     :data:`ISOTROPIC` by default: von Mises), or Barlat's Yld2000-2d coefficients, its
-    exponent and the angle ``(..., 10)`` (:func:`yld2000_from_data`)."""
+    exponent and the angle ``(..., 10)`` (:func:`yld2000_from_data`); ``offset``: that of
+    Ludwik's laws (one value or one per point and layer, or a pair of them for the two
+    laws of a point), by default the one with which
+    :func:`~morphogen.laser.materials.flow_parameters` writes its laws (or that of the
+    ``FlowLaw``): 0 for the parameters of a law ``σ0 + K p^n`` of the literature."""
 
     def __init__(
         self,
@@ -1257,11 +1278,16 @@ class Membrane:
         fracture_radius: float | None = None,
         springs=None,
         anisotropy=None,
+        offset=None,
     ):
         self.mesh = mesh
         self.coords = np.ascontiguousarray(mesh.nodes, dtype=float)
         self.quads = np.ascontiguousarray(mesh.quads, dtype=np.int64)
         self.points, self.dndX, self.w0 = mesh.gauss()
+        if isinstance(flow, FlowLaw):
+            offset = flow.offset if offset is None else offset
+            one = np.ones((len(self.quads), 4, 1))
+            flow = [v * one for v in (flow.code, flow.sigma0, flow.a, flow.b)]
         parts = [np.asarray(v, dtype=float) for v in flow]
         if len(parts) == 4:
             parts = parts + parts + [np.zeros_like(parts[0])]
@@ -1271,6 +1297,18 @@ class Membrane:
         shape = parts[0].shape
         if len(shape) != 3 or shape[:2] != (ne, 4):
             raise ValueError("flow: arrays of shape (elements, 4, layers)")
+        if offset is None:
+            offset = LUDWIK_OFFSET
+        pair = offset if isinstance(offset, (tuple, list)) else (offset, offset)
+        if len(pair) != 2:
+            raise ValueError("offset: one value, one per point and layer, or a pair of them")
+        for value in pair:
+            value = np.asarray(value, dtype=float)
+            if not np.all(value >= 0):
+                raise ValueError("offset: not negative")
+            parts.append(np.broadcast_to(value, shape))
+        #: The laws of the points, ``(elements, 4, layers, 11)``: the two laws, the weight
+        #: of the second and the offset of each
         self.law = np.ascontiguousarray(np.stack(np.broadcast_arrays(*parts), axis=-1))
         self.layers = shape[2]
         self.critical = (
@@ -1351,7 +1389,6 @@ class Membrane:
             self.aniso,
             self.moduli,
             self.poisson,
-            LUDWIK_OFFSET,
             self.thickness,
             Ke,
             fe,
@@ -1421,20 +1458,21 @@ class Replay:
 
 
 def replay(membrane: Membrane, history, law=None, critical=None, anisotropy=None) -> Replay:
-    """Replay the deformation gradients of the Gauss points recorded by
-    :func:`tensile_test` (``record_history``) with the flow laws ``law`` (the
-    membrane's by default; an array ``(elements, 4, layers, 9)`` like
-    ``Membrane.law``) and the ``critical`` plastic strains (the fracture of the
-    membrane, its radius): the work and the fracture each element would have seen had
-    it followed the same path with another material (the kinematics held, the
-    first-order effect of a change of material: the sensitivities of
-    :mod:`morphogen.laser.cells`)."""
+    """Replay the deformation gradients of the Gauss points recorded by :func:`tensile_test`
+    (``record_history``) with the flow laws ``law`` (the membrane's by default; an array
+    ``(elements, 4, layers, 11)`` like ``Membrane.law``, or its first 9 columns: the offsets
+    then those of the membrane) and the ``critical`` plastic strains (the fracture of the
+    membrane, its radius): the work and the fracture each element would have seen had it
+    followed the same path with another material (the kinematics held, the first-order
+    effect of a change of material: the sensitivities of :mod:`morphogen.laser.cells`)."""
     if not history:
         raise ValueError("replay: no history (tensile_test(record_history=True))")
     strain = np.array([h[0] for h in history], dtype=float)
     disp = np.array([h[1] for h in history], dtype=float)
     Fh = np.ascontiguousarray(np.stack([h[2] for h in history]))
     law = membrane.law if law is None else np.ascontiguousarray(law, dtype=float)
+    if law.shape == (*membrane.law.shape[:3], 9):
+        law = np.concatenate([law, membrane.law[..., 9:]], axis=-1)
     if law.shape != membrane.law.shape:
         raise ValueError(f"replay: law of shape {membrane.law.shape}")
     if critical is None:
@@ -1458,7 +1496,6 @@ def replay(membrane: Membrane, history, law=None, critical=None, anisotropy=None
         membrane.thickness,
         membrane.moduli,
         membrane.poisson,
-        LUDWIK_OFFSET,
         work,
         plastic,
     )

@@ -19,6 +19,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from morphogen.behaviours import HyperelasticSheet, identify_fields
 from morphogen.fracture.bending import BendingSpecimen, beam_stiffness, rilem_fracture_energy
 from morphogen.fracture.pfczm import SOFTENING, _omega
 from morphogen.homogenization import Hyperelasticity
@@ -40,6 +41,7 @@ from morphogen.validation import (
     numerical_uncertainty,
     polyurethane,
     polyurethane_curves,
+    polyurethane_field_test,
     prepare_mixed_mode_tests,
     prepare_mortar_beams,
     prepare_polyurethane_curves,
@@ -671,6 +673,38 @@ def test_the_raw_curves_fetched_and_checked(tmp_path, monkeypatch):
     with pytest.raises(OSError, match="MD5"):
         fetch_polyurethane_curves(tmp_path)
     assert not (tmp_path / "e2.npz").exists() and (tmp_path / "e1.npz").exists()
+
+
+def test_the_reader_of_the_t_shaped_specimen(tmp_path):
+    """Files like those of the record: the image 0 undeformed, the rows counted downwards,
+    the displacements in pixels; the gradients, the scale, the held sides, and the law whose
+    force was written found again."""
+    h5py = pytest.importorskip("h5py")
+    law = HyperelasticSheet({"c10": 1.2, "c01": 0.4})
+    x, y = np.meshgrid(np.arange(100, 300, 5.0), np.arange(500, 900, 5.0))
+    nodes = np.column_stack([x.ravel(), y.ravel(), np.ones(x.size)])
+    stretch = np.linspace(1.0, 1.3, 7)
+    scale = polyurethane.T_SPECIMEN["pixel"]
+    with h5py.File(tmp_path / "TPS_2.hdf5", "w") as file:
+        file["region/nodes"] = nodes
+        for k, s in enumerate(stretch):
+            u = np.column_stack([(s**-0.5 - 1) * nodes[:, 0], (s - 1) * (nodes[:, 1] - 900.0),
+                                 0 * nodes[:, 0]])  # fmt: skip
+            file[f"output/u/{k:05d}"] = u
+    force = law.tension(stretch[1:]) * 200 * scale * 2.3
+    np.savetxt(tmp_path / "force_vfm.csv", force, header="force [N]", comments="")
+    test = polyurethane_field_test(tmp_path)
+    assert test.gradients.shape == (6, 3200, 2, 2) and test.held == (True, False)
+    assert test.thickness == 2.3 and test.length == pytest.approx(400 * scale)
+    expected = np.array([np.diag([s**-0.5, s]) for s in stretch[1:]])
+    np.testing.assert_allclose(test.gradients[:, 17], expected, atol=1e-9)
+    half = polyurethane_field_test(tmp_path, every=2, held=(False, False))
+    np.testing.assert_allclose(half.force, force[1::2])
+    fit = identify_fields(HyperelasticSheet({"c10": 1.0, "c01": 1.0}), half)
+    np.testing.assert_allclose(fit.values, [1.2, 0.4], rtol=1e-6)
+    double = polyurethane_field_test(tmp_path, pixel=2 * scale, every=3, held=(False, False))
+    fit = identify_fields(HyperelasticSheet({"c10": 1.0, "c01": 1.0}), double)
+    np.testing.assert_allclose(fit.values, [0.6, 0.2], rtol=1e-6)
 
 
 # -- held-out groups and the stable range ---------------------------------------------------

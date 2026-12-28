@@ -9,7 +9,7 @@ import pytest
 from scipy.optimize import brentq
 
 from morphogen.laser import SheetCase, case_volume, sheet_material, sheet_volume, volume_tension
-from morphogen.laser.materials import LAWS, FlowLaw
+from morphogen.laser.materials import LAWS, LUDWIK_OFFSET, FlowLaw
 from morphogen.laser.solid import flow_plasticity, hardening_stress
 
 STEEL = sheet_material("aisi430")
@@ -36,7 +36,7 @@ def test_flow_laws_as_von_mises_plasticity():
     assert hardening_stress(voce, p) == pytest.approx(FlowLaw("voce", 600.0, 250.0, 18.0).stress(p))
     for kind, s0, a, b in (("ludwik", 290.0, 520.0, 0.45), ("swift", 400.0, 900.0, 0.15),
                            ("ludwik", 700.0, 300.0, 0.6)):  # fmt: skip
-        law = FlowLaw(kind, s0, a, b)
+        law = FlowLaw(kind, s0, a, b, offset=LUDWIK_OFFSET)
         fitted = flow_plasticity(kind, s0, a, b)
         assert fitted.yield_stress == pytest.approx(float(law.stress(0.0)))
         assert hardening_stress(fitted, p) == pytest.approx(law.stress(p), rel=0.015)
@@ -44,7 +44,7 @@ def test_flow_laws_as_von_mises_plasticity():
         assert flow_plasticity(LAWS.index(kind), s0, a, b) == fitted  # by its index
     for hv in (160.0, 208.0, 320.0):  # the laws of the hardnesses of a steel
         kind, s0, a, b = STEEL.strength.flow(np.array([hv]), young=STEEL.young)
-        law = FlowLaw(LAWS[int(kind[0])], float(s0[0]), float(a[0]), float(b[0]))
+        law = FlowLaw(LAWS[int(kind[0])], float(s0[0]), float(a[0]), float(b[0]), LUDWIK_OFFSET)
         fitted = flow_plasticity(int(kind[0]), s0[0], a[0], b[0])
         assert hardening_stress(fitted, p) == pytest.approx(law.stress(p), rel=0.015)
     with pytest.raises(ValueError, match="strain"):
