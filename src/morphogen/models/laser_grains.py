@@ -44,6 +44,7 @@ from typing import ClassVar
 import numpy as np
 from scipy.spatial import cKDTree
 
+from morphogen import settings
 from morphogen._utils import check_positive
 from morphogen.domain import Domain
 from morphogen.models.base import Model, param, register
@@ -262,15 +263,11 @@ class LaserGrains(Model):
         speed = self.speed * 1e-3 / (a * metre)
         half, depth = self.width / (2 * a), self.depth / a
         tail = self.length / a - half
-        # the substrate: the cells of random points
-        volume = nx * ny * bottom * a**3
-        count = max(1, round(volume / (math.pi / 6 * self.substrate_grain**3)))
-        seeds = rng.random((count, 3)) * (nx, ny, bottom)
         grain = np.full(shape, EMPTY, dtype=np.int32)
         solid = np.zeros(shape, dtype=np.uint8)
         solid[:, :, :bottom] = 1
-        points = np.indices((nx, ny, bottom)).reshape(3, -1).T + 0.5
-        grain[:, :, :bottom] = cKDTree(seeds).query(points)[1].reshape(nx, ny, bottom)
+        grain[:, :, :bottom], count = self._random_grains((nx, ny, bottom), a,
+                                                          self.substrate_grain, rng)  # fmt: skip
         angles = [random_orientations(rng, count)]
         axes = euler_to_matrix(angles[0])
         x, y = np.arange(nx) + 0.5 - nx / 2, np.arange(ny) + 0.5 - ny / 2
@@ -322,6 +319,20 @@ class LaserGrains(Model):
         return grain, solid, np.concatenate(angles), layers, scan
 
     @staticmethod
+    def _random_grains(shape, cell: float, diameter: float, rng) -> tuple[np.ndarray, int]:
+        """The labels of the cells of random points in a box, grains of a mean ``diameter``, and
+        their number."""
+        volume = shape[0] * shape[1] * shape[2] * cell**3
+        count = max(1, round(volume / (math.pi / 6 * diameter**3)))
+        near = cKDTree(rng.random((count, 3)) * shape)
+        labels = np.empty(shape, dtype=np.int32)
+        plane = np.indices((1, *shape[1:])).reshape(3, -1).T + 0.5
+        for i in range(shape[0]):  # (a plane at a time holds little memory)
+            points = plane + np.array([i, 0, 0])
+            labels[i] = near.query(points, workers=settings.workers())[1].reshape(shape[1:])
+        return labels, count
+
+    @staticmethod
     def _cubic(law) -> bool:
         from morphogen.kernels.solidification import CUBIC
 
@@ -331,19 +342,111 @@ class LaserGrains(Model):
         """The cells, the times, the phases and the orientations of the nuclei of a pool: each
         of the phase that grows the faster at its undercooling (the second one if they are
         equal)."""
-        from morphogen.kernels.solidification import LIQUID, _velocity
+        from morphogen.kernels.solidification import LIQUID
 
         if self.nuclei == 0:
             return np.empty(0, np.int64), np.empty(0), np.empty(0, np.uint8), np.empty((0, 3))
         cells = np.flatnonzero(part == LIQUID)
         count = rng.poisson(self.nuclei * self.cell**3 * len(cells))
         sites = rng.choice(cells, size=min(count, len(cells)), replace=False)
-        under = np.maximum(rng.normal(*self.nucleation, size=len(sites)), 0.0)
+        under, phases = self._undercoolings(len(sites), laws, rng)
         times = liquidus.ravel()[sites] + under / self.cooling_rate
-        phases = np.zeros(len(sites), dtype=np.uint8)
+        return sites, times, phases, random_orientations(rng, len(sites))
+
+    def _undercoolings(self, count: int, laws, rng) -> tuple[np.ndarray, np.ndarray]:
+        """The undercoolings of nuclei, and the phase of each."""
+        from morphogen.kernels.solidification import _velocity
+
+        under = np.maximum(rng.normal(*self.nucleation, size=count), 0.0)
+        phases = np.zeros(count, dtype=np.uint8)
         if len(laws) > 1:
             phases[:] = [_velocity(u, laws[1]) >= _velocity(u, laws[0]) for u in under]
-        return sites, times, phases, random_orientations(rng, len(sites))
+        return under, phases
+
+    def grow(self, history, seed: SeedLike = None, *, powder_grain: float = 0.0) -> LatticeField:
+        """The grains of printed layers whose melting is known, from a simulation of the pool for
+        instance: ``history`` is a :class:`~morphogen.io.melting.MeltingHistory`, or the list of
+        those of the successive layers, each ``layer`` above the one before. The pool, the scan
+        and the ``cell`` of the model are not used: every cell melts and cools as the history
+        says, each time at its own rate.
+
+        The metal under the first layer (``layer`` under its surface) is a substrate of random
+        grains, and above it there is nothing to melt but powder: without crystals, or, with
+        ``powder_grain``, of random grains of that mean diameter. The box is that of the points
+        that melt, with two planes of cells more at its foot; the grains near its sides lack their
+        neighbours."""
+        from morphogen.kernels.solidification import EMPTY, LIQUID, solidify_history
+
+        layers = list(history) if isinstance(history, (list, tuple)) else [history]
+        if not layers:
+            raise ValueError("grow: one layer at least")
+        if powder_grain < 0:
+            raise ValueError("grow: powder grains of a positive diameter, or 0")
+        a, unit = layers[0].spacing, layers[0].unit
+        if any(h.unit != unit or abs(h.spacing / a - 1) > 1e-6 for h in layers):
+            raise ValueError("grow: layers of the same cells")
+        rise = round(self.layer / a)
+        if rise < 1 or abs(self.layer / a - rise) > 1e-3:
+            raise ValueError(f"grow: a layer of {self.layer:g} {unit} is not a whole number of "
+                             f"cells of {a:g}")  # fmt: skip
+        # the corner of the points of each layer, in cells from that of the first one
+        at = (np.array([h.origin for h in layers]) - layers[0].origin) / a
+        corners = np.rint(at).astype(int)
+        if np.abs(at - corners).max() > 0.2:
+            raise ValueError("grow: layers whose points are not on one grid")
+        corners[:, 2] += rise * np.arange(len(layers))
+        ends = corners + [h.shape for h in layers]
+        plate = ends[0, 2] - rise  # the first plane above the substrate
+        low, high = corners.min(axis=0), ends.max(axis=0)
+        low[2] = min(low[2], plate) - 2
+        shape, plate = tuple(int(n) for n in high - low), int(plate - low[2])
+        rng, seed_info = make_rng(seed)
+        laws = self.laws()
+        for law in laws:  # cells per second
+            law[[1, 2, 3] if self._cubic(law) else [1, 3]] /= a * METRES[unit]
+        grain = np.full(shape, EMPTY, dtype=np.int32)
+        grain[:, :, :plate], count = self._random_grains((*shape[:2], plate), a,
+                                                         self.substrate_grain, rng)  # fmt: skip
+        if powder_grain:
+            powder, more = self._random_grains((*shape[:2], shape[2] - plate), a, powder_grain,
+                                               rng)  # fmt: skip
+            grain[:, :, plate:] = powder + count
+            count += more
+        angles = [random_orientations(rng, count)]
+        axes = euler_to_matrix(angles[0])
+        last = np.zeros(shape, dtype=np.uint8)
+        for corner, h in zip(corners - low, layers, strict=True):
+            order = np.argsort(h.melting, kind="stable")
+            nuclei = min(rng.poisson(self.nuclei * a**3 * len(order)), len(order))
+            event = np.sort(rng.choice(len(order), size=nuclei, replace=False))
+            under, kinds = self._undercoolings(nuclei, laws, rng)
+            angles.append(random_orientations(rng, nuclei))
+            first = len(axes)
+            axes = np.concatenate([axes, euler_to_matrix(angles[-1])])
+            liquidus, rate = h.liquidus[order], h.cooling_rate[order].astype(float)
+            # the planes of the layer, and one of the solid under them
+            planes = np.s_[:, :, corner[2] - 1 : corner[2] + h.shape[2]]
+            part, kept = np.ascontiguousarray(grain[planes]), np.ascontiguousarray(last[planes])
+            cells = h.cells[order] + np.array([corner[0], corner[1], 1])
+            solidify_history(part, kept, axes, np.ravel_multi_index(cells.T, part.shape),
+                             h.melting[order], liquidus, rate, laws, event,
+                             liquidus[event] + under / rate[event], kinds, first)  # fmt: skip
+            lost = part == LIQUID  # no solid around it
+            part[lost], kept[lost] = EMPTY, 0
+            grain[planes], last[planes] = part, kept
+        present, compact = np.unique(grain[grain >= 0], return_inverse=True)
+        labels = np.full(shape, -1, dtype=np.int32)
+        labels[grain >= 0] = compact
+        phases = np.where(last > 0, last, grain >= 0).astype(np.uint8)
+        attributes = {"layers": len(layers), "unmelted": float(np.mean(grain < 0))}
+        if len(self.second_growth):
+            attributes["second_phase"] = float(np.sum(last == 2) / max(1, np.sum(last > 0)))
+        corner = np.array(layers[0].origin) + (low - 0.5) * a
+        domain = Domain(tuple(float(n * a) for n in shape), origin=tuple(map(float, corner)),
+                        periodic=False, unit=unit)  # fmt: skip
+        return LatticeField(domain, phases, labels=labels,
+                            orientations=np.concatenate(angles)[present], attributes=attributes,
+                            model=self, seed=seed_info)  # fmt: skip
 
 
 __all__ = ["LAWS", "METRES", "STEEL_316L", "LaserGrains"]

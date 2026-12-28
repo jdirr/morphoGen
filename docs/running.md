@@ -67,6 +67,13 @@ morphogen bands rods.vti --material 0=permittivity:1 1=permittivity:8.9 --waves 
     --path G X M G --figure bands.png      # band structure and gaps of a photonic crystal
 morphogen bands diamond.vti --material 0=permittivity:1 1=permittivity:11.56 \
     --waves electromagnetic --coarsen 4    # light in a three-dimensional crystal
+morphogen bands sheet.vti --materials rubber.yaml --waves plane \
+    --load "t=0,1 n=8 E22=0,-0.08 E33=0" --figure gaps.png   # the gaps of a cell under load
+morphogen row cell.vti --materials phases.yaml --count 8 --range 0.5 4 50 --shaken \
+    --figure transmissibility.png         # eight cells shaken at their base
+morphogen dynamic-density resonators.vti --materials phases.yaml --matrix 0   # their band gaps
+morphogen row beam.vti --materials piezo.yaml --phases 0 1 --count 10 --free z --wave 0 0 1 \
+    --range 1.5e4 2.5e4 40 --live 1:+z --ground 1:-z --shunt R=13e3 L=0.2   # power harvested
 morphogen gui                             # graphical interface in the browser
 morphogen template workflow -o chain.yaml # the whole chain: model, mesh, fields, videos
 morphogen laser laser.yaml                # a laser-architectured sheet and its laser path

@@ -67,7 +67,7 @@ from scipy.spatial import cKDTree
 
 from morphogen.automata.lattice import NEIGHBOURHOODS
 
-#: Lattices of cells: the planar tilings (prisms in 3D), then the 3D lattices.
+#: Lattices of cells, first the planar tilings (prisms in 3D), then the 3D lattices.
 LATTICES = (
     "square", "triangular", "hexagonal", "penrose", "ammann_beenker", "bcc", "fcc",
     "icosahedral",

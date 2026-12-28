@@ -145,11 +145,11 @@ from morphogen.models.laser_grains import STEEL_316L
 
 steel = LaserGrains(
     **STEEL_316L,
-    width=157,
-    depth=114,
-    length=255,
+    width=180,
+    depth=115,
+    length=590,
     speed=750,
-    cooling_rate=4.65e6,
+    cooling_rate=4.4e5,
     hatch=75,
     layer=50,
     angles=(0,),
@@ -159,6 +159,18 @@ steel = LaserGrains(
 )
 part = steel.generate(mg.Domain((100, 100, 100), periodic=False, unit="um"), seed=0)
 print(part.attributes["second_phase"])  # the share of ferrite
+```
+
+Where a simulation of the pool gives the melting and the cooling of each point, in the files that
+ExaCA reads, the grains grow from that history instead of a pool of given shape
+([theory](theory.md), §403):
+
+```python
+from morphogen.io import read_melting_history
+
+history = read_melting_history("layer.csv", x=(0, 200), y=(0, 200))  # a part of it, in um
+print(history.tracks())  # the width, depth, length, speed and cooling rate of each track
+part = LaserGrains(**STEEL_316L, layer=50).grow(history, seed=0)  # or a list, layer by layer
 ```
 
 A map is a section: where the third dimension matters, a polycrystal of space takes the
