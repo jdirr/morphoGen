@@ -10,7 +10,11 @@ with them.
   fetched in the same way;
 * :mod:`morphogen.validation.polyurethane`: the uniaxial tension of eighteen dumb-bells of
   a polyurethane adhesive at three strain rates (:func:`polyurethane_curves`), shipped in
-  the same way;
+  the same way, and the displacements of a T-shaped specimen measured by digital image
+  correlation (:func:`polyurethane_field_test`), fetched at run time;
+* :mod:`morphogen.validation.notched_sheets`: the public virtual tests of Marek (2026) for the
+  virtual fields method, notched steel sheets whose laws are known, simulated and measured
+  as in an experiment (:func:`~morphogen.validation.notched_sheets.notched_test`);
 * :mod:`morphogen.validation.composite_paths`: the 9,957 random loading paths of an
   elasto-plastic fibre composite of Wu et al. (2020), fetched at run time
   (:func:`~morphogen.validation.composite_paths.fetch_composite_paths`), the measure of the
@@ -258,9 +262,12 @@ from morphogen.validation.mortar import (
 )
 from morphogen.validation.polyurethane import (
     POLYURETHANE,
+    T_SPECIMEN,
     TensileCurve,
     fetch_polyurethane_curves,
+    fetch_polyurethane_fields,
     polyurethane_curves,
+    polyurethane_field_test,
     prepare_polyurethane_curves,
 )
 from morphogen.validation.wing_box import WING_BOX, fetch_wing_box_report
@@ -269,6 +276,7 @@ __all__ = [
     "MIXED_MODE_TESTS",
     "MORTAR_BEAMS",
     "POLYURETHANE",
+    "T_SPECIMEN",
     "WING_BOX",
     "Beam",
     "MixedModeTest",
@@ -282,6 +290,7 @@ __all__ = [
     "fetch_mixed_mode_tests",
     "fetch_mortar_beams",
     "fetch_polyurethane_curves",
+    "fetch_polyurethane_fields",
     "fetch_wing_box_report",
     "input_uncertainty",
     "loading_stiffness",
@@ -289,6 +298,7 @@ __all__ = [
     "mortar_beams",
     "numerical_uncertainty",
     "polyurethane_curves",
+    "polyurethane_field_test",
     "prepare_mixed_mode_tests",
     "prepare_mortar_beams",
     "prepare_polyurethane_curves",

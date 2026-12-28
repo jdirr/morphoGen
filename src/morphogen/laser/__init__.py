@@ -49,6 +49,9 @@ The chain of a study (after Wang's thesis, PIMM 2022, and the ANR project SCOLAS
 * :mod:`morphogen.laser.solid`: the treated sheet in its volume, voxels of graded
   elastoplastic phases with free faces for the solvers of three-dimensional fields
   (its tensile test by FFT, its fields across the thickness);
+* :mod:`morphogen.laser.identification`: the flow laws and the anisotropy of a sheet, or
+  of both phases of a treated sheet, from the fields and the force of one test (the
+  virtual fields method), and whether a pattern makes them identifiable;
 * :mod:`morphogen.laser.run`: configuration files and outputs (``morphogen laser``).
 """
 
@@ -120,6 +123,13 @@ from morphogen.laser.heat import (
     rosenthal_line,
     rosenthal_point,
     track_kernel,
+)
+from morphogen.laser.identification import (
+    PatternTest,
+    PlasticSheet,
+    law_error,
+    pattern_test,
+    track_labels,
 )
 from morphogen.laser.materials import (
     PRESETS,
@@ -219,10 +229,12 @@ __all__ = [
     "MulticycleSteel",
     "OptimizationResult",
     "Parameter",
+    "PatternTest",
     "PeakHardening",
     "PeakSoftening",
     "PeriodicCell",
     "Phase",
+    "PlasticSheet",
     "QuadMesh",
     "Replay",
     "SensorFit",
@@ -269,6 +281,7 @@ __all__ = [
     "keyhole_depth",
     "keyhole_number",
     "lattice",
+    "law_error",
     "load_laser_config",
     "load_test",
     "locate_sensors",
@@ -279,6 +292,7 @@ __all__ = [
     "moving_source_grid",
     "optimize",
     "path_temperature",
+    "pattern_test",
     "periodic_lines",
     "pixelate",
     "reduce_basis",
@@ -296,6 +310,7 @@ __all__ = [
     "three_point_bending",
     "topology",
     "track_kernel",
+    "track_labels",
     "track_membrane",
     "track_stack",
     "treatable",

@@ -663,8 +663,11 @@ morphogen.behaviours: DragHardening
 morphogen.behaviours: DruckerPrager
 morphogen.behaviours: EvolvingRecovery
 morphogen.behaviours: Experiment
+morphogen.behaviours: FieldIdentification
+morphogen.behaviours: FieldTest
 morphogen.behaviours: Garofalo
 morphogen.behaviours: Hill
+morphogen.behaviours: HyperelasticSheet
 morphogen.behaviours: Isotropic
 morphogen.behaviours: Kelvin
 morphogen.behaviours: Linear
@@ -690,11 +693,14 @@ morphogen.behaviours: calibrate
 morphogen.behaviours: creep
 morphogen.behaviours: cyclic
 morphogen.behaviours: discover
+morphogen.behaviours: displacement_gradient
 morphogen.behaviours: elasticity_from_config
 morphogen.behaviours: history
+morphogen.behaviours: identify_fields
 morphogen.behaviours: infer
 morphogen.behaviours: infer_behaviour
 morphogen.behaviours: mechanism_from_config
+morphogen.behaviours: phase_regions
 morphogen.behaviours: relaxation
 morphogen.behaviours: shear
 morphogen.behaviours: tension
@@ -918,6 +924,29 @@ morphogen.behaviours.rheology.prony(law)
 morphogen.behaviours.rheology.slider(sy, label='')
 morphogen.behaviours.rheology.spring(E, label='')
 morphogen.behaviours.rheology.svg(item, *, title='', scale=1.0)
+morphogen.behaviours.virtual_fields.FieldIdentification(laws, tests, fields, names, values, errors, correlation, condition, forces, imbalance, converged, evaluations, options)
+morphogen.behaviours.virtual_fields.FieldIdentification.check_steps(self, every=2)
+morphogen.behaviours.virtual_fields.FieldIdentification.force_error(self, test=0)
+morphogen.behaviours.virtual_fields.FieldIdentification.law
+morphogen.behaviours.virtual_fields.FieldIdentification.parameters
+morphogen.behaviours.virtual_fields.FieldIdentification.table(self)
+morphogen.behaviours.virtual_fields.FieldTest(points, gradients, force, areas, thickness, axis=0, ends=None, labels=None, angle=0.0, mesh=None, held=(False, False), sides=None, name='test')
+morphogen.behaviours.virtual_fields.FieldTest.from_displacements(cls, points, displacements, force, areas, thickness, *, window, order=1, regions=None, **options)
+morphogen.behaviours.virtual_fields.FieldTest.length
+morphogen.behaviours.virtual_fields.FieldTest.select(self, steps)
+morphogen.behaviours.virtual_fields.HyperelasticSheet(coefficients, free=None)
+morphogen.behaviours.virtual_fields.HyperelasticSheet.limits
+morphogen.behaviours.virtual_fields.HyperelasticSheet.names
+morphogen.behaviours.virtual_fields.HyperelasticSheet.piola(self, gradients, *, angle=0.0, derivatives=True)
+morphogen.behaviours.virtual_fields.HyperelasticSheet.scales
+morphogen.behaviours.virtual_fields.HyperelasticSheet.tension(self, stretch)
+morphogen.behaviours.virtual_fields.HyperelasticSheet.values
+morphogen.behaviours.virtual_fields.HyperelasticSheet.with_values(self, values)
+morphogen.behaviours.virtual_fields.VIRTUAL_FIELDS
+morphogen.behaviours.virtual_fields.displacement_gradient(points, displacements, window, *, order=1, regions=None)
+morphogen.behaviours.virtual_fields.gradient_operators(points, window, *, order=1, regions=None)
+morphogen.behaviours.virtual_fields.identify_fields(laws, tests, *, fields='sensitivity', scale_fraction=0.3, tolerance=1e-06, settled=0.02, max_updates=12)
+morphogen.behaviours.virtual_fields.phase_regions(points, labels, reach)
 morphogen.benchmarks: METHODS
 morphogen.benchmarks: NAMES
 morphogen.benchmarks: QUICK
@@ -5277,10 +5306,12 @@ morphogen.laser: MetalProperties
 morphogen.laser: MulticycleSteel
 morphogen.laser: OptimizationResult
 morphogen.laser: Parameter
+morphogen.laser: PatternTest
 morphogen.laser: PeakHardening
 morphogen.laser: PeakSoftening
 morphogen.laser: PeriodicCell
 morphogen.laser: Phase
+morphogen.laser: PlasticSheet
 morphogen.laser: QuadMesh
 morphogen.laser: Replay
 morphogen.laser: SensorFit
@@ -5327,6 +5358,7 @@ morphogen.laser: keyhole_aspect
 morphogen.laser: keyhole_depth
 morphogen.laser: keyhole_number
 morphogen.laser: lattice
+morphogen.laser: law_error
 morphogen.laser: load_laser_config
 morphogen.laser: load_test
 morphogen.laser: locate_sensors
@@ -5337,6 +5369,7 @@ morphogen.laser: moving_source
 morphogen.laser: moving_source_grid
 morphogen.laser: optimize
 morphogen.laser: path_temperature
+morphogen.laser: pattern_test
 morphogen.laser: periodic_lines
 morphogen.laser: pixelate
 morphogen.laser: reduce_basis
@@ -5354,6 +5387,7 @@ morphogen.laser: tensile_test
 morphogen.laser: three_point_bending
 morphogen.laser: topology
 morphogen.laser: track_kernel
+morphogen.laser: track_labels
 morphogen.laser: track_membrane
 morphogen.laser: track_stack
 morphogen.laser: treatable
@@ -5525,6 +5559,25 @@ morphogen.laser.heat.moving_source_grid(xi, y, z, beam, thickness, props, *, bot
 morphogen.laser.heat.rosenthal_line(xi, y, power, speed, thickness, props, ambient=20.0, *, losses=True)
 morphogen.laser.heat.rosenthal_point(xi, y, z, power, speed, props, ambient=20.0)
 morphogen.laser.heat.track_kernel(beam, thickness, props, *, bottom=None, configuration='single', layers=1, ambient=20.0, cutoff=None, distances=48, times=240, nodes=1200, max_reach=None)
+morphogen.laser.identification.FLOW_NAMES
+morphogen.laser.identification.HILL_NAMES
+morphogen.laser.identification.PatternTest(specimen, laws, labels, mesh, displacements, force, strains)
+morphogen.laser.identification.PatternTest.measured(self, spacing, window, *, order=1, inside=True, noise=0.0, margin=None, seed=0, angle=0.0, **options)
+morphogen.laser.identification.PlasticSheet(flow, anisotropy=None, exponent=6.0, young=210000.0, poisson=0.3, free=None, guess=None)
+morphogen.laser.identification.PlasticSheet.coefficients
+morphogen.laser.identification.PlasticSheet.criterion(self, angle=0.0)
+morphogen.laser.identification.PlasticSheet.from_alpha(cls, flow, alpha, exponent=6.0, **options)
+morphogen.laser.identification.PlasticSheet.limits
+morphogen.laser.identification.PlasticSheet.names
+morphogen.laser.identification.PlasticSheet.piola(self, gradients, *, angle=0.0, derivatives=True)
+morphogen.laser.identification.PlasticSheet.profile(self, angles=(0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 90.0))
+morphogen.laser.identification.PlasticSheet.scales
+morphogen.laser.identification.PlasticSheet.values
+morphogen.laser.identification.PlasticSheet.with_values(self, values)
+morphogen.laser.identification.YLD_NAMES
+morphogen.laser.identification.law_error(law, reference, strain, *, start=0.001)
+morphogen.laser.identification.pattern_test(specimen, laws, labels, *, max_strain=0.06, step=0.001, max_step=0.002, angle=0.0)
+morphogen.laser.identification.track_labels(path, width)
 morphogen.laser.materials.FlowLaw(kind, sigma0, a, b, offset=0.0)
 morphogen.laser.materials.FlowLaw.code
 morphogen.laser.materials.FlowLaw.from_tensile(cls, yield_strength, tensile_strength, uniform_elongation, young=210000.0)
@@ -11536,6 +11589,7 @@ morphogen.theory.spherocylinder_covariogram(along, across, radius, length)
 morphogen.validation: MIXED_MODE_TESTS
 morphogen.validation: MORTAR_BEAMS
 morphogen.validation: POLYURETHANE
+morphogen.validation: T_SPECIMEN
 morphogen.validation: WING_BOX
 morphogen.validation: Beam
 morphogen.validation: MixedModeTest
@@ -11549,6 +11603,7 @@ morphogen.validation: fetch_mechanical_mnist
 morphogen.validation: fetch_mixed_mode_tests
 morphogen.validation: fetch_mortar_beams
 morphogen.validation: fetch_polyurethane_curves
+morphogen.validation: fetch_polyurethane_fields
 morphogen.validation: fetch_wing_box_report
 morphogen.validation: input_uncertainty
 morphogen.validation: loading_stiffness
@@ -11556,6 +11611,7 @@ morphogen.validation: mixed_mode_tests
 morphogen.validation: mortar_beams
 morphogen.validation: numerical_uncertainty
 morphogen.validation: polyurethane_curves
+morphogen.validation: polyurethane_field_test
 morphogen.validation: prepare_mixed_mode_tests
 morphogen.validation: prepare_mortar_beams
 morphogen.validation: prepare_polyurethane_curves
@@ -12200,6 +12256,22 @@ morphogen.validation.notched_fatigue.read(field, distance)
 morphogen.validation.notched_fatigue.reader(field, method)
 morphogen.validation.notched_fatigue.santus_lengths(methods=('line', 'point', 'volume'))
 morphogen.validation.notched_fatigue.specimen_of(test)
+morphogen.validation.notched_sheets.ARCHIVES
+morphogen.validation.notched_sheets.DOI
+morphogen.validation.notched_sheets.IDENTIFIED
+morphogen.validation.notched_sheets.LICENCE
+morphogen.validation.notched_sheets.POISSON
+morphogen.validation.notched_sheets.PUBLISHED
+morphogen.validation.notched_sheets.SOURCES
+morphogen.validation.notched_sheets.TESTS
+morphogen.validation.notched_sheets.THICKNESS
+morphogen.validation.notched_sheets.TRUTH
+morphogen.validation.notched_sheets.URL
+morphogen.validation.notched_sheets.YOUNG
+morphogen.validation.notched_sheets.fetch(directory, *, timeout=600.0)
+morphogen.validation.notched_sheets.identified(directory, material, *, start=None, **options)
+morphogen.validation.notched_sheets.notched_test(directory, name, *, window=None, order=1, every=1, **options)
+morphogen.validation.notched_sheets.truth(material)
 morphogen.validation.opensg_cases.BEAMS
 morphogen.validation.opensg_cases.BeamCase(name, sg, refined, element_types, mesh, split, image, materials, reference, axis=2, aperiodic=False, thermal=None, thermal_index=None)
 morphogen.validation.opensg_cases.CASES
@@ -12315,12 +12387,16 @@ morphogen.validation.polyurethane.BLOCK
 morphogen.validation.polyurethane.POLYURETHANE
 morphogen.validation.polyurethane.POLYURETHANE_FILES
 morphogen.validation.polyurethane.POLYURETHANE_URL
+morphogen.validation.polyurethane.T_SPECIMEN
+morphogen.validation.polyurethane.T_SPECIMEN_FILES
 morphogen.validation.polyurethane.TensileCurve(name, batch, rate, strain, stress)
 morphogen.validation.polyurethane.TensileCurve.break_strain
 morphogen.validation.polyurethane.TensileCurve.nominal
 morphogen.validation.polyurethane.TensileCurve.stretch
 morphogen.validation.polyurethane.fetch_polyurethane_curves(directory, *, timeout=60.0)
+morphogen.validation.polyurethane.fetch_polyurethane_fields(directory, *, timeout=600.0)
 morphogen.validation.polyurethane.polyurethane_curves()
+morphogen.validation.polyurethane.polyurethane_field_test(directory, *, pixel=None, window=60.0, every=1, **options)
 morphogen.validation.polyurethane.prepare_polyurethane_curves(directory, output=None, *, block=4)
 morphogen.validation.printed_bars.Coupon(test, number, axis, side, raster, gap, width, thickness, weight, force, travel=None, strain=None, strain_force=None)
 morphogen.validation.printed_bars.Coupon.modulus(self, window=None)
