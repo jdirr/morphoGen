@@ -7,11 +7,14 @@ interface; the conic optimum of small cells by an interior-point solver; the min
 graph; and the published values of Schneider (2020) and of Ernesti & Schneider (2021, 2022).
 """
 
+import importlib.util
 import logging
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
+from scipy.spatial import cKDTree
 
 from morphogen import Domain
 from morphogen.config import ConfigError, load_config
@@ -514,3 +517,28 @@ def test_published_fibres():
     energies = [crack.energy for crack in cracks]
     assert np.mean(energies) == pytest.approx(1.034, abs=0.02)
     assert np.std(energies) < 0.03
+
+
+def test_published_pores():
+    """Two hundred equal pores at 25 %, a tenth of a diameter apart, packed by mechanical
+    contraction (``examples/crack_energy.py``): 0.535 for one cell in one direction (Ernesti &
+    Schneider 2021), 0.53 ± 0.02 here. The packing counts: spread evenly by the force-biased
+    algorithm, the same pores, as far apart, leave a tougher solid."""
+    path = Path(__file__).resolve().parents[1] / "examples" / "crack_energy.py"
+    spec = importlib.util.spec_from_file_location("example_crack_energy", path)
+    example = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(example)
+    energies = []
+    for seed in range(4):
+        centres, radius = example.contracted(0.25, seed=seed)
+        nearest = cKDTree(centres, boxsize=1.0).query(centres, k=2)[0][:, 1]
+        assert nearest.min() == pytest.approx(2.2 * radius, rel=1e-5)
+        pores = example.spheres(centres, radius, 48)
+        assert pores.mean() == pytest.approx(0.25, abs=0.003)
+        energies.append(CrackEnergyProblem(pores, {0: 1.0, 1: 0.0}).solve("x", tol=5e-3).energy)
+    assert np.mean(energies) == pytest.approx(0.535, abs=0.03)
+    even = get_model("hardcore_spheres")(radius=radius, volume_fraction=0.25,
+                                         min_gap=0.2 * radius, method="force_biased")  # fmt: skip
+    image = even.generate(Domain((1.0, 1.0, 1.0), periodic=True), seed=1).voxelize((48, 48, 48))
+    crack = CrackEnergyProblem(image, {0: 1.0, 1: 0.0}).solve("x", tol=5e-3)
+    assert crack.energy > np.mean(energies) + 0.03

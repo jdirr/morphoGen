@@ -7,7 +7,9 @@ papers computed by other solvers:
 * `ball`: one ball in a cubic cell (Schneider 2020), whose best crack is flat, hence exact;
 * `fibres`: sections of continuous fibres ten times tougher than their matrix, at 50 %
   (Schneider 2020), in seven directions;
-* `pores`: two hundred equal spherical pores (Ernesti & Schneider 2021);
+* `pores`: two hundred equal spherical pores packed by mechanical contraction (Ernesti &
+  Schneider 2021), one cell in one direction; the least gap between them, a tenth of their
+  diameter and half of that at 50 %, is measured on Fig. 11 of the paper, which does not give it;
 * `plane`, `space`: polycrystals whose grains have a weak plane, ten times weaker than the two
   others (Ernesti & Schneider 2022, values read on their Figs. 4a and 7a), in the plane and
   in space.
@@ -25,6 +27,7 @@ import sys
 import time
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 import morphogen as mg
 from morphogen.fracture import CrackEnergyProblem
@@ -67,17 +70,51 @@ def fibres(count: int = 100, n: int = 256) -> None:
     show(f"{count} fibres, {n}^2", [c.energy for c in cracks], "1.034 ± 0.009", started)
 
 
-def pores(n: int = 64, draws: int = 3) -> None:
-    for fraction, published in ((0.05, 0.871), (0.25, 0.535)):
+def contracted(fraction: float, gap: float = 0.1, count: int = 200, seed: int = 0) -> tuple:
+    """The centres and the radius of ``count`` equal spheres packed in the unit cell by
+    mechanical contraction (Williams & Philipse 2003), ``gap`` diameters apart at least. Points
+    at random, in a cell so large that the spheres fill a thousandth of it, are brought together
+    by small steps; after each step the spheres that overlap are pushed apart until they touch.
+    The packing keeps the crowds and the voids of the points."""
+    rng = np.random.default_rng(seed)
+    centres, radius = rng.random((count, 3)), (0.75 * fraction / count / math.pi) ** (1 / 3)
+    last = fraction * (1 + gap) ** 3  # (of the spheres with half the gap around them)
+    dense = 1e-3
+    while True:
+        distance = 2 * (0.75 * dense / count / math.pi) ** (1 / 3)
+        while True:
+            tree = cKDTree(centres, boxsize=1.0)
+            i, j = tree.query_pairs(distance * (1 - 1e-7), output_type="ndarray").T
+            if i.size == 0:
+                break
+            apart = centres[i] - centres[j]
+            apart -= np.round(apart)
+            length = np.maximum(np.linalg.norm(apart, axis=1), 1e-12)[:, None]
+            push = 0.5 * (distance - length) / length * apart
+            np.add.at(centres, i, push)
+            np.add.at(centres, j, -push)
+            centres %= 1.0
+            centres[centres >= 1.0] = 0.0  # (round-off)
+        if dense >= last:
+            return centres, radius
+        dense = min(last, dense * (1.02 if dense < 0.5 else 1.005))
+
+
+def spheres(centres, radius: float, n: int) -> np.ndarray:
+    """The voxels of the periodic unit cell whose centres are in the spheres."""
+    grid = np.stack(np.meshgrid(*3 * [(np.arange(n) + 0.5) / n], indexing="ij"), axis=-1)
+    nearest, _ = cKDTree(centres, boxsize=1.0).query(grid.reshape(-1, 3), workers=-1)
+    return (nearest.reshape(n, n, n) < radius).astype(int)
+
+
+def pores(n: int = 128) -> None:
+    cases = ((0.05, 0.1, 0.871), (0.25, 0.1, 0.535), (0.4, 0.1, 0.412), (0.5, 0.05, 0.305))
+    for fraction, gap, published in cases:
         started = time.perf_counter()
-        radius = (0.75 * fraction / 200 / math.pi) ** (1 / 3)
-        model = get_model("hardcore_spheres")(radius=radius, volume_fraction=fraction)
-        energies = []
-        for seed in range(1, draws + 1):
-            image = model.generate(CUBE, seed=seed).voxelize((n, n, n))
-            problem = CrackEnergyProblem(image, {0: 1.0, 1: 0.0})
-            energies += [problem.solve(axis, tol=2e-3).energy for axis in "xyz"]
-        show(f"200 pores, {fraction:.0%}, {n}^3, {draws} draws", energies, f"{published}", started)
+        problem = CrackEnergyProblem(spheres(*contracted(fraction, gap), n), {0: 1.0, 1: 0.0})
+        energies = [problem.solve(axis, tol=2e-3).energy for axis in "xyz"]
+        show(f"200 pores, {fraction:.0%}, {gap:g} diameters apart, {n}^3", energies,
+             f"{published}", started)  # fmt: skip
 
 
 def polycrystal(domain, shape, count: int, seed: int) -> CrackEnergyProblem:
