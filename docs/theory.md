@@ -19,12 +19,12 @@ them by these numbers (§75); by theme:
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
 | Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction, [§207](#207-the-periodic-element-of-a-cell-of-any-shape-its-couplings-and-its-meshes-homogenizationperiodic_element-meshperiodic) The periodic element of a cell of any shape, its couplings and its meshes, [§335](#335-mean-field-estimates-against-tfelmaterial-validationtfel_mean_field) Mean-field estimates against TFEL/Material, [§338](#338-limit-analysis-of-periodic-cells-the-static-and-kinematic-bounds-of-their-domains-of-strength-homogenizationlimit_analysis) Limit analysis of periodic cells, [§339](#339-plates-the-domain-of-strength-of-their-resultants-homogenizationlimit_analysis) Plates: the domain of strength of their resultants, [§340](#340-frames-of-struts-their-limit-analysis-homogenizationlimit_analysis) Frames of struts: their limit analysis |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
-| Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification, [§334](#334-porous-plasticity-of-a-hill-matrix-homogenizationporous) Porous plasticity of a Hill matrix, [§353](#353-yield-of-textured-polycrystals-and-the-size-of-the-grains-along-the-slip-directions-homogenizationpolycrystal_yield-homogenizationcrystal-validationambench_anisotropy) Yield of textured polycrystals, and the size of the grains along the slip directions, [§354](#354-polycrystals-measured-in-three-dimensions-and-the-printed-legs-of-am-bench-iodream3d-validationambench_volumes) Polycrystals measured in three dimensions, and the printed legs of AM Bench, [§355](#355-the-grains-of-a-metal-printed-by-laser-grown-behind-its-melt-pool-modelslaser_grains-kernelssolidification-validationambench_grains) The grains of a metal printed by laser, grown behind its melt pool, [§356](#356-the-stiffness-of-a-sintered-polyamide-and-of-its-flat-pores-validationambench_polyamide) The stiffness of a sintered polyamide and of its flat pores, [§376](#376-thermoplastic-polymers-a-viscoelastic-viscoplastic-law-homogenizationthermoplastics) Thermoplastic polymers: a viscoelastic, viscoplastic law, [§377](#377-thermoplastic-polymers-temperature-softening-under-cycles-and-self-heating-homogenizationthermoplastics) Thermoplastic polymers: temperature, softening and self-heating, [§378](#378-the-parameters-of-a-law-given-its-tests-bayesian-calibration-behavioursposterior) Bayesian calibration, [§380](#380-learned-laws-against-the-published-paths-of-a-fibre-composite-validationcomposite_paths) Learned laws against the published paths of a fibre composite, [§382](#382-the-strains-of-the-grains-of-a-titanium-alloy-validationgrain_strains) The strains of the grains of a titanium alloy, [§385](#385-the-texture-of-a-steel-sheet-stretched-along-five-paths-validationsteel_texture-iopopla) The texture of a steel sheet stretched along five paths, [§393](#393-slip-by-dislocations-densities-that-harden-a-velocity-that-depends-on-the-temperature-homogenizationdislocations) Slip by dislocations, and its temperature, [§395](#395-ferrite-and-austenite-in-the-pools-of-a-printed-steel-modelslaser_grains-kernelssolidification-validationtwo_phase_steel) Ferrite and austenite in the pools of a printed steel, [§396](#396-a-specimen-a-few-grains-across-pulled-to-its-fracture-validationambench_microtensile) A specimen a few grains across, pulled to its fracture |
+| Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification, [§334](#334-porous-plasticity-of-a-hill-matrix-homogenizationporous) Porous plasticity of a Hill matrix, [§353](#353-yield-of-textured-polycrystals-and-the-size-of-the-grains-along-the-slip-directions-homogenizationpolycrystal_yield-homogenizationcrystal-validationambench_anisotropy) Yield of textured polycrystals, and the size of the grains along the slip directions, [§354](#354-polycrystals-measured-in-three-dimensions-and-the-printed-legs-of-am-bench-iodream3d-validationambench_volumes) Polycrystals measured in three dimensions, and the printed legs of AM Bench, [§355](#355-the-grains-of-a-metal-printed-by-laser-grown-behind-its-melt-pool-modelslaser_grains-kernelssolidification-validationambench_grains) The grains of a metal printed by laser, grown behind its melt pool, [§356](#356-the-stiffness-of-a-sintered-polyamide-and-of-its-flat-pores-validationambench_polyamide) The stiffness of a sintered polyamide and of its flat pores, [§376](#376-thermoplastic-polymers-a-viscoelastic-viscoplastic-law-homogenizationthermoplastics) Thermoplastic polymers: a viscoelastic, viscoplastic law, [§377](#377-thermoplastic-polymers-temperature-softening-under-cycles-and-self-heating-homogenizationthermoplastics) Thermoplastic polymers: temperature, softening and self-heating, [§378](#378-the-parameters-of-a-law-given-its-tests-bayesian-calibration-behavioursposterior) Bayesian calibration, [§380](#380-learned-laws-against-the-published-paths-of-a-fibre-composite-validationcomposite_paths) Learned laws against the published paths of a fibre composite, [§382](#382-the-strains-of-the-grains-of-a-titanium-alloy-validationgrain_strains) The strains of the grains of a titanium alloy, [§385](#385-the-texture-of-a-steel-sheet-stretched-along-five-paths-validationsteel_texture-iopopla) The texture of a steel sheet stretched along five paths, [§393](#393-slip-by-dislocations-densities-that-harden-a-velocity-that-depends-on-the-temperature-homogenizationdislocations) Slip by dislocations, and its temperature, [§395](#395-ferrite-and-austenite-in-the-pools-of-a-printed-steel-modelslaser_grains-kernelssolidification-validationtwo_phase_steel) Ferrite and austenite in the pools of a printed steel, [§396](#396-a-specimen-a-few-grains-across-pulled-to-its-fracture-validationambench_microtensile) A specimen a few grains across, pulled to its fracture, [§404](#404-the-laws-of-sheets-from-their-measured-fields-and-the-force-the-virtual-fields-method-behavioursvirtual_fields-laseridentification-validationnotched_sheets) The laws of sheets from their measured fields and the force, [§406](#406-a-real-test-the-t-shaped-specimen-of-a-polyurethane-adhesive-validationpolyurethane) The T-shaped specimen of a polyurethane adhesive |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz, [§352](#352-fatigue-from-the-pores-of-a-scan-and-the-benchmark-amb2025-03-homogenizationpore_fatigue-validationambench_fatigue) Fatigue from the pores of a scan, and the benchmark AMB2025-03, [§361](#361-the-stiffness-of-a-cracked-wall-its-cracks-through-it-or-inside-analysiscrack_maps) The stiffness of a cracked wall, its cracks through it or inside, [§388](#388-fatigue-indicator-parameters-of-crystal-plasticity-and-their-extreme-values-homogenizationfatigue_indicators) Fatigue indicator parameters of crystal plasticity and their extreme values, [§389](#389-the-random-fatigue-limit-and-the-fatigue-of-printed-316l-against-its-diameter-homogenizationrandom_fatigue_limit-validationdiameter_fatigue) The random fatigue limit, and the fatigue of printed 316L against its diameter |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS, [§364](#364-toolpaths-of-deposition-automationml-and-spirals-cut-into-turns-ioautomationml-iogcode) Toolpaths of deposition: AutomationML, and spirals cut into turns |
-| Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume, [§363](#363-heat-of-deposition-a-plate-under-its-toolpath-the-thermocouples-on-it-a-wall-that-grows-laserdeposition_heat) Heat of deposition: a plate under its toolpath, the thermocouples on it, a wall that grows, [§365](#365-the-heat-of-a-part-that-grows-bead-by-bead-laserdeposition) The heat of a part that grows bead by bead, [§366](#366-phases-and-hardness-over-many-thermal-cycles-and-the-walls-that-test-them-lasermulticycle-validationwaam_walls) Phases and hardness over many thermal cycles, [§367](#367-the-shape-of-a-deposited-wall-measured-on-its-scan-analysiswalls) The shape of a deposited wall, measured on its scan, [§370](#370-melt-pools-with-a-keyhole-and-lack-of-fusion-lasermeltpool) Melt pools with a keyhole, and lack of fusion |
+| Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume, [§363](#363-heat-of-deposition-a-plate-under-its-toolpath-the-thermocouples-on-it-a-wall-that-grows-laserdeposition_heat) Heat of deposition: a plate under its toolpath, the thermocouples on it, a wall that grows, [§365](#365-the-heat-of-a-part-that-grows-bead-by-bead-laserdeposition) The heat of a part that grows bead by bead, [§366](#366-phases-and-hardness-over-many-thermal-cycles-and-the-walls-that-test-them-lasermulticycle-validationwaam_walls) Phases and hardness over many thermal cycles, [§367](#367-the-shape-of-a-deposited-wall-measured-on-its-scan-analysiswalls) The shape of a deposited wall, measured on its scan, [§370](#370-melt-pools-with-a-keyhole-and-lack-of-fusion-lasermeltpool) Melt pools with a keyhole, and lack of fusion, [§405](#405-the-laws-of-a-laser-track-and-of-the-metal-beside-it-from-one-test-laseridentification) The laws of a track and of the metal beside it, from one test |
 | Alloys, granular and cracked media | [§176](#176-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§177](#177-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§178](#178-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§179](#179-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§180](#180-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§181](#181-microstructures-of-steels-modelssteel) Steels, [§182](#182-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§183](#183-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§184](#184-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§185](#185-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification, [§186](#186-pre-cracked-media-networks-of-cracks-modelscracks-distributionspowerlaw) Pre-cracked media, [§187](#187-topologically-interlocked-structures-modelsinterlocking) Topologically interlocked structures, [§188](#188-discrete-assemblies-packings-of-grains-their-contacts-and-fabric-modelsgranular) Discrete assemblies |
 | Food microstructures | [§195](#195-the-espresso-puck-a-tamped-bed-of-ground-coffee-and-the-flow-through-it-modelscoffee-homogenizationpacked_beds) The espresso puck, [§196](#196-the-starchy-endosperm-of-wheat-starch-granules-in-cells-modelswheat) The starchy endosperm of wheat, [§197](#197-chocolate-the-chocolate-bar-and-its-snap-along-a-groove-modelschocolate-fracturebending) Chocolate, the chocolate bar and its snap along a groove, [§198](#198-the-parenchyma-of-fruits-cells-air-spaces-and-stone-cells-modelsfruit) The parenchyma of fruits, [§199](#199-the-coconut-endocarp-stone-cells-pits-and-vascular-bundles-modelscoconut) The coconut endocarp |
 | Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture, [§391](#391-the-stress-of-each-grain-of-a-part-whose-grains-are-not-meshed-homogenizationlocalization-structuresgrains) The stress of each grain of a part whose grains are not meshed, [§392](#392-grains-inside-a-part-meshed-and-computed-one-by-one-meshgrains-structuresresolved) Grains inside a part, meshed and computed one by one, [§394](#394-parts-shared-between-the-processes-of-a-cluster-feti-on-subdomains-of-whole-grains-structuresdomains) Parts shared between the processes of a cluster |
@@ -7725,8 +7725,10 @@ mass balance of a carburized melt.
 **Flow laws** (`materials`). From `R_p` (at a plastic strain of 0.2 %), `R_m` and
 `A_g`: at the true plastic strain `p_u = ln(1 + A_g) − σ_u/E`, `σ(p_u) = σ_u = R_m(1 +
 A_g)` and `dσ/dp = σ_u` (Considère). Ludwik's `σ0 + K((p + δ)^n − δ^n)` (`δ = 10⁻⁴`)
-gives `K = σ_u (p_u + δ)^{1−n}/n`, `n` and `σ0` by nested bisections; where no
-exponent fits, Voce's `σ0 + Q(1 − e^{−bp})` with `x/(e^x − 1) = σ_u p_u/(σ_u − σ0)`,
+gives `K = σ_u (p_u + δ)^{1−n}/n`, `n` and `σ0` by nested bisections; a law given by its
+parameters has `δ = 0`, Ludwik's own `σ0 + K p^n` (with `δ = 10⁻⁴` it would be `K δ^n`
+lower: 79 MPa for `K` = 500 MPa and `n` = 0.2), its first plastic increment found on `ln
+Δp` where the initial slope is infinite; where no exponent fits, Voce's `σ0 + Q(1 − e^{−bp})` with `x/(e^x − 1) = σ_u p_u/(σ_u − σ0)`,
 `x = b p_u`. Each hardness gets its properties from the table of the material (linear
 interpolation; beyond it the slopes of Pavlina & Van Tyne 2008, `R_p = −90.7 + 2.876
 HV`, `R_m = −99.8 + 3.734 HV`), its law from a grid of 0.5 HV. Checked: the laws give
@@ -40903,6 +40905,212 @@ free surface softer than the core. Taylor's factors are upper bounds, used here 
 The interior is unknown, and the layers drawn repeat the grains of the face. One specimen was
 measured; its scatter is not known. The mesh smooths the asperities of the scan, 10 µm at most.
 
+## 404. The laws of sheets from their measured fields and the force: the virtual fields method (`behaviours.virtual_fields`, `laser.identification`, `validation.notched_sheets`)
+
+**The question.** A test on a dumb-bell gives one curve: one state of stress, one direction. A
+notched or patterned sheet strains its points along many paths at once, and image correlation
+measures them all. Which law turns the measured strains into stresses that balance the measured
+force? The virtual fields method asks it without a finite element model of the test (Grédiac
+1989; Pierron & Grédiac 2012); it is written here in finite strains, after Marek et al. (2017,
+2019, 2020), whose sensitivity-based virtual fields choose by themselves where to look.
+
+**The balance.** For a thin sheet in plane stress and any virtual displacement `u*`, zero at one
+end and uniform along the pull at the other, the principle of virtual work reads
+
+$$\sum_{i} \mathbf P_i(X) : \nabla \mathbf u^*_i \, V_i = F\, u^*_{\text{end}},$$
+
+with `P` the first Piola–Kirchhoff stress that the law of parameters `X` gives to the measured
+history of the deformation gradient at the point `i`, `V` the initial volume around it and `F`
+the force. `u*` lives on a coarse mesh of bilinear elements laid over the region measured. It is
+free on the edges, which bear no traction, and zero across the pull at the two ends, whose
+distribution of traction is not known. A side held by a grip has `u* = 0` (`held`). The nodal
+forces `f(s; X)` of this mesh at each load step `s` hold all that the method needs: the
+imbalance is `g = f − F e₀`, `e₀` the uniform displacement of the loaded end.
+
+**The virtual fields.** The sensitivity-based field of a parameter `X_k` at a step is the one
+whose gradient is the closest, in least squares over the points, to the change of the stresses
+`∂P/∂X_k`. With `K` the metric of the gradients on the mesh, `q_k(s) = K⁺ ∂f(s)/∂X_k`. The
+equations of the fit are
+
+$$r_{ks} = \frac{1}{\alpha_k}\, \mathbf q_k(s) \cdot \mathbf g(s) = 0 ,$$
+
+one for each parameter and each step, `α_k` the mean of the 30 % largest works `|q_k·f|` of the
+parameter over the steps. A parameter is so looked at where and when the test tells it. The
+fields are held while Gauss and Newton's method (SciPy's trust region) moves the parameters,
+their Jacobian then `q_k·∂f/∂X_l`, and drawn again at the parameters found, until these settle.
+Three other choices serve as witnesses (`fields`): the change of the sensitivities within each
+step (`incremental`, the first form of the 2017 paper); the uniform field alone (`uniform`: the
+mean stress against the force); and all the displacements of the mesh at once (`mesh`), which
+minimizes `Σ_s gᵀK⁺g`. The stationarity of this last sum is `Σ_s q_k·g = 0`: the sensitivity
+fields solve the same equations kept apart step by step.
+
+**The stresses and their derivatives.** `HyperelasticSheet`: incompressible polynomials of the
+invariants, `W = Σ c_ij (I₁ − 3)^i (I₂ − 3)^j`, linear in their coefficients. `PlasticSheet`: the
+plasticity of the sheets of §58, von Mises, Hill 1948 or Yld2000-2d, the increments in the frame
+that turns with the material. Its derivatives are exact: the equations of the return at each
+step, `C⁻¹(σ − σ*) + Δp n(σ, α) = 0` and `σ_eq(σ, α) = σ_y(p + Δp; X)`, are differentiated
+with respect to each parameter, the state carried from the step before included (Tortorelli &
+Michaleris 1994). Finite differences would cost one more pass over all the points and steps for each
+parameter.
+
+*Yld2000-2d by seven quantities.* Its eight coefficients and a flow law are one too many: all
+the coefficients doubled and the flow stress doubled are the same sheet. The unknowns are
+those that the criterion was made for, the yield stresses at 45° and 90° and in equibiaxial
+tension over that along the rolling direction, and the Lankford coefficients at 0°, 45° and 90°
+and in equibiaxial tension; the flow law is that of tension along the rolling direction.
+
+*Logarithms.* A parameter bounded below by a positive value is fitted by its logarithm. Voce's
+`Q` and `b` are seen only through their product while nothing saturates: the curved valley that
+they leave is a straight line in logarithms, and one fit fell from 663 evaluations to 41 for the
+same answer. A parameter on which the test does not depend is reported as such, its error
+infinite, in place of a value.
+
+**The gradients** of measured displacements are those of a polynomial fitted around each point
+under a Gaussian weight (`displacement_gradient`), exact for a uniform gradient up to the edges.
+The window (4.2 standard deviations) is the length over which the strains are averaged.
+
+**Checked on tests of known laws** (`validation.notched_sheets`). A. Marek published simulated
+tests of a notched steel sheet of 45 × 1.5 mm, made with another finite element code. Images of
+two cameras were drawn from the deformed meshes, with their noise, and correlated as those of a
+real test (Marek 2026). The error of a flow curve is its root mean square gap over the plastic
+strains from 0.001 to 0.18; in brackets, what the author publishes for his own program:
+
+| Von Mises steel, `174 + 504 p^0.51` | uniform field | sensitivity fields |
+|---|---|---|
+| exact fields | 0.03 % [0.03] | 0.10 % [0.02] |
+| measured in the images | 0.50 % [0.50] | 0.18 % [0.34] |
+
+The errors from the images are single draws of the noise, and do not rank the two programs. With
+the exact fields the sensitivity fields are less good here than the author's. The virtual mesh
+does not matter much: from 4 × 3 to 24 × 14 elements, 0.17 to 0.34 % with the noise.
+
+The rolled sheet of Yld2000-2d was pulled at 30°, 45° and 60° from its rolling direction. Its ten
+parameters come from the three tests together in three minutes, the force followed within
+0.27 to 0.36 %:
+
+| | σ₀ (MPa) | K (MPa) | n | σ45/σ0 | σ90/σ0 | σb/σ0 | r0 | r45 | r90 | rb |
+|---|---|---|---|---|---|---|---|---|---|---|
+| True | 164.0 | 459.1 | 0.430 | 1.040 | 1.014 | 1.130 | 1.907 | 1.350 | 2.048 | 0.771 |
+| Found | 165.6 | 463.7 | 0.436 | 1.037 | 1.014 | 1.136 | 1.834 | 1.313 | 1.953 | 0.758 |
+
+The flow curve is within 0.3 %, the yield stress within 0.4 % at every angle and 0.6 % in
+equibiaxial tension; the Lankford coefficients are 0.04 to 0.1 too low.
+
+**A good force proves little.** The uniform field alone follows the same three forces better,
+within 0.19 to 0.24 %, with an equibiaxial yield stress 42 % too low and Lankford coefficients up
+to 0.9 too low: its condition number is 5400, for 69 with the sensitivity fields. The condition
+number says it beforehand. A held-out test says it afterwards: with the 30° and 60° tests
+fitted and the 45° one predicted, the force of the latter is found within 0.26 % by
+Yld2000-2d, 0.82 % by Hill's criterion and 0.89 % by von Mises's, which already misses the
+60° test it was fitted to by 1.3 %.
+
+*Checks* (`tests/test_virtual_fields.py`, `tests/test_laser_identification.py`): gradients exact
+for polynomials of the degree fitted, up to the edges; the four kinds of virtual fields find the
+laws of finite element tests again when they are given their fields; the stresses are those of
+the finite elements, their derivatives those of finite differences; the errors above on the files
+of the record (`MORPHOGEN_NOTCHED_SHEETS`, their folder).
+
+*Limits.* Plane stress: a neck, a thick sheet or one that bends out of its plane breaks it. The
+noise of the strains does not average out of a plastic law: it makes plastic strain that only
+grows, and moves the parameters in one direction, the same in every repeated test. The standard
+errors reported do not hold this bias. The elastic constants of `PlasticSheet` are given, not
+identified, and its hardening is isotropic: a test that unloads is outside it.
+
+## 405. The laws of a laser track and of the metal beside it, from one test (`laser.identification`)
+
+**The question.** The tracks of a treated sheet (§58) are a millimetre wide: no coupon isolates
+their metal, whose law is so far inferred from its hardness. A sheet pulled under a camera
+strains both metals at once. Do the measured fields and the one force hold both laws? Each point
+takes the law of its phase (`labels`), the balance of §404 sums over both, and the unknowns
+are the parameters of the two laws together.
+
+**The strain jumps at the border of a track.** A window of correlation that straddles it mixes
+two strains, and gives each phase strains that it did not have. The windows are kept within each
+phase (`phase_regions`, `regions`); a quadratic polynomial then follows the strain up to the border.
+
+**A test before the test** (`pattern_test`). The answer depends on the pattern, and can be had
+before any sheet is treated: the pattern is pulled by finite elements with two known laws,
+its displacements read on the grid of a camera with their noise (`PatternTest.measured`),
+and the laws looked for again from a wrong start. For a strip of 30 × 5 × 1 mm pulled to 6 %, with
+tracks 1.2 mm wide, Voce's laws `300 + 350 (1 − e^(−10p))` (base) and `1000 + 300 (1 −
+e^(−30p))` MPa (tracks), points every 0.125 mm and windows of 0.7 mm
+(`examples/laser_identification.py`), the error of the flow curve of the base metal / of the
+tracks, over the plastic strains that each reached:
+
+| Pattern | Plastic strain of the tracks | Without noise | Noise of 0.2 µm, five draws | Windows across the borders, no noise |
+|---|---|---|---|---|
+| one corrugated track, amplitude 1.2, period 10 mm | 0.058 | 0.8 / 2.4 % | 1.4 to 1.7 / 3.2 to 3.6 % | 6.6 / 8.6 % |
+| the same, period 5 mm | 0.043 | 3.0 / 13.8 % | 3.5 to 4.7 / 8.6 to 11.1 % | 5.7 / 29.5 % |
+| one straight track along the pull | 0.059 | 1.5 / 1.7 % | 7.6 to 19.8 / 10.9 to 25.9 % | 2.7 / 3.0 % |
+| crossed tracks at ± 60° | 0.013 | 2.9 / 10.7 % | 0.3 to 0.9 / 4.2 to 5.4 % | 11.7 / 14.0 % |
+| tracks at 60° from the pull | none | 0.9 % / unknown | 1.6 % / unknown (one draw) | 1.6 % / unknown |
+| tracks across the pull | none | 0.8 % / unknown | 2.4 % / unknown (one draw) | 13.6 % / unknown |
+
+* **A gently corrugated track** gives both laws to a few per cent, noise included: it yields all
+  along, and its slope makes the two metals share the load in proportions that vary along the
+  strip.
+* **A straight track along the pull** strains as the base metal beside it does at every moment.
+  The force then weighs the mean of the two laws, and only their unequal yielding tells them
+  apart. Without noise this is enough; with 0.2 µm of it, it is not. The condition number says
+  so (850 without the noise and thousands with it, for 125 to 210 with the corrugated track).
+* **Parallel tracks across the whole width** are in series with the base metal: they stay elastic
+  while the softer bands between them stretch. Nothing in such a test depends on their flow law, whatever the camera.
+* **Crossed tracks** yield little: the law found holds up to a plastic strain of 0.013 only. Their
+  errors do not rise with the noise, so what they show is the error of the strains near the
+  borders, not a precision to count on.
+* **Windows across the borders** cost more than the noise with the corrugated and the crossed
+  tracks, whose strain differs from that of the metal beside them.
+
+Elements half as wide leave the errors of the corrugated track (0.8 / 2.6 % and 1.5 / 3.4 %).
+
+*Limits.* This is a study in simulation, and its errors are the least to expect. The border of the
+tracks is taken as known and sharp, where a real one has a hardness gradient over some tenths of a
+millimetre; the two laws are of the right kind (Voce) and share their elasticity; the sheet is
+free of residual stresses, which a laser leaves, and stays flat. The track is through the
+thickness: a track in a part of it needs a law per layer, which one face does not show.
+
+## 406. A real test: the T-shaped specimen of a polyurethane adhesive (`validation.polyurethane`)
+
+**The data** (Nowak et al. 2026; §221). The adhesive of the eighteen dumb-bells of §221 was also
+pulled as a T: a bar pulled at its top and held at its bottom, whose leg on one side is held at
+its end too, the displacements of 30 425 points followed in 63 images up to 58 N. The authors identified Mooney and Rivlin's law
+on it by the virtual fields method, `c₁₀ = −5.023` and `c₀₁ = 9.103` MPa. The record holds the
+displacements in pixels and the force; `polyurethane_field_test` reads them, the thickness (2.3
+mm) and the pixel (21 µm) from the paper. At the last image half of the points are stretched by
+more than 1.13, one in twenty by more than 1.37. The dumb-bells took no part in the fits below,
+which they judge: the last column is the error of §221, over their strains up to 0.3.
+
+| Law | Virtual fields | c₁₀, c₂₀, c₃₀ or c₁₀, c₀₁ (MPa) | Force of the T | Dumb-bells |
+|---|---|---|---|---|
+| Yeoh | sensitivity | 3.63, −4.95, 4.20 | 3.2 % | 5.0 % |
+| Yeoh | uniform | 3.84, −5.99, 6.22 | 1.0 % | 6.8 % |
+| Yeoh | mesh | 4.00, −7.62, 8.21 | 2.6 % | 6.7 % |
+| Mooney–Rivlin | sensitivity | −8.50, 12.43 | 8.8 % | 19.5 % |
+| Mooney–Rivlin | uniform | −8.41, 12.75 | 0.4 % | 10.9 % |
+| Mooney–Rivlin | mesh | 2.96, −0.26 | 9.2 % | 12.4 % |
+| Mooney–Rivlin, published | the authors' | −5.023, 9.103 | | 2.7 % |
+
+* **Yeoh's law is found from the T and predicts the dumb-bells** within 5 to 7 %, whichever the
+  virtual fields; the dumb-bells themselves scatter by 4 %.
+* **Mooney and Rivlin's is not.** Its parameters depend on the virtual fields to the point of their
+  signs, though the uniform field follows the force within 0.4 %. The published parameters are not
+  found again here. They predict the dumb-bells better than any of these fits, and the force of
+  the T computed with them exceeds the one measured by 6 % at the start and 20 % at the end.
+* **The scale of the images is in doubt, and the stresses go as its inverse.** The table of the
+  paper gives 21 µm per pixel. Its drawing and its figures give 32 to 33: the heads, 32 mm wide,
+  cover 986 pixels, the 55.8 mm between the heads 1725, and the grip moves by 334 pixels for the
+  11.1 mm plotted. The dumb-bells side with the table: at 32.5 µm, the same three fits of Yeoh's
+  law miss them by 20 to 22 %, too soft. Only the authors can tell; `pixel` sets it.
+
+*Limits.* A misfit of 3.5 % stays between the measured displacements and an elastic specimen of
+even thickness, whatever its Poisson's ratio, from the smallest loads on; the paper reports
+thicknesses that differ. One specimen was tested. The behaviour is taken as elastic and
+incompressible, as the authors do.
+
+*Checks* (`tests/test_validation.py`, `tests/test_laser_identification.py`): files of the form of
+the record written from a known law and read back, the law found again; Yeoh's parameters above
+on the files of the record (`MORPHOGEN_POLYURETHANE`, their folder).
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -43956,3 +44164,19 @@ See [specification.md](specification.md#14-references). In addition:
 * Rolchigo, M., Coleman, J., Knapp, G., Nayir, S., Plotkowski, A., Nandwana, P. (2027). A
   two-phase cellular automata model of grain structure in laser powder bed fusion-processed
   stainless steel. *Acta Mater.* 324, 123003.
+* Grédiac, M. (1989). Principe des travaux virtuels et identification. *C. R. Acad. Sci.
+  Paris, Sér. II* 309, 1–5.
+* Pierron, F., Grédiac, M. (2012). *The Virtual Fields Method: Extracting Constitutive
+  Mechanical Parameters from Full-field Deformation Measurements*. Springer, New York.
+* Marek, A., Davis, F. M., Pierron, F. (2017). Sensitivity-based virtual fields for the
+  non-linear virtual fields method. *Comput. Mech.* 60, 409–431.
+* Marek, A., Davis, F. M., Rossi, M., Pierron, F. (2019). Extension of the sensitivity-based
+  virtual fields to large deformation anisotropic plasticity. *Int. J. Mater. Form.* 12,
+  457–476.
+* Marek, A., Davis, F. M., Kim, J.-H., Pierron, F. (2020). Experimental validation of the
+  sensitivity-based virtual fields for identification of anisotropic plasticity models.
+  *Exp. Mech.* 60, 639–664.
+* Marek, A. (2026). Virtual tests for the Virtual Fields Method, version 1.0. Zenodo,
+  doi:10.5281/zenodo.25641009 (CC BY 4.0).
+* Tortorelli, D. A., Michaleris, P. (1994). Design sensitivity analysis: overview and review.
+  *Inverse Probl. Eng.* 1, 71–105.

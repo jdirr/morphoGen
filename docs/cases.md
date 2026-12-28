@@ -114,7 +114,8 @@ peak shear of the first propagation of each test.
 
 **[A polyurethane adhesive, fitted and tested on coupons it has not seen](case_polyurethane.md)**
 — four hyperelastic laws fitted to eighteen tension tests, then scored on a coupon, a
-strain rate and a range of strain held out, and read where their force stops rising.
+strain rate and a range of strain held out, and read where their force stops rising; the law
+found again from the measured fields of a T-shaped specimen, and judged on the eighteen.
 
 *Research. About a minute.*
 :::

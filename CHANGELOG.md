@@ -596,6 +596,26 @@ What changed from one version of morphoGen to the next, newest first.
   cracked, which their record does not say. `morphogen.validation.ded_coupons` reads their
   toolpaths, tomographies and process logs out of their archive, and holds what morphoGen
   measured in them.
+* The laws of sheets from their measured fields and the force (`morphogen.behaviours.identify_fields`;
+  [theory notes](docs/theory.md) §404; [behaviours](docs/behaviours.md)): the virtual fields method
+  in finite strains, with the sensitivity-based virtual fields of Marek et al. (2017, 2019, 2020)
+  and exact derivatives. `FieldTest` takes the displacements of image correlation,
+  `HyperelasticSheet` and `laser.PlasticSheet` (Ludwik, Voce, Swift; von Mises, Hill, Yld2000-2d)
+  are the laws. On the public simulated tests of notched sheets of A. Marek
+  (`validation.notched_sheets`), measured through virtual cameras, the flow curve is found
+  within 0.18 %, and the ten parameters of an anisotropic sheet with its yield stresses within
+  0.6 %.
+* The laws of a laser track and of the metal beside it from one tension test, and
+  `laser.pattern_test`, which tells beforehand whether a pattern allows it ([theory
+  notes](docs/theory.md) §405; [laser treatment](docs/laser.md)). In simulation, a gently
+  corrugated track gives both laws within 1.7 and 3.6 %; a straight one along the pull does not
+  hold them apart once the measure is noisy, and parallel tracks across the width never yield.
+  `examples/laser_identification.py` compares the patterns.
+* The T-shaped specimen of the polyurethane adhesive of Nowak et al. (2026)
+  (`validation.fetch_polyurethane_fields`, `polyurethane_field_test`; [theory
+  notes](docs/theory.md) §406; [case study](docs/case_polyurethane.md)): Yeoh's law from its
+  published fields predicts the eighteen dumb-bells within 5 to 7 %; Mooney and Rivlin's is not
+  determined by the test, and the published parameters are not found again.
 
 ### Changed
 
@@ -626,6 +646,13 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
+* Ludwik's flow law given by its parameters, `laser.FlowLaw("ludwik", σ0, K, n)`, is `σ0 + K p^n`
+  (`offset=0`, the new default). It was `σ0 + K((p + δ)^n − δ^n)` with `δ = 10⁻⁴`, the form of
+  the laws fitted to tensile properties, which put parameters of the literature `K δ^n` too low:
+  5 MPa for `K` = 504 MPa and `n` = 0.51, 79 MPa for 500 MPa and 0.2. The laws fitted to tensile
+  properties or to a hardness keep their offset and do not change. `laser.Membrane` (a new
+  argument `offset`), the cells, the architectures and `laser.solid.flow_plasticity` follow the
+  offset of each law, which they ignored.
 * The records that `validation.multiaxial_fatigue` and `validation.ply_cracking` download: a
   repository offline for maintenance that sends its page in place of the file, with the status
   200 (4TU.ResearchData), was reported as a file whose size or sum is not the published one. It

@@ -254,6 +254,7 @@ src/morphogen/
     points.py         the points of the solvers: Material(bricks=...)
     experiments.py    tests of a material point: tension, cycles, creep, data files
     calibration.py    identification of the parameters (calibrate) and bricks (discover)
+    virtual_fields.py the laws of sheets from their measured fields and the force
   viz/                figures, sections, surfaces, videos; PNG without plotting libraries
   gui/                the interface: local server, JSON actions, page, 3D viewer, window
     tools/            the tools of the tabs: run(params, ctx), registered by @tool

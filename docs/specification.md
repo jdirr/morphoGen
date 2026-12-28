@@ -449,6 +449,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H129 | Slip by dislocations in crystal plasticity: a density per slip system, stored and annihilated, the resistance of the forest, a velocity thermally activated then dragged by phonons, the temperature of the loading path; small and finite strains, consistent tangents | S | Done |
 | FR-H130 | The analysis of a part shared between the processes of a cluster: subdomains that keep each grain whole, an adaptive multipreconditioned FETI solver, on threads or MPI ranks, from Python, the command line and the job scripts of the usual schedulers | S | Done |
 | FR-H131 | A tensile specimen a few grains across, meshed from its tomography, each grain with the strength of its Taylor factor along the tension (`taylor_factors`), pulled past its neck in finite strains and through its fracture along its arc length; its fracture where its neck has lost the area that the necks of large bars had lost at theirs, a measure that does not go with the mesh. Against the micro-tensile specimen of printed IN625 of AMB2022-04-MeTT of NIST, its scan and its orientation map read at run time by ranges of bytes, with the law of the large bars (`validation.ambench_microtensile`; theory notes §396) | S | Done |
+| FR-H138 | The laws of sheets from the displacements measured over their surface and the force, without a finite element model of the test: the virtual fields method in finite strains, with sensitivity-based virtual fields (Marek et al. 2017, 2019, 2020) and exact derivatives of the stresses; gradients of measured displacements by local polynomials kept inside each phase; incompressible hyperelastic polynomials, and the plasticity of FR-L19; the standard errors, the condition number, the parameters that the test does not see. The published fields of a T-shaped specimen of a polyurethane adhesive (Nowak et al. 2026), its law judged on eighteen dumb-bells | S | Done |
 
 ### 4.6 Automata, design and optimization
 
@@ -506,6 +507,8 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-L16 | Heat of a part that grows bead by bead on a substrate (directed energy deposition): the temperature histories of its points, the interpass temperatures, the balance of the energy | M | Done |
 | FR-L17 | Phases and hardness of a low-alloy steel heated and cooled many times, along any temperature history; their comparison with the hardness measured on welded walls | S | Done |
 | FR-L18 | Melt pools of laser tracks on a plate, in conduction and with a keyhole (its depth, the reflections in it), for alloys with sourced properties or one's own, fitted on measured tracks; the lack of fusion of overlapping tracks: the criterion of the hatch and the layer, the fraction left unmelted and its voxel image | S | Done |
+| FR-L19 | The flow law and the anisotropy of a rolled sheet (Ludwik, Voce, Swift; von Mises, Hill 1948, Yld2000-2d) identified from measured fields and the force; checked on the public simulated tests of notched sheets of Marek (2026), whose laws are known | S | Done |
+| FR-L20 | The laws of the laser tracks and of the metal beside them from one tension test of a treated sheet; the test simulated beforehand (finite elements, grid and noise of a camera, strain windows) to tell which patterns allow it | S | Done |
 
 ### 4.8 Lattice structures of struts
 
@@ -884,6 +887,10 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.172 | 2026-12-26 | Parts solved by subdomains of whole grains, on the threads of a machine or the ranks of a cluster (`structures.domains`, `solver: {method: feti}`, `morphogen structure --mpi`, `morphogen submit`) (FR-H130; theory notes §394) |
 | 2.173 | 2026-12-26 | The ferrite and the austenite of a 316L steel printed by laser: two phases in the growth of the grains behind the melt pool (`models.laser_grains`), against the section and the maps of Rolchigo et al. 2027 (`validation.two_phase_steel`): FR-G136 |
 | 2.174 | 2026-12-26 | The micro-tensile specimen of printed IN625 of AM Bench 2022 (`validation.ambench_microtensile`) pulled past its neck with the law of the large bars and the Taylor factors of its grains (`polycrystal_yield.taylor_factors`); the arc length in finite strains with averaged volume changes, its direction after a failure set by the unloading of the plastic and damaged structure, and kept on the branch that breaks, away from the elastic unloading of the damaged structure, once a nonlocal damage grows (FR-H131; theory notes §396) |
+| 2.183 | 2026-12-28 | The laws of sheets from their measured fields and the force by the virtual fields method (`behaviours.virtual_fields`, `laser.PlasticSheet`), checked on public simulated tests of notched sheets (`validation.notched_sheets`) (FR-H138, FR-L19; theory notes §404) |
+| 2.184 | 2026-12-28 | The laws of a laser track and of the metal beside it from one test, and the patterns that allow it (`laser.pattern_test`, `examples/laser_identification.py`) (FR-L20; theory notes §405) |
+| 2.185 | 2026-12-28 | The T-shaped specimen of a polyurethane adhesive, its law from its published fields judged on dumb-bells (`validation.polyurethane_field_test`) (FR-H138; theory notes §406) |
+| 2.186 | 2026-12-28 | Ludwik's laws given by their parameters without the offset of the laws fitted to tensile properties, which lowered them by `K δ^n` (`laser.FlowLaw`, `laser.Membrane`; theory notes §58) |
 
 ## 14. References
 

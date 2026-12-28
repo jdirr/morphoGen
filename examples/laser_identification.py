@@ -10,7 +10,8 @@ looks for the laws again from a wrong start.
 The sheet: 30 x 5 x 1 mm, the grips on its ends, pulled to 6 %; tracks 1.2 mm wide. The laws
 (Voce): 300 + 350 (1 - exp(-10 p)) MPa for the base metal, 1000 + 300 (1 - exp(-30 p)) for the
 tracks. The camera: a point every 0.125 mm, a noise of 0.2 µm. The errors are those of the flow
-curves over the plastic strains that each phase reached.
+curves over the plastic strains that each phase reached; "elastic": a phase that did not
+yield, whose law no test of this pattern can tell.
 
     python examples/laser_identification.py                       # two minutes a pattern
     python examples/laser_identification.py corrugated straight   # some of them
@@ -73,12 +74,8 @@ def study(name: str, element: float) -> None:
         measured = test.measured(0.125, window, order=order, inside=inside, noise=noise)
         fit = identify_fields(START, measured)
         errors = [
-            f"{law_error(law, truth, max(strain, 0.002)):.1%}"
-            if np.isfinite(fit.errors[3 * k])
-            else "unknown"
-            for k, (law, truth, strain) in enumerate(
-                zip(fit.laws, (BASE, TRACK), test.strains, strict=True)
-            )
+            f"{law_error(law, truth, strain):.1%}" if strain > 0.002 else "elastic"
+            for law, truth, strain in zip(fit.laws, (BASE, TRACK), test.strains, strict=True)
         ]
         print(
             f"  {reading:27s} base {errors[0]:>7s}   tracks {errors[1]:>7s}   "
