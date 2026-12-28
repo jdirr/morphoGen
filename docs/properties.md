@@ -383,8 +383,9 @@ print(worst.limit(900.0, q=0.95))  # MPa: 95 % of the solid below its yield stre
 ```
 
 The peak of a cell with sharp nodes grows with the resolution, as the elastic stress of a
-re-entrant corner has no limit: compare cells by a quantile, or round their nodes
-(`fillet`) and mesh them. In a configuration, `properties: [worst_stress]`, whose results
+re-entrant corner has no limit: compare cells by a quantile. Rounded nodes (`fillet`) on a
+conforming mesh lower the peak by a factor of two or three, but it takes a fine mesh to
+settle. In a configuration, `properties: [worst_stress]`, whose results
 `worst_stress.peak`, `.q99`, `.q95` and `.mean` are statistics of volume elements like the
 others; with `fields: true`, the value and the loading of each point go to a file for
 ParaView. On the command line, `morphogen homogenize ... --property worst_stress`; in the

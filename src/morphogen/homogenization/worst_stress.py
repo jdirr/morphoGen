@@ -22,7 +22,8 @@ below which no point yields, whatever the loading (:meth:`WorstStress.limit`).
 The stresses are the means of the voxels or of the elements. At a sharp re-entrant corner
 (the crease of two struts, the steps of the voxels) the elastic stress is singular: the
 peak grows as the mesh is refined, while a quantile of the volume settles. Compare cells by
-a quantile, or round their nodes (``fillet`` of the strut lattices) and mesh them.
+a quantile; a peak asks for rounded nodes (``fillet`` of the strut lattices) and a mesh
+refined until it settles.
 """
 
 from __future__ import annotations

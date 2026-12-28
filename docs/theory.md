@@ -41038,12 +41038,22 @@ the cells by their frameworks: 28 to 30 for the five without a floppy strain (§
 struts resist every loading by their axial forces, 39 to 54 for those that have some and
 whose struts then bend. The mean over the solid changes much less, from 22 to 31.
 
-To compare peaks, round the nodes (§349) and mesh them, or read the stresses over a critical
-distance (§320). On conforming meshes (10-node tetrahedra) of a bcc cell of radius 0.1, 18 %
-solid, the peak with sharp nodes is 570, on the thinnest elements of the creases; fillets of
-half the radius bring it to 203, 227 and 239 on meshes of 37,000, 45,000 and 140,000
-elements, still growing by 5 % at the last refinement, where $q_{95}$ moves by 1 %
-(65.3, 65.5 and 66.0; 68 with sharp nodes).
+Rounded nodes (§349) lower the peak without settling it at once. On conforming meshes (10-node
+tetrahedra) of a bcc cell of radius 0.1, 18 % solid:
+
+| Nodes | Elements | $q_{95}$ | $q_{99}$ | Peak |
+|---|---|---|---|---|
+| sharp | 36,000 | 68.3 | 85.3 | 570 |
+| sharp | 38,000 | 68.5 | 85.7 | 567 |
+| sharp | 78,000 | 69.6 | 88.3 | 844 |
+| fillets of half the radius | 37,000 | 65.3 | 85.1 | 203 |
+| fillets of half the radius | 45,000 | 65.5 | 85.9 | 227 |
+| fillets of half the radius | 140,000 | 66.0 | 87.7 | 239 |
+| fillets of half the radius | 231,000 | 66.6 | 87.9 | 263 |
+
+With these fillets the peak still grows by 10 % at the last refinement, and the quantiles by
+1 % or less. Compare cells by a quantile; a peak asks for rounder nodes and a mesh refined
+until it settles, or for the stresses read over a critical distance (§320).
 
 The criterion is that of a first point that yields: it says nothing of what the cell carries
 once it yields (§338), nor of its buckling.
