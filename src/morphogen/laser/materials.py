@@ -2,14 +2,17 @@
 strength of each hardness, and the steels of the PIMM studies.
 
 **Flow law** (:class:`FlowLaw`). The true stress of the equivalent plastic strain,
-Ludwik's ``σ(p) = σ0 + K((p + δ)^n − δ^n)`` (``δ = 10⁻⁴`` keeps the initial slope
-finite) or Voce's ``σ0 + Q(1 − exp(−bp))``. Given the 0.2 % proof stress ``R_p`` (the
-stress at a plastic strain of 0.2 %), the engineering tensile strength ``R_m`` and the
-uniform elongation ``A_g`` (engineering) of a tensile test, Considère's condition
-``dσ/dp = σ`` at the true plastic uniform strain ``p_u = ln(1 + A_g) − σ_u/E``, with
-``σ(p_u) = σ_u = R_m (1 + A_g)``, fixes the two other parameters
-(:func:`flow_parameters`): Ludwik's law when an exponent fits, Voce's otherwise (the
-large strength ratios of martensite at small elongations).
+Ludwik's ``σ(p) = σ0 + K((p + δ)^n − δ^n)`` or Voce's ``σ0 + Q(1 − exp(−bp))``. The laws
+fitted to tensile properties take ``δ = 10⁻⁴`` (:data:`LUDWIK_OFFSET`, a finite initial
+slope), which their parameters allow for; a law given by its parameters takes ``δ = 0``,
+Ludwik's own ``σ0 + K p^n``: with ``δ = 10⁻⁴`` parameters of the literature would give a
+stress ``K δ^n`` too low, 79 MPa for ``K = 500`` MPa and ``n = 0.2``. Given the 0.2 %
+proof stress ``R_p`` (the stress at a plastic strain of 0.2 %), the engineering tensile
+strength ``R_m`` and the uniform elongation ``A_g`` (engineering) of a tensile test,
+Considère's condition ``dσ/dp = σ`` at the true plastic uniform strain ``p_u = ln(1 + A_g)
+− σ_u/E``, with ``σ(p_u) = σ_u = R_m (1 + A_g)``, fixes the two other parameters
+(:func:`flow_parameters`): Ludwik's law when an exponent fits, Voce's otherwise (the large
+strength ratios of martensite at small elongations).
 
 **Strength of a hardness** (:class:`StrengthTable`). The tensile properties of the
 states of a material (base, treated at several energies, carburized...) against their
@@ -60,7 +63,8 @@ from morphogen.laser.metallurgy import (
     model_from_config,
 )
 
-#: Offset of the Ludwik law (keeps its initial slope finite).
+#: The offset with which :func:`flow_parameters` writes its Ludwik laws (it keeps their
+#: initial slope finite), and that of laws given as arrays without theirs.
 LUDWIK_OFFSET = 1e-4
 #: Kinds of flow laws: Ludwik's power law, Voce's saturating law, Swift's (Hollomon's law
 #: from the yield stress).
@@ -70,7 +74,9 @@ LAWS = ("ludwik", "voce", "swift")
 @dataclass(frozen=True)
 class FlowLaw:
     """True stress (MPa) of the equivalent plastic strain: ``ludwik``,
-    ``σ0 + a((p + δ)^b − δ^b)`` (``a = K``, ``b = n``), ``voce``,
+    ``σ0 + a((p + δ)^b − δ^b)`` (``a = K``, ``b = n``; ``offset``: ``δ``, 0 by default,
+    the law of the literature, :data:`LUDWIK_OFFSET` for the laws fitted to tensile
+    properties), ``voce``,
     ``σ0 + a(1 − exp(−b p))`` (``a = Q``, ``b`` the rate), or ``swift``,
     ``K (ε0 + p)^n`` (``a = K``, ``b = n``, ``ε0 = (σ0/K)^(1/n)``: Hollomon's ``σ = K ε^n``
     from the yield stress ``σ0``, as Wang et al. 2023 for their phases)."""
@@ -79,11 +85,13 @@ class FlowLaw:
     sigma0: float
     a: float
     b: float
-    offset: float = LUDWIK_OFFSET
+    offset: float = 0.0
 
     def __post_init__(self):
         if self.kind not in LAWS:
             raise ValueError(f"flow law: one of {LAWS}")
+        if not self.offset >= 0:
+            raise ValueError("flow law: the offset is not negative")
 
     @property
     def code(self) -> int:
@@ -107,7 +115,7 @@ class FlowLaw:
     def slope(self, p):
         p = np.asarray(p, dtype=float)
         if self.kind == "ludwik":
-            return self.b * self.a * (p + self.offset) ** (self.b - 1.0)
+            return self.b * self.a * np.maximum(p + self.offset, 1e-12) ** (self.b - 1.0)
         if self.kind == "swift":
             q = (self.sigma0 / self.a) ** (1.0 / self.b) + p
             return self.b * self.a * q ** (self.b - 1.0)
@@ -126,7 +134,7 @@ class FlowLaw:
         kind, s0, a, b = flow_parameters(
             yield_strength, tensile_strength, uniform_elongation, young=young
         )
-        return cls(LAWS[int(kind[0])], float(s0[0]), float(a[0]), float(b[0]))
+        return cls(LAWS[int(kind[0])], float(s0[0]), float(a[0]), float(b[0]), LUDWIK_OFFSET)
 
     def necking(self) -> tuple[float, float]:
         """True plastic strain at Considère's condition (rigid-plastic) and the

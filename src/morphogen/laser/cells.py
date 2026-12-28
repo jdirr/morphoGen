@@ -689,6 +689,7 @@ class CellProblem:
         self._laws = np.array(
             [[p.law.code, p.law.sigma0, p.law.a, p.law.b] for p in self.phases], dtype=float
         )
+        self._offsets = np.array([p.law.offset for p in self.phases], dtype=float)
         self._critical = np.array([p.critical for p in self.phases], dtype=float)
         self.strengths = np.array([phase_strength(p, self.young) for p in self.phases])
         self._weights = self._same = None
@@ -731,7 +732,7 @@ class CellProblem:
         return frac
 
     def _arrays(self, frac, q: float = 1.0, graded: bool = False):
-        """The flow laws ``(e, 4, layers, 9)`` and the critical strains of the shares
+        """The flow laws ``(e, 4, layers, 11)`` and the critical strains of the shares
         ``frac`` of the phases at the Gauss points: the two largest shares mix their flow
         stresses (by the weight ``w^q`` of the second); the critical strain is that of
         the largest share, or (``graded``: the densities of a partial treatment, two
@@ -743,7 +744,8 @@ class CellProblem:
         fj = np.take_along_axis(frac, j[..., None], 2)[..., 0]
         tot = fi + fj
         w = np.where(tot > 0, fj / np.where(tot > 0, tot, 1.0), 0.0) ** q
-        law = np.concatenate([self._laws[i], self._laws[j], w[..., None]], axis=-1)
+        offsets = np.stack([self._offsets[i], self._offsets[j]], axis=-1)
+        law = np.concatenate([self._laws[i], self._laws[j], w[..., None], offsets], axis=-1)
         c = self._critical
         if graded and len(c) == 2 and np.isfinite(c).sum() == 1:
             b = int(np.argmin(c))
@@ -768,6 +770,7 @@ class CellProblem:
             critical=crit,
             fracture_radius=self.fracture_radius,
             springs=self.case.springs,
+            offset=(law[..., 9], law[..., 10]),
         )
 
     def budget(self, design) -> float:
