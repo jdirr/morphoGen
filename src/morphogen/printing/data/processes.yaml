@@ -240,14 +240,18 @@ processes:
     min_wall: 5 mm
     overhang: 45
     supports: true
-    sources: [ISOASTM52900, Pereira2022, WAAMRepository2025]
+    sources: [ISOASTM52900, Pereira2022, Kazanas2012, Williams2016, WAAMRepository2025]
     note: >-
-      Low-alloy steels, a wire of 1.2 mm and one bead per layer. Layers of 0.8 to 1.7 mm.
-      Walls of 5 to 5.6 mm when each layer cools for 60 s or more before the next, 6 to 10
-      mm without a dwell, then thicker at the top than at the foot. Walls of one bead were built
-      leaning to 30° from the plate and lower, without supports. The faces are wavy (0.3 to
-      0.6 mm, root mean square): the flat plate inside walls of 185 x 45 mm keeps 54 to
-      68 % of their thickness, so allow 1 to 1.5 mm per face for machining.
+      Low-alloy steels, a wire of 1.2 mm and one bead per layer. Layers of 0.8 to 1.7 mm (1 to
+      2 mm is usual). Walls of 5 to 5.6 mm when each layer cools for 60 s or more before the
+      next, 6 to 10 mm without a dwell, then thicker at the top than at the foot; 4 mm built
+      with a wire of 0.8 mm, 2.5 mm in mild steel by cold metal transfer. Overhangs at 45° with
+      the torch kept vertical. A torch turned along the wall built walls at 15° without
+      supports, and horizontal ones that reach out 80 to 100 mm, smoothest at a travel speed
+      near 0.2 m/min; faster, a heavy bead drips. The flat plate inside a horizontal wall of
+      steel is a third thinner than inside a vertical one. The faces are wavy (0.3 to 0.6 mm,
+      root mean square): the flat plate inside walls of 185 x 45 mm keeps 54 to 68 % of their
+      thickness, so allow 1 to 1.5 mm per face for machining.
 
 sources:
   ISOASTM52900: "ISO/ASTM 52900:2021, Additive manufacturing - General principles - Fundamentals and vocabulary, 2nd edition, ISO, Geneva, 2021. https://www.iso.org/standard/74514.html"
@@ -271,6 +275,7 @@ sources:
   Herzog2022: "D. Herzog, K. Asami, C. Scholl, C. Ohle, C. Emmelmann, A. Sharma, N. Markovic, A. Harris, Design guidelines for laser powder bed fusion in Inconel 718, J. Laser Appl. 34(1) (2022) 012015. doi:10.2351/7.0000508"
   Jiang2018: "J. Jiang, X. Xu, J. Stringer, Support Structures for Additive Manufacturing: A Review, J. Manuf. Mater. Process. 2(4) (2018) 64. doi:10.3390/jmmp2040064"
   Jiang2019: "J. Jiang, X. Xu, J. Stringer, Effect of Extrusion Temperature on Printable Threshold Overhang in Additive Manufacturing, Procedia CIRP 81 (2019) 1376-1381. doi:10.1016/j.procir.2019.04.047"
+  Kazanas2012: "P. Kazanas, P. Deherkar, P. Almeida, H. Lockett, S. Williams, Fabrication of geometrical features using wire and arc additive manufacture, Proc. Inst. Mech. Eng. B J. Eng. Manuf. 226(6) (2012) 1042-1051. doi:10.1177/0954405412437126"
   Lhuissier2016: "P. Lhuissier, C. de Formanoir, G. Martin, R. Dendievel, S. Godet, Geometrical control of lattice structures produced by EBM through chemical etching: Investigations at the scale of individual struts, Mater. Des. 110 (2016) 485-493. doi:10.1016/j.matdes.2016.08.029"
   Liu2018: "Y. Liu, J.H. Campbell, O. Stein, L. Jiang, J. Hund, Y. Lu, Deformation Behavior of Foam Laser Targets Fabricated by Two-Photon Polymerization, Nanomaterials 8(7) (2018) 498. doi:10.3390/nano8070498"
   Meisel2015: "N.A. Meisel, Design for Additive Manufacturing Considerations for Self-Actuating Compliant Mechanisms Created via Multi-Material PolyJet 3D Printing, PhD dissertation, Virginia Polytechnic Institute and State University, 2015. http://hdl.handle.net/10919/54033"
@@ -285,6 +290,7 @@ sources:
   Thomas2009: "D. Thomas, The development of design rules for selective laser melting, PhD thesis, University of Wales Institute, Cardiff, 2009. doi:10.25401/cardiffmet.20974597"
   WAAMRepository2025: "AIMEN, Fraunhofer SCAI, EBAMS, Wire-arc Additive Manufacturing Open Repository, Zenodo, 2025. doi:10.5281/zenodo.17608626 (the scans of its walls measured by morphoGen)"
   Vayre2014: "B. Vayre, Conception pour la fabrication additive, application à la technologie EBM, PhD thesis, Université de Grenoble, 2014. https://theses.hal.science/tel-01304269"
+  Williams2016: "S.W. Williams, F. Martina, A.C. Addison, J. Ding, G. Pardal, P. Colegrove, Wire + Arc Additive Manufacturing, Mater. Sci. Technol. 32(7) (2016) 641-647. doi:10.1179/1743284715Y.0000000073"
   Wu2020: "Z. Wu, S.P. Narra, A. Rollett, Exploring the fabrication limits of thin-wall structures in a laser powder bed fusion process, Int. J. Adv. Manuf. Technol. 110(1-2) (2020) 191-207. doi:10.1007/s00170-020-05827-4"
   CuraDef: "UltiMaker Cura, resources/definitions/fdmprinter.def.json (base settings). https://github.com/Ultimaker/Cura/blob/main/resources/definitions/fdmprinter.def.json (read on 1 December 2026)"
   EOSM290: "EOS, EOS M 290 system data sheet. https://www.eos.info/metal-solutions/metal-printers/data-sheets/sds-eos-m-290 (read on 1 December 2026)"

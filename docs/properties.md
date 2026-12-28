@@ -661,6 +661,25 @@ three-dimensional photonic crystals (`waves="electromagnetic"`: the vector waves
 Maxwell's equations by plane waves on the voxels, dielectric, anisotropic or magnetic
 phases, interfaces averaged within the cells; the band gap of the diamond lattice).
 
+Under a load, the band gaps of a cell of elastic or hyperelastic phases at states of a loading
+path in finite strains, its deformed geometry, its material and its stresses all in its tangent
+stiffness, and the first wave that loses its stability, whose period is that of the buckled pattern
+(`homogenization.loaded_band_structure`; `morphogen bands --load`).
+
+A finite number of cells, the same or graded, as a slab or a beam: the shares of the power of a wave
+reflected, transmitted and dissipated cell by cell (`homogenization.row_scattering`), and the
+transmissibility of a row transmissibility of a row shaken at its base (`homogenization.row_transmissibility`; `morphogen
+row`).
+
+The dynamic density of a cell with soft resonators in a stiff matrix, a tensor that depends on the
+frequency: the resonances of the inclusions and the mass that each moves, the band gaps where the
+density is negative, the waves of the homogenized medium, with or without losses
+(`homogenization.dynamic_density`; `morphogen dynamic-density`).
+
+The power harvested by piezoelectric patches on circuits (a load, an inductance, a capacitance, in
+parallel or in series) in a row of cells that a wave meets or that is shaken, their voltages and
+capacitances (`homogenization.shunts`; `morphogen row --live --ground --shunt`).
+
 ## Post-processing and bounds
 
 * Post-processing: the compliance S = C⁻¹ beside every stiffness C, in tables, JSON

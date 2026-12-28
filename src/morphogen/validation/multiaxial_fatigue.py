@@ -273,7 +273,8 @@ def _download(url: str, path: Path, size: int, digest: str, timeout: float,
               algorithm: str = "md5") -> Path:  # fmt: skip
     """The file of ``url`` at ``path``, kept where it is already there with the ``size`` and
     the sum ``digest`` (by ``algorithm``) that its record publishes, downloaded otherwise and
-    checked by them."""
+    checked by them. A repository offline for maintenance may send a page that says so, with
+    the status 200: a :class:`ConnectionError`, as for a server that cannot be reached."""
     if path.is_file() and path.stat().st_size == size and _digest(path, algorithm) == digest:
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -283,7 +284,11 @@ def _download(url: str, path: Path, size: int, digest: str, timeout: float,
         for block in iter(lambda: reply.read(1 << 20), b""):
             handle.write(block)
     if tmp.stat().st_size != size or _digest(tmp, algorithm) != digest:
+        with open(tmp, "rb") as handle:
+            sent = handle.read(1 << 16).lstrip().lower()
         tmp.unlink()
+        if sent.startswith((b"<!doctype html", b"<html")) and b"maintenance" in sent:
+            raise ConnectionError(f"{path.name}: its server is offline for maintenance")
         raise OSError(f"{path.name}: its size or {_SUMS[algorithm]} sum is not the one the "
                       "record publishes")  # fmt: skip
     return tmp.replace(path)

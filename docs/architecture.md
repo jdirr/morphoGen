@@ -37,7 +37,7 @@ A study goes through stages, and the command line lists its commands by stage
 * **Create a microstructure** (list and describe the models, generate realizations, grow, design and optimize them): `models`, `template`, `run`, `view`, `alloy`, `fit-rule`, `optimize`, `hops`; in the interface, *Create*
 * **Characterize it** (measure images and realizations, find the model of an image, textures, percolation, the stiffness of frames): `analyze`, `identify`, `texture`, `percolation`, `frame-stiffness`; in the interface, *Characterize*
 * **Give the materials their behaviours** (the library of materials, behaviours of bricks and their identification on tests, Z-mat and MFront, behaviours learned from data): `materials`, `behaviour`, `zmat`, `mfront`, `learn`; in the interface, *Materials & behaviours*
-* **Simulate** (apparent properties, the periodic element of cells of any shape, properties in every direction, waves, compression and indentation, parts from CAD files, lattice structures of struts, printability, laser-treated sheets, kirigami sheets, dynamics): `homogenize`, `periodic`, `directional`, `bands`, `compress`, `indent`, `structure`, `lattice`, `printability`, `laser`, `kirigami`, `radioss`; in the interface, *Simulate*
+* **Simulate** (apparent properties, the periodic element of cells of any shape, properties in every direction, waves, compression and indentation, parts from CAD files, lattice structures of struts, printability, laser-treated sheets, kirigami sheets, dynamics): `homogenize`, `periodic`, `directional`, `bands`, `row`, `dynamic-density`, `compress`, `indent`, `structure`, `lattice`, `printability`, `laser`, `kirigami`, `radioss`; in the interface, *Simulate*
 * **Export and compare** (convert images, meshes and geometries, run other programs on them, CAD files, the benchmarks that compare codes, the analysis of parts checked on published references): `export`, `amitex`, `calculix`, `code-aster`, `opensg`, `openfoam`, `cad`, `benchmark`, `verify`; in the interface, *Export & compare*
 * **Run studies and gather their results** (split runs and job arrays, their status and merge, RVE scaling laws, databases of results and Ashby charts): `submit`, `status`, `merge`, `fit`, `db`, `ashby`
 * **Interfaces and settings** (the interface in the browser or in a window, the versions and settings, the programs and packages found, the map of the program): `gui`, `desktop`, `info`, `doctor`, `map`
@@ -56,7 +56,7 @@ of a module break it, each for its reason (`architecture.EXCEPTIONS`):
 
 | Importer | Imported | Why |
 |---|---|---|
-| `io` (Geometry and files) | `texture` (Measures) | the reader of EBSD maps (io.ebsd) takes the crystal classes, their symmetries and the colours of their inverse pole figures from texture |
+| `io` (Geometry and files) | `texture` (Measures) | the reader of EBSD maps (io.ebsd) takes the crystal classes, their symmetries and the colours of their inverse pole figures from texture, and that of the grain structures of ExaCA (io.exaca) its pole figures |
 | `models` (Generation) | `kirigami` (Applications) | the models kirigami and archimedean_kirigami cut the patterns of the application (its notation, its Archimedean tilings), which imports no other package |
 
 The map draws the layers, their packages and the imports at the top of their modules.

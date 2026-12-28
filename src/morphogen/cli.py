@@ -1419,6 +1419,10 @@ def cmd_bands(args) -> int:
                  "held": getattr(args, "held", None)}  # fmt: skip
     if any(v is not None for v in prestress.values()) and not args.plate:
         raise ValueError("--forces, --temperature, --held: the prestress of a plate (--plate)")
+    if getattr(args, "load", None):
+        if args.plate or args.waves not in ("elastic", "plane", "shear"):
+            raise ValueError("--load: the elastic, plane or shear waves of a cell, not of a plate")
+        return _loaded_bands(args, sample, materials)
     if args.plate:
         from morphogen.homogenization.bloch import plate_band_structure
 
@@ -1482,6 +1486,269 @@ def cmd_bands(args) -> int:
                   f"({width:.1f} % of its middle)")  # fmt: skip
     else:
         print("no band gap along this path")
+    for target in (args.output, args.figure):
+        if target:
+            print(f"written: {target}")
+    return 0
+
+
+def cmd_row(args) -> int:
+    """A wave through a finite number of cells: the shares of its power, or the motion of the
+    end of the row shaken at its base."""
+    from morphogen.homogenization import (
+        materials_from_config,
+        row_scattering,
+        row_transmissibility,
+    )
+
+    materials = materials_from_config(_material_spec(args))
+    cells = []
+    for name in args.sample:
+        path = Path(name)
+        if path.suffix.lower() in (".vtu", ".mesh"):
+            cells.append(io.read_tet_mesh(path, periodic=True))
+        else:
+            image = io.load_image(path, name=args.array)
+            image.periodic = True
+            cells.append(image)
+    omega, losses = _sweep(args), _losses(args.loss)
+    direction = args.wave[0] if len(args.wave) == 1 else [float(v) for v in args.wave]
+    axis = "xyz".index(args.axis)
+    options = {"count": args.count, "axis": axis, "free": args.free or (), "order": args.order,
+               "loss_factors": losses, "phases": args.phases}  # fmt: skip
+    wired = _shunted(args, cells)
+    options |= wired
+    components = ("ux", "uy", "uz")
+    if args.shaken:
+        r = row_transmissibility(cells, materials, omega, direction=direction,
+                                 end="held" if args.held else "free", **options)  # fmt: skip
+        named = {"transmissibility": r.transmissibility[:, -1], "decibels": r.decibels}
+        named |= {f"{c}_{part}": getattr(r.motion[:, -1, a], part)
+                  for a, c in enumerate(components) for part in ("real", "imag")}  # fmt: skip
+        if args.held:
+            named = {f"dissipated_{j + 1}": v for j, v in enumerate(r.dissipated.T)}
+        if wired:
+            named |= {f"harvested_{j + 1}": v for j, v in enumerate(r.harvested.T)}
+    else:
+        if args.held:
+            raise ValueError("--held: the end of a row shaken at its base (--shaken)")
+        r = row_scattering(cells, materials, omega, incident=direction, **options)
+        named = {"wavenumber": r.wavenumber, "reflected": r.reflected,
+                 "transmitted": r.transmitted, "insertion_loss": r.insertion_loss,
+                 **{f"dissipated_{j + 1}": v for j, v in enumerate(r.dissipated.T)}}  # fmt: skip
+        if wired:
+            named |= {f"harvested_{j + 1}": v for j, v in enumerate(r.harvested.T)}
+    rows = [{"frequency": float(w), **{k: float(v[i]) for k, v in named.items()}}
+            for i, w in enumerate(omega)]  # fmt: skip
+    if args.output:
+        pipeline.write_rows(Path(args.output), rows)
+    if args.figure:
+        r.plot().figure.savefig(args.figure, dpi=150)
+    out = {"files": list(map(str, args.sample)), "cells": r.n_cells,
+           "length": float(r.period.sum()), "rows": rows}  # fmt: skip
+    if args.shaken and not args.held:
+        out["attenuated"] = r.attenuated(args.decibels)
+    if args.json:
+        print(json.dumps(to_jsonable(out), indent=2))
+        return 0
+    print(f"{r.n_cells} cells along {args.axis} (length {out['length']:.6g}), {len(omega)} angular "
+          f"frequencies from {omega.min():.6g} to {omega.max():.6g}")  # fmt: skip
+    if args.shaken and not args.held:
+        for low, high in out["attenuated"]:
+            print(f"  the end moves at least {args.decibels:g} dB less than the base from "
+                  f"{low:.6g} to {high:.6g}")  # fmt: skip
+        i = int(np.argmin(r.decibels))
+        print(f"  least: {r.decibels[i]:.4g} dB at {omega[i]:.6g}")
+    elif not args.shaken:
+        i, j = int(np.argmin(r.transmitted)), int(np.argmax(r.dissipated.sum(axis=1)))
+        print(f"  least transmitted: {r.transmitted[i]:.4g} of the power at {omega[i]:.6g} "
+              f"({r.reflected[i]:.4g} reflected)")  # fmt: skip
+        print(f"  most dissipated: {r.dissipated[j].sum():.4g} of the power at {omega[j]:.6g}")
+        if wired:
+            j = int(np.argmax(r.harvested.sum(axis=1)))
+            print(f"  most harvested: {r.harvested[j].sum():.4g} of the power at {omega[j]:.6g}")
+    for target in (args.output, args.figure):
+        if target:
+            print(f"written: {target}")
+    return 0
+
+
+def cmd_dynamic_density(args) -> int:
+    """The dynamic density of a cell with soft resonators, and its band gaps."""
+    from morphogen.homogenization import dynamic_density, materials_from_config
+
+    materials = materials_from_config(_material_spec(args))
+    path = Path(args.sample)
+    if path.suffix.lower() in (".vtu", ".mesh"):
+        sample = io.read_tet_mesh(path, periodic=True)
+    else:
+        sample = io.load_image(path, name=args.array)
+        sample.periodic = True
+    omega = None
+    if args.frequencies is not None or args.range is not None:
+        omega = _sweep(args)
+    r = dynamic_density(sample, materials, omega, matrix=args.matrix, modes=args.modes,
+                        order=args.order, phases=args.phases,
+                        loss_factors=_losses(args.loss))  # fmt: skip
+    gaps = {a: r.gaps(np.eye(3)[i]) for i, a in enumerate("xyz")}
+    if args.output:
+        entries = [(i, j) for i in range(3) for j in range(i, 3)]
+        rows = [
+            {"frequency": float(w),
+             **{f"rho_{'xyz'[i]}{'xyz'[j]}{part}": float(getattr(rho[i, j], name))
+                for i, j in entries for part, name in (("", "real"), ("_imag", "imag"))}}
+            for w, rho in zip(r.frequencies, r.density, strict=True)
+        ]  # fmt: skip
+        pipeline.write_rows(Path(args.output), rows)
+    if args.figure:
+        r.plot(direction=np.eye(3)["xyz".index(args.axis)]).figure.savefig(args.figure, dpi=150)
+    moving = np.flatnonzero(r.shares.max(axis=1) > 1e-3)
+    if args.json:
+        out = {"file": str(args.sample), "mean_density": r.static, "gaps": gaps,
+               "resonances": [{"frequency": r.resonances[n], "mass_shares": r.shares[n]}
+                              for n in moving],
+               "frequencies": r.frequencies, "density": r.density.real,
+               "density_imag": np.imag(r.density)}  # fmt: skip
+        print(json.dumps(to_jsonable(out), indent=2))
+        return 0
+    print(f"{args.sample}: mean density {r.static:.6g}; {len(r.resonances)} resonances of the "
+          f"inclusions up to {r.resonances[-1]:.6g} rad per unit time")  # fmt: skip
+    for n in moving:
+        shares = " ".join(f"{a}={v:.3f}" for a, v in zip("xyz", r.shares[n], strict=True))
+        print(f"  {r.resonances[n]:.6g}: moves these shares of the mass {shares}")
+    for a, found in gaps.items():
+        ranges = ", ".join(f"{low:.6g} to {high:.6g}" for low, high in found) or "none"
+        print(f"negative density (band gaps) along {a}: {ranges}")
+    for target in (args.output, args.figure):
+        if target:
+            print(f"written: {target}")
+    return 0
+
+
+def _shunted(args, cells) -> dict:
+    """The patches and the circuits of ``--live``, ``--ground``, ``--shunt`` and
+    ``--dielectric-loss``: the arguments of a row, none without electrodes."""
+    from morphogen.homogenization import Electrodes, Shunt
+
+    if not args.live or not args.ground:
+        if args.live or args.ground or args.shunt or args.dielectric_loss:
+            raise ValueError("--live and --ground: the two electrodes of the patches")
+        return {}
+
+    def parts(items, option):
+        out = []
+        for item in items:
+            phase, _, side = item.partition(":")
+            if not phase.isdigit() or not side:
+                raise ValueError(f"{option}: PHASE:SIDE, such as 1:+z, got {item!r}")
+            out.append((int(phase), side))
+        return out
+
+    pair = Electrodes(live=parts(args.live, "--live"), ground=parts(args.ground, "--ground"))
+    shunt = None
+    if args.shunt:
+        names = {"R": "resistance", "L": "inductance", "C": "capacitance",
+                 "RL": "inductor_resistance"}  # fmt: skip
+        circuit: dict = {}
+        for item in args.shunt:
+            name, _, value = item.partition("=")
+            if item in ("series", "parallel"):
+                circuit["connection"] = item
+                continue
+            try:
+                circuit[names[name]] = float(value)
+            except (KeyError, ValueError):
+                raise ValueError("--shunt: R=, L=, C=, RL= (that of the inductor), series or "
+                                 f"parallel, got {item!r}") from None  # fmt: skip
+        shunt = Shunt(**circuit)
+    patched = [phase for phase, _ in pair.live]
+    phases = [c.data if hasattr(c, "data") else c.phase for c in cells]
+    electrodes = [pair if np.isin(patched, p).any() else None for p in phases]
+    if not any(electrodes):
+        raise ValueError(f"--live: no cell has the phases {patched}")
+    losses = _losses(args.dielectric_loss, "--dielectric-loss") or None
+    return {"electrodes": electrodes, "shunts": shunt, "dielectric_losses": losses}
+
+
+def _sweep(args) -> np.ndarray:
+    """The angular frequencies of ``--frequencies`` or ``--range``."""
+    if (args.frequencies is None) == (args.range is None):
+        raise ValueError("--frequencies or --range: the angular frequencies, one of them")
+    if args.range is None:
+        return np.asarray(args.frequencies, dtype=float)
+    low, high, n = args.range
+    if not 0 < low < high or n != int(n) or n < 2:
+        raise ValueError("--range: LOW HIGH N, two positive bounds and at least two values")
+    return np.linspace(low, high, int(n))
+
+
+def _losses(items, option: str = "--loss") -> dict[int, float]:
+    """The factors ``PHASE=FACTOR`` of ``--loss`` or of another ``option``."""
+    losses = {}
+    for item in items or ():
+        phase, _, value = item.partition("=")
+        try:
+            losses[int(phase)] = float(value)
+        except ValueError:
+            raise ValueError(f"{option}: PHASE=FACTOR, got {item!r}") from None
+    return losses
+
+
+def _loaded_bands(args, sample, materials) -> int:
+    """``morphogen bands --load``: the Bloch waves of a cell at states of a loading path in
+    finite strains."""
+    from morphogen.homogenization.loaded_waves import loaded_band_structure
+
+    r = loaded_band_structure(sample, materials, args.load,
+                              tuple(args.path) if args.path else None, at=args.at,
+                              bands=args.bands, points=args.points, order=args.order,
+                              phases=args.phases, waves=args.waves)  # fmt: skip
+    components = ("11", "22", "33", "23", "31", "12")
+    first = r.instability()
+    states = [
+        {"time": float(t), "strain": dict(zip(components, map(float, e), strict=True)),
+         "stress": dict(zip(components, map(float, s), strict=True)), "stable": bool(ok),
+         "gaps": [{k: row[k] for k in ("below", "low", "high")} for row in r.gaps()
+                  if row["state"] == i]}
+        for i, (t, e, s, ok) in enumerate(zip(r.times, r.strain, r.stress, r.stable, strict=True))
+    ]  # fmt: skip
+    if args.output:
+        rows = [
+            {"time": float(t), "distance": float(d),
+             **{f"k{'xyz'[a]}": float(k[a]) for a in range(3)},
+             **{f"omega{j + 1}": float(np.sign(v) * np.sqrt(abs(v))) for j, v in enumerate(row)}}
+            for t, bands, squares in zip(r.times, r.states, r.squares, strict=True)
+            for d, k, row in zip(bands.distance, bands.wavevectors, squares, strict=True)
+        ]  # fmt: skip
+        pipeline.write_rows(Path(args.output), rows)
+    if args.figure:
+        ax = r.plot(ylabel="angular frequency")
+        ax.figure.savefig(args.figure, dpi=150)
+    if args.json:
+        out = {"file": str(args.sample), "waves": args.waves, "states": states,
+               "path": [name for _, name in r[0].labels],
+               "instability": None if first is None else {"time": first[0],
+                                                          "wavevector": first[1]}}  # fmt: skip
+        print(json.dumps(to_jsonable(out), indent=2))
+        return 0
+    corners = " - ".join(name for _, name in r[0].labels)
+    print(f"{args.sample}: {args.bands} bands of the {args.waves} waves at "
+          f"{len(r[0].wavevectors)} wave vectors along {corners}, at {len(r)} states of the "
+          "loading")  # fmt: skip
+    for state in states:
+        strains = " ".join(f"E{n}={v:.4g}" for n, v in state["strain"].items() if v)
+        print(f"t = {state['time']:.6g} ({strains or 'natural state'})"
+              f"{'' if state['stable'] else ': unstable'}")  # fmt: skip
+        for gap in state["gaps"]:
+            low, high, n = gap["low"], gap["high"], gap["below"]
+            width = 200 * (high - low) / (high + low)
+            print(f"  band gap between the bands {n} and {n + 1}: {low:.6g} to {high:.6g} "
+                  f"({width:.1f} % of its middle)")  # fmt: skip
+        if not state["gaps"]:
+            print("  no band gap along this path")
+    if first is not None:
+        k = " ".join(f"{v:.4g}" for v in first[1])
+        print(f"first instability at t = {first[0]:.6g}, of the wave vector ({k})")
     for target in (args.output, args.figure):
         if target:
             print(f"written: {target}")
@@ -5067,9 +5334,10 @@ def build_parser() -> argparse.ArgumentParser:
     _library_arguments(p)
     p.add_argument(
         "--waves",
-        choices=("elastic", "acoustic", "shear", "tm", "te", "electromagnetic"),
+        choices=("elastic", "plane", "acoustic", "shear", "tm", "te", "electromagnetic"),
         default="elastic",
-        help="elastic waves of the solid; scalar waves: acoustic (the pressure of fluids), "
+        help="elastic waves of the solid, or those polarized in the plane of a cell invariant "
+        "along z (plane); scalar waves: acoustic (the pressure of fluids), "
         "shear (antiplane), tm and te (light in the plane of a cell invariant along z); "
         "electromagnetic: light in a three-dimensional cell (plane waves on the voxels "
         "of an image)",
@@ -5110,6 +5378,22 @@ def build_parser() -> argparse.ArgumentParser:
         "that do not move) or flat under --temperature",
     )
     p.add_argument(
+        "--load",
+        metavar="PATH",
+        help="the waves of the cell under a load, in finite strains: the text of a loading "
+        "path, such as 't=0,1 n=8 E11=0,-0.1 E33=0' (strains E, nominal stresses S, change of "
+        "temperature dT; the components not given are free of stress); its phases elastic or "
+        "hyperelastic; the band gaps at each state and the first instability",
+    )
+    p.add_argument(
+        "--at",
+        nargs="+",
+        type=float,
+        metavar="T",
+        help="--load: the times of the states (ends of steps of the path; by default the "
+        "natural state and the end of each segment)",
+    )
+    p.add_argument(
         "--coarsen",
         type=int,
         default=1,
@@ -5126,6 +5410,87 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--figure", help="figure of the bands with their gaps (.png, .svg, .pdf)")
     p.add_argument("--json", action="store_true", help="JSON output")
     p.set_defaults(func=cmd_bands)
+
+    p = sub.add_parser(
+        "row",
+        help="a wave through a finite number of cells: the shares of its power reflected, "
+        "transmitted and dissipated, or the motion of the end of a row shaken at its base",
+    )
+    p.add_argument(
+        "sample",
+        nargs="+",
+        help="the cell (a phase image, cut into tetrahedra, or a tetrahedral mesh with matching "
+        "end faces), or the cells of a graded row in their order",
+    )
+    p.add_argument("--array", help="array name in multi-array image files")
+    p.add_argument("--material", nargs="+", help="materials, as for morphogen homogenize, with "
+                   "density:rho")  # fmt: skip
+    p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
+    _library_arguments(p)
+    p.add_argument("--count", type=int, default=1, metavar="N",
+                   help="how many times the cells are repeated")  # fmt: skip
+    p.add_argument("--frequencies", type=float, nargs="+", metavar="W", help="angular frequencies")
+    p.add_argument("--range", type=float, nargs=3, metavar=("LOW", "HIGH", "N"),
+                   help="N angular frequencies from LOW to HIGH")  # fmt: skip
+    p.add_argument("--wave", nargs="+", default=["P"], metavar="D",
+                   help="the direction of the motion: P (along the row), S (across it) or three "
+                   "components")  # fmt: skip
+    p.add_argument("--axis", choices=("x", "y", "z"), default="x", help="the axis of the row")
+    p.add_argument("--free", metavar="AXES",
+                   help="axes across the row whose faces are free, such as yz (a beam); periodic "
+                   "by default (a slab)")  # fmt: skip
+    p.add_argument("--shaken", action="store_true",
+                   help="the first face moves by a unit displacement, the last one is free: the "
+                   "transmissibility, in decibels")  # fmt: skip
+    p.add_argument("--held", action="store_true", help="--shaken: the last face held")
+    p.add_argument("--decibels", type=float, default=20.0, metavar="DB",
+                   help="--shaken: report where the end moves at least DB decibels less than the "
+                   "base (default 20)")  # fmt: skip
+    p.add_argument("--loss", nargs="+", metavar="PHASE=FACTOR",
+                   help="loss factors of phases (their moduli times 1 + i eta)")  # fmt: skip
+    p.add_argument("--live", nargs="+", metavar="PHASE:SIDE",
+                   help="the live electrode of the piezoelectric patches of a cell: phases and the "
+                   "side of each that it covers, such as 1:+z 2:-z")  # fmt: skip
+    p.add_argument("--ground", nargs="+", metavar="PHASE:SIDE", help="their grounded electrode")
+    p.add_argument("--shunt", nargs="+", metavar="R=OHM",
+                   help="the circuit of each cell: R=, L=, C= (in parallel, or series), RL= the "
+                   "resistance of the inductor; none: open")  # fmt: skip
+    p.add_argument("--dielectric-loss", nargs="+", metavar="PHASE=TAN",
+                   help="loss tangents of the piezoelectric phases")  # fmt: skip
+    p.add_argument("--order", type=int, choices=(1, 2), default=2, help="1: 4-node, 2: 10-node")
+    p.add_argument("--phases", type=int, nargs="+", help="phases of an image kept in the cell")
+    p.add_argument("-o", "--output", help="CSV file (a row per frequency)")
+    p.add_argument("--figure", help="figure of the shares or of the transmissibility")
+    p.add_argument("--json", action="store_true", help="JSON output")
+    p.set_defaults(func=cmd_row)
+
+    p = sub.add_parser(
+        "dynamic-density",
+        help="the dynamic mass density of a cell with soft resonators in a stiff matrix: its "
+        "resonances and the band gaps where it is negative",
+    )
+    p.add_argument("sample", help="phase image of the cell or its tetrahedral mesh")
+    p.add_argument("--array", help="array name in multi-array image files")
+    p.add_argument("--material", nargs="+", help="materials, as for morphogen homogenize, with "
+                   "density:rho")  # fmt: skip
+    p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
+    _library_arguments(p)
+    p.add_argument("--matrix", type=int, nargs="+", default=[0], metavar="P",
+                   help="the phases that move as a rigid body (default 0)")  # fmt: skip
+    p.add_argument("--modes", type=int, default=24, help="resonances of the inclusions")
+    p.add_argument("--frequencies", type=float, nargs="+", metavar="W", help="angular frequencies")
+    p.add_argument("--range", type=float, nargs=3, metavar=("LOW", "HIGH", "N"),
+                   help="N angular frequencies from LOW to HIGH (by default 200 up to twice the "
+                   "end of the first gap)")  # fmt: skip
+    p.add_argument("--loss", nargs="+", metavar="PHASE=FACTOR",
+                   help="loss factors of phases (their moduli times 1 + i eta)")  # fmt: skip
+    p.add_argument("--order", type=int, choices=(1, 2), default=2, help="1: 4-node, 2: 10-node")
+    p.add_argument("--phases", type=int, nargs="+", help="phases of an image kept in the cell")
+    p.add_argument("--axis", choices=("x", "y", "z"), default="x", help="the density drawn")
+    p.add_argument("-o", "--output", help="CSV file of the density (a row per frequency)")
+    p.add_argument("--figure", help="figure of the density with its gaps")
+    p.add_argument("--json", action="store_true", help="JSON output")
+    p.set_defaults(func=cmd_dynamic_density)
 
     p = sub.add_parser(
         "alloy",

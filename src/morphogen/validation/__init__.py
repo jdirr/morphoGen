@@ -118,6 +118,11 @@ with them.
 * :mod:`morphogen.validation.ambench_grains`: the grains of IN625 printed with two scans, grown
   by :mod:`morphogen.models.laser_grains` from a melt pool measured on single tracks, against
   those of NIST's maps (AMB2022-04-MaTTO);
+* :mod:`morphogen.validation.two_phase_steel`: the 316L steel of Rolchigo et al. (2027), whose
+  pools solidify as austenite at their border and as ferrite in their middle, by the same model
+  with two phases: the share of ferrite, the size of its grains and the texture; from a pool of
+  given shape, or from the melting history of the authors' simulation
+  (:func:`~morphogen.validation.two_phase_steel.history_section`);
 * :mod:`morphogen.validation.ambench_polyamide`: Young's modulus of the sintered polyamide 12 of
   AMB2018-04 from its flat pores measured by tomography;
 * :mod:`morphogen.validation.diameter_fatigue`: the fatigue of 316L printed by laser at three
@@ -136,6 +141,13 @@ with them.
   time (:func:`~morphogen.validation.overhangs.fetch`), placed on the drawing and measured by
   slope, the law of :mod:`morphogen.printing.asbuilt` fitted on the channel and its error on
   the face (:func:`~morphogen.validation.overhangs.compare`);
+* :mod:`morphogen.validation.printed_polycarbonate`: the sheets of polycarbonate that NIST
+  printed with all their beads parallel (AMB2018-03, Cole et al. 2020): their pores by
+  tomography and their tension at 0, 45 and 90 degrees from the beads
+  (:data:`~morphogen.validation.printed_polycarbonate.TENSION`), the elastic constants that
+  these tests give, the cell of the beads that leave this porosity
+  (:func:`~morphogen.validation.printed_polycarbonate.bead_stiffness`) and its moduli against
+  the tests (:func:`~morphogen.validation.printed_polycarbonate.compare_moduli`);
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented

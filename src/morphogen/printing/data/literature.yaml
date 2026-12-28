@@ -7,7 +7,7 @@
 # processes.yaml) and how surely the value was read in it: high, in the full text or the
 # abstract of the source; medium, in a citing article or a review, or once in an excerpt.
 # Only journal articles, theses and reviewed proceedings are cited; no value comes from a
-# maker's or a service bureau's guide. Gathered on 5 December 2026.
+# maker's or a service bureau's guide. Gathered in December 2026.
 #
 # The kinds:
 #   recommended  a design rule of the authors (for a layer, the layer of their process);
@@ -574,6 +574,24 @@ evidence:
     source: Pereira2022
     confidence: high
   - process: ded_arc_m_wire
+    criterion: min_wall
+    kind: built
+    value: 2.5 mm
+    material: mild steel
+    conditions: a truncated cone 0.4 m wide built by cold metal transfer at 2.6 kg/h, for a
+      wall of 2 mm once machined
+    source: Williams2016
+    confidence: high
+  - process: ded_arc_m_wire
+    criterion: min_wall
+    kind: built
+    value: [4 mm, 5 mm]
+    material: ER70S-6
+    conditions: inclined walls of one bead, by cold metal transfer with a wire of 0.8 mm; the
+      flat plate inside the sections of vertical walls went down to 2.1 mm (read off a graph)
+    source: Kazanas2012
+    confidence: high
+  - process: ded_arc_m_wire
     criterion: overhang
     kind: built
     value: 30
@@ -582,6 +600,35 @@ evidence:
       and measured at 58.1°, 43.8° and 30.1°, without supports nor turning the plate; one
       programmed at 0° was built too (2.5°), rougher below
     source: Pereira2022
+    confidence: high
+  - process: ded_arc_m_wire
+    criterion: overhang
+    kind: built
+    value: 15
+    material: ER70S-6
+    conditions: walls of one bead, 200 x 60 mm, at 60°, 45°, 30° and 15° from the plate, by cold
+      metal transfer with the torch turned along the wall, the one at 15° on a base of three
+      layers; horizontal walls were built too, from the edge of a plate
+    source: Kazanas2012
+    confidence: high
+  - process: ded_arc_m_wire
+    criterion: overhang
+    kind: built
+    value: 45
+    material: metals
+    conditions: the limit without supports with the torch kept vertical, from the earlier studies
+      of gas metal arc welding that it quotes
+    source: Kazanas2012
+    confidence: medium
+  - process: ded_arc_m_wire
+    criterion: cantilever
+    kind: built
+    value: [80 mm, 100 mm]
+    material: ER70S-6
+    conditions: horizontal walls 4 and 7 mm thick grown from the edge of a plate of 6 mm, the
+      torch horizontal or 30° above; one closed a box over a gap of 50 mm, but was not fused
+      through its thickness where it met the far wall
+    source: Kazanas2012
     confidence: high
   - process: ded_arc_m_wire
     criterion: layer
@@ -593,12 +640,38 @@ evidence:
     source: Pereira2022
     confidence: high
   - process: ded_arc_m_wire
+    criterion: layer
+    kind: recommended
+    value: [1 mm, 2 mm]
+    material: metals
+    conditions: the normal layers of the process, in a review by one of its laboratories
+    source: Williams2016
+    confidence: high
+  - process: ded_arc_m_wire
     criterion: roughness
     kind: built
     value: [20.3 um, 26.1 um]
     material: ER70S-6
     conditions: Sa of the faces of a vertical wall
     source: Pereira2022
+    confidence: high
+  - process: ded_arc_m_wire
+    criterion: roughness
+    kind: built
+    value: 0.5 mm
+    material: metals
+    conditions: the waviness, not defined further, of walls of one bead with layers of 1 to
+      2 mm, about, after a study of Ti-6Al-4V by plasma
+    source: Williams2016
+    confidence: medium
+  - process: ded_arc_m_wire
+    criterion: roughness
+    kind: built
+    value: [0.24 mm, 0.5 mm]
+    material: mild steel
+    conditions: the waves of vertical walls from peak to valley, at travel speeds of 0.2 to
+      0.7 m/min, wires of 0.8 to 1.2 mm; 0.8 to 2.4 mm at 0.1 m/min (read off a graph)
+    source: Kazanas2012
     confidence: high
 
 sources:
@@ -617,6 +690,7 @@ sources:
   Hossain2021: "U. Hossain, S. Ghouse, K. Nai, J. Jeffers, Mechanical and morphological properties of additively manufactured SS316L and Ti6Al4V micro-struts as a function of build angle, Addit. Manuf. 46 (2021) 102050. doi:10.1016/j.addma.2021.102050"
   Kamranikia2023: "K. Kamranikia, S. Dominici, M. Keller, N. Kube, K. Mougin, A. Spangenberg, Very high-aspect-ratio polymeric micropillars made by two-photon polymerization, Micromachines 14(8) (2023) 1602. doi:10.3390/mi14081602"
   Kasperovich2021: "G. Kasperovich, R. Becker, K. Artzt, P. Barriobero-Vila, G. Requena, J. Haubrich, The effect of build direction and geometric optimization in laser powder bed fusion of Inconel 718 structures with internal channels, Mater. Des. 207 (2021) 109858. doi:10.1016/j.matdes.2021.109858"
+  Kazanas2012: "P. Kazanas, P. Deherkar, P. Almeida, H. Lockett, S. Williams, Fabrication of geometrical features using wire and arc additive manufacture, Proc. Inst. Mech. Eng. B J. Eng. Manuf. 226(6) (2012) 1042-1051. doi:10.1177/0954405412437126"
   Kranz2015: "J. Kranz, D. Herzog, C. Emmelmann, Design guidelines for laser additive manufacturing of lightweight structures in TiAl6V4, J. Laser Appl. 27(S1) (2015) S14001. doi:10.2351/1.4885235"
   Kummert2021: "C. Kummert, H.-J. Schmid, L. Risse, G. Kullmer, Mechanical characterization and numerical modeling of laser-sintered TPE lattice structures, J. Mater. Res. 36(16) (2021). doi:10.1557/s43578-021-00321-3"
   Langelaar2017: "M. Langelaar, An additive manufacturing filter for topology optimization of print-ready designs, Struct. Multidiscip. Optim. 55(3) (2017) 871-883. doi:10.1007/s00158-016-1522-2"
@@ -629,5 +703,6 @@ sources:
   Smith2016: "C.J. Smith, F. Derguti, E. Hernández Nava et al., Dimensional accuracy of Electron Beam Melting (EBM) additive manufacture with regard to weight optimized truss structures, J. Mater. Process. Technol. 229 (2016) 128-138. doi:10.1016/j.jmatprotec.2015.08.028"
   Strano2013: "G. Strano, L. Hao, R.M. Everson, K.E. Evans, Surface roughness analysis, modelling and prediction in selective laser melting, J. Mater. Process. Technol. 213(4) (2013) 589-597. doi:10.1016/j.jmatprotec.2012.11.011"
   Wang2016: "D. Wang, S. Mai, D. Xiao, Y. Yang, Surface quality of the curved overhanging structure manufactured from 316-L stainless steel by SLM, Int. J. Adv. Manuf. Technol. 86 (2016) 781. doi:10.1007/s00170-015-8216-6"
+  Williams2016: "S.W. Williams, F. Martina, A.C. Addison, J. Ding, G. Pardal, P. Colegrove, Wire + Arc Additive Manufacturing, Mater. Sci. Technol. 32(7) (2016) 641-647. doi:10.1179/1743284715Y.0000000073"
   Yang2021: "X. Yang, W. Ma, W. Gu, Z. Zhang, B. Wang, Y. Wang, S. Liu, Multi-scale microstructure high-strength titanium alloy lattice structure manufactured via selective laser melting, RSC Adv. 11(37) (2021) 22734-22743. doi:10.1039/d1ra02355a"
   Zhong2024: "H.Z. Zhong, H.X. Mo et al., Design of conformal lattice metamaterials for additive manufacturing, Curr. Opin. Solid State Mater. Sci. (2024) 101162. doi:10.1016/j.cossms.2024.101162"

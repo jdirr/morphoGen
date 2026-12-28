@@ -59,7 +59,7 @@ def test_every_result_is_whole_and_sourced():
             assert 0 < low <= high
             assert e.unit == ("deg" if e.criterion in lit.ANGLES else e.unit)
             if e.unit == "m":
-                assert high < 0.1  # lengths in metres: below 100 mm
+                assert high <= 0.1  # lengths in metres: up to 100 mm (an arc's overhang)
     # every reference of the file of the literature is cited by a result
     own = lit.load_literature()[1]
     assert own and set(own) <= {e.source for e in found}
@@ -171,7 +171,9 @@ def test_the_processes_against_the_literature():
     assert verdicts["pbf_lb_p", "min_strut"] == "laxer"
     assert verdicts["mex", "bridge"] == "within"
     assert verdicts["ded_arc_m_wire", "min_wall"] == "within"  # walls of 5.6 mm were built
-    assert verdicts["ded_arc_m_wire", "overhang"] == "stricter"  # walls at 30° were built
+    assert verdicts["ded_arc_m_wire", "layer"] == "within"  # layers of 1 to 2 mm are normal
+    # 45° is the limit of a torch kept vertical; walls at 15° were built by a torch turned
+    assert verdicts["ded_arc_m_wire", "overhang"] == "within"
     assert set(verdicts.values()) <= set(lit.VERDICTS)
     # the limits of every process, compared in micrometres
     walls = {c.criterion: c for c in compare_literature("lpbf", unit="um")}

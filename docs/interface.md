@@ -237,7 +237,9 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
   under a macroscopic strain, with their irreps, critical loads, wave vectors and the
   Bloch-wave stability that tells the cell needed; the bifurcation along a nonlinear
   path in finite strains (the pattern transformation of a square array of holes) and the
-  post-bifurcated branch; the Bloch-wave band structure of a morphology and its gaps;
+  post-bifurcated branch; the Bloch-wave band structure of a morphology and its gaps, at rest
+  and under a load in finite strains; a wave through a row of its cells, or the row shaken at its
+  base; the dynamic density of a resonant cell and its gaps;
 * **Cables**: *Strand mechanics*, the cell of a strand of the workspace (or of layers
   given in the form; by default the strand of Utting & Jones), its wires beams whose
   sections deform in contact and Coulomb's friction (Durville): stretched by a tension

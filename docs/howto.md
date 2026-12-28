@@ -135,6 +135,44 @@ built = scan.generate(mg.Domain((100, 100, 100), periodic=False, unit="um"), see
 print(len(built.orientations), built.attributes)
 ```
 
+An austenitic steel can solidify as ferrite, which turns into austenite before the next track.
+`STEEL_316L` holds the growth laws of both phases and the nuclei of 316L; phase 2 of the result
+is the metal that solidified as ferrite, which etching shows, and the solvers take the same
+crystal for both phases ([theory](theory.md), §395):
+
+```python
+from morphogen.models.laser_grains import STEEL_316L
+
+steel = LaserGrains(
+    **STEEL_316L,
+    width=180,
+    depth=115,
+    length=590,
+    speed=750,
+    cooling_rate=4.4e5,
+    hatch=75,
+    layer=50,
+    angles=(0,),
+    rotation=67,
+    cell=5,
+    run_in=50,
+)
+part = steel.generate(mg.Domain((100, 100, 100), periodic=False, unit="um"), seed=0)
+print(part.attributes["second_phase"])  # the share of ferrite
+```
+
+Where a simulation of the pool gives the melting and the cooling of each point, in the files that
+ExaCA reads, the grains grow from that history instead of a pool of given shape
+([theory](theory.md), §403):
+
+```python
+from morphogen.io import read_melting_history
+
+history = read_melting_history("layer.csv", x=(0, 200), y=(0, 200))  # a part of it, in um
+print(history.tracks())  # the width, depth, length, speed and cooling rate of each track
+part = LaserGrains(**STEEL_316L, layer=50).grow(history, seed=0)  # or a list, layer by layer
+```
+
 A map is a section: where the third dimension matters, a polycrystal of space takes the
 texture of the map, each cell the orientation of a grain drawn with its area:
 
@@ -148,6 +186,9 @@ polycrystal = textured.generate(mg.Domain.cube(10.0), seed=1)
 poles = texture.pole_figure(polycrystal.orientations, (1, 0, 0))
 print(round(poles.at([0, 0, 1]), 1))  # the cube component of the map: 5.7 times random
 ```
+
+The grains of a printed part computed by ExaCA are read as a volume, with their
+orientations: [measures](measures.md#grain-structures-computed-by-exaca).
 
 ### ... get a surface for a printer or a CAD tool?
 

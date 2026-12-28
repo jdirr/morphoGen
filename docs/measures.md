@@ -299,6 +299,11 @@ score of Creveling et al. (2019), which merges touching fibres. On their synthet
 fibres are known, the templates follow every fibre whole from 8.8 pixels across, up to 60° from the
 axis, and 84 to 96 % of them at 4.1 pixels (§383).
 
+The sides of the image cut fibres, and the centroid of a cut section is that of its part in the
+image. `tracks.centre` holds the centre of the whole section instead, found from the fibre's radius
+and direction (§327); it may lie out of the image. `tracks.centroid` holds the centroids measured,
+and `tracks.cut` marks these sections.
+
 A fibre seen once has no known motion: its next section is looked for within `first_shift`, by
 default the radius of a fibre. Fibres are then followed from two pixels across at 45° to the axis,
 and from 3.5 at 60°.
@@ -411,6 +416,39 @@ strains, the lattices that slip turns (`PathResult.texture`, the `orientation` o
 material point), checked against Schmid and Boas in single slip and against the fibres of
 Taylor's polycrystal. The [tutorial on textures](tutorial_texture.md) goes from an
 orientation map to a textured polycrystal.
+
+## Grain structures computed by ExaCA
+
+ExaCA, the cellular automaton of Oak Ridge National Laboratory, computes the grains of a
+part printed layer by layer from its thermal history. `morphogen.io.read_exaca` reads its
+volumes (`.vtk`, or `.vti` as the workflow Myna writes them) with the table of their
+orientations. The dataset of Knapp, Coleman & Rolchigo (2025,
+[doi:10.13139/ORNLNCCS/2526204](https://doi.org/10.13139/ORNLNCCS/2526204)) has six of them,
+of 316L:
+
+```python
+from morphogen import io
+
+volume = io.read_exaca("r1_P61_grainid_rgbz.vti", "GrainOrientationVectors.csv")  # in um
+part = volume.trim(sides=125, bottom=435, top=300)  # without the edges and the first layers
+numbers = part.summary()  # 1360 grains; {100} poles 6.2 times random; 4.4 % of nucleated volume
+section = part.section(z=897.5)  # its 225 grains, 2517 um2 on average, as those of an EBSD map
+profile = volume.profile()  # the grains, their mean area, the nucleated share, layer by layer
+cell = part.microstructure()  # the polycrystal, for the solvers
+grains = cell.labels((60, 60, 56))  # its grains on fewer voxels
+```
+
+`section.summary()` gives the numbers of an orientation map, to compare with a measured one,
+and `io.write_table("grains.csv", part.table())` writes the grains. A volume of 90 million
+voxels is read in 2 to 4 seconds with 1.3 GB of memory. These volumes are computations:
+those of this dataset do not have the texture of the parts they stand for ([theory
+notes](theory.md) §92).
+
+The melting histories that ExaCA starts from (`.csv`, `.catemp`) are read by
+`io.read_melting_history`: `history.tracks()` measures the pool of each track, and
+`LaserGrains.grow` grows the grains from them ([theory notes](theory.md) §403). A history of 64
+million lines is read in a minute, from inside its archive if need be, and only the part asked for
+is held in memory.
 
 ## From the command line
 

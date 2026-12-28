@@ -516,6 +516,100 @@ of pillars), `laminate_waves` the exact guided waves of a laminate, and
 `plates.plate_waves` the waves of the homogenized plate, their limit at long wavelengths
 (the [tutorial of plates](tutorial_plates.md), §10).
 
+A sample has a few cells, and a wave that decays in a band gap still crosses them in part.
+`row_scattering` gives the shares of the power of a wave that a row of cells between two uniform
+media reflects, transmits and dissipates; `row_transmissibility` the motion of the end of a row
+shaken at its base, in decibels ([theory notes](theory.md), §399). The cells may differ, their
+number costs nothing, and `free="yz"` makes the row a beam:
+
+```python
+from morphogen.homogenization import row_scattering, row_transmissibility
+
+laminate = mg.VoxelImage(np.repeat([0, 0, 1, 1, 1, 1, 0, 0], 1)[:, None, None].astype(np.uint8),
+                         1.0 / 8, periodic=True)  # fmt: skip
+polymer = Material(young=3.0, poisson=0.35, density=1.2)
+steel = Material(young=200.0, poisson=0.3, density=7.8)
+omega = np.linspace(0.5, 4.0, 8)
+wave = row_scattering(laminate, {0: polymer, 1: steel}, omega, count=6, loss_factors={0: 0.02})
+print(wave.reflected, wave.transmitted, wave.dissipated.sum(axis=1))  # they sum to 1
+base = row_transmissibility(laminate, {0: polymer, 1: steel}, omega, count=6)
+print(base.decibels, base.attenuated(20))  # where the end moves 20 dB less than the base
+```
+
+Heavy cores in a soft coat, held in a stiff matrix, open a gap at wavelengths much longer than the
+cell: they resonate, and above the resonance the density of the homogenized medium is negative.
+`dynamic_density` gives this density, the resonances and the gaps from the inclusions alone, in a
+small part of the time of the Bloch bands ([theory notes](theory.md), §400):
+
+```python
+from morphogen.homogenization import dynamic_density
+
+r = np.hypot(x[:, None], x[None, :])
+coated = np.select([r < 0.26, r < 0.39], [2, 1], 0).astype(np.uint8)[:, :, None]
+epoxy = Material(young=4.35e9, poisson=0.368, density=1180.0)
+silicone = Material(young=1.18e5, poisson=0.469, density=1300.0)
+lead = Material(young=4.08e10, poisson=0.37, density=11600.0)
+cell = mg.VoxelImage(coated, 0.0155 / n, periodic=True)  # a period of 15.5 mm
+heavy = dynamic_density(cell, {0: epoxy, 1: silicone, 2: lead}, matrix=0, order=2)
+resonant = [(low / (2 * np.pi), high / (2 * np.pi)) for low, high in heavy.gaps("P")]
+print(resonant)  # Hz: from the resonance to the zero of the density
+```
+
+Piezoelectric patches wired to a circuit take power out of a wave. `Electrodes` tells which sides
+of the piezoelectric phases are live and grounded, `Shunt` the circuit; the share of the load
+resistances is `harvested` ([theory notes](theory.md), §401):
+
+```python
+from morphogen.homogenization import Electrodes, Shunt, patch_capacitance, tuned_inductance
+from morphogen.homogenization.coupled import poled_ceramic
+
+data = np.zeros((20, 1, 8), np.uint8)
+data[:, :, 6:] = 2  # air above the beam
+data[6:14, :, 6] = 1  # a patch on its upper face, poled across the beam
+beam = mg.VoxelImage(data, (3e-3, 5e-3, 0.4e-3), periodic=True)
+metal = Material(young=70e9, poisson=0.33, density=2700.0)
+ceramic = Material(
+    young=61e9,
+    poisson=0.31,
+    density=7500.0,
+    permittivity=1.5e-8,
+    coupling={"piezoelectric": poled_ceramic(-16.6, 23.0, 17.0).tolist()},
+)
+phases = {0: metal, 1: ceramic}
+patch = Electrodes(live=[(1, "+z")], ground=[(1, "-z")])
+omega = 2 * np.pi * np.linspace(2000.0, 4000.0, 9)
+setting = {"free": "z", "phases": [0, 1], "order": 2}
+farads = patch_capacitance(beam, phases, patch, **setting)[0]
+shunt = Shunt(resistance=2e4, inductance=tuned_inductance(farads, 2 * np.pi * 3000.0))
+row = row_scattering(
+    beam, phases, omega, count=6, incident=(0, 0, 1), electrodes=patch, shunts=shunt, **setting
+)
+print(row.harvested.sum(axis=1), np.abs(row.balance - 1).max())
+```
+
+A load moves the band gaps of a soft cell, and may buckle it. `loaded_band_structure` gives the
+waves about the states of a loading path in finite strains, their stiffness the consistent tangent
+of each state ([theory notes](theory.md), §398): `gaps()` the band gaps at each state,
+`instability()` the first time and wave vector at which a wave loses its frequency, `plot()` the
+gaps against the load. `waves="plane"` keeps the waves polarized in the plane of a planar cell.
+Here a sheet of rubber with a square array of holes, compressed along y:
+
+```python
+from morphogen.homogenization import VOID, loaded_band_structure
+
+rubber = Material(young=2.8, poisson=0.4, density=1.0, hyperelasticity={"model": "neo_hookean"})
+holes = (x[:, None] ** 2 + x[None, :] ** 2 > 0.4**2).astype(np.uint8)[:, :, None]
+sheet = mg.VoxelImage(holes, 1.0 / n, periodic=True)
+loading = "t=0,1 n=8 E22=0,-0.08 E33=0 E12=0 E23=0 E31=0"  # free of stress along x
+pressed = loaded_band_structure(
+    sheet, {0: VOID, 1: rubber}, loading, ("G", "X", "M", "G"), waves="plane", points=3, bands=6
+)
+buckling = pressed.instability()
+print(buckling)  # the wave vector (pi, pi): the pattern doubles the period along x and y
+print(pressed.stable)  # the last state lies beyond the buckling: its gaps are not observed
+print([(g["time"], g["low"], g["high"]) for g in pressed.gaps()])
+```
+
 In three dimensions light is a vector wave. Dielectric spheres on the diamond lattice
 open a complete band gap, the first photonic crystal with one (Ho, Chan and Soukoulis):
 
@@ -848,6 +942,10 @@ morphogen homogenize image.vti --materials materials.yaml --property poroelastic
 morphogen homogenize image.vti --materials materials.yaml --property hydraulic_permeability acoustic
 morphogen bands cell.vti --material 0=permittivity:1 1=permittivity:8.9 --waves tm --path G X M G --figure bands.png
 morphogen bands crystal.vti --material 0=permittivity:1 1=permittivity:11.56 --waves electromagnetic --coarsen 4 --figure light.png
+morphogen row laminate.vti --materials materials.yaml --count 6 --range 0.5 4 50 --loss 0=0.02 --figure shares.png
+morphogen dynamic-density resonators.vti --materials materials.yaml --matrix 0 --figure density.png
+morphogen row beam.vti --materials piezo.yaml --phases 0 1 --count 6 --free z --wave 0 0 1 --range 1e4 3e4 40 --live 1:+z --ground 1:-z --shunt R=2e4 L=0.2 --figure harvested.png
+morphogen bands sheet.vti --materials materials.yaml --waves plane --load "t=0,1 n=8 E22=0,-0.08 E33=0" --figure gaps.png
 ```
 
 `materials.yaml` maps the phases to the same keys as `Material`
