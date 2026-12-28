@@ -89,6 +89,9 @@ TENSORS = (
     "swelling",
     "poroelastic",
 )
+#: The largest stress of the points of the cell over all the macroscopic loadings
+#: (:mod:`morphogen.homogenization.worst_stress`)
+WORST = ("worst_stress",)
 #: The strong couplings (:mod:`morphogen.homogenization.coupled`): each gives the tensors of
 #: its coupled law (``piezoelectric``: the stiffness, the piezoelectric matrix and the
 #: permittivity, with the constants derived from them)
@@ -124,7 +127,7 @@ PLATES = ("plate_stiffness", "plate_shear", "plate_sound", "plate_strength",
           "plate_bowing", "plate_permeance", "plate_inertance")  # fmt: skip
 #: The elastic properties of the finite elements of the plane (meshes of the plane), with
 #: those of the transport phenomena
-PLANE_PROPERTIES = ("bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion")
+PLANE_PROPERTIES = ("bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion", *WORST)
 #: The flows of the meshes of the plane (:mod:`morphogen.homogenization.plane_flow`): the
 #: permeability of their pores, under periodic conditions
 PLANE_FLOW = ("hydraulic_permeability",)
@@ -137,6 +140,7 @@ PHYSICS = {
     "thermal_expansion": "elastic",
     "swelling": "elastic",
     "poroelastic": "elastic",
+    **dict.fromkeys(WORST, "elastic"),
     **{name: physics for physics, names in TRANSPORT_PROPERTIES.items() for name in names},
     **dict.fromkeys(COUPLED, "coupled"),
     **dict.fromkeys(HARMONIC, "harmonic"),
@@ -719,6 +723,13 @@ def homogenize(
     tensor and the modulus of Biot and, with the bulk modulus of the fluid
     ``fluid_bulk_modulus``, its undrained response (Gassmann, Skempton).
 
+    ``worst_stress``: the largest von Mises stress of the points of the cell over all the
+    macroscopic stresses of unit norm (:mod:`morphogen.homogenization.worst_stress`): its
+    ``peak``, its quantiles ``q99`` and ``q95`` and its ``mean`` over the volume of the
+    solid, the ``phase`` of the most stressed point and its worst ``loading``; with
+    ``fields``, the whole :class:`~morphogen.homogenization.worst_stress.WorstStress` as
+    ``field``. Voxel images and meshes, under ``periodic``, ``kubc`` and ``subc`` conditions.
+
     A triangular mesh of the plane (:class:`~morphogen.mesh.triangles.TriMesh`) is solved
     by the finite elements of the plane (:mod:`morphogen.homogenization.plane`; ``kubc``,
     ``periodic`` and ``subc`` conditions on its sides): the elastic properties and tensors
@@ -818,6 +829,9 @@ def homogenize(
                              "and subc")  # fmt: skip
     elif plane is not None:
         raise ValueError("plane: the hypothesis of the elastic problems of a mesh of the plane")
+    if "worst_stress" in props and (isinstance(sample, LevelSetSample) or plane == "strain"):
+        raise ValueError("worst_stress: every macroscopic stress on a voxel image or a mesh (not "
+                         "the extended finite elements, nor the plane strain)")  # fmt: skip
     for prop in (p for p in props if p in PLATES):
         if not isinstance(sample, TetMesh):
             raise ValueError(f"{prop}: the cell of a plate is a tetrahedral mesh of its box "
@@ -1117,6 +1131,11 @@ def homogenize(
                         **engineering_constants(tensor),
                         **anisotropy(tensor),
                     }
+                elif prop == "worst_stress":
+                    from morphogen.homogenization.worst_stress import worst_stress
+
+                    worst = worst_stress(sample, materials, problem=problem)
+                    out[f"{prop}.{bc}"] = worst.to_dict() | ({"field": worst} if fields else {})
                 else:
                     tensor, _ = thermal_expansion(problem)
                     out[f"{prop}.{bc}"] = {

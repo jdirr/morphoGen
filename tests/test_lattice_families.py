@@ -116,7 +116,7 @@ def test_custom_cells_and_round_trip():
 
 def test_errors():
     with pytest.raises(ValueError, match="cell"):
-        StrutLattice(cell="truncated_cube", volume_fraction=0.2)
+        StrutLattice(cell="truncated_octahedron", volume_fraction=0.2)
     with pytest.raises(ValueError, match="struts"):
         StrutLattice(cell="custom", volume_fraction=0.2)
     with pytest.raises(ValueError, match="six"):

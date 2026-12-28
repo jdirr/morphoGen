@@ -277,7 +277,8 @@ def hops_app(app=None):
         description="A strut lattice in a box: its struts, their radii and its body",
         category=CATEGORY, subcategory="Architectures",
         inputs=[hs.HopsString("Cell", "C", "octet, bcc, fcc, cubic, kelvin, diamond, "
-                              "pyrochlore, octahedral or rhombic_dodecahedron"),
+                              "pyrochlore, octahedral, rhombic_dodecahedron, fluorite, "
+                              "truncated_cube, isotruss or weaire_phelan"),
                 hs.HopsNumber("Cell size", "L", "The edge of the cubic cell"),
                 hs.HopsNumber("Fraction", "F", "The volume fraction of the struts"),
                 *box_inputs(),

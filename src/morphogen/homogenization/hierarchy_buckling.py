@@ -345,7 +345,10 @@ def lattice_levels(hierarchy) -> list[tuple]:
                              "reinforced nor curved)")  # fmt: skip
         if k > 0 and below[k - 1][1].frame != "members":
             raise ValueError(f"level {k}: its cell along the struts above (frame 'members')")
-        size = float(getattr(sub, "cell_size", None) or 1.0)
+        edges = set(np.ravel(getattr(sub, "cell_size", None) or 1.0).tolist())
+        if len(edges) > 1:
+            raise ValueError(f"level {k}: a cubic cell (one cell_size), not three edges")
+        size = float(edges.pop())
         law = sub.strut_radius
         wall = float(getattr(sub, "wall_thickness", None) or 0.0) / size
         if law is None or sub.volume_fraction is not None:  # the radius of its fraction

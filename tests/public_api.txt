@@ -2376,6 +2376,7 @@ morphogen.homogenization: SpaceFrame
 morphogen.homogenization: Tortuosity
 morphogen.homogenization: Viscoelasticity
 morphogen.homogenization: WaveAttenuation
+morphogen.homogenization: WorstStress
 morphogen.homogenization: XFEMElasticProblem
 morphogen.homogenization: XFEMThermalProblem
 morphogen.homogenization: YieldLineMoments
@@ -2454,6 +2455,7 @@ morphogen.homogenization: tortuosity_factor
 morphogen.homogenization: train_ntfa
 morphogen.homogenization: tuned_inductance
 morphogen.homogenization: wave_attenuation
+morphogen.homogenization: worst_stress
 morphogen.homogenization.acoustics.Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0)
 morphogen.homogenization.acoustics.Fluid.impedance
 morphogen.homogenization.acoustics.Fluid.sound_speed
@@ -2532,6 +2534,7 @@ morphogen.homogenization.apparent.Response.components(self)
 morphogen.homogenization.apparent.Response.row(self)
 morphogen.homogenization.apparent.TENSORS
 morphogen.homogenization.apparent.TRANSPORT_PROPERTIES
+morphogen.homogenization.apparent.WORST
 morphogen.homogenization.apparent.apparent_bulk_modulus(problem, *, fields=False)
 morphogen.homogenization.apparent.apparent_conductivity(problem, axis=0, *, fields=False)
 morphogen.homogenization.apparent.apparent_shear_modulus(problem, plane=(0, 1), *, fields=False)
@@ -4007,6 +4010,19 @@ morphogen.homogenization.voxel_fe.VoxelFEElasticProblem(image, materials, bc='pe
 morphogen.homogenization.voxel_fe.VoxelFEThermalProblem(image, materials, bc='periodic', *, tol=1e-08, maxiter=None, grains=None, orientations=None, shift=1e-12)
 morphogen.homogenization.voxel_fe.load_bearing(mask, axis)
 morphogen.homogenization.voxel_fe.voxel_stiffness(shape, mat, matrices, nd)
+morphogen.homogenization.worst_stress.WORST_ENTRIES
+morphogen.homogenization.worst_stress.WorstStress(values, loadings, phases, weights, support)
+morphogen.homogenization.worst_stress.WorstStress.critical(self, phase=None)
+morphogen.homogenization.worst_stress.WorstStress.fields(self)
+morphogen.homogenization.worst_stress.WorstStress.limit(self, strengths, q=1.0)
+morphogen.homogenization.worst_stress.WorstStress.loading(self, index=None)
+morphogen.homogenization.worst_stress.WorstStress.mean(self, phase=None)
+morphogen.homogenization.worst_stress.WorstStress.peak(self, phase=None)
+morphogen.homogenization.worst_stress.WorstStress.quantile(self, q, phase=None)
+morphogen.homogenization.worst_stress.WorstStress.solid_phases
+morphogen.homogenization.worst_stress.WorstStress.to_dict(self)
+morphogen.homogenization.worst_stress.worst_stress(sample, materials, *, bc='periodic', problem=None, **options)
+morphogen.homogenization.worst_stress.worst_von_mises(amplification)
 morphogen.homogenization.xfem.LevelSetSample(values, lower=(0.0, 0.0, 0.0), upper=(1.0, 1.0, 1.0), inside=1, outside=0)
 morphogen.homogenization.xfem.LevelSetSample.of(cls, micro, shape=None, *, spacing=None)
 morphogen.homogenization.xfem.LevelSetSample.phase_fractions(self, snap=0.001)
@@ -8579,6 +8595,7 @@ morphogen.models.laser_grains.LaserGrains.velocities(self, undercooling)
 morphogen.models.laser_grains.METRES
 morphogen.models.laser_grains.STEEL_316L
 morphogen.models.lattice.CELLS
+morphogen.models.lattice.CROSSING_CELLS
 morphogen.models.lattice.CellSpec(cell='octet', struts=(), reinforcement=None, axis=2, curvature=0.0, segments=8)
 morphogen.models.lattice.CellSpec.plain
 morphogen.models.lattice.REINFORCEMENTS
@@ -8590,10 +8607,10 @@ morphogen.models.lattice.StrutLattice.radius
 morphogen.models.lattice.StrutLattice.spec
 morphogen.models.lattice.StrutLattice.theory(self, domain=None)
 morphogen.models.lattice.as_spec(cell)
-morphogen.models.lattice.lattice_fraction(cell, radius, n=None)
+morphogen.models.lattice.lattice_fraction(cell, radius, n=None, edges=None)
 morphogen.models.lattice.lattice_struts(cell, cell_size, lower, upper)
 morphogen.models.lattice.periodic_struts(start, end, domain)
-morphogen.models.lattice.unit_cell_struts(cell)
+morphogen.models.lattice.unit_cell_struts(cell, whole=False)
 morphogen.models.lattice_field.LatticeField(domain, phases, *, labels=None, orientations=None, smoothing=0.0, field=None, threshold=0.0, attributes=None, **kwargs)
 morphogen.models.lattice_field.LatticeField.binary
 morphogen.models.lattice_field.LatticeField.cell_size

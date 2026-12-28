@@ -69,7 +69,8 @@ PARAMETERIZATIONS = (
 METHODS = (("mma", "MMA (Svanberg)"), ("slsqp", "SLSQP"))
 #: The families of the cells
 CELLS = ("bcc", "cubic", "fcc", "octet", "kelvin", "diamond", "pyrochlore", "octahedral",
-         "rhombic_dodecahedron")  # fmt: skip
+         "rhombic_dodecahedron", "fluorite", "truncated_cube", "isotruss",
+         "weaire_phelan")  # fmt: skip
 
 
 def _structure_config(p: dict) -> dict:

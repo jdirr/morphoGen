@@ -202,15 +202,18 @@ def _point_orientations(sample, grains) -> np.ndarray | None:
 
 def write_path_fields(target: Path, support, arrays: dict) -> Path:
     """Fields of a loading path at one time (:attr:`PathResult.fields`) on their support:
-    ``.vtu`` of a mesh, the displacement of the nodes as point data, the other fields as
-    cell data; ``.vti`` of an image, one array per component (``stress_11`` ...,
-    ``displacement_1`` ..., the displacement at the centres of the voxels). The suffix of
-    ``target`` is replaced by that of the format; returns the path of the file written."""
+    ``.vtu`` of a mesh (in space or of the plane), the displacement of the nodes as point
+    data, the other fields as cell data; ``.vti`` of an image, one array per component
+    (``stress_11`` ..., ``displacement_1`` ..., the displacement at the centres of the
+    voxels). The suffix of ``target`` is replaced by that of the format; returns the path of
+    the file written."""
     values = {n: np.asarray(v, dtype=np.float32) for n, v in arrays.items()}
     if isinstance(support, TetMesh):
         cell = {n: v for n, v in values.items() if n != "displacement"}
         nodal = {n: v for n, v in values.items() if n == "displacement"}
         return io.write_vtu_tet(Path(target).with_suffix(".vtu"), support, cell, nodal)
+    if isinstance(support, TriMesh):
+        return io.write_vtu_tri(Path(target).with_suffix(".vtu"), support, values, {})
     images = []
     for name, v in values.items():
         if v.ndim == 3:
@@ -424,6 +427,11 @@ def _homogenize(
                 log.info("the velocities of the flows of %s: %s", key, written.name)
             named = {}
             prop, _, bc = key.partition(".")
+            worst = res.pop("field", None) if prop == "worst_stress" else None
+            if spec.fields and worst is not None:
+                target = outdir / f"{stem}_{key.replace('.', '_')}.vtu"
+                written = write_path_fields(target, worst.support, worst.fields())
+                log.info("the worst stresses of %s and their loadings: %s", key, written.name)
             if prop in MICROMAGNETIC:  # the loop, and its domains with the fields
                 _write_loop(res, sample, outdir / f"{stem}_{key.replace('.', '_')}",
                             tables, spec.fields)  # fmt: skip
@@ -458,6 +466,10 @@ def _homogenize(
                               "plate_permeance": permeance_entries,
                               "plate_inertance": inertance_entries}[prop]  # fmt: skip
                 named = entries_of(res)
+            elif prop == "worst_stress":  # and the components of the loading of its peak
+                named = {f"loading_{n}": float(res["loading"][a, b])
+                         for (a, b), n in zip(VOIGT, VOIGT_NAMES, strict=True)}  # fmt: skip
+                named["phase"] = float(res["phase"])
             elif prop not in ("thermal_expansion", "swelling"):  # theirs are named A.., B..
                 named = matrix_entries(res["tensor"], "C")
             if "compliance" in res and prop not in PLATES:  # of the stiffness: S = C^-1

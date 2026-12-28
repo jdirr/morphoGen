@@ -46,7 +46,8 @@ SURFACES = ("gyroid", "schwarz_p", "schwarz_d", "neovius", "schoen_iwp", "schoen
             "fischer_koch_s", "lidinoid", "split_p", "i2_y")  # fmt: skip
 #: The cells of the strut lattices offered by name
 CELLS = ("octet", "bcc", "fcc", "cubic", "kelvin", "diamond", "pyrochlore", "octahedral",
-         "rhombic_dodecahedron")  # fmt: skip
+         "rhombic_dodecahedron", "fluorite", "truncated_cube", "isotruss",
+         "weaire_phelan")  # fmt: skip
 #: The variants of the solids of TPMS and spinodoids
 VARIANTS = ("sheet", "network", "upper_network")
 #: The formats of the part written back

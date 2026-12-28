@@ -3219,6 +3219,7 @@ TENSORS = (
     ("stiffness", "stiffness tensor (engineering constants, anisotropy)"),
     ("thermal_expansion", "thermal expansion tensor"),
     ("conductivity_tensor", "conductivity tensor"),
+    ("worst_stress", "largest von Mises stress over all the macroscopic loadings"),
 )
 CRYSTALS = (
     ("none", "isotropic phases"),
@@ -3240,7 +3241,9 @@ CRYSTALS = (
     "elements (XFEM) on a regular grid that its level set cuts (periodic; no mesh to build, "
     "and the interfaces where the model puts them); crystals turned by the orientations of "
     "the grains of polycrystals; against the bounds of the phase fractions (Voigt, Reuss, "
-    "Hashin-Shtrikman, Levin) and with the directional Young's modulus.",
+    "Hashin-Shtrikman, Levin) and with the directional Young's modulus. With them, the largest "
+    "von Mises stress of each point over all the macroscopic stresses of unit norm (its peak "
+    "and quantiles over the solid, and the loading of the peak; not by XFEM).",
     [
         Field("source", "item", label="morphology", required=True),
         Field(
@@ -3380,6 +3383,8 @@ def linear_tensors(p: dict, ctx) -> dict:
                for key in ("expansion", "conductivity")}  # fmt: skip
     if "thermal_expansion" in wanted and not (p.get("expansions") or library["expansion"]):
         raise ValueError("thermal expansions of the phases: one per phase (the thermal expansion)")
+    if "worst_stress" in wanted and p["method"] == "xfem":
+        raise ValueError("the largest stresses: by finite elements or FFT, not by XFEM")
     if "conductivity_tensor" in wanted and not (p.get("conductivities") or library["conductivity"]):
         raise ValueError("conductivities of the phases: one per phase (the conductivity tensor)")
     crystal = p["crystal"]
@@ -3489,7 +3494,7 @@ def linear_tensors(p: dict, ctx) -> dict:
     values: dict = dict(info)
     for name in wanted:
         res = results[f"{name}.{bc}"]
-        tensor = np.asarray(res["tensor"])
+        tensor = np.asarray(res["loading" if name == "worst_stress" else "tensor"])
         if name == "stiffness":  # with its compliance S = C⁻¹, in the same notation
             elastic_tables(ctx, tensor, f"({bc})")
         else:
@@ -3498,7 +3503,10 @@ def linear_tensors(p: dict, ctx) -> dict:
                 {"": a, **{b: float(tensor[i, j]) for j, b in enumerate(labels)}}
                 for i, a in enumerate(labels)
             ]
-            ctx.table(rows, name, f"{name.replace('_', ' ')} ({bc})")
+            title = f"{name.replace('_', ' ')} ({bc})"
+            if name == "worst_stress":
+                title = f"macroscopic stress of unit norm that gives the largest stress ({bc})"
+            ctx.table(rows, name, title)
         values.update({f"{name}.{k}": v for k, v in res.items() if isinstance(v, float)})
         if name == "stiffness":
             ctx.figure(_young_figure(tensor), "young_modulus", "directional Young's modulus")

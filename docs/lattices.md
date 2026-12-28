@@ -42,12 +42,30 @@ ball = lattice_structure((6, 6, 6), 5.0, "octet", 0.4).trimmed("sphere", radius=
 
 | Step | How |
 |---|---|
-| Families | the cells of morphoGen (`cubic`, `bcc`, `fcc`, `octet`, `kelvin`, `diamond`, `pyrochlore`, `octahedral`, `rhombic_dodecahedron`), their reinforcements (`edges`, `faces` along an axis), curved struts (`curvature`) or struts of one's own (`custom`); several per cell |
+| Families | the cells of morphoGen (`cubic`, `bcc`, `fcc`, `octet`, `kelvin`, `diamond`, `pyrochlore`, `octahedral`, `rhombic_dodecahedron`, `fluorite`, `truncated_cube`, `isotruss`, `weaire_phelan`; the struts of the last two that cross a face of the cell are in two aligned halves, one per cell), their reinforcements (`edges`, `faces` along an axis), curved struts (`curvature`) or struts of one's own (`custom`); several per cell |
 | Shared struts | a strut on a face or an edge of several cells is one strut, its radius the mean of theirs; the nodes of neighbouring cells merged |
 | Gradients | of the radii, of the sizes of the cells along an axis and of their materials: linear, power, exponential, steps, sigmoid, parabolic, sine, or expressions of the positions |
 | Defects | removed cells (a mask, indices, a box, index ranges), random radii (uniform for each cell and family, or a scatter of each strut of a coefficient of variation), nodes moved at random |
 | Shapes | cylindrical mappings (the seam of a closed cylinder merged), surfaces `z + f(x, y)`, expressions of the coordinates; trims by a box, cylinder, tube, sphere, closed surface (STL) or signed distance, the struts cut at the surface |
 | Outputs | JSON (`save`, `load`), 3MF beam lattices, a realization of morphoGen (`realization()`: cylinders with round caps) to voxelize, mesh and homogenize like the other models, Matplotlib (`plot`) |
+
+Two families of different radii make a cell isotropic where one cannot. The `isotruss`
+(Messner 2016) of struts of one radius has a Zener ratio of 0.77; with its struts along the
+axes at 0.877 times the radius of the diagonals, it is isotropic ([theory notes](theory.md)
+§411):
+
+```python
+import numpy as np
+from morphogen.lattices import effective_stiffness, lattice_structure
+
+corner, centre = np.zeros(3), np.full(3, 0.5)
+axes = [(corner, e) for e in np.eye(3)]  # the edges, and halves from the centre to the faces
+axes += [(centre, centre + s * e / 2) for e in np.eye(3) for s in (-1, 1)]
+along = {"cell": "custom", "struts": [[*p, *q] for p, q in axes]}
+isotropic = lattice_structure((1, 1, 1), 1.0, ("bcc", along), (0.03, 0.877 * 0.03))
+c = effective_stiffness(isotropic, {"young": 1.0, "poisson": 0.3}, joints="none").stiffness
+print(2 * c[3, 3] / (c[0, 0] - c[0, 1]))  # the Zener ratio: 1.00
+```
 
 ## 2. The frame of beams and its joints
 
