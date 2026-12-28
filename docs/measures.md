@@ -299,6 +299,11 @@ score of Creveling et al. (2019), which merges touching fibres. On their synthet
 fibres are known, the templates follow every fibre whole from 8.8 pixels across, up to 60° from the
 axis, and 84 to 96 % of them at 4.1 pixels (§383).
 
+The sides of the image cut fibres, and the centroid of a cut section is that of its part in the
+image. `tracks.centre` holds the centre of the whole section instead, found from the fibre's radius
+and direction (§327); it may lie out of the image. `tracks.centroid` holds the centroids measured,
+and `tracks.cut` marks these sections.
+
 A fibre seen once has no known motion: its next section is looked for within `first_shift`, by
 default the radius of a fibre. Fibres are then followed from two pixels across at 45° to the axis,
 and from 3.5 at 60°.

@@ -110,7 +110,7 @@ What changed from one version of morphoGen to the next, newest first.
   `morphogen.validation.fibre_scans` (`fetch_creveling`, `creveling_stack`, `compare_tracks`,
   `track_errors`) and in `examples/fibre_scans.py` (§383): from 8.8 pixels across, every fibre is
   followed whole, up to 60° from the axis. By the measures of their paper, more fibres of the plies
-  at an angle are found than by their own algorithm, but the centres are less exact on the finer
+  at an angle are found than by their own algorithm, but the centres are less exact on the finest
   scans.
 * `SurfaceMesh.voxelize`: the solid that a closed surface encloses, on voxels, by its winding
   number (§386).
@@ -641,6 +641,14 @@ What changed from one version of morphoGen to the next, newest first.
   radius of a fibre (`first_shift`) instead of half of it: fibres at 45° and more to the axis are
   followed from their first slice at a few pixels across ([theory notes](docs/theory.md) §383). Pass
   `first_shift` equal to `max_shift` for the former links; tracks near the axis hardly change.
+* `track_fibres` gives the fibres cut by the sides of the image their true centres: `centre` holds
+  that of the whole section, from the fibre's radius and direction (`FibreTracks.uncut`,
+  `whole_centres`; §327), where it held the centroid of the part in the image, now in `centroid`. On
+  the scans of Creveling et al. (2019) at 8.8 pixels a fibre and more, the centres of cut sections
+  are 2 to 5 % of a diameter off instead of 5 to 11 %, and the mean error of the directions of
+  oblique plies falls three to five times (§383). A centre may now lie out of the image. The radius
+  of a fibre whose every section is cut is the median of the others', and `FibreTracks.periodic`
+  uses these centres instead of its own correction from the area.
 * The DOI of version 1.5.0, 10.5281/zenodo.25597627, replaces that of 1.4.0 in
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 

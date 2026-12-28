@@ -706,7 +706,9 @@ def track_errors(tracks, truth: dict, *, shortest: int = 11, tolerance: float = 
 
     Tracks of fewer than ``shortest`` slices are dropped. A section belongs to the fibre whose
     centre is the nearest, within ``tolerance`` radii, and a track to the fibre of most of its
-    sections. ``found`` is the share of all the true fibres that have a track, however short,
+    sections. The truth lists a fibre as long as its centre is in the image: the centres of
+    the tracks out of it (those of sections that the frame cuts beyond their middle) are left
+    out. ``found`` is the share of all the true fibres that have a track, however short,
     ``extra`` the further tracks of the same fibres and ``false`` the tracks of no fibre, over
     the number of true fibres. ``position`` is the mean distance of the centres over the true
     diameter, ``centred`` the same once the constant shift of the stack is taken off (its
@@ -721,12 +723,14 @@ def track_errors(tracks, truth: dict, *, shortest: int = 11, tolerance: float = 
     h = np.asarray(tracks.spacing, float)[list(tracks.plane_axes)]
     o = np.asarray(tracks.origin, float)[list(tracks.plane_axes)]
     centre = (tracks.centre - o) / h
+    side = np.asarray(tracks.shape)[list(tracks.plane_axes)]
+    seen = np.all((centre >= 0.0) & (centre <= side), axis=1)
     kept = np.bincount(tracks.fibre, minlength=tracks.count) >= shortest
     of = np.full(len(centre), -1, dtype=np.int64)  # the row of the truth of each section
     apart = np.full(len(centre), np.inf)
     for k in range(tracks.shape[tracks.axis]):
         ref = np.flatnonzero(truth["slice"] == k)
-        got = np.flatnonzero((tracks.slice == k) & kept[tracks.fibre])
+        got = np.flatnonzero((tracks.slice == k) & kept[tracks.fibre] & seen)
         if not len(ref) or not len(got):
             continue
         d, j = spatial.cKDTree(truth["centre"][ref]).query(centre[got])
@@ -740,9 +744,11 @@ def track_errors(tracks, truth: dict, *, shortest: int = 11, tolerance: float = 
     inside = ~tracks.cut[paired]
     off = shift[inside].mean(axis=0) if inside.any() else np.full(2, np.nan)
     rows_of = {}  # the rows of each fibre and the sections of each track, along the axis
-    for key, ids, level in (("truth", truth["fibre"], truth["slice"]),
-                            ("tracks", tracks.fibre, tracks.slice)):  # fmt: skip
+    listed = np.ones(len(truth["fibre"]), dtype=bool)
+    for key, ids, level, used in (("truth", truth["fibre"], truth["slice"], listed),
+                                  ("tracks", tracks.fibre, tracks.slice, seen)):  # fmt: skip
         order = np.lexsort((level, ids))
+        order = order[used[order]]
         at, starts = np.unique(ids[order], return_index=True)
         rows_of[key] = dict(zip(at.tolist(), np.split(order, starts[1:]), strict=True))
 
@@ -756,6 +762,8 @@ def track_errors(tracks, truth: dict, *, shortest: int = 11, tolerance: float = 
     longest: dict[int, int] = {}
     owned = false = 0
     for t in np.flatnonzero(kept).tolist():
+        if t not in rows_of["tracks"]:  # never in the image
+            continue
         rows = rows_of["tracks"][t]
         rows = rows[paired[rows]]
         if 2 * len(rows) < len(rows_of["tracks"][t]):
