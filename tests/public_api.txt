@@ -7114,6 +7114,8 @@ morphogen.models: StackedStructure
 morphogen.models: StaggeredComposite
 morphogen.models: StaggeredStructure
 morphogen.models: Steel
+morphogen.models: Stereom
+morphogen.models: StereomStructure
 morphogen.models: StitStructure
 morphogen.models: StitTessellation
 morphogen.models: StitTree
@@ -9750,6 +9752,32 @@ morphogen.models.steel.Steel.constituents(self)
 morphogen.models.steel.Steel.expected_count(self, domain)
 morphogen.models.steel.Steel.generate(self, domain, seed=None)
 morphogen.models.steel.Steel.theory(self, domain=None)
+morphogen.models.stereom.Lattice(surface, reciprocal, offset, waves, amplitudes, phases)
+morphogen.models.stereom.Lattice.at_points(self, points, gradient=False)
+morphogen.models.stereom.Lattice.displacement(self, points)
+morphogen.models.stereom.Lattice.on_grid(self, xs, ys, zs, gradient=False)
+morphogen.models.stereom.Lattice.to_dict(self)
+morphogen.models.stereom.STEREOMS
+morphogen.models.stereom.SURFACES
+morphogen.models.stereom.Stereom(layers=('disordered', 'diamond', 'primitive'), axis=2, transition=25.0, n_waves=128)
+morphogen.models.stereom.Stereom.generate(self, domain, seed=None)
+morphogen.models.stereom.Stereom.layer_faces(self, domain)
+morphogen.models.stereom.Stereom.layer_values(self)
+morphogen.models.stereom.Stereom.theory(self, domain=None)
+morphogen.models.stereom.StereomStructure(domain, lattices, faces, fractions, *, axis=2, transition=1.0, lattice_error=0.0, **kwargs)
+morphogen.models.stereom.StereomStructure.contains(self, points)
+morphogen.models.stereom.StereomStructure.fraction_at(self, height)
+morphogen.models.stereom.StereomStructure.layer_at(self, points)
+morphogen.models.stereom.StereomStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.stereom.StereomStructure.level_set_at(self, points, reach=inf)
+morphogen.models.stereom.StereomStructure.summary(self)
+morphogen.models.stereom.StereomStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.stereom.lattice_axes(cell_size, angle=90.0)
+morphogen.models.stereom.long_range_order(surface, disorder, cell_size=1.0, angle=90.0)
+morphogen.models.stereom.nodal_correlation(surface, r, cell_size, disorder, correlation, angle=90.0)
+morphogen.models.stereom.nodal_fraction(surface, level, n=192)
+morphogen.models.stereom.nodal_level(surface, fraction)
+morphogen.models.stereom.orientation_of(axes, planes, axis, tilt, azimuth, twist)
 morphogen.models.stit.CELL_INITIALS
 morphogen.models.stit.Cell(normals, offsets, ids, vertices, active)
 morphogen.models.stit.Cell.box(cls, lower, upper)
@@ -12473,6 +12501,37 @@ morphogen.validation.printed_bars.bead_modulus(modulus=2242, rounding=0.5)
 morphogen.validation.printed_bars.coupons(directory, test='D638')
 morphogen.validation.printed_bars.pull(sample, axis, area, *, tol=0.001)
 morphogen.validation.printed_bars.solid_fraction(sample, axis, area)
+morphogen.validation.printed_concrete.ACROSS_LAYERS
+morphogen.validation.printed_concrete.Concrete(cast, layer, young, spread)
+morphogen.validation.printed_concrete.Concrete.strengths(self, curves, energy, exponent=1.0)
+morphogen.validation.printed_concrete.ConcreteTest(mix, test, orientation, age, depth, width, span, inner, value, density)
+morphogen.validation.printed_concrete.ConcreteTest.cast
+morphogen.validation.printed_concrete.ConcreteTest.cylinder
+morphogen.validation.printed_concrete.CrackPlane(*, span=3.0, inner=None, pixels=60, poisson=0.2)
+morphogen.validation.printed_concrete.CrackPlane.strength(self, length_ratio, *, softening='cornelissen')
+morphogen.validation.printed_concrete.FRACTURE_ENERGY
+morphogen.validation.printed_concrete.PRINTED_CONCRETE
+morphogen.validation.printed_concrete.Series(mix, test, orientation, values, depth, age)
+morphogen.validation.printed_concrete.Series.mean
+morphogen.validation.printed_concrete.Series.scatter
+morphogen.validation.printed_concrete.Series.uncertainty
+morphogen.validation.printed_concrete.StrengthCurves(lengths, ratios)
+morphogen.validation.printed_concrete.StrengthCurves.compute(cls, lengths, *, names=('bending3', 'bending4', 'splitting', 'cylinder'), strip=0.1, softening='cornelissen', **options)
+morphogen.validation.printed_concrete.StrengthCurves.nominal(self, test, tensile, young, energy, depth)
+morphogen.validation.printed_concrete.StrengthCurves.ratio(self, test, length_ratio)
+morphogen.validation.printed_concrete.StrengthCurves.tensile(self, test, nominal, young, energy, depth, *, proportional=None, exponent=1.0)
+morphogen.validation.printed_concrete.TESTS
+morphogen.validation.printed_concrete.bending_ratio(length_ratio, *, span=3.0, inner=None, pixels=40, width=0.0625, steps=60, softening='cornelissen', layer=None, thickness=0.1)
+morphogen.validation.printed_concrete.bias(comparisons)
+morphogen.validation.printed_concrete.concretes(tests)
+morphogen.validation.printed_concrete.density_ratios(tests, *, least=5)
+morphogen.validation.printed_concrete.fetch_printed_concrete(directory, *, timeout=120.0)
+morphogen.validation.printed_concrete.porous_moduli(porosity, *, poisson=0.2)
+morphogen.validation.printed_concrete.predict(concrete, target, curves, *, energy=(0.1, 0.03), exponent=1.0, numerical=0.0, shape=0.0)
+morphogen.validation.printed_concrete.prepare_printed_concrete(database, output=None)
+morphogen.validation.printed_concrete.printed_concrete_tests()
+morphogen.validation.printed_concrete.splitting_ratio(length_ratio, *, strip=0.1, cylinder=False, pixels=40, width=0.0625, steps=60, plane='strain', softening='cornelissen', layer=None, thickness=0.1)
+morphogen.validation.printed_concrete.test_series(tests, test, orientation, *, depth=(25.0, 60.0), age=21.0, reference=None, least=3)
 morphogen.validation.printed_lattices.CELL
 morphogen.validation.printed_lattices.DATASET
 morphogen.validation.printed_lattices.Design(distance, grid, half)
@@ -12566,6 +12625,18 @@ morphogen.validation.redenbach.fit_foam(moments, law, *, means_only=False, steps
 morphogen.validation.redenbach.model_moments(law, fraction, c)
 morphogen.validation.redenbach.polynomial(law, characteristic, fraction, c)
 morphogen.validation.redenbach.scale_free(law, fraction, c)
+morphogen.validation.sea_urchin.COLUMNS
+morphogen.validation.sea_urchin.PEAKS
+morphogen.validation.sea_urchin.SCAN
+morphogen.validation.sea_urchin.TABLE
+morphogen.validation.sea_urchin.THRESHOLD
+morphogen.validation.sea_urchin.VOXEL
+morphogen.validation.sea_urchin.WINDOWS
+morphogen.validation.sea_urchin.connections(image, phase=1, margin=8)
+morphogen.validation.sea_urchin.measures(image, *, conduction=False)
+morphogen.validation.sea_urchin.order(image, peaks)
+morphogen.validation.sea_urchin.sample(kind, seed, size=94, voxel=1.69, **layer)
+morphogen.validation.sea_urchin.window(path, start, size=94)
 morphogen.validation.steel_texture.CRYSTAL
 morphogen.validation.steel_texture.LEVELS
 morphogen.validation.steel_texture.PATHS

@@ -133,6 +133,7 @@ from morphogen.models.sheets import SheetSurface
 from morphogen.models.spinodoid import SpinodoidStructure
 from morphogen.models.stacking import StackedStructure
 from morphogen.models.staggered import StaggeredStructure
+from morphogen.models.stereom import StereomStructure
 from morphogen.models.stit import StitStructure
 from morphogen.models.strand import StrandStructure
 from morphogen.models.superposition import SuperposedStructure
@@ -196,6 +197,7 @@ _POINTWISE = (
     TPMSStructure,
     TPMSLayersStructure,
     SpinodoidStructure,
+    StereomStructure,
     HybridStructure,
     PartStructure,
     Tessellation,

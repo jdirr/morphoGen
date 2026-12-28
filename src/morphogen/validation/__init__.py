@@ -123,6 +123,9 @@ with them.
   with two phases: the share of ferrite, the size of its grains and the texture; from a pool of
   given shape, or from the melting history of the authors' simulation
   (:func:`~morphogen.validation.two_phase_steel.history_section`);
+* :mod:`morphogen.validation.sea_urchin`: the stereom of a sea urchin (Jessop et al. 2024): the 24
+  samples of their Table 1 (``TABLE``), windows of their scan, and the sizes, the order and the
+  connections of its networks, against which :mod:`morphogen.models.stereom` is set;
 * :mod:`morphogen.validation.ambench_polyamide`: Young's modulus of the sintered polyamide 12 of
   AMB2018-04 from its flat pores measured by tomography;
 * :mod:`morphogen.validation.diameter_fatigue`: the fatigue of 316L printed by laser at three
@@ -154,6 +157,13 @@ with them.
   a cell (:func:`~morphogen.validation.precompressed_beam.lumped_gap`), the Bloch waves of the
   loaded resonator (:func:`~morphogen.validation.precompressed_beam.resonances`) and the mesh of
   a whole cell (:func:`~morphogen.validation.precompressed_beam.beam_cell`);
+* :mod:`morphogen.validation.printed_concrete`: the specimens of the interlaboratory study of
+  RILEM TC 304-ADC on printed concrete, cast and printed, in bending, splitting, tension and
+  compression, without their laboratories
+  (:func:`~morphogen.validation.printed_concrete.printed_concrete_tests`), the strengths of the
+  bulk and of the layer interface identified on one bending test
+  (:class:`~morphogen.validation.printed_concrete.StrengthCurves`) and the other tests predicted
+  from them (:func:`~morphogen.validation.printed_concrete.predict`);
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented
