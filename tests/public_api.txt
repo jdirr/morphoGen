@@ -2326,7 +2326,9 @@ morphogen.homogenization: CrystalPlasticity
 morphogen.homogenization: Damage
 morphogen.homogenization: DangVan
 morphogen.homogenization: Dislocations
+morphogen.homogenization: DynamicDensity
 morphogen.homogenization: EffectiveLaw
+morphogen.homogenization: Electrodes
 morphogen.homogenization: FEElasticProblem
 morphogen.homogenization: FEThermalProblem
 morphogen.homogenization: FFTElasticProblem
@@ -2340,6 +2342,7 @@ morphogen.homogenization: Hyperelasticity
 morphogen.homogenization: LevelSetSample
 morphogen.homogenization: LimitAnalysis
 morphogen.homogenization: LimitCell
+morphogen.homogenization: LoadedBands
 morphogen.homogenization: Loading
 morphogen.homogenization: LoadingPath
 morphogen.homogenization: Matake
@@ -2354,6 +2357,7 @@ morphogen.homogenization: PathResult
 morphogen.homogenization: PeriodicElement
 morphogen.homogenization: PeriodicSolution
 morphogen.homogenization: PhaseStatistics
+morphogen.homogenization: PiezoCell
 morphogen.homogenization: PlaneElasticProblem
 morphogen.homogenization: PlaneThermalProblem
 morphogen.homogenization: Plasticity
@@ -2362,6 +2366,9 @@ morphogen.homogenization: PlateCollapse
 morphogen.homogenization: PlateStrength
 morphogen.homogenization: Polycrystal
 morphogen.homogenization: Response
+morphogen.homogenization: RowScattering
+morphogen.homogenization: RowTransmissibility
+morphogen.homogenization: Shunt
 morphogen.homogenization: Sines
 morphogen.homogenization: Solution
 morphogen.homogenization: SpaceFrame
@@ -2387,6 +2394,7 @@ morphogen.homogenization: conductivity_bounds
 morphogen.homogenization: conductivity_tensor
 morphogen.homogenization: coupled_problem
 morphogen.homogenization: coupled_tensors
+morphogen.homogenization: dynamic_density
 morphogen.homogenization: electromagnetic_band_structure
 morphogen.homogenization: equivalent_fluid
 morphogen.homogenization: fatigue
@@ -2400,6 +2408,7 @@ morphogen.homogenization: isotropy_errors
 morphogen.homogenization: laminate_bloch
 morphogen.homogenization: laminate_buckling
 morphogen.homogenization: laminate_waves
+morphogen.homogenization: loaded_band_structure
 morphogen.homogenization: long_wavelength_speeds
 morphogen.homogenization: make_problem
 morphogen.homogenization: materials_from_config
@@ -2409,6 +2418,7 @@ morphogen.homogenization: panel_collapse
 morphogen.homogenization: panel_deflection
 morphogen.homogenization: panel_frequencies
 morphogen.homogenization: panel_orders
+morphogen.homogenization: patch_capacitance
 morphogen.homogenization: path_beremin
 morphogen.homogenization: path_bifurcation
 morphogen.homogenization: path_fatigue
@@ -2425,6 +2435,8 @@ morphogen.homogenization: plate_strength
 morphogen.homogenization: plate_waves
 morphogen.homogenization: poroelastic_tensors
 morphogen.homogenization: post_bifurcation
+morphogen.homogenization: row_scattering
+morphogen.homogenization: row_transmissibility
 morphogen.homogenization: scalar_band_structure
 morphogen.homogenization: section_stiffness
 morphogen.homogenization: simulate_point
@@ -2436,6 +2448,7 @@ morphogen.homogenization: swelling_tensor
 morphogen.homogenization: thermal_expansion
 morphogen.homogenization: tortuosity_factor
 morphogen.homogenization: train_ntfa
+morphogen.homogenization: tuned_inductance
 morphogen.homogenization: wave_attenuation
 morphogen.homogenization.acoustics.Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0)
 morphogen.homogenization.acoustics.Fluid.impedance
@@ -2548,7 +2561,7 @@ morphogen.homogenization.attenuation.WaveAttenuation.quality
 morphogen.homogenization.attenuation.WaveAttenuation.to_dict(self)
 morphogen.homogenization.attenuation.WaveAttenuation.wavelengths
 morphogen.homogenization.attenuation.WaveAttenuation.wavenumbers
-morphogen.homogenization.attenuation.bloch_attenuation(mesh, materials, frequencies, *, axis=0, count=6, dtemp=0.0, integration='full')
+morphogen.homogenization.attenuation.bloch_attenuation(mesh, materials, frequencies, *, axis=0, count=6, free=(), loss_factors=None, dtemp=0.0, integration='full', electrodes=None, shunts=None, dielectric_losses=None)
 morphogen.homogenization.attenuation.christoffel(stiffness, direction)
 morphogen.homogenization.attenuation.laminate_bloch(layers, frequencies, *, wave='p', axis=2, dtemp=0.0)
 morphogen.homogenization.attenuation.mean_density(sample, materials)
@@ -2635,6 +2648,7 @@ morphogen.homogenization.bloch.BandStructure(wavevectors, distance, frequencies,
 morphogen.homogenization.bloch.BandStructure.gaps(self, relative=0.001)
 morphogen.homogenization.bloch.BandStructure.normalized(self, length, speed)
 morphogen.homogenization.bloch.BandStructure.plot(self, ax=None, *, scale=1.0, ylabel='ω')
+morphogen.homogenization.bloch.DISPLACEMENTS
 morphogen.homogenization.bloch.MASS
 morphogen.homogenization.bloch.PLANE_WAVES
 morphogen.homogenization.bloch.PLATE_PATH
@@ -2671,6 +2685,28 @@ morphogen.homogenization.coextrusion.orowan_strength(width, *, bulk, shear_modul
 morphogen.homogenization.coextrusion.polycrystal_material(crystal, texture=None, *, aspect=1.0)
 morphogen.homogenization.coextrusion.proof_stress(moduli, strengths, fractions, offset=0.002)
 morphogen.homogenization.coextrusion.size_conductivity(bulk, width, free_path)
+morphogen.homogenization.condensed.CondensedCell(mesh, materials, axis=0, *, free=(), loss_factors=None, dtemp=0.0, integration='full', what='a condensed cell')
+morphogen.homogenization.condensed.CondensedCell.blocks(self, omega)
+morphogen.homogenization.condensed.CondensedCell.condense(self, omega)
+morphogen.homogenization.condensed.CondensedCell.dynamic(self, omega)
+morphogen.homogenization.condensed.CondensedCell.laws(self, omega)
+morphogen.homogenization.condensed.CondensedCell.mean(self, q)
+morphogen.homogenization.condensed.CondensedCell.n_face
+morphogen.homogenization.condensed.CondensedCell.period
+morphogen.homogenization.condensed.CondensedCell.rms(self, q)
+morphogen.homogenization.condensed.CondensedCell.section(self, side)
+morphogen.homogenization.condensed.CondensedCell.split(self, d)
+morphogen.homogenization.condensed.Lead(cell, side)
+morphogen.homogenization.condensed.Lead.matrices(self, omega)
+morphogen.homogenization.condensed.Lead.waves(self, omega)
+morphogen.homogenization.condensed.LeadWaves(cell, omega, forward, backward)
+morphogen.homogenization.condensed.LeadWaves.impedance(self, side)
+morphogen.homogenization.condensed.LeadWaves.incident(self, wave)
+morphogen.homogenization.condensed.LeadWaves.propagating(self)
+morphogen.homogenization.condensed.cell_mesh(sample, order=None, phases=None, what='the cell')
+morphogen.homogenization.condensed.direction_of(wave, axis, what)
+morphogen.homogenization.condensed.free_axes(free, axis, what)
+morphogen.homogenization.condensed.loss_factors_of(problem, loss_factors, what)
 morphogen.homogenization.core.BOUNDARY_CONDITIONS
 morphogen.homogenization.core.Loading(kind, value, controls=None, temperature=0.0, physics=None)
 morphogen.homogenization.core.Loading.array
@@ -2874,6 +2910,13 @@ morphogen.homogenization.dislocations.Dislocations.to_config(self)
 morphogen.homogenization.dislocations.Dislocations.velocity(self, overstress, density=None, change=0.0)
 morphogen.homogenization.dislocations.N_COLUMNS
 morphogen.homogenization.dislocations.N_RATES
+morphogen.homogenization.dynamic_density.DynamicDensity(frequencies, density, static, resonances, masses, correction)
+morphogen.homogenization.dynamic_density.DynamicDensity.at(self, omega)
+morphogen.homogenization.dynamic_density.DynamicDensity.gaps(self, direction='P', *, axis=0)
+morphogen.homogenization.dynamic_density.DynamicDensity.plot(self, ax=None, *, direction='P', axis=0, scale=1.0, xlabel='angular frequency', limit=5.0)
+morphogen.homogenization.dynamic_density.DynamicDensity.shares
+morphogen.homogenization.dynamic_density.DynamicDensity.wavenumbers(self, stiffness, direction='P', *, axis=0)
+morphogen.homogenization.dynamic_density.dynamic_density(sample, materials, frequencies=None, *, matrix=0, modes=24, order=None, phases=None, loss_factors=None, dtemp=0.0, integration='full')
 morphogen.homogenization.elements.HexElement(spacing, volume, weight, b_gauss, b_mean, k_lambda, k_mu, g_gauss, g_mean, k_thermal)
 morphogen.homogenization.elements.HexElement.affine_displacement(self, strain_voigt)
 morphogen.homogenization.elements.HexElement.affine_temperature(self, gradient)
@@ -3231,6 +3274,13 @@ morphogen.homogenization.limit_analysis.LimitLoad.to_dict(self)
 morphogen.homogenization.limit_analysis.StrengthDomain(names, angles, lower, upper, loads=<factory>)
 morphogen.homogenization.limit_analysis.VonMises(strength)
 morphogen.homogenization.limit_analysis.disk_interaction(points=24)
+morphogen.homogenization.loaded_waves.LoadedBands(times, strain, stress, states, squares, waves='elastic', response=None)
+morphogen.homogenization.loaded_waves.LoadedBands.gaps(self, relative=0.001)
+morphogen.homogenization.loaded_waves.LoadedBands.instability(self)
+morphogen.homogenization.loaded_waves.LoadedBands.plot(self, ax=None, *, against=None, scale=1.0, ylabel='ω')
+morphogen.homogenization.loaded_waves.LoadedBands.stable
+morphogen.homogenization.loaded_waves.WAVES
+morphogen.homogenization.loaded_waves.loaded_band_structure(sample, materials, loading, path=None, *, at=None, bands=12, points=12, order=2, phases=None, waves='elastic', control=None, **options)
 morphogen.homogenization.localization.GrainFields(strain, stress, iterations=0)
 morphogen.homogenization.localization.Polycrystal(crystal, orientations=None, weights=None, *, aspect=1.0, axis=2, density=None, name='polycrystal')
 morphogen.homogenization.localization.Polycrystal.concentrations(self, orientations)
@@ -3773,6 +3823,36 @@ morphogen.homogenization.random_fatigue_limit.RandomLimitFit.strength_interval(s
 morphogen.homogenization.random_fatigue_limit.Staircase(mean, deviation, error, step, count, failures, valid)
 morphogen.homogenization.random_fatigue_limit.fit_random_limit(stress, cycles, runout=None, *, limit_law='weibull', life_law='lognormal', size=1.0, starts=4)
 morphogen.homogenization.random_fatigue_limit.staircase(stress, failed, *, step=None)
+morphogen.homogenization.rows.ENDS
+morphogen.homogenization.rows.RowScattering(frequencies, wavenumber, reflected, transmitted, dissipated, motion, period, harvested, voltages, power)
+morphogen.homogenization.rows.RowScattering.balance
+morphogen.homogenization.rows.RowScattering.insertion_loss
+morphogen.homogenization.rows.RowScattering.n_cells
+morphogen.homogenization.rows.RowScattering.plot(self, ax=None, *, scale=1.0, xlabel='angular frequency')
+morphogen.homogenization.rows.RowTransmissibility(frequencies, direction, motion, dissipated, period, harvested, voltages)
+morphogen.homogenization.rows.RowTransmissibility.attenuated(self, decibels=0.0)
+morphogen.homogenization.rows.RowTransmissibility.decibels
+morphogen.homogenization.rows.RowTransmissibility.n_cells
+morphogen.homogenization.rows.RowTransmissibility.plot(self, ax=None, *, scale=1.0, xlabel='angular frequency', **options)
+morphogen.homogenization.rows.RowTransmissibility.transmissibility
+morphogen.homogenization.rows.row_scattering(cells, materials, frequencies, *, count=1, incident='P', axis=0, free=(), loss_factors=None, dtemp=0.0, order=None, phases=None, integration='full', electrodes=None, shunts=None, dielectric_losses=None)
+morphogen.homogenization.rows.row_transmissibility(cells, materials, frequencies, *, count=1, direction='P', end='free', axis=0, free=(), loss_factors=None, dtemp=0.0, order=None, phases=None, integration='full', electrodes=None, shunts=None, dielectric_losses=None)
+morphogen.homogenization.shunts.CONNECTIONS
+morphogen.homogenization.shunts.Electrodes(live, ground)
+morphogen.homogenization.shunts.PiezoCell(mesh, materials, axis=0, *, electrodes, dielectric_losses=None, what='a piezoelectric cell', **options)
+morphogen.homogenization.shunts.PiezoCell.blocks(self, omega, shunts=None)
+morphogen.homogenization.shunts.PiezoCell.capacitances(self)
+morphogen.homogenization.shunts.PiezoCell.close(self, reduced, omega, shunts)
+morphogen.homogenization.shunts.PiezoCell.condense(self, omega)
+morphogen.homogenization.shunts.PiezoCell.dynamic(self, omega)
+morphogen.homogenization.shunts.PiezoCell.shunts_of(self, shunts)
+morphogen.homogenization.shunts.SIDES
+morphogen.homogenization.shunts.Shunt(resistance=None, inductance=None, capacitance=None, connection='parallel', inductor_resistance=0.0)
+morphogen.homogenization.shunts.Shunt.admittance(self, omega)
+morphogen.homogenization.shunts.Shunt.harvested(self, omega, voltage)
+morphogen.homogenization.shunts.patch_capacitance(sample, materials, electrodes, *, axis=0, free=(), order=None, phases=None)
+morphogen.homogenization.shunts.tuned_inductance(capacitance, omega)
+morphogen.homogenization.shunts.wired_cell(mesh, materials, axis, electrodes, shunts, *, dielectric_losses=None, what, **options)
 morphogen.homogenization.sn_curves.CHARACTERISTIC
 morphogen.homogenization.sn_curves.E739(intercept, slope, scatter, count, levels, replication, confidence, intercept_interval, slope_interval, linearity, limit, mean, squares)
 morphogen.homogenization.sn_curves.E739.band(self, stress)
@@ -4281,6 +4361,7 @@ morphogen.io: IMAGE_FORMATS
 morphogen.io: MESH_FORMATS
 morphogen.io: EBSDMap
 morphogen.io: GrainVolume
+morphogen.io: MeltingHistory
 morphogen.io: StructureGenome
 morphogen.io: abaqus_section
 morphogen.io: amitex_stiffness
@@ -4313,6 +4394,7 @@ morphogen.io: read_exaca
 morphogen.io: read_frd
 morphogen.io: read_gcode
 morphogen.io: read_json
+morphogen.io: read_melting_history
 morphogen.io: read_mhd
 morphogen.io: read_msh
 morphogen.io: read_npy
@@ -4625,6 +4707,17 @@ morphogen.io.medit.read_mesh(path)
 morphogen.io.medit.read_sol(path)
 morphogen.io.medit.write_mesh(path, nodes, tetrahedra=None, triangles=None, *, edges=None, node_refs=None, tet_refs=None, tri_refs=None, edge_refs=None, required_triangles=None, required_edges=None, required_vertices=None, corners=None, ridges=None, comments=())
 morphogen.io.medit.write_sol(path, values, dimension=3)
+morphogen.io.melting.CHUNK
+morphogen.io.melting.COLUMNS
+morphogen.io.melting.MeltingHistory(cells, melting, liquidus, cooling_rate, spacing, origin=(0.0, 0.0, 0.0), unit='um')
+morphogen.io.melting.MeltingHistory.coarsen(self, step)
+morphogen.io.melting.MeltingHistory.count
+morphogen.io.melting.MeltingHistory.crop(self, x=None, y=None)
+morphogen.io.melting.MeltingHistory.melted(self, domain, *, raised=0.0)
+morphogen.io.melting.MeltingHistory.shape
+morphogen.io.melting.MeltingHistory.top
+morphogen.io.melting.MeltingHistory.tracks(self, *, pause=0.0001)
+morphogen.io.melting.read_melting_history(source, *, x=None, y=None, spacing=None, unit='um')
 morphogen.io.meshes.FACE_TAGS
 morphogen.io.meshes.SIDE_TAGS
 morphogen.io.meshes.abaqus_anisotropic(stiffness)
@@ -8464,6 +8557,7 @@ morphogen.models.laser_grains.LAWS
 morphogen.models.laser_grains.LaserGrains(width=133.0, depth=38.0, length=782.0, speed=800.0, cooling_rate=935000.0, hatch=100.0, layer=20.0, angles=(0.0, 90.0), rotation=0.0, shift=0.0, alternate=True, cell=4.0, growth=(0.0022196, 0.00010533, -1.0302e-07), growth_law='cubic', freezing_range=210.0, nuclei=0.0, nucleation=(5.0, 0.5), second_growth=(), second_law='exponential', second_range=23.9, substrate_grain=20.0, run_in=200.0)
 morphogen.models.laser_grains.LaserGrains.active_phases(self)
 morphogen.models.laser_grains.LaserGrains.generate(self, domain, seed=None)
+morphogen.models.laser_grains.LaserGrains.grow(self, history, seed=None, *, powder_grain=0.0)
 morphogen.models.laser_grains.LaserGrains.laws(self)
 morphogen.models.laser_grains.LaserGrains.velocities(self, undercooling)
 morphogen.models.laser_grains.METRES
@@ -10508,7 +10602,7 @@ morphogen.morphology.boolean_checks.boolean_checks(image, phase=1, *, false_alar
 morphogen.morphology.fibre_tracking.AREA_REACH
 morphogen.morphology.fibre_tracking.ASSIGNMENTS
 morphogen.morphology.fibre_tracking.DETECTIONS
-morphogen.morphology.fibre_tracking.FibreTracks(axis, fibre, slice, centre, area, spacing, origin, shape, gaps, cut=None, merged=None, stitches=0)
+morphogen.morphology.fibre_tracking.FibreTracks(axis, fibre, slice, centre, area, spacing, origin, shape, gaps, cut=None, merged=None, stitches=0, centroid=None)
 morphogen.morphology.fibre_tracking.FibreTracks.angles(self, *, smoothing=None, min_slices=2)
 morphogen.morphology.fibre_tracking.FibreTracks.centreline(self, i, *, smoothing=0.0)
 morphogen.morphology.fibre_tracking.FibreTracks.count
@@ -10519,12 +10613,14 @@ morphogen.morphology.fibre_tracking.FibreTracks.radii(self)
 morphogen.morphology.fibre_tracking.FibreTracks.slices_of(self, i)
 morphogen.morphology.fibre_tracking.FibreTracks.span(self)
 morphogen.morphology.fibre_tracking.FibreTracks.structure(self, *, radius=None, smoothing=None, min_slices=2)
+morphogen.morphology.fibre_tracking.FibreTracks.uncut(self)
 morphogen.morphology.fibre_tracking.FibreTracks.whole(self)
 morphogen.morphology.fibre_tracking.MEMORY
 morphogen.morphology.fibre_tracking.MERGED_AREA
 morphogen.morphology.fibre_tracking.SCORES
 morphogen.morphology.fibre_tracking.model_centrelines(micro, heights)
 morphogen.morphology.fibre_tracking.track_fibres(image, *, axis=2, phase=None, threshold=None, denoise=0.0, separate=True, prominence=None, min_pixels=4, max_shift=None, first_shift=None, max_gap=2, assignment='optimal', stitch=None, detect='sections', radius=None, score='contrast', min_score=None)
+morphogen.morphology.fibre_tracking.whole_centres(centroid, radius, slope, box, *, tol=0.0001)
 morphogen.morphology.identification.CANDIDATES
 morphogen.morphology.identification.Candidate(name, model, predicted, score, note='')
 morphogen.morphology.identification.Candidate.total
@@ -12552,8 +12648,9 @@ morphogen.validation.two_phase_steel.SECTION
 morphogen.validation.two_phase_steel.Section(mean, median, deviation, along_y, along_z)
 morphogen.validation.two_phase_steel.ZERO
 morphogen.validation.two_phase_steel.cross_section(seed=0, *, size=(300.0, 300.0), run_in=500.0, phases=2, cone=15.0, **changes)
+morphogen.validation.two_phase_steel.history_section(history, seed=0, *, at=None, smallest=0.0, patches=True, **changes)
 morphogen.validation.two_phase_steel.in_the_last_layer(part)
-morphogen.validation.two_phase_steel.last_layer(seed=0, *, size=(300.0, 60.0, 150.0), run_in=50.0, spacing=10.0, smallest=0.0, **changes)
+morphogen.validation.two_phase_steel.last_layer(seed=0, *, size=(300.0, 60.0, 150.0), run_in=50.0, spacing=10.0, smallest=0.0, patches=False, **changes)
 morphogen.validation.two_phase_steel.track(power, speed, spot, *, ambient=300.0)
 morphogen.validation.waam_walls.COMPOSITIONS
 morphogen.validation.waam_walls.DOI

@@ -110,7 +110,7 @@ What changed from one version of morphoGen to the next, newest first.
   `morphogen.validation.fibre_scans` (`fetch_creveling`, `creveling_stack`, `compare_tracks`,
   `track_errors`) and in `examples/fibre_scans.py` (§383): from 8.8 pixels across, every fibre is
   followed whole, up to 60° from the axis. By the measures of their paper, more fibres of the plies
-  at an angle are found than by their own algorithm, but the centres are less exact on the finer
+  at an angle are found than by their own algorithm, but the centres are less exact on the finest
   scans.
 * `SurfaceMesh.voxelize`: the solid that a closed surface encloses, on voxels, by its winding
   number (§386).
@@ -392,12 +392,20 @@ What changed from one version of morphoGen to the next, newest first.
   middle as ferrite, which turns into austenite of the same orientation. The result marks the
   metal that solidified as ferrite, as etching does. The laws of growth can also be powers and
   exponentials (`growth_law`), as in ExaCA. On the etched section of the
-  article (`morphogen.validation.two_phase_steel`), with its nuclei and a pool partly estimated,
-  0.77 of the last layer is ferrite for 0.68 measured, in grains a third to a half smaller,
-  whatever the cells and the estimated pool. On the part P22 one phase gives grains as small as
-  two, where the article finds that the second phase removes very large ones. ExaCA, run on the
-  same pool, agrees: these large grains come, with one phase or two, when the velocity of growth
-  is not limited, and in the files of the article only the runs with two phases limit it.
+  article (`morphogen.validation.two_phase_steel`), with its nuclei and the pool of its simulation,
+  0.82 of the last layer is ferrite for 0.68 measured, whatever the cells and the pool. The size of
+  its grains follows the length of the pool: a fifth under the measurement with a half ellipsoid as
+  long as the simulated pool, equal to it with the melting history itself (below). On the part P22
+  the article finds that the second phase removes very large grains; whether that comes from the
+  ferrite or from the limit put on the velocity of growth depends on the length of its pool, not
+  known here, and is left open.
+* The grains of a printed layer grown from its melting history, as a simulation of the pool gives it
+  (`LaserGrains.grow`; [theory notes](docs/theory.md) §403): where, when and how often each cell
+  melts and how fast it cools, in place of a pool of given shape. `morphogen.io.read_melting_history`
+  reads the files that ExaCA takes (`.csv`, zipped or in an archive, and `.catemp`), whole or in part,
+  and `MeltingHistory.tracks` measures the width, depth, length, speed and cooling rate of the pool of
+  each track. On the history of the calibration part of Rolchigo, Knapp & Coleman (2026), 64 million
+  lines, with nothing fitted, the grains of ferrite are 265 µm² on average for 263.7 measured.
 * The grain structures of printed parts computed by ExaCA, read as polycrystals
   (`morphogen.io.read_exaca`, `GrainVolume`; [measures](docs/measures.md), [theory
   notes](docs/theory.md) §92): its volumes (`.vtk`, or `.vti` as the workflow Myna writes
@@ -596,6 +604,26 @@ What changed from one version of morphoGen to the next, newest first.
   cracked, which their record does not say. `morphogen.validation.ded_coupons` reads their
   toolpaths, tomographies and process logs out of their archive, and holds what morphoGen
   measured in them.
+* The band gaps of a cell under load (`homogenization.loaded_band_structure`, `morphogen bands
+  --load`, the tool *Bloch-wave band structure* of the interface; [theory notes](docs/theory.md)
+  §398): the Bloch waves at states of a loading path in finite strains, of elastic and hyperelastic
+  phases, and the first instability with the period of its pattern. `band_structure` and the command
+  also take `waves="plane"`, the waves polarized in the plane of a planar cell, whose gaps the
+  antiplane ones hide.
+* Waves through a finite number of cells (`homogenization.row_scattering`,
+  `homogenization.row_transmissibility`, `morphogen row`, the tool *Waves through a row of cells*;
+  §399): the shares of the power of a wave that a row of cells reflects, transmits and dissipates in
+  each cell, and the transmissibility of a row shaken at its base. The cells may differ; the row is
+  a slab or a beam (`free="yz"`). `bloch_attenuation` also takes free faces and loss factors
+  (`free=`, `loss_factors=`).
+* The dynamic density of cells with resonators (`homogenization.dynamic_density`, `morphogen
+  dynamic-density`, the tool *Dynamic density of a resonant cell*; §400): the density of the
+  homogenized medium at each frequency, the resonances of its inclusions and the band gaps where it
+  is negative, from the inclusions alone.
+* Piezoelectric patches wired to circuits (`homogenization.shunts`: `Electrodes`, `Shunt`,
+  `patch_capacitance`, `tuned_inductance`; `morphogen row --live --ground --shunt`; §401): the power
+  that a load harvests in a row of cells, the same or graded, that a wave meets or that is shaken, and
+  the Bloch waves of shunted cells (`bloch_attenuation(electrodes=, shunts=)`).
 * The laws of sheets from their measured fields and the force (`morphogen.behaviours.identify_fields`;
   [theory notes](docs/theory.md) §404; [behaviours](docs/behaviours.md)): the virtual fields method
   in finite strains, with the sensitivity-based virtual fields of Marek et al. (2017, 2019, 2020)
@@ -641,6 +669,14 @@ What changed from one version of morphoGen to the next, newest first.
   radius of a fibre (`first_shift`) instead of half of it: fibres at 45° and more to the axis are
   followed from their first slice at a few pixels across ([theory notes](docs/theory.md) §383). Pass
   `first_shift` equal to `max_shift` for the former links; tracks near the axis hardly change.
+* `track_fibres` gives the fibres cut by the sides of the image their true centres: `centre` holds
+  that of the whole section, from the fibre's radius and direction (`FibreTracks.uncut`,
+  `whole_centres`; §327), where it held the centroid of the part in the image, now in `centroid`. On
+  the scans of Creveling et al. (2019) at 8.8 pixels a fibre and more, the centres of cut sections
+  are 2 to 5 % of a diameter off instead of 5 to 11 %, and the mean error of the directions of
+  oblique plies falls three to five times (§383). A centre may now lie out of the image. The radius
+  of a fibre whose every section is cut is the median of the others', and `FibreTracks.periodic`
+  uses these centres instead of its own correction from the area.
 * The DOI of version 1.5.0, 10.5281/zenodo.25597627, replaces that of 1.4.0 in
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 
