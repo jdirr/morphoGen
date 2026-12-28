@@ -635,6 +635,22 @@ print(broken.strength(), broken.stress[-1, 0], broken.crack_surface[-1])
 
 `kinematics="finite"` runs it in finite strains (hyperelastic or elastic phases).
 
+### ... find the toughness of a composite?
+
+The least energy of a crack through its cell for each normal, from the toughness of its phases
+and of their interfaces, between two bounds:
+
+```python
+from morphogen.fracture import effective_crack_energy
+
+cracks = effective_crack_energy(
+    micro.voxelize(shape=24), {0: 1.0, 1: 10.0}, ["x", "z"], interfaces=0.8
+)
+print({normal: (c.lower, c.upper) for normal, c in cracks.items()})
+```
+
+In a configuration, the property `crack_energy` ([Fracture](fracture.md#effective-crack-energy)).
+
 ## Studies
 
 ### ... find the size of the representative volume from results I already have?

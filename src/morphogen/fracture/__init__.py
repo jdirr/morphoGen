@@ -27,7 +27,9 @@ exact derivatives of their loading paths (:mod:`morphogen.fracture.pfczm`,
 bending by the phase-field cohesive zone model, with the closed forms of notched beams
 (:mod:`morphogen.fracture.bending`); and sections of pixels broken by the same model under
 the displacements prescribed on sets of their nodes, step after step, which give the forces
-and moments that each set carries (:mod:`morphogen.fracture.section`)."""
+and moments that each set carries (:mod:`morphogen.fracture.section`); and the effective crack
+energy of voxel images, the least energy of a crack through their periodic cell in every
+direction, by maximum flow, with bounds (:mod:`morphogen.fracture.crack_energy`)."""
 
 from morphogen.fracture.bending import (
     BendingFracture,
@@ -61,6 +63,12 @@ from morphogen.fracture.cohesive import (
     turon_strength,
 )
 from morphogen.fracture.control import DissipationControl, dissipated
+from morphogen.fracture.crack_energy import (
+    CrackEnergy,
+    CrackEnergyProblem,
+    effective_crack_energy,
+    graph_cut_energy,
+)
 from morphogen.fracture.directions import (
     ROSE,
     FractureRose,
@@ -156,6 +164,8 @@ __all__ = [
     "CohesiveSolid",
     "Contact",
     "Crack",
+    "CrackEnergy",
+    "CrackEnergyProblem",
     "CrackSolution",
     "Disorder",
     "DissipationControl",
@@ -198,9 +208,11 @@ __all__ = [
     "dissipated",
     "dissipation",
     "edge_crack_factor",
+    "effective_crack_energy",
     "energy_release_rate",
     "face_forces",
     "fracture_rose",
+    "graph_cut_energy",
     "insert_interfaces",
     "inside_elements",
     "interface_law",

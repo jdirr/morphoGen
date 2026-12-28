@@ -77,10 +77,9 @@ from morphogen.domain import Domain
 from morphogen.homogenization import Apparent, PathResult, Response, bounds, homogenize
 from morphogen.homogenization.apparent import (
     COUPLED,
-    FLOW,
-    HARMONIC,
-    MAGNETIC,
+    CRACK,
     MICROMAGNETIC,
+    PHYSICS,
     PLATES,
 )
 from morphogen.homogenization.beremin import path_beremin
@@ -318,6 +317,33 @@ def _write_loop(res: dict, image, path_stem: Path, tables=(), fields: bool = Fal
                  path_stem.name)  # fmt: skip
 
 
+def _write_cracks(res: dict, image, path_stem: Path, tables=(), fields: bool = False) -> None:
+    """The effective crack energies along each normal: their rows (``.csv`` and the other
+    formats of the tables) and, with the ``fields``, their cracks (``.vti``: the phases and
+    ``crack_<normal>``, the norm of the field of each crack, 0 away from it)."""
+    cracks = res.pop("cracks")
+    rows = []
+    for name, crack in cracks.items():
+        row = crack.to_dict()
+        normal, phases = row.pop("normal"), row.pop("phases")
+        row = {"name": name, **dict(zip(("nx", "ny", "nz"), normal, strict=True)), **row}
+        for phase in dict.fromkeys(p for c in cracks.values() for p in map(str, c.phases)):
+            share = phases.get(phase, {"area": 0.0, "energy": 0.0})
+            row.update({f"{k}_{phase}": v for k, v in share.items()})
+        rows.append(row)
+        log.info("the effective crack energy along %s: %.6g (%.6g to %.6g; mean toughness "
+                 "%.6g)", name, crack.energy, crack.lower, crack.upper, crack.mean)  # fmt: skip
+    write_rows(path_stem.with_suffix(".csv"), rows)
+    for fmt in tables:
+        write_table(path_stem.with_suffix(f".{fmt}"), rows)
+    if fields and isinstance(image, VoxelImage):
+        kept = [c.crack.with_data(c.crack.data, name=f"crack_{name}")
+                for name, c in cracks.items() if c.crack is not None]  # fmt: skip
+        target = path_stem.with_suffix(".vti")
+        io.write_vti(target, [image.with_data(image.data, name="phase"), *kept])
+        log.info("the cracks: %s", target.name)
+
+
 def _mesh_fractions(mesh: TetMesh | TriMesh, materials) -> dict[int, float]:
     """Volume fractions of the phases of a mesh; a phase left out of the mesh (the pores
     of porous media) takes the rest of the box."""
@@ -435,9 +461,12 @@ def _homogenize(
             if prop in MICROMAGNETIC:  # the loop, and its domains with the fields
                 _write_loop(res, sample, outdir / f"{stem}_{key.replace('.', '_')}",
                             tables, spec.fields)  # fmt: skip
+            if prop in CRACK:  # the energies of its normals, and their cracks with the fields
+                _write_cracks(res, sample, outdir / f"{stem}_{key.replace('.', '_')}",
+                              tables, spec.fields)  # fmt: skip
             if prop in COUPLED:  # the tensors of a coupled law, by name
                 named = coupled_entries(res)
-            elif prop in HARMONIC or prop in FLOW or prop in MAGNETIC or prop in MICROMAGNETIC:
+            elif PHYSICS[prop] in ("harmonic", "flow", "magnetic_curve", "micromagnetic", "crack"):
                 named = {}  # (their entries, by name)
             elif prop in PLATES:  # A11.., B.., D.. and the moduli, as laminates name them
                 from morphogen.homogenization.panels import panel_entries
@@ -490,7 +519,8 @@ def _homogenize(
     for phase, fraction in fractions.items():
         values.setdefault(f"fraction_{phase}", fraction)
     present = {p: f for p, f in fractions.items() if p in spec.materials}
-    values.update(normalized_values(values, present, spec.materials))
+    if spec.materials:
+        values.update(normalized_values(values, present, spec.materials))
     return values, rows, results
 
 
@@ -654,7 +684,7 @@ def _process(
             # crystals turned by the orientations of the grains of the image
             if labels is None:
                 labels = micro.labels(grid=image.grid())
-            grains = (labels, micro.orientations)
+            grains = (labels, getattr(micro, "orientations", None))
         gaps = _thin_gaps(micro, image, homog) if sample is image else None
         quantities = path_quantities(cfg.rve.properties, homog) if cfg.rve is not None else []
         entries = property_entries(cfg.rve.properties, homog) if cfg.rve is not None else []
@@ -785,8 +815,15 @@ def _misaligned(results: dict, directions, volumes, stem: str) -> dict:
 
 
 def _oriented(micro: Microstructure, homog: HomogenizationSpec) -> bool:
-    """Whether the materials include crystals and the microstructure orients its grains."""
-    return any_oriented(homog.materials) and getattr(micro, "orientations", None) is not None
+    """Whether the materials include crystals, or phases of anisotropic toughness, and the
+    microstructure orients its grains (their labels are enough for the toughness of the grain
+    boundaries)."""
+    crystals, turned = any_oriented(homog.materials), getattr(micro, "orientations", None)
+    if homog.crack_energy is not None and not crystals and micro.has_labels:
+        from morphogen.fracture.crack_energy import needs_grains
+
+        return needs_grains(homog.crack_energy)
+    return crystals and turned is not None
 
 
 def _thin_gaps(micro: Microstructure, image, homog: HomogenizationSpec) -> dict | None:

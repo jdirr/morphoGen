@@ -203,6 +203,11 @@ toughness
   `G_c`, the energy that a unit area of crack costs (J/m²): the critical energy release
   rate, the only fracture property that the {term}`phase field` asks for.
 
+effective crack energy
+  The toughness of a composite for cracks of a given normal: the least energy of a surface
+  that cuts its periodic cell, weighted by the toughness of the phases that it crosses. It
+  depends on their arrangement and not on their stiffness ([theory notes](theory.md), §397).
+
 phase field
   Of fracture: a field `d` from 0 (sound) to 1 (broken) that spreads the cracks over a
   length `l`. The cracks start, turn, branch and merge by the minimization of an energy,

@@ -247,7 +247,9 @@ homogenization:        # apparent properties of every realization
                # wave_attenuation (the waves of the homogenized medium: densities);
                # magnetism: magnetization_curve, magnetostriction, field_stiffening (fe),
                # hysteresis, reversal_curves (fft: the magnetic domains, their loop and
-               # their first-order reversal curves, homogenization.micromagnetics); flow
+               # their first-order reversal curves, homogenization.micromagnetics);
+               # crack_energy (fft: the least energy of a crack through the cell in each
+               # direction, homogenization.crack_energy; materials not needed for it); flow
                # through the pores (fft, the voids, cubic voxels): hydraulic_permeability,
                # acoustic; hydraulic_permeability on the conforming meshes too (fe, the
                # pores meshed with the solid; auto on the meshes of the plane); plates
@@ -303,6 +305,23 @@ homogenization:        # apparent properties of every realization
                        # viscoelastic (relaxed)
   specimen: rod        # of magnetostriction: rod (a long rod along the field) or film (a
                        # thin film across it)
+  crack_energy:        # crack_energy (fft, periodic): the effective crack energy, the least
+    {toughness: {0: 1.0, 1: 10.0}, interfaces: 0.5, angles: [0, 45, 90, 135]}
+                       # energy of a crack through the cell for each normal, with its bounds
+                       # (theory notes §397). toughness (energy per unit area): one value, or
+                       # one per phase: a number (0: a void, as the voids of the materials),
+                       # [g1, g2, g3] (the cracks normal to the axes 1, 2, 3 of the crystals of
+                       # the grains) or a symmetric 3 x 3 tensor; interfaces: one value, or
+                       # {phases: ..., grains: ..., 0-1: ...} (the boundaries of the grains,
+                       # the interface of two phases); normals ([x, y, z]; or vectors) and
+                       # angles (degrees) in the plane (xy) from its first axis; tolerance
+                       # (the relative width of the bounds, 1e-3), max_iterations (10000).
+                       # Results: for each normal (x, n1 for the first vector of a list, xy45)
+                       # energy_x, lower_x, upper_x, mean_x (the mean toughness), area_x;
+                       # energy (their mean), anisotropy (the largest over the smallest);
+                       # <name>_<k>_crack_energy_periodic.csv (one row per normal, the shares
+                       # of the phases and of the interfaces) and, with fields: true, the
+                       # cracks (.vti: crack_x...)
   micromagnetics:      # hysteresis (fft, periodic): the hysteresis loop of the magnetic
     {amplitude: 6.0e+6, steps: 20, length_unit: 1.0e-9}   # domains of the phases whose
                        # material has a ferromagnet (the others not magnetic), along the

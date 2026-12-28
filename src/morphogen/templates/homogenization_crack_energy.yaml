@@ -1,0 +1,33 @@
+# The effective crack energy of a ply of glass fibres across its fibres: the least energy of a
+# crack through a periodic section of the ply for each normal, by maximum flow, with bounds
+# (theory notes §397). The crack goes round the fibres, ten times tougher than the resin, along
+# their weak interfaces. The run writes the energies, their bounds and the shares of the crack
+# in the resin and along the interfaces (<name>_0000_crack_energy_periodic.csv), their mean and
+# anisotropy (results.csv), and the cracks in the pixels (.vti, with fields: true). An rve
+# section with rve.properties [crack_energy.energy] gives the size of the representative
+# section.
+model:
+  type: long_fibers
+  radius: 6.5                 # micrometres
+  volume_fraction: 0.4
+  arrangement: random
+  misalignment: 0.0
+  min_gap: 2.0                # four pixels: the layer of an interface takes one on each side
+domain:
+  size: [120.0, 120.0, 10.0]
+  periodic: true
+seed: 1
+voxels:
+  shape: [240, 240, 1]        # a section across the fibres (0.5 micrometre per pixel)
+homogenization:
+  properties: [crack_energy]  # (the toughness alone counts: no elastic moduli to give)
+  crack_energy:
+    toughness: {0: 1.0, 1: 10.0}      # relative to the resin; [g1, g2, g3] or a tensor for a
+                                      # phase with cleavage planes, 0 for a void
+    interfaces: 0.5                   # or {phases: 0.5, grains: 0.8, 0-1: 0.5}
+    angles: [0, 30, 60, 90, 120, 150] # the normals of the cracks, from x in the plane xy
+    tolerance: 2.0e-3                 # the relative width of the bounds
+  fields: true                # the cracks (.vti)
+outputs:
+  directory: out/homogenization_crack_energy
+  name: ply

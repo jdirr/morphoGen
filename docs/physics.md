@@ -811,6 +811,7 @@ tests to the softening of Mullins and to a filled rubber.
 | damage coupled to plasticity | `Material(plasticity=..., damage={"law": "lemaitre", ...})` | ductile damage and low-cycle fatigue of metals by the plastic strain; creep to rupture (`law: kachanov`) |
 | contact, self-contact and friction | `morphogen.contact` | lips, pores and struts that close and rub; a sample between platens or under an indenter (`compression`, `indentation`); the walls of the pores of a periodic cell (`nonlinear={"contact": ...}`) |
 | phase field | `homogenize(..., fracture=...)` | cracks that nucleate, branch and merge in a microstructure; with `nonlinear={"kinematics": "finite"}`, in rubbers and soft solids that stretch much before they break |
+| effective crack energy | `morphogen.fracture.crack_energy` (`CrackEnergyProblem`; the property `crack_energy`) | the toughness of a composite in each direction, from those of its phases and interfaces: the least energy of a crack through a periodic cell, with bounds ([Fracture](fracture.md#effective-crack-energy)) |
 
 The cohesive zones and the cracks of conforming meshes take 10-node tetrahedra too:
 `insert_interfaces` opens such a mesh with interface elements of six nodes a side (on
@@ -994,6 +995,7 @@ structure of light or of sound in a periodic morphology.
 | acoustic parameters of the pores | yes | – | – |
 | magnetization curve, magnetoelasticity at finite strains | – | yes (periodic cells) | – |
 | magnetic domains, hysteresis loops (micromagnetics) | yes | – | – |
+| effective crack energy | yes | – | – |
 | Bloch waves: elastic, acoustic, planar light | cut into tetrahedra | yes | – |
 | Bloch waves of light in three dimensions | yes (plane waves) | – | – |
 | loading paths with the behaviours of §6, in small or finite strains | yes (CPU, GPU) | yes | yes |
