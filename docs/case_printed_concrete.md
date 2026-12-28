@@ -105,10 +105,10 @@ for name, inner in (("one force", None), ("two forces", 1.0)):
 ```
 
 The phase field is 8 % above the single crack. The difference halves, to 4 %, when the field is
-made a third thinner (60 pixels). `CrackPlane` changes by 0.1 % between 40 and 80 pixels.
+made a third thinner (60 pixels). `CrackPlane` changes by less than 0.2 % between 40 and 80 pixels.
 
 The choice of the single crack deserves a word, because it was made with the results in sight.
-A first version of this page computed bending with the phase field on a beam without a weaker
+A first version of this study computed bending with the phase field on a beam without a weaker
 layer. The field then damages several sections at once, the more of them the thinner it is, and the
 strength grew with each finer grid: 1.69, 1.83 and 1.92 times `f_t` for 40, 60 and 80 pixels. That
 is why it was replaced. It also gave four-point bending 25 % too strong, where the single crack
