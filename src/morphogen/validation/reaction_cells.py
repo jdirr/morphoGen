@@ -24,7 +24,7 @@ singular stresses, so that the stiffness converges as the size of the elements t
 **The growth** (:func:`grow`): the parameters are those of Gray and Scott's system (``Da`` and
 ``Db`` the diffusion of the two species, ``f`` the feed, ``k`` the kill) on the pixels, with a unit
 time step, and the material is where the second species exceeds :data:`THRESHOLD`, a value found on
-the densities of twenty sets of parameters. A few sets close to the limits of the patterns grow or
+the densities of 21 sets of parameters. A few sets close to the limits of the patterns grow or
 die with their initial state, which the record does not give.
 
 Deng, H., Zhao, Q., Liu, T., Zhang, Z., Zhu, Z., Zhou, Y., Peng, H.-X., Yang, W., Gao, H., Zhou, H.

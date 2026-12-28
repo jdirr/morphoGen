@@ -6,7 +6,8 @@ and against the laboratory (:mod:`morphogen.validation.digital_rocks`).
    box, against the two codes of the paper and the laboratory.
 2. **The error of the lattice**, in six cubes of 72 voxels: each voxel divided in 2 (and in 3, in
    two of the cubes) along each axis.
-3. **Its eight octants**: the scatter of the rock, and what the faces do, joined or mirrored.
+3. **Its eight octants**, along z: the scatter of the rock, and what the faces do, joined or
+   mirrored.
 4. **The Castlegate sandstone** of Esteves Ferreira et al. (2023), whose permeability was measured
    on the plug that was scanned: the first 1.44 mm of its middle cube over its whole section, in
    four blocks of 160 x 312 x 312 voxels of 9 µm, along the plug.
@@ -73,7 +74,7 @@ if "lattice" in parts:
 if "octants" in parts:
     for i, block in enumerate(dr.subsamples(rock, 2)):
         for boundary in ("periodic", "mirrored"):
-            run(f"octant {i}, {boundary}", block, boundary=boundary)
+            run(f"octant {i}, {boundary}", block, boundary=boundary, axes=(2,))
 if "plug" in parts:
     plug = dr.read_plug(dr.fetch_plug(folder))
     blocks = [run(f"Castlegate, block {j}, {k}", cut(plug, (0, j, k), (160, 312, 312)),
