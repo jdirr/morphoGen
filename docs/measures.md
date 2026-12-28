@@ -444,6 +444,12 @@ voxels is read in 2 to 4 seconds with 1.3 GB of memory. These volumes are comput
 those of this dataset do not have the texture of the parts they stand for ([theory
 notes](theory.md) §92).
 
+The melting histories that ExaCA starts from (`.csv`, `.catemp`) are read by
+`io.read_melting_history`: `history.tracks()` measures the pool of each track, and
+`LaserGrains.grow` grows the grains from them ([theory notes](theory.md) §403). A history of 64
+million lines is read in a minute, from inside its archive if need be, and only the part asked for
+is held in memory.
+
 ## From the command line
 
 ```bash
