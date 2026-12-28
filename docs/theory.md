@@ -41494,9 +41494,14 @@ rates of the table:
 | $10^{-7}$ | 1.09 | 1.33 | 1.13 | 0.71 |
 
 At $10^{-5}$ the published stress is above the bound: no polycrystal of crystals so oriented can
-bear it by the law of the record, whatever their shapes. The material file of the record names
-another law, `umatcastelnau2008`, whose constants may not be those that the record gives. The
-paper, which could not be read here, may tell.
+bear it by the law of the record, whatever their shapes and the solver. The paper prints the same
+exponents and stresses $K$ as the record (its table 1), and says that they were calibrated on
+Glen's law of dense ice, $\dot\varepsilon = 7.8\cdot10^{-8}\,\sigma^{2.94}$ (`glen_stress`): 5.21,
+2.38 and 1.09 MPa, the published stresses. It runs two other laws calibrated on the same (its
+table B.2, `OTHER_LAWS`), named by their exponents. With 200 crystals in 16³ voxels at $10^{-5}$
+per second, these give 5.74 MPa (3, 3, 3) and 4.79 MPa (2, 3, 3) here, for 5.21, where the law of
+the record gives 3.02. The stresses printed for this law are then not those which were run; the
+paper does not tell the others.
 
 **The porous cell.** Half of the cell is void and its walls are a few voxels wide on a coarse grid,
 which makes them stiff: the stress falls as the grid is refined. Pulled along z at $10^{-5}$ per
@@ -41514,10 +41519,15 @@ The first three grids follow $0.196 + a h^{1.22}$, $h$ the size of the voxels, a
 MPa on the fourth, which gives 0.268, 1.5 % less. At 150 voxels a side the four together lead to
 0.237 MPa and the three finest to 0.230: the published stress is 35 to 40 % higher. At the three
 rates the cell of 50 voxels gives 0.375, 0.181 and 0.086 MPa and an exponent of 3.14 (3.17 on 30
-voxels: the grid hardly changes it), where the table gives 0.321, 0.123 and 0.047 MPa and 2.40. No
-grid brings the two together, as the rates part them. The dense polycrystal says the same: the
-published stresses are not those of the law of the record. That the stresses at $10^{-5}$ come
-within 5 % on the grid of 75 voxels is a coincidence.
+voxels: the grid hardly changes it), where the table gives 0.321, 0.123 and 0.047 MPa and 2.40.
+This difference of the exponents does not tell the laws apart: the law (2, 3, 3), which agrees for
+dense ice, shows it too (3.04 here on 24 voxels a side, about 2.57 read on the figure B.10 of the
+paper). The paper integrates each voxel at one point, and morphoGen at eight, the change of volume
+averaged over the voxel (§34). On a cell of 27 crystals, half of them emptied, with 2 voxels a
+crystal, the law of the record has an exponent of 2.00 with one point and 3.08 with eight. On
+coarse voxels the exponent is then that of the scheme, and the grids above have 2 to 7 voxels a
+crystal, those of the paper 10. That the stresses at $10^{-5}$ come within 5 % on the grid of 75
+voxels is a coincidence.
 
 *Limits.* The bound does not say what the law of the table is, only that it is not the one of the
 record at the highest rate. The elasticity plays no part in the steady stress.

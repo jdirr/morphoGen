@@ -121,3 +121,20 @@ def test_a_porous_cell_is_softer():
     options = {"rates": (1e-6,), "increments": 6}
     a, b = pi.flow_stress(dense, **options), pi.flow_stress(porous, **options)
     assert 0.1 * a["stresses"][0] < b["stresses"][0] < 0.8 * a["stresses"][0]
+
+
+def test_the_laws_of_the_paper():
+    """The two laws of exponents 3 are calibrated on Glen's law as that of the record is: a small
+    dense polycrystal flows near it, and with the printed law far under it. A law of one exponent
+    gives it to any cell."""
+    np.testing.assert_allclose([pi.glen_stress(r) for r in pi.RATES], [5.21, 2.38, 1.09], atol=0.01)
+    cell, options = pi.polycrystal(20, 6, seed=0), {"rates": (1e-6,), "increments": 6}
+    target = pi.glen_stress(1e-6)
+    found = {name: pi.flow_stress(cell, slip=slip, **options)["stresses"][0]
+             for name, slip in {"printed": pi.SLIP, **pi.OTHER_LAWS}.items()}  # fmt: skip
+    assert found["printed"] < 0.75 * target
+    assert all(0.8 * target < found[name] < 1.3 * target for name in pi.OTHER_LAWS)
+    rate = np.diag([-0.5, -0.5, 1.0])
+    slow, fast = (pi.uniform_strain(cell.axes, r * rate, pi.OTHER_LAWS["3, 3, 3"])["stress"]
+                  for r in (1e-6, 8e-6))  # fmt: skip
+    assert fast == pytest.approx(2 * slow, rel=1e-6)

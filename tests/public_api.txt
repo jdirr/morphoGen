@@ -12438,20 +12438,23 @@ morphogen.validation.polyurethane.polyurethane_curves()
 morphogen.validation.polyurethane.prepare_polyurethane_curves(directory, output=None, *, block=4)
 morphogen.validation.porous_ice.ELASTICITY
 morphogen.validation.porous_ice.FILES
+morphogen.validation.porous_ice.GLEN
 morphogen.validation.porous_ice.IceCell(solid, crystal, axes)
+morphogen.validation.porous_ice.OTHER_LAWS
 morphogen.validation.porous_ice.RATES
 morphogen.validation.porous_ice.RATIO
 morphogen.validation.porous_ice.SLIP
 morphogen.validation.porous_ice.exponent(rates, stresses)
 morphogen.validation.porous_ice.fetch(directory, names=None, *, timeout=120.0)
-morphogen.validation.porous_ice.flow_stress(cell, rates=(1e-05, 1e-06, 1e-07), *, strain=0.004, increments=8, tol=0.001, newton_tol=0.001, monitor=None, **options)
-morphogen.validation.porous_ice.ice()
+morphogen.validation.porous_ice.flow_stress(cell, rates=(1e-05, 1e-06, 1e-07), *, strain=0.004, increments=8, tol=0.001, newton_tol=0.001, monitor=None, slip=None, **options)
+morphogen.validation.porous_ice.glen_stress(rate)
+morphogen.validation.porous_ice.ice(slip=None)
 morphogen.validation.porous_ice.polycrystal(crystals, side, seed=0)
 morphogen.validation.porous_ice.read_cell(files)
 morphogen.validation.porous_ice.read_table(path)
 morphogen.validation.porous_ice.sampled(cell, side)
 morphogen.validation.porous_ice.surface_ratio(cell)
-morphogen.validation.porous_ice.uniform_strain(axes, strain_rate)
+morphogen.validation.porous_ice.uniform_strain(axes, strain_rate, slip=None)
 morphogen.validation.printed_bars.Coupon(test, number, axis, side, raster, gap, width, thickness, weight, force, travel=None, strain=None, strain_force=None)
 morphogen.validation.printed_bars.Coupon.modulus(self, window=None)
 morphogen.validation.printed_bars.Coupon.orientation

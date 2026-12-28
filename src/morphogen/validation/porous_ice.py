@@ -12,7 +12,9 @@ voxels, a solid fraction of 0.503) and the material of each crystal. :func:`fetc
 
 **The law** (:func:`ice`): anisotropic elasticity and slip on the basal, prismatic and pyramidal
 ⟨11-23⟩{11-22} systems at the rate ``(|τ| / K)ⁿ`` per second, without threshold nor hardening
-(:data:`SLIP`), the ratio c/a of close-packed spheres (:data:`RATIO`, the default of MFront).
+(:data:`SLIP`), the ratio c/a of close-packed spheres (:data:`RATIO`, the default of MFront). The
+paper (table B.2) runs two other laws besides, those of :data:`OTHER_LAWS`, all three calibrated to
+give dense ice the same law of Glen (:func:`glen_stress`).
 
 **Which results are those of the cell.** The record does not say which of the four rows of that
 solid fraction the cell is. The surface between crystals over the surface of the pores, counted on
@@ -58,6 +60,14 @@ RATES = (1e-5, 1e-6, 1e-7)
 ELASTICITY = (13930.0, 7080.0, 5760.0, 15010.0, 3010.0)
 #: The slip systems: the stress ``K`` (MPa) at which they slip at 1 per second, and the exponent
 SLIP = {"basal": (20.6, 2.0), "prismatic": (114.4, 2.85), "pyramidal2_ca": (75.2, 4.0)}
+#: The two other laws of the paper (its table B.2), named by their three exponents
+OTHER_LAWS = {
+    "3, 3, 3": {"basal": (12.6, 3.0), "prismatic": (252.0, 3.0), "pyramidal2_ca": (252.0, 3.0)},
+    "2, 3, 3": {"basal": (10.7, 2.0), "prismatic": (228.0, 3.0), "pyramidal2_ca": (228.0, 3.0)},
+}
+#: Glen's law of dense ice at -10 °C, on which the three are calibrated: ``rate = A stressⁿ``, with
+#: ``A`` (per second, MPa) and ``n``
+GLEN = (7.8e-8, 2.94)
 #: The ratio c/a
 RATIO = float(np.sqrt(8 / 3))
 
@@ -158,25 +168,32 @@ def polycrystal(crystals: int, side: int, seed: int = 0) -> IceCell:
     return IceCell(np.ones((side,) * 3, dtype=bool), crystal, axes)
 
 
-def ice():
-    """The material of the record (:data:`ELASTICITY`, :data:`SLIP`; MPa and seconds)."""
+def glen_stress(rate: float) -> float:
+    """The stress (MPa) of dense ice at a strain ``rate`` by Glen's law (:data:`GLEN`)."""
+    return (abs(rate) / GLEN[0]) ** (1 / GLEN[1])
+
+
+def ice(slip=None):
+    """The material of the record (:data:`ELASTICITY`, :data:`SLIP`; MPa and seconds), or that of
+    another ``slip`` (as :data:`SLIP`: one of :data:`OTHER_LAWS`)."""
     from dataclasses import replace
 
     from morphogen.homogenization import Material
     from morphogen.homogenization.crystal import CrystalPlasticity
 
-    families = tuple((name, (0, 0, 0, 0, 0, k, n)) for name, (k, n) in SLIP.items())
+    families = tuple((name, (0, 0, 0, 0, 0, k, n)) for name, (k, n) in (slip or SLIP).items())
     return replace(Material.hexagonal(*ELASTICITY),
                    crystal_plasticity=CrystalPlasticity(families, c_over_a=RATIO))  # fmt: skip
 
 
 def flow_stress(cell: IceCell, rates=RATES, *, strain: float = 4e-3, increments: int = 8,
-                tol: float = 1e-3, newton_tol: float = 1e-3, monitor=None,
+                tol: float = 1e-3, newton_tol: float = 1e-3, monitor=None, slip=None,
                 **options) -> dict:  # fmt: skip
     """The mean stress of a cell pulled along z at the strain ``rates`` in turn, free of mean stress
     along its other components, each rate held over ``strain`` in ``increments`` steps, shorter at
     first. Returns the ``stresses`` (MPa, one per rate: the last of each), the ``path`` (the strains
     and stresses of every step) and the ``drift`` of the stress over the last step of each rate.
+    ``slip``: another law (:func:`ice`).
     ``options``: those of :class:`~morphogen.homogenization.fft_nonlinear.NonlinearFFTProblem`."""
     from morphogen.homogenization import Material
     from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem
@@ -193,7 +210,7 @@ def flow_stress(cell: IceCell, rates=RATES, *, strain: float = 4e-3, increments:
     values[:, 2] = strains
     path = LoadingPath(tuple(times), values, (False, False, True, False, False, False),
                        increments=(1,))  # fmt: skip
-    materials = {0: ice(), 1: Material(void=True)}
+    materials = {0: ice(slip), 1: Material(void=True)}
     if cell.solid.all():
         del materials[1]
     image = VoxelImage(np.where(cell.solid, 0, 1).astype(np.uint8), periodic=True)
@@ -211,7 +228,7 @@ def flow_stress(cell: IceCell, rates=RATES, *, strain: float = 4e-3, increments:
             "path": {"strain": along.tolist(), "stress": stress.tolist()}}  # fmt: skip
 
 
-def uniform_strain(axes, strain_rate) -> dict[str, float]:
+def uniform_strain(axes, strain_rate, slip=None) -> dict[str, float]:
     """A dense polycrystal of crystals of ``axes`` (n x 3 x 3, equal volumes) whose crystals would
     all flow at the ``strain_rate`` of the whole (3 x 3, no change of volume), after Taylor: the
     ``stress`` that this takes along z when the polycrystal bears no other (the power of the slips
@@ -219,11 +236,12 @@ def uniform_strain(axes, strain_rate) -> dict[str, float]:
 
     The potential of a polycrystal is at most the mean ``W`` of those of its crystals at the uniform
     strain rate, and the power of a law whose exponents are at least ``n`` is at most ``(1 + 1/n)``
-    times its potential: the stress is at most ``(1 + 1/n) W`` over the strain rate along z."""
+    times its potential: the stress is at most ``(1 + 1/n) W`` over the strain rate along z.
+    ``slip``: another law (:func:`ice`)."""
     from morphogen.homogenization.crystal import slip_systems
 
     schmid, strength, power = [], [], []
-    for family, (k, n) in SLIP.items():
+    for family, (k, n) in (slip or SLIP).items():
         for a, b in zip(*slip_systems(family, RATIO), strict=True):
             schmid.append(0.5 * (np.outer(a, b) + np.outer(b, a)))
             strength.append(k)
@@ -272,6 +290,8 @@ def exponent(rates, stresses) -> float:
 __all__ = [
     "ELASTICITY",
     "FILES",
+    "GLEN",
+    "OTHER_LAWS",
     "RATES",
     "RATIO",
     "SLIP",
@@ -279,6 +299,7 @@ __all__ = [
     "exponent",
     "fetch",
     "flow_stress",
+    "glen_stress",
     "ice",
     "polycrystal",
     "read_cell",
