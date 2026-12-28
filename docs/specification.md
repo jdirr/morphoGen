@@ -453,6 +453,10 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H134 | Waves through a finite number of cells: rows of equal or graded cells, slabs (periodic across) or beams (free faces), from the cell condensed on its end faces; the reflected and transmitted shares of the power of a wave between two uniform media (waves of semi-analytical finite elements) and the share dissipated in each cell, which sum to one; the transmissibility of a row shaken at its base; viscoelastic phases and loss factors, also for the damped Bloch waves (`homogenization.rows`, `homogenization.condensed`, `morphogen row`; theory notes §399) | S | Done |
 | FR-H135 | The dynamic density of a cell with soft resonators in a stiff matrix, a tensor that depends on the frequency: solved at each frequency with viscoelastic phases and loss factors, or summed over the resonances of the inclusions, the matrix held; the mass that each resonance moves, the band gaps where the density is negative, the wavenumbers of the homogenized medium (`homogenization.dynamic_density`, `morphogen dynamic-density`; theory notes §400) | S | Done |
 | FR-H136 | Piezoelectric patches wired to circuits: the electrodes of a cell (one or several pairs), shunts of a load, an inductance and a capacitance in parallel or in series, the same for all the cells of a row or graded; the power harvested by the loads apart from that dissipated, the voltages, the damped Bloch waves of shunted cells, dielectric losses, the capacitance of the patches (`homogenization.shunts`, `morphogen row --live --ground --shunt`; theory notes §401) | S | Done |
+| FR-H139 | Plane cells grown by reaction and diffusion against a public database (`validation.reaction_cells`): the elasticity of pixel cells extrapolated from two meshes with the exponent of their corners, the scales of the record told apart, and cells grown from its parameters (theory notes §407) | C | Done |
+| FR-H140 | The permeability of a rock image by the lattice Boltzmann solver, its faces joined or mirrored and its voxels divided, against published codes and against plugs measured in the laboratory (`validation.digital_rocks`; theory notes §408) | C | Done |
+| FR-H141 | The struts of an open foam from its image, on gray levels where they are a few voxels wide, and the frame that they make (`analysis.strut_network`); a polyurethane foam compressed under the scanner against its load and its later scans (`validation.foam_scans`); the nonlinear frames compiled, for tens of thousands of beams (theory notes §409) | S | Done |
+| FR-H142 | A porous polycrystal of ice in creep, from the image of its crystals, against a published computation, and a bound on the stress of a dense polycrystal from the potentials of its crystals (`validation.porous_ice`; theory notes §410) | C | Done |
 
 ### 4.6 Automata, design and optimization
 
@@ -892,6 +896,10 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.178 | 2026-12-27 | Waves through a finite number of cells: transmission, balance of the power, transmissibility (`homogenization.rows`, `morphogen row`); free faces and loss factors for the damped Bloch waves (`bloch_attenuation(free=, loss_factors=)`): FR-H134; theory notes §399 |
 | 2.179 | 2026-12-27 | The dynamic density of cells with resonators and its band gaps (`homogenization.dynamic_density`, `morphogen dynamic-density`): FR-H135; theory notes §400 |
 | 2.180 | 2026-12-27 | Piezoelectric patches wired to circuits, in rows of cells and Bloch waves (`homogenization.shunts`, `morphogen row --shunt`): FR-H136; theory notes §401 |
+| 2.187 | 2026-12-28 | The reaction-diffusion cells of Deng et al. 2026 (`validation.reaction_cells`) (FR-H139; theory notes §407) |
+| 2.188 | 2026-12-28 | The permeability of the Fontainebleau image and of a Castlegate plug measured in the laboratory (`validation.digital_rocks.permeability`, `fetch_plug`) (FR-H140; theory notes §408) |
+| 2.189 | 2026-12-28 | The struts of a scanned foam (`analysis.strut_network`) and the polyurethane foam of Ruf & Steeb 2023 compressed (`validation.foam_scans`); compiled energies and symmetric factors in `lattices.nonlinear` (FR-H141; theory notes §409) |
+| 2.190 | 2026-12-28 | The porous ice of Védrine et al. 2025 (`validation.porous_ice`) (FR-H142; theory notes §410) |
 
 ## 14. References
 
