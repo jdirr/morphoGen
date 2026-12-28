@@ -317,6 +317,22 @@ def test_the_error_of_an_inclined_track():
         fs.track_errors(_tracks(far, (120, 60, depth), radius), truth)
 
 
+def test_a_fibre_that_leaves_the_image_is_judged_as_long_as_its_centre_is_in_it():
+    """The truth stops where the centre leaves the image; a track that goes on to the last
+    section seen, its centres right, has no error, and one never in the image is no fibre's."""
+    depth, radius = 21, 10.0
+    centre = np.column_stack([np.arange(depth) + 95.0, np.full(depth, 30.0)])
+    inside = centre[:, 0] <= 105.0
+    truth = {"fibre": np.zeros(inside.sum(), dtype=int), "slice": np.flatnonzero(inside),
+             "centre": centre[inside], "radius": np.full(inside.sum(), radius)}  # fmt: skip
+    rows = [(0, k, tuple(centre[k])) for k in range(depth)]
+    rows += [(1, k, (-2.0, 12.0)) for k in range(depth)]
+    got = fs.track_errors(_tracks(rows, (105, 60, depth), radius), truth)
+    assert got["found"] == 100.0 and got["extra"] == got["false"] == 0.0
+    for key in ("position", "length", "angle"):
+        assert got[key] == pytest.approx(0.0, abs=1e-6)
+
+
 def test_the_published_values():
     assert fs.JEPPESEN["pultruded"]["sd_xy"] == 1.75 and fs.JEPPESEN["prepreg"]["sd_xz"] == 2.75
     assert fs.EMERSON["theta"] == 1.61 and fs.EMERSON["marks"] == 1184
