@@ -41060,10 +41060,10 @@ voxels thick. Check: a tough disk of radius `R` in a square cell of side 1, its 
 | `γ_i = 0.5 γ` (0.7945) | −5.4 % | −3.4 % | −1.6 % | −0.7 % |
 | `γ_i = 0.5 γ`, a layer on the side of the matrix only | −2.4 % | −1.0 % | +0.1 % | +0.7 % |
 
-The error of the two-sided layer is of the first order: two grids extrapolate it. The one-sided
-layer looks better on coarse grids, but it is one voxel wide, a staircase that a crack does not
-follow at its cost: its error changes sign and grows, to +1.0 % on 512² pixels. Gaps between
-particles thinner than four voxels are filled by the layers.
+The error of the two-sided layer is of the first order: two grids extrapolate it, to 0.2 % from
+64² and 128² on. The one-sided layer looks better on coarse grids, but it is one voxel wide, a
+staircase that a crack does not follow at its cost: its error changes sign and grows, to +1.0 % on
+512² pixels. Gaps between particles thinner than four voxels are filled by the layers.
 
 **Checks.** (1) Layers at any angle `θ` to the crack, whose flow is known up to one number `s ≤
 min γ`: `γ_eff = max_s [s cos θ + ⟨√(γ² − s²)⟩ sin θ]`, to the tolerance for contrasts between
@@ -41079,20 +41079,44 @@ Published values, relative to the matrix or to the weak plane:
 | One ball (12.89 %) 0.01, 0.1, 10, 100 times as tough, 32³ | 0.6945, 0.7222, 1, 1 | 0.6946, 0.7225, 1, 1 (a) |
 | Continuous fibres, 50 %, 10 times tougher, 100 on 256² | 1.026 ± 0.011 | 1.034 ± 0.009 (a) |
 | The same, 400 on 512² | 1.025 ± 0.005 | 1.027 ± 0.004 (a) |
-| 200 equal pores, 5 %, 64³ | 0.878 ± 0.007 | 0.871 (b) |
-| 200 equal pores, 25 %, 64³ | 0.563 ± 0.007 | 0.535 (b) |
+| 200 equal pores, 5 %, 256³ | 0.880 ± 0.009 | 0.871 (b) |
+| 200 equal pores, 25 %, 256³ | 0.556 ± 0.021 | 0.535 (b) |
+| 200 equal pores, 40 %, 256³ | 0.407 ± 0.012 | 0.412 (b) |
+| 200 equal pores, 50 %, 256³ | 0.302 ± 0.006 | 0.305 (b) |
 | Grains of the plane, a weak plane, `β` = 10, 1,024 on 512² | 1.41 ± 0.04 | 1.42 ± 0.04 (c) |
 | The same, `β` = 50 | 1.47 ± 0.06 | 1.47 ± 0.04 (c) |
 | Grains in space, a weak plane, `β` = 10, 216 on 64³ | 5.15 ± 0.15 | 5.17 (c) |
 
-(a) Schneider 2020, on another grid; (b) Ernesti & Schneider 2021, 256³; (c) Ernesti & Schneider
-2022, the toughness across the weak plane `β` times that along it, read on their Figs. 4 and 7 to
-about 0.01. (± the standard deviation of a value, between directions and draws.) The cells of the
-papers are not published, and these are other draws. The pores at 25 % come out 5 % above the
-paper, four times the scatter of the draws; on a finer grid the difference grows (0.547, 0.562,
-0.569 and 0.572 on 32³ to 128³ for one draw). The bounds hold for the cells computed here. The
-arrangement of the pores, which the paper packs by mechanical contraction, is the likely cause; it
-was not checked. `examples/crack_energy.py` computes most of this table.
+(a) Schneider 2020, on another grid; (b) Ernesti & Schneider 2021, one cell and one direction,
+256³; (c) Ernesti & Schneider 2022, the toughness across the weak plane `β` times that along it,
+read on their Figs. 4 and 7 to about 0.01. (± the standard deviation of a value, between
+directions and draws.) The cells of the papers are not published, and these are other draws.
+`examples/crack_energy.py` computes most of this table.
+
+**The packing of the pores counts** as much as their fraction. The paper packs its pores by
+mechanical contraction (Williams & Philipse 2003): points at random in a large cell are brought
+together, and pushed apart only where the spheres overlap, so that the crowds and the voids of the
+points remain. It leaves a gap between the pores that the text does not give and that its Fig. 11
+shows. The circles in which the faces of the cells cut the pores, once these faces are
+straightened, have the radii of 200 spheres to a third of a voxel, and give the distances of
+neighbours: the closest pairs pile up at 1.10 diameters at 25 %, and at 1.05 at 50 %. These gaps
+are those of the table. The cell at 5 % was not measured and that at 40 % is not shown: both are
+given the first (at 40 %, the second gives 0.379 ± 0.017). At 25 %, on 64³ voxels, the same pores
+leave a tougher solid when they are packed more evenly, and a weaker one when they touch:
+
+| Packing, 25 % | gap, diameters | variance over mean of the number of pores in 27 cubes | `γ_eff/γ`, 64³ |
+| --- | --- | --- | --- |
+| Contraction | 0.1 | 0.60 ± 0.05 | 0.531 ± 0.020 |
+| Contraction | 0 | – | 0.509 ± 0.023 |
+| Lubachevsky–Stillinger | 0.1 | 0.28 ± 0.03 | 0.566 ± 0.010 |
+| Random addition | 0.1 | 0.27 ± 0.03 | 0.575 ± 0.006 |
+| Random addition | 0 | – | 0.562 ± 0.008 |
+| Force-biased | 0.1 | 0.18 ± 0.02 | 0.597 ± 0.004 |
+
+The voxels must resolve the gaps. At 50 % the gap is half a voxel wide on 64³, where the energy is
+0.265, 0.291 on 128³ and 0.302 on 256³; at 25 %, 0.531, 0.547 and 0.556. (The energies on 256³ are
+the means of 18 or 24 values on 64³, carried by the ratios of the energies of the same cells on
+64³, 128³ and 256³.)
 
 *Limits.* A periodic cell, brittle phases, and cracks that go through: no crack front, no
 initiation, no plasticity and no pinning. A tough phase deflects the cracks up to a contrast
@@ -44530,6 +44554,8 @@ See [specification.md](specification.md#14-references). In addition:
   microstructures with applications to the computational homogenization of brittle fracture.
   *Int. J. Numer. Methods Eng.* 121, 1367–1387.
 * Strang, G. (1983). Maximal flow through a domain. *Math. Program.* 26, 123–143.
+* Williams, S. R., Philipse, A. P. (2003). Random packings of spheres and spherocylinders
+  simulated by mechanical contraction. *Phys. Rev. E* 67, 051301.
 * Cole, D. P., Gardea, F., Henry, T. C., Seppala, J. E., Garboczi, E. J., Migler, K. D.,
   Shumeyko, C. M., Westrich, J. R., Orski, S. V., Gair, J. L. (2020). AMB2018-03: Benchmark
   physical property measurements for material extrusion additive manufacturing of
