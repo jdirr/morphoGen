@@ -254,6 +254,23 @@ def test_scalar_waves_check_their_coefficients():
         scalar_band_structure(image, {0: 1.0, 1: 1.0}, {0: 1.0, 1: 1.0}, bands=10**6)
 
 
+def test_plane_and_antiplane_waves_make_the_elastic_ones():
+    """In the plane of a cell invariant along z, the elastic waves are those polarized in the
+    plane and the antiplane ones: the bands of the first two apart, sorted together, are those
+    of all; a path out of the plane, or a cell that varies along z, has no plane waves."""
+    image = rods(8)
+    solids = {0: Material(young=1.0, poisson=0.3, density=1.0),
+              1: Material(young=20.0, poisson=0.2, density=3.0)}  # fmt: skip
+    ks = np.array([[1.0, 0.4, 0.0], [np.pi, 0.0, 0.0]])
+    alone = [band_structure(image, solids, ks, bands=6, order=1, waves=w).frequencies
+             for w in ("plane", "shear")]  # fmt: skip
+    every = band_structure(image, solids, ks, bands=6, order=1).frequencies
+    together = np.sort(np.hstack(alone), axis=1)[:, :6]
+    np.testing.assert_allclose(every, together, rtol=2e-3)
+    with pytest.raises(ValueError, match="'elastic'"):
+        band_structure(image, solids, ("G", "Z"), waves="plane")
+
+
 def test_bands_from_the_command_line(tmp_path, capsys):
     """``morphogen bands``: the gap of the photonic crystal of rods, its table and figure;
     the elastic bands of a homogeneous cell."""

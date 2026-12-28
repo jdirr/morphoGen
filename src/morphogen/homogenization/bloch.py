@@ -33,7 +33,9 @@ waves           field ``u``              ``a``             ``b``
 ``mu_m``: magnetic permeability). The antiplane shear waves and the two polarizations of
 the electromagnetic waves are those of a medium invariant along the third axis (a cell
 one voxel thick) for wave vectors in its plane: the photonic crystals of rods and of
-holes. In three dimensions the shear waves are those of the elastic solid (``"elastic"``)
+holes. There, the elastic waves polarized in the plane do not mix with the antiplane ones:
+``"plane"`` keeps the former alone, whose band gaps the latter hide. In three dimensions
+the shear waves are those of the elastic solid (``"elastic"``)
 and the electromagnetic waves are vector waves, ``curl(curl H / epsilon) = ω² mu_m H``,
 solved by plane waves on the voxels of an image (``"electromagnetic"``,
 :mod:`morphogen.homogenization.photonic`): the photonic crystals of spheres, of rods
@@ -113,7 +115,12 @@ SCALAR_WAVES = {
 PLANE_WAVES = ("shear", "tm", "te")
 
 #: The waves of :func:`band_structure`
-WAVES = ("elastic", *SCALAR_WAVES, "electromagnetic")
+WAVES = ("elastic", "plane", *SCALAR_WAVES, "electromagnetic")
+
+#: The components of the displacement of the waves of a solid: all of them, or, in the plane
+#: of a cell invariant along the third axis, those of the waves polarized in it (plane
+#: strain) and of the antiplane shear waves, which do not mix with them
+DISPLACEMENTS = {"elastic": (0, 1, 2), "plane": (0, 1), "shear": (2,)}
 
 
 def _monomial_integral(exponents) -> float:
@@ -371,7 +378,7 @@ def _default_path(sample, path):
 def _check_plane(sample, path, points: int, waves: str) -> None:
     """The waves of a medium invariant along the third axis: a cell that does not vary
     along it, and wave vectors in its plane."""
-    other = "'elastic'" if waves == "shear" else "'electromagnetic'"
+    other = "'elastic'" if waves in DISPLACEMENTS else "'electromagnetic'"
     if isinstance(sample, VoxelImage) and sample.shape[2] > 1:
         data = np.asarray(sample.data)
         if np.any(data != data[:, :, :1]):
@@ -523,6 +530,16 @@ def _over_wavevectors(solver, data: dict, ks) -> list:
     return out
 
 
+def _displacements(matrix, waves: str):
+    """The block of a matrix of the displacements of the nodes (three per node) of the
+    components of the ``waves`` (:data:`DISPLACEMENTS`)."""
+    components = DISPLACEMENTS[waves]
+    if len(components) == 3:
+        return matrix
+    dofs = (3 * np.arange(matrix.shape[0] // 3)[:, None] + np.asarray(components)).ravel()
+    return matrix.tocsr()[dofs][:, dofs]
+
+
 def _band_at(data: dict, k) -> tuple[np.ndarray, float]:
     """The lowest Bloch frequencies of a cell at the wave vector ``k`` (:func:`_bands`)
     and the bytes of the factorization of its shifted matrix."""
@@ -662,7 +679,8 @@ def band_structure(
     Γ–X–M–Γ–R, Γ–X–M–Γ in the plane of an image one voxel thick), with elements of
     ``order`` 1 or 2. The materials need a ``density``; void phases are left out, as the
     clusters of elements that touch no face of the box. ``waves``: ``"elastic"`` (the
-    vector waves of the solid); the scalar waves of :data:`SCALAR_WAVES` (``"acoustic"``,
+    vector waves of the solid); ``"plane"``, those of them polarized in the plane of a cell
+    invariant along z (plane strain); the scalar waves of :data:`SCALAR_WAVES` (``"acoustic"``,
     and ``"shear"``, ``"tm"``, ``"te"`` in the plane of a cell invariant along z) with
     the coefficients of the materials (:func:`wave_coefficients`,
     :func:`scalar_band_structure`); or ``"electromagnetic"``, the vector waves of light in
@@ -679,10 +697,10 @@ def band_structure(
         return electromagnetic_band_structure(
             sample, eps, path, permeability=mu, bands=bands, points=points, coarsen=coarsen
         )
-    if waves != "elastic":
+    if waves in PLANE_WAVES or waves == "plane":
+        _check_plane(sample, path, points, waves)
+    if waves in SCALAR_WAVES:
         a, b = wave_coefficients(waves, materials)
-        if waves in PLANE_WAVES:
-            _check_plane(sample, path, points, waves)
         return scalar_band_structure(
             sample, a, b, path, bands=bands, points=points, order=order, phases=phases
         )
@@ -701,10 +719,11 @@ def band_structure(
     if missing:
         raise ValueError(f"band_structure: give the density of phase(s) {missing}")
     density = np.array([materials[int(p)].density for p in mesh.phase], dtype=float)
-    stiffness = problem._stiffness().tocsr()
-    mass = sp.kron(mass_matrix(mesh, density), sp.identity(3), format="csr")
+    stiffness = _displacements(problem._stiffness().tocsr(), waves)
+    nd = len(DISPLACEMENTS[waves])
+    mass = sp.kron(mass_matrix(mesh, density), sp.identity(nd), format="csr")
     ks, dist, labels = _path(mesh, path, points)
-    freqs = _bands(stiffness, mass, mesh, 3, ks, bands)
+    freqs = _bands(stiffness, mass, mesh, nd, ks, bands)
     return BandStructure(ks, dist, freqs, labels)
 
 

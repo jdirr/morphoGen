@@ -1595,60 +1595,13 @@ def _corners(text: str | None, planar: bool) -> list[str]:
     return names
 
 
-@tool(
-    "band_structure",
-    "stability",
-    "Bloch-wave band structure",
-    "The dispersion of the elastic waves of a periodic morphology: the angular frequencies "
-    "of its Bloch waves (finite elements of its primitive cell, its consistent mass) along "
-    "the edges of the irreducible Brillouin zone (Γ–X–M–Γ–R for a cubic cell), in units of "
-    "2π c_T / L (c_T the shear wave speed of the first solid phase, L the edge of the cell "
-    "along x), and its band gaps: the ranges between two bands where no wave propagates "
-    "along the path (complete band gaps when the path holds the extrema of the bands).",
-    [
-        Field("source", "item", label="morphology", required=True),
-        Field("cell", "choice", "unit", choices=CELLS, label="primitive cell"),
-        Field("mesh", "choice", "voxels", choices=BAND_MESHES),
-        Field(
-            "resolution",
-            "int",
-            6,
-            label="voxels per edge",
-            when={"mesh": "voxels"},
-            doc="along the shortest edge of the primitive cell",
-        ),
-        Field(
-            "element_size",
-            "float",
-            unit="length",
-            when={"mesh": "conforming"},
-            doc="of the conforming mesh (blank: 1/4 of the shortest edge of the cell)",
-        ),
-        Field("order", "choice", "2", choices=ORDERS, label="elements"),
-        Field("materials", "materials", of="source"),
-        Field("densities", "floats", doc="of the phases 0, 1, ... (blank: 1 for every phase)"),
-        Field(
-            "path",
-            "str",
-            doc="corners of the Brillouin zone among G (Γ), X, Y, Z, M, R (blank: G X M G R; "
-            "G X M G in the plane)",
-        ),
-        Field("points", "int", 3, doc="wave vectors per segment of the path"),
-        Field("bands", "int", 8),
-    ],
-    order=4,
-    menu="Waves",
-)
-def band_structure_tool(p: dict, ctx) -> dict:
+def _wave_cell(p: dict, ctx):
+    """The cell of :data:`_WAVE_FIELDS`: its mesh, its materials with their densities, its
+    edges and the words that describe it."""
     import dataclasses
 
     from morphogen.domain import Domain, Grid
-    from morphogen.homogenization.bloch import (
-        BandStructure,
-        band_structure,
-        brillouin_path,
-        voxel_tet_mesh,
-    )
+    from morphogen.homogenization.bloch import voxel_tet_mesh
     from morphogen.image import VoxelImage
     from morphogen.mesh import conforming_mesh
 
@@ -1666,10 +1619,6 @@ def band_structure_tool(p: dict, ctx) -> dict:
         for k, m in materials.items()
     }
     solid = _solid_phases(materials)
-    corners = _corners(p["path"], planar)
-    points, bands, order = int(p["points"]), int(p["bands"]), int(p["order"] or 2)
-    if not 1 <= points <= 24 or not 1 <= bands <= 40:
-        raise ValueError("points: from 1 to 24 per segment; bands: from 1 to 40")
     lower, size, origin = _primitive(item, p["cell"] or "unit")
     edge = float(size[:2].min() if planar else size.min())
     if p["mesh"] == "conforming":
@@ -1680,22 +1629,95 @@ def band_structure_tool(p: dict, ctx) -> dict:
         body = _CellBody(micro, lower, size, 2 * h if planar else None)
         meshed = "solid" if solid == [1] else "all"
         mesh = conforming_mesh(body, size=h, phases=meshed, periodic=True)
-        description = f"a conforming mesh of the level set of {origin} (elements of {h:.3g})"
-    else:
-        n = int(p["resolution"] or 6)
-        if not 2 <= n <= 32:
-            raise ValueError("voxels per edge: from 2 to 32")
-        h = edge / n
-        shape = np.maximum(1, np.rint(size / h)).astype(int)
-        if planar:
-            shape[2] = 1
-        grid = Grid(Domain(size=tuple(size), origin=tuple(lower), periodic=True), tuple(shape))
-        data = np.asarray(micro.voxelize(grid=grid).data)
-        spacing = (h, h, h) if planar else tuple(grid.spacing)
-        mesh = voxel_tet_mesh(
-            VoxelImage(data, spacing=spacing, origin=tuple(lower), periodic=True), solid
-        )
-        description = f"the voxel image of {origin}, {' × '.join(map(str, shape))} voxels"
+        words = f"a conforming mesh of the level set of {origin} (elements of {h:.3g})"
+        return mesh, materials, size, words
+    n = int(p["resolution"] or 6)
+    if not 2 <= n <= 32:
+        raise ValueError("voxels per edge: from 2 to 32")
+    h = edge / n
+    shape = np.maximum(1, np.rint(size / h)).astype(int)
+    if planar:
+        shape[2] = 1
+    grid = Grid(Domain(size=tuple(size), origin=tuple(lower), periodic=True), tuple(shape))
+    data = np.asarray(micro.voxelize(grid=grid).data)
+    spacing = (h, h, h) if planar else tuple(grid.spacing)
+    image = VoxelImage(data, spacing=spacing, origin=tuple(lower), periodic=True)
+    return (voxel_tet_mesh(image, solid), materials, size,
+            f"the voxel image of {origin}, {' × '.join(map(str, shape))} voxels")  # fmt: skip
+
+
+ROW_EXCITATIONS = [("wave", "a wave meets the row"), ("base", "the first face is shaken")]
+ROW_WAVES = [("P", "along the row (P)"), ("S", "across it (S)")]
+#: The cell of the waves, its mesh and its materials
+_WAVE_FIELDS = [
+    Field("source", "item", label="morphology", required=True),
+    Field("cell", "choice", "unit", choices=CELLS, label="primitive cell"),
+    Field("mesh", "choice", "voxels", choices=BAND_MESHES),
+    Field(
+        "resolution",
+        "int",
+        6,
+        label="voxels per edge",
+        when={"mesh": "voxels"},
+        doc="along the shortest edge of the primitive cell",
+    ),
+    Field(
+        "element_size",
+        "float",
+        unit="length",
+        when={"mesh": "conforming"},
+        doc="of the conforming mesh (blank: 1/4 of the shortest edge of the cell)",
+    ),
+    Field("order", "choice", "2", choices=ORDERS, label="elements"),
+    Field("materials", "materials", of="source"),
+    Field("densities", "floats", doc="of the phases 0, 1, ... (blank: 1 for every phase)"),
+]
+
+
+@tool(
+    "band_structure",
+    "stability",
+    "Bloch-wave band structure",
+    "The dispersion of the elastic waves of a periodic morphology: the angular frequencies "
+    "of its Bloch waves (finite elements of its primitive cell, its consistent mass) along "
+    "the edges of the irreducible Brillouin zone (Γ–X–M–Γ–R for a cubic cell), in units of "
+    "2π c_T / L (c_T the shear wave speed of the first solid phase, L the edge of the cell "
+    "along x), and its band gaps: the ranges between two bands where no wave propagates "
+    "along the path (complete band gaps when the path holds the extrema of the bands).",
+    [
+        *_WAVE_FIELDS,
+        Field(
+            "path",
+            "str",
+            doc="corners of the Brillouin zone among G (Γ), X, Y, Z, M, R (blank: G X M G R; "
+            "G X M G in the plane)",
+        ),
+        Field("points", "int", 3, doc="wave vectors per segment of the path"),
+        Field("bands", "int", 8),
+        Field(
+            "load",
+            "str",
+            label="under the load",
+            doc="a loading path in finite strains, such as t=0,1 n=8 E11=0,-0.1 E33=0 (strains "
+            "E, nominal stresses S; the components not given free of stress): the band gaps "
+            "at the end of each of its segments, and the first instability (blank: none)",
+        ),
+    ],
+    order=4,
+    menu="Waves",
+)
+def band_structure_tool(p: dict, ctx) -> dict:
+    from morphogen.homogenization.bloch import BandStructure, band_structure, brillouin_path
+
+    item = p["source"]
+    _periodic(item)
+    planar = _planar(item["micro"])
+    corners = _corners(p["path"], planar)
+    points, bands, order = int(p["points"]), int(p["bands"]), int(p["order"] or 2)
+    if not 1 <= points <= 24 or not 1 <= bands <= 40:
+        raise ValueError("points: from 1 to 24 per segment; bands: from 1 to 40")
+    mesh, materials, size, description = _wave_cell(p, ctx)
+    solid = _solid_phases(materials)
     ks, distance, labels = brillouin_path(mesh.size, corners, points)
     frequencies = []
     for s in range(len(corners) - 1):  # one segment at a time, for the progress
@@ -1774,4 +1796,229 @@ def band_structure_tool(p: dict, ctx) -> dict:
         )
     else:
         text.append("No band gap along the path among these bands.")
+    if str(p["load"] or "").strip():
+        text += _loaded_gaps(mesh, materials, p, (ks, bands, order, planar, scale), values, ctx)
+    return {"values": values, "text": " ".join(text)}
+
+
+def _loaded_gaps(mesh, materials, p: dict, waves, values: dict, ctx) -> list[str]:
+    """The band gaps of a cell at the states of a loading path (the figure and the table of
+    the tool, its ``values`` completed); the sentences that tell them."""
+    from matplotlib.figure import Figure
+
+    from morphogen.homogenization.loaded_waves import loaded_band_structure
+
+    ks, bands, order, planar, scale = waves
+    options = {"solver": "direct"} if planar else {}
+    with _Busy(ctx, 0.93, 0.98, "the waves under the load", 10.0):
+        r = loaded_band_structure(mesh, materials, str(p["load"]), ks, bands=bands, order=order,
+                                  **options)  # fmt: skip
+    fig = Figure(figsize=(5.6, 4.4), layout="constrained")
+    ax = r.plot(fig.subplots(), scale=scale, ylabel="ω L / 2π c_T")
+    ax.set_title("band gaps along the load (hatched: unstable)", fontsize=10)
+    ctx.figure(fig, "loaded_bands", "band gaps under the load")
+    names = ("11", "22", "33", "23", "31", "12")
+    ctx.table(
+        [
+            {
+                "time": row["time"],
+                **{f"strain {n}": float(v) for n, v in zip(names, r.strain[row["state"]],
+                                                            strict=True)},
+                "bands": f"{row['below']} – {row['below'] + 1}",
+                "low": row["low"] * scale,
+                "high": row["high"] * scale,
+                "relative width": row["width"],
+            }
+            for row in r.gaps()
+        ],
+        "loaded_gaps",
+        "under the load: band gaps (ω L / 2π c_T)",
+    )  # fmt: skip
+    last = [row for row in r.gaps() if row["state"] == len(r) - 1]
+    values["band gaps under the load"] = len(last)
+    text = [f"Under the load, at the end of its path, {len(last)} band gap"
+            f"{'' if len(last) == 1 else 's'}."]  # fmt: skip
+    if last:
+        widest = max(last, key=lambda row: row["width"])
+        values["widest gap under the load: relative width"] = widest["width"]
+        text.append(f"The widest lies between the bands {widest['below']} and "
+                    f"{widest['below'] + 1}, from {widest['low'] * scale:.4g} to "
+                    f"{widest['high'] * scale:.4g}.")  # fmt: skip
+    first = r.instability()
+    if first is not None:
+        values["first instability: time"] = first[0]
+        k = ", ".join(f"{v:.3g}" for v in first[1] * mesh.size / np.pi)
+        text.append(f"The cell loses its stability at the time {first[0]:.4g} of the path, "
+                    f"against the wave vector ({k}) π/L.")  # fmt: skip
+    return text
+
+
+@tool(
+    "row_of_cells",
+    "stability",
+    "Waves through a row of cells",
+    "A wave through a finite number of cells of a periodic morphology, side by side along an "
+    "axis: either it comes from a uniform medium that continues the end sections of the row, "
+    "and its power is reflected, transmitted and dissipated; or the first face is shaken and "
+    "the last one free, and the transmissibility is the motion of the end over that of the "
+    "base, in decibels. A band gap of the endless medium shows as a range where little "
+    "passes, the deeper the more cells. The frequencies are in units of 2π c_T / L (c_T the "
+    "shear wave speed of the first solid phase, L the edge of the cell along x).",
+    [
+        *_WAVE_FIELDS,
+        Field("excitation", "choice", "wave", choices=ROW_EXCITATIONS),
+        Field("count", "int", 5, label="cells"),
+        Field("axis", "choice", "x", choices=AXES),
+        Field(
+            "wave",
+            "choice",
+            "P",
+            choices=ROW_WAVES,
+            doc="the direction of the motion, along the row (P) or across it (S)",
+        ),
+        Field("lowest", "float", 0.05, doc="the first frequency, ω L / 2π c_T"),
+        Field("highest", "float", 1.5, doc="the last frequency, ω L / 2π c_T"),
+        Field("steps", "int", 40, label="frequencies"),
+        Field(
+            "loss",
+            "floats",
+            doc="loss factors of the phases 0, 1, ... (blank: none), their moduli times 1 + i η",
+        ),
+    ],
+    order=5,
+    menu="Waves",
+)
+def row_of_cells_tool(p: dict, ctx) -> dict:
+    from matplotlib.figure import Figure
+
+    from morphogen.homogenization.rows import row_scattering, row_transmissibility
+
+    count, steps = int(p["count"]), int(p["steps"])
+    low, high = float(p["lowest"]), float(p["highest"])
+    if not 1 <= count <= 200 or not 2 <= steps <= 400:
+        raise ValueError("cells: from 1 to 200; frequencies: from 2 to 400")
+    if not 0 < low < high:
+        raise ValueError("lowest, highest: two positive frequencies in increasing order")
+    mesh, materials, size, description = _wave_cell(p, ctx)
+    reference = materials[_solid_phases(materials)[0]]
+    speed = float(np.sqrt(reference.young / (2 * (1 + reference.poisson)) / reference.density))
+    scale = float(size[0]) / (2 * np.pi * speed)
+    reduced = np.linspace(low, high, steps)
+    losses = {i: v for i, v in enumerate(p["loss"] or ()) if v}
+    shaken = p["excitation"] == "base"
+    solve = row_transmissibility if shaken else row_scattering
+    options = {"count": count, "axis": "xyz".index(p["axis"] or "x"),
+               "order": int(p["order"] or 2), "loss_factors": losses,
+               "direction" if shaken else "incident": p["wave"] or "P"}  # fmt: skip
+    expected = 1.0 + steps * mesh.n_nodes / 2.0e4
+    with _Busy(ctx, 0.1, 0.9, "the row at each frequency", expected):
+        r = solve(mesh, materials, reduced / scale, **options)
+    fig = Figure(figsize=(5.6, 4.0), layout="constrained")
+    r.plot(fig.subplots(), scale=scale, xlabel="ω L / 2π c_T")
+    title = "transmissibility of the row" if shaken else "shares of the power"
+    ctx.figure(fig, "row", title)
+    values: dict = {"cells": count, "elements of a cell": mesh.n_elements, "c_T": speed}
+    text = [f"{p['source']['title']}: {count} cells along {p['axis'] or 'x'}, each {description} "
+            f"({mesh.n_elements} elements), at {steps} frequencies."]  # fmt: skip
+    if shaken:
+        rows = [{"ω L / 2π c_T": float(w), "transmissibility": float(t), "decibels": float(d)}
+                for w, t, d in zip(reduced, r.transmissibility[:, -1], r.decibels,
+                                   strict=True)]  # fmt: skip
+        i = int(np.argmin(r.decibels))
+        values |= {"least transmissibility (dB)": float(r.decibels[i]),
+                   "at ω L / 2π c_T": float(reduced[i])}  # fmt: skip
+        text.append(f"The end moves the least, {r.decibels[i]:.3g} dB of the base, at "
+                    f"{reduced[i]:.4g}.")  # fmt: skip
+        ranges = [f"{a * scale:.4g} to {b * scale:.4g}" for a, b in r.attenuated(20)]
+        if ranges:
+            text.append(f"Below −20 dB from {', '.join(ranges)}.")
+    else:
+        lost = r.dissipated.sum(axis=1)
+        rows = [{"ω L / 2π c_T": float(w), "reflected": float(a), "transmitted": float(b),
+                 "dissipated": float(c)}
+                for w, a, b, c in zip(reduced, r.reflected, r.transmitted, lost,
+                                      strict=True)]  # fmt: skip
+        i = int(np.argmin(r.transmitted))
+        values |= {"least transmitted share": float(r.transmitted[i]),
+                   "at ω L / 2π c_T": float(reduced[i]),
+                   "largest dissipated share": float(lost.max())}  # fmt: skip
+        text.append(f"The least of the power passes at {reduced[i]:.4g}: a share of "
+                    f"{r.transmitted[i]:.3g}.")  # fmt: skip
+    ctx.table(rows, "row", title)
+    return {"values": values, "text": " ".join(text)}
+
+
+@tool(
+    "dynamic_density",
+    "stability",
+    "Dynamic density of a resonant cell",
+    "The mass density of a cell whose soft phases, or heavy ones in a soft coat, resonate in a "
+    "stiff matrix, at a frequency: the matrix moves as a rigid body and the inclusions ride on "
+    "it. Above each resonance the density is negative up to a higher frequency, and no wave "
+    "moving along that direction propagates: a band gap at wavelengths much longer than the "
+    "cell (local resonance), found from the resonances of the inclusions alone. The "
+    "frequencies are in units of 2π c_T / L (c_T the shear wave speed of the matrix, L the edge "
+    "of the cell along x).",
+    [
+        *_WAVE_FIELDS,
+        Field("matrix", "int", 0, doc="the phase that moves as a rigid body"),
+        Field("axis", "choice", "x", choices=AXES, doc="the direction of the motion"),
+        Field(
+            "loss",
+            "floats",
+            doc="loss factors of the phases 0, 1, ... (blank: none), their moduli times 1 + i η",
+        ),
+        Field("modes", "int", 24, doc="resonances of the inclusions computed"),
+    ],
+    order=6,
+    menu="Waves",
+)
+def dynamic_density_tool(p: dict, ctx) -> dict:
+    from matplotlib.figure import Figure
+
+    from morphogen.homogenization.dynamic_density import dynamic_density
+
+    matrix, modes = int(p["matrix"] or 0), int(p["modes"])
+    if not 1 <= modes <= 200:
+        raise ValueError("modes: from 1 to 200")
+    mesh, materials, size, description = _wave_cell(p, ctx)
+    held = materials.get(matrix)
+    if held is None or held.void:
+        raise ValueError(f"matrix: a solid phase, got {matrix}")
+    speed = float(np.sqrt(held.young / (2 * (1 + held.poisson)) / held.density))
+    scale = float(size[0]) / (2 * np.pi * speed)
+    direction = np.eye(3)["xyz".index(p["axis"] or "x")]
+    losses = {i: v for i, v in enumerate(p["loss"] or ()) if v}
+    with _Busy(ctx, 0.1, 0.9, "the resonances of the inclusions", 5.0):
+        try:
+            r = dynamic_density(mesh, materials, matrix=matrix, modes=modes,
+                                order=int(p["order"] or 2), loss_factors=losses)  # fmt: skip
+        except ValueError as exc:
+            raise _unresolved(exc, p["mesh"]) from None
+    fig = Figure(figsize=(5.6, 4.0), layout="constrained")
+    r.plot(fig.subplots(), direction=direction, scale=scale, xlabel="ω L / 2π c_T")
+    ctx.figure(fig, "density", "dynamic density")
+    gaps = [(low * scale, high * scale) for low, high in r.gaps(direction)]
+    ctx.table(
+        [{"low": a, "high": b, "relative width": 2 * (b - a) / (a + b)} for a, b in gaps],
+        "gaps",
+        "negative density (ω L / 2π c_T)",
+    )
+    ctx.table(
+        [{"ω L / 2π c_T": float(w) * scale,
+          **{f"share of the mass along {a}": float(v) for a, v in zip("xyz", shares, strict=True)}}
+         for w, shares in zip(r.resonances, r.shares, strict=True)],
+        "resonances",
+        "resonances of the inclusions, the matrix held",
+    )  # fmt: skip
+    values = {"elements": mesh.n_elements, "mean density": r.static, "band gaps": len(gaps)}
+    text = [f"{p['source']['title']}: {description}, {mesh.n_elements} elements, the phase "
+            f"{matrix} held as a rigid body."]  # fmt: skip
+    if gaps:
+        low, high = gaps[0]
+        values |= {"first gap: low": low, "first gap: high": high}
+        text.append(f"The density along {p['axis'] or 'x'} is negative from {low:.4g} to "
+                    f"{high:.4g}: no such wave propagates.")  # fmt: skip
+    else:
+        text.append("No resonance computed makes the density negative.")
     return {"values": values, "text": " ".join(text)}
