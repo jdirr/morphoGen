@@ -585,9 +585,10 @@ class RemoteFile(io.RawIOBase):
         return self.position
 
     def _range(self, start: int, stop: int) -> bytes:
+        from morphogen.validation._remote import request
+
         self.requests += 1
-        request = _request(self.url, start=start, stop=stop)
-        with urllib.request.urlopen(request, timeout=self.timeout) as reply:
+        with request(self.url, timeout=self.timeout, span=(start, stop - 1)) as reply:
             status = getattr(reply, "status", None)
             span = reply.headers.get("Content-Range", "") if reply.headers else ""
             data = reply.read()
@@ -655,6 +656,8 @@ def fetch(
     recorded one: the members of an archive read out of it by range requests, or, if the
     server refuses ranges, from the whole archive downloaded (refused above ``largest``
     bytes), checked against Zenodo's MD5 sum and removed once read. Their paths by name."""
+    from morphogen.validation._remote import opened
+
     folder = Path(directory)
     names = list(FILES) if names is None else ([names] if isinstance(names, str) else list(names))
     out, missing = {}, {}
@@ -678,7 +681,7 @@ def fetch(
             _write(folder / name, data, FILES[name][1], name)
             continue
         try:
-            with zipfile.ZipFile(RemoteFile(url, size, timeout=timeout)) as zipped:
+            with opened(RemoteFile(url, size, timeout=timeout)) as zipped:
                 for name, member in wanted:
                     _write(folder / name, zipped.read(member), FILES[name][1], name)
         except (RangesRefused, urllib.error.HTTPError) as error:
@@ -905,13 +908,15 @@ def scan_slice(specimen: str, index: int, *, timeout: float = 120.0) -> np.ndarr
     a part, 15.1 µm voxels, the stack along z), read out of its archive by HTTP range
     requests (about 10 MB): its grey levels, uint16. Not checked by a sum: the profiles of
     :data:`SCANS` were measured with it."""
+    from morphogen.validation._remote import opened
+
     if specimen not in SPECIMENS:
         raise ValueError(f"{specimen}: one of {', '.join(SPECIMENS)}")
     part = f"XRM_Specimen_{specimen}_part_{int(index) // 100 + 1}.zip"
     sizes = _record_sizes(timeout)
     if part not in sizes:
         raise ValueError(f"{specimen}: no slice {index} in the record")
-    with zipfile.ZipFile(RemoteFile(URL.format(part), sizes[part], timeout=timeout)) as archive:
+    with opened(RemoteFile(URL.format(part), sizes[part], timeout=timeout)) as archive:
         name = f"I{int(index):04d}"
         member = next((m for m in archive.namelist() if m.rsplit("/", 1)[-1] == name), None)
         if member is None:

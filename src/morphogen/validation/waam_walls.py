@@ -60,6 +60,7 @@ from xml.etree import ElementTree
 import numpy as np
 from scipy.optimize import least_squares
 
+from ._remote import opened
 from .alsi_foam import RemoteFile, _digest, _request, _write
 
 if TYPE_CHECKING:
@@ -452,7 +453,7 @@ def fetch(directory, names=None, *, timeout: float = 120.0) -> dict[str, Path]:
     for archive in sorted({FILES[n][0] for n in missing}):
         url = f"https://zenodo.org/api/records/{RECORD}/files/{urllib.parse.quote(archive)}/content"
         remote = RemoteFile(url, sizes[archive], block=1 << 20, timeout=timeout)
-        with zipfile.ZipFile(remote) as zipped:
+        with opened(remote) as zipped:
             for name in (n for n in missing if FILES[n][0] == archive):
                 member = f"{archive.removesuffix('.zip')}/{FILES[name][1]}"
                 _write(paths[name], zipped.read(member), FILES[name][2], name)

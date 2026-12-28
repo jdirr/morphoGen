@@ -697,6 +697,11 @@ What changed from one version of morphoGen to the next, newest first.
   repository offline for maintenance that sends its page in place of the file, with the status
   200 (4TU.ResearchData), was reported as a file whose size or sum is not the published one. It
   is a `ConnectionError` that says so now, as for a server that cannot be reached.
+* The published records read by ranges of bytes out of their archives (`fetch_composite_paths`
+  of `validation.composite_paths`, and `fetch` of `alsi_foam`, `ded_coupons`, `foam_crush` and
+  `waam_walls`): a server that answered 502, 503 or 504 to the first request was reported as a
+  file that is not a zip archive. It is asked again now, up to four times over 30 s, and the
+  error is that of the server if it keeps failing.
 * `morphogen.io.calculix.read_frd` reads the binary results files of CalculiX. Files with
   their coordinates in double precision, as CalculiX 2.22 writes them, were read as empty
   without an error; a truncated file or an unknown format is now refused.

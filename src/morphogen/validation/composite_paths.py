@@ -161,6 +161,7 @@ def fetch_composite_paths(directory, *, paths: int | None = None, timeout: float
     requests (about 27 kB a path), its list of members checked against its SHA-256 sum and
     each member against its CRC-32 sum. The path of the archive, which the readers of this
     module take."""
+    from morphogen.validation._remote import opened
     from morphogen.validation.alsi_foam import USER_AGENT, RemoteFile
 
     folder = Path(directory)
@@ -185,7 +186,7 @@ def fetch_composite_paths(directory, *, paths: int | None = None, timeout: float
     if small.is_file():
         return small
     part = small.with_suffix(".part")
-    with zipfile.ZipFile(RemoteFile(URL, SIZE, block=1 << 20, timeout=timeout)) as remote:
+    with opened(RemoteFile(URL, SIZE, block=1 << 20, timeout=timeout)) as remote:
         if _listing(remote) != MEMBERS_SHA256:
             raise OSError(f"{ARCHIVE}: its members are not those of the record")
         stored = sorted(remote.infolist(), key=lambda i: i.header_offset)
