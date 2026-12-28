@@ -40903,6 +40903,68 @@ free surface softer than the core. Taylor's factors are upper bounds, used here 
 The interior is unknown, and the layers drawn repeat the grains of the face. One specimen was
 measured; its scatter is not known. The mesh smooths the asperities of the scan, 10 µm at most.
 
+## 413. A layer interface identified in one bending test (`validation.printed_concrete`)
+
+**The question.** The interlaboratory study of RILEM TC 304-ADC broke cast and printed specimens
+of 34 mixes in bending, splitting and tension (Bos et al. 2025; Wolfs et al. 2025). Do two
+strengths identified in three-point bending, of the bulk and of the layer interface, give the
+others? The [case study](case_printed_concrete.md) answers with the numbers; this section gives
+the model.
+
+**One curve for each test.** A cohesive crack of strength `f_t`, energy `G_F` and a given
+softening law, in an elastic solid of modulus `E` and depth `D`, has one dimensionless number, `λ
+= l_ch / D` with `l_ch = E G_F / f_t²` (Hillerborg et al. 1976). The strength `σ_N` that the
+elastic formula gives at the peak force is `σ_N = f_t φ(λ)`, with one `φ` for each shape. Uniaxial
+tension has `φ = 1`. A beam under one force tends to the elastic strength for `λ → 0` and to `φ =
+3` for `λ → ∞`, where the whole depth pulls at `f_t`.
+
+**The interface follows the same curve.** If the crack runs in a plane of symmetry, it stays
+there, and only the law of that plane enters. An interface of strength `f_i` and energy `G_i` in
+this plane then gives `σ_N = f_i φ(E G_i / (f_i² D))`. The energy is not measured. The assumption
+`G_i = G_F (f_i / f_t)^m` keeps, with `m = 1`, the opening at which the softening ends; `m = 0`
+keeps the energy. For `m < 2`, `λ` falls as `f_i` grows and `σ_N` has one inverse, found by
+Brent's method (`StrengthCurves.tensile`).
+
+**The crack in bending** (`CrackPlane`). By symmetry one half of the beam is meshed with square
+elements in plane stress, and condensed to its mid-plane: the displacements of the plane are `u =
+a δ + A p`, with `δ` the deflection of the nose and `p` the forces on the nodes of the plane. For
+a tip at a given node, `u = 0` above it, the stress is `f_t` at it, and `p` follows the softening
+law at the opening `w = 2u` below it. Newton's method solves these equations for `p` and `δ`, and
+the tip climbs from node to node, so that the path is followed through any snap-back. The highest
+force is kept. At `λ` from 0.25 to 64 the curves change by 0.2 % at most between 40 and 80
+elements over the depth. The softening zone must span some elements: `λ` below 5 elements is
+refused.
+
+**Against the phase field.** A beam of `BendingSpecimen` (§220) with a
+weaker layer at mid-span no wider than the band of a crack, `f_i / f_t = G_i / G_F = 0.6`, `λ = 4`
+for the layer, is above the curve by 8 % with a field `D / 16` wide and by 4 % with `D / 24`, in
+three- and four-point bending. A beam of one uniform material behaves otherwise. The moment is flat
+near mid-span, the damage starts in several sections at once, and more bands fit as the field
+narrows. For `λ = 4` in three-point bending `φ` is 1.69, 1.83 and 1.92 with fields of `D / 16`, `D /
+24` and `D / 32`, against 1.56 for one crack: it moves away as the grid is refined. A notch or a
+weaker layer removes this.
+
+**Splitting** is computed by `SectionSpecimen` in plane strain, between two strips of 0.1 `D` that
+hold the solid. The strength is read at the first maximum of the force, where a test driven by its
+force ends. One straight crack has no such maximum for `λ` above about 4: its force grows until it
+meets the strips. The phase field, which also damages the wedges under them, gives `φ` from 1.07 to
+1.20 for `λ` from 0.125 to 128, and 1.13, 1.14 and 1.16 at `λ = 4` with 40, 60 and 80 pixels.
+
+**The uncertainties** are those of ASME V&V 20 (§220): the means of
+the beams identified on, the modulus and the fracture energy enter through their finite
+differences, the width of the strips as 5 % and the numerics as 1 % in bending and 3 % in
+splitting. The mean of the ratio of predicted to measured strengths over the mixes is geometric, its
+uncertainty taken from its scatter.
+
+**Pores and stiffness** (`porous_moduli`). To the first order in the porosity `c`, spheres take
+`3 (1 − ν)(9 + 5ν) / (2 (7 − 5ν)) c` from Young's modulus (Mackenzie 1950), 2 `c` for `ν = 0.2`;
+round tubes take `c` along them and 3 `c` across.
+
+**Checks** (`tests/test_printed_concrete.py`): the curves against their grids and their two limits;
+the elastic stiffness of the half beam against the beam theory with shear, within 3 %; the
+phase field against the crack; strengths found again from the nominal strengths they give; the
+predictions of a synthetic mix; and the published means of the study.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -43956,3 +44018,11 @@ See [specification.md](specification.md#14-references). In addition:
 * Rolchigo, M., Coleman, J., Knapp, G., Nayir, S., Plotkowski, A., Nandwana, P. (2027). A
   two-phase cellular automata model of grain structure in laser powder bed fusion-processed
   stainless steel. *Acta Mater.* 324, 123003.
+* Bos, F., et al. (2025). Mechanical properties of 3D printed concrete: a RILEM TC 304-ADC
+  interlaboratory study — approach and main results. *Mater. Struct.* 58, 183.
+  doi:10.1617/s11527-025-02686-x.
+* Wolfs, R., et al. (2025). Mechanical properties of 3D printed concrete: a RILEM TC 304-ADC
+  interlaboratory study — flexural and tensile strength. *Mater. Struct.* 58, 182.
+  doi:10.1617/s11527-025-02687-w.
+* Mackenzie, J. K. (1950). The elastic constants of a solid containing spherical cells. *Proc.
+  Phys. Soc. B* 63, 2–11.
