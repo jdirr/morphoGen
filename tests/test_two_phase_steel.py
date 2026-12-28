@@ -34,14 +34,18 @@ def test_the_metal_that_the_last_layer_melted(angle):
 
 def test_the_length_of_a_track_by_conduction():
     """Far behind a beam the metal cools as behind a point source (Rosenthal 1946): the length is
-    ``P / (2 pi k dT)`` and the rate ``2 pi k v dT² / P``."""
+    ``P / (2 pi k dT)`` and the rate ``2 pi k v dT² / P``. The simulation of the calibration part
+    gives a pool more than twice as long."""
     power, speed, k = 0.36 * 200.0, 0.75, 35.4
     over = LIQUIDUS - 300.0
     length, rate = track(200.0, 750.0, 125.0)
     assert length == pytest.approx(1e6 * power / (2 * math.pi * k * over), rel=0.15)
     assert rate == pytest.approx(2 * math.pi * k * speed * over**2 / power, rel=0.05)
-    assert two_phase_steel.POOL["length"] == pytest.approx(length, abs=2.0)
-    assert two_phase_steel.POOL["cooling_rate"] == pytest.approx(rate, rel=0.01)
+    assert two_phase_steel.POOL["length"] > 2 * length
+    assert two_phase_steel.POOL["cooling_rate"] < rate / 5
+    p22 = track(350.0, 1050.0, 125.0)
+    assert (two_phase_steel.P22["length"], two_phase_steel.P22["cooling_rate"]) == pytest.approx(
+        p22, rel=0.02)  # fmt: skip
 
 
 def test_the_ferrite_of_the_last_layer():

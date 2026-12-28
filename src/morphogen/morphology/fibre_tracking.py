@@ -10,6 +10,13 @@ sections, those that touch split by the watershed of their distance map
 (:func:`morphogen.analysis.stereology.separate_sections`), give their centroids and areas.
 Sections of fewer than ``min_pixels`` pixels are left out.
 
+**The templates.** With ``detect="templates"`` the fibres of each slice are the peaks of its
+match with the section of a fibre against its surround instead, and touching ones stay apart.
+The section is a disc, or, for fibres at more than some 36 degrees to the axis, the ellipse
+that a cylinder of their direction leaves in the slice (a disc fits near each end of a long
+one, and finds the fibre twice). The directions are read from the shifts of the image from
+slice to slice; several, as those of a laminate, have a template each.
+
 **The links.** Slice after slice, every fibre still open predicts its centre from its own
 motion (its shift per slice over its last observations, up to five). Sections are linked
 to fibres by the distance between their centroid and that prediction: the pairs closer
@@ -35,10 +42,19 @@ without a section stays open for ``max_gap`` slices, then ends; a section left o
 a fibre. A fibre never branches, and has at most one section per slice: the centroids in
 the order of the slices are its centre line, bridged straight across the slices it missed.
 
+**The sections cut by the frame.** The centroid of a section that the sides of the image
+cut is that of its part in the image: 0.42 radius off the centre of an upright fibre that a
+side cuts in half, more off that of a tilted one. Once the fibres are linked, the centre of
+such a section is moved to that of the whole one: the section of a cylinder of the fibre's
+radius and mean direction (an ellipse) whose part in the frame has the centroid measured
+(:func:`whole_centres`; a fibre of fewer than five sections is taken upright). The radius is
+that of the sections of the fibre clear of the frame, or the median of the other fibres' for
+one that never is. A centre may lie out of the image. The centroids measured stay in
+``FibreTracks.centroid``.
+
 **A periodic cell.** :meth:`FibreTracks.periodic` makes the fibres a cell periodic along
-the three axes of the image's box, for the periodic solvers: the sections cut by the frame
-put back whole (the centre of a disc of the fibre's radius whose part inside has their
-area), the fibres whose mean centre lies in the box kept (each once), the drift of each
+the three axes of the image's box, for the periodic solvers: the fibres whose mean centre
+lies in the box kept (each once), the drift of each
 fibre over the height taken off so that it closes on itself, and the overlaps on the torus
 removed by the steps of ``long_fibers``.
 
@@ -68,16 +84,17 @@ Typical use::
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
-from scipy import ndimage, spatial
+from scipy import fft, ndimage, spatial
 
 from morphogen.image import VoxelImage
 
 #: The share of the median area of a slice above which a section may hold several fibres
 MERGED_AREA = 1.4
-#: The observations of a fibre over which its motion is taken to predict its centre
+#: The observations of a fibre over which its motion is taken to predict its centre, and the
+#: least that give its direction
 MEMORY = 5
 _PLANE = np.ones((3, 3), dtype=bool)
 
@@ -85,14 +102,15 @@ _PLANE = np.ones((3, 3), dtype=bool)
 @dataclass
 class FibreTracks:
     """Fibres tracked through the slices normal to ``axis``: for each observation (a section
-    of a fibre in a slice) its ``fibre``, its ``slice`` index and the ``centre`` (n x 2, in
-    the axes of the plane, the other two in increasing order, physical) and ``area`` of its
-    section; the ``spacing``, ``origin`` and ``shape`` of the image; the number of slices each
-    fibre skipped (``gaps``); whether each section touches the frame of its slice
-    (``cut``; merged sections included), and whether it was merged with a neighbour's and
-    left whole (``merged``: more than 1.4 times the typical section of the image; its
-    centroid is not the fibre's, and the centre line passes it by); the broken tracks
-    joined (``stitches``)."""
+    of a fibre in a slice) its ``fibre``, its ``slice`` index, the ``centre`` of the fibre
+    (n x 2, in the axes of the plane, the other two in increasing order, physical) and the
+    ``area`` of its section in the image; the ``spacing``, ``origin`` and ``shape`` of the
+    image; the number of slices each fibre skipped (``gaps``); whether each section touches
+    the frame of its slice (``cut``; merged sections included), and whether it was merged
+    with a neighbour's and left whole (``merged``: more than 1.4 times the typical section
+    of the image; its centroid is not the fibre's, and the centre line passes it by); the
+    broken tracks joined (``stitches``); the ``centroid`` of the part of each section in the
+    image, which is its centre but for the sections cut by the frame (:meth:`uncut`)."""
 
     axis: int
     fibre: np.ndarray
@@ -106,8 +124,11 @@ class FibreTracks:
     cut: np.ndarray = field(repr=False, default=None)
     merged: np.ndarray = field(repr=False, default=None)
     stitches: int = 0
+    centroid: np.ndarray = field(repr=False, default=None)
 
     def __post_init__(self) -> None:
+        if self.centroid is None:
+            self.centroid = np.array(self.centre, dtype=float)
         if self.cut is None:
             self.cut = np.zeros(len(self.fibre), dtype=bool)
         if self.merged is None:
@@ -188,12 +209,15 @@ class FibreTracks:
 
     def radii(self) -> np.ndarray:
         """The equivalent radius of each fibre, ``sqrt(A cos t / pi)`` for the median area
-        ``A`` of its sections (those clear of the frame, if any) and its mean tilt ``t`` to
-        the axis."""
+        ``A`` of its sections clear of the frame and its mean tilt ``t`` to the axis; the
+        median radius of the others for a fibre whose every section the frame cuts (if
+        they all are, that of the parts in the image)."""
         out = np.zeros(self.count)
+        clear = np.zeros(self.count, dtype=bool)
         for i in range(self.count):
             idx = self._of(i, clean=True)
             inside = idx[~self.cut[idx]]
+            clear[i] = len(inside) > 0
             idx = inside if len(inside) else idx
             line = self.centreline(i)
             if len(line) > 1:
@@ -202,6 +226,38 @@ class FibreTracks:
             else:
                 cos = 1.0
             out[i] = math.sqrt(float(np.median(self.area[idx])) * cos / math.pi)
+        if clear.any():
+            out[~clear] = float(np.median(out[clear]))
+        return out
+
+    def uncut(self) -> FibreTracks:
+        """The same tracks, the centres of the sections cut by the frame moved from the
+        centroids of their parts in the image to those of the whole sections
+        (:func:`whole_centres`), each that of a cylinder of the fibre's radius
+        (:meth:`radii`) along its mean direction, fitted on its sections clear of the frame
+        when it has five or more, else on all; a fibre of fewer than five sections, whose
+        direction is not known, is taken upright. Sections merged with a neighbour's are
+        left as they are. :func:`track_fibres` returns its tracks so."""
+        centre = np.array(self.centroid, dtype=float)
+        out = replace(self, centre=centre)
+        rows = np.flatnonzero(self.cut & ~self.merged)
+        if not len(rows):
+            return out
+        slope = np.zeros((self.count, 2))
+        for i in np.unique(self.fibre[rows]):
+            idx = self._of(int(i), clean=True)
+            inside = idx[~self.cut[idx]]
+            idx = inside if len(inside) >= MEMORY else idx
+            if len(idx) >= MEMORY:
+                z = self._height(self.slice[idx])
+                z = z - z.mean()
+                slope[i] = z @ (centre[idx] - centre[idx].mean(axis=0)) / (z @ z)
+        axes = list(self.plane_axes)
+        origin = np.asarray(self.origin, float)[axes]
+        box = np.asarray(self.shape, float)[axes] * np.asarray(self.spacing, float)[axes]
+        of = self.fibre[rows]
+        centre[rows] = origin + whole_centres(centre[rows] - origin, out.radii()[of],
+                                              slope[of], box)  # fmt: skip
         return out
 
     def angles(self, *, smoothing: float | None = None, min_slices: int = 2) -> np.ndarray:
@@ -353,10 +409,7 @@ class FibreTracks:
         the periodic solvers (see the module):
 
         * the fibres that span at least ``min_fraction`` of the slices, held at their ends
-          over the slices they miss, of their own radii (:meth:`radii`; the median of the
-          others for a fibre whose every section is cut by the frame) or ``radius``;
-        * a section cut by a side of the frame has its centre moved to that of a disc of
-          the fibre's radius whose part inside the frame has the section's area;
+          over the slices they miss, of their own radii (:meth:`radii`) or ``radius``;
         * the fibres whose mean centre lies in the box are kept, whole, the others left
           out: each fibre counts once, and the expected volume fraction is that of the
           region (a fibre of a periodic image seen on both sides is kept on one);
@@ -389,23 +442,13 @@ class FibreTracks:
         box = np.array([self.shape[u] * self.spacing[u], self.shape[v] * self.spacing[v]])
         period = n * h
         keep = np.nonzero(self.span() >= max(2, int(min_fraction * n)))[0]
-        if radius is None:
-            radii_all = self.radii()
-            clear = np.zeros(self.count, dtype=bool)
-            clear[self.fibre[~self.cut]] = True
-            typical = float(np.median(radii_all[clear] if clear.any() else radii_all))
-            radii_all[~clear] = typical  # always cut: the radius of the others
-        else:
-            radii_all = np.full(self.count, float(radius))
+        radii_all = self.radii() if radius is None else np.full(self.count, float(radius))
         s = self._smoothing(smoothing)
         lines, radii, weight = [], [], []
         for i in keep:
             idx = self._of(int(i), clean=True)
             r = float(radii_all[i])
             c = self.centre[idx] - lo
-            for q, j in enumerate(idx):
-                if self.cut[j]:
-                    c[q] = _uncut(c[q], float(self.area[j]), r, box)
             k = self.slice[idx]
             ks = np.arange(n)
             line = np.stack([np.interp(ks, k, c[:, t]) for t in range(2)], axis=1)
@@ -504,34 +547,78 @@ class FibreTracks:
         return round((float(point[a]) - self.origin[a]) / self.spacing[a] - 0.5)
 
 
-def _uncut(c: np.ndarray, area: float, r: float, box: np.ndarray) -> np.ndarray:
-    """The centre of a disc of radius ``r`` cut by the nearest side of the frame ``[0,
-    box]``, whose part inside has the area ``area`` (its centroid ``c`` moved along the
-    normal of that side; the area of the part of a disc of centre ``x`` inside the
-    half-plane ``x >= 0`` is ``r^2 acos(-x/r) + x sqrt(r^2 - x^2)``)."""
-    from scipy.optimize import brentq
+#: The heights and weights of Gauss and Legendre at which :func:`_framed` cuts the sections
+_STRIPS = np.polynomial.legendre.leggauss(24)
 
-    gaps = np.array([c[0], box[0] - c[0], c[1], box[1] - c[1]])
-    side = int(np.argmin(gaps))
-    full = math.pi * r * r
-    if area >= full:
-        return c
 
-    def inside(x):
-        x = min(max(x, -r), r)
-        return r * r * math.acos(-x / r) + x * math.sqrt(max(r * r - x * x, 0.0)) - area
+def _framed(x: np.ndarray, r: np.ndarray, slope: np.ndarray,
+            box: np.ndarray) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
+    """The area and the centroid of the parts in the frame ``[0, box]`` of the sections, by the
+    plane, of cylinders of radii ``r`` and directions ``(slope, 1)`` through ``x``: the
+    ellipses ``|d|^2 - (d . slope)^2 / (1 + |slope|^2) <= r^2``, cut in strips along the first
+    axis at the 24 heights of Gauss and Legendre between the sides normal to the second."""
+    node, weight = _STRIPS
+    t = 1.0 + np.sum(slope * slope, axis=1)
+    a, b = 1.0 - slope[:, 0] ** 2 / t, -slope[:, 0] * slope[:, 1] / t
+    top = r * np.sqrt(a * t)  # the half height; the determinant of the form is 1 / t
+    lo = np.arcsin(np.clip(-x[:, 1] / top, -1.0, 1.0))
+    hi = np.arcsin(np.clip((box[1] - x[:, 1]) / top, -1.0, 1.0))
+    angle = 0.5 * (hi + lo)[:, None] + 0.5 * (hi - lo)[:, None] * node
+    v = top[:, None] * np.sin(angle)
+    w = (0.5 * (hi - lo) * top)[:, None] * weight * np.cos(angle)
+    middle = x[:, :1] - (b / a)[:, None] * v
+    half = (r / np.sqrt(a))[:, None] * np.cos(angle)
+    left, right = np.clip(middle - half, 0.0, box[0]), np.clip(middle + half, 0.0, box[0])
+    area = np.sum(w * (right - left), axis=1)
+    first = np.sum(w * 0.5 * (right**2 - left**2), axis=1)
+    second = np.sum(w * (right - left) * (x[:, 1:] + v), axis=1)
+    return area, np.stack([first, second], axis=1) / np.maximum(area, 1e-300)[:, None]
 
-    x = brentq(inside, -r, r, xtol=1e-10)
-    out = np.array(c, float)
-    if side == 0:
-        out[0] = x
-    elif side == 1:
-        out[0] = box[0] - x
-    elif side == 2:
-        out[1] = x
-    else:
-        out[1] = box[1] - x
-    return out
+
+def whole_centres(centroid, radius, slope, box, *, tol: float = 1e-4) -> np.ndarray:
+    """The centres (n x 2) of the sections of fibres that a frame ``[0, box]`` cuts, from the
+    ``centroid`` (n x 2) of their parts inside: those of the ellipses in which cylinders of
+    ``radius`` (n) and direction ``(slope, 1)`` (n x 2, the shift in the plane per unit of
+    height) cut the plane, whose parts in the frame have these centroids. One side or two are
+    alike; a section clear of the frame keeps its centroid, and a centre may lie outside. By
+    Newton's method, to ``tol`` radii. Where the frame is narrower than a section, its centroid
+    says nothing of its centre that way, and is kept, as it is where no section fits it."""
+    g = np.array(centroid, dtype=float).reshape(-1, 2)
+    r = np.broadcast_to(np.asarray(radius, dtype=float), len(g))
+    s = np.broadcast_to(np.asarray(slope, dtype=float), g.shape)
+    box = np.asarray(box, dtype=float)
+    x = g.copy()
+    todo = np.flatnonzero(r > 0.0)
+    for _ in range(40):
+        if not len(todo):
+            break
+        y, ry, sy = x[todo], r[todo], s[todo]
+        step = 1e-3 * ry
+        at = _framed(y, ry, sy, box)[1]
+        jac = np.empty((len(y), 2, 2))
+        for a in range(2):
+            z = y.copy()
+            z[:, a] += step
+            jac[:, :, a] = (_framed(z, ry, sy, box)[1] - at) / step[:, None]
+        # by its pseudo-inverse: a direction along which the centroid does not follow the centre
+        # (the section covers the frame) is left out, whatever the rounding makes of the other
+        u, d, vt = np.linalg.svd(jac)
+        d = np.divide(1.0, d, out=np.zeros_like(d), where=d > 1e-3)
+        move = np.einsum("nji,nj,nkj,nk->ni", vt, d, u, at - g[todo])
+        size = np.linalg.norm(move, axis=1)
+        move *= np.minimum(1.0, 0.3 * ry / np.maximum(size, 1e-300))[:, None]
+        for _ in range(20):  # a step that takes the section out of the frame: halved
+            out = _framed(y - move, ry, sy, box)[0] <= 1e-9 * ry * ry
+            if not out.any():
+                break
+            move[out] *= 0.5
+        x[todo] = y - move
+        todo = todo[size > tol * ry]
+    if len(todo):  # not settled: kept if the centroid is met, within a hundredth of a radius
+        off = np.linalg.norm(_framed(x[todo], r[todo], s[todo], box)[1] - g[todo], axis=1)
+        lost = todo[~(off <= 0.01 * r[todo])]
+        x[lost] = g[lost]
+    return x
 
 
 def _windowed_gaussian(n: int, h: float, ell: float) -> np.ndarray:
@@ -755,12 +842,24 @@ AREA_REACH = 1.5
 SCORES = ("contrast", "likelihood")
 
 
-def _disc(r: float, sub: int = 8) -> np.ndarray:
-    """The share of each pixel covered by a disc of radius ``r`` (pixels) at the centre of
-    a square of odd side."""
-    n = math.ceil(r + 0.5)
+def _root(slope) -> np.ndarray:
+    """The map of the plane that turns the sections of fibres of direction ``(slope, 1)`` into
+    discs of their radius: pressed along ``slope`` by the cosine of the tilt."""
+    t = math.hypot(*slope)
+    if t == 0.0:
+        return np.eye(2)
+    e = np.asarray(slope, dtype=float) / t
+    return np.eye(2) - (1.0 - 1.0 / math.hypot(1.0, t)) * np.outer(e, e)
+
+
+def _disc(r: float, sub: int = 8, slope=(0.0, 0.0)) -> np.ndarray:
+    """The share of each pixel covered by the section of a fibre of radius ``r`` (pixels) and
+    direction ``(slope, 1)``, a disc for an upright one, at the centre of a square of odd
+    side."""
+    n = math.ceil(r * math.hypot(1.0, *slope) + 0.5)
     g = (np.arange(-n, n + 1)[:, None] + (np.arange(sub) + 0.5)[None] / sub - 0.5).ravel()
-    inside = (g[:, None] ** 2 + g[None, :] ** 2) <= r * r
+    along = (g[:, None] * slope[0] + g[None, :] * slope[1]) ** 2 / (1.0 + math.hypot(*slope) ** 2)
+    inside = (g[:, None] ** 2 + g[None, :] ** 2) - along <= r * r
     return inside.reshape(2 * n + 1, sub, 2 * n + 1, sub).mean(axis=(1, 3))
 
 
@@ -795,12 +894,23 @@ def _two_gaussians(x: np.ndarray, iters: int = 200) -> tuple[np.ndarray, ...]:
     return w, mu, var
 
 
-def _scores(block: np.ndarray, r: float, score: str, model) -> np.ndarray:
-    """The match of a fibre's template of radius ``r`` (pixels) at each pixel of the slices
-    of ``block`` (slices first): ``contrast``, the fill against a disc of the fibre minus
-    its surround (the scale-normalized Laplacian of a Gaussian of width ``r / sqrt 2``,
-    ``0.74`` at the centre of a lone disc); ``likelihood``, the sum over the disc of
-    ``log P(F | c) / P(F)`` (Whitacre et al. 2016; Creveling et al. 2019, eq. 1)."""
+def _scores(block: np.ndarray, r: float, score: str, model, slope=(0.0, 0.0)) -> np.ndarray:
+    """The match of a fibre's template of radius ``r`` (pixels) and direction ``(slope, 1)`` at
+    each pixel of the slices of ``block`` (slices first): ``contrast``, the fill against the
+    section of the fibre minus its surround (the scale-normalized Laplacian of a Gaussian of
+    width ``r / sqrt 2``, stretched as the section is, ``0.74`` at the centre of a lone one);
+    ``likelihood``, the sum over the section of ``log P(F | c) / P(F)`` (Whitacre et al. 2016;
+    Creveling et al. 2019, eq. 1)."""
+    if score == "contrast" and any(slope):
+        s = r / math.sqrt(2.0)
+        pad = math.ceil(4.0 * s * math.hypot(1.0, *slope))
+        wide = np.pad(block, ((0, 0), (pad, pad), (pad, pad)), mode="edge")
+        size = [fft.next_fast_len(n, real=True) for n in wide.shape[1:]]
+        y = 2.0 * np.pi * np.fft.fftfreq(size[0])[:, None]
+        x = 2.0 * np.pi * np.fft.rfftfreq(size[1])[None]
+        q = s * s * (y * y + x * x + (y * slope[0] + x * slope[1]) ** 2)
+        out = fft.irfft2(fft.rfft2(wide, s=size) * (q * np.exp(-0.5 * q)), s=size)
+        return out[:, pad : pad + block.shape[1], pad : pad + block.shape[2]]
     if score == "contrast":
         s = r / math.sqrt(2.0)
         lap = ndimage.gaussian_filter(block, (0, s, s), order=(0, 2, 0), mode="nearest")
@@ -815,15 +925,87 @@ def _scores(block: np.ndarray, r: float, score: str, model) -> np.ndarray:
     top = np.maximum(a, b)
     post = np.exp(a - top - np.log(np.exp(a - top) + np.exp(b - top)))
     llr = np.log(np.maximum(post, 1e-4) / w[1])
-    return signal.fftconvolve(llr, _disc(r)[None], mode="same", axes=(1, 2))
+    return signal.fftconvolve(llr, _disc(r, slope=slope)[None], mode="same", axes=(1, 2))
 
 
-def _template_radius(fill: np.ndarray) -> float:
+#: The slopes (tilts of 22 to 71 degrees) tried for the directions of fibres that templates
+#: find, the least that makes a section longer than a disc by enough to matter, the angle
+#: (degrees) within which directions are one, and the least share of the fibres of one
+_SLOPES = np.tan(np.radians([22.0, 40.0, 50.0, 58.0, 65.0, 71.0]))
+_OBLIQUE, _SPREAD, _SHARE = 36.0, 14.0, 0.1
+#: The least share of the area of its template that the section of a fibre fills: upright, oblique
+#: (one that the frame cuts: as upright, for a sliver says little of where its centre is)
+_LEAST = (0.5, 0.4)
+
+
+def _directions(fill, r: float, score: str, model, min_score: float, aspect: float,
+                grey=None) -> np.ndarray:  # fmt: skip
+    """The directions of the fibres of a stack of fills (slices first), as slopes (n x 2, the
+    shift in the plane per unit of height; ``aspect`` the size of a pixel over the distance of
+    the slices): the shifts by which the score, over two radii about each of its peaks on up to
+    twelve slices, is found again on the slices next to it, gathered in clusters. A zero for
+    those within ``_OBLIQUE`` of the axis, whose sections are nearly discs."""
+    upright = np.zeros((1, 2))
+    if len(fill) < 2:
+        return upright
+    way = np.radians(np.arange(0.0, 360.0, 15.0))
+    way = np.stack([np.cos(way), np.sin(way)], axis=1)
+    moves = np.concatenate([upright, (_SLOPES[:, None, None] * way).reshape(-1, 2)])
+    u = np.linspace(-2.0, 2.0, 9) * r
+    y, x = (v.ravel() for v in np.meshgrid(u, u, indexing="ij"))
+    y, x = y[np.hypot(y, x) <= 2.0 * r], x[np.hypot(y, x) <= 2.0 * r]
+    size = 2 * math.ceil(r) + 1
+    votes = np.zeros(len(moves))
+    for k in np.unique(np.linspace(0, len(fill) - 1, min(12, len(fill))).astype(int)):
+        first, last = max(k - 1, 0), min(k + 2, len(fill))
+        sc = _scores(np.asarray((fill if grey is None else grey)[first:last], dtype=float),
+                     r, score, model)  # fmt: skip
+        here = sc[k - first]
+        c = np.argwhere((here == ndimage.maximum_filter(here, size=size)) & (here > min_score))
+        c = c[:: max(1, len(c) // 100)]
+        if not len(c):
+            continue
+        p = np.stack([c[:, :1] + y, c[:, 1:] + x])
+        ref = ndimage.map_coordinates(here, p, order=1, mode="nearest")
+        miss = np.zeros((len(moves), len(c)))
+        for q in range(len(sc)):
+            step = (q + first - k) / aspect
+            for j in range(len(moves) if step else 0):
+                v = ndimage.map_coordinates(sc[q], p + step * moves[j][:, None, None], order=1,
+                                            mode="nearest")  # fmt: skip
+                miss[j] += np.sum((v - ref) ** 2, axis=1)
+        votes += np.bincount(np.argmin(miss, axis=0), minlength=len(moves))
+    tilt = np.degrees(np.arctan(np.linalg.norm(moves, axis=1)))
+    total, out = votes.sum(), []
+    straight = votes[tilt < _OBLIQUE].sum()
+    votes[tilt < _OBLIQUE] = 0.0
+    e = np.column_stack([moves, np.ones(len(moves))])
+    e /= np.linalg.norm(e, axis=1)[:, None]
+    near = e @ e.T > math.cos(math.radians(_SPREAD))
+    while votes.sum() > 0.0:
+        i = int(np.argmax(near @ votes))
+        if near[i] @ votes < _SHARE * total:
+            break
+        mean = (near[i] * votes) @ e
+        turned = mean * [-1.0, -1.0, 1.0]  # leaning the other way, of the same section
+        if not any(turned @ [*q, 1.0] > np.linalg.norm(turned) * math.hypot(1.0, *q)
+                   * math.cos(math.radians(_SPREAD)) for q in out):  # fmt: skip
+            out.append(mean[:2] / mean[2])
+        votes[e @ mean > np.linalg.norm(mean) * math.cos(math.radians(1.5 * _SPREAD))] = 0.0
+    if not out or straight >= _SHARE * total:
+        out.append(np.zeros(2))
+    return np.array(out)
+
+
+def _template_radius(fill: np.ndarray, aspect: float = 1.0) -> tuple[float, np.ndarray]:
     """The radius (pixels, at most 40) of the fibres of a stack of fills (slices first), on
     up to eight slices: first that of the template of the strongest mean contrast at its
     peaks (small where the fibres touch, their surround bright), then twice the radius of
-    the fibres that number and fill the inner part of the slices, ``sqrt(phi A / (pi N))``."""
+    the fibres that number and fill the inner part of the slices, ``sqrt(phi A / (pi N))``,
+    each counted for the length of its section, ``1 / cos`` of its tilt; and the directions of
+    the fibres (:func:`_directions`)."""
     take = fill[np.linspace(0, len(fill) - 1, min(8, len(fill))).astype(int)]
+    slopes = np.zeros((1, 2))
     side = min(take.shape[1:])
     best, r = -np.inf, 1.0
     for x in np.geomspace(1.0, max(1.5, min(side / 6.0, 40.0)), 40):
@@ -837,22 +1019,38 @@ def _template_radius(fill: np.ndarray) -> float:
     for _ in range(2):
         m = math.ceil(2.0 * r)
         inner = take[:, m:-m, m:-m] if min(take.shape[1:]) > 4 * m else take
-        found = _detect(take, r, "contrast", None, 0.1, np.ones(2), np.zeros(2))
-        n = sum(int(np.sum(np.all((c - 0.5 >= m) & (c - 0.5 < np.asarray(take.shape[1:]) - m),
-                                  axis=1))) for c, *_ in found)  # fmt: skip
+        slopes = _directions(fill, r, "contrast", None, 0.1, aspect)
+        long = np.sqrt(1.0 + np.sum(slopes**2, axis=1))
+        found = _detect(take, r, "contrast", None, 0.1, np.ones(2), np.zeros(2), slopes=slopes)
+        n = sum(float(np.sum(long[of[np.all(
+            (c - 0.5 >= m) & (c - 0.5 < np.asarray(take.shape[1:]) - m), axis=1)]]))
+            for c, _, of, *_ in found)  # fmt: skip
         if not n:
             break
         phi = float(np.clip(inner, 0.0, 1.0).mean())
         r = math.sqrt(phi * inner[0].size / (math.pi * n / len(take)))
-    return r
+    return r, slopes
 
 
-def _refine(f: np.ndarray, c: np.ndarray, r: float, reach: float, wide: float, n: int,
-            passes: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:  # fmt: skip
-    """The peaks ``c`` of a slice's fill ``f`` moved ``passes`` times to the centroid of
-    the fill (positive) over the pixels within ``reach`` nearer to them than to any other
-    peak; the sum of the fill over those within ``wide`` (their areas, pixels) and the
-    pixels of the frame within ``r`` (the part of the template's disc inside)."""
+def _crossed(c: np.ndarray, reach: float, slope: np.ndarray, shape) -> np.ndarray:
+    """Which sections of centres ``c`` (pixels) and directions ``(slope, 1)`` cross the frame of
+    a slice of ``shape`` within ``reach`` across the fibre."""
+    half = reach * np.sqrt(1.0 + slope**2)  # the half sides of the box about each
+    return np.any((c < half - 0.5) | (c > np.array(shape) - 0.5 - half), axis=1)
+
+
+def _refine(f: np.ndarray, c: np.ndarray, of: np.ndarray, roots: list, slopes: np.ndarray,
+            r: float, reach: float, wide: float, passes: int,
+            measured: bool = False) -> tuple[np.ndarray, np.ndarray, np.ndarray]:  # fmt: skip
+    """The peaks ``c`` of a slice's fill ``f`` (or, ``measured``, the centroids found from
+    them) moved ``passes`` times to the centroid of the fill (positive) over the pixels within
+    ``reach`` nearer to them than to any other peak; the sum of the fill over those within
+    ``wide`` (their areas, pixels) and the pixels of the frame within ``r`` (the part of the
+    template inside). The distance to a peak is that across its fibre: once ``roots[of]``
+    (:func:`_root`) has turned its section into a disc. The pixels of an oblique section
+    (``slopes[of]``) that the frame cuts are those about the centre of the whole section: about
+    the centroid of its part they would hold more of the matrix, whose noise draws the centroid
+    inwards."""
     ny, nx = f.shape
     c = np.asarray(c, float).reshape(-1, 2)
     m = len(c)
@@ -861,8 +1059,26 @@ def _refine(f: np.ndarray, c: np.ndarray, r: float, reach: float, wide: float, n
         return c, area, np.zeros(0)
     grid = np.stack(np.mgrid[0:ny, 0:nx], axis=-1).reshape(-1, 2).astype(float)
     values = f.ravel()
+    kinds = np.unique(of)
+    bent = np.any(slopes[of] != 0.0, axis=1)
+
+    def middle(c):
+        """The centres of the whole sections of centroids ``c``, out of the frame maybe."""
+        side = np.flatnonzero(bent & _crossed(c, reach, slopes[of], f.shape))
+        c = c.copy()
+        if len(side):
+            c[side] = whole_centres(c[side] + 0.5, r, slopes[of[side]], (ny, nx)) - 0.5
+        return c
+
+    about = middle(c) if measured else c
     for _ in range(passes):
-        dist, owner = spatial.cKDTree(c).query(grid, distance_upper_bound=wide)
+        dist, owner = np.full(len(grid), np.inf), np.full(len(grid), m)
+        for j in kinds:
+            mine = np.flatnonzero(of == j)
+            d, o = spatial.cKDTree(about[mine] @ roots[j]).query(
+                grid @ roots[j], distance_upper_bound=wide)  # fmt: skip
+            nearer = d < dist
+            dist[nearer], owner[nearer] = d[nearer], mine[o[nearer]]
         own = owner < m  # within reach of a peak, its nearest
         o, d, v = owner[own], dist[own], values[own]
         area = np.bincount(o, weights=v, minlength=m)
@@ -874,51 +1090,103 @@ def _refine(f: np.ndarray, c: np.ndarray, r: float, reach: float, wide: float, n
         moved = total > 0.0
         c = c.copy()
         c[moved] = np.stack([ys[moved], xs[moved]], axis=1) / total[moved, None]
+        about = middle(c)
     # the pixels of the frame within r of each peak
-    k = math.ceil(r) + 1
-    off = np.stack(np.mgrid[-k : k + 1, -k : k + 1], axis=-1).reshape(-1, 2)
-    base = np.floor(c).astype(int)
-    pix = base[:, None, :] + off[None]
-    within = np.sum((pix - c[:, None, :]) ** 2, axis=2) <= r * r
-    framed = (pix[..., 0] >= 0) & (pix[..., 0] < ny) & (pix[..., 1] >= 0) & (pix[..., 1] < nx)
-    inside = np.sum(within & framed, axis=1).astype(float)
+    inside = np.zeros(m)
+    for j in kinds:
+        mine = of == j
+        k = math.ceil(r * np.linalg.norm(np.linalg.inv(roots[j]), 2)) + 1
+        off = np.stack(np.mgrid[-k : k + 1, -k : k + 1], axis=-1).reshape(-1, 2)
+        base = np.floor(c[mine]).astype(int)
+        pix = base[:, None, :] + off[None]
+        within = np.sum(((pix - c[mine][:, None, :]) @ roots[j]) ** 2, axis=2) <= r * r
+        framed = (pix[..., 0] >= 0) & (pix[..., 0] < ny) & (pix[..., 1] >= 0) & (pix[..., 1] < nx)
+        inside[mine] = np.sum(within & framed, axis=1)
     return c, area, inside
 
 
+def _highest(c: np.ndarray, of: np.ndarray, height: np.ndarray, roots: list,
+             r: float) -> np.ndarray:  # fmt: skip
+    """Of the peaks ``c`` of the scores of several directions (``of``), those to keep: from
+    the highest down, each one no nearer than ``r``, across its own fibre or across the other,
+    to a peak of another direction kept before it."""
+    keep = np.ones(len(c), dtype=bool)
+    rank = np.empty(len(c), dtype=int)
+    order = np.argsort(-height, kind="stable")
+    rank[order] = np.arange(len(c))
+    lower = [[] for _ in c]
+    for j, root in enumerate(roots):
+        mine = np.flatnonzero(of == j)
+        if len(mine) in (0, len(c)):
+            continue
+        p = c @ root
+        near = spatial.cKDTree(p).query_ball_point(p[mine], r)
+        for a, others in zip(mine, near, strict=True):
+            for b in others:
+                if of[b] != j:
+                    first, second = (a, b) if rank[a] < rank[b] else (b, a)
+                    lower[first].append(second)
+    for i in order:
+        if keep[i]:
+            keep[lower[i]] = False
+    return np.flatnonzero(keep)
+
+
 def _detect(fill: np.ndarray, r: float, score: str, model, min_score: float,
-            h: np.ndarray, o: np.ndarray, chunk: int = 32, grey=None) -> list:  # fmt: skip
+            h: np.ndarray, o: np.ndarray, chunk: int = 32, grey=None,
+            slopes=((0.0, 0.0),)) -> list:  # fmt: skip
     """The fibres found in each slice of a stack of fills (slices first) by templates of
-    radius ``r`` (pixels): the peaks of their score above ``min_score``, at least ``r``
-    apart, each moved to the centroid of the fill (positive) over the pixels within ``1.2
-    r`` that are nearer to it than to any other peak, twice; its area the sum of the fill
-    over those within ``1.5 r``, kept if at least half the template's disc within the
-    frame; cut if the reach of ``1.2 r`` crosses the frame."""
-    foot = _disc(r, sub=1) > 0
+    radius ``r`` (pixels) and of the directions ``(slopes, 1)``: the peaks of their scores
+    above ``min_score``, at least ``r`` apart, those of the direction that scores highest where
+    several find the same fibre (:func:`_highest`). Each is moved twice to the centroid of the
+    fill (positive) over the pixels within ``1.2 r`` that are nearer to it than to any other
+    peak. Its area is the sum of the fill over those within ``1.5 r``; it is kept if that is at
+    least half the template within the frame (0.4 for an oblique one clear of the frame,
+    ``_LEAST``), and cut if the reach of ``1.2 r`` crosses the frame. Distances are those across
+    the fibre, so that the section of an oblique one, an ellipse, is as a disc. The third item
+    of each slice is the rank of the direction of each fibre."""
+    slopes = np.asarray(slopes, dtype=float).reshape(-1, 2)
+    roots = [_root(q) for q in slopes]
+    least = np.array([_LEAST[int(any(q))] for q in slopes])
+
+    def share(c, of):
+        return np.where(_crossed(c, r, slopes[of], fill.shape[1:]), _LEAST[0], least[of])
+
+    feet = [_disc(r, sub=1, slope=q) > 0 for q in slopes]
+    whole = math.pi * r * r * np.sqrt(1.0 + np.sum(slopes**2, axis=1))
     reach = 1.2 * r
     wide = AREA_REACH * r
-    n = math.ceil(wide) + 1
-    ny, nx = fill.shape[1:]
     out = []
     for k0 in range(0, len(fill), chunk):
         block = np.asarray(fill[k0 : k0 + chunk], dtype=float)
         scored = block if grey is None else np.asarray(grey[k0 : k0 + chunk], dtype=float)
-        sc = _scores(scored, r, score, model)
-        mx = ndimage.maximum_filter(sc, footprint=foot[None], mode="constant", cval=-np.inf)
+        peaks = [[] for _ in block]
+        for j, foot in enumerate(feet):
+            sc = _scores(scored, r, score, model, tuple(slopes[j]))
+            mx = ndimage.maximum_filter(sc, footprint=foot[None], mode="constant", cval=-np.inf)
+            cand = (sc == mx) & (sc > min_score)
+            for q in range(len(block)):
+                lab, m = ndimage.label(cand[q], structure=_PLANE)
+                at = np.arange(1, m + 1)
+                c = np.array(ndimage.center_of_mass(cand[q], lab, at)).reshape(-1, 2)
+                height = np.asarray(ndimage.maximum(sc[q], lab, at), dtype=float).reshape(-1)
+                peaks[q].append((c, np.full(m, j), height))
         for q in range(len(block)):
-            cand = (sc[q] == mx[q]) & (sc[q] > min_score)
-            lab, m = ndimage.label(cand, structure=_PLANE)
-            c = np.array(ndimage.center_of_mass(cand, lab, np.arange(1, m + 1))).reshape(-1, 2)
+            c, of, height = (np.concatenate(v) for v in zip(*peaks[q], strict=True))
+            if len(slopes) > 1:
+                first = _highest(c, of, height, roots, r)
+                c, of = c[first], of[first]
             f = block[q]
-            c, area, inside = _refine(f, c, r, reach, wide, n, passes=2)
-            keep = area >= 0.5 * np.minimum(inside, math.pi * r * r)
+            c, area, inside = _refine(f, c, of, roots, slopes, r, reach, wide, passes=2)
+            keep = area >= share(c, of) * np.minimum(inside, whole[of])
             if not keep.all():  # the cells of the peaks dropped given back
-                c, area, inside = _refine(f, c[keep], r, reach, wide, n, passes=1)
-                keep = area >= 0.5 * np.minimum(inside, math.pi * r * r)
-            c, area = c[keep], area[keep]
-            cut = ((c[:, 0] < reach - 0.5) | (c[:, 1] < reach - 0.5)
-                   | (c[:, 0] > ny - 0.5 - reach) | (c[:, 1] > nx - 0.5 - reach))  # fmt: skip
-            out.append(((c + 0.5) * h + o, area * h[0] * h[1], np.arange(1, len(c) + 1),
-                        None, cut))  # fmt: skip
+                c, of = c[keep], of[keep]
+                c, area, inside = _refine(f, c, of, roots, slopes, r, reach, wide, passes=1,
+                                          measured=True)  # fmt: skip
+                keep = area >= share(c, of) * np.minimum(inside, whole[of])
+            c, area, of = c[keep], area[keep], of[keep]
+            cut = _crossed(c, reach, slopes[of], fill.shape[1:])
+            out.append(((c + 0.5) * h + o, area * h[0] * h[1], of, None, cut))
     return out
 
 
@@ -958,13 +1226,15 @@ def track_fibres(image, *, axis: int = 2, phase: int | None = None,
     in the order of their costs, ``assignment="greedy"``); fibres open for ``max_gap``
     slices without a section; broken tracks, each a diameter long at least, stitched across
     at most ``stitch`` along the axis (physical, by default two diameters of the typical
-    section; 0 for none) where their motions meet within ``max_shift``.
+    section; 0 for none) where their motions meet within ``max_shift``. The sections cut by
+    the frame are put back whole at the end (:meth:`FibreTracks.uncut`).
 
     ``detect="templates"`` finds the fibres of each slice by templates of a section of
     ``radius`` (physical; by default the radius whose template matches best) instead of
-    the threshold's sections: ``score="contrast"`` (a disc of the fibre's fill minus its
-    surround), or ``"likelihood"`` (Creveling et al.'s); peaks above ``min_score``
-    (0.1 of the fill, or 0 for the likelihood)."""
+    the threshold's sections: ``score="contrast"`` (the fibre's fill minus its surround), or
+    ``"likelihood"`` (Creveling et al.'s); peaks above ``min_score`` (0.1 of the fill, or 0
+    for the likelihood). The section is a disc, or the ellipse of the direction of oblique
+    fibres."""
     if assignment not in ASSIGNMENTS:
         raise ValueError(f"track_fibres: assignment one of {ASSIGNMENTS}, got {assignment!r}")
     if detect not in DETECTIONS:
@@ -1012,8 +1282,9 @@ def track_fibres(image, *, axis: int = 2, phase: int | None = None,
         else:
             mask, weight = unclipped > 0.5, unclipped
     if detect == "templates":
+        aspect = float(np.sqrt(h[0] * h[1]) / spacing[axis])
         if radius is None:
-            r_px = _template_radius(unclipped)
+            r_px, slopes = _template_radius(unclipped, aspect)
         else:
             r_px = float(radius) / float(np.sqrt(h[0] * h[1]))
         if score == "likelihood":
@@ -1024,7 +1295,10 @@ def track_fibres(image, *, axis: int = 2, phase: int | None = None,
         else:
             model, grey = None, None
             lowest = 0.1 if min_score is None else float(min_score)
-        per_slice = _detect(unclipped, r_px, score, model, lowest, h, o, grey=grey)
+        if radius is not None or score == "likelihood":
+            slopes = _directions(unclipped, r_px, score, model, lowest, aspect, grey)
+        per_slice = _detect(unclipped, r_px, score, model, lowest, h, o, grey=grey,
+                            slopes=slopes)  # fmt: skip
     else:
         labels = _sections(mask, h, separate, prominence)
         per_slice = []
@@ -1162,7 +1436,7 @@ def track_fibres(image, *, axis: int = 2, phase: int | None = None,
         fibre, gaps_arr, stitched = _stitch(fibre, sl, centres, merged_obs, gaps_arr,
                                             n_slices, max_shift, most, assignment,
                                             shortest)  # fmt: skip
-    return FibreTracks(
+    tracks = FibreTracks(
         axis=axis,
         fibre=fibre,
         slice=sl,
@@ -1176,6 +1450,7 @@ def track_fibres(image, *, axis: int = 2, phase: int | None = None,
         merged=merged_obs,
         stitches=stitched,
     )
+    return tracks.uncut()
 
 
-__all__ = ["MERGED_AREA", "FibreTracks", "model_centrelines", "track_fibres"]
+__all__ = ["MERGED_AREA", "FibreTracks", "model_centrelines", "track_fibres", "whole_centres"]

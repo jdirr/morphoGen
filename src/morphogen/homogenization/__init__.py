@@ -19,6 +19,9 @@ Two solvers, chosen by the representation of the sample:
   (:mod:`morphogen.homogenization.plates`): its stiffness of Kirchhoff and Love, and the
   Bloch waves of the cell (:func:`~morphogen.homogenization.bloch.plate_band_structure`).
 
+The Bloch waves of a cell are those of its natural state
+(:func:`~morphogen.homogenization.bloch.band_structure`) or of a state that a load has
+brought it to in finite strains (:mod:`morphogen.homogenization.loaded_waves`).
 Under a harmonic excitation the viscoelastic phases have complex moduli
 (:mod:`morphogen.homogenization.harmonic`), and the homogenized medium attenuates its
 waves (:mod:`morphogen.homogenization.attenuation`: the plane waves of its complex
@@ -148,6 +151,7 @@ from morphogen.homogenization.coupled import (
 )
 from morphogen.homogenization.crystal import CrystalPlasticity
 from morphogen.homogenization.dislocations import Dislocations
+from morphogen.homogenization.dynamic_density import DynamicDensity, dynamic_density
 from morphogen.homogenization.fatigue import (
     Crossland,
     DangVan,
@@ -181,6 +185,7 @@ from morphogen.homogenization.limit_analysis import (
     LimitAnalysis,
     LimitCell,
 )
+from morphogen.homogenization.loaded_waves import LoadedBands, loaded_band_structure
 from morphogen.homogenization.localization import GrainFields, Polycrystal
 from morphogen.homogenization.materials import VOID, Material, materials_from_config
 from morphogen.homogenization.mesh_flow import mesh_permeability
@@ -214,6 +219,19 @@ from morphogen.homogenization.plate_collapse import PlateCollapse, YieldLineMome
 from morphogen.homogenization.plate_strength import PlateStrength, plate_strength
 from morphogen.homogenization.plates import plate_cell, plate_stiffness, plate_waves
 from morphogen.homogenization.poroelastic import poroelastic_tensors, swelling_tensor
+from morphogen.homogenization.rows import (
+    RowScattering,
+    RowTransmissibility,
+    row_scattering,
+    row_transmissibility,
+)
+from morphogen.homogenization.shunts import (
+    Electrodes,
+    PiezoCell,
+    Shunt,
+    patch_capacitance,
+    tuned_inductance,
+)
 from morphogen.homogenization.tortuosity import Tortuosity, bruggeman_fit, tortuosity_factor
 from morphogen.homogenization.worst_stress import WorstStress, worst_stress
 from morphogen.homogenization.xfem import (
@@ -243,7 +261,9 @@ __all__ = [
     "Damage",
     "DangVan",
     "Dislocations",
+    "DynamicDensity",
     "EffectiveLaw",
+    "Electrodes",
     "FEElasticProblem",
     "FEThermalProblem",
     "FFTElasticProblem",
@@ -257,6 +277,7 @@ __all__ = [
     "LevelSetSample",
     "LimitAnalysis",
     "LimitCell",
+    "LoadedBands",
     "Loading",
     "LoadingPath",
     "Matake",
@@ -271,6 +292,7 @@ __all__ = [
     "PeriodicElement",
     "PeriodicSolution",
     "PhaseStatistics",
+    "PiezoCell",
     "PlaneElasticProblem",
     "PlaneThermalProblem",
     "Plasticity",
@@ -279,6 +301,9 @@ __all__ = [
     "PlateStrength",
     "Polycrystal",
     "Response",
+    "RowScattering",
+    "RowTransmissibility",
+    "Shunt",
     "Sines",
     "Solution",
     "SpaceFrame",
@@ -305,6 +330,7 @@ __all__ = [
     "conductivity_tensor",
     "coupled_problem",
     "coupled_tensors",
+    "dynamic_density",
     "electromagnetic_band_structure",
     "equivalent_fluid",
     "fatigue",
@@ -318,6 +344,7 @@ __all__ = [
     "laminate_bloch",
     "laminate_buckling",
     "laminate_waves",
+    "loaded_band_structure",
     "long_wavelength_speeds",
     "make_problem",
     "materials_from_config",
@@ -327,6 +354,7 @@ __all__ = [
     "panel_deflection",
     "panel_frequencies",
     "panel_orders",
+    "patch_capacitance",
     "path_beremin",
     "path_bifurcation",
     "path_fatigue",
@@ -343,6 +371,8 @@ __all__ = [
     "plate_waves",
     "poroelastic_tensors",
     "post_bifurcation",
+    "row_scattering",
+    "row_transmissibility",
     "scalar_band_structure",
     "section_stiffness",
     "simulate_point",
@@ -354,6 +384,7 @@ __all__ = [
     "thermal_expansion",
     "tortuosity_factor",
     "train_ntfa",
+    "tuned_inductance",
     "wave_attenuation",
     "worst_stress",
 ]

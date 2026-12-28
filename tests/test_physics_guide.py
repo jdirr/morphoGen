@@ -127,7 +127,8 @@ def test_guide_commands_parse():
             words = shlex.split(line, comments=True)
             if words and words[0] == "morphogen":
                 commands.append(words)
-    assert {words[1] for words in commands} == {"run", "homogenize", "bands"}
+    shown = {"run", "homogenize", "bands", "row", "dynamic-density"}
+    assert {words[1] for words in commands} == shown
     properties = set()
     for words in commands:
         args = parser.parse_args(words[1:])

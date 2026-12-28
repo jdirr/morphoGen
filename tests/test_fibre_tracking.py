@@ -8,6 +8,7 @@ watershed of the sections made public."""
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -165,15 +166,284 @@ def test_the_watershed_of_the_sections():
 
 
 def test_the_centre_of_a_disc_cut_by_the_frame():
-    from morphogen.morphology.fibre_tracking import _uncut
+    """From the centroid of the part of a disc inside a side, whose distance to the side is
+    that of a circular segment; a disc clear of the frame is left alone."""
+    from morphogen.morphology.fibre_tracking import whole_centres
 
     r, box = 2.0, np.array([20.0, 20.0])
     for x in (-1.5, -0.4, 0.0, 0.7, 1.9):
-        visible = r * r * math.acos(-x / r) + x * math.sqrt(r * r - x * x)
-        np.testing.assert_allclose(_uncut(np.array([0.3, 9.0]), visible, r, box), [x, 9.0])
-        np.testing.assert_allclose(_uncut(np.array([19.7, 9.0]), visible, r, box), [20 - x, 9.0])
-        np.testing.assert_allclose(_uncut(np.array([9.0, 0.2]), visible, r, box), [9.0, x])
-    np.testing.assert_allclose(_uncut(np.array([5.0, 5.0]), math.pi * r * r, r, box), [5.0, 5.0])
+        area = r * r * math.acos(-x / r) + x * math.sqrt(r * r - x * x)
+        c = x + 2.0 / 3.0 * (r * r - x * x) ** 1.5 / area
+        parts = np.array([[c, 9.0], [20.0 - c, 9.0], [9.0, c], [9.0, 20.0 - c]])
+        whole = np.array([[x, 9.0], [20.0 - x, 9.0], [9.0, x], [9.0, 20.0 - x]])
+        found = whole_centres(parts, r, np.zeros(2), box)
+        np.testing.assert_allclose(found, whole, atol=2e-3)
+    np.testing.assert_allclose(whole_centres([[5.0, 5.0]], r, np.zeros(2), box), [[5.0, 5.0]])
+
+
+def test_the_centre_of_a_tilted_section_cut_by_sides_and_corners():
+    """Ellipses of any direction, cut by a side or by two at a corner, their parts sampled
+    on a fine grid: their centres are found again."""
+    from morphogen.morphology.fibre_tracking import whole_centres
+
+    rng = np.random.default_rng(1)
+    box = np.array([10.0, 12.0])
+    g = (np.arange(1200) + 0.5) / 100.0
+    x, y = np.meshgrid(g[:1000], g, indexing="ij")
+    n = 24
+    angle, tilt = rng.uniform(0.0, 2.0 * np.pi, n), np.tan(np.radians(rng.uniform(0.0, 60.0, n)))
+    slope = tilt[:, None] * np.stack([np.cos(angle), np.sin(angle)], axis=1)
+    radius = rng.uniform(1.0, 1.6, n)
+    # a third at a corner, the others across the first side
+    centre = np.stack([rng.uniform(-0.6, 0.8, n), rng.uniform(4.0, 8.0, n)], axis=1)
+    centre[::3, 1] = 12.0 - rng.uniform(-0.6, 0.8, len(centre[::3]))
+    parts = np.empty((n, 2))
+    for i in range(n):
+        dx, dy = x - centre[i, 0], y - centre[i, 1]
+        along = (dx * slope[i, 0] + dy * slope[i, 1]) ** 2 / (1.0 + slope[i] @ slope[i])
+        inside = dx**2 + dy**2 - along <= radius[i] ** 2
+        parts[i] = x[inside].mean(), y[inside].mean()
+    assert np.linalg.norm(parts - centre, axis=1).max() > 0.5
+    found = whole_centres(parts, radius, slope, box)
+    np.testing.assert_allclose(found, centre, atol=0.02)
+
+
+def test_the_centre_where_the_frame_is_narrower_than_the_section():
+    """Along an axis on which the section covers the frame, the centroid is the frame's
+    middle wherever the centre is: it is kept. So is one that no section has."""
+    from morphogen.morphology.fibre_tracking import whole_centres
+
+    for box in ([2.0, 20.0], [2.0, 2.0]):
+        g = np.array([[1.0, 1.0 if box[1] == 2.0 else 9.0]])
+        np.testing.assert_allclose(whole_centres(g, 2.5, [0.0, 0.0], box), g, atol=1e-6)
+    # frames that sections of any size and direction cover: rounding moves none
+    rng = np.random.default_rng(0)
+    for _ in range(300):
+        box, slope = rng.uniform(1.0, 2.5, 2), rng.uniform(-2.0, 2.0, 2)
+        kept = whole_centres(box[None] / 2, rng.uniform(2.6, 6.0), slope, box)
+        np.testing.assert_allclose(kept, box[None] / 2, atol=1e-9)
+    # a frame of 2 across, a fibre of 5: across it kept, along it found from its part
+    found = whole_centres([[1.0, 1.0]], 2.5, [0.0, 0.0], [2.0, 20.0])
+    assert found[0, 0] == pytest.approx(1.0, abs=1e-6) and -1.0 < found[0, 1] < 0.0
+    outside = np.array([[-0.5, 9.0]])
+    np.testing.assert_array_equal(whole_centres(outside, 2.0, [0.0, 0.0], [20.0, 20.0]), outside)
+
+
+def _ply(tilt, radius=4.0, n=64, depth=48, s=4):
+    """Fibres at an angle ``tilt`` (degrees) in rows, two of which the frame cuts all along,
+    on voxels with their partial volumes, and the exact centres (fibre, slice, 2)."""
+    slope = math.tan(math.radians(tilt))
+    g = (np.arange(n * s) + 0.5) / s
+    x, y = np.meshgrid(g, g, indexing="ij")
+    rows = (1.0, 12.0, 23.0, 34.0, 45.0, 62.0)
+    lines = [(row, c) for row in rows for c in np.arange(-88.0, 153.0, 22.0)]
+    data, centres = np.zeros((n, n, depth)), np.zeros((len(lines), depth, 2))
+    for k in range(depth):
+        fine = np.zeros(x.shape, dtype=bool)
+        for i, (row, c) in enumerate(lines):
+            at = c + slope * (k + 0.5 - depth / 2)
+            centres[i, k] = row, at
+            fine |= ((y - at) * math.cos(math.radians(tilt))) ** 2 + (x - row) ** 2 < radius**2
+        data[:, :, k] = fine.reshape(n, s, n, s).mean(axis=(1, 3))
+    return data, centres
+
+
+@pytest.mark.parametrize("detect", ["sections", "templates"])
+@pytest.mark.parametrize("tilt", [0.0, 30.0, 45.0])
+def test_fibres_cut_by_the_frame_keep_their_centres_and_directions(tilt, detect):
+    """Fibres that leave by the sides, and rows that the frame cuts all along: the centres
+    of the sections cut are those of the fibres, where their centroids are off, and the
+    directions follow."""
+    radius = 4.0
+    data, centres = _ply(tilt, radius)
+    kwargs = {"threshold": 0.5} if detect == "sections" else {"radius": radius}
+    tracks = track_fibres(data, detect=detect, **kwargs)
+    long = np.bincount(tracks.fibre)[tracks.fibre] >= 8
+    off, was = [], []
+    for k in range(data.shape[2]):
+        here = np.flatnonzero((tracks.slice == k) & tracks.cut & long)
+        for j in here:
+            d = np.linalg.norm(centres[:, k] - tracks.centre[j], axis=1)
+            off.append(d.min())
+            was.append(np.linalg.norm(centres[np.argmin(d), k] - tracks.centroid[j]))
+    assert len(off) > 100
+    assert np.mean(was) > 0.7 and np.mean(off) < 0.25 * np.mean(was)
+    np.testing.assert_array_equal(tracks.centre[~tracks.cut], tracks.centroid[~tracks.cut])
+    for i in np.flatnonzero(np.bincount(tracks.fibre) >= 8):
+        line = tracks.centreline(int(i))
+        z = line[:, 2] - line[:, 2].mean()
+        slope = z @ (line[:, :2] - line[:, :2].mean(axis=0)) / (z @ z)
+        assert abs(math.degrees(math.atan(np.hypot(*slope))) - tilt) < 2.0
+    # the rows cut all along have the radius of the others
+    assert np.ptp(tracks.radii()[np.bincount(tracks.fibre) >= 8]) < 0.1 * radius
+
+
+def _oblique(tilt, radius=3.5, shape=(56, 96, 24), fraction=0.5, s=3, seed=0):
+    """Parallel fibres packed closely at an angle ``tilt`` (degrees), a packing of discs
+    stretched to their sections, on voxels with their partial volumes; the exact centres."""
+    from scipy import spatial
+
+    rng = np.random.default_rng(seed)
+    c, slope = math.cos(math.radians(tilt)), math.tan(math.radians(tilt))
+    step = math.sqrt(2.0 * math.pi * radius**2 / (math.sqrt(3.0) * fraction))
+    reach = shape[1] + slope * shape[2]
+    p = np.array([(i * step * math.sqrt(0.75), (j + 0.5 * (i % 2)) * step)
+                  for i in range(-2, int(1.2 * shape[0] / step) + 3)
+                  for j in range(-2, int(reach * c / step) + 3)])  # fmt: skip
+    p += rng.uniform(-0.3, 0.3, p.shape) * step
+    for _ in range(300):  # pushed apart until none overlap
+        q = spatial.cKDTree(p).query_pairs(2.02 * radius, output_type="ndarray")
+        if not len(q):
+            break
+        d = p[q[:, 1]] - p[q[:, 0]]
+        size = np.linalg.norm(d, axis=1, keepdims=True)
+        push = 0.5 * (2.03 * radius - size) * d / size
+        np.add.at(p, q[:, 1], push)
+        np.add.at(p, q[:, 0], -push)
+    z = np.arange(shape[2]) + 0.5 - shape[2] / 2
+    centres = np.stack([np.repeat(p[:, :1], len(z), axis=1),
+                        p[:, 1:] / c - 0.5 * slope * shape[2] + slope * z], axis=2)  # fmt: skip
+    x = ((np.arange(shape[0] * s) + 0.5) / s)[:, None]
+    y = ((np.arange(shape[1] * s) + 0.5) / s)[None]
+    data = np.zeros(shape)
+    for k in range(shape[2]):
+        fine = np.zeros((len(x), y.size), dtype=bool)
+        for a, b in centres[:, k]:
+            fine |= ((y - b) * c) ** 2 + (x - a) ** 2 < radius**2
+        data[:, :, k] = fine.reshape(shape[0], s, shape[1], s).mean(axis=(1, 3))
+    return data, centres
+
+
+@pytest.mark.parametrize("given", [True, False])
+@pytest.mark.parametrize("tilt", [45.0, 60.0, 68.0])
+def test_templates_find_an_oblique_fibre_once(tilt, given):
+    """The section of an oblique fibre is an ellipse, which a disc matches near each of its
+    ends: with templates of its shape every fibre has one centre in each slice, its own, and
+    is followed whole, touching neighbours and all."""
+    radius = 3.5
+    data, centres = _oblique(tilt, radius)
+    tracks = track_fibres(data, detect="templates", radius=radius if given else None)
+    half = 1.5 * radius * np.array([1.0, 1.0 / math.cos(math.radians(tilt))])
+    side = np.array(data.shape[:2])
+    owner = np.full(len(tracks.fibre), -1)  # the fibre of each section clear of the sides
+    off = []
+    for k in range(data.shape[2]):
+        here = np.flatnonzero(tracks.slice == k)
+        d = np.linalg.norm(tracks.centre[here][:, None] - centres[None, :, k], axis=2)
+        inner = np.all((centres[:, k] > half) & (centres[:, k] < side - half), axis=1)
+        near = np.argmin(d, axis=1)
+        owner[here] = np.where(inner[near], near, -1)
+        np.testing.assert_array_equal(np.bincount(near, minlength=len(centres))[inner], 1)
+        across = (tracks.centre[here] - centres[near, k]) * [1.0, radius * 1.5 / half[1]]
+        off.append(np.linalg.norm(across, axis=1)[inner[near]])
+    assert np.concatenate(off).mean() < 0.06 * radius
+    assert np.concatenate(off).max() < 0.2 * radius
+    for i in np.unique(owner[owner >= 0]):
+        assert len(np.unique(tracks.fibre[owner == i])) == 1
+    assert np.median(tracks.radii()) == pytest.approx(radius, rel=0.02)
+
+
+@pytest.mark.parametrize("tilt", [45.0, 60.0])
+def test_oblique_fibres_that_the_sides_cut_in_noise(tilt):
+    """The centroid of a cut section is taken over the pixels about the centre of the whole
+    one: those about the centroid itself hold more of the matrix, whose noise draws it in."""
+    radius = 3.5
+    data, centres = _oblique(tilt, radius)
+    data = data + np.random.default_rng(5).normal(0.0, 0.4, data.shape)
+    tracks = track_fibres(data, detect="templates", radius=radius)
+    across = [1.0, math.cos(math.radians(tilt))]
+    axis = np.array([0.0, math.tan(math.radians(tilt)), 1.0]) * across[1]
+    angles, off = [], []
+    for i in range(tracks.count):
+        rows = np.flatnonzero(tracks.fibre == i)
+        if len(rows) < 8 or not 0.0 < tracks.cut[rows].mean() < 0.7:
+            continue
+        z = tracks.slice[rows] - tracks.slice[rows].mean()
+        found = np.append(z @ tracks.centre[rows] / (z @ z), 1.0)
+        cosine = found @ axis / np.linalg.norm(found)
+        angles.append(math.degrees(math.acos(min(1.0, cosine))))
+        for j in rows[tracks.cut[rows]]:
+            d = (tracks.centre[j] - centres[:, tracks.slice[j]]) * across
+            off.append(np.linalg.norm(d, axis=1).min())
+    assert len(angles) >= 15 and len(off) > 80
+    assert np.mean(angles) < 0.9
+    assert np.mean(off) < 0.1 * radius
+
+
+def test_plies_of_two_directions_found_by_templates():
+    """Plies across each other, at 0 and 60 degrees: each fibre once in every slice."""
+    radius = 3.5
+    oblique, a = _oblique(60.0, radius)
+    upright, b = _oblique(0.0, radius, seed=1)
+    data = np.concatenate([oblique, upright])
+    tracks = track_fibres(data, detect="templates", radius=radius)
+    seen = 0
+    for ply, centres in enumerate((a, b)):
+        width = radius * np.array([1.0, [2.0, 1.0][ply]])
+        for k in range(data.shape[2]):
+            here = tracks.centre[tracks.slice == k] - [ply * len(oblique), 0.0]
+            c = centres[:, k]
+            near = np.linalg.norm((here[:, None] - c[None]) / width, axis=2) < 0.6
+            inner = np.all((c > 1.5 * width) & (c < oblique.shape[:2] - 1.5 * width), axis=1)
+            np.testing.assert_array_equal(near.sum(axis=0)[inner], 1)
+            seen += np.sum(inner)
+    assert seen > 1000
+
+
+def test_the_directions_that_templates_take():
+    """Read from the shifts of the slices: none for upright fibres, noisy or not, that of
+    oblique ones within a few degrees, and one of the two that lean opposite ways, whose
+    sections are the same."""
+    from morphogen.morphology.fibre_tracking import _directions
+
+    noise = np.random.default_rng(3).normal(0.0, 0.3, (56, 96, 24))
+    for tilt in (0.0, 20.0):
+        data = np.moveaxis(_oblique(tilt)[0] + noise, 2, 0)
+        np.testing.assert_array_equal(_directions(data, 3.5, "contrast", None, 0.1, 1.0), [[0, 0]])
+    for tilt in (45.0, 60.0, 68.0):
+        data = np.moveaxis(_oblique(tilt)[0] + noise, 2, 0)
+        found = _directions(data, 3.5, "contrast", None, 0.1, 1.0)
+        assert len(found) == 1
+        assert np.degrees(np.arctan(found[0, 1])) == pytest.approx(tilt, abs=4.0)
+        assert abs(found[0, 0]) < 0.1
+    # slices half as far apart: half the shift from one to the next
+    data = np.moveaxis(_oblique(math.degrees(math.atan(1.0)))[0], 2, 0)
+    found = _directions(data, 3.5, "contrast", None, 0.1, 2.0)
+    assert np.degrees(np.arctan(found[0, 1])) == pytest.approx(math.degrees(math.atan(2)), abs=4.0)
+    both = np.concatenate([data, data[:, :, ::-1]], axis=1)
+    assert len(_directions(both, 3.5, "contrast", None, 0.1, 1.0)) == 1
+
+
+def test_the_realization_of_fibres_cut_by_the_frame():
+    """The solid of the measured fibres has the fraction of the image, up to its sides; with
+    the centroids of the parts in the image it is too large beside them."""
+    data, _ = _ply(30.0)
+    tracks = track_fibres(data, threshold=0.5)
+    shape, side = data.shape, np.zeros(data.shape, dtype=bool)
+    side[:5] = side[-5:] = True
+    solid = tracks.structure(smoothing=0.0).voxelize(shape, supersampling=2).data
+    parts = replace(tracks, centre=tracks.centroid)
+    before = parts.structure(smoothing=0.0).voxelize(shape, supersampling=2).data
+    true = float(data[side].mean())
+    assert abs(float(solid[side].mean()) - true) < 0.35 * abs(float(before[side].mean()) - true)
+
+
+def test_a_fibre_seen_too_little_for_a_direction_is_taken_upright():
+    """Two sections cut by the frame that noise put far apart: the shift between them is no
+    direction, and their centres stay within a radius of their centroids. Another fibre,
+    clear of the frame, gives the radius."""
+    centroid = np.array([[1.0, 10.0], [1.2, 16.0], [10.0, 20.0], [10.0, 20.0]])
+    tracks = FibreTracks(2, np.array([0, 0, 1, 1]), np.array([0, 1, 0, 1]), centroid,
+                         np.array([6.0, 6.0, 4.0 * np.pi, 4.0 * np.pi]), (1.0, 1.0, 1.0),
+                         (0.0, 0.0, 0.0), (20, 30, 2), np.zeros(2, int),
+                         cut=np.array([True, True, False, False]))  # fmt: skip
+    np.testing.assert_allclose(tracks.radii(), 2.0)
+    whole = tracks.uncut()
+    np.testing.assert_allclose(whole.centre[:2, 1], centroid[:2, 1], atol=1e-6)
+    assert np.all(whole.centre[:2, 0] < centroid[:2, 0] - 0.1)
+    assert np.all(whole.centre[:2, 0] > centroid[:2, 0] - 2.0)
+    np.testing.assert_array_equal(whole.centre[2:], centroid[2:])
+    np.testing.assert_array_equal(tracks.centre, centroid)  # the tracks given are not changed
 
 
 def test_a_periodic_cell_of_a_periodic_specimen(wavy):
@@ -320,10 +590,10 @@ def test_the_radius_of_the_templates_is_found(wavy):
 
     _, micro, image = wavy
     fill = np.moveaxis(np.asarray(image.data, float), 2, 0)
-    assert _template_radius(fill) * 0.5 == pytest.approx(2.5, rel=0.06)
+    assert _template_radius(fill)[0] * 0.5 == pytest.approx(2.5, rel=0.06)
     coarse = np.moveaxis(np.asarray(micro.voxelize((40, 40, 80), supersampling=4).data, float),
                          2, 0)  # fmt: skip
-    assert _template_radius(coarse) * 1.0 == pytest.approx(2.5, rel=0.06)
+    assert _template_radius(coarse)[0] * 1.0 == pytest.approx(2.5, rel=0.06)
 
 
 def test_the_likelihood_of_the_templates():

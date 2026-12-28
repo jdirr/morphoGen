@@ -124,7 +124,8 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
             "coupled", "poroelastic", "flow", "mesh_flow", "plane_flow", "packed_beds",
             "tortuosity", "magnetics", "magnetoelastic", "micromagnetics"),
         "waves and vibrations": (
-            "harmonic", "attenuation", "bloch", "photonic", "acoustics"),
+            "harmonic", "attenuation", "bloch", "loaded_waves", "photonic", "acoustics",
+            "condensed", "rows", "shunts", "dynamic_density"),
         "plates, frames and hierarchical structures": (
             "plates", "beam_sections", "panels", "plate_buckling", "plate_collapse",
             "plate_strength", "frames", "networks", "strands", "coextrusion", "hierarchy",
@@ -180,7 +181,8 @@ STAGES: tuple[Stage, ...] = (
           "every direction, waves, compression and indentation, parts from CAD files, "
           "lattice structures of struts, printability, laser-treated sheets, kirigami "
           "sheets, dynamics",
-          ("homogenize", "periodic", "directional", "bands", "compress", "indent",
+          ("homogenize", "periodic", "directional", "bands", "row", "dynamic-density",
+           "compress", "indent",
            "structure", "lattice", "printability", "laser", "kirigami", "radioss"),
           "simulate"),
     Stage("share", "Export and compare",
