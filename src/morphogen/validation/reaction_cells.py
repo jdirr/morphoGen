@@ -5,9 +5,10 @@ stiffness computed again, and cells grown again from their parameters.
 diffusion and computed the effective elasticity of each. The record on Zenodo (20658912, CC BY
 4.0, 309 MB) holds the cells (1: material, 0: void), the four parameters of each (``Da``,
 ``Db``, ``f`` and ``k``) and its moduli and Poisson's ratios over those of the material:
-:func:`fetch` reads the database out of its archive, :func:`read` some of its cells. The record
-says neither how the patterns became cells nor how they were computed, and the paper could not be
-read here: what follows was found in the data (:mod:`morphogen` theory notes, §407).
+:func:`fetch` reads the database out of its archive, :func:`read` some of its cells. The paper
+gives the system of equations, the ranges of the parameters and a finite element code on a regular
+grid; neither the threshold that makes a cell of a concentration, nor the initial state, nor the
+elements. What follows on those was found in the data (:mod:`morphogen` theory notes, §407).
 
 **What the numbers mean.** The cells that are all material (31 % of them) have a Young's modulus
 of 1 and a Poisson's ratio of 0.35 (:data:`POISSON`): plane stress. Their shear modulus is 133/135
@@ -19,13 +20,15 @@ along the columns of a cell and ``y`` along its rows, as in an image.
 **The stiffness** (:func:`stiffness`): the FFT solver on each pixel divided ``refine`` times, in
 plane stress by the plane strain of an equivalent material. The corners of the pixels hold
 singular stresses, so that the stiffness converges as the size of the elements to the power
-:data:`CORNER`: :func:`converged` extrapolates two refinements.
+:data:`CORNER`: :func:`converged` extrapolates two refinements. :func:`as_published` computes the
+moduli with the elements of the authors and as they define them, and finds the published ones to
+a millionth: their shear moduli are 2.4 % above the converged ones, the error of their mesh.
 
 **The growth** (:func:`grow`): the parameters are those of Gray and Scott's system (``Da`` and
 ``Db`` the diffusion of the two species, ``f`` the feed, ``k`` the kill) on the pixels, with a unit
 time step, and the material is where the second species exceeds :data:`THRESHOLD`, a value found on
 the densities of 21 sets of parameters. A few sets close to the limits of the patterns grow or
-die with their initial state, which the record does not give.
+die with their initial state, which is not published.
 
 Deng, H., Zhao, Q., Liu, T., Zhang, Z., Zhu, Z., Zhou, Y., Peng, H.-X., Yang, W., Gao, H., Zhou, H.
 (2026). Beyond unit cells: programmable morphogenetic design of irregular architected materials.
@@ -58,6 +61,11 @@ THRESHOLD = 0.23
 #: The order of convergence of the stiffness with the size of the elements: twice the exponent
 #: of the displacements at a corner of 270 degrees of material, free on its sides (Williams 1952)
 CORNER = 2 * 0.5444837
+#: The stiffness of the authors' elements against the mode that their single point does not feel,
+#: over the shear modulus: the default of their code
+HOURGLASS = 0.005
+#: The stiffness of the voids of the authors over that of the material, read on the emptiest cells
+FILLER = 1e-8
 
 
 def fetch(directory, *, timeout: float = 900.0) -> Path:
@@ -139,8 +147,8 @@ def stiffness(cell, refine: int = 2, *, tol: float = 1e-5, maxiter: int = 5000) 
     materials = {1: material, 0: Material(void=True)}
     if fine.all():
         materials = {1: material}
-    problem = FFTElasticProblem(VoxelImage(fine[:, :, None], periodic=True), materials,
-                                tol=tol, maxiter=maxiter)  # fmt: skip
+    problem = FFTElasticProblem(VoxelImage(fine[:, :, None], periodic=True), materials, tol=tol,
+                                maxiter=maxiter)  # fmt: skip
     law = np.zeros((3, 3))
     for column, (i, j) in enumerate(((0, 0), (1, 1), (0, 1))):
         strain = np.zeros((3, 3))
@@ -151,6 +159,68 @@ def stiffness(cell, refine: int = 2, *, tol: float = 1e-5, maxiter: int = 5000) 
     return {"Ex": float(1 / s[1, 1]), "Ey": float(1 / s[0, 0]),
             "Gxy": float(2 * (1 + nu) / s[2, 2]), "nu_xy": float(-s[0, 1] / s[1, 1]),
             "nu_yx": float(-s[0, 1] / s[0, 0])}  # fmt: skip
+
+
+def _published_law(cell, refine: int = 2) -> np.ndarray:
+    """The stiffness (3 x 3) of a cell in plane stress for the strains along x, along y and in
+    shear, with the elements of the authors (:func:`as_published`), by a direct solver."""
+    from scipy import sparse
+    from scipy.sparse.linalg import splu
+
+    nu = POISSON
+    elastic = np.array([[1, nu, 0], [nu, 1, 0], [0, 0, (1 - nu) / 2]]) / (1 - nu**2)
+    corners = np.array([[0, 0], [1, 0], [1, 1], [0, 1]])
+    slopes = corners - 0.5  # of the shape functions at the centre of a square of unit side
+    b = np.zeros((3, 8))
+    b[0, 0::2], b[1, 1::2] = slopes.T
+    b[2, 0::2], b[2, 1::2] = slopes[:, 1], slopes[:, 0]
+    element = b.T @ elastic @ b
+    mode = np.array([1.0, -1.0, 1.0, -1.0]) / 4  # that the centre does not feel
+    resisting = HOURGLASS * elastic[2, 2] * (slopes**2).sum() * np.outer(mode, mode)
+    for axis in (0, 1):
+        element[axis::2, axis::2] += resisting
+
+    fine = np.repeat(np.repeat(np.asarray(cell) > 0, refine, axis=0), refine, axis=1)
+    weights = np.where(fine.ravel(), 1.0, FILLER)
+    n, m = fine.shape
+    row, column = np.indices((n, m)).reshape(2, -1)
+    nodes = np.stack([(row + y) % n * m + (column + x) % m for x, y in corners], axis=1)
+    dofs = np.stack([2 * nodes, 2 * nodes + 1], axis=2).reshape(-1, 8)
+    size = 2 * n * m
+    matrix = sparse.coo_matrix(
+        ((weights[:, None, None] * element).ravel(),
+         (np.repeat(dofs, 8, axis=1).ravel(), np.tile(dofs, (1, 8)).ravel())),
+        shape=(size, size)).tocsc()  # fmt: skip
+    uniform = np.zeros((8, 3))  # the displacements of the corners in the three unit strains
+    uniform[0::2, 0], uniform[1::2, 1] = corners.T
+    uniform[0::2, 2], uniform[1::2, 2] = corners[:, 1] / 2, corners[:, 0] / 2
+    forces = -element @ uniform
+    loads = np.stack([np.bincount(dofs.ravel(), np.outer(weights, f).ravel(), size)
+                      for f in forces.T], axis=1)  # fmt: skip
+    moved = np.zeros((size, 3))
+    solver = splu(matrix[2:, 2:], permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0.0,
+                  options={"SymmetricMode": True})  # fmt: skip
+    moved[2:] = solver.solve(loads[2:])  # one node held
+    total = moved[dofs] + uniform
+    return np.einsum("e,eik,ij,ejl->kl", weights, total, element, total, optimize=True) / (n * m)
+
+
+def as_published(cell, refine: int = 2) -> dict[str, float]:
+    """The moduli of a cell as the authors computed them, over those of the material: ``Ex``,
+    ``Ey`` and ``Gxy`` are the published ones (:func:`shear`) to a millionth.
+
+    Their paper gives a finite element code, a regular grid and a compliant phase in the voids.
+    The rest was found on the cells of the database: each pixel is divided in 2 x 2 elements of
+    four nodes integrated at one point, with the stiffness :data:`HOURGLASS` that the code gives by
+    default to the mode which that point does not feel; the voids have :data:`FILLER` times the
+    stiffness of the material; and the Young's moduli are those of a cell that cannot shear.
+    ``nu_xy`` and ``nu_yx`` are the ratios of the same cell; those of the database are not (theory
+    notes, §407). A cell of 200 x 200 pixels takes about ten seconds and 1 GB."""
+    law = _published_law(cell, refine)
+    s = np.linalg.inv(law[:2, :2])  # no shear strain
+    return {"Ex": float(1 / s[0, 0]), "Ey": float(1 / s[1, 1]),
+            "Gxy": float(2 * (1 + POISSON) / np.linalg.inv(law)[2, 2]),
+            "nu_xy": float(-s[0, 1] / s[0, 0]), "nu_yx": float(-s[0, 1] / s[1, 1])}  # fmt: skip
 
 
 def converged(cell, refine: int = 2, **options) -> dict[str, float]:

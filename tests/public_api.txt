@@ -12174,7 +12174,7 @@ morphogen.validation.digital_rocks.fetch_plug(directory, *, timeout=900.0)
 morphogen.validation.digital_rocks.fontainebleau(path, *, voxel=None)
 morphogen.validation.digital_rocks.formation_factor(image, *, pores=0, boundary='mirrored', axes=(0, 1, 2), tol=1e-06, maxiter=None, device='cpu')
 morphogen.validation.digital_rocks.mirrored(image, axis)
-morphogen.validation.digital_rocks.permeability(image, *, pores=0, boundary='mirrored', axes=(0, 1, 2), refine=1, tol=0.01, max_steps=None)
+morphogen.validation.digital_rocks.permeability(image, *, pores=0, boundary='mirrored', axes=(0, 1, 2), refine=1, layers=15, tol=0.01, max_steps=None)
 morphogen.validation.digital_rocks.read_box(path)
 morphogen.validation.digital_rocks.read_centres(path)
 morphogen.validation.digital_rocks.read_plug(path, *, slices=160, block=4)
@@ -12229,17 +12229,22 @@ morphogen.validation.foam_crush.likeness(copy, original, motion)
 morphogen.validation.foam_crush.register(copy, original, *, step=0.2, blur=0.25, turns=90)
 morphogen.validation.foam_crush.scales(surface, density)
 morphogen.validation.foam_scans.AIR
+morphogen.validation.foam_scans.CROSSING
 morphogen.validation.foam_scans.DENSITY
 morphogen.validation.foam_scans.DIAMETER
 morphogen.validation.foam_scans.FILES
 morphogen.validation.foam_scans.HEIGHT
+morphogen.validation.foam_scans.LIGAMENT
 morphogen.validation.foam_scans.OFFSET
 morphogen.validation.foam_scans.SCANS
 morphogen.validation.foam_scans.SOLID
+morphogen.validation.foam_scans.THREE_POINTED
 morphogen.validation.foam_scans.VOXEL
 morphogen.validation.foam_scans.compress(frame, strain, *, steps=20, area=None, monitor=None, **options)
-morphogen.validation.foam_scans.core_frame(struts, *, radius=None, height=None, pieces=2, thinnest=0.03, young=1.0, poisson=0.45)
+morphogen.validation.foam_scans.core_frame(struts, *, radius=None, height=None, pieces=2, thinnest=0.03, young=1.0, poisson=0.45, crossing=None)
 morphogen.validation.foam_scans.fetch(names, directory, *, timeout=600.0, largest=50000000.0)
+morphogen.validation.foam_scans.flare(position)
+morphogen.validation.foam_scans.kelvin_modulus(density, elongation=1.0, *, poisson=0.49)
 morphogen.validation.foam_scans.load_curve(path)
 morphogen.validation.foam_scans.network(scan, content=None, *, merge=0.5)
 morphogen.validation.foam_scans.read_gray(path, shape=(593, 751, 751))
@@ -12611,25 +12616,6 @@ morphogen.validation.polyurethane.fetch_polyurethane_fields(directory, *, timeou
 morphogen.validation.polyurethane.polyurethane_curves()
 morphogen.validation.polyurethane.polyurethane_field_test(directory, *, pixel=None, window=60.0, every=1, **options)
 morphogen.validation.polyurethane.prepare_polyurethane_curves(directory, output=None, *, block=4)
-morphogen.validation.precompressed_beam.BEAM
-morphogen.validation.precompressed_beam.CAI
-morphogen.validation.precompressed_beam.CurvedBeam(slopes, lengths)
-morphogen.validation.precompressed_beam.CurvedBeam.centre_line(self, spacing)
-morphogen.validation.precompressed_beam.CurvedBeam.ends
-morphogen.validation.precompressed_beam.CurvedBeam.published(cls)
-morphogen.validation.precompressed_beam.FRAME
-morphogen.validation.precompressed_beam.LAYOUT
-morphogen.validation.precompressed_beam.MASS
-morphogen.validation.precompressed_beam.PLATE
-morphogen.validation.precompressed_beam.SPACER
-morphogen.validation.precompressed_beam.beam_cell(*, spacing=1.0, layers=3, thickness=None)
-morphogen.validation.precompressed_beam.beam_materials(mesh, *, poisson=None, light=False)
-morphogen.validation.precompressed_beam.guided_elastica(beam, bending, displacements)
-morphogen.validation.precompressed_beam.lumped_gap(stiffness, *, mass=None, width=None, points=4000)
-morphogen.validation.precompressed_beam.resonances(precompressions, *, mass=None, poisson=0.0, light=True, spacing=0.5, steps=8)
-morphogen.validation.precompressed_beam.resonator_cell(*, spacing=1.0, thickness=None)
-morphogen.validation.precompressed_beam.resonator_stiffness(precompression, *, bending=None)
-morphogen.validation.precompressed_beam.transfer_matrix(omega, stiffness, *, mass=None, width=None)
 morphogen.validation.porous_ice.ELASTICITY
 morphogen.validation.porous_ice.FILES
 morphogen.validation.porous_ice.GLEN
@@ -12649,6 +12635,25 @@ morphogen.validation.porous_ice.read_table(path)
 morphogen.validation.porous_ice.sampled(cell, side)
 morphogen.validation.porous_ice.surface_ratio(cell)
 morphogen.validation.porous_ice.uniform_strain(axes, strain_rate, slip=None)
+morphogen.validation.precompressed_beam.BEAM
+morphogen.validation.precompressed_beam.CAI
+morphogen.validation.precompressed_beam.CurvedBeam(slopes, lengths)
+morphogen.validation.precompressed_beam.CurvedBeam.centre_line(self, spacing)
+morphogen.validation.precompressed_beam.CurvedBeam.ends
+morphogen.validation.precompressed_beam.CurvedBeam.published(cls)
+morphogen.validation.precompressed_beam.FRAME
+morphogen.validation.precompressed_beam.LAYOUT
+morphogen.validation.precompressed_beam.MASS
+morphogen.validation.precompressed_beam.PLATE
+morphogen.validation.precompressed_beam.SPACER
+morphogen.validation.precompressed_beam.beam_cell(*, spacing=1.0, layers=3, thickness=None)
+morphogen.validation.precompressed_beam.beam_materials(mesh, *, poisson=None, light=False)
+morphogen.validation.precompressed_beam.guided_elastica(beam, bending, displacements)
+morphogen.validation.precompressed_beam.lumped_gap(stiffness, *, mass=None, width=None, points=4000)
+morphogen.validation.precompressed_beam.resonances(precompressions, *, mass=None, poisson=0.0, light=True, spacing=0.5, steps=8)
+morphogen.validation.precompressed_beam.resonator_cell(*, spacing=1.0, thickness=None)
+morphogen.validation.precompressed_beam.resonator_stiffness(precompression, *, bending=None)
+morphogen.validation.precompressed_beam.transfer_matrix(omega, stiffness, *, mass=None, width=None)
 morphogen.validation.printed_bars.Coupon(test, number, axis, side, raster, gap, width, thickness, weight, force, travel=None, strain=None, strain_force=None)
 morphogen.validation.printed_bars.Coupon.modulus(self, window=None)
 morphogen.validation.printed_bars.Coupon.orientation
@@ -12781,12 +12786,15 @@ morphogen.validation.prisms_fatigue.simulate(volume, *, cycles=1, steps=20, mate
 morphogen.validation.prisms_fatigue.strain_path(cycles=1, steps=20)
 morphogen.validation.reaction_cells.CORNER
 morphogen.validation.reaction_cells.DATABASE
+morphogen.validation.reaction_cells.FILLER
+morphogen.validation.reaction_cells.HOURGLASS
 morphogen.validation.reaction_cells.PARAMETERS
 morphogen.validation.reaction_cells.POISSON
 morphogen.validation.reaction_cells.PROPERTIES
 morphogen.validation.reaction_cells.RECORD
 morphogen.validation.reaction_cells.SHEAR_POISSON
 morphogen.validation.reaction_cells.THRESHOLD
+morphogen.validation.reaction_cells.as_published(cell, refine=2)
 morphogen.validation.reaction_cells.by_young(properties)
 morphogen.validation.reaction_cells.converged(cell, refine=2, **options)
 morphogen.validation.reaction_cells.fetch(directory, *, timeout=900.0)

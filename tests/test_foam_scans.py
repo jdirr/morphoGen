@@ -104,6 +104,34 @@ def test_the_frame_between_the_platens():
         fs.core_frame(net, radius=0.5, height=(40.0, 50.0))
 
 
+def test_the_sections_of_the_ligaments_of_another_foam():
+    """The shape of Gong et al. (2005) keeps the volume of each strut, times the crossing: thin at
+    the middle, thick at the nodes. Their model gives the moduli of their Table 6 (%)."""
+    net = _columns(n=1, levels=3)
+    plain = fs.core_frame(net, pieces=9)
+    shaped = fs.core_frame(net, pieces=9, crossing=1.5)
+    volume = [(f.radii**2 * f.lengths()).sum() for f in (plain, shaped)]
+    assert volume[1] == pytest.approx(1.5 * volume[0], rel=1e-6)
+    assert shaped.radii.max() / shaped.radii.min() > 1.9
+    height = shaped.nodes[shaped.struts, 2].mean(axis=1)
+    thin = height[np.argsort(shaped.radii)[:2]]  # the middles of the two struts of the column
+    np.testing.assert_allclose(np.sort(thin), [5.0, 15.0], atol=0.2)
+    assert fs.flare(0.0) == 1.0 and fs.flare(0.5) == pytest.approx(6.625)
+    assert fs.THREE_POINTED == pytest.approx(1.68, abs=0.005)
+    for elongation, density, published in ((1.281, 0.0236, 0.151), (1.256, 0.0244, 0.156),
+                                           (1.233, 0.0282, 0.203)):  # fmt: skip
+        found = 100 * fs.kelvin_modulus(density, elongation)
+        assert found == pytest.approx(published, rel=0.022)
+    # without the crossing the beams would hold their volume: 12 ligaments in 8 sqrt(2) lengths^3
+    square = (0.0207 / 0.1803) ** (2 / 1.7392)
+    beams = 12 / (8 * math.sqrt(2)) * (math.sqrt(3) - math.pi / 2) * square * (86 / 80 + 13 / 12)
+    assert beams / 0.0207 == pytest.approx(fs.CROSSING, abs=0.005)
+    with pytest.raises(ValueError, match="elongation"):
+        fs.kelvin_modulus(0.02, 1.4)
+    with pytest.raises(ValueError, match="density"):
+        fs.kelvin_modulus(2.07)
+
+
 def test_the_stiffness_of_a_column_and_its_buckling():
     """A column hardly bent: ``E A / L``; then its load saturates near that of Euler, the ends
     clamped. Of several columns apart, one alone is kept."""

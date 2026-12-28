@@ -5,14 +5,16 @@ against the public database of Deng et al. (2026) (:mod:`morphogen.validation.re
    scale of the shear moduli.
 2. The stiffness of cells taken at random, by the FFT solver on one and two elements per side of a
    pixel, extrapolated: against the published moduli.
-3. Cells grown from the parameters of others by the Gray-Scott generator: their density and their
+3. The same cells with the elements of the authors and their definition of the moduli: the published
+   values themselves.
+4. Cells grown from the parameters of others by the Gray-Scott generator: their density and their
    wavelength against those of the repeats of the database, which differ by their seeds alone.
 
 The archive (309 MB) is read at run time and checked against its sum into the data directory; the
 results go to the output directory as JSON.
 
 Usage: python examples/reaction_cells.py [data directory] [output directory] [cells] [sets]
-       (60 cells and 100 sets by default: about 20 minutes on four cores)
+       (60 cells and 100 sets by default: about 25 minutes on four cores)
 """
 
 import json
@@ -33,7 +35,8 @@ def computed(job):
     row, cell = job
     found = [rc.stiffness(cell, refine, tol=1e-4) for refine in (1, 2)]
     limit = {k: found[1][k] + (found[1][k] - found[0][k]) / (2**rc.CORNER - 1) for k in NAMES}
-    return row, [[values[k] for k in NAMES] for values in (*found, limit)]
+    theirs = rc.as_published(cell)
+    return row, [[values[k] for k in NAMES] for values in (*found, limit, theirs)]
 
 
 def grown(job):
@@ -96,9 +99,12 @@ if __name__ == "__main__":
     results["stiffness"] = {"rows": rows.tolist(), "published": published.tolist(),
                             "computed": ours.tolist()}  # fmt: skip
     print(f"the stiffness of {cells} cells over the published one:")
-    for k, name in enumerate(("one element per pixel", "two", "extrapolated")):
+    for k, name in enumerate(("one element per pixel", "two", "extrapolated",
+                              "as the authors")):  # fmt: skip
         for m, what in enumerate(NAMES):
             print(f"  {name}, {what}: {spread(ours[:, k, m] / published[:, m] - 1)}")
+    largest = np.abs(ours[:, 3, :3] / published[:, :3] - 1).max()
+    print(f"  the moduli as the authors compute them: within {largest:.1e} of the published ones")
 
     cells_of = [found for _, found in picked]
     density = np.array([np.mean(a) for a, _ in growth]) - [f.mean() for f in cells_of]

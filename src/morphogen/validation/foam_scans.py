@@ -23,6 +23,15 @@ not give the Young's modulus of the polymer. The load is proportional to it, so 
 number to be fitted: the shape of the curve, and where along its height the foam crushes
 (:func:`solid_profile` of the scans, :func:`strut_profile` of the frame), are predicted.
 
+**Another foam of the same kind.** Gong, Kyriakides & Jang (2005) measured polyester urethane foams
+of 3 to 100 pores per inch and a ligament of one of them: :data:`LIGAMENT`, its Young's modulus.
+Their ligaments have a three-pointed section and thicken towards the nodes, where the beams cross:
+:func:`core_frame` takes their shape in place of that of the scan (``crossing``), and
+:func:`kelvin_modulus` is the modulus of their model.
+
+Gong, L., Kyriakides, S., Jang, W.-Y. (2005). Compressive response of open-cell foams. Part I:
+Morphology and elastic properties. *Int. J. Solids Struct.* 42, 1355–1379.
+
 Ruf, M., Steeb, H. (2023). In situ micro-XRCT data set of an open-cell polyurethane foam sample
 under uniaxial compression load. DaRUS, doi:10.18419/darus-3010.
 """
@@ -71,6 +80,11 @@ OFFSET = (70, 110, 110)
 AIR, SOLID = 9070.0, 17200.0
 #: The densities (kg/m³) of the foam (its data sheet) and of polyurethane
 DENSITY = {"foam": 25.0, "polyurethane": 1200.0}
+#: Gong et al. (2005): the Young's modulus (MPa) of a ligament of a polyester urethane foam, "of
+#: qualitative value"; the bending stiffness of their three-pointed section over that of the disc
+#: of the same area; the volume of the beams of their model, which cross in the nodes, over that
+#: of a foam of 2.07 % of solid
+LIGAMENT, THREE_POINTED, CROSSING = 69.0, 0.1338 * 4 * np.pi, 1.48
 
 
 def fetch(names, directory, *, timeout: float = 600.0, largest: float = 5e7) -> dict:
@@ -153,19 +167,63 @@ def network(scan, content=None, *, merge: float = 0.5):
                          keep=("x-", "x+"), spacing=VOXEL)  # fmt: skip
 
 
+def flare(position) -> np.ndarray:
+    """The area of the section of a ligament over that at its middle, at a ``position`` from the
+    middle over the length between the nodes (-0.5 to 0.5): 6.6 at the nodes (Gong et al. 2005)."""
+    x = np.asarray(position, dtype=float) ** 2
+    return 86.0 * x**2 + x + 1.0
+
+
+def kelvin_modulus(density: float, elongation: float = 1.0, *, poisson: float = 0.49) -> float:
+    """The Young's modulus of a foam along its rise over that of its polymer, by the model of Gong
+    et al. (2005): Kelvin's cells ``elongation`` times as high as they are wide (1 to 1.3, where
+    their fit of the ``density`` gives the values of their Table 6 within 2 %), their ligaments
+    beams of three-pointed section that thicken as :func:`flare`, sheared as well as bent."""
+    if not 1.0 <= elongation <= 1.3:
+        raise ValueError(f"elongation: 1 to 1.3, got {elongation!r}")
+    if not 0.0 < density < 0.1:
+        raise ValueError(f"density: the share of solid of a foam, below 0.1, got {density!r}")
+    fits = (1.0, 1.1, 1.2, 1.3)  # density = scale * (radius at the middle over length) ** power
+    power = np.interp(elongation, fits, (1.7392, 1.7426, 1.7433, 1.7449))
+    scale = np.interp(elongation, fits, (0.1803, 0.1791, 0.1637, 0.1580))
+    square = (density / scale) ** (2 / power)
+    area, inertia = np.sqrt(3) - np.pi / 2, 0.1338  # over the radius squared, the area squared
+    bending, axial, shear = 0.0168241, 0.654375, 2 * 1.24 * (1 + poisson)
+    rise = np.arctan(elongation)
+    stretch = axial * (np.sin(rise) ** 2 + shear * np.cos(rise) ** 2)
+    return float(inertia * area**2 * np.sin(rise) * square**2
+                 / (bending + 2 * inertia * area * stretch * square))  # fmt: skip
+
+
 def core_frame(struts, *, radius: float | None = None, height=None, pieces: int = 2,
-               thinnest: float = 0.03, young: float = 1.0, poisson: float = 0.45):  # fmt: skip
+               thinnest: float = 0.03, young: float = 1.0, poisson: float = 0.45,
+               crossing: float | None = None):  # fmt: skip
     """The frame of the struts of a :func:`network` between two platens: those within ``radius``
     (mm) of the axis (None: all) and between the ``height`` (mm: two numbers; None: the end faces),
     each cut in ``pieces``, no beam thinner than ``thinnest`` (mm: a third of a voxel), the parts
     that do not carry left out. The height is the third axis of the frame; its ``metadata`` hold
-    the nodes at the ``bottom`` and at the ``top``."""
+    the nodes at the ``bottom`` and at the ``top``.
+
+    ``crossing``: None for the sections of the scan, where the struts that meet in a node share its
+    volume. A number for the shape that Gong et al. (2005) measured along the ligaments of such
+    foams, :func:`flare`, the beams of a strut holding that many times its volume, since they
+    cross in the nodes (:data:`CROSSING`); it needs several ``pieces``."""
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
 
     from morphogen.lattices.buckling import StrutFrame
 
-    points, beams, radii, _ = struts.pieces(pieces)
+    points, beams, radii, owner = struts.pieces(pieces)
+    if crossing is not None:
+        lengths = np.linalg.norm(points[beams[:, 1]] - points[beams[:, 0]], axis=1)
+        whole = np.bincount(owner, lengths)[owner]
+        ahead = np.cumsum(lengths) - lengths  # the pieces of a strut follow one another
+        first = np.flatnonzero(np.r_[True, np.diff(owner) != 0])
+        along = ahead - np.repeat(ahead[first], np.diff(np.r_[first, len(owner)]))
+        shape = flare((along + 0.5 * lengths) / whole - 0.5)
+        volume = np.bincount(owner, np.pi * radii**2 * lengths)[owner]
+        shape *= crossing * volume / np.bincount(owner, shape * lengths)[owner]
+        radii = np.sqrt(shape / np.pi)
     z = points[:, 0]
     low, high = (z.min(), z.max()) if height is None else height
     if height is None:  # the ends of the struts on the faces lie within a voxel of them

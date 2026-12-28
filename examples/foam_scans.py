@@ -8,6 +8,9 @@ scan at rest, compressed as a frame, against its load curve and its later scans
    rotations: the shape of the load curve, and the Young's modulus of the polymer that would
    give the measured loads.
 4. Where the foam is crushed: the solid in ten parts of its height, in the frame and in the scans.
+5. The modulus at small strains of a core of 12 mm, its struts with the sections of the scan, then
+   with the shape that Gong et al. (2005) measured on the ligaments of such foams, against the
+   Kelvin cells of their model and with the modulus of the polymer that they measured.
 
 The files (0.86 GB, the gray image the most of it) are fetched at run time into the data directory
 and checked against their SHA-256 sums; the network is kept in the output directory, and the results
@@ -19,7 +22,7 @@ Usage: python examples/foam_scans.py [data directory] [output directory] [radius
        nominal compression reached (0.1; beyond about 0.17 the struts snap one after the other,
        and the steps become very short)
        (about five minutes for the network and an hour for the whole foam, two minutes for a core
-       of 12 mm, 6 GB)
+       of 12 mm, two for the last part, 6 GB)
 """
 
 import json
@@ -103,4 +106,26 @@ for name, displacement in fs.SCANS.items():
     "strain": found["strain"].tolist(), "stress over modulus": found["stress"].tolist(),
     "measured (kPa)": measured.tolist(), "profiles": profiles, "beams": frame.n_struts,
 }, indent=1))  # fmt: skip
+
+print("a core of 12 mm at a strain of 0.001, its struts in 6 pieces, modulus over the polymer's:")
+span = np.abs(struts.nodes[struts.struts[:, 1]] - struts.nodes[struts.struts[:, 0]]).mean(axis=0)
+elongation = 2 * span[0] / (span[1] + span[2])
+small = {}
+for name, crossing in (("sections of the scan", None), ("shape of Gong et al.", fs.CROSSING)):
+    core = fs.core_frame(struts, radius=12.0, pieces=6, crossing=crossing)
+    small[name] = float(fs.compress(core, 1e-3, steps=1)["stress"][-1] / 1e-3)
+    print(f"  {name}: {100 * small[name]:.4f} %", flush=True)
+stiffer = fs.THREE_POINTED * small["shape of Gong et al."] / small["sections of the scan"]
+cells = fs.kelvin_modulus(fs.DENSITY["foam"] / fs.DENSITY["polyurethane"], elongation)
+print(f"with a three-pointed section, {stiffer:.1f} times stiffer than the scan's; Kelvin cells "
+      f"{elongation:.2f} times as high as wide: {100 * cells:.3f} %")  # fmt: skip
+print("strain, stress of the foam (kPa) with that factor and the modulus of a ligament, measured:")
+for at in (0.002, 0.01, 0.02, 0.03, 0.05, 0.1):
+    if at <= found["strain"][-1] * 1.001:
+        frame_stress = 1e3 * fs.LIGAMENT * stiffer * np.interp(at, found["strain"], found["stress"])
+        print(f"  {at:.3f}  {frame_stress:.2f}  "
+              f"{np.interp(at, curve['strain'], curve['stress']):.2f}")  # fmt: skip
+(out / "foam_scans_small.json").write_text(json.dumps(
+    {**small, "stiffer": stiffer, "elongation": float(elongation), "Kelvin cells": cells},
+    indent=1))  # fmt: skip
 print(f"done in {time.time() - start:.0f} s; results in {out}")

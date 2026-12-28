@@ -933,6 +933,29 @@ def test_the_permeability_of_a_layer_of_pores():
         dr.permeability(image, refine=0)
 
 
+def test_the_permeability_between_layers_of_fluid():
+    """A long slit between layers of fluid: that of Poiseuille less the losses at its two ends. A
+    pore that leaves the image where it does not enter it is closed by the joined faces, open
+    between the layers."""
+    from morphogen.image import VoxelImage
+    from morphogen.validation import digital_rocks as dr
+
+    data = np.ones((60, 1, 12), dtype=np.uint8)
+    data[:, :, 3:9] = 0
+    slit = VoxelImage(data, spacing=(1e-6,) * 3)
+    exact = 0.5 * 6e-6**2 / 12 / dr.MILLIDARCY
+    found = [dr.permeability(slit, boundary="layer", axes=(0,), layers=n, tol=1e-4)["permeability"]
+             for n in (15, 30)]  # fmt: skip
+    assert 0.9 * exact < found[0] < exact
+    assert found[1] == pytest.approx(found[0], rel=0.005)  # the fluid itself resists nothing
+    bent = np.ones((40, 1, 12), dtype=np.uint8)
+    bent[:20, :, 1:5] = bent[20:, :, 7:11] = bent[18:22, :, 1:11] = 0
+    pore = VoxelImage(bent, spacing=(1e-6,) * 3)
+    closed = dr.permeability(pore, boundary="periodic", axes=(0,), tol=1e-4)["permeability"]
+    opened = dr.permeability(pore, boundary="layer", axes=(0,), tol=1e-4)["permeability"]
+    assert abs(closed) < 1e-3 * opened
+
+
 def test_the_castlegate_plug_read(tmp_path, monkeypatch):
     """The first slices of the plug out of its archive of several bzip2 streams, their voxels
     gathered by majority; an archive without the cube, or cut short, refused."""
