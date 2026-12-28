@@ -290,14 +290,17 @@ watershed. The centroids of each slice are linked to the predictions of the fibr
 missed are bridged, and sections merged with a neighbour's are shared or passed by. Tracks
 broken for up to two diameters are stitched back (`stitch`).
 
-`detect="templates"` finds the fibres of each slice by a template instead: a disc of the
-fibre's `radius` (found if not given) against a darker surround, matched to the grey levels.
+`detect="templates"` finds the fibres of each slice by a template instead: a section of the
+fibre's `radius` (found if not given) against a darker surround, matched to the grey levels. The
+section is a disc, or for fibres at more than some 36° to the axis the ellipse of their direction,
+read from the shift of the image from slice to slice; plies of several directions have a template
+each.
 It finds touching fibres that the watershed merges, and it holds at four pixels across a
 fibre, where the sections fail. On the hand-marked slice of Emerson et al. (2017) it finds
 99.7 % of the fibres against 97.3 % for the sections (§337). `score="likelihood"` is the
 score of Creveling et al. (2019), which merges touching fibres. On their synthetic scans, whose
 fibres are known, the templates follow every fibre whole from 8.8 pixels across, up to 60° from the
-axis, and 84 to 96 % of them at 4.1 pixels (§383).
+axis, and 91 to 98 % of them at 4.1 pixels (§383).
 
 The sides of the image cut fibres, and the centroid of a cut section is that of its part in the
 image. `tracks.centre` holds the centre of the whole section instead, found from the fibre's radius
