@@ -10,8 +10,8 @@ Changes go through pull requests to `main`. The *Development* page of the docume
 ([docs/development.md](docs/development.md)) describes the environment
 (`python -m pip install -e ".[dev]"`) and the checks. Before a pull request:
 
-* `ruff check src tests examples docs benchmarks` and `ruff format --check src tests
-  examples docs benchmarks` pass.
+* `ruff check src tests tools examples docs benchmarks` and `ruff format --check src tests
+  tools examples docs benchmarks` pass.
 * `python -m pytest -n auto` passes. With `-m "not slow"`, the fast tier runs in about a
   third of the time.
 * New code comes with its tests. Mark the tests that take more than about 15 s with
@@ -24,9 +24,10 @@ Changes go through pull requests to `main`. The *Development* page of the docume
 * `tools/ci_local.sh` runs the continuous integration jobs of your system in their own
   environments, when GitHub Actions does not.
 * The documentation follows the code: the docstrings (Sphinx roles, ``double
-  backquotes`` for code), the formulas and their references in `docs/theory.md`, an
-  entry in `CHANGELOG.md`. `python -m sphinx -b html -W docs site` builds the site
-  without warnings.
+  backquotes`` for code), the formulas and their references in `docs/theory.md`. Each
+  change has its entry of the change log in a file of its own in `changes/`
+  ([changes/README.md](changes/README.md)). `python -m sphinx -b html -W docs site` builds
+  the site without warnings.
 * The pages stay runnable. The Python snippets of the tutorials (`docs/tutorial*.md`),
   the recipes (`docs/howto.md`), the landing page and the guide to the physics run one
   after another in one session. The tests run them (`tests/test_tutorial.py`,
