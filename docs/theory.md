@@ -41081,7 +41081,7 @@ Published values, relative to the matrix or to the weak plane:
 | The same, 400 on 512² | 1.025 ± 0.005 | 1.027 ± 0.004 (a) |
 | 200 equal pores, 5 %, 256³ | 0.880 ± 0.009 | 0.871 (b) |
 | 200 equal pores, 25 %, 256³ | 0.556 ± 0.021 | 0.535 (b) |
-| 200 equal pores, 40 %, 256³ | 0.407 ± 0.012 | 0.412 (b) |
+| 200 equal pores, 40 %, 256³ | 0.406 ± 0.012 | 0.412 (b) |
 | 200 equal pores, 50 %, 256³ | 0.302 ± 0.006 | 0.305 (b) |
 | Grains of the plane, a weak plane, `β` = 10, 1,024 on 512² | 1.41 ± 0.04 | 1.42 ± 0.04 (c) |
 | The same, `β` = 50 | 1.47 ± 0.06 | 1.47 ± 0.04 (c) |

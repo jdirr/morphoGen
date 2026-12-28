@@ -385,7 +385,7 @@ The case studies that compare are written so that each step can be checked:
   2021, 2022): sections of fibres (1.025 ± 0.005 for 1.027), polycrystals with a weak plane (1.41
   ± 0.04 in the plane and 5.15 ± 0.15 in space, for 1.42 ± 0.04 and 5.17 read on their figures).
   Pores packed as in the paper, with the gaps seen on its figure, give 0.880 ± 0.009, 0.556 ±
-  0.021, 0.407 ± 0.012 and 0.302 ± 0.006 at 5, 25, 40 and 50 %, for one cell each at 0.871, 0.535,
+  0.021, 0.406 ± 0.012 and 0.302 ± 0.006 at 5, 25, 40 and 50 %, for one cell each at 0.871, 0.535,
   0.412 and 0.305.
 * [The grains of printed IN625, grown from the scan](theory.md) (§355): the melt pool of single
   tracks measured by NIST, and no other data, give the columns and the `<100>` texture of the two
