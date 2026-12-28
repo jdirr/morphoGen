@@ -188,7 +188,8 @@
                              and their orientations, in windows of the map
 ``laser_grains``             Grains of a metal printed by laser, grown track by track and layer
                              by layer behind the melt pool (epitaxy, competition of <100>),
-                             as one phase or two (austenite and ferrite)
+                             as one phase or two (austenite and ferrite); or from the
+                             melting history of a simulation of the pool
 ``image``                    The microstructure of an image (a tomography, a stack of
                              sections), segmented into phases with implicit functions at
                              any point, in windows of the image

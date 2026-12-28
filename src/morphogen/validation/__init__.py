@@ -120,7 +120,9 @@ with them.
   those of NIST's maps (AMB2022-04-MaTTO);
 * :mod:`morphogen.validation.two_phase_steel`: the 316L steel of Rolchigo et al. (2027), whose
   pools solidify as austenite at their border and as ferrite in their middle, by the same model
-  with two phases: the share of ferrite, the size of its grains and the texture;
+  with two phases: the share of ferrite, the size of its grains and the texture; from a pool of
+  given shape, or from the melting history of the authors' simulation
+  (:func:`~morphogen.validation.two_phase_steel.history_section`);
 * :mod:`morphogen.validation.sea_urchin`: the stereom of a sea urchin (Jessop et al. 2024): the 24
   samples of their Table 1 (``TABLE``), windows of their scan, and the sizes, the order and the
   connections of its networks, against which :mod:`morphogen.models.stereom` is set;

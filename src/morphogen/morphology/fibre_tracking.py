@@ -35,10 +35,19 @@ without a section stays open for ``max_gap`` slices, then ends; a section left o
 a fibre. A fibre never branches, and has at most one section per slice: the centroids in
 the order of the slices are its centre line, bridged straight across the slices it missed.
 
+**The sections cut by the frame.** The centroid of a section that the sides of the image
+cut is that of its part in the image: 0.42 radius off the centre of an upright fibre that a
+side cuts in half, more off that of a tilted one. Once the fibres are linked, the centre of
+such a section is moved to that of the whole one: the section of a cylinder of the fibre's
+radius and mean direction (an ellipse) whose part in the frame has the centroid measured
+(:func:`whole_centres`; a fibre of fewer than five sections is taken upright). The radius is
+that of the sections of the fibre clear of the frame, or the median of the other fibres' for
+one that never is. A centre may lie out of the image. The centroids measured stay in
+``FibreTracks.centroid``.
+
 **A periodic cell.** :meth:`FibreTracks.periodic` makes the fibres a cell periodic along
-the three axes of the image's box, for the periodic solvers: the sections cut by the frame
-put back whole (the centre of a disc of the fibre's radius whose part inside has their
-area), the fibres whose mean centre lies in the box kept (each once), the drift of each
+the three axes of the image's box, for the periodic solvers: the fibres whose mean centre
+lies in the box kept (each once), the drift of each
 fibre over the height taken off so that it closes on itself, and the overlaps on the torus
 removed by the steps of ``long_fibers``.
 
@@ -68,7 +77,7 @@ Typical use::
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 from scipy import ndimage, spatial
@@ -77,7 +86,8 @@ from morphogen.image import VoxelImage
 
 #: The share of the median area of a slice above which a section may hold several fibres
 MERGED_AREA = 1.4
-#: The observations of a fibre over which its motion is taken to predict its centre
+#: The observations of a fibre over which its motion is taken to predict its centre, and the
+#: least that give its direction
 MEMORY = 5
 _PLANE = np.ones((3, 3), dtype=bool)
 
@@ -85,14 +95,15 @@ _PLANE = np.ones((3, 3), dtype=bool)
 @dataclass
 class FibreTracks:
     """Fibres tracked through the slices normal to ``axis``: for each observation (a section
-    of a fibre in a slice) its ``fibre``, its ``slice`` index and the ``centre`` (n x 2, in
-    the axes of the plane, the other two in increasing order, physical) and ``area`` of its
-    section; the ``spacing``, ``origin`` and ``shape`` of the image; the number of slices each
-    fibre skipped (``gaps``); whether each section touches the frame of its slice
-    (``cut``; merged sections included), and whether it was merged with a neighbour's and
-    left whole (``merged``: more than 1.4 times the typical section of the image; its
-    centroid is not the fibre's, and the centre line passes it by); the broken tracks
-    joined (``stitches``)."""
+    of a fibre in a slice) its ``fibre``, its ``slice`` index, the ``centre`` of the fibre
+    (n x 2, in the axes of the plane, the other two in increasing order, physical) and the
+    ``area`` of its section in the image; the ``spacing``, ``origin`` and ``shape`` of the
+    image; the number of slices each fibre skipped (``gaps``); whether each section touches
+    the frame of its slice (``cut``; merged sections included), and whether it was merged
+    with a neighbour's and left whole (``merged``: more than 1.4 times the typical section
+    of the image; its centroid is not the fibre's, and the centre line passes it by); the
+    broken tracks joined (``stitches``); the ``centroid`` of the part of each section in the
+    image, which is its centre but for the sections cut by the frame (:meth:`uncut`)."""
 
     axis: int
     fibre: np.ndarray
@@ -106,8 +117,11 @@ class FibreTracks:
     cut: np.ndarray = field(repr=False, default=None)
     merged: np.ndarray = field(repr=False, default=None)
     stitches: int = 0
+    centroid: np.ndarray = field(repr=False, default=None)
 
     def __post_init__(self) -> None:
+        if self.centroid is None:
+            self.centroid = np.array(self.centre, dtype=float)
         if self.cut is None:
             self.cut = np.zeros(len(self.fibre), dtype=bool)
         if self.merged is None:
@@ -188,12 +202,15 @@ class FibreTracks:
 
     def radii(self) -> np.ndarray:
         """The equivalent radius of each fibre, ``sqrt(A cos t / pi)`` for the median area
-        ``A`` of its sections (those clear of the frame, if any) and its mean tilt ``t`` to
-        the axis."""
+        ``A`` of its sections clear of the frame and its mean tilt ``t`` to the axis; the
+        median radius of the others for a fibre whose every section the frame cuts (if
+        they all are, that of the parts in the image)."""
         out = np.zeros(self.count)
+        clear = np.zeros(self.count, dtype=bool)
         for i in range(self.count):
             idx = self._of(i, clean=True)
             inside = idx[~self.cut[idx]]
+            clear[i] = len(inside) > 0
             idx = inside if len(inside) else idx
             line = self.centreline(i)
             if len(line) > 1:
@@ -202,6 +219,38 @@ class FibreTracks:
             else:
                 cos = 1.0
             out[i] = math.sqrt(float(np.median(self.area[idx])) * cos / math.pi)
+        if clear.any():
+            out[~clear] = float(np.median(out[clear]))
+        return out
+
+    def uncut(self) -> FibreTracks:
+        """The same tracks, the centres of the sections cut by the frame moved from the
+        centroids of their parts in the image to those of the whole sections
+        (:func:`whole_centres`), each that of a cylinder of the fibre's radius
+        (:meth:`radii`) along its mean direction, fitted on its sections clear of the frame
+        when it has five or more, else on all; a fibre of fewer than five sections, whose
+        direction is not known, is taken upright. Sections merged with a neighbour's are
+        left as they are. :func:`track_fibres` returns its tracks so."""
+        centre = np.array(self.centroid, dtype=float)
+        out = replace(self, centre=centre)
+        rows = np.flatnonzero(self.cut & ~self.merged)
+        if not len(rows):
+            return out
+        slope = np.zeros((self.count, 2))
+        for i in np.unique(self.fibre[rows]):
+            idx = self._of(int(i), clean=True)
+            inside = idx[~self.cut[idx]]
+            idx = inside if len(inside) >= MEMORY else idx
+            if len(idx) >= MEMORY:
+                z = self._height(self.slice[idx])
+                z = z - z.mean()
+                slope[i] = z @ (centre[idx] - centre[idx].mean(axis=0)) / (z @ z)
+        axes = list(self.plane_axes)
+        origin = np.asarray(self.origin, float)[axes]
+        box = np.asarray(self.shape, float)[axes] * np.asarray(self.spacing, float)[axes]
+        of = self.fibre[rows]
+        centre[rows] = origin + whole_centres(centre[rows] - origin, out.radii()[of],
+                                              slope[of], box)  # fmt: skip
         return out
 
     def angles(self, *, smoothing: float | None = None, min_slices: int = 2) -> np.ndarray:
@@ -353,10 +402,7 @@ class FibreTracks:
         the periodic solvers (see the module):
 
         * the fibres that span at least ``min_fraction`` of the slices, held at their ends
-          over the slices they miss, of their own radii (:meth:`radii`; the median of the
-          others for a fibre whose every section is cut by the frame) or ``radius``;
-        * a section cut by a side of the frame has its centre moved to that of a disc of
-          the fibre's radius whose part inside the frame has the section's area;
+          over the slices they miss, of their own radii (:meth:`radii`) or ``radius``;
         * the fibres whose mean centre lies in the box are kept, whole, the others left
           out: each fibre counts once, and the expected volume fraction is that of the
           region (a fibre of a periodic image seen on both sides is kept on one);
@@ -389,23 +435,13 @@ class FibreTracks:
         box = np.array([self.shape[u] * self.spacing[u], self.shape[v] * self.spacing[v]])
         period = n * h
         keep = np.nonzero(self.span() >= max(2, int(min_fraction * n)))[0]
-        if radius is None:
-            radii_all = self.radii()
-            clear = np.zeros(self.count, dtype=bool)
-            clear[self.fibre[~self.cut]] = True
-            typical = float(np.median(radii_all[clear] if clear.any() else radii_all))
-            radii_all[~clear] = typical  # always cut: the radius of the others
-        else:
-            radii_all = np.full(self.count, float(radius))
+        radii_all = self.radii() if radius is None else np.full(self.count, float(radius))
         s = self._smoothing(smoothing)
         lines, radii, weight = [], [], []
         for i in keep:
             idx = self._of(int(i), clean=True)
             r = float(radii_all[i])
             c = self.centre[idx] - lo
-            for q, j in enumerate(idx):
-                if self.cut[j]:
-                    c[q] = _uncut(c[q], float(self.area[j]), r, box)
             k = self.slice[idx]
             ks = np.arange(n)
             line = np.stack([np.interp(ks, k, c[:, t]) for t in range(2)], axis=1)
@@ -504,34 +540,74 @@ class FibreTracks:
         return round((float(point[a]) - self.origin[a]) / self.spacing[a] - 0.5)
 
 
-def _uncut(c: np.ndarray, area: float, r: float, box: np.ndarray) -> np.ndarray:
-    """The centre of a disc of radius ``r`` cut by the nearest side of the frame ``[0,
-    box]``, whose part inside has the area ``area`` (its centroid ``c`` moved along the
-    normal of that side; the area of the part of a disc of centre ``x`` inside the
-    half-plane ``x >= 0`` is ``r^2 acos(-x/r) + x sqrt(r^2 - x^2)``)."""
-    from scipy.optimize import brentq
+def _framed(x: np.ndarray, r: np.ndarray, slope: np.ndarray,
+            box: np.ndarray) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
+    """The area and the centroid of the parts in the frame ``[0, box]`` of the sections, by the
+    plane, of cylinders of radii ``r`` and directions ``(slope, 1)`` through ``x``: the
+    ellipses ``|d|^2 - (d . slope)^2 / (1 + |slope|^2) <= r^2``, cut in strips along the first
+    axis at the 24 heights of Gauss and Legendre between the sides normal to the second."""
+    node, weight = np.polynomial.legendre.leggauss(24)
+    t = 1.0 + np.sum(slope * slope, axis=1)
+    a, b = 1.0 - slope[:, 0] ** 2 / t, -slope[:, 0] * slope[:, 1] / t
+    top = r * np.sqrt(a * t)  # the half height; the determinant of the form is 1 / t
+    lo = np.arcsin(np.clip(-x[:, 1] / top, -1.0, 1.0))
+    hi = np.arcsin(np.clip((box[1] - x[:, 1]) / top, -1.0, 1.0))
+    angle = 0.5 * (hi + lo)[:, None] + 0.5 * (hi - lo)[:, None] * node
+    v = top[:, None] * np.sin(angle)
+    w = (0.5 * (hi - lo) * top)[:, None] * weight * np.cos(angle)
+    middle = x[:, :1] - (b / a)[:, None] * v
+    half = (r / np.sqrt(a))[:, None] * np.cos(angle)
+    left, right = np.clip(middle - half, 0.0, box[0]), np.clip(middle + half, 0.0, box[0])
+    area = np.sum(w * (right - left), axis=1)
+    first = np.sum(w * 0.5 * (right**2 - left**2), axis=1)
+    second = np.sum(w * (right - left) * (x[:, 1:] + v), axis=1)
+    return area, np.stack([first, second], axis=1) / np.maximum(area, 1e-300)[:, None]
 
-    gaps = np.array([c[0], box[0] - c[0], c[1], box[1] - c[1]])
-    side = int(np.argmin(gaps))
-    full = math.pi * r * r
-    if area >= full:
-        return c
 
-    def inside(x):
-        x = min(max(x, -r), r)
-        return r * r * math.acos(-x / r) + x * math.sqrt(max(r * r - x * x, 0.0)) - area
-
-    x = brentq(inside, -r, r, xtol=1e-10)
-    out = np.array(c, float)
-    if side == 0:
-        out[0] = x
-    elif side == 1:
-        out[0] = box[0] - x
-    elif side == 2:
-        out[1] = x
-    else:
-        out[1] = box[1] - x
-    return out
+def whole_centres(centroid, radius, slope, box, *, tol: float = 1e-4) -> np.ndarray:
+    """The centres (n x 2) of the sections of fibres that a frame ``[0, box]`` cuts, from the
+    ``centroid`` (n x 2) of their parts inside: those of the ellipses in which cylinders of
+    ``radius`` (n) and direction ``(slope, 1)`` (n x 2, the shift in the plane per unit of
+    height) cut the plane, whose parts in the frame have these centroids. One side or two are
+    alike; a section clear of the frame keeps its centroid, and a centre may lie outside. By
+    Newton's method, to ``tol`` radii. Where the frame is narrower than a section, its centroid
+    says nothing of its centre that way, and is kept, as it is where no section fits it."""
+    g = np.array(centroid, dtype=float).reshape(-1, 2)
+    r = np.broadcast_to(np.asarray(radius, dtype=float), len(g))
+    s = np.broadcast_to(np.asarray(slope, dtype=float), g.shape)
+    box = np.asarray(box, dtype=float)
+    x = g.copy()
+    todo = np.flatnonzero(r > 0.0)
+    for _ in range(40):
+        if not len(todo):
+            break
+        y, ry, sy = x[todo], r[todo], s[todo]
+        step = 1e-3 * ry
+        at = _framed(y, ry, sy, box)[1]
+        jac = np.empty((len(y), 2, 2))
+        for a in range(2):
+            z = y.copy()
+            z[:, a] += step
+            jac[:, :, a] = (_framed(z, ry, sy, box)[1] - at) / step[:, None]
+        # by its pseudo-inverse: a direction along which the centroid does not follow the centre
+        # (the section covers the frame) is left out, whatever the rounding makes of the other
+        u, d, vt = np.linalg.svd(jac)
+        d = np.divide(1.0, d, out=np.zeros_like(d), where=d > 1e-3)
+        move = np.einsum("nji,nj,nkj,nk->ni", vt, d, u, at - g[todo])
+        size = np.linalg.norm(move, axis=1)
+        move *= np.minimum(1.0, 0.3 * ry / np.maximum(size, 1e-300))[:, None]
+        for _ in range(20):  # a step that takes the section out of the frame: halved
+            out = _framed(y - move, ry, sy, box)[0] <= 1e-9 * ry * ry
+            if not out.any():
+                break
+            move[out] *= 0.5
+        x[todo] = y - move
+        todo = todo[size > tol * ry]
+    if len(todo):  # not settled: kept if the centroid is met, within a hundredth of a radius
+        off = np.linalg.norm(_framed(x[todo], r[todo], s[todo], box)[1] - g[todo], axis=1)
+        lost = todo[~(off <= 0.01 * r[todo])]
+        x[lost] = g[lost]
+    return x
 
 
 def _windowed_gaussian(n: int, h: float, ell: float) -> np.ndarray:
@@ -958,7 +1034,8 @@ def track_fibres(image, *, axis: int = 2, phase: int | None = None,
     in the order of their costs, ``assignment="greedy"``); fibres open for ``max_gap``
     slices without a section; broken tracks, each a diameter long at least, stitched across
     at most ``stitch`` along the axis (physical, by default two diameters of the typical
-    section; 0 for none) where their motions meet within ``max_shift``.
+    section; 0 for none) where their motions meet within ``max_shift``. The sections cut by
+    the frame are put back whole at the end (:meth:`FibreTracks.uncut`).
 
     ``detect="templates"`` finds the fibres of each slice by templates of a section of
     ``radius`` (physical; by default the radius whose template matches best) instead of
@@ -1162,7 +1239,7 @@ def track_fibres(image, *, axis: int = 2, phase: int | None = None,
         fibre, gaps_arr, stitched = _stitch(fibre, sl, centres, merged_obs, gaps_arr,
                                             n_slices, max_shift, most, assignment,
                                             shortest)  # fmt: skip
-    return FibreTracks(
+    tracks = FibreTracks(
         axis=axis,
         fibre=fibre,
         slice=sl,
@@ -1176,6 +1253,7 @@ def track_fibres(image, *, axis: int = 2, phase: int | None = None,
         merged=merged_obs,
         stitches=stitched,
     )
+    return tracks.uncut()
 
 
-__all__ = ["MERGED_AREA", "FibreTracks", "model_centrelines", "track_fibres"]
+__all__ = ["MERGED_AREA", "FibreTracks", "model_centrelines", "track_fibres", "whole_centres"]

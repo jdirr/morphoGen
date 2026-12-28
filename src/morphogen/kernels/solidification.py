@@ -30,6 +30,10 @@ STEPS = 4
 #: The laws of the tips: ``a u + b u^2 + c u^3``, ``a u^b + c`` and ``a exp(b u) + c`` at the
 #: undercooling ``u``
 CUBIC, POWER, EXPONENTIAL = 0, 1, 2
+#: When the solid at the border of a melt of given history leaves the liquidus, as a share of the
+#: time that the melted cell beside it spends above it: from 0.1 to 0.6 the share of ferrite of a
+#: printed 316L goes from 0.795 to 0.808 (theory notes §403)
+EDGE = 0.3
 
 
 @njit(cache=True)
@@ -226,4 +230,145 @@ def solidify(grain, axes, liquidus, rate, laws, sites, site_time, site_phase, fi
             size[jx, jy, jz] = s
         start[jx, jy, jz] = time
         _offer(queue, j, grain, axes, centre, size, start, liquidus, rate, laws[phase[jx, jy, jz]])
+    return grew
+
+
+@njit(cache=True)
+def _fastest(law):
+    """The largest velocity of a law, a little over it: laws of growth need not be monotonic."""
+    out = 0.0
+    for n in range(1, 1001):
+        out = max(out, _velocity(law[4] * n / 1000, law))
+    return 1.001 * out
+
+
+@njit(cache=True)
+def _needed(axes, centre, x, y, z):
+    """The half diagonal of the octahedron of a crystal around ``centre`` that reaches a point."""
+    out = 0.0
+    for k in range(3):
+        d = axes[k, 0] * (x - centre[0]) + axes[k, 1] * (y - centre[1])
+        out += abs(d + axes[k, 2] * (z - centre[2]))
+    return out
+
+
+@njit(cache=True)
+def solidify_history(grain, last, axes, cell, melting, liquidus, rate, laws, event, site_time,
+                     site_phase, first, edge=EDGE):  # fmt: skip
+    """The solidification of cells that melt at given times, each as often as it does: the labels
+    are written in ``grain`` (nx, ny, nz) and the phases that the cells solidified as, from 1, in
+    ``last`` (the cells that never melt keep theirs). The number of nuclei that grew; the cells
+    that no solid reached stay :data:`LIQUID`.
+
+    Lengths are in cells and velocities in cells per second. ``cell``, ``melting``, ``liquidus``
+    and ``rate``: the melted cell of each event (its flat index), the times when it melts and
+    leaves the liquidus and its cooling rate, in the order of ``melting``; ``event``,
+    ``site_time`` and ``site_phase``: the events in which a nucleus starts, in increasing order,
+    its time and its phase, of the grains ``first``, ``first + 1``, ...; ``axes``, ``laws``: as in
+    :func:`solidify`.
+
+    The solid at the border of the melt grows on as the phase 0. It does not melt, and has no time
+    of the liquidus: it is taken to leave it when its melted neighbour has spent the share ``edge``
+    of its time above it. The captures of all the pools are one queue of events. A cell keeps the
+    earliest of those that it was offered; should the cell that offered it melt first, its
+    neighbours are asked again."""
+    nx, ny, nz = grain.shape
+    act = np.zeros(grain.shape, np.uint8)  # the phase that a solid cell grows as
+    turn = np.zeros(grain.shape, np.int32)  # how often a cell has melted
+    now = np.zeros(grain.shape, np.int32)  # the event that it is in
+    best = np.zeros(grain.shape)  # the earliest capture offered to it
+    done = np.full(grain.shape, -np.inf)  # when it solidified
+    start = np.zeros(grain.shape)
+    size = np.zeros(grain.shape, np.float32)
+    centre = np.zeros((nx, ny, nz, 3), np.float32)
+    fastest = np.array([_fastest(law) for law in laws])
+    ask, none = np.int64(-(2**62)), np.int64(0)  # not a nucleus: the border of the melt
+    queue = [(0.0, none, none, none, none)]
+    queue.pop()
+    e = s = grew = 0
+    while e < len(cell) or queue:
+        if e < len(cell) and (not queue or melting[e] <= queue[0][0]):  # a cell melts
+            j = np.int64(cell[e])
+            jx, jy, jz = j // (ny * nz), (j // nz) % ny, j % nz
+            grain[jx, jy, jz], now[jx, jy, jz], best[jx, jy, jz] = LIQUID, e, np.inf
+            turn[jx, jy, jz] += 1
+            t = np.int64(turn[jx, jy, jz])
+            heapq.heappush(queue, (liquidus[e], j, ask, none, t))
+            while s < len(event) and event[s] == e:
+                heapq.heappush(queue, (site_time[s], j, np.int64(-1 - s), none, t))
+                s += 1
+            e += 1
+            continue
+        time, j, i, ti, tj = heapq.heappop(queue)
+        jx, jy, jz = j // (ny * nz), (j // nz) % ny, j % nz
+        if grain[jx, jy, jz] != LIQUID or turn[jx, jy, jz] != tj:
+            continue
+        n = now[jx, jy, jz]
+        if i >= 0:
+            ix, iy, iz = i // (ny * nz), (i // nz) % ny, i % nz
+            if turn[ix, iy, iz] != ti or grain[ix, iy, iz] < 0:  # it has melted since
+                i = ask
+        if i == ask:
+            best[jx, jy, jz] = np.inf
+            here = melting[n] + edge * (liquidus[n] - melting[n])
+            for ix in range(max(jx - 1, 0), min(jx + 2, nx)):
+                for iy in range(max(jy - 1, 0), min(jy + 2, ny)):
+                    for iz in range(max(jz - 1, 0), min(jz + 2, nz)):
+                        if grain[ix, iy, iz] < 0:
+                            continue
+                        c = centre[ix, iy, iz]
+                        if done[ix, iy, iz] < melting[n]:  # older than this pool
+                            act[ix, iy, iz], size[ix, iy, iz], start[ix, iy, iz] = 0, 0.0, here
+                            c[0], c[1], c[2] = ix, iy, iz
+                            q, cold = rate[n], here
+                        else:
+                            m = now[ix, iy, iz]
+                            q = 0.5 * (rate[m] + rate[n])
+                            cold = start[ix, iy, iz]
+                            cold -= rate[m] / q * (cold - liquidus[m])
+                        way = _needed(axes[grain[ix, iy, iz]], c, jx, jy, jz) - size[ix, iy, iz]
+                        t = _arrival(way, start[ix, iy, iz], cold, liquidus[n], q,
+                                     laws[act[ix, iy, iz]])  # fmt: skip
+                        if t < best[jx, jy, jz]:
+                            best[jx, jy, jz] = t
+                            heapq.heappush(queue, (t, j, np.int64((ix * ny + iy) * nz + iz),
+                                                   np.int64(turn[ix, iy, iz]), tj))  # fmt: skip
+            continue
+        if i < 0:
+            g = first - 1 - i
+            act[jx, jy, jz] = site_phase[-1 - i]
+            centre[jx, jy, jz, 0], centre[jx, jy, jz, 1], centre[jx, jy, jz, 2] = jx, jy, jz
+            size[jx, jy, jz] = 0.0
+            grew += 1
+        else:
+            g = grain[ix, iy, iz]
+            old = centre[ix, iy, iz].astype(np.float64)
+            half = max(_needed(axes[g], old, jx, jy, jz), float(size[ix, iy, iz]))
+            new, half = _inherit(axes[g], old, half, jx, jy, jz)
+            act[jx, jy, jz] = act[ix, iy, iz]
+            for k in range(3):
+                centre[jx, jy, jz, k] = new[k]
+            size[jx, jy, jz] = half
+        phase = act[jx, jy, jz]
+        grain[jx, jy, jz], last[jx, jy, jz] = g, phase + 1
+        start[jx, jy, jz] = done[jx, jy, jz] = time
+        for kx in range(max(jx - 1, 0), min(jx + 2, nx)):
+            for ky in range(max(jy - 1, 0), min(jy + 2, ny)):
+                for kz in range(max(jz - 1, 0), min(jz + 2, nz)):
+                    if grain[kx, ky, kz] != LIQUID:
+                        continue
+                    m, bound = now[kx, ky, kz], best[kx, ky, kz]
+                    if liquidus[m] >= bound:  # no tip gets there before the liquidus does
+                        continue
+                    way = _needed(axes[g], centre[jx, jy, jz], kx, ky, kz) - size[jx, jy, jz]
+                    if time + way / fastest[phase] >= bound:
+                        continue
+                    # the undercooling at the start is that of this cell, at its own rate
+                    q = 0.5 * (rate[n] + rate[m])
+                    here = time - rate[n] / q * (time - liquidus[n])
+                    t = _arrival(way, time, here, liquidus[m], q, laws[phase])
+                    if t < bound:
+                        best[kx, ky, kz] = t
+                        heapq.heappush(queue, (t, np.int64((kx * ny + ky) * nz + kz), j, tj,
+                                               np.int64(turn[kx, ky, kz])))  # fmt: skip
     return grew
