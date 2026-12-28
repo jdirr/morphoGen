@@ -91,7 +91,7 @@ def test_catalog_forms_and_cells(workspace):
     assert next(t for t in catalog["tabs"] if t["name"] == "stability")["order"] == 60
     mine = [t for t in catalog["tools"] if t["tab"] == "stability"]
     names = ["frame_bifurcation", "morphology_bifurcation", "path_bifurcation", "band_structure",
-             "row_of_cells", "dynamic_density"]  # fmt: skip
+             "row_of_cells", "dynamic_density", "shunted_patches"]  # fmt: skip
     assert [t["name"] for t in mine] == names
     fields = {f["name"]: f for f in mine[2]["fields"]}
     assert fields["source"]["when"] == {"cell": ["morphology"]} and fields["source"]["required"]

@@ -633,6 +633,15 @@ What changed from one version of morphoGen to the next, newest first.
   and finite elements in finite strains. The resonance falls from 150 to 53 Hz where the article
   has 152 and 52; the gaps are those of the article; the measured ones agree under
   precompression, and at rest lie 17 to 28 % below every model.
+* Piezoelectric patches on circuits in the interface (the tool *Piezoelectric patches on a circuit*,
+  under Stability; §401): a beam with patches or a morphology whose phases are ceramics, in physical
+  units, its circuits tuned to a frequency, against the row without them.
+  `homogenization.patched_beam` meshes and wires such a beam; `piezoelectric_ceramic` gives PZT-4,
+  PZT-5A and PZT-5H poled along an axis, or a `Ceramic` of other constants
+  (`poled_ceramic(..., axis=)`).
+* `patch_capacitance(held="ends")`: the capacitance of a patch in a cell held by its end faces, the
+  one an inductance resonates with. The clamped one, still the default, is smaller (10.9 nF against
+  19.6 nF for PZT-5H on an aluminium beam) and tunes a circuit too low.
 
 ### Changed
 

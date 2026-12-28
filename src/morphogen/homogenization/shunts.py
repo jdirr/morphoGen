@@ -45,6 +45,8 @@ from morphogen.homogenization.condensed import (
 
 SIDES = tuple(sign + name for name in "xyz" for sign in "+-")
 CONNECTIONS = ("parallel", "series")
+#: What is held still where a capacitance is computed: the whole cell or its two end faces
+HELD = ("cell", "ends")
 
 
 @dataclass(frozen=True)
@@ -345,8 +347,13 @@ class PiezoCell(CondensedCell):
                              f"({count})")  # fmt: skip
         return shunts
 
-    def capacitances(self) -> np.ndarray:
-        """The capacitance matrix of the electrodes, the cell held still (clamped)."""
+    def capacitances(self, held: str = "cell") -> np.ndarray:
+        """The capacitance matrix of the electrodes, the whole ``cell`` held still (clamped) or
+        its two ``ends`` only, the rest at its static equilibrium."""
+        if held not in HELD:
+            raise ValueError(f"{self.what}: held: among {', '.join(HELD)}, got {held!r}")
+        if held == "ends":
+            return -np.real(self.condense(0.0)[2 * self.n_face :, 2 * self.n_face :])
         size = self._dielectric.shape[0]
         live = np.arange(size - len(self.electrodes), size)
         free = np.arange(size - len(self.electrodes))
@@ -379,18 +386,70 @@ def wired_cell(mesh, materials, axis: int, electrodes, shunts, *, dielectric_los
     return cell, (cell.shunts_of(shunts),)
 
 
-def patch_capacitance(sample, materials, electrodes, *, axis: int = 0, free=(),
-                      order: int | None = None, phases=None) -> np.ndarray:  # fmt: skip
-    """The clamped capacitances of the ``electrodes`` of a cell (farads if its lengths are in
-    metres and its permittivities in F/m; a cell periodic across the row: per period): one value
-    per pair, wired apart from each other."""
+def patched_beam(length: float, thickness: float, patch: float, patch_thickness: float, *,
+                 width: float, both: bool = True, elements: int = 12):  # fmt: skip
+    """A cell of a beam along x with a piezoelectric patch in its middle, on its upper face or on
+    ``both``: its mesh (10-node tetrahedra, graded towards the ends of the patches) and the
+    :class:`Electrodes` that wire the patches in parallel, the outer faces live, the inner ones
+    grounded. The phases: 0 the beam, of the ``length`` and ``thickness`` of a cell, 1 the upper
+    patch and 2 the lower one, of the length ``patch`` and of the thickness ``patch_thickness``,
+    both poled along z; all of the same ``width`` along y. ``elements``: along the patch."""
+    from morphogen.homogenization.bloch import voxel_tet_mesh
+    from morphogen.image import VoxelImage
+    from morphogen.mesh.tetra import TetMesh
+
+    values = {"length": length, "thickness": thickness, "patch": patch,
+              "patch_thickness": patch_thickness, "width": width}  # fmt: skip
+    for name, value in values.items():
+        if not (np.isfinite(value) and value > 0.0):
+            raise ValueError(f"patched_beam: {name}: positive, got {value!r}")
+    if not patch < length:
+        raise ValueError("patched_beam: patch: shorter than the cell")
+    n = int(elements)
+    if n < 2:
+        raise ValueError("patched_beam: elements: at least 2 along the patch")
+    side = 0.5 * (length - patch)
+    beside = max(2, min(n, int(np.ceil(n * side / patch))))
+    ends = np.linspace(0.0, side, beside + 1)
+    middle = 0.5 - 0.5 * np.cos(np.linspace(0.0, np.pi, n + 1))
+    xs = np.concatenate([ends[:-1], side + patch * middle, length - ends[::-1][1:]])
+    below = patch_thickness if both else 0.0
+    zs = below + np.array([0.0, 0.5 * thickness, thickness, thickness + patch_thickness])
+    zs = np.append(0.0, zs) if both else zs
+    data = np.full((xs.size - 1, 1, zs.size - 1), 3, np.uint8)
+    data[:, :, int(both) : int(both) + 2] = 0
+    data[beside:-beside, :, -1] = 1
+    if both:
+        data[beside:-beside, :, 0] = 2
+    size = np.array([length, width, zs[-1]])
+    image = VoxelImage(data, tuple(size / np.array(data.shape)), periodic=True)
+    mesh = voxel_tet_mesh(image, [0, 1, 2] if both else [0, 1])
+    nodes = mesh.nodes.copy()
+    nodes[:, 0] = np.interp(nodes[:, 0], np.linspace(0.0, length, xs.size), xs)
+    nodes[:, 2] = np.interp(nodes[:, 2], np.linspace(0.0, zs[-1], zs.size), zs)
+    mesh = TetMesh(nodes, mesh.elements, mesh.phase, mesh.lower, mesh.upper, periodic=True)
+    live, ground = [(1, "+z")], [(1, "-z")]
+    if both:
+        live.append((2, "-z"))
+        ground.append((2, "+z"))
+    return mesh.quadratic(), Electrodes(live=tuple(live), ground=tuple(ground))
+
+
+def patch_capacitance(sample, materials, electrodes, *, axis: int = 0, free=(), order=None,
+                      phases=None, held: str = "cell") -> np.ndarray:  # fmt: skip
+    """The capacitances of the ``electrodes`` of a cell (farads if its lengths are in metres and
+    its permittivities in F/m; a cell periodic across the row: per period): one value per pair,
+    wired apart from each other. ``held``: what does not move, the whole ``"cell"`` (the clamped
+    capacitance) or its two ``"ends"``. A patch bonded to a beam still thins and bends it, which
+    adds to its charge: tune an inductance (:func:`tuned_inductance`) with the capacitance of
+    the second kind."""
     cell = PiezoCell(cell_mesh(sample, order, phases, "patch_capacitance"), materials, axis,
                      free=free, electrodes=electrodes, what="patch_capacitance")  # fmt: skip
-    return np.diag(cell.capacitances()).copy()
+    return np.diag(cell.capacitances(held)).copy()
 
 
 def tuned_inductance(capacitance, omega) -> np.ndarray | float:
     """The inductance that resonates with a ``capacitance`` at the angular frequency ``omega``:
-    ``1 / (omega^2 C)``."""
+    ``1 / (omega^2 C)`` (that of a patch: :func:`patch_capacitance`)."""
     value = 1.0 / (np.asarray(omega, dtype=float) ** 2 * np.asarray(capacitance, dtype=float))
     return float(value) if np.ndim(value) == 0 else value

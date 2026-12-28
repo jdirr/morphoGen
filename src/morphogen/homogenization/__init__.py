@@ -146,6 +146,7 @@ from morphogen.homogenization.coupled import (
     Coupling,
     coupled_problem,
     coupled_tensors,
+    piezoelectric_ceramic,
 )
 from morphogen.homogenization.crystal import CrystalPlasticity
 from morphogen.homogenization.dislocations import Dislocations
@@ -233,6 +234,7 @@ from morphogen.homogenization.shunts import (
     PiezoCell,
     Shunt,
     patch_capacitance,
+    patched_beam,
     tuned_inductance,
 )
 from morphogen.homogenization.tortuosity import Tortuosity, bruggeman_fit, tortuosity_factor
@@ -358,11 +360,13 @@ __all__ = [
     "panel_frequencies",
     "panel_orders",
     "patch_capacitance",
+    "patched_beam",
     "path_beremin",
     "path_bifurcation",
     "path_fatigue",
     "periodic_element",
     "permeability_tensor",
+    "piezoelectric_ceramic",
     "plane_permeability",
     "plane_waves",
     "plate_band_structure",

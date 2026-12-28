@@ -41219,7 +41219,16 @@ phases, of the dielectric ($\kappa\,(1 - i \tan\delta)$) and of the inductor dis
 $$\text{reflected} + \text{transmitted} + \text{dissipated} + \text{harvested} = 1 .$$
 
 Resonance is at $\omega = 1/\sqrt{L C_p}$ (`tuned_inductance`), $C_p$ the capacitance of the patch
-held still (`patch_capacitance`).
+(`patch_capacitance`). Held still, the patch has its clamped capacitance. Bonded to a beam it still
+thins under the field and bends the beam, which adds charge: `held="ends"` holds the two end faces of
+the cell alone, the rest at its static equilibrium, and gives the capacitance that the inductance
+resonates with.
+
+**The ceramics.** `piezoelectric_ceramic` gives PZT-4, PZT-5A and PZT-5H, or a `Ceramic` of other
+constants, poled along an axis (Yang 2006). `patched_beam` meshes a cell of a beam with a patch on one
+face or on both, and wires it. The tool *Piezoelectric patches on a circuit* of the interface takes
+such a beam, or a morphology whose phases are ceramics, in physical units; the inductance and the load
+left blank are chosen from the capacitance.
 
 **Limits.** The potential is computed in the piezoelectric phases alone: the field that leaks into
 other dielectrics is neglected. The faces that end the cell hold no piezoelectric phase.
@@ -41245,6 +41254,11 @@ of Euler and Bernoulli written for the test, and as published:
 The first two pairs take 49 % of the first peak (about 50 % published). At 3.06 kHz the beam
 transmits 98 % of the power with its circuits open and 4 % with them. Resistances alone, matched to
 the patches at this frequency ($R = 1/\omega C_p$), harvest 37 %.
+
+The ceramic of this beam is that of the beam theory: it does not couple through its thickness. With
+the constants of PZT-5H in three dimensions and free edges, the pair of patches has 10.9 nF held still
+and 19.6 nF between held ends. An inductance tuned at 3.18 kHz with the first gives its peak at
+2.4 kHz (0.87, on 13 kΩ), with the second at 3.2 kHz (0.94).
 
 ## 403. Grains grown from the melting history of a layer (`io.melting`, `models.laser_grains`, `kernels.solidification`)
 
@@ -44516,6 +44530,7 @@ See [specification.md](specification.md#14-references). In addition:
   resonances. *Phys. Rev. B* 71, 014103.
 * Lin, Z., Al Ba'ba'a, H., Tol, S. (2021). Piezoelectric metastructures for simultaneous broadband
   energy harvesting and vibration suppression of traveling waves. *Smart Mater. Struct.* 30, 075037.
+* Yang, J. (2006). *Analysis of Piezoelectric Devices*. World Scientific, Singapore.
 * Cai, C., Zhou, J., Wang, K., Pan, H., Tan, D., Xu, D., Wen, G. (2022). Flexural wave attenuation
   by metamaterial beam with compliant quasi-zero-stiffness resonators. *Mech. Syst. Signal Process.*
   174, 109119.

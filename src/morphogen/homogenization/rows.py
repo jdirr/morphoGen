@@ -419,10 +419,10 @@ def row_scattering(
     cells along ``axis``, at the angular ``frequencies``. The row lies between two uniform
     media, half-spaces or half-beams, that continue the sections of its two ends, of their
     phases without their losses: end the row by cells whose faces are those of the medium
-    around it, in their natural state. ``incident``: the wave that comes from the first medium, by the direction of its
-    motion (``"P"``: along the axis, ``"S"`` or a vector: across it, the bending of a beam) or
-    by its number among those that propagate (from 0, by decreasing wavenumber). The other
-    arguments are those of :func:`row_transmissibility`."""
+    around it, in their natural state. ``incident``: the wave that comes from the first medium,
+    by the direction of its motion (``"P"``: along the axis, ``"S"`` or a vector: across it, the
+    bending of a beam) or by its number among those that propagate (from 0, by decreasing
+    wavenumber). The other arguments are those of :func:`row_transmissibility`."""
     from morphogen.homogenization.harmonic import _frequencies
 
     what = "row_scattering"

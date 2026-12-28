@@ -673,7 +673,8 @@ density is negative, the waves of the homogenized medium, with or without losses
 
 The power harvested by piezoelectric patches on circuits (a load, an inductance, a capacitance, in
 parallel or in series) in a row of cells that a wave meets or that is shaken, their voltages and
-capacitances (`homogenization.shunts`; `morphogen row --live --ground --shunt`).
+capacitances (`homogenization.shunts`; `morphogen row --live --ground --shunt`; the tool
+*Piezoelectric patches on a circuit* of the interface).
 
 ## Post-processing and bounds
 

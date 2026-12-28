@@ -27,10 +27,12 @@ from morphogen.homogenization.coupled import (
     coupled_tensors,
     laminate,
     layout_sizes,
+    piezoelectric_ceramic,
     poled_ceramic,
     rotate_piezo,
     split_law,
 )
+from morphogen.homogenization.materials import rotate_stiffness
 
 # Barium titanate and cobalt ferrite, poled along x3 (Li & Dunn 1998; SI units)
 BATIO3 = dataclasses.replace(
@@ -515,3 +517,32 @@ def test_rve_statistics_of_the_constants_of_a_coupling(tmp_path):
 def test_bounds_are_unchanged_by_the_couplings():
     b = bounds({0: 0.5, 1: 0.5}, {0: EPOXY, 1: dataclasses.replace(EPOXY, young=8e9)})
     assert {"bulk_modulus", "shear_modulus", "permittivity", "permeability"} <= set(b)
+
+
+def test_poled_ceramics():
+    """The strain constants and the permittivity at constant stress that the tables of three
+    ceramics give are those of their makers' data sheets; the poling axis turns the tensors as a
+    rotation does."""
+    vacuum = 8.8541878128e-12
+    sheets = {"PZT-4": (-123, 289, 496, 1300), "PZT-5A": (-171, 374, 584, 1700),
+              "PZT-5H": (-274, 593, 741, 3400)}  # fmt: skip  # pm/V, relative
+    for name, sheet in sheets.items():
+        m = piezoelectric_ceramic(name)
+        e = np.array(m.coupling.piezoelectric)
+        d = e @ np.linalg.inv(m.matrix("elastic"))
+        free = np.asarray(m.permittivity)[2, 2] + d[2] @ e[2]
+        found = [1e12 * d[2, 0], 1e12 * d[2, 2], 1e12 * d[0, 4], free / vacuum]
+        np.testing.assert_allclose(found, sheet, rtol=0.03)
+    for axis, euler in (("x", (90.0, 90.0, 0.0)), ("y", (0.0, 90.0, 0.0))):
+        turned = piezoelectric_ceramic("PZT-5H", axis)
+        e = np.array(turned.coupling.piezoelectric)
+        p = "xyz".index(axis)
+        assert e[p, p] == 23.3 and np.count_nonzero(e) == 5
+        g = rotate_piezo(poled_ceramic(-6.5, 23.3, 17.0), euler)
+        np.testing.assert_allclose(np.abs(g), np.abs(e), atol=1e-12)
+        c = rotate_stiffness(piezoelectric_ceramic("PZT-5H").matrix("elastic"), euler)
+        np.testing.assert_allclose(c, turned.matrix("elastic"), atol=1e-3)
+    with pytest.raises(ValueError, match="ceramic: among"):
+        piezoelectric_ceramic("PZT-0")
+    with pytest.raises(ValueError, match="poling axis"):
+        poled_ceramic(-6.5, 23.3, 17.0, "a")

@@ -555,34 +555,38 @@ resonant = [(low / (2 * np.pi), high / (2 * np.pi)) for low, high in heavy.gaps(
 print(resonant)  # Hz: from the resonance to the zero of the density
 ```
 
-Piezoelectric patches wired to a circuit take power out of a wave. `Electrodes` tells which sides
-of the piezoelectric phases are live and grounded, `Shunt` the circuit; the share of the load
-resistances is `harvested` ([theory notes](theory.md), §401):
+Piezoelectric patches wired to a circuit take power out of a wave. `patched_beam` meshes a beam with
+patches and gives its `Electrodes`, which tell the sides of the ceramics that are live and grounded
+(on a cell of your own, write them: `Electrodes(live=[(1, "+z")], ground=[(1, "-z")])`). `Shunt` is
+the circuit, and the share of the load resistances is `harvested` ([theory notes](theory.md), §401).
+Tune the inductance with the capacitance of the patch between held ends: held still, it has a smaller
+one.
 
 ```python
-from morphogen.homogenization import Electrodes, Shunt, patch_capacitance, tuned_inductance
-from morphogen.homogenization.coupled import poled_ceramic
-
-data = np.zeros((20, 1, 8), np.uint8)
-data[:, :, 6:] = 2  # air above the beam
-data[6:14, :, 6] = 1  # a patch on its upper face, poled across the beam
-beam = mg.VoxelImage(data, (3e-3, 5e-3, 0.4e-3), periodic=True)
-metal = Material(young=70e9, poisson=0.33, density=2700.0)
-ceramic = Material(
-    young=61e9,
-    poisson=0.31,
-    density=7500.0,
-    permittivity=1.5e-8,
-    coupling={"piezoelectric": poled_ceramic(-16.6, 23.0, 17.0).tolist()},
+from morphogen.homogenization import (
+    Shunt,
+    patch_capacitance,
+    patched_beam,
+    piezoelectric_ceramic,
+    tuned_inductance,
 )
-phases = {0: metal, 1: ceramic}
-patch = Electrodes(live=[(1, "+z")], ground=[(1, "-z")])
+
+# metres: cells of 60 mm, 2 mm thick, patches of 25 x 0.3 mm on one face
+beam, patch = patched_beam(0.06, 2e-3, 0.025, 0.3e-3, width=5e-3, both=False)
+metal = Material(young=70e9, poisson=0.33, density=2700.0)
+phases = {0: metal, 1: piezoelectric_ceramic("PZT-5H")}
 omega = 2 * np.pi * np.linspace(2000.0, 4000.0, 9)
-setting = {"free": "z", "phases": [0, 1], "order": 2}
-farads = patch_capacitance(beam, phases, patch, **setting)[0]
+farads = patch_capacitance(beam, phases, patch, free="yz", held="ends")[0]
 shunt = Shunt(resistance=2e4, inductance=tuned_inductance(farads, 2 * np.pi * 3000.0))
 row = row_scattering(
-    beam, phases, omega, count=6, incident=(0, 0, 1), electrodes=patch, shunts=shunt, **setting
+    beam,
+    phases,
+    omega,
+    count=6,
+    incident=(0, 0, 1),
+    free="yz",
+    electrodes=patch,
+    shunts=shunt,
 )
 print(row.harvested.sum(axis=1), np.abs(row.balance - 1).max())
 ```

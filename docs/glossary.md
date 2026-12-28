@@ -95,7 +95,8 @@ dynamic density
 shunt
   The circuit (a resistance, an inductance, a capacitance) that closes the electrodes of a
   piezoelectric patch: it harvests or dissipates the energy of a vibration, and with an inductance
-  resonates with the capacitance of the patch (`Shunt`; [theory notes](theory.md), §401).
+  resonates with the capacitance of the patch (`Shunt`, `patch_capacitance`; [theory
+  notes](theory.md), §401).
 
 transmissibility
   The motion of the free end of a structure over that of its shaken base at a frequency, often in
