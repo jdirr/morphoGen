@@ -39,7 +39,7 @@ package, a command line and a graphical interface in the web browser; free softw
 ::::{container} card
 **[Generate](models.md)**
 
-143 models of random and architected media: Boolean models, packings, fibres,
+144 models of random and architected media: Boolean models, packings, fibres,
 tessellations, Gaussian fields, dead leaves, automata and growths, spinodal decomposition,
 strut and plate lattices, aperiodic tilings, foams, triply periodic surfaces, woven
 textiles, strands and wire ropes, wires of accumulative drawing and bundling (straight or
@@ -247,7 +247,7 @@ morphogen gui                                            # the interface, in the
 | discover what morphoGen computes, with no prior knowledge | [morphoGen for newcomers](introduction.md) |
 | install morphoGen | [Installation](installation.md) |
 | learn it by a study | the [tutorials](tutorials.md): a whole study, the size of the representative volume, a rubber, exact geometry, isogeometric analysis, contact and damage, fracture, textures, the interface; applications to a battery electrode, a sound absorber, a thermal paste |
-| see what morphoGen does on published cases | the [case studies](cases.md): sizing a titanium implant, the fatigue of lattices, the scaling laws of lattices, the permeability of packed beds, fracture and fitted laws against tests, a composite wing box, an aluminium foam, battery electrodes |
+| see what morphoGen does on published cases | the [case studies](cases.md): sizing a titanium implant, the fatigue of lattices, the scaling laws of lattices, the permeability of packed beds, fracture and fitted laws against tests, a composite wing box, an aluminium foam, battery electrodes, printed concrete |
 | compare another code with morphoGen | the [benchmarks](benchmarks.md): their definitions, inputs, references and results files |
 | go through the steps of a study | the [user guide](guide.md), a page for each step |
 | get a quick answer | the [recipes](howto.md) and the [questions and troubles](faq.md) |

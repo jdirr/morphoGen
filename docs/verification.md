@@ -260,6 +260,13 @@ The case studies that compare are written so that each step can be checked:
   within one validation uncertainty of the tests (+6 %, −11 %, for tests that scatter by 13
   to 15 %). With the moulded polymer the modulus along the beads is 24 % too high, 3.5
   validation uncertainties: a gap that no shape of pore closes, and that stays unexplained.
+* [Printed concrete](case_printed_concrete.md): the interlaboratory study of RILEM TC 304-ADC.
+  Two strengths for each mix, of the bulk and of the layer interface, are identified on
+  three-point bending; the other tests are predictions. Four-point bending is 13 % too strong
+  for cast beams and 10 % across the layers, splitting 42 and 30 %, and most single mixes lie
+  outside twice their validation uncertainty. The fracture energies come from the literature;
+  the loss of stiffness of the printed specimens is not explained by the pores that their
+  density gives.
 * [A closed-cell aluminium foam](case_alsi_foam.md): the stiffness of the cores of three
   plates of an AlSi10Mg foam computed from their scans, between platens as tested, against
   their compression tests and the paper's own computations (Schlüter et al. 2026). The
@@ -386,6 +393,13 @@ The case studies that compare are written so that each step can be checked:
   grains below the face, which were not measured. Broken by a nonlocal damage calibrated on the
   bars, the specimen parts at 0.255, 0.242 and 0.233 on three meshes, not converged. The width lost at the fracture is 0.34 to
   0.36 for 0.55 to 0.65 measured.
+* The stereom of a sea urchin (`morphogen.validation.sea_urchin`, [theory notes](theory.md) §402):
+  the three networks of the plate of Jessop et al. (2024) as displaced nodal networks. The
+  fractions and the cells of the two ordered ones are those of the paper; the displacements are
+  fitted on the order of the scan, and the cell of the disordered one on its surface and widths.
+  The surfaces, the widths of the trabeculae and the conductions come out within 12 %, the pores
+  4 to 14 % too narrow; the small cubes are more ordered than the scan's, and the disordered
+  network has a fifth fewer handles.
 * [The grains of printed IN625, grown from the scan](theory.md) (§355): the melt pool of single
   tracks measured by NIST, and no other data, give the columns and the `<100>` texture of the two
   scans of AMB2022-04, but grains a third to twice too wide and about twice too tall. One density
