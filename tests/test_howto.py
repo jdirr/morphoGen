@@ -29,6 +29,16 @@ def _blocks(page: Path, language: str) -> list[str]:
     return re.findall(rf"^```{language}\n(.*?)^```$", text, flags=re.M | re.S)
 
 
+def _melting_history(path):
+    """One track along x over a layer, as a simulation of its pool gives it to ExaCA."""
+    x, y, z = (v.ravel() for v in np.meshgrid(np.arange(5.0, 200, 10), np.arange(5.0, 200, 10),
+                                              np.arange(-100.0, 1, 10), indexing="ij"))  # fmt: skip
+    root = np.sqrt(np.maximum(0.0, 1 - ((y - 100) / 90) ** 2 - (z / 115) ** 2))
+    start, end = (x - 90 * root) / 750e3, (x + 500 * root) / 750e3
+    rows = np.column_stack([1e-6 * x, 1e-6 * y, 1e-6 * z, start, end, np.full(len(x), 4.4e5)])
+    np.savetxt(path, rows[root > 0], delimiter=",", header="x,y,z,tm,tl,cr", comments="")
+
+
 @pytest.mark.slow
 def test_recipes_run(tmp_path, monkeypatch):
     if not mg.mesh.conforming.has_mmg():
@@ -36,9 +46,15 @@ def test_recipes_run(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     blocks = _blocks(HOWTO, "python")
     assert len(blocks) >= 18
+    _melting_history(tmp_path / "layer.csv")
     ns: dict = {"__name__": "recipes"}
     for block in blocks:
         exec(compile(block, str(HOWTO), "exec"), ns)
+    # the track of the melting history, and the grains behind it
+    track = ns["history"].tracks()
+    assert track["speed"] == pytest.approx([750.0], rel=0.01)
+    assert track["length"] == pytest.approx([590.0], rel=0.02)
+    assert ns["part"].attributes["second_phase"] > 0.5
     # the realization read back is the one saved; the section is a layer of the image
     assert np.array_equal(ns["same"].voxelize(shape=24).data, ns["micro"].voxelize(shape=24).data)
     assert ns["section"].shape == (32, 32, 1) and ns["mixed"].implicit_phases() == [0, 1, 2]

@@ -4340,6 +4340,7 @@ morphogen.io: IMAGE_FORMATS
 morphogen.io: MESH_FORMATS
 morphogen.io: EBSDMap
 morphogen.io: GrainVolume
+morphogen.io: MeltingHistory
 morphogen.io: StructureGenome
 morphogen.io: abaqus_section
 morphogen.io: amitex_stiffness
@@ -4372,6 +4373,7 @@ morphogen.io: read_exaca
 morphogen.io: read_frd
 morphogen.io: read_gcode
 morphogen.io: read_json
+morphogen.io: read_melting_history
 morphogen.io: read_mhd
 morphogen.io: read_msh
 morphogen.io: read_npy
@@ -4684,6 +4686,17 @@ morphogen.io.medit.read_mesh(path)
 morphogen.io.medit.read_sol(path)
 morphogen.io.medit.write_mesh(path, nodes, tetrahedra=None, triangles=None, *, edges=None, node_refs=None, tet_refs=None, tri_refs=None, edge_refs=None, required_triangles=None, required_edges=None, required_vertices=None, corners=None, ridges=None, comments=())
 morphogen.io.medit.write_sol(path, values, dimension=3)
+morphogen.io.melting.CHUNK
+morphogen.io.melting.COLUMNS
+morphogen.io.melting.MeltingHistory(cells, melting, liquidus, cooling_rate, spacing, origin=(0.0, 0.0, 0.0), unit='um')
+morphogen.io.melting.MeltingHistory.coarsen(self, step)
+morphogen.io.melting.MeltingHistory.count
+morphogen.io.melting.MeltingHistory.crop(self, x=None, y=None)
+morphogen.io.melting.MeltingHistory.melted(self, domain, *, raised=0.0)
+morphogen.io.melting.MeltingHistory.shape
+morphogen.io.melting.MeltingHistory.top
+morphogen.io.melting.MeltingHistory.tracks(self, *, pause=0.0001)
+morphogen.io.melting.read_melting_history(source, *, x=None, y=None, spacing=None, unit='um')
 morphogen.io.meshes.FACE_TAGS
 morphogen.io.meshes.SIDE_TAGS
 morphogen.io.meshes.abaqus_anisotropic(stiffness)
@@ -8499,6 +8512,7 @@ morphogen.models.laser_grains.LAWS
 morphogen.models.laser_grains.LaserGrains(width=133.0, depth=38.0, length=782.0, speed=800.0, cooling_rate=935000.0, hatch=100.0, layer=20.0, angles=(0.0, 90.0), rotation=0.0, shift=0.0, alternate=True, cell=4.0, growth=(0.0022196, 0.00010533, -1.0302e-07), growth_law='cubic', freezing_range=210.0, nuclei=0.0, nucleation=(5.0, 0.5), second_growth=(), second_law='exponential', second_range=23.9, substrate_grain=20.0, run_in=200.0)
 morphogen.models.laser_grains.LaserGrains.active_phases(self)
 morphogen.models.laser_grains.LaserGrains.generate(self, domain, seed=None)
+morphogen.models.laser_grains.LaserGrains.grow(self, history, seed=None, *, powder_grain=0.0)
 morphogen.models.laser_grains.LaserGrains.laws(self)
 morphogen.models.laser_grains.LaserGrains.velocities(self, undercooling)
 morphogen.models.laser_grains.METRES
@@ -12627,8 +12641,9 @@ morphogen.validation.two_phase_steel.SECTION
 morphogen.validation.two_phase_steel.Section(mean, median, deviation, along_y, along_z)
 morphogen.validation.two_phase_steel.ZERO
 morphogen.validation.two_phase_steel.cross_section(seed=0, *, size=(300.0, 300.0), run_in=500.0, phases=2, cone=15.0, **changes)
+morphogen.validation.two_phase_steel.history_section(history, seed=0, *, at=None, smallest=0.0, patches=True, **changes)
 morphogen.validation.two_phase_steel.in_the_last_layer(part)
-morphogen.validation.two_phase_steel.last_layer(seed=0, *, size=(300.0, 60.0, 150.0), run_in=50.0, spacing=10.0, smallest=0.0, **changes)
+morphogen.validation.two_phase_steel.last_layer(seed=0, *, size=(300.0, 60.0, 150.0), run_in=50.0, spacing=10.0, smallest=0.0, patches=False, **changes)
 morphogen.validation.two_phase_steel.track(power, speed, spot, *, ambient=300.0)
 morphogen.validation.waam_walls.COMPOSITIONS
 morphogen.validation.waam_walls.DOI

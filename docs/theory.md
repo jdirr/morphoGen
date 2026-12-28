@@ -19,7 +19,7 @@ them by these numbers (§75); by theme:
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
 | Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction, [§207](#207-the-periodic-element-of-a-cell-of-any-shape-its-couplings-and-its-meshes-homogenizationperiodic_element-meshperiodic) The periodic element of a cell of any shape, its couplings and its meshes, [§335](#335-mean-field-estimates-against-tfelmaterial-validationtfel_mean_field) Mean-field estimates against TFEL/Material, [§338](#338-limit-analysis-of-periodic-cells-the-static-and-kinematic-bounds-of-their-domains-of-strength-homogenizationlimit_analysis) Limit analysis of periodic cells, [§339](#339-plates-the-domain-of-strength-of-their-resultants-homogenizationlimit_analysis) Plates: the domain of strength of their resultants, [§340](#340-frames-of-struts-their-limit-analysis-homogenizationlimit_analysis) Frames of struts: their limit analysis |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves, [§398](#398-bloch-waves-of-a-cell-under-load-in-finite-strains-homogenizationloaded_waves) Bloch waves of a cell under load, in finite strains, [§399](#399-waves-through-a-finite-number-of-cells-transmission-and-the-balance-of-the-power-homogenizationrows-homogenizationcondensed) Waves through a finite number of cells, [§400](#400-the-dynamic-density-of-cells-with-resonators-homogenizationdynamic_density) The dynamic density of cells with resonators, [§401](#401-piezoelectric-patches-wired-to-a-circuit-homogenizationshunts) Piezoelectric patches wired to a circuit, [§408](#408-the-permeability-of-two-sandstones-and-the-faces-of-an-image-validationdigital_rocks) The permeability of two sandstones, and the faces of an image |
-| Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification, [§334](#334-porous-plasticity-of-a-hill-matrix-homogenizationporous) Porous plasticity of a Hill matrix, [§353](#353-yield-of-textured-polycrystals-and-the-size-of-the-grains-along-the-slip-directions-homogenizationpolycrystal_yield-homogenizationcrystal-validationambench_anisotropy) Yield of textured polycrystals, and the size of the grains along the slip directions, [§354](#354-polycrystals-measured-in-three-dimensions-and-the-printed-legs-of-am-bench-iodream3d-validationambench_volumes) Polycrystals measured in three dimensions, and the printed legs of AM Bench, [§355](#355-the-grains-of-a-metal-printed-by-laser-grown-behind-its-melt-pool-modelslaser_grains-kernelssolidification-validationambench_grains) The grains of a metal printed by laser, grown behind its melt pool, [§356](#356-the-stiffness-of-a-sintered-polyamide-and-of-its-flat-pores-validationambench_polyamide) The stiffness of a sintered polyamide and of its flat pores, [§376](#376-thermoplastic-polymers-a-viscoelastic-viscoplastic-law-homogenizationthermoplastics) Thermoplastic polymers: a viscoelastic, viscoplastic law, [§377](#377-thermoplastic-polymers-temperature-softening-under-cycles-and-self-heating-homogenizationthermoplastics) Thermoplastic polymers: temperature, softening and self-heating, [§378](#378-the-parameters-of-a-law-given-its-tests-bayesian-calibration-behavioursposterior) Bayesian calibration, [§380](#380-learned-laws-against-the-published-paths-of-a-fibre-composite-validationcomposite_paths) Learned laws against the published paths of a fibre composite, [§382](#382-the-strains-of-the-grains-of-a-titanium-alloy-validationgrain_strains) The strains of the grains of a titanium alloy, [§385](#385-the-texture-of-a-steel-sheet-stretched-along-five-paths-validationsteel_texture-iopopla) The texture of a steel sheet stretched along five paths, [§393](#393-slip-by-dislocations-densities-that-harden-a-velocity-that-depends-on-the-temperature-homogenizationdislocations) Slip by dislocations, and its temperature, [§395](#395-ferrite-and-austenite-in-the-pools-of-a-printed-steel-modelslaser_grains-kernelssolidification-validationtwo_phase_steel) Ferrite and austenite in the pools of a printed steel, [§396](#396-a-specimen-a-few-grains-across-pulled-to-its-fracture-validationambench_microtensile) A specimen a few grains across, pulled to its fracture, [§410](#410-porous-ice-in-creep-from-the-image-of-its-crystals-validationporous_ice) Porous ice in creep, from the image of its crystals |
+| Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification, [§334](#334-porous-plasticity-of-a-hill-matrix-homogenizationporous) Porous plasticity of a Hill matrix, [§353](#353-yield-of-textured-polycrystals-and-the-size-of-the-grains-along-the-slip-directions-homogenizationpolycrystal_yield-homogenizationcrystal-validationambench_anisotropy) Yield of textured polycrystals, and the size of the grains along the slip directions, [§354](#354-polycrystals-measured-in-three-dimensions-and-the-printed-legs-of-am-bench-iodream3d-validationambench_volumes) Polycrystals measured in three dimensions, and the printed legs of AM Bench, [§355](#355-the-grains-of-a-metal-printed-by-laser-grown-behind-its-melt-pool-modelslaser_grains-kernelssolidification-validationambench_grains) The grains of a metal printed by laser, grown behind its melt pool, [§356](#356-the-stiffness-of-a-sintered-polyamide-and-of-its-flat-pores-validationambench_polyamide) The stiffness of a sintered polyamide and of its flat pores, [§376](#376-thermoplastic-polymers-a-viscoelastic-viscoplastic-law-homogenizationthermoplastics) Thermoplastic polymers: a viscoelastic, viscoplastic law, [§377](#377-thermoplastic-polymers-temperature-softening-under-cycles-and-self-heating-homogenizationthermoplastics) Thermoplastic polymers: temperature, softening and self-heating, [§378](#378-the-parameters-of-a-law-given-its-tests-bayesian-calibration-behavioursposterior) Bayesian calibration, [§380](#380-learned-laws-against-the-published-paths-of-a-fibre-composite-validationcomposite_paths) Learned laws against the published paths of a fibre composite, [§382](#382-the-strains-of-the-grains-of-a-titanium-alloy-validationgrain_strains) The strains of the grains of a titanium alloy, [§385](#385-the-texture-of-a-steel-sheet-stretched-along-five-paths-validationsteel_texture-iopopla) The texture of a steel sheet stretched along five paths, [§393](#393-slip-by-dislocations-densities-that-harden-a-velocity-that-depends-on-the-temperature-homogenizationdislocations) Slip by dislocations, and its temperature, [§395](#395-ferrite-and-austenite-in-the-pools-of-a-printed-steel-modelslaser_grains-kernelssolidification-validationtwo_phase_steel) Ferrite and austenite in the pools of a printed steel, [§396](#396-a-specimen-a-few-grains-across-pulled-to-its-fracture-validationambench_microtensile) A specimen a few grains across, pulled to its fracture, [§403](#403-grains-grown-from-the-melting-history-of-a-layer-iomelting-modelslaser_grains-kernelssolidification) Grains grown from the melting history of a layer, [§410](#410-porous-ice-in-creep-from-the-image-of-its-crystals-validationporous_ice) Porous ice in creep, from the image of its crystals |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz, [§352](#352-fatigue-from-the-pores-of-a-scan-and-the-benchmark-amb2025-03-homogenizationpore_fatigue-validationambench_fatigue) Fatigue from the pores of a scan, and the benchmark AMB2025-03, [§361](#361-the-stiffness-of-a-cracked-wall-its-cracks-through-it-or-inside-analysiscrack_maps) The stiffness of a cracked wall, its cracks through it or inside, [§388](#388-fatigue-indicator-parameters-of-crystal-plasticity-and-their-extreme-values-homogenizationfatigue_indicators) Fatigue indicator parameters of crystal plasticity and their extreme values, [§389](#389-the-random-fatigue-limit-and-the-fatigue-of-printed-316l-against-its-diameter-homogenizationrandom_fatigue_limit-validationdiameter_fatigue) The random fatigue limit, and the fatigue of printed 316L against its diameter |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
@@ -34753,6 +34753,31 @@ contrast at its peaks on eight slices, which is small where fibres touch (their 
 brighten its surround), then twice `√(φA/πN)`, from the `N` fibres found in the inner part
 of the slices and their fill `φ`. Each peak is one fibre: no section is merged or shared.
 
+**The templates of oblique fibres.** A fibre of radius `r` along `(s, 1)` is cut by a slice in the
+ellipse `|d|² − (d·s)²/(1 + |s|²) ≤ r²`, `1/cos θ` times as long as it is wide. A disc fits near
+each end of a sharp section longer than about 1.7 widths, so that from 55° on it finds the fibre
+twice. The templates therefore take the shape of the section: the same score with the Laplacian and
+the Gaussian of the coordinates across the fibre, `q e^{−q/2}` in Fourier space with
+`q = σ²(|ω|² + (ω·s)²)`, or the likelihood over the ellipse. All the distances above, between
+peaks, to the centroid's pixels and to the cells, are measured across the fibre; the area of the
+template is `πr²/cos θ`, and an oblique fibre counts for `1/cos θ` in `N`.
+
+The directions `s` are read from the image. On twelve slices, at each peak of the disc's score, the
+scores of the slices before and after are looked up at the shifts that a fibre of each direction
+would give them (24 azimuths and tilts of 22° to 71°), over two radii, and the peak votes for the
+best. Votes within 14° of each other make one direction, kept if it has a tenth of them. Fibres
+within 36° of the axis keep the disc, which fits them: nothing changes for upright fibres, nor for
+those at 15°, noisy or not, to the last digit, and from 30° to 40°, where either shape will do, the
+noise may choose. Two directions that lean opposite ways cut the slices alike, and share a template. With several
+directions, as in the plies of a laminate, each has its own peaks; from the highest down, a peak
+rules out those of the other directions nearer than `r` across either fibre. An oblique
+fibre is kept from 0.4 of the area of its template, an upright one from half: noise takes more from
+its cell, longer beside its neighbours. One that the frame cuts is kept from half as well: a sliver
+says little of where its centre is. The pixels of a cut oblique section, those of its centroid and
+of its area, are the ones about the centre of the whole section (below), out of the frame maybe:
+about the centroid of its part they would hold more of the matrix, whose noise, counted where it is
+positive, draws the centroid inwards.
+
 **The links.** Slice after slice, each fibre still open predicts its centre from its own
 motion (its shift per slice over its last five observations). Sections are linked to
 fibres within `max_shift` of the predictions (by default half the equivalent radius of the
@@ -34861,6 +34886,12 @@ fraction, radius, smoothed misalignment and correlation lengths measured.
   right radius; the radius found within 6 % at four and ten pixels across; Creveling et
   al.'s likelihood: the two Gaussians of a mixture found, four separated fibres in noise
   found; a fibre cut by the frame found, flagged cut, of its visible area;
+- packings of fibres at 45°, 60° and 68°, of radius 3.5 and half full, sharp: each fibre found
+  once in every slice, at its centre within 0.06 of a radius on average, and followed by one track,
+  its radius given or not; plies at 0° and 60° side by side; the directions read within 4° in noise
+  of 0.3 of the contrast, and none for fibres at 0° and 20°;
+- the same fibres at 45° and 60° in noise of 0.4 of the contrast, those that leave by the sides: the
+  centres of the cut sections within 0.1 of a radius on average, the directions within 0.9°;
 - the centre of a disc cut at −1.5, −0.4, 0, 0.7 and 1.9 radii from each side, found again from the
   centroid of its part (that of a circular segment); ellipses of tilts up to 60°, cut by a side or
   at a corner, their parts sampled on a grid, within 0.02 for radii of 1 to 1.6; a section clear of
@@ -34949,14 +34980,18 @@ and given, the templates still find only 0.56 to 0.88. Creveling et al.'s likeli
 fill beyond the cells. Their radii, from the median sections, are right within 9 %. The
 templates take about twice the time of the sections (2.6 s against 1.4 s for the million
 voxels of ten pixels across, the radius found), the likelihood five times more; a slice of
-Emerson et al.'s scan, 600 × 600 pixels and 4900 fibres, about a second.
+Emerson et al.'s scan, 600 × 600 pixels and 4900 fibres, about a second. Those times are with discs
+alone. Reading the directions and matching the ellipses add to them: from 2.0 s to 4.2 s for a
+million voxels of upright fibres seven pixels across, and from 1.9 s to 4.9 s at 60°; from 35 s to
+45 s and from 23 s to 41 s for the scans of 8.8 pixels of §383, of one and of two templates.
 
 *Limits.* The fibres run along an axis, cross the slices once, and never branch; a fibre
 that ends (a broken fibre) is two, and so is a track broken for longer than `stitch`, or
 whose pieces are shorter than a diameter. The watershed and the merges of touching sections
 depend on their shapes: fibres pressed together over long lengths, or flattened, are not
-split. The templates are discs: a fibre tilted far from the axis (an ellipse) or of another
-size than the others is matched worse. Their areas come out low in noisy scans (below)
+split. The templates are of one radius: a fibre of another size than the others is matched worse;
+and of the main directions: one that few fibres share (less than a tenth) is matched by the disc or
+by the nearest. Their areas come out low in noisy scans (below)
 while their radii, from the median section, do not. The
 identified model is that of `long_fibers`: a Gaussian waviness, one radius. Without
 `calibrate` the misalignment is the measured angle at the scale of the smoothing.
@@ -39557,16 +39592,22 @@ one track in 95 % of their slices or more:
 | pixels across, plies | sections found | false | fibres whole | tracks | scatter of the centres (pixels) | radius over the true one |
 |---|---|---|---|---|---|---|
 | 4.1, 0° | 0.976 | 0 | 0.914 of 525 | 816 | 0.12 | 0.79 |
-| 4.1, ±45° | 0.992 | 0 | 0.958 of 1196 | 1472 | 0.16 | 0.75 |
-| 4.1, +45/−60° | 0.977 | 0.002 | 0.838 of 1162 | 2165 | 0.20 | 0.76 |
-| 8.8, all three | 1.000 | 0 | 1.000 of 526, 1285, 1253 | 839, 1472, 1443 | 0.09 to 0.28 | 0.75 to 0.88 |
-| 14.4, all three | 1.000 | 0 | 1.000 of 525, 1295, 1267 | 669, 1448, 1437 | 0.17 to 0.41 | 0.87 |
-| 17, all three | 1.000 | 0 | 1.000 of 525, 1303, 1276 | 716, 1447, 1489 | 0.12 to 0.39 | 0.86 to 0.87 |
+| 4.1, ±45° | 0.995 | 0 | 0.978 of 1196 | 1489 | 0.15 | 0.75 |
+| 4.1, +45/−60° | 0.991 | 0 | 0.947 of 1162 | 1829 | 0.18 | 0.77 |
+| 8.8, all three | 1.000 | 0 | 1.000 of 526, 1285, 1253 | 839, 1461, 1434 | 0.09 to 0.22 | 0.75 to 0.88 |
+| 14.4, all three | 1.000 | 0 | 1.000 of 525, 1295, 1267 | 669, 1449, 1434 | 0.17 to 0.30 | 0.87 |
+| 17, all three | 1.000 | 0 | 1.000 of 525, 1303, 1276 | 716, 1458, 1430 | 0.12 to 0.27 | 0.86 to 0.87 |
 
 (The tracks outnumber the fibres compared because these leave out the fibres near the frame.)
-With the former gate the results from 8.8 pixels are the same; at 4.1 pixels 0.919 of the fibres
-of the plies at ±45° were whole, in 1779 tracks, and 0.516 of those at +45/−60°, in 14 846
-tracks. At 0° nothing changes.
+The first link and the templates of the shape of the sections (§327) both count at 4.1 pixels:
+
+| at 4.1 pixels: fibres whole, tracks | ±45° | +45/−60° |
+|---|---|---|
+| discs, the first link within `max_shift` | 0.919, 1779 | 0.516, 14 846 |
+| discs, the first link within a radius | 0.958, 1472 | 0.838, 2165 |
+| ellipses, the first link within a radius | 0.978, 1489 | 0.947, 1829 |
+
+From 8.8 pixels every fibre is whole in all three, and at 0° nothing changes.
 
 **A threshold does worse on every scan**, the finest included. The share of the fibres that the
 sections of a threshold (`detect="sections"`) let follow whole, at 0°, ±45° and +45/−60°, is
@@ -39586,58 +39627,58 @@ fibre as long as its centre is in the image, so our centres out of it are left o
 | pixels across, plies | fibres found: tracks of 3 slices, of 11 | theirs | position: all, clear of the frame | theirs | length | theirs | area | theirs | direction, median (°) |
 |---|---|---|---|---|---|---|---|---|---|
 | 4.1, 0° | 99.5, 99.2 | 100.0 | 4.9, 3.0 | 5.9 | 0.9 | 0.1 | 39 | 63 | 0.012 |
-| 4.1, ±45° | 98.3, 89.5 | 93.9 | 5.8, 3.8 | 7.4 | 1.5 | 7.4 | 44 | 64 | 0.044 |
-| 4.1, +45/−60° | 96.8, 86.0 | 94.2 | 6.9, 4.8 | 8.5 | 5.0 | 6.2 | 42 | 48 | 0.057 |
+| 4.1, ±45° | 98.6, 89.5 | 93.9 | 5.8, 3.7 | 7.4 | 1.1 | 7.4 | 43 | 64 | 0.045 |
+| 4.1, +45/−60° | 98.1, 87.4 | 94.2 | 6.6, 4.4 | 8.5 | 2.9 | 6.2 | 41 | 48 | 0.058 |
 | 8.8, 0° | 100.0, 99.8 | 99.5 | 4.3, 1.0 | 4.4 | 0.1 | 0.0 | 44 | 48 | 0.003 |
-| 8.8, ±45° | 100.0, 96.2 | 96.3 | 5.2, 2.0 | 5.2 | 1.0 | 7.5 | 23 | 35 | 0.030 |
-| 8.8, +45/−60° | 99.8, 95.4 | 94.4 | 6.2, 3.2 | 5.2 | 1.0 | 7.6 | 23 | 24 | 0.046 |
+| 8.8, ±45° | 100.0, 96.2 | 96.3 | 5.2, 2.0 | 5.2 | 0.7 | 7.5 | 23 | 35 | 0.020 |
+| 8.8, +45/−60° | 99.8, 95.5 | 94.4 | 5.9, 2.5 | 5.2 | 0.9 | 7.6 | 23 | 24 | 0.042 |
 | 14.4, 0° | 100.0, 100.0 | 100.0 | 4.3, 1.2 | 4.2 | 0.0 | 0.2 | 25 | 39 | 0.001 |
-| 14.4, ±45° | 100.0, 99.9 | 95.7 | 5.2, 1.6 | 5.0 | 1.2 | 6.7 | 24 | 34 | 0.028 |
-| 14.4, +45/−60° | 99.6, 98.7 | 96.2 | 6.1, 2.9 | 5.6 | 1.0 | 6.6 | 23 | 25 | 0.047 |
+| 14.4, ±45° | 100.0, 100.0 | 95.7 | 5.1, 1.5 | 5.0 | 0.9 | 6.7 | 24 | 34 | 0.019 |
+| 14.4, +45/−60° | 99.7, 98.8 | 96.2 | 5.8, 2.1 | 5.6 | 0.9 | 6.6 | 24 | 25 | 0.042 |
 | 17, 0° | 100.0, 100.0 | 100.0 | 0.8, 0.8 | 0.4 | 0.0 | 0.0 | 25 | 35 | 0.001 |
-| 17, ±45° | 100.0, 100.0 | 96.1 | 1.6, 1.1 | 1.2 | 1.2 | 6.2 | 24 | 35 | 0.025 |
-| 17, +45/−60° | 99.9, 99.4 | 96.5 | 3.0, 2.4 | 1.8 | 0.9 | 5.9 | 23 | 26 | 0.043 |
+| 17, ±45° | 100.0, 100.0 | 96.1 | 1.6, 1.1 | 1.2 | 0.8 | 6.2 | 24 | 35 | 0.017 |
+| 17, +45/−60° | 99.9, 99.6 | 96.5 | 2.4, 1.6 | 1.8 | 0.7 | 5.9 | 25 | 26 | 0.039 |
 
 (Theirs: Tables 1 and 2, and the bars of Figs. 12 to 14, measured. "Clear of the frame" is over
 the sections that do not touch it, the shift below taken off. They say that tracks of 10 slices
 or fewer were removed, but at 4.1 pixels 10 % of the fibres at ±45° are no longer than that, and
 they miss 6 % only: the rule was not strict, so that both counts are given.)
 
-*Fibres.* With tracks of 3 slices and more, 97 to 100 % of the fibres of the plies at an angle
+*Fibres.* With tracks of 3 slices and more, 98 to 100 % of the fibres of the plies at an angle
 are found, for their 94 to 97 %; with 11, more than theirs from 14.4 pixels, as many at 8.8, and
-fewer at 4.1 (86 to 90 % for 94 %). The tracks of these plies are nearer to their true length (1
-to 5 % off, for 6 to 8 %). At 0° both find nearly all, over their whole length.
+fewer at 4.1 (87 to 90 % for 94 %). The tracks of these plies are nearer to their true length (1
+to 3 % off, for 6 to 8 %). At 0° both find nearly all, over their whole length.
 
 *Centres.* Ours are the nearer at 4.1 pixels, as near at 0° and ±45° on the scans of 8.8 and 14.4,
 and theirs are the nearer elsewhere: at 17, theirs are off by 0.4 to 1.8 % of a diameter and ours
-by 0.8 to 3.0 %. On the scans of 8.8 and 14.4 pixels
+by 0.8 to 2.4 %. On the scans of 8.8 and 14.4 pixels
 both hold the shift of the tables (next paragraph), which alone makes 4.2 %. They do not mention
 it, but it explains why their error at 0° falls from 4.2 to 0.4 % between 14.4 and 17 pixels.
 
 *Areas* are too small in both, for the profile of the fibres (below): by 23 to 44 % here, and by
 24 to 64 % there, as they keep the least radius along each track, where we take the median.
-*Directions*: half our fibres are within 0.06° of the true line, and the mean is 0.35° at most. At
+*Directions*: half our fibres are within 0.06° of the true line, and the mean is 0.23° at most. At
 ±45° and 17 pixels, the tracks with less than a tenth of their sections cut by the frame are 0.02°
-off on average, and those with more than three tenths, mostly short (28 slices, the median), 2.1°.
+off on average, and those with more than three tenths, mostly short (32 slices, the median), 1.2°.
 The paper gives the error in per
 cent, 0.03 to 1.04 for these plies, without saying of what angle, so that it is not compared.
 
-**The sections cut by the frame** are 6 to 14 % of those of the tracks. With their centres at the
-centroids of their parts in the image, as in the first version of these tables, they were 4.6 to
-11.3 % of a diameter off, for 0.8 to 4.9 % clear of the frame. Put back whole (§327), the shift of
+**The sections cut by the frame** are 6 to 15 % of those of the tracks. With their centres at the
+centroids of their parts in the image, as in the first version of these tables, they would be 4.6 to
+10.5 % of a diameter off, for 0.8 to 4.4 % clear of the frame. Put back whole (§327), the shift of
 the stack taken off:
 
 | pixels across (0° / ±45° / +45, −60°) | cut sections (%): centroids | whole | clear sections (%) | mean error of the directions (°): centroids | whole |
 |---|---|---|---|---|---|
-| 4.1 | 5.9 / 8.0 / 9.7 | 3.7 / 4.9 / 7.1 | 3.0 / 3.8 / 4.9 | 0.01 / 0.17 / 0.16 | 0.02 / 0.08 / 0.09 |
-| 8.8 | 4.6 / 9.6 / 11.3 | 2.4 / 3.3 / 5.2 | 1.0 / 2.0 / 3.2 | 0.00 / 0.60 / 0.53 | 0.00 / 0.12 / 0.12 |
-| 14.4 | 5.8 / 9.2 / 11.1 | 1.9 / 2.8 / 4.8 | 1.2 / 1.6 / 2.9 | 0.00 / 1.14 / 1.08 | 0.00 / 0.29 / 0.35 |
-| 17 | 5.4 / 8.9 / 10.9 | 1.8 / 2.4 / 4.6 | 0.8 / 1.1 / 2.4 | 0.00 / 1.16 / 1.17 | 0.00 / 0.28 / 0.35 |
+| 4.1 | 5.9 / 8.3 / 9.4 | 3.7 / 5.1 / 6.4 | 3.0 / 3.7 / 4.4 | 0.01 / 0.21 / 0.19 | 0.02 / 0.08 / 0.09 |
+| 8.8 | 4.6 / 8.6 / 10.5 | 2.4 / 2.6 / 4.1 | 1.0 / 2.0 / 2.5 | 0.00 / 0.59 / 0.54 | 0.00 / 0.09 / 0.11 |
+| 14.4 | 5.8 / 8.0 / 9.9 | 1.9 / 2.3 / 3.5 | 1.2 / 1.5 / 2.1 | 0.00 / 1.03 / 0.95 | 0.00 / 0.19 / 0.20 |
+| 17 | 5.4 / 7.5 / 9.5 | 1.8 / 1.9 / 3.0 | 0.8 / 1.1 / 1.6 | 0.00 / 1.03 / 1.05 | 0.00 / 0.19 / 0.23 |
 
-At ±45° and 17 pixels, the tracks with less than a tenth of their sections cut were 0.16° off, and
-those with more than three tenths 7.5°. The model is a section of one grey level, where these
+At ±45° and 17 pixels, the tracks with less than a tenth of their sections cut were 0.13° off, and
+those with more than three tenths 6.2°. The model is a section of one grey level, where these
 fibres are brighter inside: the radii of the tracks, too small for that reason (below), put the
-centres nearer than the true radii would. The 30 956 cut sections of the largest scan take 1.4 s.
+centres nearer than the true radii would. The 34 590 cut sections of that scan take 1.9 s.
 
 The centres are off by a constant 0.03 of a diameter from those of the tables, which is half a
 pixel of the finest scans on each axis: the coarser scans were made from these without moving
@@ -39649,10 +39690,7 @@ the new default as before: 31 491 tracks instead of 31 807, the angles the same 
 frame cuts 3 % of their sections, and putting them back whole changes the angles by 0.002°.
 
 *Limits.* The scans are synthetic: fibres perfectly straight, of two phases, without voids or
-cracks. Their profile is that of a real fibre, but the noise is Gaussian. The templates are discs:
-on an image of sharp edges, of fibres 8 voxels across, a section at 55° or 60° to the axis, twice as
-long as wide, is often found twice (1.4 to 1.9 centres for one). A blur of a voxel, which scans have,
-nearly removes it (1.0 to 1.2).
+cracks. Their profile is that of a real fibre, but the noise is Gaussian.
 
 ## 384. Fibres of kidney-shaped section, and a carbon-fibre ply from its constituents (`models.kidney_fibers`, `validation.carbon_ply`)
 
@@ -40732,9 +40770,9 @@ Ferrite is the faster at every undercooling, so that every nucleus is ferrite.
 
 **Steep laws.** The step of §355, `u = u0 + q (δ / v(u) - τ)`, is solved by Newton's method. With a
 power of 12 the velocity is flat near zero and the method leaves for infinity: on 40 000 random
-steps, more than a third of the roots were wrong. The velocity being constant above the freezing range, the
-root is either explicit there or bounded by it, and Newton's method is kept between the bounds.
-The same steps then agree with a bracketing solver within 10⁻¹⁰ for the three laws.
+steps, more than a third of the roots were wrong. The velocity being constant above the freezing
+range, the root is either explicit there or bounded by it, and Newton's method is kept between the
+bounds. The same steps then agree with a bracketing solver within 10⁻¹⁰ for the three laws.
 
 *Checks* (`tests/test_laser_grains.py`): the undercooling of a steady front of each phase is that
 of its law, within 2 %; a nucleus of ferrite takes over a front at 0.1 m/s that a nucleus of
@@ -40746,48 +40784,55 @@ printed at 200 W and 750 mm/s, tracks 75 µm apart in layers of 50 µm turned by
 layer, 0.68 of the area had solidified as ferrite, in grains of 263.7 µm² on average. They fitted
 the density and the undercooling of the nuclei of ExaCA to these two numbers, on a simulation of
 the pool. The same nuclei are used here, 2.72 × 10¹⁴ per m³ at 2.94 ± 0.98 K, and nothing is
-fitted again. The pool differs:
+fitted again. The pool is the half ellipsoid of §355 with the numbers of the simulation of the
+authors, whose melting history is in their dataset (Rolchigo, Knapp & Coleman 2026; §403): in the
+middle of the part, on average over its eight tracks, it is 180 µm wide, 115 µm deep (114 on their
+section) and 590 µm long, and cools through the liquidus at 0.44 × 10⁶ K/s, the median (`POOL`).
 
-* its depth, 114 µm, is measured;
-* its width, 157 µm, is read on their figure 7b, where the scale bar gives 167 µm and the distance
-  between the tracks 147 µm;
-* its length, 255 µm, and its cooling rate, 4.65 × 10⁶ K/s, are not in the article. They come from
-  the conduction of an isolated track (`track`) with the properties and the absorption of 0.36 of
-  Knapp et al. (2025). For 300 W and 750 mm/s this gives 3.0 × 10⁶ K/s where they report a median
-  of 2.4 × 10⁶: the heat of the earlier tracks is missing.
+| Last layer of the calibration part | Draws | Ferrite | Mean area of its grains, µm², each counted once | counted as in the article |
+| --- | --- | --- | --- | --- |
+| Measured | | 0.68 | | 263.7 |
+| ExaCA, two numbers fitted to them | | 0.67 | | 216.8 |
+| Here, cells of 5 µm | 4 | 0.82 | 218 | 174 |
+| cells of 2.5 µm | 2 | 0.80 | 207 | 216 |
+| from the melting history, cells of 1.25 µm (§403) | 3 | 0.82 | | 265 |
+| *Cells of 5 µm:* pool as first estimated | 2 | 0.77 | 154 | 128 |
+| that pool, 590 µm long | 2 | 0.81 | 211 | 161 |
+| that pool, 180 µm wide and 115 µm deep | 2 | 0.78 | 156 | 129 |
+| that pool, cooling at 0.44 × 10⁶ K/s | 2 | 0.81 | 150 | 125 |
+| half the nuclei | 2 | 0.74 | 320 | 247 |
+| twice the nuclei | 2 | 0.87 | 148 | 119 |
 
-| Last layer of the calibration part | Runs | Ferrite | Mean area of its grains, µm² |
-| --- | --- | --- | --- |
-| Measured | | 0.68 | 263.7 |
-| ExaCA, two numbers fitted to them | | 0.67 | 216.8 |
-| Here, cells of 5 µm | 4 | 0.77 | 154 |
-| cells of 2.5 µm | 2 | 0.77 | 144 |
-| cells of 1.25 µm, a smaller box | 1 | 0.76 | 139 |
-| *Cells of 5 µm:* pool 147 µm wide | 2 | 0.78 | 159 |
-| pool 167 µm wide | 2 | 0.79 | 164 |
-| pool 287 µm long, 3.7 × 10⁶ K/s | 2 | 0.78 | 165 |
-| pool 380 µm long, 2.4 × 10⁶ K/s | 2 | 0.80 | 188 |
-| half the nuclei | 2 | 0.71 | 207 |
-| twice the nuclei | 2 | 0.84 | 117 |
-| without the grains of one cell, 25 µm² | 1 | 0.77 | 200 |
-| without those of one and two cells | 1 | 0.77 | 232 |
+There is too much ferrite, 0.80 to 0.82 for 0.68, and its grains are a fifth smaller than measured,
+as those of ExaCA in the article. The next lines tell why the pool matters: these numbers were first
+computed with a pool estimated by the conduction of an isolated track (`track`), 255 µm long and
+cooling at 4.65 × 10⁶ K/s, which leaves out the latent heat and the heat of the tracks before. Its
+grains were 30 % smaller. Each number of the pool was then changed alone: its length makes the
+difference, and neither its section nor its rate of cooling does. The limit of the velocity of the
+tips is a likely reason. Halfway to the bottom of the pool the liquidus recedes along its normal at
+`v D / √(D² + (L - W/2)²)`: 0.41 m/s in the short pool, twice what the tips of austenite can reach
+(0.195 m/s), so that they fall behind and leave the room to the nuclei; 0.17 m/s in the long one,
+which they follow.
 
-There is a little too much ferrite, and its grains are a third to a half smaller than measured.
-Neither the cells nor the estimated numbers of the pool explain it; the nuclei that ExaCA loses at
-the border of the pool may explain a part of it (below). The density of the nuclei moves both
-numbers, and half of it would bring them closer; it was fitted to these two numbers through another
-model and another pool, and it is kept here, since to fit it again would leave nothing to compare.
-The mean area is a weak test: it is over the number of grains, so that the small pieces that a
-section cuts weigh on it, and the article gives its own value within 25 %. The way of counting does
-not make the difference. The scripts of the article (Rolchigo, Knapp & Coleman 2026) count the
-connected patches of the section, once those of at most six cells of 1.25 µm have gone to their
-neighbours; counted so, the grains are 161 µm² instead of 141 with cells of 1.25 µm, and 145 and 153
-instead of 142 and 146 in two draws with cells of 2.5 µm.
+The share of ferrite is another matter. It hardly depends on the pool, 0.77 to 0.83 in these draws,
+nor on the cells. The density of the nuclei moves both numbers; it was fitted to these two numbers
+through another code, whose share depends on its cells (below and §403), and it is kept here, since
+to fit it again would leave nothing to compare.
 
-**One phase against two** (`cross_section`). The part P22 was printed at 350 W and 1050 mm/s,
-tracks 90 µm apart. Its depth, 140 µm, is read on figure 7 of Knapp et al. (2025), and its width,
-193 µm, is only taken in the proportion of the other pool. On a horizontal section of 300 µm,
-500 µm above the plate, with cells of 4 µm:
+The half ellipsoid with one rate stays an approximation: grown from the history itself, cell by
+cell, the grains are as large as measured (§403). The way of counting matters. The scripts of the
+article (Rolchigo, Knapp & Coleman 2026) take the connected patches of the section, once those of at
+most six cells of 1.25 µm have gone to their neighbours (`patches`): a grain that the section cuts
+twice counts twice, which makes the areas smaller with coarse cells, and the small pieces are gone,
+which makes them larger with fine ones. The mean area is a weak test in any case, being over the
+number of grains, and the article gives its own value within 25 %.
+
+**One phase against two** (`cross_section`). The part P22 was printed at 350 W and 1050 mm/s, tracks
+90 µm apart. Its melting history has not been read here, and its pool is an estimate: its depth, 140
+µm, is read on figure 7 of Knapp et al. (2025), its width, 193 µm, is taken in the proportion of a
+section of the calibration part (157 µm for 114), and its length, 426 µm, and its rate, 3.6 × 10⁶
+K/s, come from `track`, as those that proved wrong above. On a horizontal section of 300 µm, 500 µm
+above the plate, with cells of 4 µm:
 
 | P22 | Areas, mean / median / deviation, µm² | `<100>` / `<110>` / `<111>` along Y | along Z |
 | --- | --- | --- | --- |
@@ -40801,10 +40846,9 @@ The densities of the axes are in multiples of a random texture, here in cones of
 two phases the areas are near those of ExaCA, a third above the measured mean, and there is almost
 no texture; the weak `<110>` texture of the measurement along Z is missing, as it is from ExaCA.
 
-*The contrast of the article comes from the limit of the velocity.* With one phase the article finds
-very large grains that the second phase removes. Here one phase already gives small grains without
-texture, smaller than two phases do in the three seeds: with the laws of this section, the agreement
-with two phases is no evidence for the second phase on this part. Neither the height of the section
+*The contrast of the article is not explained yet.* With one phase the article finds very large
+grains that the second phase removes. Here, on this pool, one phase already gives small grains
+without texture, smaller than two phases do in the three seeds. Neither the height of the section
 nor the cells explain it (137 µm² at 1 mm above the plate; 176, 152 and 131 µm² for cells of 10,
 6.25 and 5 µm). ExaCA itself (version 2.2.0-dev, commit 6d59f5e) was then run on the history of
 melting of this pool, with the same tracks and the same times of the liquidus. On one scan, 200 µm
@@ -40823,11 +40867,30 @@ the very large grains grow, with one phase and with two, and with the cells of t
 comes near its 430 / 56 / 1238, on 205 patches. The files of the article tell which laws it took:
 `SS316L_Austenite.json` of ExaCA 2.1.0 for its runs with one phase, which has no limit, and
 `SS316L_AusteniteFerrite.json` for those with two, which limits both. On this pool, the large grains
-thus go with the limit, and not with the ferrite. That holds for a pool partly estimated; the
-article compares runs with and without the limit in its supplement, not read here. The austenite is
-limited to 0.19 m/s where the beam moves at 1.05 m/s: the front falls behind, and the nuclei have a
-thick undercooled layer to grow in. The one-phase law of Knapp et al. (2025) does the same in ExaCA
-(cells of 5 µm: 112 µm² with a limit, 423 and 437 without).
+thus go with the limit, and not with the ferrite.
+
+*But this pool is too short.* The length of that of the calibration part was estimated in the same
+way, and the simulation gives 2.3 times more. With P22 as much longer, 985 µm, the ferrite does make
+a difference (here, with cells of 5 µm, each grain counted once; a second draw after the comma):
+
+| P22, by the length of its pool | 426 µm: areas, µm² | 985 µm: areas, µm² | 985 µm: `<100>` / `<110>` / `<111>` along Y |
+| --- | --- | --- | --- |
+| One phase, velocity limited | 134 / 75 / 183, 136 / 100 / 158 | 211 / 50 / 369, 221 / 50 / 420 | 2.16 / 0.81 / 0.41, 1.76 / 0.61 / 0.48 |
+| Two phases, velocity limited | 174 / 88 / 200 | 205 / 125 / 229 | 0.80 / 0.93 / 1.12 |
+| One phase, no limit | 244 / 50 / 500 | 230 / 50 / 487 | 1.91 / 0.76 / 0.30 |
+
+One phase then gives a few large grains among many small ones and a `<100>` texture along Y, with
+the limit as without it, and two phases, run here with the limit only, have neither: the contrast of
+the article, though weaker than its 430 / 56 / 1238. The limit hardly acts on that pool, whose
+liquidus recedes at 0.16 m/s halfway to its bottom, for 0.41 in the short one. Which of the two
+makes the contrast of the article, the limit or the ferrite, cannot be told before the pool of P22
+is known from its own melting history. An earlier version of this section concluded for the limit,
+from the short pool alone.
+
+*What the limit does.* The article compares runs with and without it in its supplement, not read
+here. The austenite is limited to 0.19 m/s where the beam moves at 1.05 m/s: the front falls behind,
+and the nuclei have a thick undercooled layer to grow in. The one-phase law of Knapp et al. (2025)
+does the same in ExaCA (cells of 5 µm: 112 µm² with a limit, 423 and 437 without).
 `cross_section(phases=1, freezing_range=60)` lifts the limit here; it counts each grain once,
 whatever its patches.
 
@@ -40838,16 +40901,16 @@ whatever its patches.
 and 0.3 µm where this model gives 0.84, 0.85 and 0.82. Under the border the undercooled layer is 0.2
 to 1 µm thick, less than a cell. ExaCA lets a cell be captured before it has cooled to the
 undercooling of its nucleus, which is then lost (about a tenth of them at 1.25 µm); here the nuclei
-start in time order, and all do. The density of the article was fitted with ExaCA and cells of
-1.25 µm. It may make up for the nuclei lost there, which would explain a part of the excess of ferrite
-on the calibration part, 0.77 for 0.68; this was not tested. Without the limit the same loss leaves
-ExaCA fewer and larger grains, 978 µm² for 341 on average when each is counted once, but about as
-many patches (392 and 366).
+start in time order, and all do. The density of the article was fitted with ExaCA and cells of 1.25
+µm. It may make up for the nuclei lost there, which would explain a part of the excess of ferrite on
+the calibration part, 0.82 for 0.68, on the same history as well (§403); this was not tested.
+Without the limit the same loss leaves ExaCA fewer and larger grains, 978 µm² for 341 on average
+when each is counted once, but about as many patches (392 and 366).
 
-**Limits.** The pool is the half ellipsoid of §355 with one rate of cooling, and two of its four
-numbers are estimates. The pool of P22 is still less known than that of the calibration part. The
-transformation of the ferrite is taken as complete and without new grains, and the composition
-does not enter: the laws are those of one 316L.
+**Limits.** The pool is the half ellipsoid of §355 with one rate of cooling; §403 does without it
+where the melting history is known. That of P22 is an estimate, and what its comparison tells is
+open. The transformation of the ferrite is taken as complete and without new grains, and the
+composition does not enter: the laws are those of one 316L.
 
 ## 396. A specimen a few grains across, pulled to its fracture (`validation.ambench_microtensile`)
 
@@ -41221,6 +41284,105 @@ of Euler and Bernoulli written for the test, and as published:
 The first two pairs take 49 % of the first peak (about 50 % published). At 3.06 kHz the beam
 transmits 98 % of the power with its circuits open and 4 % with them. Resistances alone, matched to
 the patches at this frequency ($R = 1/\omega C_p$), harvest 37 %.
+
+## 403. Grains grown from the melting history of a layer (`io.melting`, `models.laser_grains`, `kernels.solidification`)
+
+The model `laser_grains` (§355) gives the melt pool a shape, the same for every track, and one rate
+of cooling. A simulation of the pool knows more: where the metal melts, for how long, and how fast
+it cools at each point, with the ends of the tracks and the heat that they leave to the next ones.
+The cellular automata of solidification start from these numbers, and the simulations write them in
+the files of one of them, ExaCA. `read_melting_history` reads these files, and `LaserGrains.grow`
+grows the grains of §355 and §395 from them.
+
+**The files.** One line per cell of a cubic grid and per melting: the position (m), the time `t_m`
+when the cell melts, the time `t_L` when it cools under the liquidus and the rate `q` at that time
+(K/s). A cell that several tracks melt has several lines. A `.csv` names its columns
+(`x, y, z, tm, tl, cr`; `ts` and `r` in some files), a `.catemp` holds the same six numbers in
+binary. The history of one layer of a part of 1 mm² with cells of 1.25 µm takes 64 million lines:
+the file is read a million lines at a time, from inside its archive if need be, and only the part
+asked for is kept, 32 bytes per event.
+
+**The pools.** `MeltingHistory.tracks` measures them back. Two tracks are told apart by the time
+without melting between them. Along the direction of a track the times of melting grow at a constant
+pace, whatever the shape of the front: `t_m = p s + g(n)`, with `s` along the track and `n` across.
+The direction is the one that leaves the least residual, `g` being a polynomial, and `1/p` is the
+speed. The length is the time that the surface spends above the liquidus on the axis, times the
+speed.
+
+**The growth.** The captures are events in the order of their times, as in §355, with three
+differences.
+
+* *One queue for all the tracks.* The pools of two tracks can be liquid at the same time, and a
+  cell can melt again before it has solidified. The meltings are thus events too, of the same
+  queue: a cell that melts loses its grain, its nucleus and the captures that it was offered. Should
+  the crystal that was to reach a cell first melt itself, the neighbours of that cell are asked
+  again. A cell keeps only the earliest capture that it is offered, so that the queue stays short.
+* *Each cell cools at its own rate.* Between two cells the rate is the mean of theirs.
+* *The border.* The solid beside the melt grows on as the first phase (§395), from its centre. It
+  does not melt, and the file has no time for it: it is taken to leave the liquidus when the melted
+  cell beside it has spent 0.3 of its own time above it. With 0.1, 0.3 and 0.6 the calibration part
+  below has 0.795, 0.799 and 0.808 of ferrite with cells of 2.5 µm, and the areas of its grains stay
+  within 2 % (two draws).
+
+The nuclei are drawn anew at each melting, with the density and the undercoolings of the model, as
+in ExaCA. A stack of layers is a list of histories, each `layer` above the one before; the metal
+under the first is a plate of random grains, and the powder has no crystal, or random grains of a
+given size (`powder_grain`), which matter only where a track melts next to them.
+
+*Checks* (`tests/test_melting.py`). A history written as `.csv`, zipped or not, and as `.catemp` is
+read back; the pools of known tracks at 0, 67 and 131° are measured within a cell, their speed
+within 0.2 % and their length within 1 %. A planar front of each phase follows the liquidus at the
+undercooling of its law, within 3 %. The metal that a second track melts again is austenite where it
+had been ferrite, what lies under it is unchanged, and a crystal that melts before its tips reach
+the next cell leaves it to another. On one layer of the pool of §395, given once by its shape and
+once as the history of the same tracks, with cells of 5 µm, the two kernels give 0.880 and 0.888 of
+ferrite in the last 50 µm, and 423 and 428 grains: means of six draws, whose deviations are 0.01 and
+19.
+
+**On the calibration part of §395.** Rolchigo, Knapp & Coleman (2026) give the history of one layer
+of it, `raster_pad.tar.gz`: 1 mm by 1 mm, eight tracks 75 µm apart at 131° to x and back, one every
+15 ms. In the middle of the part, over 100 µm:
+
+| Track | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Mean |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Width, µm | 166 | 175 | 178 | 181 | 183 | 184 | 186 | 186 | 180 |
+| Depth, µm | 103 | 113 | 114 | 116 | 117 | 117 | 118 | 118 | 115 |
+| Length, µm | 586 | 557 | 574 | 586 | 595 | 601 | 610 | 609 | 590 |
+| Rate, median, 10⁶ K/s | 0.48 | 0.49 | 0.46 | 0.44 | 0.43 | 0.42 | 0.41 | 0.41 | 0.44 |
+
+The rate is far from uniform: 0.14 × 10⁶ K/s on the axis at the surface, 1.3 × 10⁶ at the bottom.
+The article measures a section across x in the middle of the part; the numbers below are the means
+of five such sections 12.5 µm apart, the grains counted as its scripts do (§395):
+
+| `history_section` | Cells, µm | Draws | Ferrite | Mean area of its grains, µm² |
+| --- | --- | --- | --- | --- |
+| Measured | | | 0.68 | 263.7 |
+| ExaCA, in the article | 1.25 | | 0.67 | 216.8 |
+| ExaCA, run here on the file | 1.25 | 2 | 0.67 | 221 |
+| | 2.5 | 2 | 0.59 | 198 |
+| Here | 1.25 | 3 | 0.82 | 265 |
+| | 2.5 | 2 | 0.80 | 253 |
+
+Nothing is fitted here: the laws and the nuclei are those of the article. The size of the grains is
+the measured one, by the mean, which the article itself gives within 25 %. ExaCA run on the file
+gives the numbers of the article, which says that the file, the count and the parameters are
+understood.
+
+There is too much ferrite, 0.82 for 0.68, and the pool is not the cause, since ExaCA has 0.67 on the
+same one. The nuclei were fitted with ExaCA to this very number, with cells of 1.25 µm, and its
+share depends on its cells: 0.59 with 2.5 µm. That of this model hardly does. A density fitted with
+one code thus holds for that code and those cells; §395 shows where they part, in the undercooled
+layer under the border, thinner than a cell. The density was not fitted again: with one section, two
+measured numbers and two free ones, that would only move the agreement from one to the other.
+
+A box of 100 µm by 1 mm, 8.6 million events with cells of 1.25 µm, takes three minutes on one
+processor; with 2.5 µm, half a minute.
+
+**Limits.** The liquid does not feel the grains: the history is computed before them, and the heat
+that they release is that of the simulation. The rate of a cell is constant below the liquidus,
+where a simulation has a curve. The cells of the part are those of the file, or one in several
+(`coarsen`). The sides of the box have no neighbours: the grains within a pool's depth of them
+should be left out of the measures where they matter.
 
 ## 407. Cells grown by reaction and diffusion, against a database (`validation.reaction_cells`)
 
