@@ -146,6 +146,7 @@ from morphogen.homogenization.coupled import (
     Coupling,
     coupled_problem,
     coupled_tensors,
+    piezoelectric_ceramic,
 )
 from morphogen.homogenization.crystal import CrystalPlasticity
 from morphogen.homogenization.dislocations import Dislocations
@@ -183,7 +184,12 @@ from morphogen.homogenization.limit_analysis import (
     LimitAnalysis,
     LimitCell,
 )
-from morphogen.homogenization.loaded_waves import LoadedBands, loaded_band_structure
+from morphogen.homogenization.loaded_waves import (
+    LoadedBands,
+    LoadedCell,
+    loaded_band_structure,
+    loaded_cell,
+)
 from morphogen.homogenization.localization import GrainFields, Polycrystal
 from morphogen.homogenization.materials import VOID, Material, materials_from_config
 from morphogen.homogenization.mesh_flow import mesh_permeability
@@ -228,6 +234,7 @@ from morphogen.homogenization.shunts import (
     PiezoCell,
     Shunt,
     patch_capacitance,
+    patched_beam,
     tuned_inductance,
 )
 from morphogen.homogenization.tortuosity import Tortuosity, bruggeman_fit, tortuosity_factor
@@ -275,6 +282,7 @@ __all__ = [
     "LimitAnalysis",
     "LimitCell",
     "LoadedBands",
+    "LoadedCell",
     "Loading",
     "LoadingPath",
     "Matake",
@@ -341,6 +349,7 @@ __all__ = [
     "laminate_buckling",
     "laminate_waves",
     "loaded_band_structure",
+    "loaded_cell",
     "long_wavelength_speeds",
     "make_problem",
     "materials_from_config",
@@ -351,11 +360,13 @@ __all__ = [
     "panel_frequencies",
     "panel_orders",
     "patch_capacitance",
+    "patched_beam",
     "path_beremin",
     "path_bifurcation",
     "path_fatigue",
     "periodic_element",
     "permeability_tensor",
+    "piezoelectric_ceramic",
     "plane_permeability",
     "plane_waves",
     "plate_band_structure",

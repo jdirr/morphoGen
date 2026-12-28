@@ -2343,6 +2343,7 @@ morphogen.homogenization: LevelSetSample
 morphogen.homogenization: LimitAnalysis
 morphogen.homogenization: LimitCell
 morphogen.homogenization: LoadedBands
+morphogen.homogenization: LoadedCell
 morphogen.homogenization: Loading
 morphogen.homogenization: LoadingPath
 morphogen.homogenization: Matake
@@ -2409,6 +2410,7 @@ morphogen.homogenization: laminate_bloch
 morphogen.homogenization: laminate_buckling
 morphogen.homogenization: laminate_waves
 morphogen.homogenization: loaded_band_structure
+morphogen.homogenization: loaded_cell
 morphogen.homogenization: long_wavelength_speeds
 morphogen.homogenization: make_problem
 morphogen.homogenization: materials_from_config
@@ -2419,11 +2421,13 @@ morphogen.homogenization: panel_deflection
 morphogen.homogenization: panel_frequencies
 morphogen.homogenization: panel_orders
 morphogen.homogenization: patch_capacitance
+morphogen.homogenization: patched_beam
 morphogen.homogenization: path_beremin
 morphogen.homogenization: path_bifurcation
 morphogen.homogenization: path_fatigue
 morphogen.homogenization: periodic_element
 morphogen.homogenization: permeability_tensor
+morphogen.homogenization: piezoelectric_ceramic
 morphogen.homogenization: plane_permeability
 morphogen.homogenization: plane_waves
 morphogen.homogenization: plate_band_structure
@@ -2703,7 +2707,11 @@ morphogen.homogenization.condensed.LeadWaves(cell, omega, forward, backward)
 morphogen.homogenization.condensed.LeadWaves.impedance(self, side)
 morphogen.homogenization.condensed.LeadWaves.incident(self, wave)
 morphogen.homogenization.condensed.LeadWaves.propagating(self)
+morphogen.homogenization.condensed.LoadedCell(mesh, materials, density, stiffness, time=1.0, strain=None, stress=None, parts=None)
+morphogen.homogenization.condensed.LoadedCell.lossy(self, loss_factors, what='loaded cell')
+morphogen.homogenization.condensed.LoadedCondensedCell(cell, axis=0, *, free=(), loss_factors=None, what='a condensed cell')
 morphogen.homogenization.condensed.cell_mesh(sample, order=None, phases=None, what='the cell')
+morphogen.homogenization.condensed.checked_losses(loss_factors, what)
 morphogen.homogenization.condensed.direction_of(wave, axis, what)
 morphogen.homogenization.condensed.free_axes(free, axis, what)
 morphogen.homogenization.condensed.loss_factors_of(problem, loss_factors, what)
@@ -2732,7 +2740,9 @@ morphogen.homogenization.core.VECTOR_NAMES
 morphogen.homogenization.core.VOIGT_NAMES
 morphogen.homogenization.core.boundary_condition(name)
 morphogen.homogenization.core.superpose(problem, loading)
+morphogen.homogenization.coupled.CERAMICS
 morphogen.homogenization.coupled.COUPLINGS
+morphogen.homogenization.coupled.Ceramic(stiffness, coupling, permittivity, density)
 morphogen.homogenization.coupled.CoupledProblem(image, laws, layout, mat, *, eigen=None, stat=None, tol=1e-08, maxiter=None, pairs=False)
 morphogen.homogenization.coupled.CoupledProblem.eigen_flux(self)
 morphogen.homogenization.coupled.CoupledProblem.iterations
@@ -2754,7 +2764,8 @@ morphogen.homogenization.coupled.coupled_tensors(image, materials, coupling, *, 
 morphogen.homogenization.coupled.entry_names(coupling)
 morphogen.homogenization.coupled.laminate(laws, fractions, layout, eigen=None)
 morphogen.homogenization.coupled.layout_sizes(layout)
-morphogen.homogenization.coupled.poled_ceramic(e31, e33, e15)
+morphogen.homogenization.coupled.piezoelectric_ceramic(ceramic, axis='z')
+morphogen.homogenization.coupled.poled_ceramic(e31, e33, e15, axis='z')
 morphogen.homogenization.coupled.rotate_piezo(e, euler)
 morphogen.homogenization.coupled.split_law(law, coupling, *, temperature=300.0)
 morphogen.homogenization.critical_distance.CriticalDistance(length, method='point')
@@ -3281,6 +3292,7 @@ morphogen.homogenization.loaded_waves.LoadedBands.plot(self, ax=None, *, against
 morphogen.homogenization.loaded_waves.LoadedBands.stable
 morphogen.homogenization.loaded_waves.WAVES
 morphogen.homogenization.loaded_waves.loaded_band_structure(sample, materials, loading, path=None, *, at=None, bands=12, points=12, order=2, phases=None, waves='elastic', control=None, **options)
+morphogen.homogenization.loaded_waves.loaded_cell(sample, materials, loading, *, at=None, order=2, phases=None, losses=True, **options)
 morphogen.homogenization.localization.GrainFields(strain, stress, iterations=0)
 morphogen.homogenization.localization.Polycrystal(crystal, orientations=None, weights=None, *, aspect=1.0, axis=2, density=None, name='polycrystal')
 morphogen.homogenization.localization.Polycrystal.concentrations(self, orientations)
@@ -3839,9 +3851,10 @@ morphogen.homogenization.rows.row_scattering(cells, materials, frequencies, *, c
 morphogen.homogenization.rows.row_transmissibility(cells, materials, frequencies, *, count=1, direction='P', end='free', axis=0, free=(), loss_factors=None, dtemp=0.0, order=None, phases=None, integration='full', electrodes=None, shunts=None, dielectric_losses=None)
 morphogen.homogenization.shunts.CONNECTIONS
 morphogen.homogenization.shunts.Electrodes(live, ground)
+morphogen.homogenization.shunts.HELD
 morphogen.homogenization.shunts.PiezoCell(mesh, materials, axis=0, *, electrodes, dielectric_losses=None, what='a piezoelectric cell', **options)
 morphogen.homogenization.shunts.PiezoCell.blocks(self, omega, shunts=None)
-morphogen.homogenization.shunts.PiezoCell.capacitances(self)
+morphogen.homogenization.shunts.PiezoCell.capacitances(self, held='cell')
 morphogen.homogenization.shunts.PiezoCell.close(self, reduced, omega, shunts)
 morphogen.homogenization.shunts.PiezoCell.condense(self, omega)
 morphogen.homogenization.shunts.PiezoCell.dynamic(self, omega)
@@ -3850,7 +3863,8 @@ morphogen.homogenization.shunts.SIDES
 morphogen.homogenization.shunts.Shunt(resistance=None, inductance=None, capacitance=None, connection='parallel', inductor_resistance=0.0)
 morphogen.homogenization.shunts.Shunt.admittance(self, omega)
 morphogen.homogenization.shunts.Shunt.harvested(self, omega, voltage)
-morphogen.homogenization.shunts.patch_capacitance(sample, materials, electrodes, *, axis=0, free=(), order=None, phases=None)
+morphogen.homogenization.shunts.patch_capacitance(sample, materials, electrodes, *, axis=0, free=(), order=None, phases=None, held='cell')
+morphogen.homogenization.shunts.patched_beam(length, thickness, patch, patch_thickness, *, width, both=True, elements=12)
 morphogen.homogenization.shunts.tuned_inductance(capacitance, omega)
 morphogen.homogenization.shunts.wired_cell(mesh, materials, axis, electrodes, shunts, *, dielectric_losses=None, what, **options)
 morphogen.homogenization.sn_curves.CHARACTERISTIC
@@ -12522,6 +12536,25 @@ morphogen.validation.polyurethane.fetch_polyurethane_fields(directory, *, timeou
 morphogen.validation.polyurethane.polyurethane_curves()
 morphogen.validation.polyurethane.polyurethane_field_test(directory, *, pixel=None, window=60.0, every=1, **options)
 morphogen.validation.polyurethane.prepare_polyurethane_curves(directory, output=None, *, block=4)
+morphogen.validation.precompressed_beam.BEAM
+morphogen.validation.precompressed_beam.CAI
+morphogen.validation.precompressed_beam.CurvedBeam(slopes, lengths)
+morphogen.validation.precompressed_beam.CurvedBeam.centre_line(self, spacing)
+morphogen.validation.precompressed_beam.CurvedBeam.ends
+morphogen.validation.precompressed_beam.CurvedBeam.published(cls)
+morphogen.validation.precompressed_beam.FRAME
+morphogen.validation.precompressed_beam.LAYOUT
+morphogen.validation.precompressed_beam.MASS
+morphogen.validation.precompressed_beam.PLATE
+morphogen.validation.precompressed_beam.SPACER
+morphogen.validation.precompressed_beam.beam_cell(*, spacing=1.0, layers=3, thickness=None)
+morphogen.validation.precompressed_beam.beam_materials(mesh, *, poisson=None, light=False)
+morphogen.validation.precompressed_beam.guided_elastica(beam, bending, displacements)
+morphogen.validation.precompressed_beam.lumped_gap(stiffness, *, mass=None, width=None, points=4000)
+morphogen.validation.precompressed_beam.resonances(precompressions, *, mass=None, poisson=0.0, light=True, spacing=0.5, steps=8)
+morphogen.validation.precompressed_beam.resonator_cell(*, spacing=1.0, thickness=None)
+morphogen.validation.precompressed_beam.resonator_stiffness(precompression, *, bending=None)
+morphogen.validation.precompressed_beam.transfer_matrix(omega, stiffness, *, mass=None, width=None)
 morphogen.validation.printed_bars.Coupon(test, number, axis, side, raster, gap, width, thickness, weight, force, travel=None, strain=None, strain_force=None)
 morphogen.validation.printed_bars.Coupon.modulus(self, window=None)
 morphogen.validation.printed_bars.Coupon.orientation

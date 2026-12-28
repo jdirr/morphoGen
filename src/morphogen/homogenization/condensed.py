@@ -26,12 +26,15 @@ come in pairs ``+-k`` and ``k^2`` is the eigenvalue of a real problem of the siz
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 import scipy.linalg as sla
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 from scipy.spatial import cKDTree
 
+from morphogen._sparse import spd_lu
 from morphogen.homogenization.materials import Material
 from morphogen.image import VoxelImage
 from morphogen.mesh.tetra import TetMesh
@@ -53,6 +56,8 @@ _FACE_MASS = {
     )
     / 180.0,
 }
+#: The backward error above which an elimination without pivoting is done again with it
+_BACKWARD = 1e-11
 #: Squared wavenumbers whose imaginary part is below this fraction of their modulus are real
 _REAL = 1e-6
 
@@ -72,6 +77,54 @@ def cell_mesh(sample, order: int | None = None, phases=None, what: str = "the ce
     return mesh.quadratic() if int(order) == 2 else mesh.linear()
 
 
+@dataclass(repr=False)
+class LoadedCell:
+    """A cell at a state of a loading path in finite strains, ready for the small waves that
+    ride on it (:func:`~morphogen.homogenization.loaded_waves.loaded_cell` computes it): its
+    reference ``mesh`` without its pores, its ``materials``, the ``density`` of each element in
+    the reference configuration, the ``stiffness``, that is the consistent tangent of the state
+    on all the degrees of freedom of the mesh, and the ``time``, the macroscopic ``strain`` and
+    the nominal ``stress`` of the state. ``parts``: the share of the tangent that comes from the
+    moduli of each phase, ``{phase: matrix}``, on which its losses act; what is left, the
+    geometric stiffness of the stresses, stores its energy without loss (None: not kept)."""
+
+    mesh: TetMesh
+    materials: dict
+    density: np.ndarray
+    stiffness: sp.csr_matrix
+    time: float = 1.0
+    strain: np.ndarray | None = None
+    stress: np.ndarray | None = None
+    parts: dict | None = None
+
+    def __repr__(self) -> str:
+        size = f"{self.mesh.n_nodes} nodes, {self.mesh.n_elements} elements"
+        return f"LoadedCell({size}, state at the time {self.time:g} of its path)"
+
+    def lossy(self, loss_factors, what: str = "loaded cell") -> sp.csr_matrix:
+        """The tangent with the moduli of each phase of ``loss_factors`` (``{phase: eta}``)
+        times ``1 + i eta``."""
+        out = self.stiffness
+        for p, eta in checked_losses(loss_factors, what).items():
+            if self.parts is None:
+                raise ValueError(
+                    f"{what}: loss factors: the share of the moduli in the tangent of this loaded "
+                    "cell was not kept (losses=True with integration='full')"
+                )
+            if eta and p in self.parts:
+                out = out + 1j * eta * self.parts[p]
+        return out.tocsr()
+
+
+def checked_losses(loss_factors, what: str) -> dict[int, float]:
+    """The loss factors ``{phase: eta}`` as numbers, refused where they are negative."""
+    out = {int(p): float(eta) for p, eta in (loss_factors or {}).items()}
+    for eta in out.values():
+        if not (np.isfinite(eta) and eta >= 0.0):
+            raise ValueError(f"{what}: loss factors: non-negative, got {eta!r}")
+    return out
+
+
 def free_axes(free, axis: int, what: str) -> tuple[int, ...]:
     """The axes whose faces are free, from their numbers or their names (``"yz"``)."""
     if isinstance(free, str):
@@ -87,11 +140,8 @@ def free_axes(free, axis: int, what: str) -> tuple[int, ...]:
 def loss_factors_of(problem, loss_factors, what: str) -> np.ndarray:
     """``1 + i eta`` of each row of the table of laws of a problem, from ``{phase: eta}``."""
     factors = np.ones(len(problem.table.matrices), dtype=complex)
-    for p, eta in (loss_factors or {}).items():
-        eta = float(eta)
-        if not (np.isfinite(eta) and eta >= 0.0):
-            raise ValueError(f"{what}: loss factors: non-negative, got {eta!r}")
-        rows = np.unique(problem.mat[problem.mesh.phase == int(p)])
+    for p, eta in checked_losses(loss_factors, what).items():
+        rows = np.unique(problem.mat[problem.mesh.phase == p])
         factors[rows[rows >= 0]] = 1.0 + 1j * eta
     return factors
 
@@ -106,14 +156,11 @@ class CondensedCell:
     def __init__(self, mesh: TetMesh, materials: dict[int, Material], axis: int = 0, *,
                  free=(), loss_factors=None, dtemp: float = 0.0, integration: str = "full",
                  what: str = "a condensed cell"):  # fmt: skip
-        from morphogen.homogenization.bloch import mass_matrix
         from morphogen.homogenization.fe import FEElasticProblem
         from morphogen.homogenization.harmonic import viscous_rows
 
-        self.what, self.axis, self.dtemp = what, int(axis), float(dtemp)
-        if self.axis not in (0, 1, 2):
-            raise ValueError(f"{what}: an axis among 0, 1 and 2, got {axis}")
-        self.free = free_axes(free, self.axis, what)
+        self._place(axis, free, what)
+        self.dtemp = float(dtemp)
         if mesh.whole:
             raise ValueError(f"{what}: mesh the cell in its box (cells='box')")
         problem = FEElasticProblem(mesh, materials, "periodic", integration=integration)
@@ -130,11 +177,25 @@ class CondensedCell:
         self.density = np.asarray(density)
         self.losses = loss_factors_of(problem, loss_factors, what)
         self.viscous = viscous_rows(problem, materials)
+        self._join()
+
+    def _place(self, axis, free, what: str) -> None:
+        """The axis of the row and those of its free faces."""
+        self.what, self.axis = what, int(axis)
+        if self.axis not in (0, 1, 2):
+            raise ValueError(f"{what}: an axis among 0, 1 and 2, got {axis}")
+        self.free = free_axes(free, self.axis, what)
+
+    def _join(self) -> None:
+        """The two faces, face to face, the map of the nodes to their masters, and the masses."""
+        from morphogen.homogenization.bloch import mass_matrix
+
         self._pair_faces()
         t = sp.kron(self.t_nodes, sp.identity(3)).tocsr()
         self._t = t
-        mass = sp.kron(mass_matrix(m, self.density), sp.identity(3)).tocsr()
+        mass = sp.kron(mass_matrix(self.mesh, self.density), sp.identity(3)).tocsr()
         self.mass = (t.T @ mass @ t).tocsr()
+        self._order = None  # of the elimination of the interior
         self.stiffness = None  # that of the last frequency, or of all without viscosity
         self.face_mass = self._face_mass()
         self.face_area = float(self.face_mass.sum())
@@ -228,21 +289,34 @@ class CondensedCell:
         return (self.stiffness - omega**2 * self.mass).tocsr()
 
     def _condense(self, omega: float, ends: np.ndarray) -> np.ndarray:
-        """:meth:`dynamic` condensed on the degrees of freedom ``ends``."""
+        """:meth:`dynamic` condensed on the degrees of freedom ``ends``: the last block of its
+        factors, the interior eliminated first, on the pivots of the diagonal (a tenth of the
+        time of the solutions for each of the ``ends`` on cells of 10,000 nodes). Where such
+        pivots are not accurate, which the backward error of a solution tells, those solutions,
+        by partial pivoting."""
         dynamic = self.dynamic(omega)
-        reduced = dynamic[ends][:, ends].toarray().astype(complex)
-        if self.inner.size:
-            inside = dynamic[self.inner]
-            try:
-                solve = spla.splu(inside[:, self.inner].tocsc().astype(complex))
-            except RuntimeError:
-                raise ValueError(
-                    f"{self.what}: at {omega:g} rad per unit time the interior of the cell "
-                    "resonates with its faces held (an undamped cell): shift the frequency"
-                ) from None
-            coupling = solve.solve(inside[:, ends].toarray().astype(complex))
-            reduced -= dynamic[ends][:, self.inner] @ coupling
-        return reduced
+        if not np.any(dynamic.data.imag):
+            dynamic = dynamic.real
+        if not self.inner.size:
+            return dynamic[ends][:, ends].toarray().astype(complex)
+        if self._order is None:
+            inside = abs(dynamic[self.inner][:, self.inner]).tocsc()
+            inside.setdiag(1.0 + inside.sum(axis=1).max())  # (any matrix of this pattern)
+            self._order = self.inner[np.argsort(spd_lu(inside).perm_c)]
+        reduced = _eliminated(dynamic, self._order, ends)
+        if reduced is not None:
+            return reduced.astype(complex)
+        inside = dynamic[self.inner]
+        try:
+            solve = spla.splu(inside[:, self.inner].tocsc())
+        except RuntimeError:
+            raise ValueError(
+                f"{self.what}: at {omega:g} rad per unit time the interior of the cell "
+                "resonates with its faces held (an undamped cell): shift the frequency"
+            ) from None
+        coupling = solve.solve(inside[:, ends].toarray())
+        out = dynamic[ends][:, ends].toarray() - dynamic[ends][:, self.inner] @ coupling
+        return out.astype(complex)
 
     def condense(self, omega: float) -> np.ndarray:
         """The dynamic stiffness of the two faces, the left one then the right one."""
@@ -284,6 +358,45 @@ class CondensedCell:
         return np.concatenate(faces), np.concatenate(owners)
 
 
+class LoadedCondensedCell(CondensedCell):
+    """The dynamic stiffness of a :class:`LoadedCell` on its two faces: that of its tangent, on
+    the mass of its reference configuration, for the small waves of the cells of a row that all
+    bear the load of the endless medium."""
+
+    def __init__(self, cell: LoadedCell, axis: int = 0, *, free=(), loss_factors=None,
+                 what: str = "a condensed cell"):  # fmt: skip
+        self._place(axis, free, what)
+        self.materials, self.mesh, self.density = cell.materials, cell.mesh, cell.density
+        self.dtemp, self.viscous = 0.0, {}
+        self._tangent = cell.lossy(loss_factors, what)
+        self._join()
+
+    def _assemble(self, omega: float) -> sp.csr_matrix:
+        return (self._t.T @ self._tangent @ self._t).tocsr()
+
+
+def _eliminated(matrix: sp.csr_matrix, first: np.ndarray, last: np.ndarray):
+    """The Schur complement of a symmetric matrix on the unknowns ``last``, the ``first`` ones
+    eliminated in their order without pivoting; None where that is not accurate."""
+    n = len(first)
+    order = np.concatenate([first, last])
+    a = matrix[order][:, order].tocsc()
+    try:
+        lu = spla.splu(a, permc_spec="NATURAL", diag_pivot_thresh=0.0,
+                       options={"SymmetricMode": True})  # fmt: skip
+    except RuntimeError:
+        return None
+    natural = np.arange(len(order))
+    if not (np.array_equal(lu.perm_r, natural) and np.array_equal(lu.perm_c, natural)):
+        return None
+    right = np.random.default_rng(0).standard_normal(len(order)).astype(a.dtype)
+    x = lu.solve(right)
+    error = np.abs(a @ x - right) / (abs(a) @ np.abs(x) + np.abs(right))
+    if not float(np.max(error)) <= _BACKWARD:
+        return None
+    return lu.L[n:, n:].toarray() @ lu.U[n:, n:].toarray()
+
+
 def _triangle(order: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """The weights (their sum 1/2), the shapes and their derivatives of a triangle at the
     points of a rule of degree 4 (Dunavant)."""
@@ -315,6 +428,9 @@ class Lead:
     def __init__(self, cell: CondensedCell, side: int):
         from morphogen.homogenization.bloch import _STRAINS
 
+        if isinstance(cell, LoadedCondensedCell):
+            raise ValueError(f"{cell.what}: a medium that continues a loaded cell would bear its "
+                             "load: end the row by a cell in its natural state")  # fmt: skip
         self.cell, self.side = cell, int(side)
         m, axis = cell.mesh, cell.axis
         faces, owners = cell.section(side)

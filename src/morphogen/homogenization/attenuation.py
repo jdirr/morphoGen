@@ -444,7 +444,9 @@ def bloch_attenuation(
     (:class:`BlochAttenuation`). Each frequency factorizes the interior of the cell and
     solves a dense eigenproblem twice the size of the degrees of freedom of a face: for
     cells of a few thousand nodes. A finite number of cells:
-    :mod:`morphogen.homogenization.rows`. Piezoelectric patches with ``electrodes`` closed by
+    :mod:`morphogen.homogenization.rows`. A cell under load
+    (:func:`~morphogen.homogenization.loaded_waves.loaded_cell`) takes the place of ``mesh``, its
+    ``materials`` None. Piezoelectric patches with ``electrodes`` closed by
     ``shunts``, their ``dielectric_losses``: :mod:`morphogen.homogenization.shunts`."""
     from morphogen.homogenization.harmonic import _frequencies
     from morphogen.homogenization.shunts import wired_cell

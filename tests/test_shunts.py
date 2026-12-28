@@ -14,12 +14,13 @@ from morphogen.homogenization import (
     Shunt,
     bloch_attenuation,
     patch_capacitance,
+    patched_beam,
     row_scattering,
     row_transmissibility,
     tuned_inductance,
 )
 from morphogen.homogenization.bloch import voxel_tet_mesh
-from morphogen.mesh.tetra import TetMesh
+from morphogen.homogenization.coupled import piezoelectric_ceramic, poled_ceramic
 
 # --- a layer poled along the axis between two layers of metal ---------------------------------
 METAL, DENSITY = 1.0e11, 2700.0
@@ -192,29 +193,14 @@ LOAD = Shunt(resistance=13e3, inductance=0.2)
 
 
 def _metabeam():
-    """A cell of the beam: its host (phase 0) between an upper (1) and a lower (2) patch, in
-    10-node tetrahedra graded towards the ends of the patches."""
-    pitch, height = PATCH + GAP, HOST + 2 * SHEET
-    ends, middle = np.linspace(0, GAP / 2, 5), 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, 13))
-    xs = np.concatenate([ends[:-1], GAP / 2 + PATCH * middle, pitch - ends[::-1][1:]])
-    zs = np.array([0.0, SHEET, height / 2, height - SHEET, height])
-    data = np.full((xs.size - 1, 1, 4), 3, np.uint8)
-    data[:, :, 1:3] = 0
-    data[4:-4, :, 3], data[4:-4, :, 0] = 1, 2
-    n = np.array(data.shape)
-    image = mg.VoxelImage(data, tuple(np.array([pitch, WIDTH, height]) / n), periodic=True)
-    mesh = voxel_tet_mesh(image, [0, 1, 2])
-    nodes = mesh.nodes.copy()
-    nodes[:, 0] = np.interp(nodes[:, 0], np.linspace(0, pitch, n[0] + 1), xs)
-    nodes[:, 2] = np.interp(nodes[:, 2], np.linspace(0, height, n[2] + 1), zs)
-    mesh = TetMesh(nodes, mesh.elements, mesh.phase, mesh.lower, mesh.upper, periodic=True)
-    e = np.zeros((3, 6))
-    e[2, 0] = E31
+    """A cell of the beam: its host (phase 0) between an upper (1) and a lower (2) patch."""
+    mesh, pair = patched_beam(PATCH + GAP, HOST, PATCH, SHEET, width=WIDTH)
+    assert pair == BIMORPH and mesh.order == 2
     kappa = C_EQ * SHEET / (2 * WIDTH * PATCH)
     ceramic = Material(young=C11, poisson=0.0, density=RHO_P, permittivity=kappa,
-                       coupling={"piezoelectric": e.tolist()})  # fmt: skip
+                       coupling={"piezoelectric": poled_ceramic(E31, 0, 0).tolist()})  # fmt: skip
     metal = Material(young=STEEL, poisson=0.0, density=RHO_S)
-    return mesh.quadratic(), {0: metal, 1: ceramic, 2: ceramic}
+    return mesh, {0: metal, 1: ceramic, 2: ceramic}
 
 
 BIMORPH = Electrodes(live=[(1, "+z"), (2, "-z")], ground=[(1, "-z"), (2, "+z")])
@@ -279,6 +265,48 @@ def test_the_metabeam_of_lin():
     np.testing.assert_allclose(r.harvested.sum(axis=1)[[1, 3]], [0.95, 0.51], atol=0.01)
     assert r.harvested[1, :2].sum() / r.harvested[1].sum() == pytest.approx(0.5, abs=0.02)
     np.testing.assert_allclose(r.balance, 1.0, atol=1e-9)
+
+
+def test_a_beam_with_patches():
+    """The cell of a beam with a patch on one face: its volumes, its patch in the middle; the
+    sizes that make no cell are refused."""
+    mesh, pair = patched_beam(40.0, 2.0, 10.0, 0.5, width=5.0, both=False, elements=4)
+    volumes = np.bincount(mesh.phase, mesh.volumes())
+    np.testing.assert_allclose(volumes, [400.0, 25.0])
+    np.testing.assert_allclose(mesh.upper - mesh.lower, [40.0, 5.0, 2.5])
+    patch = mesh.nodes[np.unique(mesh.elements[mesh.phase == 1])]
+    np.testing.assert_allclose([patch.min(axis=0), patch.max(axis=0)], [[15, 0, 2], [25, 5, 2.5]])
+    assert pair == Electrodes(live=(1, "+z"), ground=(1, "-z"))
+    with pytest.raises(ValueError, match="shorter than the cell"):
+        patched_beam(10.0, 2.0, 10.0, 0.5, width=5.0)
+    with pytest.raises(ValueError, match="thickness: positive"):
+        patched_beam(10.0, 0.0, 5.0, 0.5, width=5.0)
+
+
+def test_the_inductance_tuned_with_a_bonded_patch():
+    """The capacitance of a layer poled along the row whose ends alone are held is that of its
+    three layers in series; an inductance tuned with that of a bonded ceramic harvests the most
+    at its frequency, one tuned with the clamped capacitance 25 % below."""
+    # under one volt the ceramic pushes with E33 / L on its own stiffness and that of the metal
+    elongation = E33 / LAYER / (CERAMIC / LAYER + METAL / (8 * VOXEL))
+    exact = AREA / LAYER * (KAPPA + E33 * elongation)
+    ends = patch_capacitance(_stack(), _materials(), FACES, order=2, held="ends")
+    assert ends == pytest.approx([exact], rel=1e-9)
+    assert patch_capacitance(_stack(), _materials(), FACES, order=2) == pytest.approx([CAPACITANCE])
+    with pytest.raises(ValueError, match="held: among"):
+        patch_capacitance(_stack(), _materials(), FACES, held="face")
+    mesh, pair = patched_beam(PATCH + GAP, HOST, PATCH, SHEET, width=WIDTH)
+    pzt = piezoelectric_ceramic("PZT-5H")
+    materials = {0: Material(young=STEEL, poisson=0.33, density=RHO_S), 1: pzt, 2: pzt}
+    hertz, target = np.arange(2200.0, 3700.0, 100.0), 3200.0
+    peaks = []
+    for held in ("ends", "cell"):
+        c = patch_capacitance(mesh, materials, pair, free="yz", held=held)[0]
+        shunt = Shunt(resistance=13e3, inductance=tuned_inductance(c, 2 * np.pi * target))
+        r = row_scattering(mesh, materials, 2 * np.pi * hertz, count=10, incident=(0, 0, 1),
+                           free="yz", electrodes=pair, shunts=shunt)  # fmt: skip
+        peaks.append(hertz[r.harvested.sum(axis=1).argmax()])
+    assert abs(peaks[0] - target) <= 100.0 and 2300.0 <= peaks[1] <= 2500.0
 
 
 def test_refusals():

@@ -20,11 +20,14 @@ from pathlib import Path
 
 from morphogen.validation.alsi_foam import USER_AGENT
 
+#: The answers of a server that may serve the same request a little later
+BUSY = (429, 502, 503, 504)
+
 
 def request(url: str, *, timeout: float = 120.0, span: tuple[int, int] | None = None):
     """The answer to a request for ``url``, or for its bytes ``span`` (first, last); a server
-    that is busy or asks for fewer requests (429, 503) is asked again, up to four times, after
-    the time that it gives or 2, 4, 8 and 16 s."""
+    that is busy, asks for fewer requests or is not reached behind its gateway (:data:`BUSY`) is
+    asked again, up to four times, after the time that it gives or 2, 4, 8 and 16 s."""
     headers = {"User-Agent": USER_AGENT}
     if span is not None:
         headers["Range"] = f"bytes={span[0]}-{span[1]}"
@@ -33,9 +36,9 @@ def request(url: str, *, timeout: float = 120.0, span: tuple[int, int] | None = 
         try:
             return urllib.request.urlopen(asked, timeout=timeout)
         except urllib.error.HTTPError as error:
-            if error.code not in (429, 503):
+            if error.code not in BUSY:
                 raise
-            after = error.headers.get("Retry-After", "")
+            after = (error.headers or {}).get("Retry-After", "")
             time.sleep(min(float(after), 60.0) if after.isdigit() else wait)
     return urllib.request.urlopen(asked, timeout=timeout)
 
@@ -91,6 +94,15 @@ class RemoteFile(io.RawIOBase):
         buffer[:count] = data
         self.place += count
         return count
+
+
+def opened(remote) -> zipfile.ZipFile:
+    """The zip archive of a remote file open for reading. Its end, where an archive lists its
+    members, is read first: :mod:`zipfile` reports an error of the server there as a file that
+    is not an archive."""
+    remote.seek(max(remote.seek(0, io.SEEK_END) - (1 << 16), 0))
+    remote.read()
+    return zipfile.ZipFile(remote)
 
 
 def archive(url: str, *, block: int = 1 << 20) -> zipfile.ZipFile:

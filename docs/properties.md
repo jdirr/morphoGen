@@ -662,8 +662,9 @@ stiffness, and the first wave that loses its stability, whose period is that of 
 
 A finite number of cells, the same or graded, as a slab or a beam: the shares of the power of a wave
 reflected, transmitted and dissipated cell by cell (`homogenization.row_scattering`), and the
-transmissibility of a row transmissibility of a row shaken at its base (`homogenization.row_transmissibility`; `morphogen
-row`).
+transmissibility of a row shaken at its base (`homogenization.row_transmissibility`; `morphogen row`),
+its cells in their natural state or under a load in finite strains (`homogenization.loaded_cell`;
+`morphogen row --shaken --load`).
 
 The dynamic density of a cell with soft resonators in a stiff matrix, a tensor that depends on the
 frequency: the resonances of the inclusions and the mass that each moves, the band gaps where the
@@ -672,7 +673,8 @@ density is negative, the waves of the homogenized medium, with or without losses
 
 The power harvested by piezoelectric patches on circuits (a load, an inductance, a capacitance, in
 parallel or in series) in a row of cells that a wave meets or that is shaken, their voltages and
-capacitances (`homogenization.shunts`; `morphogen row --live --ground --shunt`).
+capacitances (`homogenization.shunts`; `morphogen row --live --ground --shunt`; the tool
+*Piezoelectric patches on a circuit* of the interface).
 
 ## Post-processing and bounds
 

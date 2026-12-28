@@ -1512,6 +1512,16 @@ def cmd_row(args) -> int:
             image.periodic = True
             cells.append(image)
     omega, losses = _sweep(args), _losses(args.loss)
+    if args.at is not None and not args.load:
+        raise ValueError("--at: the time of a state of the path of --load")
+    if args.load:
+        from morphogen.homogenization import loaded_cell
+
+        if not args.shaken:
+            raise ValueError("--load: with --shaken; a wave between two media meets cells in their "
+                             "natural state")  # fmt: skip
+        cells = [loaded_cell(c, materials, args.load, at=args.at, order=args.order,
+                             phases=args.phases) for c in cells]  # fmt: skip
     direction = args.wave[0] if len(args.wave) == 1 else [float(v) for v in args.wave]
     axis = "xyz".index(args.axis)
     options = {"count": args.count, "axis": axis, "free": args.free or (), "order": args.order,
@@ -5443,6 +5453,16 @@ def build_parser() -> argparse.ArgumentParser:
                    help="the first face moves by a unit displacement, the last one is free: the "
                    "transmissibility, in decibels")  # fmt: skip
     p.add_argument("--held", action="store_true", help="--shaken: the last face held")
+    p.add_argument("--load", metavar="PATH",
+                   help="--shaken: the small vibrations of the row under a load, each cell at a "
+                   "state of the endless medium in finite strains: the text of a loading path, as "
+                   "for morphogen bands")  # fmt: skip
+    p.add_argument(
+        "--at",
+        type=float,
+        metavar="T",
+        help="--load: the time of the state, the end of a step (default: the last one)",
+    )
     p.add_argument("--decibels", type=float, default=20.0, metavar="DB",
                    help="--shaken: report where the end moves at least DB decibels less than the "
                    "base (default 20)")  # fmt: skip

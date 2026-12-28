@@ -95,13 +95,14 @@ dynamic density
 shunt
   The circuit (a resistance, an inductance, a capacitance) that closes the electrodes of a
   piezoelectric patch: it harvests or dissipates the energy of a vibration, and with an inductance
-  resonates with the capacitance of the patch (`Shunt`; [theory notes](theory.md), §401).
+  resonates with the capacitance of the patch (`Shunt`, `patch_capacitance`; [theory
+  notes](theory.md), §401).
 
 transmissibility
   The motion of the free end of a structure over that of its shaken base at a frequency, often in
   decibels, `20 log10 |u_N / u_0|`: below zero, the structure isolates. For a row of cells in a
   {term}`band gap` it falls with their number (`row_transmissibility`; [theory notes](theory.md),
-  §399).
+  §399), and a load moves it (`loaded_cell`; §414).
 
 contrast
   The ratio of a property between two phases. The larger it is, the more iterations the

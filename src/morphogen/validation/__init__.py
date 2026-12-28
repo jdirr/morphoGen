@@ -155,6 +155,12 @@ with them.
   these tests give, the cell of the beads that leave this porosity
   (:func:`~morphogen.validation.printed_polycarbonate.bead_stiffness`) and its moduli against
   the tests (:func:`~morphogen.validation.printed_polycarbonate.compare_moduli`);
+* :mod:`morphogen.validation.precompressed_beam`: the metamaterial beam of Cai et al. (2022),
+  whose resonators soften when they are compressed: the elastica of their curved beams
+  (:func:`~morphogen.validation.precompressed_beam.resonator_stiffness`), the transfer matrix of
+  a cell (:func:`~morphogen.validation.precompressed_beam.lumped_gap`), the Bloch waves of the
+  loaded resonator (:func:`~morphogen.validation.precompressed_beam.resonances`) and the mesh of
+  a whole cell (:func:`~morphogen.validation.precompressed_beam.beam_cell`);
 * :mod:`morphogen.validation.printed_concrete`: the specimens of the interlaboratory study of
   RILEM TC 304-ADC on printed concrete, cast and printed, in bending, splitting, tension and
   compression, without their laboratories

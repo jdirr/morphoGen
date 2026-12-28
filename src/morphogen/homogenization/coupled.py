@@ -144,16 +144,70 @@ def rotate_piezo(e, euler) -> np.ndarray:
     return out[0] if np.ndim(euler) == 1 else out
 
 
-def poled_ceramic(e31: float, e33: float, e15: float) -> np.ndarray:
-    """The piezoelectric matrix ``e`` (3 x 6) of a ceramic poled along x3 (the symmetry
-    6mm of PZT and BaTiO3; also the piezomagnetic matrix of CoFe2O4 magnetized along x3):
-    ``e31 = e32``, ``e33`` and ``e15 = e24`` (Voigt order 11 22 33 23 31 12: ``e15`` is
-    the entry (1, 31), ``e24`` the entry (2, 23))."""
-    e = np.zeros((3, 6))
-    e[2, 0] = e[2, 1] = e31
-    e[2, 2] = e33
-    e[0, 4] = e[1, 3] = e15
+@dataclass(frozen=True)
+class Ceramic:
+    """The constants of a poled ceramic (SI units), 3 the axis of its polarization: ``stiffness``,
+    ``c11, c12, c13, c33, c44`` at constant field; ``coupling``, ``e31, e33, e15`` (C/m^2);
+    ``permittivity``, ``kappa11, kappa33`` at constant strain (F/m); ``density``."""
+
+    stiffness: tuple
+    coupling: tuple
+    permittivity: tuple
+    density: float
+
+
+#: Three ceramics of lead zirconate titanate (Yang 2006, appendix 2: those of the makers' data
+#: sheets)
+CERAMICS = {
+    "PZT-4": Ceramic((139e9, 77.8e9, 74.0e9, 115e9, 25.6e9), (-5.2, 15.1, 12.7),
+                     (6.46e-9, 5.62e-9), 7500.0),
+    "PZT-5A": Ceramic((121e9, 75.9e9, 75.4e9, 111e9, 21.1e9), (-5.4, 15.8, 12.3),
+                      (8.11e-9, 7.35e-9), 7750.0),
+    "PZT-5H": Ceramic((126e9, 79.1e9, 83.9e9, 117e9, 23.0e9), (-6.5, 23.3, 17.0),
+                      (15.05e-9, 13.02e-9), 7500.0),
+}  # fmt: skip
+
+
+def poled_ceramic(e31: float, e33: float, e15: float, axis: str = "z") -> np.ndarray:
+    """The piezoelectric matrix ``e`` (3 x 6) of a ceramic poled along ``axis``, x3 by default
+    (the symmetry 6mm of PZT and BaTiO3; also the piezomagnetic matrix of CoFe2O4 magnetized
+    along x3): ``e31 = e32``, ``e33`` and ``e15 = e24`` (Voigt order 11 22 33 23 31 12: ``e15``
+    is the entry (1, 31), ``e24`` the entry (2, 23))."""
+    p, e = _poling(axis), np.zeros((3, 6))
+    e[p, :3] = e31
+    e[p, p] = e33
+    for i in {0, 1, 2} - {p}:  # the shear of the axes i and p: 23, 31, 12 is 3 + the third axis
+        e[i, 3 + (3 - i - p)] = e15
     return e
+
+
+def _poling(axis: str) -> int:
+    if axis not in ("x", "y", "z"):
+        raise ValueError(f"poling axis: x, y or z, got {axis!r}")
+    return "xyz".index(axis)
+
+
+def piezoelectric_ceramic(ceramic, axis: str = "z") -> Material:
+    """The material (SI units) of a :class:`Ceramic`, or of that of :data:`CERAMICS` of this
+    name, poled along ``axis``: its stiffness, transversely isotropic about it, its density, its
+    permittivity and its piezoelectric matrix."""
+    if not isinstance(ceramic, Ceramic):
+        if ceramic not in CERAMICS:
+            raise ValueError(f"ceramic: among {', '.join(CERAMICS)}, got {ceramic!r}")
+        ceramic = CERAMICS[ceramic]
+    c11, c12, c13, c33, c44 = ceramic.stiffness
+    across, along = ceramic.permittivity
+    p = _poling(axis)
+    c = np.zeros((6, 6))
+    c[:3, :3] = c12
+    c[p, :3] = c[:3, p] = c13
+    c[range(3), range(3)] = [c33 if i == p else c11 for i in range(3)]
+    c[range(3, 6), range(3, 6)] = [0.5 * (c11 - c12) if i == p else c44 for i in range(3)]
+    kappa = [along if i == p else across for i in range(3)]
+    return Material.from_config({
+        "stiffness": c.tolist(), "density": ceramic.density, "permittivity": kappa,
+        "coupling": {"piezoelectric": poled_ceramic(*ceramic.coupling, axis).tolist()},
+    })  # fmt: skip
 
 
 def _piezo(value, name: str):

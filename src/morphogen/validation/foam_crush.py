@@ -63,8 +63,7 @@ def fetch(directory, *, timeout: float = 600.0) -> dict[str, Path]:
     """The surfaces of the three foams before crushing in ``directory``, read out of the archive
     of the record by range requests unless they are there already, each checked against the CRC
     of the archive."""
-    import zipfile
-
+    from morphogen.validation._remote import opened
     from morphogen.validation.alsi_foam import RemoteFile
 
     folder = Path(directory)
@@ -76,7 +75,7 @@ def fetch(directory, *, timeout: float = 600.0) -> dict[str, Path]:
         if not path.is_file() or zlib.crc32(path.read_bytes()) != FOAMS[name]["crc"]
     ]
     if left:
-        with zipfile.ZipFile(RemoteFile(*RECORD, block=1 << 20, timeout=timeout)) as archive:
+        with opened(RemoteFile(*RECORD, block=1 << 20, timeout=timeout)) as archive:
             for name in left:
                 raw = archive.read(FOAMS[name]["member"])  # checks the CRC of the archive
                 if zlib.crc32(raw) != FOAMS[name]["crc"]:
