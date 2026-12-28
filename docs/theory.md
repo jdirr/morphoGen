@@ -41519,15 +41519,31 @@ The first three grids follow $0.196 + a h^{1.22}$, $h$ the size of the voxels, a
 MPa on the fourth, which gives 0.268, 1.5 % less. At 150 voxels a side the four together lead to
 0.237 MPa and the three finest to 0.230: the published stress is 35 to 40 % higher. At the three
 rates the cell of 50 voxels gives 0.375, 0.181 and 0.086 MPa and an exponent of 3.14 (3.17 on 30
-voxels: the grid hardly changes it), where the table gives 0.321, 0.123 and 0.047 MPa and 2.40.
-This difference of the exponents does not tell the laws apart: the law (2, 3, 3), which agrees for
-dense ice, shows it too (3.04 here on 24 voxels a side, about 2.57 read on the figure B.10 of the
-paper). The paper integrates each voxel at one point, and morphoGen at eight, the change of volume
-averaged over the voxel (§34). On a cell of 27 crystals, half of them emptied, with 2 voxels a
-crystal, the law of the record has an exponent of 2.00 with one point and 3.08 with eight. On
-coarse voxels the exponent is then that of the scheme, and the grids above have 2 to 7 voxels a
-crystal, those of the paper 10. That the stresses at $10^{-5}$ come within 5 % on the grid of 75
-voxels is a coincidence.
+voxels), where the table gives 0.321, 0.123 and 0.047 MPa and 2.40.
+
+**What the exponent of the porous cell tells.** It does not tell the laws apart: that of exponents
+(2, 3, 3), which agrees for dense ice, shows the same difference (3.04 here on 24 voxels a side,
+about 2.57 read on the figure B.10 of the paper). It depends on the size of the voxels and on their
+integration. The paper integrates each voxel at one point, morphoGen at eight, with the change of
+volume averaged over the voxel (§34). Two cells of 27 crystals, about half of them emptied, pulled
+to a strain of 1 % as in the paper, have these exponents between $10^{-5}$ and $10^{-7}$ per
+second by the law of the record:
+
+| voxels a crystal | eight points, cell 1 | eight points, cell 2 | one point, cell 1 | one point, cell 2 |
+|---|---|---|---|---|
+| 2 | 3.08 | 3.04 | 2.00 | 2.00 |
+| 3.3 | 3.11 | 3.04 | 2.03 | 2.15 |
+| 6 | 3.03 | 2.94 | 2.11 | 2.35 |
+| 10 | 2.93 | 2.87 | | |
+
+One point gives the exponent of the basal slip alone on coarse voxels, then rises; eight points
+start above and fall. The stresses are as far apart: at $10^{-5}$ and 6 voxels a crystal, 0.058
+and 0.162 MPa with one point for 0.224 and 0.316 with eight. Without pores the grid matters
+little: with one point the first cell, its 27 crystals full, has an exponent of 2.92 on 2 voxels a
+crystal and 2.89 on 10. The grids of the table above have 2 to 7 voxels a crystal, that of the
+paper 10. Neither scheme is converged at 6, nor the eight points at 10: the published 2.40 is no
+sign of another law. That the stresses at $10^{-5}$ come within 5 % on the grid of 75 voxels is a
+coincidence.
 
 *Limits.* The bound does not say what the law of the table is, only that it is not the one of the
 record at the highest rate. The elasticity plays no part in the steady stress.

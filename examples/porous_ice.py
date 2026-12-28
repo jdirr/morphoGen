@@ -5,7 +5,7 @@ computed again, from its image to its flow stress at three strain rates
 1. Which row of the published table the image is, by the surfaces between its crystals and with its
    pores.
 2. The dense polycrystal: its flow stress, and the bound that no polycrystal of this law can pass,
-   against the published stresses.
+   against the published stresses; then with the two other laws of the paper.
 3. The porous cell in 30, 50, 75, ... voxels a side (the record has 150), against the published
    stresses.
 
@@ -65,6 +65,9 @@ for what in ("bound", "stress"):
 for crystals, side in ((200, 16), (200, 24)):
     stresses = pi.flow_stress(pi.polycrystal(crystals, side, seed=1))["stresses"]
     show(f"dense, {crystals} crystals in {side} voxels a side", pi.RATES, stresses)
+for name, slip in pi.OTHER_LAWS.items():  # the two other laws of the paper, for the same stresses
+    stresses = pi.flow_stress(pi.polycrystal(200, 16, seed=1), slip=slip)["stresses"]
+    show(f"dense, the law ({name}), 200 crystals in 16 voxels a side", pi.RATES, stresses)
 
 show("porous, published", rates, row["stresses"][:, 2])
 for side in sides:
