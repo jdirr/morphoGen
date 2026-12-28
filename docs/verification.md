@@ -252,6 +252,13 @@ The case studies that compare are written so that each step can be checked:
   within one validation uncertainty of the tests (+6 %, −11 %, for tests that scatter by 13
   to 15 %). With the moulded polymer the modulus along the beads is 24 % too high, 3.5
   validation uncertainties: a gap that no shape of pore closes, and that stays unexplained.
+* [Printed concrete](case_printed_concrete.md): the interlaboratory study of RILEM TC 304-ADC.
+  Two strengths for each mix, of the bulk and of the layer interface, are identified on
+  three-point bending; the other tests are predictions. Four-point bending is 13 % too strong
+  for cast beams and 10 % across the layers, splitting 42 and 30 %, and most single mixes lie
+  outside twice their validation uncertainty. The fracture energies come from the literature;
+  the loss of stiffness of the printed specimens is not explained by the pores that their
+  density gives.
 * [A closed-cell aluminium foam](case_alsi_foam.md): the stiffness of the cores of three
   plates of an AlSi10Mg foam computed from their scans, between platens as tested, against
   their compression tests and the paper's own computations (Schlüter et al. 2026). The

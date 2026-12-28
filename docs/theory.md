@@ -34753,6 +34753,31 @@ contrast at its peaks on eight slices, which is small where fibres touch (their 
 brighten its surround), then twice `√(φA/πN)`, from the `N` fibres found in the inner part
 of the slices and their fill `φ`. Each peak is one fibre: no section is merged or shared.
 
+**The templates of oblique fibres.** A fibre of radius `r` along `(s, 1)` is cut by a slice in the
+ellipse `|d|² − (d·s)²/(1 + |s|²) ≤ r²`, `1/cos θ` times as long as it is wide. A disc fits near
+each end of a sharp section longer than about 1.7 widths, so that from 55° on it finds the fibre
+twice. The templates therefore take the shape of the section: the same score with the Laplacian and
+the Gaussian of the coordinates across the fibre, `q e^{−q/2}` in Fourier space with
+`q = σ²(|ω|² + (ω·s)²)`, or the likelihood over the ellipse. All the distances above, between
+peaks, to the centroid's pixels and to the cells, are measured across the fibre; the area of the
+template is `πr²/cos θ`, and an oblique fibre counts for `1/cos θ` in `N`.
+
+The directions `s` are read from the image. On twelve slices, at each peak of the disc's score, the
+scores of the slices before and after are looked up at the shifts that a fibre of each direction
+would give them (24 azimuths and tilts of 22° to 71°), over two radii, and the peak votes for the
+best. Votes within 14° of each other make one direction, kept if it has a tenth of them. Fibres
+within 36° of the axis keep the disc, which fits them: nothing changes for upright fibres, nor for
+those at 15°, noisy or not, to the last digit, and from 30° to 40°, where either shape will do, the
+noise may choose. Two directions that lean opposite ways cut the slices alike, and share a template. With several
+directions, as in the plies of a laminate, each has its own peaks; from the highest down, a peak
+rules out those of the other directions nearer than `r` across either fibre. An oblique
+fibre is kept from 0.4 of the area of its template, an upright one from half: noise takes more from
+its cell, longer beside its neighbours. One that the frame cuts is kept from half as well: a sliver
+says little of where its centre is. The pixels of a cut oblique section, those of its centroid and
+of its area, are the ones about the centre of the whole section (below), out of the frame maybe:
+about the centroid of its part they would hold more of the matrix, whose noise, counted where it is
+positive, draws the centroid inwards.
+
 **The links.** Slice after slice, each fibre still open predicts its centre from its own
 motion (its shift per slice over its last five observations). Sections are linked to
 fibres within `max_shift` of the predictions (by default half the equivalent radius of the
@@ -34861,6 +34886,12 @@ fraction, radius, smoothed misalignment and correlation lengths measured.
   right radius; the radius found within 6 % at four and ten pixels across; Creveling et
   al.'s likelihood: the two Gaussians of a mixture found, four separated fibres in noise
   found; a fibre cut by the frame found, flagged cut, of its visible area;
+- packings of fibres at 45°, 60° and 68°, of radius 3.5 and half full, sharp: each fibre found
+  once in every slice, at its centre within 0.06 of a radius on average, and followed by one track,
+  its radius given or not; plies at 0° and 60° side by side; the directions read within 4° in noise
+  of 0.3 of the contrast, and none for fibres at 0° and 20°;
+- the same fibres at 45° and 60° in noise of 0.4 of the contrast, those that leave by the sides: the
+  centres of the cut sections within 0.1 of a radius on average, the directions within 0.9°;
 - the centre of a disc cut at −1.5, −0.4, 0, 0.7 and 1.9 radii from each side, found again from the
   centroid of its part (that of a circular segment); ellipses of tilts up to 60°, cut by a side or
   at a corner, their parts sampled on a grid, within 0.02 for radii of 1 to 1.6; a section clear of
@@ -34949,14 +34980,18 @@ and given, the templates still find only 0.56 to 0.88. Creveling et al.'s likeli
 fill beyond the cells. Their radii, from the median sections, are right within 9 %. The
 templates take about twice the time of the sections (2.6 s against 1.4 s for the million
 voxels of ten pixels across, the radius found), the likelihood five times more; a slice of
-Emerson et al.'s scan, 600 × 600 pixels and 4900 fibres, about a second.
+Emerson et al.'s scan, 600 × 600 pixels and 4900 fibres, about a second. Those times are with discs
+alone. Reading the directions and matching the ellipses add to them: from 2.0 s to 4.2 s for a
+million voxels of upright fibres seven pixels across, and from 1.9 s to 4.9 s at 60°; from 35 s to
+45 s and from 23 s to 41 s for the scans of 8.8 pixels of §383, of one and of two templates.
 
 *Limits.* The fibres run along an axis, cross the slices once, and never branch; a fibre
 that ends (a broken fibre) is two, and so is a track broken for longer than `stitch`, or
 whose pieces are shorter than a diameter. The watershed and the merges of touching sections
 depend on their shapes: fibres pressed together over long lengths, or flattened, are not
-split. The templates are discs: a fibre tilted far from the axis (an ellipse) or of another
-size than the others is matched worse. Their areas come out low in noisy scans (below)
+split. The templates are of one radius: a fibre of another size than the others is matched worse;
+and of the main directions: one that few fibres share (less than a tenth) is matched by the disc or
+by the nearest. Their areas come out low in noisy scans (below)
 while their radii, from the median section, do not. The
 identified model is that of `long_fibers`: a Gaussian waviness, one radius. Without
 `calibrate` the misalignment is the measured angle at the scale of the smoothing.
@@ -39556,16 +39591,22 @@ one track in 95 % of their slices or more:
 | pixels across, plies | sections found | false | fibres whole | tracks | scatter of the centres (pixels) | radius over the true one |
 |---|---|---|---|---|---|---|
 | 4.1, 0° | 0.976 | 0 | 0.914 of 525 | 816 | 0.12 | 0.79 |
-| 4.1, ±45° | 0.992 | 0 | 0.958 of 1196 | 1472 | 0.16 | 0.75 |
-| 4.1, +45/−60° | 0.977 | 0.002 | 0.838 of 1162 | 2165 | 0.20 | 0.76 |
-| 8.8, all three | 1.000 | 0 | 1.000 of 526, 1285, 1253 | 839, 1472, 1443 | 0.09 to 0.28 | 0.75 to 0.88 |
-| 14.4, all three | 1.000 | 0 | 1.000 of 525, 1295, 1267 | 669, 1448, 1437 | 0.17 to 0.41 | 0.87 |
-| 17, all three | 1.000 | 0 | 1.000 of 525, 1303, 1276 | 716, 1447, 1489 | 0.12 to 0.39 | 0.86 to 0.87 |
+| 4.1, ±45° | 0.995 | 0 | 0.978 of 1196 | 1489 | 0.15 | 0.75 |
+| 4.1, +45/−60° | 0.991 | 0 | 0.947 of 1162 | 1829 | 0.18 | 0.77 |
+| 8.8, all three | 1.000 | 0 | 1.000 of 526, 1285, 1253 | 839, 1461, 1434 | 0.09 to 0.22 | 0.75 to 0.88 |
+| 14.4, all three | 1.000 | 0 | 1.000 of 525, 1295, 1267 | 669, 1449, 1434 | 0.17 to 0.30 | 0.87 |
+| 17, all three | 1.000 | 0 | 1.000 of 525, 1303, 1276 | 716, 1458, 1430 | 0.12 to 0.27 | 0.86 to 0.87 |
 
 (The tracks outnumber the fibres compared because these leave out the fibres near the frame.)
-With the former gate the results from 8.8 pixels are the same; at 4.1 pixels 0.919 of the fibres
-of the plies at ±45° were whole, in 1779 tracks, and 0.516 of those at +45/−60°, in 14 846
-tracks. At 0° nothing changes.
+The first link and the templates of the shape of the sections (§327) both count at 4.1 pixels:
+
+| at 4.1 pixels: fibres whole, tracks | ±45° | +45/−60° |
+|---|---|---|
+| discs, the first link within `max_shift` | 0.919, 1779 | 0.516, 14 846 |
+| discs, the first link within a radius | 0.958, 1472 | 0.838, 2165 |
+| ellipses, the first link within a radius | 0.978, 1489 | 0.947, 1829 |
+
+From 8.8 pixels every fibre is whole in all three, and at 0° nothing changes.
 
 **A threshold does worse on every scan**, the finest included. The share of the fibres that the
 sections of a threshold (`detect="sections"`) let follow whole, at 0°, ±45° and +45/−60°, is
@@ -39585,58 +39626,58 @@ fibre as long as its centre is in the image, so our centres out of it are left o
 | pixels across, plies | fibres found: tracks of 3 slices, of 11 | theirs | position: all, clear of the frame | theirs | length | theirs | area | theirs | direction, median (°) |
 |---|---|---|---|---|---|---|---|---|---|
 | 4.1, 0° | 99.5, 99.2 | 100.0 | 4.9, 3.0 | 5.9 | 0.9 | 0.1 | 39 | 63 | 0.012 |
-| 4.1, ±45° | 98.3, 89.5 | 93.9 | 5.8, 3.8 | 7.4 | 1.5 | 7.4 | 44 | 64 | 0.044 |
-| 4.1, +45/−60° | 96.8, 86.0 | 94.2 | 6.9, 4.8 | 8.5 | 5.0 | 6.2 | 42 | 48 | 0.057 |
+| 4.1, ±45° | 98.6, 89.5 | 93.9 | 5.8, 3.7 | 7.4 | 1.1 | 7.4 | 43 | 64 | 0.045 |
+| 4.1, +45/−60° | 98.1, 87.4 | 94.2 | 6.6, 4.4 | 8.5 | 2.9 | 6.2 | 41 | 48 | 0.058 |
 | 8.8, 0° | 100.0, 99.8 | 99.5 | 4.3, 1.0 | 4.4 | 0.1 | 0.0 | 44 | 48 | 0.003 |
-| 8.8, ±45° | 100.0, 96.2 | 96.3 | 5.2, 2.0 | 5.2 | 1.0 | 7.5 | 23 | 35 | 0.030 |
-| 8.8, +45/−60° | 99.8, 95.4 | 94.4 | 6.2, 3.2 | 5.2 | 1.0 | 7.6 | 23 | 24 | 0.046 |
+| 8.8, ±45° | 100.0, 96.2 | 96.3 | 5.2, 2.0 | 5.2 | 0.7 | 7.5 | 23 | 35 | 0.020 |
+| 8.8, +45/−60° | 99.8, 95.5 | 94.4 | 5.9, 2.5 | 5.2 | 0.9 | 7.6 | 23 | 24 | 0.042 |
 | 14.4, 0° | 100.0, 100.0 | 100.0 | 4.3, 1.2 | 4.2 | 0.0 | 0.2 | 25 | 39 | 0.001 |
-| 14.4, ±45° | 100.0, 99.9 | 95.7 | 5.2, 1.6 | 5.0 | 1.2 | 6.7 | 24 | 34 | 0.028 |
-| 14.4, +45/−60° | 99.6, 98.7 | 96.2 | 6.1, 2.9 | 5.6 | 1.0 | 6.6 | 23 | 25 | 0.047 |
+| 14.4, ±45° | 100.0, 100.0 | 95.7 | 5.1, 1.5 | 5.0 | 0.9 | 6.7 | 24 | 34 | 0.019 |
+| 14.4, +45/−60° | 99.7, 98.8 | 96.2 | 5.8, 2.1 | 5.6 | 0.9 | 6.6 | 24 | 25 | 0.042 |
 | 17, 0° | 100.0, 100.0 | 100.0 | 0.8, 0.8 | 0.4 | 0.0 | 0.0 | 25 | 35 | 0.001 |
-| 17, ±45° | 100.0, 100.0 | 96.1 | 1.6, 1.1 | 1.2 | 1.2 | 6.2 | 24 | 35 | 0.025 |
-| 17, +45/−60° | 99.9, 99.4 | 96.5 | 3.0, 2.4 | 1.8 | 0.9 | 5.9 | 23 | 26 | 0.043 |
+| 17, ±45° | 100.0, 100.0 | 96.1 | 1.6, 1.1 | 1.2 | 0.8 | 6.2 | 24 | 35 | 0.017 |
+| 17, +45/−60° | 99.9, 99.6 | 96.5 | 2.4, 1.6 | 1.8 | 0.7 | 5.9 | 25 | 26 | 0.039 |
 
 (Theirs: Tables 1 and 2, and the bars of Figs. 12 to 14, measured. "Clear of the frame" is over
 the sections that do not touch it, the shift below taken off. They say that tracks of 10 slices
 or fewer were removed, but at 4.1 pixels 10 % of the fibres at ±45° are no longer than that, and
 they miss 6 % only: the rule was not strict, so that both counts are given.)
 
-*Fibres.* With tracks of 3 slices and more, 97 to 100 % of the fibres of the plies at an angle
+*Fibres.* With tracks of 3 slices and more, 98 to 100 % of the fibres of the plies at an angle
 are found, for their 94 to 97 %; with 11, more than theirs from 14.4 pixels, as many at 8.8, and
-fewer at 4.1 (86 to 90 % for 94 %). The tracks of these plies are nearer to their true length (1
-to 5 % off, for 6 to 8 %). At 0° both find nearly all, over their whole length.
+fewer at 4.1 (87 to 90 % for 94 %). The tracks of these plies are nearer to their true length (1
+to 3 % off, for 6 to 8 %). At 0° both find nearly all, over their whole length.
 
 *Centres.* Ours are the nearer at 4.1 pixels, as near at 0° and ±45° on the scans of 8.8 and 14.4,
 and theirs are the nearer elsewhere: at 17, theirs are off by 0.4 to 1.8 % of a diameter and ours
-by 0.8 to 3.0 %. On the scans of 8.8 and 14.4 pixels
+by 0.8 to 2.4 %. On the scans of 8.8 and 14.4 pixels
 both hold the shift of the tables (next paragraph), which alone makes 4.2 %. They do not mention
 it, but it explains why their error at 0° falls from 4.2 to 0.4 % between 14.4 and 17 pixels.
 
 *Areas* are too small in both, for the profile of the fibres (below): by 23 to 44 % here, and by
 24 to 64 % there, as they keep the least radius along each track, where we take the median.
-*Directions*: half our fibres are within 0.06° of the true line, and the mean is 0.35° at most. At
+*Directions*: half our fibres are within 0.06° of the true line, and the mean is 0.23° at most. At
 ±45° and 17 pixels, the tracks with less than a tenth of their sections cut by the frame are 0.02°
-off on average, and those with more than three tenths, mostly short (28 slices, the median), 2.1°.
+off on average, and those with more than three tenths, mostly short (32 slices, the median), 1.2°.
 The paper gives the error in per
 cent, 0.03 to 1.04 for these plies, without saying of what angle, so that it is not compared.
 
-**The sections cut by the frame** are 6 to 14 % of those of the tracks. With their centres at the
-centroids of their parts in the image, as in the first version of these tables, they were 4.6 to
-11.3 % of a diameter off, for 0.8 to 4.9 % clear of the frame. Put back whole (§327), the shift of
+**The sections cut by the frame** are 6 to 15 % of those of the tracks. With their centres at the
+centroids of their parts in the image, as in the first version of these tables, they would be 4.6 to
+10.5 % of a diameter off, for 0.8 to 4.4 % clear of the frame. Put back whole (§327), the shift of
 the stack taken off:
 
 | pixels across (0° / ±45° / +45, −60°) | cut sections (%): centroids | whole | clear sections (%) | mean error of the directions (°): centroids | whole |
 |---|---|---|---|---|---|
-| 4.1 | 5.9 / 8.0 / 9.7 | 3.7 / 4.9 / 7.1 | 3.0 / 3.8 / 4.9 | 0.01 / 0.17 / 0.16 | 0.02 / 0.08 / 0.09 |
-| 8.8 | 4.6 / 9.6 / 11.3 | 2.4 / 3.3 / 5.2 | 1.0 / 2.0 / 3.2 | 0.00 / 0.60 / 0.53 | 0.00 / 0.12 / 0.12 |
-| 14.4 | 5.8 / 9.2 / 11.1 | 1.9 / 2.8 / 4.8 | 1.2 / 1.6 / 2.9 | 0.00 / 1.14 / 1.08 | 0.00 / 0.29 / 0.35 |
-| 17 | 5.4 / 8.9 / 10.9 | 1.8 / 2.4 / 4.6 | 0.8 / 1.1 / 2.4 | 0.00 / 1.16 / 1.17 | 0.00 / 0.28 / 0.35 |
+| 4.1 | 5.9 / 8.3 / 9.4 | 3.7 / 5.1 / 6.4 | 3.0 / 3.7 / 4.4 | 0.01 / 0.21 / 0.19 | 0.02 / 0.08 / 0.09 |
+| 8.8 | 4.6 / 8.6 / 10.5 | 2.4 / 2.6 / 4.1 | 1.0 / 2.0 / 2.5 | 0.00 / 0.59 / 0.54 | 0.00 / 0.09 / 0.11 |
+| 14.4 | 5.8 / 8.0 / 9.9 | 1.9 / 2.3 / 3.5 | 1.2 / 1.5 / 2.1 | 0.00 / 1.03 / 0.95 | 0.00 / 0.19 / 0.20 |
+| 17 | 5.4 / 7.5 / 9.5 | 1.8 / 1.9 / 3.0 | 0.8 / 1.1 / 1.6 | 0.00 / 1.03 / 1.05 | 0.00 / 0.19 / 0.23 |
 
-At ±45° and 17 pixels, the tracks with less than a tenth of their sections cut were 0.16° off, and
-those with more than three tenths 7.5°. The model is a section of one grey level, where these
+At ±45° and 17 pixels, the tracks with less than a tenth of their sections cut were 0.13° off, and
+those with more than three tenths 6.2°. The model is a section of one grey level, where these
 fibres are brighter inside: the radii of the tracks, too small for that reason (below), put the
-centres nearer than the true radii would. The 30 956 cut sections of the largest scan take 1.4 s.
+centres nearer than the true radii would. The 34 590 cut sections of that scan take 1.9 s.
 
 The centres are off by a constant 0.03 of a diameter from those of the tables, which is half a
 pixel of the finest scans on each axis: the coarser scans were made from these without moving
@@ -39648,10 +39689,7 @@ the new default as before: 31 491 tracks instead of 31 807, the angles the same 
 frame cuts 3 % of their sections, and putting them back whole changes the angles by 0.002°.
 
 *Limits.* The scans are synthetic: fibres perfectly straight, of two phases, without voids or
-cracks. Their profile is that of a real fibre, but the noise is Gaussian. The templates are discs:
-on an image of sharp edges, of fibres 8 voxels across, a section at 55° or 60° to the axis, twice as
-long as wide, is often found twice (1.4 to 1.9 centres for one). A blur of a voxel, which scans have,
-nearly removes it (1.0 to 1.2).
+cracks. Their profile is that of a real fibre, but the noise is Gaussian.
 
 ## 384. Fibres of kidney-shaped section, and a carbon-fibre ply from its constituents (`models.kidney_fibers`, `validation.carbon_ply`)
 
@@ -41474,6 +41512,68 @@ that they release is that of the simulation. The rate of a cell is constant belo
 where a simulation has a curve. The cells of the part are those of the file, or one in several
 (`coarsen`). The sides of the box have no neighbours: the grains within a pool's depth of them
 should be left out of the measures where they matter.
+
+## 413. A layer interface identified in one bending test (`validation.printed_concrete`)
+
+**The question.** The interlaboratory study of RILEM TC 304-ADC broke cast and printed specimens
+of 34 mixes in bending, splitting and tension (Bos et al. 2025; Wolfs et al. 2025). Do two
+strengths identified in three-point bending, of the bulk and of the layer interface, give the
+others? The [case study](case_printed_concrete.md) answers with the numbers; this section gives
+the model.
+
+**One curve for each test.** A cohesive crack of strength `f_t`, energy `G_F` and a given
+softening law, in an elastic solid of modulus `E` and depth `D`, has one dimensionless number, `λ
+= l_ch / D` with `l_ch = E G_F / f_t²` (Hillerborg et al. 1976). The strength `σ_N` that the
+elastic formula gives at the peak force is `σ_N = f_t φ(λ)`, with one `φ` for each shape. Uniaxial
+tension has `φ = 1`. A beam under one force tends to the elastic strength for `λ → 0` and to `φ =
+3` for `λ → ∞`, where the whole depth pulls at `f_t`.
+
+**The interface follows the same curve.** If the crack runs in a plane of symmetry, it stays
+there, and only the law of that plane enters. An interface of strength `f_i` and energy `G_i` in
+this plane then gives `σ_N = f_i φ(E G_i / (f_i² D))`. The energy is not measured. The assumption
+`G_i = G_F (f_i / f_t)^m` keeps, with `m = 1`, the opening at which the softening ends; `m = 0`
+keeps the energy. For `m < 2`, `λ` falls as `f_i` grows and `σ_N` has one inverse, found by
+Brent's method (`StrengthCurves.tensile`).
+
+**The crack in bending** (`CrackPlane`). By symmetry one half of the beam is meshed with square
+elements in plane stress, and condensed to its mid-plane: the displacements of the plane are `u =
+a δ + A p`, with `δ` the deflection of the nose and `p` the forces on the nodes of the plane. For
+a tip at a given node, `u = 0` above it, the stress is `f_t` at it, and `p` follows the softening
+law at the opening `w = 2u` below it. Newton's method solves these equations for `p` and `δ`, and
+the tip climbs from node to node, so that the path is followed through any snap-back. The highest
+force is kept. At `λ` from 0.25 to 64 the curves change by 0.2 % at most between 40 and 80
+elements over the depth. The softening zone must span some elements: `λ` below 5 elements is
+refused.
+
+**Against the phase field.** A beam of `BendingSpecimen` (§220) with a
+weaker layer at mid-span no wider than the band of a crack, `f_i / f_t = G_i / G_F = 0.6`, `λ = 4`
+for the layer, is above the curve by 8 % with a field `D / 16` wide and by 4 % with `D / 24`, in
+three- and four-point bending. A beam of one uniform material behaves otherwise. The moment is flat
+near mid-span, the damage starts in several sections at once, and more bands fit as the field
+narrows. For `λ = 4` in three-point bending `φ` is 1.69, 1.83 and 1.92 with fields of `D / 16`, `D /
+24` and `D / 32`, against 1.56 for one crack: it moves away as the grid is refined. A notch or a
+weaker layer removes this.
+
+**Splitting** is computed by `SectionSpecimen` in plane strain, between two strips of 0.1 `D` that
+hold the solid. The strength is read at the first maximum of the force, where a test driven by its
+force ends. One straight crack has no such maximum for `λ` above about 4: its force grows until it
+meets the strips. The phase field, which also damages the wedges under them, gives `φ` from 1.07 to
+1.20 for `λ` from 0.125 to 128, and 1.13, 1.14 and 1.16 at `λ = 4` with 40, 60 and 80 pixels.
+
+**The uncertainties** are those of ASME V&V 20 (§220): the means of
+the beams identified on, the modulus and the fracture energy enter through their finite
+differences, the width of the strips as 5 % and the numerics as 1 % in bending and 3 % in
+splitting. The mean of the ratio of predicted to measured strengths over the mixes is geometric, its
+uncertainty taken from its scatter.
+
+**Pores and stiffness** (`porous_moduli`). To the first order in the porosity `c`, spheres take
+`3 (1 − ν)(9 + 5ν) / (2 (7 − 5ν)) c` from Young's modulus (Mackenzie 1950), 2 `c` for `ν = 0.2`;
+round tubes take `c` along them and 3 `c` across.
+
+**Checks** (`tests/test_printed_concrete.py`): the curves against their grids and their two limits;
+the elastic stiffness of the half beam against the beam theory with shear, within 3 %; the
+phase field against the crack; strengths found again from the nominal strengths they give; the
+predictions of a synthetic mix; and the published means of the study.
 
 ## References
 
@@ -44551,3 +44651,11 @@ See [specification.md](specification.md#14-references). In addition:
   resonances. *Phys. Rev. B* 71, 014103.
 * Lin, Z., Al Ba'ba'a, H., Tol, S. (2021). Piezoelectric metastructures for simultaneous broadband
   energy harvesting and vibration suppression of traveling waves. *Smart Mater. Struct.* 30, 075037.
+* Bos, F., et al. (2025). Mechanical properties of 3D printed concrete: a RILEM TC 304-ADC
+  interlaboratory study — approach and main results. *Mater. Struct.* 58, 183.
+  doi:10.1617/s11527-025-02686-x.
+* Wolfs, R., et al. (2025). Mechanical properties of 3D printed concrete: a RILEM TC 304-ADC
+  interlaboratory study — flexural and tensile strength. *Mater. Struct.* 58, 182.
+  doi:10.1617/s11527-025-02687-w.
+* Mackenzie, J. K. (1950). The elastic constants of a solid containing spherical cells. *Proc.
+  Phys. Soc. B* 63, 2–11.
