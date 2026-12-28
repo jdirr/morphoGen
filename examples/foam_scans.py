@@ -4,8 +4,8 @@ scan at rest, compressed as a frame, against its load curve and its later scans
 
 1. The polymer in the scan: the gray levels against the segmented image and the data sheet.
 2. The network of struts: their number, sizes and coordination.
-3. The core of the foam compressed between the two end faces of the image, its struts elastic in
-   large rotations: the shape of the load curve, and the Young's modulus of the polymer that would
+3. The foam compressed between the two end faces of the image, its struts elastic in large
+   rotations: the shape of the load curve, and the Young's modulus of the polymer that would
    give the measured loads.
 4. Where the foam is crushed: the solid in ten parts of its height, in the frame and in the scans.
 
@@ -14,10 +14,12 @@ and checked against their SHA-256 sums; the network is kept in the output direct
 go there as JSON.
 
 Usage: python examples/foam_scans.py [data directory] [output directory] [radius] [pieces] [strain]
-       radius: that of the core (mm; 12 by default, 0 for the whole foam); pieces: the beams of a
-       strut (2); strain: the nominal compression reached (0.15; beyond 0.17 the struts of the
-       core snap one after the other, and the steps become very short)
-       (about five minutes for the network and as many for the compression, 6 GB)
+       radius: that of the core kept (mm; 0, the default, for the whole foam, which the test
+       compresses: a core is softer, its sides cut); pieces: the pieces of a strut (1); strain: the
+       nominal compression reached (0.1; beyond about 0.17 the struts snap one after the other,
+       and the steps become very short)
+       (about five minutes for the network and an hour for the whole foam, two minutes for a core
+       of 12 mm, 6 GB)
 """
 
 import json
@@ -32,9 +34,9 @@ from morphogen.validation import foam_scans as fs
 
 folder = Path(sys.argv[1] if len(sys.argv) > 1 else "data/foam_scans")
 out = Path(sys.argv[2] if len(sys.argv) > 2 else "out/foam_scans")
-radius = float(sys.argv[3]) if len(sys.argv) > 3 else 12.0
-pieces = int(sys.argv[4]) if len(sys.argv) > 4 else 2
-strain = float(sys.argv[5]) if len(sys.argv) > 5 else 0.15
+radius = float(sys.argv[3]) if len(sys.argv) > 3 else 0.0
+pieces = int(sys.argv[4]) if len(sys.argv) > 4 else 1
+strain = float(sys.argv[5]) if len(sys.argv) > 5 else 0.1
 out.mkdir(parents=True, exist_ok=True)
 start = time.time()
 PARTS = 10
@@ -63,7 +65,7 @@ print(f"{struts.n_nodes} nodes, {struts.n_struts} struts: radius {np.median(stru
 
 frame = fs.core_frame(struts, radius=radius or None, pieces=pieces)
 ends = frame.metadata
-print(f"core of {ends['radius']:.1f} x {ends['height']:.1f} mm: {frame.n_struts} beams", flush=True)
+print(f"foam of {ends['radius']:.1f} x {ends['height']:.1f} mm: {frame.n_struts} beams", flush=True)
 found = fs.compress(
     frame, strain, steps=max(int(500 * strain), 1), grow=8.0, max_newton=40,
     monitor=lambda lam, force, iterations: print(
