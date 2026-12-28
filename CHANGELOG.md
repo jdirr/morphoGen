@@ -660,8 +660,8 @@ What changed from one version of morphoGen to the next, newest first.
   that of the whole section, from the fibre's radius and direction (`FibreTracks.uncut`,
   `whole_centres`; §327), where it held the centroid of the part in the image, now in `centroid`. On
   the scans of Creveling et al. (2019) at 8.8 pixels a fibre and more, the centres of cut sections
-  are 2 to 5 % of a diameter off instead of 5 to 11 %, and the mean error of the directions of
-  oblique plies falls three to five times (§383). A centre may now lie out of the image. The radius
+  are 2 to 4 % of a diameter off instead of 5 to 11 %, and the mean error of the directions of
+  oblique plies falls five to seven times (§383). A centre may now lie out of the image. The radius
   of a fibre whose every section is cut is the median of the others', and `FibreTracks.periodic`
   uses these centres instead of its own correction from the area.
 * The DOI of version 1.5.0, 10.5281/zenodo.25597627, replaces that of 1.4.0 in
@@ -669,6 +669,12 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
+* `track_fibres(detect="templates")` found steep fibres twice in sharp images, from some 55° to the
+  axis on: a disc fits near each end of their long sections. The templates of oblique fibres are now
+  the ellipses of their sections, for the directions read from the image, several for the plies of a
+  laminate; each fibre is found once, up to 68° ([theory notes](docs/theory.md) §327). Fibres
+  near the axis are found as before. On the finest plies of Creveling et al. (2019), 4.1 pixels a
+  fibre, 95 % of the fibres at +45/−60° are followed whole instead of 84 % (§383).
 * The records that `validation.multiaxial_fatigue` and `validation.ply_cracking` download: a
   repository offline for maintenance that sends its page in place of the file, with the status
   200 (4TU.ResearchData), was reported as a file whose size or sum is not the published one. It
