@@ -2314,6 +2314,7 @@ morphogen.homogenization: LevelSetSample
 morphogen.homogenization: LimitAnalysis
 morphogen.homogenization: LimitCell
 morphogen.homogenization: LoadedBands
+morphogen.homogenization: LoadedCell
 morphogen.homogenization: Loading
 morphogen.homogenization: LoadingPath
 morphogen.homogenization: Matake
@@ -2380,6 +2381,7 @@ morphogen.homogenization: laminate_bloch
 morphogen.homogenization: laminate_buckling
 morphogen.homogenization: laminate_waves
 morphogen.homogenization: loaded_band_structure
+morphogen.homogenization: loaded_cell
 morphogen.homogenization: long_wavelength_speeds
 morphogen.homogenization: make_problem
 morphogen.homogenization: materials_from_config
@@ -2674,7 +2676,11 @@ morphogen.homogenization.condensed.LeadWaves(cell, omega, forward, backward)
 morphogen.homogenization.condensed.LeadWaves.impedance(self, side)
 morphogen.homogenization.condensed.LeadWaves.incident(self, wave)
 morphogen.homogenization.condensed.LeadWaves.propagating(self)
+morphogen.homogenization.condensed.LoadedCell(mesh, materials, density, stiffness, time=1.0, strain=None, stress=None, parts=None)
+morphogen.homogenization.condensed.LoadedCell.lossy(self, loss_factors, what='loaded cell')
+morphogen.homogenization.condensed.LoadedCondensedCell(cell, axis=0, *, free=(), loss_factors=None, what='a condensed cell')
 morphogen.homogenization.condensed.cell_mesh(sample, order=None, phases=None, what='the cell')
+morphogen.homogenization.condensed.checked_losses(loss_factors, what)
 morphogen.homogenization.condensed.direction_of(wave, axis, what)
 morphogen.homogenization.condensed.free_axes(free, axis, what)
 morphogen.homogenization.condensed.loss_factors_of(problem, loss_factors, what)
@@ -3252,6 +3258,7 @@ morphogen.homogenization.loaded_waves.LoadedBands.plot(self, ax=None, *, against
 morphogen.homogenization.loaded_waves.LoadedBands.stable
 morphogen.homogenization.loaded_waves.WAVES
 morphogen.homogenization.loaded_waves.loaded_band_structure(sample, materials, loading, path=None, *, at=None, bands=12, points=12, order=2, phases=None, waves='elastic', control=None, **options)
+morphogen.homogenization.loaded_waves.loaded_cell(sample, materials, loading, *, at=None, order=2, phases=None, losses=True, **options)
 morphogen.homogenization.localization.GrainFields(strain, stress, iterations=0)
 morphogen.homogenization.localization.Polycrystal(crystal, orientations=None, weights=None, *, aspect=1.0, axis=2, density=None, name='polycrystal')
 morphogen.homogenization.localization.Polycrystal.concentrations(self, orientations)
@@ -12418,6 +12425,25 @@ morphogen.validation.polyurethane.TensileCurve.stretch
 morphogen.validation.polyurethane.fetch_polyurethane_curves(directory, *, timeout=60.0)
 morphogen.validation.polyurethane.polyurethane_curves()
 morphogen.validation.polyurethane.prepare_polyurethane_curves(directory, output=None, *, block=4)
+morphogen.validation.precompressed_beam.BEAM
+morphogen.validation.precompressed_beam.CAI
+morphogen.validation.precompressed_beam.CurvedBeam(slopes, lengths)
+morphogen.validation.precompressed_beam.CurvedBeam.centre_line(self, spacing)
+morphogen.validation.precompressed_beam.CurvedBeam.ends
+morphogen.validation.precompressed_beam.CurvedBeam.published(cls)
+morphogen.validation.precompressed_beam.FRAME
+morphogen.validation.precompressed_beam.LAYOUT
+morphogen.validation.precompressed_beam.MASS
+morphogen.validation.precompressed_beam.PLATE
+morphogen.validation.precompressed_beam.SPACER
+morphogen.validation.precompressed_beam.beam_cell(*, spacing=1.0, layers=3, thickness=None)
+morphogen.validation.precompressed_beam.beam_materials(mesh, *, poisson=None, light=False)
+morphogen.validation.precompressed_beam.guided_elastica(beam, bending, displacements)
+morphogen.validation.precompressed_beam.lumped_gap(stiffness, *, mass=None, width=None, points=4000)
+morphogen.validation.precompressed_beam.resonances(precompressions, *, mass=None, poisson=0.0, light=True, spacing=0.5, steps=8)
+morphogen.validation.precompressed_beam.resonator_cell(*, spacing=1.0, thickness=None)
+morphogen.validation.precompressed_beam.resonator_stiffness(precompression, *, bending=None)
+morphogen.validation.precompressed_beam.transfer_matrix(omega, stiffness, *, mass=None, width=None)
 morphogen.validation.printed_bars.Coupon(test, number, axis, side, raster, gap, width, thickness, weight, force, travel=None, strain=None, strain_force=None)
 morphogen.validation.printed_bars.Coupon.modulus(self, window=None)
 morphogen.validation.printed_bars.Coupon.orientation

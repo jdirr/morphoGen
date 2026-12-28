@@ -610,6 +610,21 @@ print(pressed.stable)  # the last state lies beyond the buckling: its gaps are n
 print([(g["time"], g["low"], g["high"]) for g in pressed.gaps()])
 ```
 
+`loaded_cell` gives the cell at such a state to `row_transmissibility` and `bloch_attenuation`, for a
+finite number of cells under load ([theory notes](theory.md), §414):
+
+```python
+from morphogen.homogenization import loaded_cell
+
+before, after = loaded_cell(
+    sheet, {0: VOID, 1: rubber}, "t=0,1 n=4 E22=0,-0.04 E33=0 E12=0 E23=0 E31=0", at=[0, 1]
+)
+omega = np.linspace(0.5, 5.0, 10)
+for state in (before, after):  # the materials are those of the state
+    shaken = row_transmissibility(state, None, omega, count=6, loss_factors={1: 0.02})
+    print(state.time, shaken.decibels.round(1))
+```
+
 In three dimensions light is a vector wave. Dielectric spheres on the diamond lattice
 open a complete band gap, the first photonic crystal with one (Ho, Chan and Soukoulis):
 

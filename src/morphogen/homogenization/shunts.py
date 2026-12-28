@@ -36,7 +36,12 @@ import scipy.sparse as sp
 import scipy.sparse.csgraph as csgraph
 import scipy.sparse.linalg as spla
 
-from morphogen.homogenization.condensed import CondensedCell, cell_mesh
+from morphogen.homogenization.condensed import (
+    CondensedCell,
+    LoadedCell,
+    LoadedCondensedCell,
+    cell_mesh,
+)
 
 SIDES = tuple(sign + name for name in "xyz" for sign in "+-")
 CONNECTIONS = ("parallel", "series")
@@ -356,7 +361,15 @@ class PiezoCell(CondensedCell):
 def wired_cell(mesh, materials, axis: int, electrodes, shunts, *, dielectric_losses=None,
                what: str, **options) -> tuple[CondensedCell, tuple]:  # fmt: skip
     """A condensed cell, a :class:`PiezoCell` if it has ``electrodes``, and what its ``blocks``
-    take after the frequency: its shunts, checked, or nothing."""
+    take after the frequency: its shunts, checked, or nothing. A loaded cell brings its own
+    materials."""
+    if isinstance(mesh, LoadedCell):
+        if electrodes is not None:
+            raise ValueError(f"{what}: electrodes: cells in their natural state")
+        if options.pop("dtemp", 0.0) or options.pop("integration", "full") != "full":
+            raise ValueError(f"{what}: the temperature and the integration of a loaded cell are "
+                             "those of its loading path")  # fmt: skip
+        return LoadedCondensedCell(mesh, axis, what=what, **options), ()
     if electrodes is None:
         if shunts is not None or dielectric_losses:
             raise ValueError(f"{what}: shunts and dielectric losses need electrodes")

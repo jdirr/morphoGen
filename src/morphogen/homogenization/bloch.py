@@ -68,7 +68,7 @@ from itertools import product
 
 import numpy as np
 import scipy.sparse as sp
-from scipy.linalg import eigh
+from scipy.linalg import eigh, eigh_tridiagonal
 from scipy.sparse.linalg import LinearOperator, eigs
 from scipy.special import roots_jacobi, roots_legendre
 
@@ -540,6 +540,11 @@ def _displacements(matrix, waves: str):
     return matrix.tocsr()[dofs][:, dofs]
 
 
+#: How far below the lowest Bloch eigenvalue the shift may be, over the range of the values
+#: asked, and where it is brought if it is farther
+_FAR, _NEAR = 4.0, 0.05
+
+
 def _band_at(data: dict, k) -> tuple[np.ndarray, float]:
     """The lowest Bloch frequencies of a cell at the wave vector ``k`` (:func:`_bands`)
     and the bytes of the factorization of its shifted matrix."""
@@ -555,16 +560,91 @@ def _band_at(data: dict, k) -> tuple[np.ndarray, float]:
     # in the minimum degree ordering of A + A^H (a quarter of the fill of SuperLU's default
     # ordering; partial pivoting took 1.4 times the fill on plate cells)
     lu = spd_lu(kc - sigma * mc)
-    inverse = LinearOperator(kc.shape, matvec=lu.solve, dtype=complex)
-    # the Arnoldi iterations of ARPACK in complex arithmetic (it has no Lanczos for complex
-    # Hermitian matrices; its symmetric one on their real form, of twice the size and each
-    # frequency twice, took 1.8 to 4 times as long); the modes of k and -k, or the images
-    # of a wave folded into the zone, alike at its corners: more values and vectors than the
-    # bands, so that every copy of a degenerate mode is found
-    values = eigs(kc, n + 4, mc, sigma=sigma, OPinv=inverse, return_eigenvectors=False,
-                  ncv=min(size, max(2 * n + 9, 40)), v0=_start(size))  # fmt: skip
-    values = np.sort(values.real)[:n]
+    values = _lowest_values(kc, mc, lu, sigma, n)
     return np.sqrt(np.clip(values, 0.0, None)), _factor_bytes(lu)
+
+
+def _lowest_values(kc, mc, lu, sigma: float, n: int) -> np.ndarray:
+    """The ``n`` lowest eigenvalues of ``kc x = value mc x``, all above ``sigma``, from the
+    factors ``lu`` of ``kc - sigma mc``.
+
+    The Arnoldi iterations of ARPACK run in complex arithmetic (it has no Lanczos for complex
+    Hermitian matrices; its symmetric one on their real form, of twice the size and each
+    frequency twice, took 1.8 to 4 times as long). The space that they build from one vector
+    holds one combination of the modes of a repeated frequency (the modes of ``k`` and ``-k``,
+    or the images of a wave folded into the zone, alike at its corners; the translations at
+    ``k = 0``): their other copies enter it by the round-off alone, and may not in time. They
+    are looked for among the vectors orthogonal to the modes found. A shift much farther from
+    the values than their range (that of the elements of a light phase, which the frequencies
+    of a heavy one ignore) makes their inverses alike: it is then brought nearer."""
+    size = kc.shape[0]
+
+    def nearest(lu, sigma):
+        inverse = LinearOperator(kc.shape, matvec=lu.solve, dtype=complex)
+        values, vectors = eigs(kc, n + 4, mc, sigma=sigma, OPinv=inverse,
+                               ncv=min(size, max(2 * n + 9, 40)), v0=_start(size))  # fmt: skip
+        return np.sort(values.real), vectors
+
+    values, vectors = nearest(lu, sigma)
+    lowest = min(float(values[0]), 0.0)
+    span = float(values[-1]) - lowest
+    if lowest - sigma > _FAR * span > 1e-9 * abs(sigma):
+        near = lowest - _NEAR * span
+        other = spd_lu(kc - near * mc)
+        if np.all(other.U.diagonal().real > 0.0):
+            lu, sigma = other, near
+            values, vectors = nearest(lu, sigma)
+    lengths, turns = eigh(vectors.conj().T @ (mc @ vectors))  # their span, orthonormal
+    kept = lengths > 1e-10 * lengths[-1]
+    basis = vectors @ (turns[:, kept] / np.sqrt(lengths[kept]))
+    while len(values) < 2 * n + 8:
+        missed = _missed_value(mc, lu, sigma, basis, values[n - 1])
+        if missed is None:
+            break
+        values = np.sort(np.append(values, missed[0]))
+        basis = np.column_stack([basis, missed[1]])
+    return values[:n]
+
+
+def _missed_value(mc, lu, sigma: float, basis: np.ndarray, last: float, steps: int = 200):
+    """The lowest eigenvalue and its vector among the vectors orthogonal (for ``mc``) to
+    ``basis``, where it is below ``last``; None otherwise: Lanczos's iterations, stopped as soon
+    as their highest value, that of the inverse, is known well enough to tell."""
+    size = mc.shape[0]
+    weighted = (mc @ basis).conj().T
+
+    def apart(x, vectors, duals):
+        for _ in range(2):
+            x = x - vectors @ (duals @ x)
+        return x
+
+    limit = (1.0 / (last - sigma)) * (1.0 + 1e-8)
+    q = lu.solve(mc @ np.random.default_rng(1).standard_normal(2 * size).view(complex))
+    q = apart(q, basis, weighted)
+    q /= np.sqrt(np.vdot(q, mc @ q).real)
+    space, duals = np.empty((size, 0), dtype=complex), np.empty((0, size), dtype=complex)
+    diagonal, beside = [], []
+    for _ in range(min(steps, size - basis.shape[1])):
+        dual = mc @ q
+        space, duals = np.column_stack([space, q]), np.vstack([duals, dual.conj()])
+        w = lu.solve(dual)
+        diagonal.append(np.vdot(dual, w).real)
+        w = apart(apart(w, basis, weighted), space, duals)
+        norm = np.sqrt(max(np.vdot(w, mc @ w).real, 0.0))
+        inverses, shapes = eigh_tridiagonal(diagonal, beside)
+        top, error = inverses[-1], norm * abs(shapes[-1, -1])
+        if top + error <= limit and error <= 1e-2 * top:
+            return None
+        if top > limit and error <= 1e-10 * top:
+            break
+        if norm <= 1e-14 * top:
+            break
+        beside.append(norm)
+        q = w / norm
+    if top <= limit:
+        return None
+    x = space @ shapes[:, -1]
+    return sigma + 1.0 / top, x / np.sqrt(np.vdot(x, mc @ x).real)
 
 
 def _bands(stiffness, mass, mesh: TetMesh, nd: int, ks, bands: int, axes=(0, 1, 2)) -> np.ndarray:

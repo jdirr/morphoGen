@@ -33,6 +33,10 @@ q_n)``, so that the share of a cell is the difference between its two sections.
 resistances of their circuits is counted apart (``harvested``), what is left being dissipated. A
 cell is condensed once whatever the circuits that close it, so that a row whose circuits differ
 from cell to cell (a graded row) costs no more.
+
+**Cells under load**: :func:`~morphogen.homogenization.loaded_waves.loaded_cell` gives a cell at a
+state of a loading path in finite strains, which :func:`row_transmissibility` takes in place of a
+mesh.
 """
 
 from __future__ import annotations
@@ -43,7 +47,13 @@ import numpy as np
 import scipy.linalg as sla
 from scipy.spatial import cKDTree
 
-from morphogen.homogenization.condensed import CondensedCell, Lead, cell_mesh, direction_of
+from morphogen.homogenization.condensed import (
+    CondensedCell,
+    Lead,
+    LoadedCell,
+    cell_mesh,
+    direction_of,
+)
 from morphogen.homogenization.shunts import Shunt, wired_cell
 
 ENDS = ("free", "held")
@@ -203,8 +213,14 @@ class _Row:
             if key not in known:
                 known[key] = len(self.cells)
                 tangents = None if e is None else losses
-                cell, _ = wired_cell(cell_mesh(sample, order, phases, what), m, axis, e, None,
-                                     dielectric_losses=tangents, what=what, **options)  # fmt: skip
+                loaded = isinstance(sample, LoadedCell)
+                if m is None and not loaded:
+                    raise ValueError(f"{what}: materials: none for a cell in its natural state")
+                if loaded and order is not None and int(order) != sample.mesh.order:
+                    raise ValueError(f"{what}: order: that of a loaded cell is that of its path")
+                mesh = sample if loaded else cell_mesh(sample, order, phases, what)
+                cell, _ = wired_cell(mesh, m, axis, e, None, dielectric_losses=tangents,
+                                     what=what, **options)  # fmt: skip
                 self.cells.append(cell)
             self.sequence.append(known[key])
         self.sequence *= count
@@ -334,7 +350,9 @@ def row_transmissibility(
     ``frequencies``. ``cells``: a cell (a :class:`~morphogen.mesh.tetra.TetMesh` of its box
     whose faces normal to the axis match, or a voxel image) or a list of them, the whole
     repeated ``count`` times; ``materials``: their phases, with densities (one mapping, or one
-    per cell of the list). The faces along the row are periodic (a slab, normal incidence) but
+    per cell of the list). A cell under load
+    (:func:`~morphogen.homogenization.loaded_waves.loaded_cell`) brings its own materials:
+    ``None``. The faces along the row are periodic (a slab, normal incidence) but
     for those of the axes ``free`` (``"yz"``: a beam). The first face moves as a rigid body by
     a unit displacement along ``direction`` (``"P"``: the axis, ``"S"``: across it, or a
     vector), the last one is ``end`` ``"free"`` or ``"held"``. Viscoelastic phases have their
@@ -401,7 +419,7 @@ def row_scattering(
     cells along ``axis``, at the angular ``frequencies``. The row lies between two uniform
     media, half-spaces or half-beams, that continue the sections of its two ends, of their
     phases without their losses: end the row by cells whose faces are those of the medium
-    around it. ``incident``: the wave that comes from the first medium, by the direction of its
+    around it, in their natural state. ``incident``: the wave that comes from the first medium, by the direction of its
     motion (``"P"``: along the axis, ``"S"`` or a vector: across it, the bending of a beam) or
     by its number among those that propagate (from 0, by decreasing wavenumber). The other
     arguments are those of :func:`row_transmissibility`."""

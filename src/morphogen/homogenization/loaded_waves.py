@@ -44,6 +44,10 @@ strains). A phase that has flowed plastically vibrates along its elastic unloadi
 along the tangent of its loading: such phases are refused rather than given the wrong
 waves, and likewise those that soften (the damaged ones, the Mullins effect). So are the
 viscoelastic ones, whose moduli depend on the frequency of the wave.
+
+**A finite number of cells.** :func:`loaded_cell` gives the cell at a state to the rows of cells
+and to the damped Bloch waves, the losses on the moduli of its phases and not on the geometric
+stiffness of their stresses.
 """
 
 from __future__ import annotations
@@ -53,7 +57,6 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 import scipy.sparse as sp
 from scipy.linalg import eigh
-from scipy.sparse.linalg import LinearOperator, eigs
 
 from morphogen._sparse import spd_lu
 from morphogen.homogenization.bloch import (
@@ -65,12 +68,13 @@ from morphogen.homogenization.bloch import (
     _displacements,
     _factor_bytes,
     _hermitian,
+    _lowest_values,
     _over_wavevectors,
     _path,
-    _start,
     mass_matrix,
     voxel_tet_mesh,
 )
+from morphogen.homogenization.condensed import LoadedCell
 from morphogen.homogenization.materials import Material
 from morphogen.homogenization.paths import LoadingPath, PathResult
 from morphogen.image import VoxelImage
@@ -79,9 +83,11 @@ from morphogen.mesh.tetra import TetMesh
 #: The waves of :func:`loaded_band_structure`: those of the solid, or in the plane of a cell
 #: invariant along the third axis those polarized in it and the antiplane ones
 WAVES = tuple(DISPLACEMENTS)
-#: Squared frequencies below this share of that of the elements (the ratio of the diagonals of
-#: the stiffness and the mass) are the zeros of the rigid translations, to their rounding
-_ZERO = 1e-10
+#: The squared frequencies of the rigid translations are zero to the rounding of the sum of the
+#: terms of the stiffness over the mass of the cell; those below this many of its round-offs
+#: are zero. (A share of the frequency of the elements, which knows nothing of the mass that a
+#: slender part carries, would take the resonance of a heavy mass on thin beams for a zero.)
+_ZERO = 1e3 * float(np.finfo(float).eps)
 
 
 @dataclass
@@ -206,13 +212,10 @@ def _squares_at(data: dict, k) -> tuple[np.ndarray, float]:
         sigma *= 4.0  # an unstable state: the shift below its lowest squared frequency
     else:
         raise RuntimeError("loaded_band_structure: no bound below the squared frequencies")
-    inverse = LinearOperator(kc.shape, matvec=lu.solve, dtype=complex)
-    values = eigs(kc, n + 4, mc, sigma=sigma, OPinv=inverse, return_eigenvectors=False,
-                  ncv=min(size, max(2 * n + 9, 40)), v0=_start(size))  # fmt: skip
-    return np.sort(values.real)[:n], 2.0 * _factor_bytes(lu)
+    return _lowest_values(kc, mc, lu, sigma, n), 2.0 * _factor_bytes(lu)
 
 
-def _elastic_phases(materials: dict[int, Material], phases) -> None:
+def _elastic_phases(materials: dict[int, Material], phases, what: str) -> None:
     """Refuse the phases whose small vibrations about a loaded state are not elastic."""
     for p in phases:
         m = materials[p]
@@ -221,7 +224,7 @@ def _elastic_phases(materials: dict[int, Material], phases) -> None:
         if m.void or not m.nonlinear:
             continue
         raise ValueError(
-            f"loaded_band_structure: phase {p} is neither linear elastic nor hyperelastic "
+            f"{what}: phase {p} is neither linear elastic nor hyperelastic "
             "without viscosity or softening: a small vibration about its loaded state does not "
             "follow the tangent of its loading"
         )
@@ -237,6 +240,83 @@ def _loaded_path(sample, path, waves: str):
     if planar or waves != "elastic":
         return ("G", "X", "M", "Y", "G")
     return ("G", "X", "M", "Y", "G", "Z", "R", "G")
+
+
+class _LoadedPath:
+    """What :func:`loaded_band_structure` and :func:`loaded_cell` share: the periodic problem of
+    a cell in finite strains, its loading path, the densities of its elements, and the times
+    ``wanted`` of the states (None: all those of an arc length)."""
+
+    def __init__(self, sample, materials, loading, at, order, phases, control, options, what,
+                 loaded=True):  # fmt: skip
+        from morphogen.homogenization.nonlinear import NonlinearFEProblem
+
+        self.what, self.control = what, control
+        loading = (LoadingPath.parse(loading) if isinstance(loading, str)
+                   else LoadingPath.from_spec(loading))  # fmt: skip
+        self.loading, self.wanted = loading, self._times(loading, at, control, loaded)
+        mesh = voxel_tet_mesh(sample, phases) if isinstance(sample, VoxelImage) else sample
+        if not isinstance(mesh, TetMesh):
+            raise TypeError(f"{what}: a periodic cell (a TetMesh or a VoxelImage)")
+        if int(order) not in (1, 2):
+            raise ValueError("order: 1 or 2")
+        mesh = mesh.quadratic().straight() if int(order) == 2 else mesh.linear()
+        present = sorted({int(p) for p in mesh.phase})
+        _elastic_phases(materials, [p for p in present if p in materials], what)
+        if isinstance(sample, VoxelImage) and sample.shape[2] == 1:
+            options.setdefault("solver", "direct")  # (one layer: factorized fast at any size,
+            # and a state past an instability needs no positive tangent)
+        options = {"tangent": "symmetric", **options}
+        problem = NonlinearFEProblem(mesh, materials, "periodic", kinematics="finite", **options)
+        if problem.empty:
+            raise ValueError(f"{what}: no material in the cell")
+        self.problem, self.mesh = problem, problem.mesh
+        missing = sorted({int(p) for p in self.mesh.phase if materials[int(p)].density is None})
+        if missing:
+            raise ValueError(f"{what}: give the density of phase(s) {missing}")
+        self.density = np.array([materials[int(p)].density for p in self.mesh.phase], dtype=float)
+
+    @staticmethod
+    def _times(loading, at, control, loaded):
+        """The times of the states: those of ``at``, ends of steps of the path; by default the
+        natural state and the end of each segment, or the end of the path alone (not
+        ``loaded``: one state)."""
+        if control is not None:
+            if at is not None:
+                raise ValueError("at: the states of an arc length are its converged steps")
+            return None
+        if at is None:
+            return np.asarray(loading.times if loaded else loading.times[-1:], dtype=float)
+        known = np.concatenate([[loading.times[0]], loading.schedule()])
+        if isinstance(at, str):
+            if at != "steps":
+                raise ValueError(f"at: 'steps' or times of the path, got {at!r}")
+            return known
+        wanted = np.unique(np.asarray(at, dtype=float).ravel())
+        missing = [
+            float(t) for t in wanted if not np.isclose(t, known, rtol=1e-9, atol=1e-12).any()
+        ]
+        if missing or not wanted.size:
+            raise ValueError(f"at: times {missing} are not ends of the steps of the path")
+        return wanted
+
+    def asked(self, time) -> bool:
+        return (self.wanted is None
+                or bool(np.isclose(time, self.wanted, rtol=1e-9, atol=1e-12).any()))  # fmt: skip
+
+    def natural(self):
+        """The stiffness of the natural state on all the degrees of freedom."""
+        return self.problem._stiffness().tocsr()
+
+    def follow(self, monitor) -> PathResult:
+        """The path, ``monitor`` called at each state asked (but the natural one)."""
+
+        def at_step(state):
+            if self.asked(state.time):
+                monitor(state)
+
+        return self.problem.run(self.loading, name="loading", monitor=at_step,
+                                control=self.control)  # fmt: skip
 
 
 def loaded_band_structure(
@@ -275,32 +355,11 @@ def loaded_band_structure(
     that snap; every converged step is then a state. Returns :class:`LoadedBands`; the
     frequencies are in the units of the materials and of the cell (``ω² = stress / (density ×
     length²)``)."""
-    from morphogen.homogenization.nonlinear import NonlinearFEProblem
-
     if waves not in WAVES:
         raise ValueError(f"waves: one of {WAVES}, got {waves!r}")
-    loading = (
-        LoadingPath.parse(loading) if isinstance(loading, str) else LoadingPath.from_spec(loading)
-    )
-    planned = loading.schedule()
-    if control is not None:
-        if at is not None:
-            raise ValueError("at: the states of an arc length are its converged steps")
-        wanted = None
-    elif at is None:
-        wanted = np.asarray(loading.times)
-    elif isinstance(at, str):
-        if at != "steps":
-            raise ValueError(f"at: 'steps' or times of the path, got {at!r}")
-        wanted = np.concatenate([[loading.times[0]], planned])
-    else:
-        wanted = np.unique(np.asarray(at, dtype=float).ravel())
-        known = np.concatenate([[loading.times[0]], planned])
-        missing = [
-            float(t) for t in wanted if not np.isclose(t, known, rtol=1e-9, atol=1e-12).any()
-        ]
-        if missing or not wanted.size:
-            raise ValueError(f"at: times {missing} are not ends of the steps of the path")
+    what = "loaded_band_structure"
+    loaded = _LoadedPath(sample, materials, loading, at, order, phases, control, options, what)
+    loading, mesh = loaded.loading, loaded.mesh
     path = _loaded_path(sample, path, waves)
     if waves != "elastic":
         _check_plane(sample, path, points, waves)
@@ -308,26 +367,6 @@ def loaded_band_structure(
         if out_of_plane and any(i != 2 for i in out_of_plane):
             raise ValueError(f"waves {waves!r}: a load in the plane of the cell (its shears 23 "
                              "and 31 zero); under another one: 'elastic'")  # fmt: skip
-    mesh = voxel_tet_mesh(sample, phases) if isinstance(sample, VoxelImage) else sample
-    if not isinstance(mesh, TetMesh):
-        raise TypeError("loaded_band_structure: a periodic cell (a TetMesh or a VoxelImage)")
-    if int(order) not in (1, 2):
-        raise ValueError("order: 1 or 2")
-    mesh = mesh.quadratic().straight() if int(order) == 2 else mesh.linear()
-    present = sorted({int(p) for p in mesh.phase})
-    _elastic_phases(materials, [p for p in present if p in materials])
-    if isinstance(sample, VoxelImage) and sample.shape[2] == 1:
-        options.setdefault("solver", "direct")  # (one layer: factorized fast at any size, and
-        # a state past an instability needs no positive tangent)
-    options = {"tangent": "symmetric", **options}
-    problem = NonlinearFEProblem(mesh, materials, "periodic", kinematics="finite", **options)
-    if problem.empty:
-        raise ValueError("loaded_band_structure: no material in the cell")
-    mesh = problem.mesh
-    missing = sorted({int(p) for p in mesh.phase if materials[int(p)].density is None})
-    if missing:
-        raise ValueError(f"loaded_band_structure: give the density of phase(s) {missing}")
-    density = np.array([materials[int(p)].density for p in mesh.phase], dtype=float)
     nd = len(DISPLACEMENTS[waves])
     ks, dist, labels = _path(mesh, path, points)
     t, periods = _bloch_map(mesh)
@@ -336,32 +375,116 @@ def loaded_band_structure(
         raise ValueError(
             f"loaded_band_structure: between 1 and {t.shape[1] * nd - 1} bands, got {bands}"
         )
-    natural = _displacements(problem._stiffness().tocsr(), waves)
-    mass = sp.kron(mass_matrix(mesh, density), sp.identity(nd), format="csr")
+    natural = _displacements(loaded.natural(), waves)
+    mass = sp.kron(mass_matrix(mesh, loaded.density), sp.identity(nd), format="csr")
     scale = float(np.median(natural.diagonal()) / np.median(mass.diagonal()))
     data = {"mass": mass, "t": t, "periods": periods, "nd": nd, "bands": count,
             "sigma": -1e-6 * scale}  # fmt: skip
+    zero = _ZERO * float(abs(natural).sum()) / float(mass.sum())
     record: dict = {"times": [], "strain": [], "squares": []}
 
     def add(time, strain, stiffness):
         rows = _over_wavevectors(_squares_at, {**data, "stiffness": stiffness}, ks)
         squares = np.array(rows, dtype=float).reshape(len(rows), count)
-        squares[np.abs(squares) <= _ZERO * scale] = 0.0
+        squares[np.abs(squares) <= zero] = 0.0
         record["times"].append(float(time))
         record["strain"].append(np.asarray(strain, dtype=float).copy())
         record["squares"].append(np.sort(squares, axis=1))
 
-    if wanted is None or np.isclose(loading.times[0], wanted, rtol=1e-9, atol=1e-12).any():
+    if loaded.asked(loading.times[0]):
         add(loading.times[0], np.zeros(6), natural)
 
     def monitor(state):
-        if wanted is None or np.isclose(state.time, wanted, rtol=1e-9, atol=1e-12).any():
-            tangent = state.disc.full_tangent(state.tangent, state.wts)
-            add(state.time, state.strain, _displacements(tangent, waves))
+        tangent = state.disc.full_tangent(state.tangent, state.wts)
+        add(state.time, state.strain, _displacements(tangent, waves))
 
-    response = problem.run(loading, name="loading", monitor=monitor, control=control)
+    response = loaded.follow(monitor)
     times, squares = np.array(record["times"]), np.array(record["squares"])
     stress = np.array([response.stress[int(np.argmin(np.abs(response.times - v)))]
                        for v in times]).reshape(-1, 6)  # fmt: skip
     states = [BandStructure(ks, dist, np.sqrt(np.clip(s, 0.0, None)), labels) for s in squares]
     return LoadedBands(times, np.array(record["strain"]), stress, states, squares, waves, response)
+
+
+def _moduli_parts(state, phase: np.ndarray, phases) -> dict:
+    """The share of the moduli of each of the ``phases`` in the tangent of a state: ``dP/dF``
+    less its geometric part ``delta_ik S_JL``, ``S = F^-1 P`` the second Piola-Kirchhoff
+    stress."""
+    gradient = np.eye(3) + state.grads.reshape(-1, 3, 3)
+    second = np.linalg.solve(gradient, state.sigma.reshape(-1, 3, 3))
+    geometric = np.einsum("ik,qJL->qiJkL", np.eye(3), second).reshape(len(second), 9, 9)
+    moduli = state.tangent.reshape(-1, 9, 9) - geometric
+    of = np.repeat(phase, len(moduli) // len(phase))
+    parts = {}
+    for p in phases:
+        own = np.ascontiguousarray(np.where((of == p)[:, None, None], moduli, 0.0))
+        # (a copy: the matrices of a discretization share their pattern)
+        part = state.disc.full_tangent(own.reshape(state.tangent.shape), state.wts).copy()
+        part.eliminate_zeros()
+        parts[int(p)] = part
+    return parts
+
+
+def _natural_parts(problem, phases) -> dict:
+    """The stiffness of the elements of each of the ``phases`` in the natural state."""
+    from morphogen.homogenization.fe import assemble
+
+    laws = problem.table.matrices
+    laws = np.ascontiguousarray(np.concatenate([laws, np.zeros((1, 6, 6))]))
+    parts = {}
+    for p in phases:
+        rows = np.where(problem.mesh.phase == p, problem.mat, len(laws) - 1)
+        part = assemble(problem.mesh, 3, rows.astype(problem.mat.dtype), laws).copy()
+        part.eliminate_zeros()
+        parts[int(p)] = part
+    return parts
+
+
+def loaded_cell(
+    sample,
+    materials: dict[int, Material],
+    loading,
+    *,
+    at=None,
+    order: int = 2,
+    phases=None,
+    losses: bool = True,
+    **options,
+) -> LoadedCell | list[LoadedCell]:
+    """A cell at a state of a ``loading`` path in finite strains, for the rows of cells
+    (:func:`~morphogen.homogenization.rows.row_transmissibility`) and the damped waves
+    (:func:`~morphogen.homogenization.attenuation.bloch_attenuation`), which take it in place of
+    a mesh: a :class:`~morphogen.homogenization.condensed.LoadedCell`, its small vibrations those
+    of its consistent tangent. ``at``: the time of the state, the end of a step of the path (its
+    last one by default), or several: a list of cells. The other arguments are those of
+    :func:`loaded_band_structure`, which tells whether the state is stable. ``losses``: keep the
+    share of the moduli of each phase, on which the loss factors act (not with
+    ``integration="bbar"``).
+
+    The state is that of the endless medium: the ends of a row, where the load would be
+    introduced, are not."""
+    path = _LoadedPath(sample, materials, loading, at, order, phases, None, options, "loaded_cell",
+                       loaded=False)  # fmt: skip
+    mesh, start = path.mesh, path.loading.times[0]
+    present = sorted({int(p) for p in mesh.phase})
+    keep = bool(losses) and options.get("integration", "full") == "full"
+    cells: list[LoadedCell] = []
+
+    def add(time, strain, stiffness, parts):
+        cells.append(LoadedCell(mesh, materials, path.density, stiffness, float(time),
+                                np.array(strain, dtype=float), None, parts))  # fmt: skip
+
+    if path.asked(start):
+        natural = path.natural()
+        add(start, np.zeros(6), natural, _natural_parts(path.problem, present) if keep else None)
+
+    def monitor(state):
+        tangent = state.disc.full_tangent(state.tangent, state.wts)
+        add(state.time, state.strain, tangent,
+            _moduli_parts(state, mesh.phase, present) if keep else None)  # fmt: skip
+
+    response = path.follow(monitor)
+    for cell in cells:
+        cell.stress = response.stress[int(np.argmin(np.abs(response.times - cell.time)))].copy()
+    several = isinstance(at, str) or np.ndim(at) > 0
+    return cells if several else cells[0]

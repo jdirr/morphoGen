@@ -227,8 +227,36 @@ def test_rows_from_the_command_line(tmp_path, capsys):
     assert main([*graded, "--wave", "0", "1", "0"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["cells"] == 12 and len(out["rows"]) == 1
+    shaken = [*command, "--frequencies", "2.5", "--shaken", "--json"]
+    load = ["--load", "t=0,1,2 n=2,2 E11=0,-0.02,-0.1 E22=0 E33=0 E12=0 E23=0 E31=0"]
+    ends = []
+    for options in ([], [*load, "--at", "0"], [*load, "--at", "1"], load):
+        assert main([*shaken, *options]) == 0
+        ends.append(json.loads(capsys.readouterr().out)["rows"][0]["ux_real"])
+    assert ends[1] == pytest.approx(ends[0], rel=1e-6)
+    assert abs(ends[2] / ends[0] - 1) > 1e-3 and abs(ends[3] / ends[2] - 1) > 1e-3
     for wrong, message in ((["--held", "--frequencies", "3"], "--shaken"), ([], "--range"),
+                           ([*load, "--frequencies", "3"], "--load: with --shaken"),
+                           (["--at", "1", "--shaken", "--frequencies", "3"], "--at"),
                            (["--range", "3", "1", "5"], "--range: LOW"),
                            (["--loss", "a=1", "--frequencies", "3"], "PHASE=FACTOR")):  # fmt: skip
         assert main([*command, *wrong]) != 0
         assert message in capsys.readouterr().err
+
+
+def test_the_condensation_without_pivoting():
+    """The Schur complement read from the factors is that of dense algebra; where the pivots in
+    the given order would lose the digits, it is refused and the cell condensed by pivoting."""
+    import scipy.sparse as sp
+
+    from morphogen.homogenization.condensed import _eliminated
+
+    rng = np.random.default_rng(3)
+    a = sp.random(60, 60, 0.05, random_state=4, format="csr")
+    a = (a + a.T + sp.diags(rng.uniform(-3.0, 3.0, 60))).tocsr()
+    inner, faces = np.arange(45), np.arange(45, 60)
+    d = a.toarray()
+    exact = d[45:, 45:] - d[45:, :45] @ np.linalg.solve(d[:45, :45], d[:45, 45:])
+    np.testing.assert_allclose(_eliminated(a, inner, faces), exact, atol=1e-9)
+    bad = sp.csr_matrix(np.array([[1e-18, 1.0, 1.0], [1.0, 1.0, 0.5], [1.0, 0.5, 2.0]]))
+    assert _eliminated(bad, np.arange(2), np.array([2])) is None

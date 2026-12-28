@@ -624,9 +624,20 @@ What changed from one version of morphoGen to the next, newest first.
   `patch_capacitance`, `tuned_inductance`; `morphogen row --live --ground --shunt`; §401): the power
   that a load harvests in a row of cells, the same or graded, that a wave meets or that is shaken, and
   the Bloch waves of shunted cells (`bloch_attenuation(electrodes=, shunts=)`).
+* Rows of cells under load (`homogenization.loaded_cell`, `morphogen row --shaken --load`;
+  [theory notes](docs/theory.md) §414): a cell at a state of a loading path in finite strains,
+  taken by `row_transmissibility` and `bloch_attenuation` in place of a mesh, its losses on the
+  moduli of the phases and not on the stiffness of their stresses.
+* The metamaterial beam of Cai et al. (2022), whose resonators soften when they are compressed
+  (`validation.precompressed_beam`, §414): by the elastica of its curved beams, a transfer matrix
+  and finite elements in finite strains. The resonance falls from 150 to 53 Hz where the article
+  has 152 and 52; the gaps are those of the article; the measured ones agree under
+  precompression, and at rest lie 17 to 28 % below every model.
 
 ### Changed
 
+* The condensation of a cell on its end faces (`row_scattering`, `row_transmissibility`,
+  `bloch_attenuation`) is about ten times faster on 10,000 nodes, with the same results.
 * The conforming meshes of parts and of unions, intersections, differences and complements
   of models follow their sharp edges by default (`sharp_edges=None`, as for the unions of
   primitives); `sharp_edges=False` rounds them as before. Their meshes have fewer elements
@@ -662,6 +673,11 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
+* `band_structure` could miss a copy of a repeated frequency, one of the three translations at
+  `k = 0` for instance, in a cell with a phase much lighter than another: the bands above were
+  then numbered one too low.
+* `loaded_band_structure` gave the frequency zero to the resonances of a heavy mass on thin
+  springs, whose square is under `1e-10` of that of the elements.
 * The records that `validation.multiaxial_fatigue` and `validation.ply_cracking` download: a
   repository offline for maintenance that sends its page in place of the file, with the status
   200 (4TU.ResearchData), was reported as a file whose size or sum is not the published one. It
