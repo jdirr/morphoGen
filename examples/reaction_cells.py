@@ -35,7 +35,7 @@ def computed(job):
     row, cell = job
     found = [rc.stiffness(cell, refine, tol=1e-4) for refine in (1, 2)]
     limit = {k: found[1][k] + (found[1][k] - found[0][k]) / (2**rc.CORNER - 1) for k in NAMES}
-    theirs = rc.as_published(cell, tol=1e-4)
+    theirs = rc.as_published(cell)
     return row, [[values[k] for k in NAMES] for values in (*found, limit, theirs)]
 
 

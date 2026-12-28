@@ -12575,6 +12575,7 @@ morphogen.validation.prisms_fatigue.simulate(volume, *, cycles=1, steps=20, mate
 morphogen.validation.prisms_fatigue.strain_path(cycles=1, steps=20)
 morphogen.validation.reaction_cells.CORNER
 morphogen.validation.reaction_cells.DATABASE
+morphogen.validation.reaction_cells.FILLER
 morphogen.validation.reaction_cells.HOURGLASS
 morphogen.validation.reaction_cells.PARAMETERS
 morphogen.validation.reaction_cells.POISSON
@@ -12582,7 +12583,7 @@ morphogen.validation.reaction_cells.PROPERTIES
 morphogen.validation.reaction_cells.RECORD
 morphogen.validation.reaction_cells.SHEAR_POISSON
 morphogen.validation.reaction_cells.THRESHOLD
-morphogen.validation.reaction_cells.as_published(cell, *, refine=2, tol=1e-05, maxiter=20000)
+morphogen.validation.reaction_cells.as_published(cell, refine=2)
 morphogen.validation.reaction_cells.by_young(properties)
 morphogen.validation.reaction_cells.converged(cell, refine=2, **options)
 morphogen.validation.reaction_cells.fetch(directory, *, timeout=900.0)

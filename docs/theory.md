@@ -41437,12 +41437,13 @@ The Young's moduli are close and the shear moduli lower than the published ones,
 cells. Both differences come from the published values, as the next computation shows.
 
 **The published moduli found again** (`as_published`). The published values are those of plane
-elements of four nodes integrated at one point, 2 × 2 of them in each pixel. One point does not feel
-the mode in which the four nodes move by turns, and the elements oppose it by the stiffness of
-Flanagan & Belytschko (1981) with the usual coefficient, 0.005 times the shear modulus. The Young's
-moduli are those of a cell whose shear strain is held at zero, the shear moduli those of a cell free
-to stretch. None of this is in the paper; it was found by trying other elements and other
-definitions. Over the same sixty cells:
+elements of four nodes integrated at one point, 2 × 2 of them in each pixel, the voids 10⁻⁸ times
+as stiff as the material. One point does not feel the mode in which the four nodes move by turns,
+and the elements oppose it by the stiffness of Flanagan & Belytschko (1981) with the usual
+coefficient, 0.005 times the shear modulus. The Young's moduli are those of a cell whose shear
+strain is held at zero, the shear moduli those of a cell free to stretch. None of this is in the
+paper; it was found by trying other elements and other definitions. Over the same sixty cells, by a
+direct solver:
 
 | | largest difference with the published value |
 |---|---|
@@ -44870,7 +44871,7 @@ See [specification.md](specification.md#14-references). In addition:
   energy harvesting and vibration suppression of traveling waves. *Smart Mater. Struct.* 30, 075037.
 * Deng, H., Zhao, Q., Liu, T., Zhang, Z., Zhu, Z., Zhou, Y., Peng, H.-X., Yang, W., Gao, H.,
   Zhou, H. (2026). Beyond unit cells: programmable morphogenetic design of irregular architected
-  materials. *Proc. Natl. Acad. Sci. U.S.A.* 123(27), e2606412123 (not read). Data: Zenodo,
+  materials. *Proc. Natl. Acad. Sci. U.S.A.* 123(27), e2606412123. Data: Zenodo,
   doi:10.5281/zenodo.20658912.
 * Esteves Ferreira, M., Rodrigues Del Grande, M., Neumann Barros Ferreira, R., et al. (2023).
   Full scale, microscopically resolved tomographies of sandstone and carbonate rocks augmented

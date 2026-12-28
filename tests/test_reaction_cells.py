@@ -91,7 +91,7 @@ def test_the_moduli_as_published():
     moduli, without shear, are above those of a cell free to shear when stretching shears it."""
     full = rc.as_published(np.ones((4, 4), dtype=np.uint8))
     assert [full[k] for k in ("Ex", "Ey", "Gxy")] == pytest.approx([1.0] * 3)
-    assert full["nu_xy"] == pytest.approx(rc.POISSON) and full["nu_yx"] == full["nu_xy"]
+    assert [full[k] for k in ("nu_xy", "nu_yx")] == pytest.approx([rc.POISSON] * 2)
     cell = np.ones((200, 200), dtype=np.uint8)
     for row, half in zip(range(88, 101), (0, 1, 1, 2, 3, 5, 6, 5, 3, 2, 1, 1, 0), strict=True):
         cell[row, 70 - half : 71 + half] = 0
@@ -104,8 +104,8 @@ def test_the_moduli_as_published():
     band = ((i - j) % 12 < 5).astype(np.uint8)
     band[:2] = band[:, :2] = 1
     held = rc.as_published(band)
-    free = 1 / np.linalg.inv(rc._law(band, 2, 1e-5, 20000, authors=True)).diagonal()
-    assert held["Ex"] > 1.1 * free[1] and held["Ey"] > 1.1 * free[0]
+    free = 1 / np.linalg.inv(rc._published_law(band)).diagonal()
+    assert held["Ex"] > 1.1 * free[0] and held["Ey"] > 1.1 * free[1]
     assert held["Gxy"] == pytest.approx(2 * (1 + rc.POISSON) * free[2])  # free to stretch
     assert held["nu_xy"] / held["Ex"] == pytest.approx(held["nu_yx"] / held["Ey"], rel=1e-3)
 

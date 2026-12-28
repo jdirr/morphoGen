@@ -64,6 +64,8 @@ CORNER = 2 * 0.5444837
 #: The stiffness of the authors' elements against the mode that their single point does not feel,
 #: over the shear modulus: the default of their code
 HOURGLASS = 0.005
+#: The stiffness of the voids of the authors over that of the material, read on the emptiest cells
+FILLER = 1e-8
 
 
 def fetch(directory, *, timeout: float = 900.0) -> Path:
@@ -127,33 +129,15 @@ def shear(properties) -> np.ndarray:
     return p[:, 2] * scale * (1 + POISSON) / (1 + SHEAR_POISSON)
 
 
-def _law(cell, refine: int, tol: float, maxiter: int, authors: bool = False) -> np.ndarray:
-    """The stiffness (3 x 3) of a cell in plane stress for the strains along its rows, along its
-    columns and in shear, each pixel divided into ``refine`` x ``refine`` elements: those of the
-    FFT solver or those of the ``authors`` (:func:`as_published`)."""
+def stiffness(cell, refine: int = 2, *, tol: float = 1e-5, maxiter: int = 5000) -> dict[str, float]:
+    """The moduli ``Ex``, ``Ey`` and ``Gxy`` of a cell over those of the material and its ratios
+    ``nu_xy`` and ``nu_yx`` in plane stress, by the FFT solver, each pixel divided into ``refine``
+    x ``refine`` elements. A cell that does not hold along an axis is not computed: use
+    :func:`spans` first."""
     from morphogen.homogenization import Material
     from morphogen.homogenization.core import Loading
     from morphogen.homogenization.fft import FFTElasticProblem
     from morphogen.image import VoxelImage
-
-    class OnePoint(FFTElasticProblem):
-        """Voxels integrated at their centre, a layer of them being plane elements of four nodes,
-        and Flanagan and Belytschko's stiffness against the mode that their centre does not feel."""
-
-        def _element_matrices(self, matrices):
-            from morphogen.homogenization.kernels import CORNERS
-
-            centre = self.element.b_gauss.mean(axis=0)
-            k = np.einsum("ri,mrs,sj->mij", centre, matrices, centre)
-            mode = np.zeros((3, 24))  # of the displacements along each axis
-            for axis in range(3):
-                mode[axis, axis::3] = (-1.0) ** (CORNERS[:, 0] + CORNERS[:, 1]) / 8
-            return np.ascontiguousarray(
-                k + 2 * HOURGLASS * matrices[:, 3, 3, None, None] * (mode.T @ mode)
-            )
-
-        def _reference_element(self):
-            return self.element_matrices[0]
 
     # plane stress is the plane strain of the material of these constants
     nu = POISSON
@@ -163,46 +147,80 @@ def _law(cell, refine: int, tol: float, maxiter: int, authors: bool = False) -> 
     materials = {1: material, 0: Material(void=True)}
     if fine.all():
         materials = {1: material}
-    problem = (OnePoint if authors else FFTElasticProblem)(
-        VoxelImage(fine[:, :, None], periodic=True), materials, tol=tol, maxiter=maxiter
-    )
+    problem = FFTElasticProblem(VoxelImage(fine[:, :, None], periodic=True), materials, tol=tol,
+                                maxiter=maxiter)  # fmt: skip
     law = np.zeros((3, 3))
     for column, (i, j) in enumerate(((0, 0), (1, 1), (0, 1))):
         strain = np.zeros((3, 3))
         strain[i, j] = strain[j, i] = 1.0 if i == j else 0.5
         stress = problem.solve(Loading.strain(strain)).stress
         law[:, column] = stress[0, 0], stress[1, 1], stress[0, 1]
-    return law
-
-
-def stiffness(cell, refine: int = 2, *, tol: float = 1e-5, maxiter: int = 5000) -> dict[str, float]:
-    """The moduli ``Ex``, ``Ey`` and ``Gxy`` of a cell over those of the material and its ratios
-    ``nu_xy`` and ``nu_yx`` in plane stress, by the FFT solver, each pixel divided into ``refine``
-    x ``refine`` elements. A cell that does not hold along an axis is not computed: use
-    :func:`spans` first."""
-    # rows then columns: y is the first axis of the array, x the second
-    s = np.linalg.inv(_law(cell, refine, tol, maxiter))
+    s = np.linalg.inv(law)  # rows then columns: y is the first axis of the array, x the second
     return {"Ex": float(1 / s[1, 1]), "Ey": float(1 / s[0, 0]),
-            "Gxy": float(2 * (1 + POISSON) / s[2, 2]), "nu_xy": float(-s[0, 1] / s[1, 1]),
+            "Gxy": float(2 * (1 + nu) / s[2, 2]), "nu_xy": float(-s[0, 1] / s[1, 1]),
             "nu_yx": float(-s[0, 1] / s[0, 0])}  # fmt: skip
 
 
-def as_published(cell, *, refine: int = 2, tol: float = 1e-5, maxiter: int = 20000):
+def _published_law(cell, refine: int = 2) -> np.ndarray:
+    """The stiffness (3 x 3) of a cell in plane stress for the strains along x, along y and in
+    shear, with the elements of the authors (:func:`as_published`), by a direct solver."""
+    from scipy import sparse
+    from scipy.sparse.linalg import splu
+
+    nu = POISSON
+    elastic = np.array([[1, nu, 0], [nu, 1, 0], [0, 0, (1 - nu) / 2]]) / (1 - nu**2)
+    corners = np.array([[0, 0], [1, 0], [1, 1], [0, 1]])
+    slopes = corners - 0.5  # of the shape functions at the centre of a square of unit side
+    b = np.zeros((3, 8))
+    b[0, 0::2], b[1, 1::2] = slopes.T
+    b[2, 0::2], b[2, 1::2] = slopes[:, 1], slopes[:, 0]
+    element = b.T @ elastic @ b
+    mode = np.array([1.0, -1.0, 1.0, -1.0]) / 4  # that the centre does not feel
+    resisting = HOURGLASS * elastic[2, 2] * (slopes**2).sum() * np.outer(mode, mode)
+    for axis in (0, 1):
+        element[axis::2, axis::2] += resisting
+
+    fine = np.repeat(np.repeat(np.asarray(cell) > 0, refine, axis=0), refine, axis=1)
+    weights = np.where(fine.ravel(), 1.0, FILLER)
+    n, m = fine.shape
+    row, column = np.indices((n, m)).reshape(2, -1)
+    nodes = np.stack([(row + y) % n * m + (column + x) % m for x, y in corners], axis=1)
+    dofs = np.stack([2 * nodes, 2 * nodes + 1], axis=2).reshape(-1, 8)
+    size = 2 * n * m
+    matrix = sparse.coo_matrix(
+        ((weights[:, None, None] * element).ravel(),
+         (np.repeat(dofs, 8, axis=1).ravel(), np.tile(dofs, (1, 8)).ravel())),
+        shape=(size, size)).tocsc()  # fmt: skip
+    uniform = np.zeros((8, 3))  # the displacements of the corners in the three unit strains
+    uniform[0::2, 0], uniform[1::2, 1] = corners.T
+    uniform[0::2, 2], uniform[1::2, 2] = corners[:, 1] / 2, corners[:, 0] / 2
+    forces = -element @ uniform
+    loads = np.stack([np.bincount(dofs.ravel(), np.outer(weights, f).ravel(), size)
+                      for f in forces.T], axis=1)  # fmt: skip
+    moved = np.zeros((size, 3))
+    solver = splu(matrix[2:, 2:], permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0.0,
+                  options={"SymmetricMode": True})  # fmt: skip
+    moved[2:] = solver.solve(loads[2:])  # one node held
+    total = moved[dofs] + uniform
+    return np.einsum("e,eik,ij,ejl->kl", weights, total, element, total, optimize=True) / (n * m)
+
+
+def as_published(cell, refine: int = 2) -> dict[str, float]:
     """The moduli of a cell as the authors computed them, over those of the material: ``Ex``,
-    ``Ey`` and ``Gxy`` are the published ones (:func:`shear`).
+    ``Ey`` and ``Gxy`` are the published ones (:func:`shear`) to a millionth.
 
     Their paper gives a finite element code, a regular grid and a compliant phase in the voids.
     The rest was found on the cells of the database: each pixel is divided in 2 x 2 elements of
     four nodes integrated at one point, with the stiffness :data:`HOURGLASS` that the code gives by
-    default to the mode which that point does not feel, and the Young's moduli are those of a cell
-    that cannot shear. ``nu_xy`` and ``nu_yx`` are the ratios of the same cell; those of the
-    database are not (theory notes, §407). A cell that does not hold along an axis is not
-    computed: use :func:`spans` first."""
-    law = _law(cell, refine, tol, maxiter, authors=True)
+    default to the mode which that point does not feel; the voids have :data:`FILLER` times the
+    stiffness of the material; and the Young's moduli are those of a cell that cannot shear.
+    ``nu_xy`` and ``nu_yx`` are the ratios of the same cell; those of the database are not (theory
+    notes, §407). A cell of 200 x 200 pixels takes about ten seconds and 1 GB."""
+    law = _published_law(cell, refine)
     s = np.linalg.inv(law[:2, :2])  # no shear strain
-    return {"Ex": float(1 / s[1, 1]), "Ey": float(1 / s[0, 0]),
+    return {"Ex": float(1 / s[0, 0]), "Ey": float(1 / s[1, 1]),
             "Gxy": float(2 * (1 + POISSON) / np.linalg.inv(law)[2, 2]),
-            "nu_xy": float(-s[0, 1] / s[1, 1]), "nu_yx": float(-s[0, 1] / s[0, 0])}  # fmt: skip
+            "nu_xy": float(-s[0, 1] / s[0, 0]), "nu_yx": float(-s[0, 1] / s[1, 1])}  # fmt: skip
 
 
 def converged(cell, refine: int = 2, **options) -> dict[str, float]:
