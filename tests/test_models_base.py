@@ -204,6 +204,17 @@ CONFIGS = {
         {"surface": "gyroid", "cell_size": 4.0, "variant": "sheet", "volume_fraction": 0.2},
         True,
     ),
+    "stereom": (
+        {
+            "layers": [
+                {"type": "disordered", "cell_size": 5.0, "volume_fraction": [0.5, 0.4]},
+                {"type": "primitive", "cell_size": 3.0},
+            ],
+            "transition": 1.5,
+            "n_waves": 32,
+        },
+        True,
+    ),
     "spinodoid": ({"wavelength": 2.0, "volume_fraction": 0.4, "n_waves": 200}, True),
     "tpms_layers": ({"cell_size": 4.0, "fractions": [0.2, 0.3]}, True),
     "part": (

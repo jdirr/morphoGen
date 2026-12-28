@@ -1,0 +1,26 @@
+# The stereom of a sea urchin plate (Cidaris rugosa; Jessop et al. 2024), in micrometres: on
+# the inside of the animal (below) a disordered network of calcite, then a Diamond one, its
+# [111] direction 16 degrees from the normal of the plate, then a slightly sheared Primitive
+# one whose density grows towards the outer face. The three merge into one connected solid;
+# the solid fraction is that asked at every height, on average over realizations.
+model:
+  type: stereom
+  axis: 2
+  transition: 25.0
+  layers:                        # from the lower face up; a type alone takes its defaults
+    - {type: disordered, thickness: 180.0}
+    - {type: diamond, thickness: 200.0}
+    - {type: primitive, volume_fraction: [0.33, 0.42]}   # the rest of the box
+domain:
+  size: [300.0, 300.0, 600.0]
+  periodic: false
+  unit: um
+seed: 5
+voxels:
+  voxel_size: 3.0
+outputs:
+  directory: out/stereom
+  name: stereom
+  image: [vti]
+  surface: [stl]
+analysis: [volume_fraction, specific_surface, connectivity]

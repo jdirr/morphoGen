@@ -233,6 +233,7 @@ MODEL_FAMILIES = {
         "nacre", "bouligand", "osteons", "tissue_growth", "bone_remodelling",
         "prismatic_layer", "wood_cells", "tesserae", "suture", "staggered_composite",
         "crossed_lamellar", "tubules", "foam_core_tube", "swelling_honeycomb",
+        "stereom",
     ),
     "Food": (
         "coffee_bed", "wheat_endosperm", "chocolate", "chocolate_bar", "fruit_tissue",
