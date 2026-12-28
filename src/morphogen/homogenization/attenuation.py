@@ -39,9 +39,6 @@ from dataclasses import dataclass
 
 import numpy as np
 import scipy.linalg as sla
-import scipy.sparse as sp
-import scipy.sparse.linalg as spla
-from scipy.spatial import cKDTree
 
 from morphogen.homogenization.materials import Material, bulk_shear
 from morphogen.image import VoxelImage
@@ -421,44 +418,6 @@ def _sorted_waves(values: np.ndarray, count: int) -> np.ndarray:
     return chosen[order][:count]
 
 
-#: The consistent mass matrices of the 3- and 6-node triangles of unit area (corners, then
-#: the mid-edge nodes between corners 0-1, 1-2 and 2-0): ``int N_a N_b dA``
-_FACE_MASS = {
-    1: (np.ones((3, 3)) + np.eye(3)) / 12.0,
-    2: np.array(
-        [
-            [6, -1, -1, 0, -4, 0],
-            [-1, 6, -1, 0, 0, -4],
-            [-1, -1, 6, -4, 0, 0],
-            [0, 0, -4, 32, 16, 16],
-            [-4, 0, 0, 16, 32, 16],
-            [0, -4, 0, 16, 16, 32],
-        ],
-        dtype=float,
-    )
-    / 180.0,
-}
-
-
-def _face_mass(mesh: TetMesh, axis: int, t_nodes: sp.csr_matrix, masters: np.ndarray) -> np.ndarray:
-    """The mass matrix of the face ``axis = lower`` (``int N_a N_b dA``, flat faces) on the
-    given master nodes of the periodic map ``t_nodes``: the mean of a field over the face
-    is ``1^T M q / A`` and its mean square ``q^H M q / A``, ``A = 1^T M 1``."""
-    faces = mesh.boundary_faces(axis, 0)
-    corners = mesh.nodes[faces[:, :3]]
-    areas = 0.5 * np.linalg.norm(
-        np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]), axis=1
-    )
-    reference = _FACE_MASS[mesh.order]
-    size = reference.shape[0]
-    rows = np.repeat(faces, size, axis=1).ravel()
-    cols = np.tile(faces, (1, size)).ravel()
-    values = (areas[:, None, None] * reference).ravel()
-    face = sp.csr_matrix((values, (rows, cols)), shape=(mesh.n_nodes, mesh.n_nodes))
-    reduced = (t_nodes.T @ face @ t_nodes).tocsr()
-    return reduced[masters][:, masters].toarray()
-
-
 def bloch_attenuation(
     mesh: TetMesh,
     materials: dict[int, Material],
@@ -466,99 +425,46 @@ def bloch_attenuation(
     *,
     axis: int = 0,
     count: int = 6,
+    free=(),
+    loss_factors=None,
     dtemp: float = 0.0,
     integration: str = "full",
+    electrodes=None,
+    shunts=None,
+    dielectric_losses=None,
 ) -> BlochAttenuation:
     """The damped Bloch waves along ``axis`` of the conforming mesh of a periodic cell (its
     faces normal to the axis matching), periodic across the axis (the transverse
-    wavenumber zero), at the angular ``frequencies``: the viscoelastic phases at their
-    complex moduli (at the change of temperature ``dtemp``), the densities of the
-    materials, by the wave finite element method (see the module). The ``count`` waves
-    least attenuated, the dissipation and the scattering together: their wavenumbers,
-    attenuation, phase velocities and polarizations (:class:`BlochAttenuation`). Each
-    frequency factorizes the interior of the cell and solves a dense eigenproblem twice
-    the size of the degrees of freedom of a face: for cells of a few thousand nodes."""
-    from morphogen.homogenization.bloch import mass_matrix
-    from morphogen.homogenization.fe import FEElasticProblem, assemble, periodic_map
-    from morphogen.homogenization.harmonic import _frequencies, complex_laws, viscous_rows
+    wavenumber zero) but for the faces of the axes ``free`` (``"yz"``: a periodic beam), at
+    the angular ``frequencies``: the viscoelastic phases at their complex moduli (at the
+    change of temperature ``dtemp``), those of ``loss_factors`` (``{phase: eta}``) at their
+    moduli times ``1 + i eta``, the densities of the materials, by the wave finite element
+    method (see the module). The ``count`` waves least attenuated, the dissipation and the
+    scattering together: their wavenumbers, attenuation, phase velocities and polarizations
+    (:class:`BlochAttenuation`). Each frequency factorizes the interior of the cell and
+    solves a dense eigenproblem twice the size of the degrees of freedom of a face: for
+    cells of a few thousand nodes. A finite number of cells:
+    :mod:`morphogen.homogenization.rows`. Piezoelectric patches with ``electrodes`` closed by
+    ``shunts``, their ``dielectric_losses``: :mod:`morphogen.homogenization.shunts`."""
+    from morphogen.homogenization.harmonic import _frequencies
+    from morphogen.homogenization.shunts import wired_cell
 
     freqs = _frequencies(frequencies)
-    axis = int(axis)
-    if axis not in (0, 1, 2):
-        raise ValueError(f"bloch_attenuation: an axis among 0, 1 and 2, got {axis}")
     count = int(count)
     if count < 1:
         raise ValueError("bloch_attenuation: at least one wave")
-    if mesh.whole:
-        raise ValueError("bloch_attenuation: mesh the cell in its box (cells='box')")
-    problem = FEElasticProblem(mesh, materials, "periodic", integration=integration)
-    if problem.empty:
-        raise ValueError("bloch_attenuation: no material carries the mesh")
-    m = problem.mesh  # without its pores
-    density = []
-    for p in m.phase:
-        rho = materials[int(p)].density
-        if rho is None or not rho > 0.0:
-            raise ValueError("bloch_attenuation: give the density of each solid phase")
-        density.append(float(rho))
-    mass = sp.kron(mass_matrix(m, np.asarray(density)), sp.identity(3)).tocsr()
-    transverse = tuple(a for a in range(3) if a != axis)
-    t_nodes, masters, _ = periodic_map(m, transverse)
-    t_nodes = sp.csr_matrix(t_nodes)
-    t = sp.kron(t_nodes, sp.identity(3)).tocsr()
-    tol = m.tolerance()
-    x = m.nodes[masters, axis]
-    left = np.flatnonzero(np.abs(x - m.lower[axis]) <= tol)
-    right = np.flatnonzero(np.abs(x - m.upper[axis]) <= tol)
-    if left.size == 0 or left.size != right.size:
-        raise ValueError("bloch_attenuation: the faces of the cell normal to the axis must match")
-    across = list(transverse)
-    gap, near = cKDTree(m.nodes[masters[left]][:, across]).query(m.nodes[masters[right]][:, across])
-    if np.any(gap > 1e-7 * float(np.max(m.size))) or np.unique(near).size != near.size:
-        raise ValueError("bloch_attenuation: the faces of the cell normal to the axis must match")
-    paired = np.empty_like(right)
-    paired[near] = right  # paired[i]: the master of the right face across from left[i]
-    interior = np.setdiff1d(np.arange(masters.size), np.concatenate([left, paired]))
-
-    def dofs(columns):
-        return (3 * columns[:, None] + np.arange(3)).ravel()
-
-    lefts, rights, inner = dofs(left), dofs(paired), dofs(interior)
-    ends = np.concatenate([lefts, rights])
-    n_face = lefts.size
-    face_mass = _face_mass(m, axis, t_nodes, left)
-    face_area = float(face_mass.sum())
-    viscous = viscous_rows(problem, materials)
+    cell, wiring = wired_cell(mesh, materials, axis, electrodes, shunts, free=free,
+                              loss_factors=loss_factors, dtemp=dtemp, integration=integration,
+                              dielectric_losses=dielectric_losses,
+                              what="bloch_attenuation")  # fmt: skip
+    n_face = cell.n_face
     multipliers = np.full((freqs.size, count), np.nan + 0j)
     polarizations = np.zeros((freqs.size, count, 3), dtype=complex)
     coherence = np.zeros((freqs.size, count))
+    zero = np.zeros((n_face, n_face), dtype=complex)
     for i, omega in enumerate(freqs):
-        laws = complex_laws(problem.table.matrices, viscous, omega, dtemp)
-        scheme = problem.integration
-        stiffness = assemble(m, 3, problem.mat, np.ascontiguousarray(laws.real), scheme)
-        if np.any(laws.imag):
-            stiffness = stiffness + 1j * assemble(
-                m, 3, problem.mat, np.ascontiguousarray(laws.imag), scheme
-            )
-        dynamic = (t.T @ (stiffness - omega**2 * mass) @ t).tocsr()
-        reduced = dynamic[ends][:, ends].toarray().astype(complex)
-        if inner.size:
-            d_ii = dynamic[inner][:, inner].tocsc().astype(complex)
-            try:
-                solve = spla.splu(d_ii)
-            except RuntimeError:
-                raise ValueError(
-                    f"bloch_attenuation: at {omega:g} rad per unit time the interior of the "
-                    "cell resonates with its faces held (an undamped cell): shift the frequency"
-                ) from None
-            coupling = solve.solve(dynamic[inner][:, ends].toarray().astype(complex))
-            reduced -= dynamic[ends][:, inner] @ coupling
-        d_ll = reduced[:n_face, :n_face]
-        d_lr = reduced[:n_face, n_face:]
-        d_rl = reduced[n_face:, :n_face]
-        d_rr = reduced[n_face:, n_face:]
+        d_ll, d_lr, d_rl, d_rr = cell.blocks(omega, *wiring)
         scale = float(np.mean(np.abs(np.diag(d_ll)))) or 1.0
-        zero = np.zeros((n_face, n_face), dtype=complex)
         unit = scale * np.eye(n_face)
         pencil_a = np.block([[zero, unit], [-d_rl, -(d_ll + d_rr)]])
         pencil_b = np.block([[unit, zero], [zero, d_lr]])
@@ -566,16 +472,15 @@ def bloch_attenuation(
         chosen = _sorted_waves(values, count)
         multipliers[i, : chosen.size] = values[chosen]
         for j, c in enumerate(chosen):
-            q = vectors[:n_face, c].reshape(-1, 3)
-            mean = face_mass.sum(axis=0) @ q / face_area
-            rms = np.sqrt(max(float(np.real(np.sum(q.conj() * (face_mass @ q)))), 0.0) / face_area)
+            q = vectors[:n_face, c]
+            mean, rms = cell.mean(q), cell.rms(q)
             norm = float(np.linalg.norm(mean))
             coherence[i, j] = norm / rms if rms > 0.0 else 0.0
             if norm > 1e-9 * rms:
                 p = mean / norm
                 largest = p[np.argmax(np.abs(p))]
                 polarizations[i, j] = p * (np.abs(largest) / largest)
-    return BlochAttenuation(freqs, float(m.size[axis]), axis, multipliers, polarizations, coherence)
+    return BlochAttenuation(freqs, cell.period, cell.axis, multipliers, polarizations, coherence)
 
 
 def _layer_moduli(material: Material, omega: float, wave: str, dtemp: float) -> complex:
