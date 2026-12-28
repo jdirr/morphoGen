@@ -15,8 +15,9 @@ go there as JSON.
 
 Usage: python examples/foam_scans.py [data directory] [output directory] [radius] [pieces] [strain]
        radius: that of the core (mm; 12 by default, 0 for the whole foam); pieces: the beams of a
-       strut (2); strain: the nominal compression reached (0.5)
-       (about ten minutes for the network and an hour or more for the compression, 6 GB)
+       strut (2); strain: the nominal compression reached (0.15; beyond 0.17 the struts of the
+       core snap one after the other, and the steps become very short)
+       (about five minutes for the network and as many for the compression, 6 GB)
 """
 
 import json
@@ -33,7 +34,7 @@ folder = Path(sys.argv[1] if len(sys.argv) > 1 else "data/foam_scans")
 out = Path(sys.argv[2] if len(sys.argv) > 2 else "out/foam_scans")
 radius = float(sys.argv[3]) if len(sys.argv) > 3 else 12.0
 pieces = int(sys.argv[4]) if len(sys.argv) > 4 else 2
-strain = float(sys.argv[5]) if len(sys.argv) > 5 else 0.5
+strain = float(sys.argv[5]) if len(sys.argv) > 5 else 0.15
 out.mkdir(parents=True, exist_ok=True)
 start = time.time()
 PARTS = 10
@@ -64,7 +65,7 @@ frame = fs.core_frame(struts, radius=radius or None, pieces=pieces)
 ends = frame.metadata
 print(f"core of {ends['radius']:.1f} x {ends['height']:.1f} mm: {frame.n_struts} beams", flush=True)
 found = fs.compress(
-    frame, strain, steps=250, grow=8.0, max_newton=40,
+    frame, strain, steps=max(int(500 * strain), 1), grow=8.0, max_newton=40,
     monitor=lambda lam, force, iterations: print(
         f"  strain {lam:.4f}: {force / ends['height'] / np.pi / ends['radius'] ** 2:.3e} of the "
         f"modulus ({iterations} iterations, {time.time() - start:.0f} s)", flush=True),
@@ -75,7 +76,7 @@ measured = np.interp(found["strain"], curve["strain"], curve["stress"])
 with np.errstate(divide="ignore", invalid="ignore"):
     modulus = 1e-3 * measured / found["stress"]  # MPa
 print("strain, measured stress (kPa), modulus of the polymer that gives it (MPa):")
-for at in (0.002, 0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5):
+for at in (0.002, 0.01, 0.02, 0.03, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5):
     if at <= found["strain"][-1] * 1.001:
         print(f"  {at:.3f}  {np.interp(at, curve['strain'], curve['stress']):.2f}  "
               f"{np.interp(at, found['strain'][1:], modulus[1:]):.0f}")  # fmt: skip
