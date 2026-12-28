@@ -167,7 +167,7 @@ def test_plots_and_intervals():
     materials = {0: SOFT, 1: LOSSY}
     r = row_transmissibility(layers(6, slice(2, 4)), materials, omega, count=6)
     (low, high), *_ = r.attenuated(20)
-    assert 2.0 < low < high <= 5.0 and r.cells == 6
+    assert 2.0 < low < high <= 5.0 and r.n_cells == 6
     assert r.decibels[np.searchsorted(omega, 0.5 * (low + high))] < -20
     assert "6 cells" in r.plot().get_ylabel()
     s = row_scattering(layers(6, slice(2, 4)), materials, omega, count=6)

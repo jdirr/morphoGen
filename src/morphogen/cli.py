@@ -1544,14 +1544,14 @@ def cmd_row(args) -> int:
         pipeline.write_rows(Path(args.output), rows)
     if args.figure:
         r.plot().figure.savefig(args.figure, dpi=150)
-    out = {"files": list(map(str, args.sample)), "cells": r.cells,
+    out = {"files": list(map(str, args.sample)), "cells": r.n_cells,
            "length": float(r.period.sum()), "rows": rows}  # fmt: skip
     if args.shaken and not args.held:
         out["attenuated"] = r.attenuated(args.decibels)
     if args.json:
         print(json.dumps(to_jsonable(out), indent=2))
         return 0
-    print(f"{r.cells} cells along {args.axis} (length {out['length']:.6g}), {len(omega)} angular "
+    print(f"{r.n_cells} cells along {args.axis} (length {out['length']:.6g}), {len(omega)} angular "
           f"frequencies from {omega.min():.6g} to {omega.max():.6g}")  # fmt: skip
     if args.shaken and not args.held:
         for low, high in out["attenuated"]:

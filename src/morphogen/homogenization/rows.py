@@ -66,7 +66,7 @@ class RowTransmissibility:
     voltages: np.ndarray
 
     @property
-    def cells(self) -> int:
+    def n_cells(self) -> int:
         return self.motion.shape[1] - 1
 
     @property
@@ -91,7 +91,7 @@ class RowTransmissibility:
         ax.axhline(0.0, color="0.6", lw=0.8)
         ax.plot(self.frequencies * scale, self.decibels, **options)
         ax.set_xlabel(xlabel)
-        ax.set_ylabel(f"transmissibility over {self.cells} cells (dB)")
+        ax.set_ylabel(f"transmissibility over {self.n_cells} cells (dB)")
         return ax
 
 
@@ -116,7 +116,7 @@ class RowScattering:
     power: np.ndarray
 
     @property
-    def cells(self) -> int:
+    def n_cells(self) -> int:
         return self.motion.shape[1] - 1
 
     @property

@@ -3797,13 +3797,13 @@ morphogen.homogenization.random_fatigue_limit.staircase(stress, failed, *, step=
 morphogen.homogenization.rows.ENDS
 morphogen.homogenization.rows.RowScattering(frequencies, wavenumber, reflected, transmitted, dissipated, motion, period, harvested, voltages, power)
 morphogen.homogenization.rows.RowScattering.balance
-morphogen.homogenization.rows.RowScattering.cells
 morphogen.homogenization.rows.RowScattering.insertion_loss
+morphogen.homogenization.rows.RowScattering.n_cells
 morphogen.homogenization.rows.RowScattering.plot(self, ax=None, *, scale=1.0, xlabel='angular frequency')
 morphogen.homogenization.rows.RowTransmissibility(frequencies, direction, motion, dissipated, period, harvested, voltages)
 morphogen.homogenization.rows.RowTransmissibility.attenuated(self, decibels=0.0)
-morphogen.homogenization.rows.RowTransmissibility.cells
 morphogen.homogenization.rows.RowTransmissibility.decibels
+morphogen.homogenization.rows.RowTransmissibility.n_cells
 morphogen.homogenization.rows.RowTransmissibility.plot(self, ax=None, *, scale=1.0, xlabel='angular frequency', **options)
 morphogen.homogenization.rows.RowTransmissibility.transmissibility
 morphogen.homogenization.rows.row_scattering(cells, materials, frequencies, *, count=1, incident='P', axis=0, free=(), loss_factors=None, dtemp=0.0, order=None, phases=None, integration='full', electrodes=None, shunts=None, dielectric_losses=None)
