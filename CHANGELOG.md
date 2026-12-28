@@ -604,6 +604,26 @@ What changed from one version of morphoGen to the next, newest first.
   cracked, which their record does not say. `morphogen.validation.ded_coupons` reads their
   toolpaths, tomographies and process logs out of their archive, and holds what morphoGen
   measured in them.
+* The band gaps of a cell under load (`homogenization.loaded_band_structure`, `morphogen bands
+  --load`, the tool *Bloch-wave band structure* of the interface; [theory notes](docs/theory.md)
+  §398): the Bloch waves at states of a loading path in finite strains, of elastic and hyperelastic
+  phases, and the first instability with the period of its pattern. `band_structure` and the command
+  also take `waves="plane"`, the waves polarized in the plane of a planar cell, whose gaps the
+  antiplane ones hide.
+* Waves through a finite number of cells (`homogenization.row_scattering`,
+  `homogenization.row_transmissibility`, `morphogen row`, the tool *Waves through a row of cells*;
+  §399): the shares of the power of a wave that a row of cells reflects, transmits and dissipates in
+  each cell, and the transmissibility of a row shaken at its base. The cells may differ; the row is
+  a slab or a beam (`free="yz"`). `bloch_attenuation` also takes free faces and loss factors
+  (`free=`, `loss_factors=`).
+* The dynamic density of cells with resonators (`homogenization.dynamic_density`, `morphogen
+  dynamic-density`, the tool *Dynamic density of a resonant cell*; §400): the density of the
+  homogenized medium at each frequency, the resonances of its inclusions and the band gaps where it
+  is negative, from the inclusions alone.
+* Piezoelectric patches wired to circuits (`homogenization.shunts`: `Electrodes`, `Shunt`,
+  `patch_capacitance`, `tuned_inductance`; `morphogen row --live --ground --shunt`; §401): the power
+  that a load harvests in a row of cells, the same or graded, that a wave meets or that is shaken, and
+  the Bloch waves of shunted cells (`bloch_attenuation(electrodes=, shunts=)`).
 
 ### Changed
 
