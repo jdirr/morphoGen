@@ -27,12 +27,14 @@ These steps were done once, before version 1.0.0.
 
 ## Each release
 
-1. **Version.** Set the version in `src/morphogen/_version.py`, in its section of
-   `CHANGELOG.md` (`## X.Y.Z (date)`), and in `version` and `date-released` of
+1. **Version.** Set the version in `src/morphogen/_version.py`; `python tools/changelog.py
+   X.Y.Z` moves the files of `changes/` to its section of `CHANGELOG.md` (`## X.Y.Z
+   (date)`), to be read again as a whole. Set it also in `version` and `date-released` of
    `CITATION.cff`. For 1.0, the classifier `Development Status :: 5 - Production/Stable`
    was set in `pyproject.toml`, and the classifier `Private :: Do Not Upload` removed
    (PyPI refuses any upload while it is there).
-2. **Checks.** `tools/ci_local.sh` and the GitHub workflow pass; `python -m build` writes
+2. **Checks.** `tools/ci_local.sh` and the GitHub workflow pass, the latter started by hand
+   on the branch of the release, so that macOS is tested too; `python -m build` writes
    the source archive and the wheel, and `python -m twine check dist/*` accepts them.
 3. **Tag.** `git tag -a vX.Y.Z -m "morphoGen X.Y.Z"`, `git push origin vX.Y.Z`, and a
    GitHub release of the tag with the section of the change log.
