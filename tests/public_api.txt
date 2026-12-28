@@ -397,6 +397,14 @@ morphogen.analysis.stereology.section_sizes(image, phase=1, axis=2, *, separate=
 morphogen.analysis.stereology.separate_sections(sections, spacing=(1.0, 1.0), prominence=None)
 morphogen.analysis.stereology.shape_consistency(sections, shape=(1.0, 1.0), rotation=None)
 morphogen.analysis.stereology.unfold_sections(sections, *, shape=(1.0, 1.0), rotation=None, bins=20, classes=None, percentile=99.0)
+morphogen.analysis.strut_network.PAD
+morphogen.analysis.strut_network.StrutNetwork(nodes, struts, radii, lengths, paths, volumes, node_volumes, info=<factory>)
+morphogen.analysis.strut_network.StrutNetwork.coordination(self)
+morphogen.analysis.strut_network.StrutNetwork.frame(self, young, poisson=0.3, density=1.0, *, pieces=1)
+morphogen.analysis.strut_network.StrutNetwork.n_nodes
+morphogen.analysis.strut_network.StrutNetwork.n_struts
+morphogen.analysis.strut_network.StrutNetwork.pieces(self, number=1)
+morphogen.analysis.strut_network.strut_network(image, phase=1, *, content=None, reach=0, merge=None, spur=None, keep=(), spacing=None)
 morphogen.analysis.surface.DIRECTIONS_13
 morphogen.analysis.surface.DIRECTIONS_3
 morphogen.analysis.surface.boundary_density(labels, *, directions=13, periodic=None)
@@ -6250,7 +6258,7 @@ morphogen.lattices.nonlinear.JOINTS
 morphogen.lattices.nonlinear.NonlinearFrame(frame, elements=8, *, joints='rigid', rule='angle', factor=1.5, fraction=0.9, shear='cowper')
 morphogen.lattices.nonlinear.NonlinearFrame.buckling_modes(self, conditions, modes=3, *, elements=None, rule='angle', factor=1.5, fraction=0.9)
 morphogen.lattices.nonlinear.NonlinearFrame.components(self, conditions)
-morphogen.lattices.nonlinear.NonlinearFrame.derivatives(self, u, rot, tangent=True, chunk=48)
+morphogen.lattices.nonlinear.NonlinearFrame.derivatives(self, u, rot, tangent=True)
 morphogen.lattices.nonlinear.NonlinearFrame.dof(self, node, component)
 morphogen.lattices.nonlinear.NonlinearFrame.element_energy(self, u, rot)
 morphogen.lattices.nonlinear.NonlinearFrame.imperfect(self, modes, amplitude, ratio=0.5)
@@ -12125,6 +12133,8 @@ morphogen.validation.digital_rocks.FONTAINEBLEAU_SHAPE
 morphogen.validation.digital_rocks.FONTAINEBLEAU_VOXEL
 morphogen.validation.digital_rocks.LABORATORY
 morphogen.validation.digital_rocks.LINDQUIST
+morphogen.validation.digital_rocks.MILLIDARCY
+morphogen.validation.digital_rocks.PLUG
 morphogen.validation.digital_rocks.QUARTZ
 morphogen.validation.digital_rocks.RAW_FILES
 morphogen.validation.digital_rocks.RAW_URL
@@ -12134,11 +12144,14 @@ morphogen.validation.digital_rocks.SPHERE_RADIUS
 morphogen.validation.digital_rocks.arns(porosity)
 morphogen.validation.digital_rocks.dry_moduli(image, *, pores=0, mineral=(37.0, 44.0), tol=1e-06, maxiter=None, device='cpu')
 morphogen.validation.digital_rocks.fetch_digital_rocks(directory, *, timeout=120.0)
+morphogen.validation.digital_rocks.fetch_plug(directory, *, timeout=900.0)
 morphogen.validation.digital_rocks.fontainebleau(path, *, voxel=None)
 morphogen.validation.digital_rocks.formation_factor(image, *, pores=0, boundary='mirrored', axes=(0, 1, 2), tol=1e-06, maxiter=None, device='cpu')
 morphogen.validation.digital_rocks.mirrored(image, axis)
+morphogen.validation.digital_rocks.permeability(image, *, pores=0, boundary='mirrored', axes=(0, 1, 2), refine=1, tol=0.01, max_steps=None)
 morphogen.validation.digital_rocks.read_box(path)
 morphogen.validation.digital_rocks.read_centres(path)
+morphogen.validation.digital_rocks.read_plug(path, *, slices=160, block=4)
 morphogen.validation.digital_rocks.sphere_pack(centres_path, box_path, *, radius=3.5)
 morphogen.validation.digital_rocks.spread(values)
 morphogen.validation.digital_rocks.subsamples(image, divisions=2)
@@ -12189,6 +12202,25 @@ morphogen.validation.foam_crush.foam(surface, factor, voxel, *, margin=1)
 morphogen.validation.foam_crush.likeness(copy, original, motion)
 morphogen.validation.foam_crush.register(copy, original, *, step=0.2, blur=0.25, turns=90)
 morphogen.validation.foam_crush.scales(surface, density)
+morphogen.validation.foam_scans.AIR
+morphogen.validation.foam_scans.DENSITY
+morphogen.validation.foam_scans.DIAMETER
+morphogen.validation.foam_scans.FILES
+morphogen.validation.foam_scans.HEIGHT
+morphogen.validation.foam_scans.OFFSET
+morphogen.validation.foam_scans.SCANS
+morphogen.validation.foam_scans.SOLID
+morphogen.validation.foam_scans.VOXEL
+morphogen.validation.foam_scans.compress(frame, strain, *, steps=20, area=None, monitor=None, **options)
+morphogen.validation.foam_scans.core_frame(struts, *, radius=None, height=None, pieces=2, thinnest=0.03, young=1.0, poisson=0.45)
+morphogen.validation.foam_scans.fetch(names, directory, *, timeout=600.0, largest=50000000.0)
+morphogen.validation.foam_scans.load_curve(path)
+morphogen.validation.foam_scans.network(scan, content=None, *, merge=0.5)
+morphogen.validation.foam_scans.read_gray(path, shape=(593, 751, 751))
+morphogen.validation.foam_scans.read_scan(path)
+morphogen.validation.foam_scans.solid_content(gray, *, air=9070.0, solid=17200.0)
+morphogen.validation.foam_scans.solid_profile(image, *, radius=None)
+morphogen.validation.foam_scans.strut_profile(frame, translations, bins=10)
 morphogen.validation.grain_strains.GrainStrains(orientations, centroids, strains, stresses, confidence, macro_stress, macro_strain, constants, points, point_grains, shift)
 morphogen.validation.grain_strains.GrainStrains.count
 morphogen.validation.grain_strains.GrainStrains.mapped
@@ -12572,6 +12604,25 @@ morphogen.validation.precompressed_beam.resonances(precompressions, *, mass=None
 morphogen.validation.precompressed_beam.resonator_cell(*, spacing=1.0, thickness=None)
 morphogen.validation.precompressed_beam.resonator_stiffness(precompression, *, bending=None)
 morphogen.validation.precompressed_beam.transfer_matrix(omega, stiffness, *, mass=None, width=None)
+morphogen.validation.porous_ice.ELASTICITY
+morphogen.validation.porous_ice.FILES
+morphogen.validation.porous_ice.GLEN
+morphogen.validation.porous_ice.IceCell(solid, crystal, axes)
+morphogen.validation.porous_ice.OTHER_LAWS
+morphogen.validation.porous_ice.RATES
+morphogen.validation.porous_ice.RATIO
+morphogen.validation.porous_ice.SLIP
+morphogen.validation.porous_ice.exponent(rates, stresses)
+morphogen.validation.porous_ice.fetch(directory, names=None, *, timeout=120.0)
+morphogen.validation.porous_ice.flow_stress(cell, rates=(1e-05, 1e-06, 1e-07), *, strain=0.004, increments=8, tol=0.001, newton_tol=0.001, monitor=None, slip=None, **options)
+morphogen.validation.porous_ice.glen_stress(rate)
+morphogen.validation.porous_ice.ice(slip=None)
+morphogen.validation.porous_ice.polycrystal(crystals, side, seed=0)
+morphogen.validation.porous_ice.read_cell(files)
+morphogen.validation.porous_ice.read_table(path)
+morphogen.validation.porous_ice.sampled(cell, side)
+morphogen.validation.porous_ice.surface_ratio(cell)
+morphogen.validation.porous_ice.uniform_strain(axes, strain_rate, slip=None)
 morphogen.validation.printed_bars.Coupon(test, number, axis, side, raster, gap, width, thickness, weight, force, travel=None, strain=None, strain_force=None)
 morphogen.validation.printed_bars.Coupon.modulus(self, window=None)
 morphogen.validation.printed_bars.Coupon.orientation
@@ -12702,6 +12753,24 @@ morphogen.validation.prisms_fatigue.read_rotations(text)
 morphogen.validation.prisms_fatigue.read_table(text)
 morphogen.validation.prisms_fatigue.simulate(volume, *, cycles=1, steps=20, material=None, **options)
 morphogen.validation.prisms_fatigue.strain_path(cycles=1, steps=20)
+morphogen.validation.reaction_cells.CORNER
+morphogen.validation.reaction_cells.DATABASE
+morphogen.validation.reaction_cells.PARAMETERS
+morphogen.validation.reaction_cells.POISSON
+morphogen.validation.reaction_cells.PROPERTIES
+morphogen.validation.reaction_cells.RECORD
+morphogen.validation.reaction_cells.SHEAR_POISSON
+morphogen.validation.reaction_cells.THRESHOLD
+morphogen.validation.reaction_cells.by_young(properties)
+morphogen.validation.reaction_cells.converged(cell, refine=2, **options)
+morphogen.validation.reaction_cells.fetch(directory, *, timeout=900.0)
+morphogen.validation.reaction_cells.grow(parameters, seed=0, *, steps=10000, side=200, threshold=0.23)
+morphogen.validation.reaction_cells.read(path, rows=None)
+morphogen.validation.reaction_cells.repeated(parameters, least=8)
+morphogen.validation.reaction_cells.shear(properties)
+morphogen.validation.reaction_cells.spans(cell)
+morphogen.validation.reaction_cells.stiffness(cell, refine=2, *, tol=1e-05, maxiter=5000)
+morphogen.validation.reaction_cells.wavelength(cell)
 morphogen.validation.redenbach.CELLS
 morphogen.validation.redenbach.FACES
 morphogen.validation.redenbach.FACE_EDGES
