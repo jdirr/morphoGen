@@ -41696,19 +41696,28 @@ second by the law of the record:
 | 2 | 3.08 | 3.04 | 2.00 | 2.00 |
 | 3.3 | 3.11 | 3.04 | 2.03 | 2.15 |
 | 6 | 3.03 | 2.94 | 2.11 | 2.35 |
-| 10 | 2.93 | 2.87 | | |
+| 10 | 2.93 | 2.87 | not run | 2.42 |
 
 One point gives the exponent of the basal slip alone on coarse voxels, then rises; eight points
 start above and fall. The stresses are as far apart: at $10^{-5}$ and 6 voxels a crystal, 0.058
 and 0.162 MPa with one point for 0.224 and 0.316 with eight. Without pores the grid matters
 little: with one point the first cell, its 27 crystals full, has an exponent of 2.92 on 2 voxels a
-crystal and 2.89 on 10. The grids of the table above have 2 to 7 voxels a crystal, that of the
-paper 10. Neither scheme is converged at 6, nor the eight points at 10: the published 2.40 is no
-sign of another law. That the stresses at $10^{-5}$ come within 5 % on the grid of 75 voxels is a
-coincidence.
+crystal and 2.89 on 10.
+
+At the 10 voxels a crystal of the paper, the second cell has an exponent of 2.42 with one point
+and 2.87 with eight, on the same image and by the same law; the paper has 2.40. The integration of
+the voxels is then enough to explain the published exponent, which is no sign of another law. That
+the two come so near is partly chance: the two small cells differ by 0.24 at 6 voxels a crystal.
+Nor is it the exponent of the ice: the two schemes, which must meet on fine voxels, are still 0.45
+apart. The grids of the first table have 2 to 7 voxels a crystal. That the stresses at $10^{-5}$
+come within 5 % on the grid of 75 voxels is a coincidence.
 
 *Limits.* The bound does not say what the law of the table is, only that it is not the one of the
-record at the highest rate. The elasticity plays no part in the steady stress.
+record at the highest rate. One possibility is that all its $K$ were about twice those printed:
+this multiplies the stresses and leaves the exponents. With one point, 200 crystals in 12³ voxels
+give 2.52 and 0.532 MPa at $10^{-5}$ and $10^{-7}$ per second by the printed law; times 2.07, 5.21
+and 1.10 for the 5.21 and 1.09 published. The paper does not say so, and only its authors can
+tell. The elasticity plays no part in the steady stress.
 
 ## References
 
