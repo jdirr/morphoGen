@@ -85,6 +85,31 @@ def test_the_stiffness_of_a_laminate():
     assert turned["Gxy"] == pytest.approx(found["Gxy"], rel=1e-3)
 
 
+def test_the_moduli_as_published():
+    """The cell 94546 of the database, material but for a diamond of 13 x 13 pixels: its published
+    moduli (CC BY 4.0) come back. The authors' elements keep a uniform strain, and their Young's
+    moduli, without shear, are above those of a cell free to shear when stretching shears it."""
+    full = rc.as_published(np.ones((4, 4), dtype=np.uint8))
+    assert [full[k] for k in ("Ex", "Ey", "Gxy")] == pytest.approx([1.0] * 3)
+    assert full["nu_xy"] == pytest.approx(rc.POISSON) and full["nu_yx"] == full["nu_xy"]
+    cell = np.ones((200, 200), dtype=np.uint8)
+    for row, half in zip(range(88, 101), (0, 1, 1, 2, 3, 5, 6, 5, 3, 2, 1, 1, 0), strict=True):
+        cell[row, 70 - half : 71 + half] = 0
+    found = rc.as_published(cell)
+    assert found["Ex"] == pytest.approx(0.9913970703, rel=1e-7)
+    assert found["Ey"] == pytest.approx(0.9913970703, rel=1e-7)
+    assert found["Gxy"] == pytest.approx(0.9940489673, rel=1e-7)
+    # a band along the diagonal: stretched, it shears
+    i, j = np.indices((12, 12))
+    band = ((i - j) % 12 < 5).astype(np.uint8)
+    band[:2] = band[:, :2] = 1
+    held = rc.as_published(band)
+    free = 1 / np.linalg.inv(rc._law(band, 2, 1e-5, 20000, authors=True)).diagonal()
+    assert held["Ex"] > 1.1 * free[1] and held["Ey"] > 1.1 * free[0]
+    assert held["Gxy"] == pytest.approx(2 * (1 + rc.POISSON) * free[2])  # free to stretch
+    assert held["nu_xy"] / held["Ex"] == pytest.approx(held["nu_yx"] / held["Ey"], rel=1e-3)
+
+
 def test_the_stiffness_extrapolated():
     """A square hole: the stiffness falls with the size of the elements, each division by two by a
     smaller share that comes down to ``2^CORNER``, the order of its corners; the extrapolation of

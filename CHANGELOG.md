@@ -10,8 +10,9 @@ What changed from one version of morphoGen to the next, newest first.
     * the 120,000 plane cells grown by reaction and diffusion of Deng et al. (2026;
       `morphogen.validation.reaction_cells`, `examples/reaction_cells.py`, §407): what the moduli of
       the record are over (two scales are mixed in its shear moduli), the stiffness of its cells
-      computed again (−0.9 % at the median), and cells grown from its parameters with its densities
-      and its wavelengths;
+      converged (−0.9 % at the median) and, with the elements of its authors, its published moduli
+      to a millionth (`as_published`), and cells grown from its parameters with its densities and
+      its wavelengths;
     * the permeability of two sandstones (Andrä et al. 2013; Esteves Ferreira et al. 2023;
       `morphogen.validation.digital_rocks`, `examples/rock_permeability.py`, §408): the Fontainebleau
       image between the two published codes, and what its voxels add, about a quarter; a Castlegate
@@ -19,7 +20,8 @@ What changed from one version of morphoGen to the next, newest first.
     * a polyurethane foam compressed under the scanner (Ruf & Steeb 2023;
       `morphogen.validation.foam_scans`, `examples/foam_scans.py`, §409): its struts measured on the
       gray levels of the scan and compressed as a frame. An elastic polymer does not give the shape
-      of the load curve;
+      of the load curve. The three-pointed, flared sections of the ligaments of Gong et al.
+      (2005; `flare`, `kelvin_modulus`) would make the frame 3.4 times stiffer;
     * a porous polycrystal of ice in creep (Védrine et al. 2025; `morphogen.validation.porous_ice`,
       `examples/porous_ice.py`, §410): one crystal exact, and a bound on the stress of a dense
       polycrystal (`uniform_strain`), which the published stress passes: the law of the record is not
@@ -28,8 +30,8 @@ What changed from one version of morphoGen to the next, newest first.
   §409): the nodes, the struts and their sections, on a segmented image or on gray levels where the
   struts are a few voxels wide; `StrutNetwork.frame` makes them a frame for the solvers of
   `morphogen.lattices`.
-* The permeability of a rock image (`validation.digital_rocks.permeability`, §408), its faces joined
-  or mirrored, its voxels divided.
+* The permeability of a rock image (`validation.digital_rocks.permeability`, §408), its faces joined,
+  mirrored or open to layers of fluid, its voxels divided.
 * Printed beads (`models.PrintedBeads`, the model `printed_beads`, and `BeadStructure`;
   [theory notes](docs/theory.md) §373): the solid that the beads of material extrusion leave,
   gaps included. Beads of a width and a height, their section a rectangle with rounded

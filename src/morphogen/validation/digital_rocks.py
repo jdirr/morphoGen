@@ -34,8 +34,9 @@ solver of trilinear voxels with periodic conditions: the whole Fontainebleau san
 its blocks (:func:`subsamples`), its faces joined across the box, the image mirrored along
 the voltage (:func:`mirrored`) or a layer of brine added at its far face, as the codes of
 the paper did (``examples/digital_rocks.py``). :func:`permeability` computes the permeability of a
-rock image by the lattice Boltzmann solver of :mod:`morphogen.homogenization.flow`, its faces joined
-or mirrored and its voxels divided (``examples/rock_permeability.py``).
+rock image by the lattice Boltzmann solver of :mod:`morphogen.homogenization.flow`, its faces
+joined, mirrored or open to layers of fluid and its voxels divided
+(``examples/rock_permeability.py``).
 
 **A plug measured in the laboratory.** Esteves Ferreira et al. (2023) scanned 18 plugs of rock at
 2.25 µm, three cubes of 2500³ voxels in each, and measured the porosity and the permeability of the
@@ -340,7 +341,8 @@ def subsamples(image, divisions: int = 2) -> list:
     return out
 
 
-#: The treatments of the faces of a rock image along the voltage (:func:`formation_factor`)
+#: The treatments of the faces of a rock image along the voltage (:func:`formation_factor`) or the
+#: flow (:func:`permeability`)
 BOUNDARIES = ("periodic", "mirrored", "layer")
 
 
@@ -429,14 +431,18 @@ def formation_factor(
 
 
 def permeability(image, *, pores: int = 0, boundary: str = "mirrored", axes=(0, 1, 2),
-                 refine: int = 1, tol: float = 1e-2, max_steps: int | None = None):  # fmt: skip
+                 refine: int = 1, layers: int = 15, tol: float = 1e-2,
+                 max_steps: int | None = None):  # fmt: skip
     """The permeability of a rock image (mD) along ``axes``, its pores the phase ``pores`` and its
     spacing in metres, by the lattice Boltzmann solver of :mod:`morphogen.homogenization.flow`
     (options ``tol`` and ``max_steps``).
 
     ``boundary``: the faces along the flow ``"periodic"`` (as they are, joined across the box, a
-    pore cut by the opposite face closed) or ``"mirrored"`` (the image followed by its mirror
-    image, :func:`mirrored`: every pore meets itself). ``refine``: each voxel divided into that
+    pore cut by the opposite face closed; so the explicit jumps of the benchmark, Andrä et al. 2013,
+    Part II), ``"mirrored"`` (the image followed by its mirror image, :func:`mirrored`: every pore
+    meets itself) or ``"layer"`` (that many ``layers`` of voxels of fluid at each end, as its
+    lattice Boltzmann code had: every pore is open at both ends; the fluid resists nothing, and the
+    pressure falls in the rock alone). ``refine``: each voxel divided into that
     many along each axis, which leaves the rock as it is and tells the error of the lattice in its
     throats, a few voxels wide. The memory is 304 bytes per voxel, twice that when mirrored.
 
@@ -445,8 +451,8 @@ def permeability(image, *, pores: int = 0, boundary: str = "mirrored", axes=(0, 
     from morphogen.homogenization.flow import stokes_flow
     from morphogen.image import VoxelImage
 
-    if boundary not in ("periodic", "mirrored"):
-        raise ValueError(f"boundary: periodic or mirrored, got {boundary!r}")
+    if boundary not in BOUNDARIES:
+        raise ValueError(f"boundary: one of {', '.join(BOUNDARIES)}, got {boundary!r}")
     if int(refine) != refine or refine < 1:
         raise ValueError(f"refine: a whole number, at least 1, got {refine!r}")
     pore = np.asarray(image.data) == pores
@@ -455,11 +461,16 @@ def permeability(image, *, pores: int = 0, boundary: str = "mirrored", axes=(0, 
         fine = pore.astype(np.uint8)
         for a in range(3):
             fine = np.repeat(fine, int(refine), axis=a)
+        share = 1.0  # of the rock in the length of the box
+        if boundary == "layer":
+            pad = [(int(layers) * int(refine),) * 2 if a == axis else (0, 0) for a in range(3)]
+            share = fine.shape[axis] / (fine.shape[axis] + 2 * pad[axis][0])
+            fine = np.pad(fine, pad, constant_values=1)
         sample = VoxelImage(fine, spacing=tuple(h / refine for h in image.spacing), periodic=True)
         if boundary == "mirrored":
             sample = mirrored(sample, axis)
         flow = stokes_flow(sample, np.eye(3)[axis], pores=[1], tol=tol, max_steps=max_steps)
-        values.append(float(flow.velocity[axis]) / MILLIDARCY)
+        values.append(share * float(flow.velocity[axis]) / MILLIDARCY)
         steps.append(int(flow.steps))
         error = max(error, float(flow.error))
     return {"porosity": float(pore.mean()), "boundary": boundary, "refine": int(refine),

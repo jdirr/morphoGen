@@ -41389,10 +41389,13 @@ should be left out of the measures where they matter.
 Deng et al. (2026) grew 120,000 plane periodic cells of 200 × 200 pixels by reaction and diffusion,
 from 37,004 sets of the four parameters of the reaction, and computed the effective elasticity of
 each. The record (Zenodo 20658912, CC BY 4.0, 309 MB) holds the cells, the parameters, the moduli
-and the Poisson's ratios. It says neither how a concentration becomes a cell nor how the cells were
-computed, and the paper could not be read here. What follows was found in the data, and checks two
-parts of morphoGen: the FFT solver on cells of any shape (§12) and the Gray–Scott generator
-(`automata.reaction`). `examples/reaction_cells.py` runs it all in about 20 minutes on four cores.
+and the Poisson's ratios. The paper gives the system of equations and the ranges of its parameters,
+and says that the cells were computed by a commercial finite element code on a regular grid, their
+voids filled with a very compliant phase, under periodic conditions. It gives neither the threshold
+that makes a cell of a concentration, nor the initial state, nor the elements. What follows on those
+was found in the data. It checks two parts of morphoGen: the FFT solver on cells of any shape (§12)
+and the Gray–Scott generator (`automata.reaction`). `examples/reaction_cells.py` runs it all in
+about 25 minutes on four cores.
 
 **What the numbers mean.** 36,959 cells are all material. Their Young's moduli are 1 and their
 Poisson's ratios 0.3500 on average: the moduli are over that of a material of $\nu = 0.35$, in plane
@@ -41430,11 +41433,40 @@ Sixty cells taken at random among those that hold along both axes (Young's modul
 | shear modulus, extrapolated | −2.4 % | 2.9 % |
 | Poisson's ratios, extrapolated | −2.2 % | 7.3 % |
 
-The Young's moduli agree. The largest difference (15 %) is on the softest cells, whose ligaments
-are a pixel wide: a cell of modulus 0.037. The shear moduli and the Poisson's ratios are lower than
-the published ones by about 2 %, in nearly all the cells. Neither another Poisson's ratio of the
-material, nor the coupling of shear and extension (a compliance read from the stiffness without it)
-explains it. The authors may have smoothed the outline of the pixels.
+The Young's moduli are close and the shear moduli lower than the published ones, in nearly all the
+cells. Both differences come from the published values, as the next computation shows.
+
+**The published moduli found again** (`as_published`). The published values are those of plane
+elements of four nodes integrated at one point, 2 × 2 of them in each pixel. One point does not feel
+the mode in which the four nodes move by turns, and the elements oppose it by the stiffness of
+Flanagan & Belytschko (1981) with the usual coefficient, 0.005 times the shear modulus. The Young's
+moduli are those of a cell whose shear strain is held at zero, the shear moduli those of a cell free
+to stretch. None of this is in the paper; it was found by trying other elements and other
+definitions. Over the same sixty cells:
+
+| | largest difference with the published value |
+|---|---|
+| the 120 Young's moduli | 5 × 10⁻⁷ |
+| the 60 shear moduli | 9 × 10⁻⁷ |
+
+Two effects then separate:
+
+* *The mesh.* Against the extrapolation, the published mesh is too stiff by 0.8 % on the Young's
+  moduli at the median, both with the cell free to shear, and by 2.4 % on the shear moduli (up to
+  4.4 %).
+* *The shear held.* It changes the Young's moduli by 0.05 % at the median, but by more than 1 % in 9
+  cells of the 60 and by 13 % in the worst, which shears when it is stretched. This is the largest
+  difference of the table above (15 %): a modulus of 0.037 published, 0.032 on the same mesh once
+  the cell is free to shear, 0.032 extrapolated.
+
+A model trained on this database learns these moduli, with their mesh and their definition.
+
+*The Poisson's ratios are not found again.* Those of the cells that are all material are 0.3487 and
+0.3513, not 0.35. Of the sixty cells, 90 % are within 3.8 % of the ratios that go with the moduli
+above, and the furthest is 20 % away. No linear elastic cell has them: the work of two loadings
+demands $\nu_{xy} E_y = \nu_{yx} E_x$, and the published values part from it by 6 % or less in 98 % of
+the cells stiffer than 0.15, by more in the others. The paper says that they come from the
+transverse strain, not where it was read.
 
 **The growth.** Taken as those of Gray and Scott's system on the pixels, with a unit time step, the
 parameters give patterns of the same wavelength as the cells of the database, and one threshold of
@@ -41448,14 +41480,14 @@ grown here from other seeds are compared with those of the database:
 | wavelength | 0.31 % | 0.86 % |
 
 The repeats of the database differ among themselves by 0.0013 in density (median of their standard
-deviations). The largest differences come from one family, $D_a = 0.16$, $f = 0.06$ and
-$k = 0.062$: ten of the 100 sets. Its cells are denser here by about 0.03 for $D_b$ below 0.055, and
-less dense by 0.04 at $D_b = 0.083$. At $D_b = 0.10$, near the limit of the patterns, the pattern
-dies here and covers 21 % of the cells of the database: there the outcome depends on the initial
-state, which the record does not give. The other 90 sets are all within 0.026.
+deviations). The largest differences come from one family, $f = 0.06$ and $k = 0.062$ ($D_a$ is
+0.16 throughout the database): ten of the 100 sets. Its cells are denser here by about 0.03 for
+$D_b$ below 0.055, and less dense by 0.04 at $D_b = 0.083$. At $D_b = 0.10$, near the limit of the
+patterns, the pattern dies here and covers 21 % of the cells of the database: there the outcome
+depends on the initial state, which is not published. The other 90 sets are all within 0.026.
 
-*Limits.* The initial state, the number of steps and the threshold of the authors are not known;
-those used here (10,000 steps from random seeds) reproduce the settled patterns only.
+*Limits.* Neither the record nor the paper gives the initial state, the number of steps or the
+threshold; those used here (10,000 steps from random seeds) reproduce the settled patterns only.
 
 ## 408. The permeability of two sandstones, and the faces of an image (`validation.digital_rocks`)
 
@@ -41477,9 +41509,15 @@ a grain at the opposite face being closed there. In mD:
 | laboratory (as Part I quotes it, at a porosity of 0.152) | about 1100 |
 | the specimen of the tomogram (Coker, Torquato & Dunsmuir 1996) | 1.3 µm², 1317 |
 
-The mean lies between the two codes, near their middle (1708). The axes rank as their formation
-factors do (33, 34 and 31, §232). All three computations are above the measurements, that of
-morphoGen by 32 % for the specimen of the tomogram and 58 % for the laboratory of Part I.
+The mean lies between the two codes, near their middle (1708). The explicit jumps have the
+conditions of this computation: the pressure periodic but for its jump, the fluid at rest on the
+faces of the voxels, the mean of the three axes. Their lattice Boltzmann code imposed the flux and
+had 15 layers of fluid at the inlet and at the outlet. These layers do not explain its lower value.
+With them (`boundary="layer"`) the pores cut by the joined faces open, and the permeability along z
+rises from 1920 to 2370 mD. The axes rank as their formation factors do (33, 34 and 31, §232). All
+three computations are above the measurements, that of morphoGen by 32 % for the specimen of the
+tomogram and 58 % for the laboratory of Part I. The authors note the same of all their codes, and
+that the laboratory's samples are not the one of the image.
 
 **The voxels.** The throats of the rock are a few voxels wide, too few for the lattice. Dividing
 each voxel leaves the image as it is and tells the error. On six cubes of 72 voxels, along z, in
@@ -41576,8 +41614,8 @@ quarters (74 %) of the inner nodes join four struts, as in the foams of Plateau.
 **The compression.** The whole specimen, over the 44 mm of height that the image shows, is a frame
 of 76,582 beams of the round section found along each strut. One end is held, the other brought
 down (`lattices.nonlinear`). The polymer is elastic, and the struts do not touch. The record does
-not give the modulus of the polymer. The load is proportional to it, so that each point of the
-measured curve gives the modulus that the frame would need:
+not give the modulus of the polymer; another foam does, below. The load is proportional to it, so
+that each point of the measured curve gives the modulus that the frame would need:
 
 | strain | measured stress (kPa) | stress of the frame over the modulus | modulus needed (MPa) |
 |---|---|---|---|
@@ -41594,11 +41632,48 @@ One modulus would be the same at all the strains. The frame needs four times les
 0.2 %: it does not have the shape of the test. The foam leaves its straight line near 1 % of strain
 and its plateau begins at 2 to 3 %, while the frame softens gradually and its load still rises at
 12 %. (A core of 12 mm in radius goes further: its load is largest at 17 %, where the first struts
-snap.) The struts of a real foam have a three-pointed section, stiffer in bending than the disc of
-the same area, by up to 1.68 times for a Plateau border; this divides all the moduli by one number
-and does not change the shape. Something softens the foam at small strains that the frame leaves
-out. A polymer that softens as it is strained, which polyurethanes do, is a likely cause; the record
-gives no test of the polymer to check it.
+snap.)
+
+**The modulus of the polymer, from other foams.** Gong, Kyriakides & Jang (2005) crushed polyester
+urethane foams of 3 to 100 pores per inch, 2.2 to 2.8 % of solid, and stretched single ligaments of
+the coarsest. They give its polymer a Young's modulus of 69 MPa, a measurement "of qualitative
+value" in their words, and find it nearly linear up to 20 % of strain once loaded. Their foams
+resemble this one: their plateaus are at 3.9 to 6.2 kPa, this one's at 3.3 to 3.6 kPa with less
+solid. The polymers need not be the same. The frame needs 2 to 9 times those 69 MPa: it is too
+soft, whatever the shape of its curve.
+
+Its sections explain a good part of it. The ligaments that Gong et al. cut and measured differ from
+the beams of the frame in two ways:
+
+* *Three-pointed sections* (those of Plateau borders) are stiffer in bending than the disc of the
+  same area, 1.68 times.
+* *Thicker ends.* The area grows from the middle to the nodes as $86 \xi^4 + \xi^2 + 1$, with $\xi$
+  from −1/2 to 1/2: 6.6 times at the nodes (`flare`). The beams cross inside the nodes, so that
+  together they hold 1.48 times the volume of the solid (at 2.07 %). In the frame the struts that
+  meet in a node share its volume instead, and the scan, whose blur is as wide as the struts, shows
+  sections only 1.5 times larger near the nodes.
+
+With that shape and that crossing (`core_frame(..., crossing=1.48)`), the core of 12 mm is 2.00
+times stiffer at small strains. The two together make 3.4 times. The modulus of the whole foam at
+0.2 % of strain goes from 0.035 to 0.12 % of that of the polymer. The model of Gong et al.,
+Kelvin's cells of such ligaments, gives 0.116 % (`kelvin_modulus`) for the solid of this foam and
+for its elongation: its struts reach 1.28 times as far along the height as across it. Their own
+foams, with more solid, measured 0.18 to 0.23 %, and their model is up to 33 % below them. If the
+factor of 3.4 held at all the strains, a polymer of 69 MPa would give:
+
+| strain | measured (kPa) | frame, 3.4 times stiffer, 69 MPa (kPa) |
+|---|---|---|
+| 0.002 | 0.46 | 0.16 |
+| 0.010 | 1.72 | 0.78 |
+| 0.020 | 2.64 | 1.46 |
+| 0.030 | 3.07 | 2.07 |
+| 0.050 | 3.29 | 3.09 |
+| 0.100 | 3.48 | 4.95 |
+
+The level of the plateau is about right. The shape is not: one factor cannot change it, and the
+start of the curve remains 2 to 3 times too soft. A polymer that softens as it is strained would
+bend the curve so, but the ligaments of Gong et al. soften in their first loading only, and at
+several per cent of strain. The cause is open.
 
 **The sides count.** The struts cut by the side of a specimen carry little. At 1 % of strain, the
 stress over the modulus is 1.15, 2.45 and 2.74 × 10⁻⁶ in cores of 6, 12 and 18 mm in radius, and
@@ -41613,8 +41688,10 @@ hardly moved. In the frame at the same strain every tenth holds 4 to 14 % more: 
 The two observations agree. A cellular solid is crushed in a band once its load hardly rises with
 the strain. That of the test levels off near 3 %, that of the elastic frame still rises at 12 %.
 
-*Limits.* The frame has no contact between struts and no flaw of the polymer. The ends of the foam,
-glued and 2.8 mm deep on each side, are outside the image and outside the frame.
+*Limits.* The frame has no contact between struts and no flaw of the polymer. The shape of the
+ligaments and the modulus of the polymer come from other foams than the one scanned, and the whole
+foam was not compressed again with that shape. The ends of the foam, glued and 2.8 mm deep on each
+side, are outside the image and outside the frame.
 
 ## 410. Porous ice in creep, from the image of its crystals (`validation.porous_ice`)
 
@@ -44798,6 +44875,10 @@ See [specification.md](specification.md#14-references). In addition:
 * Esteves Ferreira, M., Rodrigues Del Grande, M., Neumann Barros Ferreira, R., et al. (2023).
   Full scale, microscopically resolved tomographies of sandstone and carbonate rocks augmented
   by experimental porosity and permeability values. *Sci. Data* 10, 368.
+* Flanagan, D. P., Belytschko, T. (1981). A uniform strain hexahedron and quadrilateral with
+  orthogonal hourglass control. *Int. J. Numer. Methods Eng.* 17, 679–706.
+* Gong, L., Kyriakides, S., Jang, W.-Y. (2005). Compressive response of open-cell foams. Part I:
+  Morphology and elastic properties. *Int. J. Solids Struct.* 42, 1355–1379.
 * Ruf, M., Steeb, H. (2023). In situ micro-XRCT data set of an open-cell polyurethane foam sample
   under uniaxial compression load. DaRUS, doi:10.18419/darus-3010.
 * Védrine, L., Hagenmuller, P., Gélébart, L., Montagnat, M., Löwe, H. (2025). Sensitivity of the

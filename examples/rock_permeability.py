@@ -8,7 +8,9 @@ and against the laboratory (:mod:`morphogen.validation.digital_rocks`).
    two of the cubes) along each axis.
 3. **Its eight octants**, along z: the scatter of the rock, and what the faces do, joined or
    mirrored.
-4. **The Castlegate sandstone** of Esteves Ferreira et al. (2023), whose permeability was measured
+4. **Open ends**: the whole image along z between layers of fluid, 15 voxels at each end, as the
+   lattice Boltzmann code of the paper had them.
+5. **The Castlegate sandstone** of Esteves Ferreira et al. (2023), whose permeability was measured
    on the plug that was scanned: the first 1.44 mm of its middle cube over its whole section, in
    four blocks of 160 x 312 x 312 voxels of 9 µm, along the plug.
 
@@ -16,8 +18,8 @@ The images (1 MB and 291 MB) are fetched at run time into the data directory and
 their sums; the results go to the output directory as JSON, one part after the other.
 
 Usage: python examples/rock_permeability.py [data directory] [output directory] [parts]
-       parts: some of "whole,lattice,octants,plug" (all by default: about two hours on four cores
-       and 8 GB)
+       parts: some of "whole,lattice,octants,open,plug" (all by default: about two hours on four
+       cores and 10 GB)
 """
 
 import json
@@ -32,7 +34,7 @@ from morphogen.validation import digital_rocks as dr
 
 folder = Path(sys.argv[1] if len(sys.argv) > 1 else "data/digital_rocks")
 out = Path(sys.argv[2] if len(sys.argv) > 2 else "out/rock_permeability")
-parts = (sys.argv[3] if len(sys.argv) > 3 else "whole,lattice,octants,plug").split(",")
+parts = (sys.argv[3] if len(sys.argv) > 3 else "whole,lattice,octants,open,plug").split(",")
 out.mkdir(parents=True, exist_ok=True)
 start = time.time()
 results: dict = {}
@@ -54,7 +56,7 @@ def cut(image, corner, size):
     return VoxelImage(np.ascontiguousarray(data), spacing=image.spacing, periodic=True)
 
 
-if {"whole", "lattice", "octants"} & set(parts):
+if {"whole", "lattice", "octants", "open"} & set(parts):
     rock = dr.fontainebleau(dr.fetch_digital_rocks(folder)["fontainebleau"])
 if "whole" in parts:
     along = [run(f"Fontainebleau, along {'xyz'[a]}", rock, boundary="periodic", axes=(a,))
@@ -75,6 +77,8 @@ if "octants" in parts:
     for i, block in enumerate(dr.subsamples(rock, 2)):
         for boundary in ("periodic", "mirrored"):
             run(f"octant {i}, {boundary}", block, boundary=boundary, axes=(2,))
+if "open" in parts:
+    run("Fontainebleau, along z, open ends", rock, boundary="layer", axes=(2,))
 if "plug" in parts:
     plug = dr.read_plug(dr.fetch_plug(folder))
     blocks = [run(f"Castlegate, block {j}, {k}", cut(plug, (0, j, k), (160, 312, 312)),
