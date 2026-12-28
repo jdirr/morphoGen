@@ -925,10 +925,10 @@ morphogen.behaviours.rheology.slider(sy, label='')
 morphogen.behaviours.rheology.spring(E, label='')
 morphogen.behaviours.rheology.svg(item, *, title='', scale=1.0)
 morphogen.behaviours.virtual_fields.FieldIdentification(laws, tests, fields, names, values, errors, correlation, condition, forces, imbalance, converged, evaluations, options)
+morphogen.behaviours.virtual_fields.FieldIdentification.by_name
 morphogen.behaviours.virtual_fields.FieldIdentification.check_steps(self, every=2)
 morphogen.behaviours.virtual_fields.FieldIdentification.force_error(self, test=0)
 morphogen.behaviours.virtual_fields.FieldIdentification.law
-morphogen.behaviours.virtual_fields.FieldIdentification.parameters
 morphogen.behaviours.virtual_fields.FieldIdentification.table(self)
 morphogen.behaviours.virtual_fields.FieldTest(points, gradients, force, areas, thickness, axis=0, ends=None, labels=None, angle=0.0, mesh=None, held=(False, False), sides=None, name='test')
 morphogen.behaviours.virtual_fields.FieldTest.from_displacements(cls, points, displacements, force, areas, thickness, *, window, order=1, regions=None, **options)

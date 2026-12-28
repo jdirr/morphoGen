@@ -516,7 +516,7 @@ class FieldIdentification:
         return self.laws[0]
 
     @property
-    def parameters(self) -> dict[str, float]:
+    def by_name(self) -> dict[str, float]:
         """The parameters by name."""
         return dict(zip(self.names, (float(v) for v in self.values), strict=True))
 
@@ -565,7 +565,7 @@ class FieldIdentification:
                 b = other.laws[k].piola(F, angle=t.angle, derivatives=False)[0]
                 num += float(((a - b) ** 2).sum())
                 den += float((a**2).sum())
-        return {"stress": math.sqrt(num / den), "parameters": other.parameters}
+        return {"stress": math.sqrt(num / den), "parameters": other.by_name}
 
 
 def identify_fields(

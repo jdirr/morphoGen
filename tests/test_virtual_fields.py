@@ -242,7 +242,7 @@ def test_two_tests_together_and_one_parameter_kept(mooney):
     start = HyperelasticSheet({"c10": 1.0, "c01": 0.15}, free=("c10",))
     fit = identify_fields(start, [test.select(slice(0, 2)), test.select(slice(2, 4))])
     assert fit.names == ("c10",)
-    assert fit.parameters["c10"] == pytest.approx(0.4, rel=1e-6)
+    assert fit.by_name["c10"] == pytest.approx(0.4, rel=1e-6)
     assert len(fit.forces) == 2
     assert fit.law.coefficients["c01"] == 0.15
     assert fit.check_steps()["stress"] < 1e-8
