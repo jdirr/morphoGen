@@ -7116,6 +7116,8 @@ morphogen.models: StackedStructure
 morphogen.models: StaggeredComposite
 morphogen.models: StaggeredStructure
 morphogen.models: Steel
+morphogen.models: Stereom
+morphogen.models: StereomStructure
 morphogen.models: StitStructure
 morphogen.models: StitTessellation
 morphogen.models: StitTree
@@ -9753,6 +9755,32 @@ morphogen.models.steel.Steel.constituents(self)
 morphogen.models.steel.Steel.expected_count(self, domain)
 morphogen.models.steel.Steel.generate(self, domain, seed=None)
 morphogen.models.steel.Steel.theory(self, domain=None)
+morphogen.models.stereom.Lattice(surface, reciprocal, offset, waves, amplitudes, phases)
+morphogen.models.stereom.Lattice.at_points(self, points, gradient=False)
+morphogen.models.stereom.Lattice.displacement(self, points)
+morphogen.models.stereom.Lattice.on_grid(self, xs, ys, zs, gradient=False)
+morphogen.models.stereom.Lattice.to_dict(self)
+morphogen.models.stereom.STEREOMS
+morphogen.models.stereom.SURFACES
+morphogen.models.stereom.Stereom(layers=('disordered', 'diamond', 'primitive'), axis=2, transition=25.0, n_waves=128)
+morphogen.models.stereom.Stereom.generate(self, domain, seed=None)
+morphogen.models.stereom.Stereom.layer_faces(self, domain)
+morphogen.models.stereom.Stereom.layer_values(self)
+morphogen.models.stereom.Stereom.theory(self, domain=None)
+morphogen.models.stereom.StereomStructure(domain, lattices, faces, fractions, *, axis=2, transition=1.0, lattice_error=0.0, **kwargs)
+morphogen.models.stereom.StereomStructure.contains(self, points)
+morphogen.models.stereom.StereomStructure.fraction_at(self, height)
+morphogen.models.stereom.StereomStructure.layer_at(self, points)
+morphogen.models.stereom.StereomStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.stereom.StereomStructure.level_set_at(self, points, reach=inf)
+morphogen.models.stereom.StereomStructure.summary(self)
+morphogen.models.stereom.StereomStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.stereom.lattice_axes(cell_size, angle=90.0)
+morphogen.models.stereom.long_range_order(surface, disorder, cell_size=1.0, angle=90.0)
+morphogen.models.stereom.nodal_correlation(surface, r, cell_size, disorder, correlation, angle=90.0)
+morphogen.models.stereom.nodal_fraction(surface, level, n=192)
+morphogen.models.stereom.nodal_level(surface, fraction)
+morphogen.models.stereom.orientation_of(axes, planes, axis, tilt, azimuth, twist)
 morphogen.models.stit.CELL_INITIALS
 morphogen.models.stit.Cell(normals, offsets, ids, vertices, active)
 morphogen.models.stit.Cell.box(cls, lower, upper)
@@ -12581,6 +12609,18 @@ morphogen.validation.redenbach.fit_foam(moments, law, *, means_only=False, steps
 morphogen.validation.redenbach.model_moments(law, fraction, c)
 morphogen.validation.redenbach.polynomial(law, characteristic, fraction, c)
 morphogen.validation.redenbach.scale_free(law, fraction, c)
+morphogen.validation.sea_urchin.COLUMNS
+morphogen.validation.sea_urchin.PEAKS
+morphogen.validation.sea_urchin.SCAN
+morphogen.validation.sea_urchin.TABLE
+morphogen.validation.sea_urchin.THRESHOLD
+morphogen.validation.sea_urchin.VOXEL
+morphogen.validation.sea_urchin.WINDOWS
+morphogen.validation.sea_urchin.connections(image, phase=1, margin=8)
+morphogen.validation.sea_urchin.measures(image, *, conduction=False)
+morphogen.validation.sea_urchin.order(image, peaks)
+morphogen.validation.sea_urchin.sample(kind, seed, size=94, voxel=1.69, **layer)
+morphogen.validation.sea_urchin.window(path, start, size=94)
 morphogen.validation.steel_texture.CRYSTAL
 morphogen.validation.steel_texture.LEVELS
 morphogen.validation.steel_texture.PATHS

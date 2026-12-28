@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 143 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 144 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -207,6 +207,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `tubules` | Aligned tubules in an intertubular matrix, the hoof wall, horn and dentin: elliptical tubules placed without overlap (random sequential addition), with a fraction graded across the section, each a lumen in a wall of concentric lamellae whose filaments wind in helices; the frame of each sector of each lamella for anisotropic keratin, the exact fractions, the rule of mixtures along the tubules and the nested composite cylinders across them, the short-fibre modulus of Kitchener and Vincent |
 | `foam_core_tube` | Foam-core tubes, the porcupine quills, the rachis of feathers and the toucan beak: a cortex of layers of fibres (around the tube, along it or in helices), circular or a rounded rectangle, around a foam of cells closed in the section that grow towards the centre (the Laguerre cells of a random sequential addition), with radial stiffeners; the frame of each sector of each layer for anisotropic keratin, the exact fractions and section moments, the rule of mixtures along the tube, the local buckling of Eq. 9 of Wang et al. and of Karam and Gibson with the foam, the closed-cell foams of Gibson and Ashby |
 | `swelling_honeycomb` | Swelling honeycombs, the hygroscopic keels of ice plant seed capsules and the pressurized or swelling honeycombs they inspired: the hexagonal cells of Gibson and Ashby (re-entrant cells, diamond cells), their walls lined or filled by a swelling layer, the height of the cells graded across the section; the exact fractions, the moduli of Gibson and Ashby and the anisotropy of Harrington et al., the cyclic polygons that end the inflation of cells with inextensible walls, the eigenstrains of the Born lattice and the Laplace law of Guiducci et al., Levin's relation of the swelling of filled cells |
+| `stereom` | Stereom, the porous calcite skeleton of echinoderms: layers of Primitive-like, Diamond-like and disordered networks stacked across a plate and merging into one connected solid (Jessop et al. 2024), each a nodal network on an oriented lattice displaced by a smooth random field; the solid fraction exact at every height, across the transitions and in graded layers; the correlation and the long-range order of the displaced lattice in closed form; set against the 24 samples and the scan of a sea urchin plate (`validation.sea_urchin`; [theory notes](theory.md) §402) |
 
 ### Food microstructures
 
@@ -361,15 +362,15 @@ print(cortical.theory())  # exact fractions of the four phases (dead leaves)
 
 ## Biological materials
 
-Eleven models follow the structures of biological materials and the processes that make
+Twelve models follow the structures of biological materials and the processes that make
 them: bone tissue grown into the pores of a scaffold, trabecular bone shaped by its
 remodelling, the prismatic layer of shells, the layered walls of wood cells, the
 tessellated cartilage of sharks and rays, the sutures of skulls and shells, the staggered
-tablets of nacre and of the collagen fibril, the crossed lamellae of mollusc shells, and
+tablets of nacre and of the collagen fibril, the crossed lamellae of mollusc shells,
 the tubules of hoof, horn and dentin, the foam-core tubes of quills, feathers and beaks,
-and the swelling cells of the keels of ice plants; any model can be graded across a
-section as they are. Each is checked against the closed forms and the measurements of
-the articles it follows (theory notes §158 to §162, §164 to §170); the small-angle
+the swelling cells of the keels of ice plants, and the stereom of sea urchins; any model
+can be graded across a section as they are. Each is checked against the closed forms and the measurements of
+the articles it follows (theory notes §158 to §162, §164 to §170, §402); the small-angle
 scattering of their images
 ([measures](measures.md)) gives the T parameter of their particles and the orientation of
 their fibres.
@@ -1103,6 +1104,61 @@ The walls turn the isotropic swelling of the CIL into an opening of the cells ac
 long axis, twice its free swelling, as the keel opens. The template `swelling_honeycomb` gives
 the stiffness and the swelling strains of these cells by FFT; a lining that does not fill the
 cells swells into their lumens and barely opens them.
+
+### Stereom of echinoderms
+
+The skeleton of sea urchins, starfish and crinoids is stereom, a labyrinth of calcite whose
+pores hold the living tissue. Across a plate of the sea urchin *Cidaris rugosa*, Jessop et al.
+(2024) found three networks: a sheared Primitive one under the outer face, a Diamond one in the
+middle, and a disordered one, coarser and denser, on the inside. `stereom` stacks such `layers`
+along `axis`, from the lower face up (the inside of the animal first). A layer is the name of a
+type, `primitive`, `diamond` or `disordered`, with the dimensions of the sea urchin in
+micrometres, or a mapping of a `type` and of what differs from it:
+
+* `thickness`: the layers without one share what the others leave of the box; in a box that is
+  not periodic, the last layer always goes on to the upper face, whatever its thickness;
+* `cell_size`, `volume_fraction` (one, or two from its lower to its upper face) and `angle`
+  between the axes of the cell (77 degrees in the Primitive network of the sea urchin);
+* `disorder` and `correlation`: the root mean square and the length, in cells, of the smooth
+  random displacement of the network, 0 for a crystal;
+* `planes`, `tilt`, `azimuth`, `twist`: the lattice planes whose normal lies at `tilt` degrees
+  from the axis, and the turns about the axis and about that normal (`tilt: null` or
+  `twist: null`: at random).
+
+The layers merge over the width `transition`. The solid is one connected network, as the pores,
+and its fraction at each height is exactly the one asked, on average over realizations:
+
+```python
+import numpy as np
+
+from morphogen.models import Stereom
+
+plate = Stereom(
+    layers=(
+        {"type": "disordered", "thickness": 180.0},
+        {"type": "diamond", "thickness": 200.0},
+        {"type": "primitive", "volume_fraction": [0.33, 0.42]},
+    ),
+    transition=25.0,
+)
+box = mg.Domain(size=(300.0, 300.0, 600.0), periodic=False, unit="um")
+micro = plate.generate(box, seed=5)
+print(micro.fraction_at(np.array([90.0, 180.0, 280.0, 600.0])).round(3))  # [0.48 0.395 0.31 0.42]
+print(round(plate.theory(box)["volume_fraction"], 4))  # 0.3848
+print(round(micro.voxelize(voxel_size=3.0).data.mean(), 4))  # 0.3851: one realization
+
+# a Diamond network alone, and what the displacements leave of its long-range order
+network = Stereom(layers=({"type": "diamond", "disorder": 0.1},))
+print(round(network.theory()["long_range_order"], 3))  # 0.306 = exp(-12 pi^2 0.1^2)
+```
+
+In a periodic box the lattices are strained to fit it (`lattice_error` in the summary of the
+realization): give it several cells, or none of its strain by aligning a cubic cell with it
+(`tilt: 0`, `twist: 0`, `angle: 90`, `planes: [1, 0, 0]`). Against the samples of the paper and
+the scan of the plate, measured alike (`morphogen.validation.sea_urchin`), the model has the
+surface, the widths of the trabeculae and the conduction of the three stereoms within 12 %; its
+pores are 4 to 14 % too narrow, and its small cubes more ordered than those of the scan (theory
+notes §402). The template `stereom` makes the plate above.
 
 ### Functional gradients
 
