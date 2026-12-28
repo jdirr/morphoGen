@@ -32,7 +32,9 @@ linear, exponential or that of Cornelissen et al. (1986) for concrete (Wu and Ng
 relative to the supports, without the indentation under the nose; and
 `rilem_fracture_energy` gives the fracture energy of a notched beam from its curve, as
 RILEM (1985) defines it. The [case study of six mortar beams](case_mortar.md) compares
-them with beams that were broken.
+them with beams that were broken, and that of [printed concrete](case_printed_concrete.md)
+shows how a uniform beam, without a notch or a weaker layer, damages several sections at once
+and is then too strong.
 
 The same model breaks any section whose nodes are driven by prescribed displacements:
 `SectionSpecimen` of `morphogen.fracture.section` takes sets of nodes (an edge of the

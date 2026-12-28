@@ -3,7 +3,8 @@ docs/case_lattices.md, docs/case_packings.md, docs/case_mortar.md,
 docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_wing_box.md,
 docs/case_alsi_foam.md, docs/case_electrodes.md, docs/case_ded_walls.md,
 docs/case_waam_walls.md, docs/case_pa12_lattices.md,
-docs/case_learned_paths.md, docs/case_printed_polycarbonate.md) stay correct:
+docs/case_learned_paths.md, docs/case_printed_polycarbonate.md,
+docs/case_printed_concrete.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes, and
 come to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one. The
@@ -42,6 +43,7 @@ WAAM_WALLS = DOCS / "case_waam_walls.md"
 PA12_LATTICES = DOCS / "case_pa12_lattices.md"
 LEARNED_PATHS = DOCS / "case_learned_paths.md"
 PRINTED_PC = DOCS / "case_printed_polycarbonate.md"
+PRINTED_CONCRETE = DOCS / "case_printed_concrete.md"
 #: The electrodes of the test of the case of the electrodes: a calendered and an uncalendered
 #: one of each material, those of its sections on the anisotropy and the resolution
 FOUR = ["1-UNCAL", "1-CAL", "6-UNCAL", "6-CAL"]
@@ -126,6 +128,10 @@ PAGES = {
         "SIZES[1], epochs=30": "SIZES[1], epochs=10",
     },
     PRINTED_PC: {"VOXELS = 128  # across a bead": "VOXELS = 64"},
+    PRINTED_CONCRETE: {
+        '"pixels": 40, "width": 0.0625': '"pixels": 20, "width": 0.125',
+        "for strip in (0.05, 0.2):": "for strip in (0.2,):",
+    },
 }
 #: The foam's section on its anisotropy, which reads the raw scans (12 GB, fetched only with
 #: ``MORPHOGEN_ALSI_FOAM_SCANS``; otherwise its snippets stop before the first that fetches
@@ -443,6 +449,30 @@ def test_printed_polycarbonate_case_snippets(tmp_path, monkeypatch):
     assert low < ns["section"].bonded < high
     for name in ("pores", "moduli"):
         assert (tmp_path / f"printed_pc_{name}.png").is_file(), name
+
+
+def test_printed_concrete_case_snippets(tmp_path, monkeypatch):
+    """The printed concrete: from three-point bending, four-point bending is predicted a tenth too
+    strong, cast and across the layers alike, and its interfaces rank the mixes; splitting is too
+    strong everywhere, less so across the layers; the pores that the density gives do not explain
+    the loss of stiffness; the bias on four-point bending does not go with the assumptions."""
+    ns = _run(PRINTED_CONCRETE, tmp_path, monkeypatch)
+    assert len(ns["identified"]) == 31 and len(ns["part"]) == 28
+    bias = {k: ns["pc"].bias(v.values())[0] for k, v in ns["results"].items()}
+    assert bias["bending4", "CAST"] == pytest.approx(1.13, abs=0.02)
+    assert bias["bending4", "U.W"] == pytest.approx(1.10, abs=0.02)
+    assert bias["bending3", "V.U"] == pytest.approx(0.98, abs=0.01)
+    assert bias["splitting", "CAST"] == pytest.approx(1.42, abs=0.1)
+    assert bias["splitting", "W/U"] == pytest.approx(1.30, abs=0.1)
+    assert min(bias["splitting", c] for c in ("V/W", "U/V")) > bias["splitting", "CAST"]
+    results = ns["results"]["bending4", "U.W"].values()
+    assert sum(c.consistent() for c in results) < len(results) / 2
+    along, across = ns["pc"].porous_moduli(ns["lost"])["gaps"]
+    assert 0.97 < across < along < 1.0
+    assert np.median(ns["ratios"](ns["modulus"]["W"], ns["modulus"]["CAST"])) < 0.9
+    assert ns["four"] == pytest.approx(1.13, abs=0.01)
+    for name in ("predictions", "interfaces"):
+        assert (tmp_path / f"printed_concrete_{name}.png").is_file(), name
 
 
 def test_wing_box_case_snippets(tmp_path, monkeypatch):
