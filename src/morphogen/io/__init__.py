@@ -40,7 +40,9 @@ Orientations   ``.ang`` (EDAX/TSL) and ``.ctf`` (Oxford Instruments/HKL) orienta
                orientation volumes of serial sectioning in the files of DREAM.3D
                (``.dream3d``), and their grains (:mod:`morphogen.io.dream3d`); the grain
                structures computed by ExaCA, ``.vtk`` and ``.vti`` with the table of their
-               orientations (:mod:`morphogen.io.exaca`); measured pole figures (``.epf``)
+               orientations (:mod:`morphogen.io.exaca`), and the melting histories of the
+               layers that ExaCA starts from, ``.csv`` and ``.catemp``
+               (:mod:`morphogen.io.melting`); measured pole figures (``.epf``)
                and lists of weighted orientations (``.wts``, ``.tex``) of popLA
                (:mod:`morphogen.io.popla`)
 Sections       the stiffness of a homogenized periodic plate as the section of its shells
@@ -98,6 +100,7 @@ from morphogen.io.exaca import GrainVolume, read_exaca
 from morphogen.io.export import export
 from morphogen.io.gcode import read_gcode, write_gcode
 from morphogen.io.geometry import read_json, write_csv, write_geo, write_json
+from morphogen.io.melting import MeltingHistory, read_melting_history
 from morphogen.io.meshes import (
     read_msh,
     read_ply,
@@ -294,6 +297,7 @@ __all__ = [
     "MESH_FORMATS",
     "EBSDMap",
     "GrainVolume",
+    "MeltingHistory",
     "StructureGenome",
     "abaqus_section",
     "amitex_stiffness",
@@ -326,6 +330,7 @@ __all__ = [
     "read_frd",
     "read_gcode",
     "read_json",
+    "read_melting_history",
     "read_mhd",
     "read_msh",
     "read_npy",

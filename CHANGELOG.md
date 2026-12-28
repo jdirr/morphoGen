@@ -392,12 +392,20 @@ What changed from one version of morphoGen to the next, newest first.
   middle as ferrite, which turns into austenite of the same orientation. The result marks the
   metal that solidified as ferrite, as etching does. The laws of growth can also be powers and
   exponentials (`growth_law`), as in ExaCA. On the etched section of the
-  article (`morphogen.validation.two_phase_steel`), with its nuclei and a pool partly estimated,
-  0.77 of the last layer is ferrite for 0.68 measured, in grains a third to a half smaller,
-  whatever the cells and the estimated pool. On the part P22 one phase gives grains as small as
-  two, where the article finds that the second phase removes very large ones. ExaCA, run on the
-  same pool, agrees: these large grains come, with one phase or two, when the velocity of growth
-  is not limited, and in the files of the article only the runs with two phases limit it.
+  article (`morphogen.validation.two_phase_steel`), with its nuclei and the pool of its simulation,
+  0.82 of the last layer is ferrite for 0.68 measured, whatever the cells and the pool. The size of
+  its grains follows the length of the pool: a fifth under the measurement with a half ellipsoid as
+  long as the simulated pool, equal to it with the melting history itself (below). On the part P22
+  the article finds that the second phase removes very large grains; whether that comes from the
+  ferrite or from the limit put on the velocity of growth depends on the length of its pool, not
+  known here, and is left open.
+* The grains of a printed layer grown from its melting history, as a simulation of the pool gives it
+  (`LaserGrains.grow`; [theory notes](docs/theory.md) §403): where, when and how often each cell
+  melts and how fast it cools, in place of a pool of given shape. `morphogen.io.read_melting_history`
+  reads the files that ExaCA takes (`.csv`, zipped or in an archive, and `.catemp`), whole or in part,
+  and `MeltingHistory.tracks` measures the width, depth, length, speed and cooling rate of the pool of
+  each track. On the history of the calibration part of Rolchigo, Knapp & Coleman (2026), 64 million
+  lines, with nothing fitted, the grains of ferrite are 265 µm² on average for 263.7 measured.
 * The grain structures of printed parts computed by ExaCA, read as polycrystals
   (`morphogen.io.read_exaca`, `GrainVolume`; [measures](docs/measures.md), [theory
   notes](docs/theory.md) §92): its volumes (`.vtk`, or `.vti` as the workflow Myna writes
