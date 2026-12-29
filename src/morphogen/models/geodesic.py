@@ -65,6 +65,15 @@ within the distance ``sqrt(P + R_k^2)`` of it, and every voxel ``u`` of the shor
 to the voxels it wins lies within ``sqrt(d_0(u)^2 + R_k^2)`` of it (as ``d_0(x) <= d_0(u) +
 d(u, x)``): the searches stop at these bounds, and the zones are exact on the lattice
 (:func:`power_zones`).
+
+**Germs set off by a front** (``trigger``, for the ``L^p`` metrics;
+:mod:`morphogen.models.triggered`). A germ is born when a front comes within its own distance
+``d_k`` of it: a first front, plane, that crosses the box along the axis ``front``, or the front
+of another germ. All of them advance at one speed, so the boundaries are conics whose foci
+are the germs, as the marks of the microcracks that open ahead of a fast crack, and the front as
+a whole goes faster than each of them (``front_speed``, an attribute of the realization). The
+plane front leaves the lower face of a box that is not periodic, in which its zone is one more
+cell; a periodic box is in the regime where the front has crossed it many times.
 """
 
 from __future__ import annotations
@@ -83,6 +92,7 @@ from morphogen.kernels import geodesic as _kernels
 from morphogen.models.base import Model, param, register
 from morphogen.models.lattice_field import LatticeField, lattice_shape
 from morphogen.models.nested import _child_seeds
+from morphogen.models.triggered import FrontGerms, front_speed
 from morphogen.seeding import SeedLike, make_rng
 
 METRICS = ("lp", "speed", "field")
@@ -206,9 +216,10 @@ class GeodesicVoronoi(Model):
     geodesic distance (§7.5): of a medium of speeds of growth (the phases of another
     model), or of a Gaussian random function whose variations cost (its relief: from the
     Voronoi tessellation to the catchment basins of the stochastic watershed); with
-    Johnson-Mehl germs born at random delays, or Laguerre germs of random radii (of the
-    power of the metric). Each cell of a phase drawn independently (a mosaic). The geodesic
-    distances are those of a lattice (``cell_size``, ``stencil``)."""
+    Johnson-Mehl germs born at random delays, Laguerre germs of random radii (of the
+    power of the metric), or germs set off by a front that comes near them. Each cell of a
+    phase drawn independently (a mosaic). The geodesic distances are those of a lattice
+    (``cell_size``, ``stencil``)."""
 
     name = "geodesic_voronoi"
     phases: ClassVar[dict[int, str]] = {0: "phase 0", 1: "phase 1"}
@@ -267,6 +278,15 @@ class GeodesicVoronoi(Model):
     phase_fractions: tuple[float, ...] = param(
         (0.5, 0.5), doc="Probabilities of the phases 0, 1, ... of each cell", kind="floats"
     )
+    trigger: Distribution | None = param(
+        None, doc="Metric lp: the distance at which a front sets a germ off, a number or a law "
+        "(each germ its own): a plane front that crosses the box, then those of the germs, all "
+        "of one speed (none: germs born together)", kind="distribution", unit="length",
+    )  # fmt: skip
+    front: str = param(
+        "x", doc="Germs set off by a front: the axis along which the plane front crosses the "
+        "box, x, y or z", kind="str",
+    )  # fmt: skip
 
     def _validate(self) -> None:
         if (self.n_cells is None) == (self.intensity is None):
@@ -301,6 +321,15 @@ class GeodesicVoronoi(Model):
             raise ValueError("phase_fractions: non-negative probabilities summing to 1")
         if self.medium is not None and self.metric != "speed":
             raise ValueError("medium: for the metric speed")
+        if self.trigger is not None:
+            if self.metric != "lp":
+                raise ValueError("trigger: germs set off by a front, for the metric lp")
+            if self.delay > 0.0 or self.radius is not None:
+                raise ValueError("trigger: germs set off by a front are neither Johnson-Mehl "
+                                 "germs (delay) nor Laguerre germs (radius)")  # fmt: skip
+        if self.front not in tuple("xyz"[: self.dimension]):
+            raise ValueError(f"front: one of {', '.join('xyz'[: self.dimension])}, got "
+                             f"{self.front!r}")  # fmt: skip
 
     @property
     def has_level_set(self) -> bool:
@@ -316,13 +345,16 @@ class GeodesicVoronoi(Model):
         size = domain.volume if self.dimension == 3 else domain.lengths[0] * domain.lengths[1]
         return self.n_cells / size
 
+    def _step(self, domain: Domain) -> float:
+        return (float(self.cell_size) if self.cell_size is not None
+                else float(np.max(domain.lengths)) / _DEFAULT_CELLS)  # fmt: skip
+
     def _lattice(self, domain: Domain) -> tuple[Domain, Grid, tuple]:
         """The window of the germs (the domain, dilated by three mean spacings when it is
         not periodic) and the lattice of the distances on it."""
         theta = self.theta(domain)
         spacing = theta ** (-1.0 / self.dimension)
-        h = (float(self.cell_size) if self.cell_size is not None
-             else float(np.max(domain.lengths)) / _DEFAULT_CELLS)  # fmt: skip
+        h = self._step(domain)
         if domain.periodic:
             window, pad = domain, (0, 0, 0)
         else:  # the nearest germ lies within 1.5 spacings but with a chance of 1e-6
@@ -374,8 +406,10 @@ class GeodesicVoronoi(Model):
     def generate(self, domain: Domain, seed: SeedLike = None) -> LatticeField:
         rng, seed_info = make_rng(seed)
         seeds = _child_seeds(rng, seed_info, 2)
-        window, grid, pad = self._lattice(domain)
         local = np.random.default_rng(seeds[1])
+        if self.trigger is not None:
+            return self._set_off(domain, local, seed_info)
+        window, grid, pad = self._lattice(domain)
         germs = self._germs(local, window, domain)
         delays = local.uniform(0.0, float(self.delay), len(germs)) if self.delay > 0 else None
         speeds = None
@@ -412,6 +446,58 @@ class GeodesicVoronoi(Model):
             domain, phases, labels=relabelled,
             attributes={"label_kind": "cells", "n_germs": len(germs),
                         "metric": self.metric},
+            model=self, seed=seed_info,
+        )  # fmt: skip
+
+    def _front_window(self, domain: Domain, axis: int) -> Domain:
+        """The germs that a plane front from the lower face of a box may set off and whose
+        cells may meet it: 1.5 mean spacings and the reach of a germ beyond the upper face, and
+        across the axis as far as the quickest chains of germs wander. In mean spacings, a chain
+        of germs of the reach ``d`` makes steps of ``l = (2 d)^(-(D - 1) / (D + 1))`` along the
+        axis and ``(2 d)^(1 / (D + 1))`` across it, and wanders over a length ``X`` by about
+        ``(X / l)^(2/3)`` steps across: about one voxel in a thousand is then given to another
+        germ than in a window without end."""
+        dim = self.dimension
+        spacing = self.theta(domain) ** (-1.0 / dim)
+        reach = self.trigger.moment(dim) ** (1.0 / dim)
+        d, length = 2.0 * reach / spacing, float(domain.lengths[axis]) / spacing
+        steps = length * d ** ((dim - 1) / (dim + 1))
+        margin = np.full(3, max(1.5, d ** (1.0 / (dim + 1)) * steps ** (2.0 / 3.0)) * spacing)
+        if dim == 2:
+            margin[2] = 0.0
+        lower, upper = domain.lower - margin, domain.upper + margin
+        lower[axis] = domain.lower[axis]
+        upper[axis] = domain.upper[axis] + 1.5 * spacing + reach
+        return Domain(tuple(upper - lower), origin=tuple(lower), periodic=False)
+
+    def _set_off(self, domain: Domain, rng, seed_info) -> LatticeField:
+        """The cells of germs set off by a front (:mod:`morphogen.models.triggered`)."""
+        axes, axis = self.dimension, "xyz".index(self.front)
+        grid = Grid(domain, lattice_shape(domain, self._step(domain), axes))
+        window = domain if domain.periodic else self._front_window(domain, axis)
+        germs = self._germs(rng, window, domain)[:, :axes]
+        p = np.asarray(self.phase_fractions, dtype=float)
+        germ_phases = rng.choice(len(p), size=len(germs) + 1, p=p / p.sum()).astype(np.uint8)
+        reach = np.asarray(self.trigger.sample(rng, len(germs)), dtype=float)
+        if domain.periodic and len(germs):
+            fronts = FrontGerms.steady(germs - domain.lower[:axes], reach, domain.lengths[:axes],
+                                       axis=axis, p=float(self.p))  # fmt: skip
+        else:
+            fronts = FrontGerms.from_plane(germs, reach, start=float(domain.lower[axis]),
+                                           axis=axis, p=float(self.p))  # fmt: skip
+        labels, times = fronts.zones(grid)
+        if fronts.start is None:
+            speed = fronts.speed
+        else:  # from the lower face to the last voxels, by their mean time
+            end = float(np.mean(np.take(times, -1, axis=axis)))
+            speed = (float(domain.lengths[axis]) - 0.5 * float(grid.spacing[axis])) / end
+        present, relabelled = np.unique(labels, return_inverse=True)  # (-1: the plane front)
+        relabelled = relabelled.reshape(grid.shape).astype(np.int32)
+        return LatticeField(
+            domain, germ_phases[present][relabelled], labels=relabelled,
+            attributes={"label_kind": "cells", "n_germs": len(germs), "metric": self.metric,
+                        "front_speed": speed,
+                        "nucleation_times": np.append(fronts.birth, 0.0)[present].tolist()},
             model=self, seed=seed_info,
         )  # fmt: skip
 
@@ -481,6 +567,8 @@ class GeodesicVoronoi(Model):
         out["intensity"] = theta
         if self.delay == 0 and self.radius is None:  # every germ has a cell
             out["mean_cell_volume" if self.dimension == 3 else "mean_cell_area"] = 1.0 / theta
+        if self.trigger is not None and self.trigger.is_constant and self.p == 2.0:
+            out["front_speed"] = front_speed(theta, self.trigger.upper(), self.dimension)
         return out
 
 

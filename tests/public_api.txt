@@ -8279,7 +8279,7 @@ morphogen.models.gaussian.GaussianPhases.summary(self)
 morphogen.models.gaussian.GaussianPhases.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.gaussian.K_CUTOFF
 morphogen.models.gaussian.MARGIN
-morphogen.models.geodesic.GeodesicVoronoi(n_cells=None, intensity=None, metric='speed', p=2.0, medium=None, speeds=(1.0, 1.0), correlation_length=1.0, relief=1.0, delay=0.0, growth_exponent=0.0, radius=None, cell_size=None, stencil=1, dimension=3, phase_fractions=(0.5, 0.5))
+morphogen.models.geodesic.GeodesicVoronoi(n_cells=None, intensity=None, metric='speed', p=2.0, medium=None, speeds=(1.0, 1.0), correlation_length=1.0, relief=1.0, delay=0.0, growth_exponent=0.0, radius=None, cell_size=None, stencil=1, dimension=3, phase_fractions=(0.5, 0.5), trigger=None, front='x')
 morphogen.models.geodesic.GeodesicVoronoi.expected_count(self, domain)
 morphogen.models.geodesic.GeodesicVoronoi.generate(self, domain, seed=None)
 morphogen.models.geodesic.GeodesicVoronoi.has_level_set
@@ -10617,6 +10617,13 @@ morphogen.models.trees.Tree.size
 morphogen.models.trees.Tree.values(self, points, band)
 morphogen.models.trees.plane(axis, offset, side)
 morphogen.models.trees.tree_of(micro, depth=0.0, name='')
+morphogen.models.triggered.FrontGerms(germs, reach, birth, parent, axis=0, p=2.0, start=0.0, lengths=None, advance=0.0, turns=None, chain=None)
+morphogen.models.triggered.FrontGerms.from_plane(cls, germs, reach, *, start=0.0, axis=0, p=2.0)
+morphogen.models.triggered.FrontGerms.speed
+morphogen.models.triggered.FrontGerms.steady(cls, germs, reach, lengths, *, axis=0, p=2.0)
+morphogen.models.triggered.FrontGerms.zones(self, grid)
+morphogen.models.triggered.PERCOLATION
+morphogen.models.triggered.front_speed(intensity, reach, dimension=2)
 morphogen.models.tubules.JAMMING
 morphogen.models.tubules.LUMEN
 morphogen.models.tubules.MATRIX
