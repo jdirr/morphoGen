@@ -175,12 +175,81 @@ def test_the_path_stops_once_it_repeats():
     assert len(problem.solve().fronts(5)) == 5
 
 
+def test_a_map_short_against_the_bend_of_the_front():
+    """Bands along a growth of one pixel: the front bends for many periods of the map before its
+    growth is steady, and needs the mean toughness, whatever the machine (the path once stopped
+    after twelve periods, 26 % too low for these bands)."""
+    bands = np.where(np.arange(256) < 77, 3.0, 1.0)[None]
+    problem = CrackFrontProblem(bands)
+    front = problem.solve()
+    assert front.periods > 24 and front.toughness == problem.peak()
+    assert front.toughness == pytest.approx(problem.mean, rel=3e-3)
+    ends = front.front(front.steady), front.front(len(front.order))
+    np.testing.assert_allclose(ends[1] - ends[0], 1.0, rtol=1e-12)
+    tests = [0.0, 1e-9, 0.01, 1.0, math.inf]
+    measured = problem.measured(tests)
+    assert measured == pytest.approx(problem.mean, rel=3e-3)
+    for stiffness, value in zip(tests, measured, strict=True):
+        assert front.growth(stiffness).toughness == pytest.approx(value, rel=1e-6)
+    # an image one voxel thick, across it: the option stiffness changed the toughness
+    image = VoxelImage((np.arange(64) < 20).astype(int)[None, :, None], 1 / 64, periodic=True)
+    for stiffness in ((), (0.0, 1.0)):
+        front = front_toughness(image, {0: 1.0, 1: 3.0}, ["x"], stiffness=stiffness)["xz"]
+        assert front.average == pytest.approx(1 + 2 * 20 / 64, rel=5e-3)
+        assert front.measured == pytest.approx(front.average, rel=5e-3)
+
+
 def test_a_map_crossed_once():
     gamma = discs(40, 32, 8, 2.0, seed=4)
-    front = CrackFrontProblem(gamma, periodic=False).solve()
+    problem = CrackFrontProblem(gamma, periodic=False)
+    front = problem.solve()
     assert front.periods == 1 and front.steady == 0
     assert front.front(len(front.order)).max() == pytest.approx(40.0)
     assert front.toughness <= CrackFrontProblem(gamma).peak() * 1.01  # (it meets every front)
+    # what the specimens measure: a dead load the largest need, whatever the others asked for with
+    # it, the stiffest the mean one, and any other its resistance curve, repeated
+    tests = [0.0, 1e-9, 0.01, 0.1, 1.0, math.inf]
+    measured = problem.measured(tests)
+    assert measured[0] == problem.peak() == front.toughness
+    assert measured[1] == pytest.approx(front.toughness, rel=1e-6)
+    assert measured.tolist() == sorted(measured, reverse=True)
+    for stiffness, value in zip(tests, measured, strict=True):
+        grown = front.growth(stiffness)
+        assert grown.toughness == pytest.approx(value, rel=1e-9)
+        assert grown.position[0] == 0 and grown.driving[0] == front.needed[0]
+        supplied = []
+        for needed, advance in ((front.needed, front.step), (front.coarse, 2 * front.step)):
+            load = np.tile(needed.astype(float), 3)
+            if stiffness < math.inf:
+                fall = stiffness * advance / front.points * np.arange(len(load))
+                load = np.maximum.accumulate(load + fall) - fall
+            supplied.append(load[-len(needed) :].mean())
+        assert value == pytest.approx(2 * supplied[0] - supplied[1], rel=1e-9)
+
+
+def test_a_plane_in_a_void():
+    """A plane that lies in a void, or a strip of one: crossed for nothing, whatever the machine."""
+    void = CrackFrontProblem(np.zeros((8, 48)))
+    front = void.solve()
+    assert void.peak() == front.toughness == void.mean == void.variation == 0.0
+    assert front.growth(0.5).toughness == pytest.approx(0.0, abs=1e-12)
+    assert front.growth(0.5).loss == 0.0
+    assert void.measured([0.0, 1.0, math.inf]) == pytest.approx(0.0, abs=1e-12)
+    with pytest.raises(ValueError, match="void"):
+        void.drive(1.0, duration=1.0)
+    study = toughness_size([void] * 3, (1, 2, 3))
+    assert study.limit == 0.0 and study.size(0.05) == 0.0
+    image = balls(16)
+    image.data[:, :, 6:10] = 2
+    fronts = front_toughness(image, {0: 1.0, 1: 2.0, 2: 0.0}, ["z"], planes=4)
+    assert (fronts["zx"].toughness > 0).tolist() == [True, False, True, True]
+    options = {"toughness": 1.0, "normals": ["z", "x"], "planes": 1, "strips": [3, 4, 5]}
+    materials = {0: Material(young=1.0, poisson=0.3), 1: Material(young=2.0, poisson=0.3),
+                 2: Material(void=True)}  # fmt: skip
+    res = homogenize(image, materials, properties=("crack_front",),
+                     crack_front=options)["crack_front.periodic"]  # fmt: skip
+    assert res["toughness_zx"] == res["limit_zx"] == res["width_zx"] == 0.0
+    assert res["toughness_xy"] > 0 and res["anisotropy"] == math.inf
 
 
 # --- an independent algorithm ----------------------------------------------------------------
@@ -327,6 +396,8 @@ def test_smooth_and_jerky_growth():
     assert pulses.quiet() > 0.5 and smooth.quiet() == 0.0
     held = noisy.drive(1e-3, 1.0, duration=1.0, start=0.2)
     assert held.rest > 0.9 and held.position[-1] < 0.1
+    still = problem.drive(0.1, 0.0, duration=1.0, start=0.2)  # (the load rises until the end)
+    assert still.position[-1] == 0 and still.highest == pytest.approx(0.3, rel=1e-9)
 
 
 # --- the size of the specimens ------------------------------------------------------------------
@@ -437,6 +508,15 @@ def test_cleavage_and_interfaces():
                                         interfaces={"phases": 0.5})  # fmt: skip
     assert np.count_nonzero(weak.toughness == 0.5) == 4 * 16  # two interfaces, two voxels each
     assert weak.peak(step=1 / 128) == pytest.approx(weak.mean, rel=5e-3)
+    # the opposite faces of an image that does not repeat do not touch
+    single = VoxelImage(data, 1.0, periodic=False)
+    for body, places in ((image, [0, 7, 8, 15]), (single, [7, 8])):
+        cracks = {"normal": "x", "growth": "y"}
+        weak = CrackFrontProblem.from_image(body, 1.0, interfaces=0.5, **cracks)
+        assert np.flatnonzero(weak.toughness[0] == 0.5).tolist() == places
+        weak = CrackFrontProblem.from_image(body.with_data(0 * data), 1.0, grains=data,
+                                            interfaces={"grains": 0.5}, **cracks)  # fmt: skip
+        assert np.flatnonzero(weak.toughness[0] == 0.5).tolist() == places
 
 
 def test_the_property_of_the_homogenization():
@@ -464,6 +544,14 @@ def test_the_property_of_the_homogenization():
     names = [n for n, v in res.items() if isinstance(v, float)]
     assert sorted(names) == sorted(front_entry_names(strips))
     assert crack_front_options({"toughness": 1.0, "arm": 2.0})["kernel"](0.0) == 0.0
+    # an image one voxel thick: the planes whose front has the pixels for the strips
+    thin = image.with_data(image.data[:, :, :1])
+    strips = {"toughness": 2.0, "strips": [1, 2, 4], "planes": 3}
+    with pytest.raises(ValueError, match=r"fronts of xy, yx in this image: .*normals"):
+        homogenize(thin, materials, properties=("crack_front",), crack_front=strips)
+    strips |= {"normals": "z", "strips": [3, 4, 5]}
+    res = homogenize(thin, materials, properties=("crack_front",), crack_front=strips)
+    assert res["crack_front.periodic"]["width_zx"] >= 0
 
 
 @pytest.mark.parametrize(("options", "message"), [

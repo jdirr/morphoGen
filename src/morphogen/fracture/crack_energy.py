@@ -592,42 +592,27 @@ class CrackEnergy:
         }
 
 
-class CrackEnergyProblem:
-    """The effective crack energy of the voxel ``image`` of a periodic cell (see the module).
+class _Voxels:
+    """The toughness of the voxels of an ``image``, from the arguments of
+    :class:`CrackEnergyProblem`. ``wrap``: the opposite faces of the image touch (default: if it
+    is periodic), and an interface may lie there."""
 
-    ``toughness``: one value, or one for each phase: a number (0: a void), three numbers (the
-    toughnesses of the cracks normal to the axes 1, 2 and 3 of the phase) or the symmetric
-    tensor ``G`` of ``|G n|``; or a :class:`~morphogen.fracture.toughness.Toughness`.
-    ``interfaces``: the toughness of the interfaces, one value for every pair of phases, or a
-    dict of the keys ``"phases"``, ``"grains"`` (the boundaries of the grains of one phase) and
-    pairs (``(0, 1)`` or ``"0-1"``). ``grains`` (the label of each voxel: an image or an array)
-    and ``orientations`` (the Bunge angles of each label, in degrees) turn the axes of the
-    anisotropic phases. An image one voxel thick is a section of the plane, its cracks
-    normal to it."""
-
-    #: The passes that clip the flow of the lower bound, at most, and their relaxation
-    PASSES = 30
-    RELAXATION = 1.9
-
-    def __init__(self, image, toughness, *, interfaces=None, grains=None, orientations=None):
+    def __init__(self, image, toughness, interfaces=None, grains=None, orientations=None, *,
+                 wrap: bool | None = None):  # fmt: skip
         if not isinstance(image, VoxelImage):
             image = VoxelImage(np.asarray(image), periodic=True)
         if image.data.dtype.kind not in "iub":
-            raise ValueError("the crack energy needs an integer phase image")
-        if not image.periodic:
-            log.info("crack energy: the image is treated as the cell of a periodic medium")
+            raise ValueError("the toughness by phase needs an integer phase image")
         self.image = image
         self.shape = image.shape
-        spacing = np.asarray(image.spacing, dtype=float)
-        self._inv = spacing.min() / spacing
         if grains is not None:
             grains = np.asarray(grains.data if isinstance(grains, VoxelImage) else grains)
             if grains.shape != self.shape:
                 raise ValueError("grains: one grain label per voxel of the image")
-        self._materials(toughness, interfaces, grains, orientations)
-        self._poisson = _Poisson(self.shape, self._inv)
+        self._materials(toughness, interfaces, grains, orientations,
+                        bool(image.periodic) if wrap is None else wrap)  # fmt: skip
 
-    def _materials(self, toughness, interfaces, grains, orientations) -> None:
+    def _materials(self, toughness, interfaces, grains, orientations, wrap: bool) -> None:
         """The material of each voxel (``mat``) and the tables of the materials: their three
         toughnesses, their axes, their phase, and whether they lie along an interface."""
         from morphogen.fracture.toughness import Toughness
@@ -669,7 +654,7 @@ class CrackEnergyProblem:
                 mat[here] = len(semi) + inverse
             else:
                 if np.ptp(sizes) > 0 and grains is not None:
-                    log.info("crack energy: the axes of the phase %d are those of the sample (no "
+                    log.info("toughness: the axes of the phase %d are those of the sample (no "
                              "orientations)", p)  # fmt: skip
                 rotations = axes[None]
                 mat[here] = len(semi)
@@ -694,6 +679,8 @@ class CrackEnergyProblem:
                 if math.isfinite(boundary):
                     value = np.where((index == other) & (grains != np.roll(grains, -1, axis)),
                                      boundary, value)  # fmt: skip
+                if not wrap:
+                    value[(slice(None),) * axis + (-1,)] = math.inf
                 limit = np.minimum(limit, np.minimum(value, np.roll(value, 1, axis)))
             lowered = limit < semi[mat].max(axis=-1)
             if lowered.any():
@@ -715,11 +702,37 @@ class CrackEnergyProblem:
         self.void = self.semi.max(axis=1) == 0
         self._used = np.unique(self.mat)
 
-    # -- the toughness along a normal --
-
     def _along(self, normal) -> np.ndarray:
         """``|G n|`` of each material."""
         return np.linalg.norm(self.semi * (self.turn @ normal), axis=1)
+
+
+class CrackEnergyProblem(_Voxels):
+    """The effective crack energy of the voxel ``image`` of a periodic cell (see the module).
+
+    ``toughness``: one value, or one for each phase: a number (0: a void), three numbers (the
+    toughnesses of the cracks normal to the axes 1, 2 and 3 of the phase) or the symmetric
+    tensor ``G`` of ``|G n|``; or a :class:`~morphogen.fracture.toughness.Toughness`.
+    ``interfaces``: the toughness of the interfaces, one value for every pair of phases, or a
+    dict of the keys ``"phases"``, ``"grains"`` (the boundaries of the grains of one phase) and
+    pairs (``(0, 1)`` or ``"0-1"``). ``grains`` (the label of each voxel: an image or an array)
+    and ``orientations`` (the Bunge angles of each label, in degrees) turn the axes of the
+    anisotropic phases. An image one voxel thick is a section of the plane, its cracks
+    normal to it."""
+
+    #: The passes that clip the flow of the lower bound, at most, and their relaxation
+    PASSES = 30
+    RELAXATION = 1.9
+
+    def __init__(self, image, toughness, *, interfaces=None, grains=None, orientations=None):
+        super().__init__(image, toughness, interfaces, grains, orientations, wrap=True)
+        if not self.image.periodic:
+            log.info("crack energy: the image is treated as the cell of a periodic medium")
+        spacing = np.asarray(self.image.spacing, dtype=float)
+        self._inv = spacing.min() / spacing
+        self._poisson = _Poisson(self.shape, self._inv)
+
+    # -- the toughness along a normal --
 
     def mean(self, normal="x") -> float:
         """The mean of the toughness of the cracks of a ``normal`` over the voxels."""

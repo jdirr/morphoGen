@@ -234,7 +234,7 @@ def _law(width, count, toughness, scatter, tests, exponent: float) -> tuple:
         w, n, values = width[first:], count[first:], toughness[first:]
         spread = _spread(w, n, scatter[first:], tests, exponent)
         error = np.sqrt(spread[:, 0] * w[:, None] ** -spread[:, 1] / n[:, None])
-        weight = 1.0 / np.maximum(error, 1e-6 * values)
+        weight = 1.0 / np.maximum(error, 1e-6 * np.where(values > 0, values, 1e-30))
         rows = np.zeros((len(w), k, 1 + k))
         rows[..., 0] = 1.0
         rows[:, np.arange(k), 1 + np.arange(k)] = w[:, None] ** -exponent
