@@ -170,6 +170,11 @@ with them.
   bulk and of the layer interface identified on one bending test
   (:class:`~morphogen.validation.printed_concrete.StrengthCurves`) and the other tests predicted
   from them (:func:`~morphogen.validation.printed_concrete.predict`);
+* :mod:`morphogen.validation.printed_auxetics`: the printed bow-tie cells of Giorleo et al.
+  (2026), nine shapes with short or continuous glass fibres: their tables, the marks read on
+  their photographs (:class:`~morphogen.validation.printed_auxetics.Marks`), their specimens
+  (:func:`~morphogen.validation.printed_auxetics.specimen`) and the filament along their walls
+  (:func:`~morphogen.validation.printed_auxetics.glass_filament`);
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented

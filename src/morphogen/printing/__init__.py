@@ -14,6 +14,9 @@ toolpaths of parts; with them, the checks of printability and the fixes of
 * :mod:`~morphogen.printing.deposited_walls`: walls of directed energy deposition as built
   (:class:`DepositedWall`), the relief of their faces identified in a scan, drawn with the
   same statistics, and what it does to their stiffness (:func:`section_moduli`);
+* :mod:`~morphogen.printing.lined_walls`: walls lined with continuous fibres, strips of filament
+  that follow the walls of a sheet (:class:`Lining`, :class:`LinedWalls`): their stiffness point
+  by point, their moduli in stretching and in bending, and the compression that kinks them;
 * :func:`printability`: what a process cannot build in a part, on its voxels and exactly
   for the struts of lattices (a :class:`~morphogen.analysis.printability.Printability`,
   its findings and the map of the voxels at fault); :func:`build_directions` ranks the
@@ -68,6 +71,7 @@ from morphogen.printing.asbuilt import (
 )
 from morphogen.printing.beads import printed_solid
 from morphogen.printing.deposited_walls import DepositedWall, FaceRelief, section_moduli
+from morphogen.printing.lined_walls import LinedWalls, Lining
 from morphogen.printing.literature import (
     Comparison,
     Evidence,
@@ -98,6 +102,8 @@ __all__ = [
     "Evidence",
     "FaceRelief",
     "Finding",
+    "LinedWalls",
+    "Lining",
     "Printability",
     "Process",
     "Toolpath",

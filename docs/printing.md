@@ -326,6 +326,37 @@ even = section_moduli(left - right, 0.5 * (left + right))
 even["mean"], even["tension_along"], even["bending_up"]  # the even plates as stiff, mm
 ```
 
+### Walls lined with continuous fibres
+
+Some printers lay a filament of continuous fibres along the walls of a part, in some of its layers.
+`Lining` describes the strips along the two sides of a wall, `LinedWalls` lays them in the mesh of a
+sheet and gives its stiffness point by point ([theory notes](theory.md) §429):
+
+```python
+from morphogen.homogenization import Material, PlaneCell
+from morphogen.laminates.plies import Ply
+from morphogen.mesh.triangles import section_mesh
+from morphogen.printing import LinedWalls, Lining
+
+lattice = mg.models.AuxeticLattice(
+    rib_length=12.0, angle=-30.0, length_ratio=2.0, thickness=2.4, corner_radius=0.6
+)
+mesh = section_mesh(lattice.generate(lattice.cell_domain(1)), size=0.8, phases="solid", order=2)
+nylon = Material(young=1000.0, poisson=0.35)  # MPa
+filament = Ply.orthotropic(
+    "glass", E1=21000, E2=2300, G12=800, nu12=0.3, thickness=0.1, density=1.6
+)
+lining = Lining(0.6, offset=0.4, share=0.5)  # mm: 0.4 mm of nylon first, in half of the layers
+lining.wall_moduli(2.4, 21000.0, 1000.0)  # a straight wall, stretched and bent: MPa
+walls = LinedWalls(mesh, lining)
+lined = PlaneCell(mesh, walls.stiffness(filament, nylon)).moduli()
+walls.length(), lined["E2"] / PlaneCell(mesh, nylon).moduli()["E2"]  # mm a layer; the gain
+```
+
+The strips are placed from the surface, and the offset counts as much as their number: a wall
+that bends is stiffened by what lies far from its middle. `walls.kinking` says where the fibres are
+pressed enough to kink.
+
 ## STL and 3MF
 
 `mg.export` (`morphogen.io.printing.write_part`) writes the closed surface of the solid of

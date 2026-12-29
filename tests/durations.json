@@ -27,7 +27,7 @@
   "test_cad_structures.py": {"fast": 25},
   "test_calculix_structures.py": {"fast": 12},
   "test_carbon_ply.py": {"fast": 17},
-  "test_cases.py": {"fast": 33, "slow": 546},
+  "test_cases.py": {"fast": 47, "slow": 546},
   "test_closure_reorientation.py": {"fast": 388, "slow": 146},
   "test_coarsening.py": {"slow": 22},
   "test_code_aster.py": {"fast": 6},
