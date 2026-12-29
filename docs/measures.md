@@ -216,6 +216,34 @@ The [benchmark of descriptors](benchmarks.md#descriptors-of-random-structures) c
 descriptors made of these measures, on images of one volume fraction and one specific surface:
 how often each recognizes the structure, and how well it predicts the conductivity.
 
+### The surface of an image one voxel thick
+
+`specific_surface` reads an image one voxel thick by its faces:
+
+| The image | It stands for | `specific_surface` |
+|---|---|---|
+| In a box: a micrograph, one slice of a scan | a section of an isotropic medium | `S_V = 4 L_A / π` |
+| Periodic: the cell of a planar structure or of parallel fibres | a medium that repeats along its thickness | `S_V = L_A` |
+
+`L_A` is the length of the boundaries per unit area. `layer()` keeps the periodicity of the
+volume, so that a layer of a periodic volume is read as a section with `periodic=False`:
+
+```python
+import morphogen as mg
+from morphogen.analysis import specific_surface
+
+model = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3)
+volume = model.generate(mg.Domain.cube(24.0, periodic=True), seed=0).voxelize(shape=128)
+section = volume.layer(axis=2)
+print(model.theory()["specific_surface"], specific_surface(volume))  # 0.749, 0.721
+print(specific_surface(section, periodic=False))  # 0.748, from this one section
+print(specific_surface(section))  # 0.575: its walls, repeated along z
+```
+
+Walls or parallel fibres in a box are no section of an isotropic medium: take `π/4` of the
+value for them. `minkowski` reads the integral of mean curvature in the same way
+([theory notes](theory.md) §8, §39).
+
 ### Persistent homology
 
 `persistence(image, phase=1)` filters a phase by its signed distance: minus the distance to

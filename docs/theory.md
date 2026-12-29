@@ -263,6 +263,15 @@ lines is $P_L = S_V/2$.
   angle of the Voronoi cells of $\pm d/|d|$ on the unit sphere (3 axes: $w = 1/3$; 13
   directions: axes 0.0916, face diagonals 0.0740, body diagonals 0.0704 for cubic
   voxels).
+* **An image one voxel thick** stands for one of two things:
+  * In a box, it is a plane section, such as a micrograph. It holds the lines of its plane
+    alone. Their mean, each direction weighted by its sector of the circle, gives
+    $S_V = 2\langle P_L\rangle = \frac{4}{\pi} L_A$ of an isotropic medium (Saltykov), with
+    $L_A$ the length of the boundaries per unit area. Up to 1.6.0 the directions across the
+    thickness counted for zero, and $S_V$ was a third of this on cubic voxels.
+  * Periodic, it repeats along its thickness, like the cell of parallel fibres. Its boundaries
+    are walls, and $S_V = L_A$. The 13 directions are kept there. They fall short of $L_A$ by
+    2 % on cubic voxels, and by up to 11 % on voxels much thicker than their sides.
 * Biases, both tested:
   * the quadrature is exact for isotropic structures and has up to 7 % error for
     planes aligned with the grid;
@@ -4261,7 +4270,9 @@ covariance. For a Gaussian field of mean `m`, standard deviation `s` and correla
 genus). `minkowski` gives their densities `V_V`, `S_V`, `M_V` and `χ_V`; `M_V = 2π χ_A`
 (Crofton), `χ_A` the Euler characteristic per unit area of the plane sections normal to
 the three axes, counted like `χ` in 3D (pixels − pairs of 4-neighbours + 2 × 2 blocks;
-exact on average for isotropic structures, the mean of three planes otherwise).
+exact on average for isotropic structures, the mean of three planes otherwise). An image one
+voxel thick in a box is one section, that of its plane. No section gives `χ_V`: for such an
+image it stays the Euler characteristic of the voxels over their volume.
 `minkowski_curves` gives the four densities of the excursion sets `{Z > u}` of a
 grey-level image, and `parallel_sets` those of a phase eroded and dilated by balls, all
 their levels counted in one pass (§441). Closed forms: Miles' formulae for Boolean models
