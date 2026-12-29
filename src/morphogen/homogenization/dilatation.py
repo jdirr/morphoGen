@@ -516,15 +516,108 @@ def fill_bar(nodes, elements, order, gp, wts, finite, moduli, vl, vr, kappa, fve
     _set_threads(restored)
 
 
+# -- the pressures of the elements as unknowns of the iteration --------------------------------
+
+
+@njit(cache=True, inline="always")
+def _inverse_of(base, i, f, fit):
+    """``F^-T`` of the point ``i`` (its gradient ``base``) into ``fit``; false for an
+    inverted point."""
+    for k in range(9):
+        f[k // 3, k % 3] = base[i, k] + (1.0 if k % 4 == 0 else 0.0)
+    det = _det3(f)
+    if det <= 0.0:
+        return False
+    _inverse_transpose(f, det, fit)
+    return True
+
+
+@njit(cache=True)
+def element_pressures(kept, wts, ng, base, out):
+    """The mean Kirchhoff pressures ``tau_bar`` of the elements in ``F``-bar (a third of
+    the trace, positive in tension), from the stresses ``kept`` of the behaviours at
+    ``F_bar`` and the gradients ``base`` of the points (:func:`conjugate_piola`), into
+    ``out``."""
+    f = np.empty((3, 3))
+    fit = np.empty((3, 3))
+    alpha = np.empty(ng)
+    finv = np.empty((ng, 9))
+    for e in range(out.size):
+        out[e] = 0.0
+        if not _element_scales(base, wts, ng, e, f, fit, alpha, finv):
+            continue
+        vol = 0.0
+        for g in range(ng):
+            i = e * ng + g
+            pf = 0.0
+            for k in range(9):
+                pf += kept[i, k] * (base[i, k] + (1.0 if k % 4 == 0 else 0.0))
+            vol += wts[i]
+            out[e] += wts[i] * alpha[g] * pf / 3.0
+        out[e] /= vol
+
+
+@njit(cache=True)
+def pressure_stresses(excess, ng, base, out):
+    """The first Piola-Kirchhoff stresses ``pi F^-T`` of the points for a pressure ``pi``
+    of each element (``excess``) added to its own, into ``out`` (points x 9)."""
+    f = np.empty((3, 3))
+    fit = np.empty((3, 3))
+    for i in range(out.shape[0]):
+        valid = _inverse_of(base, i, f, fit)
+        for k in range(9):
+            out[i, k] = excess[i // ng] * fit[k // 3, k % 3] if valid else 0.0
+
+
+@njit(cache=True)
+def pressure_moduli(excess, ng, base, moduli):
+    """The moduli of the points (:func:`bar_moduli_finite`) for a pressure ``pi`` of each
+    element (``excess``) added to its own: ``- pi B`` added in place."""
+    f = np.empty((3, 3))
+    fit = np.empty((3, 3))
+    for i in range(moduli.shape[0]):
+        pi = excess[i // ng]
+        if pi == 0.0 or not _inverse_of(base, i, f, fit):
+            continue
+        for r in range(9):
+            for c in range(9):
+                moduli[i, r, c] -= pi * fit[c // 3, r % 3] * fit[r // 3, c % 3]
+
+
+@njit(cache=True)
+def pressure_changes(grads, wts, ng, vr, kappa, fvec, out):
+    """The first-order changes of the mean Kirchhoff pressures of the elements for the
+    increments ``grads`` of the gradients of their points (points x 9), with the vectors of
+    the tangent (:func:`bar_moduli_finite`): ``(q_R . du + k c . du) / V``, into ``out``."""
+    for e in range(out.size):
+        vol = 0.0
+        kap = 0.0
+        volume_change = 0.0
+        own = 0.0
+        for g in range(ng):
+            i = e * ng + g
+            w = wts[i]
+            vol += w
+            kap += w * kappa[i]
+            for r in range(9):
+                volume_change += w * fvec[i, r] * grads[i, r]
+                own += w * vr[i, r] * grads[i, r]
+        out[e] = (own + kap * volume_change / vol) / vol
+
+
 __all__ = [
     "INTEGRATIONS",
     "bar_moduli",
     "bar_moduli_finite",
     "conjugate_piola",
     "conjugate_stresses",
+    "element_pressures",
     "fill_bar",
     "integration_of",
     "mean_gradients",
     "mean_strains",
     "nearly_incompressible",
+    "pressure_changes",
+    "pressure_moduli",
+    "pressure_stresses",
 ]

@@ -199,8 +199,9 @@ materials:
       the shear modulus is that of the law of Ogden fitted to the tests of Treloar in
       simple tension, pure shear and equibiaxial tension up to stretches of 7 (its three
       terms of 6.3, 0.012 and -0.1 kgf/cm^2, behaviour hyperelasticity); the bulk modulus,
-      density and thermal values typical of rubbers. The near incompressibility slows the
-      solvers; a smaller bulk modulus (a hundred times the shear) is often enough.
+      density and thermal values typical of rubbers. A smaller bulk modulus (a hundred
+      times the shear) is often enough for a rubber free to widen, and quicker with the
+      FFT solver; not for one that fills closed pores, whose pressure follows from it.
 
   pdms_sylgard_184:
     title: silicone elastomer PDMS (Sylgard 184)
@@ -208,16 +209,21 @@ materials:
     description: polydimethylsiloxane, base and curing agent 10 to 1
     aliases: [pdms, sylgard_184, silicone]
     temperature: 25 °C
-    young: 1.32 MPa
-    poisson: 0.49
+    bulk: 1.18 GPa
+    shear: 0.44 MPa
     density: 1030 kg/m^3
     conductivity: 0.27 W/(m K)
     expansion: 340 ppm/K
     permittivity: 2.72
     tensile_strength: 6.7 MPa
-    sources: [johnston_2014, dow_sylgard, typical]
+    sources: [johnston_2014, adams_2026, dow_sylgard]
     note: >-
-      Young's modulus of the elastomer cured at 25 °C (Johnston et al.; 2.97 MPa cured
-      at 200 °C); its density, conductivity, expansion, permittivity (100 Hz) and strength
-      those of its producer; Poisson's ratio typical of the nearly incompressible
-      elastomer.
+      the shear modulus is a third of the Young's modulus of the elastomer cured at 25 °C,
+      1.32 MPa (Johnston et al.; 2.97 MPa cured at 200 °C); the bulk modulus that of the
+      speed of the longitudinal waves, 1072 m/s, measured by transient gratings (Adams et
+      al.: 1.16 to 1.23 GPa for 10 or 20 parts to 1 cured at 25 or 120 °C, hence the same
+      for all; an adiabatic modulus, a little above that of a slow test); Poisson's ratio
+      is then 0.4998. The density, conductivity, expansion, permittivity (100 Hz) and
+      strength are those of its producer. A Poisson's ratio of 0.49, often assumed, gives a
+      bulk modulus of 22 MPa, fifty times too small: harmless where the elastomer is free
+      to widen, but not where it fills closed pores.

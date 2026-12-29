@@ -43149,6 +43149,271 @@ three cells against a code with nothing in common, on the outline closed by shap
 Triangle (0.002 on the ratio, 2 % on the stiffness); the dimensions of the drawing; the central cell
 of five rows against the infinite lattice; the numbers of the case study.
 
+## 431. Loading in stages: a component that passes from strain to stress control (`homogenization.paths`)
+
+**Why.** A cell pressed by its strain, held, then released has no strain to prescribe at the
+end: it springs back to a shape that is part of the answer. So has a cell loaded to a stress
+and then held at the strain that this stress has given. A path whose components each keep one
+control, a strain or a stress, from the first time to the last cannot say it.
+
+**A control per segment.** In a path in stages, each of the six macroscopic components is a
+strain or a stress in each segment between two times. The unknowns of a segment are the
+fluctuation and the macroscopic strains of the components under stress control. Where a
+component changes its control at a time $t_k$, its new one starts from the value that the
+solution has reached there, $\bar X_k$ (the strain that the stress has given, or the stress
+that the strain has given), and goes linearly to the value at the end of the segment,
+
+$$X(t) = \bar X_k + \frac{t - t_k}{t_{k+1} - t_k}\,(X_{k+1} - \bar X_k),$$
+
+or keeps $\bar X_k$ (`hold`). Neither the strain nor the stress jumps, whatever the solution.
+In a line, `t=0,10,20,21 E33=0,-0.4,-0.4,-` presses a cell, holds it and releases it; in a
+mapping, `strain: {"33": [0, -0.4, -0.4, null]}`: a component that nothing prescribes is free,
+its stress going to zero over the segment. With `strain: {"33": [0, -0.4, null, null]}` and
+`stress: {"33": [null, null, hold, 0]}` the stress reached is held (creep), then released.
+
+**The first iterate of a segment.** The predictions of the steps before a change of control
+are of no use after it. Another difficulty is that of the points that were flowing: they
+are on their yield surface up to the round-off, on one side or the other. From inside, the
+first tangent is the elastic one; from outside, the elastoplastic one, for a release that is
+elastic. Without hardening the latter is singular, and the release does not start. The first
+iterate is therefore the state reached moved back by $10^{-6}$ of the last increment, in
+strain and in fluctuation: the points unload, and their first tangent is the elastic one. The
+converged step does not depend on it.
+
+**Where.** The paths of volume elements by finite elements and by FFT, of cells whose walls
+touch (`ContactCell`) and of material points (`simulate_point`), in small and finite strains.
+With the mixed conditions (the faces of the box stay plane and parallel), the normal
+components may now be stresses, whose strains are then unknowns: the sides of a cell between
+its planes of symmetry are free to move, and stay plane. The input files written for other
+solvers need one control per component, as do the
+transformation fields, the phase field and the arc length of a cell: they refuse a path in
+stages and name the components that change.
+
+**Validation** (`tests/test_staged_paths.py`). An elastoplastic bar with linear hardening
+pulled, held, released and pulled again: its stress, the strain that the release leaves (that
+of the loading less $\sigma/E$) and its hardening, against the exact solution to $10^{-9}$ in small
+strains, and in logarithmic strains to $10^{-6}$ in finite ones. The stress reached by a linear
+viscoplastic bar without hardening, held: its creep at the rate of its overstress. A laminate of
+a hardening and of an elastic layer pulled and released, by finite elements (Newton, fixed
+point) and by FFT: its layers keep opposite stresses, and the path driven by the six strains so
+reached ends at zero stress. A block between sliding plane faces, its lateral faces free: its
+Young's modulus, and no strain after the release.
+
+## 432. A deformed cell filled with a new material, and loaded again (`homogenization.filling`)
+
+**Why.** Some composites are made in two times: a skeleton is printed, deformed, sometimes
+fixed in its new shape, and only then filled. Its filler is born free of stress in the
+deformed pores, while the skeleton remembers: its walls have yielded and hold residual
+stresses. Folding the skeleton first changes how closed its pores are, hence the pressure that
+a nearly incompressible filler takes (Li, Xu, Wang, Li, Wan, Huang & Chen 2027 do it with a
+polymer of shape memory and a silicone). The same holds for a foam crushed and then injected.
+
+**The deformed cell as reference.** Let $F_0(X)$ be the gradient of the skeleton when the
+cell is filled, $J_0$ its determinant and $z_0$ its internal variables. The deformed cell
+becomes the reference configuration. Under a gradient $F$ of the filled cell, a point of the
+skeleton has the gradient $F F_0$ from its natural state, and its law, unchanged, is evaluated
+there from $z_0$. With $P$ and $A = \partial P/\partial F$ the nominal stress and the tangent
+of that law, the nominal stress of the new reference and its tangent are
+
+$$P' = \frac{1}{J_0}\,P(F F_0)\,F_0^T,\qquad A'_{iKjL} = \frac{1}{J_0}\,A_{iMjN}\,
+(F_0)_{KM}\,(F_0)_{LN},$$
+
+which conserve the Kirchhoff stress per unit volume of the natural state,
+$P' F^T = P (F F_0)^T / J_0$. The filler has $F_0 = 1$ and no history. The macroscopic strains
+of the new path are those from the deformed cell, and the stresses that it prescribes start
+from the stress that the cell has.
+
+**A new mesh.** The old mesh has no elements in the pores, and those of its solid may be far
+too distorted. The deformed solid is made an image, the voxels whose centre is in one of its
+deformed elements, through the faces of a periodic cell where it crosses them (each 10-node
+element as the eight tetrahedra of its nodes). The distance to the faces of that image, positive
+inside, is smoothed by a Gaussian of 0.7 voxel, which removes its steps; its level is that at
+which the solid has the volume of the deformed elements, $\sum_g w_g J_g$, the share of each
+voxel measured from its distance (within a voxel). The conforming mesher (§75) then meshes the
+two phases in the deformed box. Each integration point of the new solid takes $F_0$ and $z_0$
+of the nearest point of the old mesh in the deformed cell, across its periodic faces.
+
+**What it costs.** The stresses so transferred are in equilibrium up to the error of the
+transfer; a first segment without any prescribed strain lets them settle. The resolution of
+the image is that of the walls: two walls closer than about two voxels are joined, and the
+new material does not go between them (walls in contact are joined). Elements much larger than
+the thickness of a wall leave holes in it, through which the pores of its two sides join, and
+the pressure of a filler with them: the numbers of parts of the pores in the image and in the
+mesh are compared, and a warning tells of the holes. A sheared cell is no longer a box and is
+refused, as are a skeleton of several solids, crystals (the lattices of their points), and a cell whose temperature has
+changed: its laws take temperatures from their natural state, those of the filler from its own.
+
+**Use.**
+
+```python
+folded = DeformedCell()
+skeleton.run({"times": [0, 10, 11], "strain": {"33": [0, -0.35, None]}}, monitor=folded)
+both = folded.filled(size=0.7, hausdorff=0.05)
+composite = NonlinearFEProblem(
+    both.mesh,
+    {1: polymer, 0: silicone},
+    "periodic",
+    kinematics="finite",
+    integration="bbar",
+    start=both.start,
+)
+composite.run({"times": [0, 1, 11], "strain": {"33": [0, None, -0.35]}})
+```
+
+`filled(..., history=False)` gives the same geometry with a skeleton at rest, as after
+annealing: the comparison of the two tells the part of the residual stresses and of the
+hardening. For a sheet of the Schwarz P surface (25 % of solid; $E$ = 1,100, $\nu$ = 0.4, yield
+stress 55, hardening 37 MPa) pressed by 35 % and released, which leaves 20.9 %, filled with a
+silicone of 1.18 GPa of bulk modulus (§433) and pressed again (an octant of the cell, 1,377
+elements of 10 nodes; nominal stresses in MPa):
+
+| Compression of the filled cell (%) | 5.4 | 8.1 | 10.8 | 13.5 | 18.9 | 35 |
+|---|---:|---:|---:|---:|---:|---:|
+| with its history | 5.66 | 8.45 | 10.20 | 11.53 | 13.49 | 20.59 |
+| at rest in the same shape | 5.68 | 8.74 | 10.25 | 11.24 | 12.93 | 20.05 |
+
+The residual stresses make the folded skeleton yield earlier, its hardening makes it stronger
+after: 3 to 4 % either way, for a polymer that hardens little.
+
+**Validation** (`tests/test_filled_cells.py`). Without a filler and on the deformed mesh
+itself, the second path is the continuation of the first one, $P' = P F_0^T/J_0$: a cell of two
+phases (elastoplastic and rubber) under affine displacements of its faces, and a homogeneous
+one with 10-node elements and $\bar F$, to $10^{-7}$ of the stresses, and the cell held at its
+stress does not move. A cell with a square hole pressed, released and filled with a material
+$10^5$ times softer than its solid follows the empty cell that goes on, within 5 % on a new
+mesh; at rest, it has lost its hardening. A cell filled with its own solid is homogeneous, to $10^{-5}$.
+The volumes are kept within 1 %, the solid that crosses the faces comes back on the other
+side, and the overlaps and the holes are told.
+
+## 433. Fillers that are confined: their bulk modulus, and its solution (`homogenization.nonlinear`)
+
+**Why.** An elastomer free to widen changes its shape and not its volume, and its stresses
+hardly depend on its bulk modulus $K$ once it is large against its shear modulus $\mu$. One
+that fills closed pores cannot widen: when its cell is pressed its volume changes, and its
+pressure is $K$ times that change. A Poisson's ratio of 0.49, often assumed for its ease,
+means $K = 49.7\,\mu$: 22 MPa for a silicone of $\mu$ = 0.44 MPa. Measured, that of Sylgard 184
+is 1.16 to 1.23 GPa, from the speed of longitudinal waves (1,072 m/s) by transient gratings,
+whatever its ratio of curing agent and its cure (Adams, Chau, Liao, Pitenis & Barney 2026),
+hence $\nu$ = 0.4998. The library now has that value for `pdms_sylgard_184`.
+
+On an octant of the cell of §432, not folded, filled with a silicone of $\mu$ = 0.26 MPa and
+pressed by 30 %, the sides free and plane:
+
+| $K$ (MPa) | nominal stress (MPa) | mean pressure of the filler (MPa) | its volume |
+|---:|---:|---:|---:|
+| 13 | 7.51 | 2.37 | −18.2 % |
+| 22 | 8.59 | 3.65 | −16.6 % |
+| 1,180 | 13.90 | 9.85 | −0.8 % |
+
+The stress of the composite is nearly doubled. A bulk modulus fifty times too small makes the
+filler lose a sixth of its volume, which no elastomer does. The results of a path in finite
+strains have therefore the `volume_ratio` of each phase, and a run warns of a phase whose
+Poisson's ratio is at least 0.49 (0.45 for a hyperelastic law, foams apart) and whose mean
+volume has changed by more than 2 %: its bulk modulus is then what decides of its stress.
+
+**Why the solution was slow.** With $\bar F$ (§77), the pressure of an element is
+$\bar\tau_e(u)$, $K$ times its volume change. Newton's iteration linearizes it: an increment
+that misses the volume by $\delta$ at the second order changes the pressure by $K\delta$, and
+with it the geometric terms of the tangent and the forces, of the order of $\mu$. The iteration
+converges only for increments such that $K\delta \ll \mu$: the larger $K/\mu$, the smaller the
+steps.
+
+**The pressures as unknowns of the iteration.** Each element has a pressure $\pi_e$ of its
+own, that of the iterate, and the nominal stresses and the residual of the constraint are
+
+$$P_g = P^*_g(u) + (\pi_e - \bar\tau_e(u))\,F_g^{-T},\qquad
+c_e = \frac{\pi_e - \bar\tau_e(u)}{K_e} .$$
+
+Linearized, $c_e = 0$ gives $\mathrm d\pi_e = \mathrm d\bar\tau_e(\mathrm du) - (\pi_e -
+\bar\tau_e)$, which leaves in the equilibrium the displacements alone,
+
+$$\Big[K_T(u) - \sum_g w_g\,(\pi_e - \bar\tau_e)\,G_g^T\,\mathbb B_g\,G_g\Big]\,\mathrm du =
+-R(u),$$
+
+the system of the plain iteration ($K_T$, $R$ and $\mathbb B$ of §77) with the pressures of the
+iterate in its geometric terms: no more unknowns to solve for, and no other matrix. What
+changes is the measure of the progress: the line search takes the norm of the residual with
+the pressures $\pi_e$ and that of $c_e$ (a volume change), no longer the residual of
+$\bar\tau_e(u)$, which $K$ multiplies. At convergence $\pi_e = \bar\tau_e$, and the solution is that
+of the plain iteration, to the tolerance on the same residual. It is the usual iteration of a
+mixed element whose pressure is uniform (Simo, Taylor & Pister 1985), condensed.
+
+**What it gives.** A cubic inclusion in a rubber of $K/\mu$ = 2,700, pressed by 20 % in four
+increments: 16 iterations and no divided step, against 82 iterations and 5 divided steps, for
+the same stress to $10^{-9}$; a rubber inclusion in the stiffer solid, 13 against 42. The filled octant above at $K$ = 1,180 MPa (2,047 elements): 30 % of
+compression in 45 iterations and 47 s on one core; the plain iteration, on 2,300 elements at
+1,000 MPa, had taken 600 s for the first 10 %, with the factorization of then. At $K/\mu \approx 50$ the two
+iterations take the same number of steps. The option `mixed` of `NonlinearFEProblem` is on by
+default with `integration="bbar"` in finite strains when a phase has a Poisson's ratio of 0.49
+or more, on 10-node tetrahedra; the voxels and the fixed point keep their own iterations.
+
+**The factorization.** The sparse direct solver orders the unknowns for the least fill, then
+looks for its pivots. Taking the largest entry of each column leaves the diagonal the more
+often as $K/\mu$ is large, and spoils that order: 28.1 million values in the factors of a
+filled cell of 9,868 unknowns at $K/\mu$ = 3,800. The diagonal is now kept unless it is below a
+tenth of the largest entry: 7.7 million values, a twelfth of the time, and the same residual
+($10^{-13}$ to $10^{-14}$). It serves every problem that this solver takes.
+
+**Validation** (`tests/test_confined_filler.py`). The kernels: the moduli that a pressure adds
+and the changes of the pressures against central differences. The two iterations: the same
+stresses and strains at $K/\mu$ = 45 and 2,700, the rubber inside or around the inclusion, in the
+same number of iterations at the first ratio and in less than half of them at the second. A
+rubber whose sides are held, against the Cauchy stress $K(J-1) + \tfrac23\mu(J^2 -
+1)/J^{5/3}$, to $10^{-9}$. The bulk modulus of the library from the density and the speed of the
+waves. The warning, for the phase that it concerns and no other.
+
+## 434. The energy absorbed in compression (`homogenization.absorption`)
+
+**Why.** A cellular solid crushed absorbs energy at a nearly constant stress, its plateau,
+until its walls touch and the stress soars. Three numbers sum up the curve: the stress of the
+plateau, the compression at which it ends and the energy absorbed until then. They depend on
+their definitions, and compare only when these are the same. They are now read by one
+function on every curve: the paths of a cell (`PathResult.absorption`, with contact or without),
+a sample between two platens (`CompressionResult.absorption`), an explicit run
+(`dynamics.summary`) and a measured curve (`energy_absorption(strain, stress)`).
+
+**Definitions.** With $\varepsilon$ the nominal compression and $\sigma$ the nominal stress,
+both positive, and the stress linear between the points of the curve:
+
+- the energy absorbed per unit volume of the sample, $W(\varepsilon) = \int_0^\varepsilon
+  \sigma\,\mathrm d\varepsilon'$; per unit mass with the density of the sample;
+- the efficiency, $\eta(\varepsilon) = W(\varepsilon)/\sigma(\varepsilon)$ (Miltz & Gruenbaum
+  1981): the compression at which a perfect absorber of the same peak stress would have
+  absorbed as much;
+- the densification strain $\varepsilon_d$, that of the largest efficiency (Avalle, Belingardi &
+  Montanini 2001; Li, Magkiriadis & Harrigan 2006): $\mathrm d\eta/\mathrm d\varepsilon = 0$, that is
+  $\sigma^2 = W\,\mathrm d\sigma/\mathrm d\varepsilon$: from there on the stress grows faster than the
+  energy. Its place is refined by a parabola through the largest point and its neighbours;
+- the plateau stress, the mean stress between 20 and 40 % of compression, and the end of the
+  plateau, where the stress reaches 1.3 times it (ISO 13314).
+
+The curve is read to its largest compression; unloadings on the way count with their negative
+work.
+
+**The end of a test is not a densification.** The efficiency rises along the plateau. A test
+that stops there, at the end of a path or at the limit of a machine, has its largest
+efficiency at its last point, and the strain of that maximum says where the test has stopped.
+The densification strain is then not given, and `rising` says why. A maximum below 10 % of
+compression is that of the peak of the yield, and is not taken either. A curve that stops
+before 40 % has no plateau stress. In the studies of volume elements and the comparisons,
+`plateau`, `densification` and `efficiency` are values of a path, an error telling what is
+missing.
+
+**Changed values.** The summary of the explicit runs took the mean of the stresses at the
+points between 20 and 40 % as the plateau stress, and the point of the largest efficiency as the
+densification strain, even at the end of the curve. The plateau stress is now the integral
+over the window, whatever the spacing of the points; the densification strain is left out of
+a run that stops before it, and `densification reached` tells it.
+
+**Validation** (`tests/test_energy_absorption.py`). A plateau followed by a linear rise: the
+densification at the end of the plateau, the end of the plateau of the standard, the energies.
+The curve $\sigma = \sigma_0/(1 - \varepsilon/\varepsilon_l)$, whose efficiency has its maximum
+$\varepsilon_l/e$ at $\varepsilon_l(1 - 1/e)$, from 26 points to 0.002. A power law, whose
+efficiency rises to the end: no densification. Signs, unloadings, uneven points, a peak of the
+yield. A perfectly plastic point crushed at constant volume in finite strains, whose efficiency has
+its maximum at $1 - 1/e = 0.632$: found when the path goes past it, refused when it stops at 0.6.
+A block between platens.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -46316,3 +46581,18 @@ See [specification.md](specification.md#14-references). In addition:
   *Mater. Sci. Addit. Manuf.*, doi:10.36922/MSAM026440109.
 * Rosen, B. W. (1965). Mechanics of composite strengthening. In *Fiber Composite Materials*,
   American Society for Metals, Metals Park, Ohio, 37–75 (not read).
+* Miltz, J., Gruenbaum, G. (1981). Evaluation of cushioning properties of plastic foams from
+  compressive measurements. *Polym. Eng. Sci.* 21, 1010–1014.
+* Avalle, M., Belingardi, G., Montanini, R. (2001). Characterization of polymeric structural
+  foams under compressive impact loading by means of energy-absorption diagram. *Int. J. Impact
+  Eng.* 25, 455–472.
+* Li, Q. M., Magkiriadis, I., Harrigan, J. J. (2006). Compressive strain at the onset of
+  densification of cellular solids. *J. Cell. Plast.* 42, 371–392.
+* ISO 13314:2011. *Mechanical testing of metals — Ductility testing — Compression test for
+  porous and cellular metals*. International Organization for Standardization, Geneva.
+* Adams, M. C., Chau, A. L., Liao, B., Pitenis, A. A., Barney, C. W. (2026). Transient grating
+  spectroscopy nondestructively characterizes the mechanics of rubbery polymers and soft gels.
+  *Soft Matter* 22, 1367–1375. doi:10.1039/D5SM00835B.
+* Li, T., Xu, J., Wang, X., Li, J., Wan, Q., Huang, X., Chen, X. (2027). Shape-memory topology programming of semi-closed
+  interpenetrating phase composites for enhanced volumetric energy absorption. *J. Mater. Res.
+  Technol.* 46, 1725–1753. doi:10.1016/j.jmrt.2026.12.194.

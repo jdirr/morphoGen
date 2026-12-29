@@ -584,6 +584,20 @@ creep = LoadingPath.from_spec(
 print(len(cycle.schedule()), creep.strain_controlled)
 ```
 
+A component may pass from strain to stress control, and back: `-` (`None` in a mapping) where
+its values do not prescribe it, `hold` for the value reached.
+
+```python
+let_go = LoadingPath.parse("t=0,10,20,21 n=10,1,2 E11=0,0.01,0.01,-")  # pulled, held, released
+relaxed = {
+    "times": [0, 1, 100],
+    "strain": {"11": [0, None, "hold"]},
+    "stress": {"11": [0, 50, None]},
+}
+relaxed = LoadingPath.from_spec(relaxed)  # a stress of 50, then the strain that it has given
+print(let_go.staged, relaxed.controlled(0)[0], relaxed.controlled(1)[0])
+```
+
 ### ... try a behaviour without a microstructure?
 
 At a material point: homogeneous strain and stress, the free components solved for.

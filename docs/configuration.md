@@ -435,6 +435,9 @@ homogenization:        # apparent properties of every realization
               temperature: 100.0}                       # blocked: thermal stresses
   paths:               # loading paths with the nonlinear behaviours (fe or fft)
     tension: {times: [0, 20], increments: 10, strain: {"11": [0, 0.02]}}
+    release: {times: [0, 20, 21], strain: {"11": [0, 0.02, null]}}   # null: not prescribed
+                       # at the end of the segment (free, or by the stress of the
+                       # component); hold: the value reached, held
   nonlinear:           # options of the Newton iterations of the paths
     tolerance: 1.0e-6
     max_iterations: 25

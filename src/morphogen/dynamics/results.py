@@ -22,6 +22,8 @@ from pathlib import Path
 
 import numpy as np
 
+from morphogen.homogenization.absorption import energy_absorption
+
 #: The fields of the animations, by the words of their names in the files of anim_to_vtk
 #: (lower case), and the words that exclude a name
 FIELDS = {
@@ -465,12 +467,11 @@ def summary(result: ExplicitResult) -> dict:
     stresses and strains, the energy absorbed per unit volume of the box (the integral of
     the nominal stress over the nominal strain) and per unit mass, the mean gap between
     the stresses of the two faces over the second half of the run (the equilibrium of a
-    quasi-static test: small when the waves have settled), the plateau stress (the mean
-    between 20 and 40 % strain, after Ashby) and the densification strain (where the
-    energy efficiency, the absorbed energy over the stress, peaks: Avalle et al., 2001)
-    of a crushing; for an impact, the peak force on the wall and the kinetic energies; for a
-    drop, the measures of :meth:`~morphogen.dynamics.drop.DropResult.summary` (those of the
-    force on the support);
+    quasi-static test: small when the waves have settled), the plateau stress and the
+    densification strain of a crushing, and whether the run has reached it
+    (:func:`~morphogen.homogenization.absorption.energy_absorption`); for an impact, the
+    peak force on the wall and the kinetic energies; for a drop, the measures of
+    :meth:`~morphogen.dynamics.drop.DropResult.summary` (those of the force on the support);
     the energies at the end when the time history gives them; the size of the run."""
     m = result.manifest
     out: dict = {
@@ -508,13 +509,12 @@ def summary(result: ExplicitResult) -> dict:
             np.mean(np.abs(stress[half] - lower[half]) / scale)
         )
         if m["loading"]["kind"] == "compression":
-            if strain[-1] >= 0.4:
-                window = (strain >= 0.2) & (strain <= 0.4)
-                out["plateau stress (20-40 %)"] = float(np.mean(stress[window]))
-            efficiency = np.where(stress > 0, work / np.maximum(stress, 1e-300), 0.0)
-            j = int(np.argmax(efficiency))
-            if 0 < j < len(efficiency) - 1 and strain[j] > 0.1:
-                out["densification strain"] = float(strain[j])
+            absorbed = energy_absorption(strain, stress)
+            if absorbed.plateau_stress is not None:
+                out["plateau stress (20-40 %)"] = absorbed.plateau_stress
+            out["densification reached"] = absorbed.densification_strain is not None
+            if absorbed.densification_strain is not None:
+                out["densification strain"] = absorbed.densification_strain
     elif "force_wall" in c and len(c["time"]) > 1:
         out["peak force on the wall"] = float(np.max(c["force_wall"]))
     e = result.energies

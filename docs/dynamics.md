@@ -13,7 +13,8 @@ or Johnson–Cook (LAW2, softened by the temperature that its plastic work raise
 folding struts and closing cells (TYPE24), its faces held and driven after a smooth
 start, or the whole thrown against a rigid wall, or a rigid striker dropped on it; its nominal stress–strain curves at
 both faces (their gap telling a quasi-static test from a dynamic one), energies, peak
-and plateau stresses, densification strain, absorbed energy per volume and mass, and
+and plateau stresses, densification strain (when the run reaches it: §434 of the
+[theory notes](theory.md)), absorbed energy per volume and mass, and
 its fields over time (`morphogen radioss export|run|read`, the tab Explicit
 dynamics). The inputs are the Radioss Block Format of the reference guide, written
 with their manifest so that a run made elsewhere (a cluster) is read back.

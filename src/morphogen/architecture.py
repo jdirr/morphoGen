@@ -116,7 +116,7 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
         "materials and behaviours of the phases": (
             "materials", "behaviours", "crystal", "dislocations", "porous", "laws", "finite",
             "flow_stress", "thermoplastics", "mfront", "zmat", "identification", "ntfa", "tensors"),
-        "loading paths": ("paths", "nonlinear", "fft_nonlinear"),
+        "loading paths": ("paths", "nonlinear", "fft_nonlinear", "filling", "absorption"),
         "bounds, mean fields and post-processing": (
             "bounds", "polycrystal", "polycrystal_yield", "localization", "unidirectional",
             "postprocess", "directional", "guaranteed"),

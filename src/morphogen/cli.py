@@ -969,6 +969,13 @@ def cmd_compress(args) -> int:
     if args.fields:
         fields = str(res.problem.write(args.fields, res.result))
     tangent = res.tangent()
+    absorbed = res.absorption()
+    if absorbed.densification_strain is not None:
+        reached = f"densification at a compression of {absorbed.densification_strain:.4g}"
+    else:
+        reached = "the densification is not reached"
+    if absorbed.plateau_stress is not None:
+        reached = f"plateau stress {absorbed.plateau_stress:.6g} (20-40 %), {reached}"
     values = {
         "height": res.height,
         "section": res.section,
@@ -983,6 +990,7 @@ def cmd_compress(args) -> int:
         "friction": float(res.friction[-1]),
         "steps": len(res.strain) - 1,
         "iterations": int(np.sum(res.result.iterations)),
+        "absorption": absorbed.values(),
         "fields": fields,
     }
     lines = [
@@ -991,6 +999,7 @@ def cmd_compress(args) -> int:
         f"apparent modulus {res.modulus:.6g} at the first step, {tangent[-1]:.6g} at the last",
         f"in contact: {res.area[-1, 0]:.6g} and {res.area[-1, 1]:.6g} with the platens, "
         f"{res.self_area[-1]:.6g} of the sample with itself",
+        f"energy absorbed per unit volume {absorbed.absorbed:.6g}, {reached}",
     ]
     stem = Path(args.sample).stem
     return _contact_report(args, mesh, values, res.rows(), f"{stem}_compression.csv", lines)

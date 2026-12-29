@@ -223,6 +223,7 @@ def platen_compression(p: dict, ctx) -> dict:
         "area in contact with the moving platen": float(res.area[-1, 1]),
         "area of the sample in contact with itself": float(res.self_area[-1]),
         "energy dissipated by friction": float(res.friction[-1]),
+        **{k: v for k, v in res.absorption().values().items() if k != "largest compression"},
         "Newton iterations": int(np.sum(res.result.iterations)),
     }
     return {"values": values, "title": f"Compression of {p['source']['title']} between platens"}

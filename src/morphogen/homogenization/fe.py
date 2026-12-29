@@ -160,6 +160,44 @@ def nearly_incompressible(materials, phases, limit: float = NEARLY_INCOMPRESSIBL
     return out
 
 
+#: The change of the mean volume of a nearly incompressible phase above which its bulk
+#: modulus is asked about (:func:`squeezed`)
+SQUEEZED = 0.02
+
+
+def squeezed(materials, volumes: dict, times) -> list[str]:
+    """What to tell of the nearly incompressible phases that a path in finite strains has
+    squeezed (theory notes, §433): one line for each solid of a Poisson's ratio of at least
+    0.45 whose law is hyperelastic, or of at least :data:`NEARLY_INCOMPRESSIBLE`, that is
+    not a foam and whose mean volume has changed by more than :data:`SQUEEZED`.
+    ``volumes``: phase -> the ratio of its volume to the initial one at the ``times``. Such
+    a phase is confined, and its pressure is its bulk modulus times this change: with a
+    modulus lowered for the ease of the solution it is that of a softer solid."""
+    out = []
+    for phase, ratio in volumes.items():
+        material = materials.get(int(phase))
+        poisson = getattr(material, "poisson", None)
+        if material is None or material.void or poisson is None:
+            continue
+        law = material.hyperelasticity
+        limit = 0.45 if law is not None else NEARLY_INCOMPRESSIBLE
+        if float(poisson) < limit or getattr(law, "model", "") in ("hyperfoam", "blatz_ko"):
+            continue
+        change = np.asarray(ratio, dtype=float) - 1.0
+        k = int(np.argmax(np.abs(change)))
+        if abs(change[k]) <= SQUEEZED:
+            continue
+        bulk = float(material.young) / (3.0 * (1.0 - 2.0 * float(poisson)))
+        out.append(
+            f"phase {int(phase)}: its mean volume has changed by {100.0 * change[k]:+.1f} % at "
+            f"t = {float(times[k]):g}: it is confined, and its pressure is that of its bulk "
+            f"modulus, {bulk:.4g} in the units of the moduli. That of an elastomer is 1 to 2 "
+            "GPa: check that it has not been lowered for the solution (integration='bbar' "
+            "solves nearly incompressible phases at their own)"
+        )
+    return out
+
+
 @njit(cache=True, inline="always")
 def _corner_gradients(x, g):
     """Gradients of the barycentric coordinates (4 x 3) and the volume of a tetrahedron."""

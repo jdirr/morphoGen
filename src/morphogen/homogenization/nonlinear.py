@@ -122,10 +122,12 @@ from morphogen.homogenization.fe import (
     chunk_slots,
     element_chunks,
     element_colours,
+    nearly_incompressible,
     node_pattern,
+    squeezed,
 )
 from morphogen.homogenization.materials import Material, MaterialTable, material_table
-from morphogen.homogenization.paths import LoadingPath, PathResult
+from morphogen.homogenization.paths import LoadingPath, PathResult, Targets
 from morphogen.homogenization.porous import P_F0, STATE_FN, porosity
 from morphogen.homogenization.porous import state_width as porous_width
 from morphogen.homogenization.solvers import choose_method, dot, norm, times
@@ -190,6 +192,15 @@ _ROUND_OFF = 1e3 * float(np.finfo(float).eps)
 #: the stiffness, which does not vanish with ``H``: what is left of the stress of a point
 #: brought back to no strain after a plastic history (ten times the machine epsilon)
 _ROUND_OFF_UNIT = 10.0 * float(np.finfo(float).eps)
+#: The elastic strain whose stresses give the first scales of the residuals of a cell that
+#: starts with a history (:meth:`_PathSolver._start_scales`)
+_STRAINED = 1e-3
+#: Where components of a path change their control, the first iterate is the state reached
+#: moved back by this share of the last increment. A point that was flowing is on its yield
+#: surface to the round-off, on one side or the other: its tangent there may be the plastic
+#: one, singular without hardening, for a release that is elastic; a step back, however
+#: small, unloads it, and the first tangent is the elastic one (theory notes, §431)
+_BACK = 1e-6
 #: The share of the largest scales of the residuals reached along a path that the scales
 #: of a state keep: an unloaded state (an elastic cell brought back to zero strain) has no
 #: force of its own with which to compare its residuals
@@ -1457,23 +1468,25 @@ def _fe_merit(out) -> float:
 
 
 def _split(evaluate, n_q, temp, dt, values, x):
-    """Evaluation of a trial state ``x = (q, E)`` (the slips from the current iterate)."""
-    return evaluate(x[:n_q], x[n_q:], temp, dt, values, 1, 1.0)
+    """Evaluation of a trial state ``x = (q, E, pressures)`` (the slips from the current
+    iterate; no pressures but where they are unknowns)."""
+    return evaluate(x[:n_q], x[n_q : n_q + 6], temp, dt, values, 1, 1.0, x[n_q + 6 :])
 
 
 def _predicted(dt: float, last, before=None):
-    """Increments of the unknowns ``(q, E)`` over a step ``dt``, predicted from the last
-    converged step ``last = (segment, dt, dq, dE)``: its rate (first order); with the
+    """Increments of the unknowns ``(q, E)`` (and of the pressures, where they are
+    unknowns) over a step ``dt``, predicted from the last converged step ``last = (segment,
+    dt, dq, dE, ...)``: its rate (first order); with the
     step ``before`` it, of the same segment, its rate and the change of the rates of the
     two steps, which are those of their middles (second order: the unknowns extrapolated
     as a parabola through the ends of the two steps)."""
     ratio = dt / last[1]
-    dq, de = ratio * last[2], ratio * last[3]
+    out = [ratio * change for change in last[2:]]
     if before is not None and before[0] == last[0]:
         c = dt * (dt + last[1]) / (last[1] + before[1])
-        dq = dq + c * (last[2] / last[1] - before[2] / before[1])
-        de = de + c * (last[3] / last[1] - before[3] / before[1])
-    return dq, de
+        for k, (new, old) in enumerate(zip(last[2:], before[2:], strict=True)):
+            out[k] = out[k] + c * (new / last[1] - old / before[1])
+    return tuple(out)
 
 
 def _second_order(step, last, before) -> bool:
@@ -1553,6 +1566,8 @@ class StepState:
     tangent: np.ndarray
     state: np.ndarray | None = None
     stress: np.ndarray | None = None
+    #: The change of temperature
+    temperature: float = 0.0
 
 
 def _macro_stress(finite: bool, stress, tangent):
@@ -1660,8 +1675,9 @@ def simulate_point(
     nc = 9 if finite else 6
     old, new = np.zeros((1, beh.width)), np.zeros((1, beh.width))
     stress, tangents = np.zeros((1, nc)), np.zeros((1, nc, nc))
-    unknown = np.flatnonzero(~path.strain_controlled)
-    controls = path.strain_controlled
+    targets = Targets(path)
+    controls = targets.controls
+    unknown = np.flatnonzero(~controls)
     strain = np.zeros(6)
     rec = {"t": [path.times[0]], "e": [strain.copy()], "s": [np.zeros(6)], "T": [0.0], "p": [0.0]}
     rec.update({"cauchy": [np.zeros(6)], "full": [np.zeros(nc)]})
@@ -1689,6 +1705,7 @@ def simulate_point(
     iterations = []
     steps = _Steps(path, max_cuts)
     history = None  # (segment, dt, increment of the unknowns) of the last converged step
+    back = None  # the step back of the first iterate where the controls change
 
     def evaluate(e, dt, temp, values, guess, ratio):
         """Macroscopic stress, tangent and residual of a trial strain (None on failure)."""
@@ -1706,9 +1723,16 @@ def simulate_point(
     while not steps.done:
         t_new = steps.next()
         dt = t_new - steps.t
-        values, temp = path.at(t_new)
         seg = steps.segment(t_new)
+        if targets.enter(seg, strain, rec["s"][-1]):
+            controls = targets.controls
+            unknown = np.flatnonzero(~controls)
+            history = None
+            back = _BACK * (rec["e"][-1] - rec["e"][-2])
+        values, temp = targets.at(t_new)
         e = strain.copy()
+        if history is None and back is not None:
+            e -= back
         e[controls] = values[controls]
         same = history is not None and history[0] == seg
         if same:  # extrapolation of the unknown components
@@ -1740,7 +1764,7 @@ def simulate_point(
             continue
         iterations.append(its)
         steps.accept(t_new)
-        history = (seg, dt, e[unknown] - strain[unknown])
+        history, back = (seg, dt, e[unknown] - strain[unknown]), None
         strain = e
         old, new = new, old
         if crystal is not None and crystal.by_grain:  # the lattice that its twins turn
@@ -1898,6 +1922,8 @@ class _PathSolver:
         #: tangents (:attr:`measured`)
         self.symmetrize = tangent != "full"
         self.measured = False
+        self.mixed = False  # (the pressures of the elements as unknowns: by finite elements)
+        self.start = None  # (the state from which the points start: by finite elements)
 
     def _point_behaviours(self, beh: Behaviours, mat, group, ng: int) -> None:
         """Behaviours of the integration points: ``ng`` per element, the elements of
@@ -1993,18 +2019,22 @@ class _PathSolver:
         n_pts = self.kind.size
         nc = 9 if finite else 6
         grads, wts, sigma, tangent, old, new = disc.arrays(n_pts, nc, beh.width)
-        controls = path.strain_controlled
+        targets = Targets(path, None if self.start is None else self.start.stress)
+        controls = targets.controls
         unknown = np.flatnonzero(~controls)
         volume = self.box_volume
         n_groups = len(self.groups)
         field_times = self._field_times(path, fields)
+        n_p = getattr(disc, "n_p", 0)  # the pressures of the elements that are unknowns
         # the crystals whose cleavage planes are regularized by their microdamage: the
         # step is solved again with the microdamage of the damage reached, until it settles
         micro = self._regularized_damage()
         unloaded = _UNLOADED if micro is None else _CUT
 
-        def evaluate(q, e, dtemp, dt, target, guess, ratio):
-            """Residuals of a trial state (None if the integration fails)."""
+        def evaluate(q, e, dtemp, dt, target, guess, ratio, pressures=None):
+            """Residuals of a trial state (None if the integration fails); with the
+            ``pressures`` of the elements as unknowns, followed by the residuals for these
+            pressures and their gap (:meth:`_FEPaths.pressures`)."""
             disc.measures(q, e, grads, wts)
             started = time.perf_counter()
             failed = disc.integrate(grads, dtemp, dt, old, new, sigma, tangent, guess, ratio)
@@ -2022,7 +2052,11 @@ class _PathSolver:
             # an unloaded state keeps a share of the largest scales reached before it
             fscale = max(fscale, unloaded * state["fmax"])
             escale = max(escale, unloaded * state["emax"])
-            return r_q, r_e, fscale, escale
+            if not n_p:
+                return r_q, r_e, fscale, escale
+            _, push, more, gap = disc.pressures(wts, pressures)
+            m_e = r_e + fin.macro_part(more)[unknown]
+            return r_q, r_e, fscale, escale, r_q + push, m_e, gap
 
         state = {"y": None, "schur": None, "stale": True, "lin": 0, "why": "",
                  "asymmetry": 0.0, "full": 0, "stalled": 0, "fmax": 0.0, "emax": 0.0,
@@ -2189,16 +2223,33 @@ class _PathSolver:
         q = np.zeros(disc.n_q)
         e = np.zeros(6)
         n_q = q.size
-        moving = np.concatenate([np.arange(n_q), n_q + unknown])  # the unknowns in (q, E)
+        #: the pressures of the elements, where they are unknowns of the iteration
+        pressures = np.zeros(n_p)
+
+        def unknowns() -> np.ndarray:
+            """The places of the unknowns in ``(q, E, pressures)``."""
+            return np.concatenate([np.arange(n_q), n_q + unknown, n_q + 6 + np.arange(n_p)])
+
+        moving = unknowns()
         rec = {"t": [], "e": [], "s": [], "T": [], "p": [], "groups": [], "fields": {}}
         rec.update({"cauchy": [], "log": [], "f": [], "crystals": {}})
-        self._record(rec, path.times[0], e, 0.0, None, None, None, None, n_groups, first=True)
+        if self.start is None:
+            self._record(rec, path.times[0], e, 0.0, None, None, None, None, n_groups, first=True)
+        else:  # (a cell that has been loaded already)
+            instant = 1e-9 * (path.times[1] - path.times[0])
+            state["fmax"], state["emax"] = self._at_start(disc, instant, grads, wts, sigma,
+                                                          tangent, old, new)  # fmt: skip
+            self._record(rec, path.times[0], e, 0.0,
+                         *disc.host(wts, sigma, grads, old[:, STATE_P]), n_groups)  # fmt: skip
+            if n_p:
+                pressures = disc.pressures(wts)
         self._record_porosity(rec, None, None, n_groups)
         self._record_crystals(rec, None, None)
         steps = _Steps(path, self.max_cuts)
         iterations: list[int] = []
         history = None  # (segment, dt, dq, de) of the last converged step
         earlier = None  # of the step before it
+        back = None  # the step back of the first iterate where the controls change
         second = False  # whether the next step is predicted at the second order
         # the hooks of the problems whose own state follows the solution: ``_settle(state)``
         # updates it on a converged state and tells whether to solve the step again;
@@ -2215,22 +2266,49 @@ class _PathSolver:
             the stresses of a cell that a crack cuts fall within one correction, and its
             residuals with them — relative to the scales of the trial state, they would
             not decrease along the correction that brings it there)."""
-            r_q, r_e, fscale, escale = out
-            return _fe_merit((r_q, r_e, max(fscale, scales[0]), max(escale, scales[1])))
+            r_q, r_e, fscale, escale = out[:4]
+            gap = 0.0
+            if n_p:  # (those for the pressures of the iterate, and the gap of these)
+                r_q, r_e, gap = out[4:]
+            scaled = _fe_merit((r_q, r_e, max(fscale, scales[0]), max(escale, scales[1])))
+            return scaled + gap * gap
+
+        def increment(dq, de):
+            """The increment of the unknowns, with that of the pressures that follows."""
+            if not n_p:
+                return np.concatenate([dq, de])
+            change = np.zeros(6)
+            change[unknown] = de
+            return np.concatenate([dq, de, disc.pressure_step(dq, change, wts)])
 
         while not steps.done:
             t_new = steps.next()
             dt = t_new - steps.t
-            values, temp = path.at(t_new)
             seg = steps.segment(t_new)
+            if targets.enter(seg, e, rec["s"][-1]):
+                # components that pass from strain to stress control, or back: other
+                # macroscopic unknowns, from the state reached
+                controls = targets.controls
+                unknown = np.flatnonzero(~controls)
+                moving = unknowns()
+                state.update(y=None, schur=None, stale=True, secant=None, rho=None)
+                reference.clear()
+                back = (_BACK * history[2], _BACK * (rec["e"][-1] - rec["e"][-2]))
+                history, earlier, second = None, None, False
+            values, temp = targets.at(t_new)
             q_try = q.copy()
             e_try = e.copy()
+            if history is None and back is not None:
+                q_try -= back[0]
+                e_try -= back[1]
             e_try[controls] = values[controls]
             same = history is not None and history[0] == seg
+            p_try = pressures.copy()
             if same:
-                dq, de = _predicted(dt, history, earlier if second else None)
+                dq, de, dp = _predicted(dt, history, earlier if second else None)
                 q_try += dq
                 e_try[unknown] += de
+                p_try += dp
             guess, gratio = (2, dt / history[1]) if same else (0, 1.0)
             state["why"], state["stalled"] = "", 0
             total = 0  # the Newton iterations of the step, over its settlings
@@ -2255,14 +2333,14 @@ class _PathSolver:
                     its = total
                     break
                 state["secant"] = None  # (no secant across two equilibria)
-                res = evaluate(q_try, e_try, temp, dt, values, guess, gratio)
+                res = evaluate(q_try, e_try, temp, dt, values, guess, gratio, p_try)
                 if micro is not None:  # its passes after the first: from the state reached
                     guess, gratio = 1, 1.0
                 ok, its = False, 0
                 for its in range(self.max_newton + 1):
                     if res is None:
                         break
-                    r_q, r_e, fscale, escale = res
+                    r_q, r_e, fscale, escale = res[:4]
                     if micro is not None:
                         scales[0], scales[1] = max(scales[0], fscale), max(scales[1], escale)
                     # (a pass makes one correction at least, unless it has converged)
@@ -2286,7 +2364,7 @@ class _PathSolver:
                     if dq is None or not (np.all(np.isfinite(dq)) and np.all(np.isfinite(de))):
                         break
                     trial = partial(_split, evaluate, n_q, temp, dt, values)
-                    x0, dx = np.concatenate([q_try, e_try]), np.concatenate([dq, de])
+                    x0, dx = np.concatenate([q_try, e_try, p_try]), increment(dq, de)
                     merits.append(current)
                     x, found = _line_search(trial, x0, moving, dx, max(merits), merit)
                     if found is None and micro is not None and not refresh and unknown.size:
@@ -2295,7 +2373,7 @@ class _PathSolver:
                         state["why"] = ""
                         dq, de = correction(r_q, r_e, first=False, refresh=True, eta=eta)
                         if dq is not None and np.all(np.isfinite(dq)) and np.all(np.isfinite(de)):
-                            dx = np.concatenate([dq, de])
+                            dx = increment(dq, de)
                             x, found = _line_search(trial, x0, moving, dx, max(merits), merit)
                     res = found
                     if res is None and not state["why"]:
@@ -2306,7 +2384,7 @@ class _PathSolver:
                     if (found is not None and unknown.size and state["rho"] is not None
                             and merit(found) <= _TRUSTED * current):  # fmt: skip
                         state["secant"] = (x[n_q:][unknown] - e_try[unknown], state["rho"])
-                    q_try, e_try = x[:n_q], x[n_q:]
+                    q_try, e_try, p_try = x[:n_q], x[n_q : n_q + 6], x[n_q + 6 :]
                 total += its
                 if ok and micro is not None and not closing:
                     passes += 1
@@ -2355,12 +2433,14 @@ class _PathSolver:
             its = total
             if its > _REFRESH_AFTER:
                 state["stale"] = True
-            step = (seg, dt, q_try - q, e_try[unknown] - e[unknown])
+            if n_p:  # the pressures of the strains reached
+                p_try = disc.pressures(wts)
+            step = (seg, dt, q_try - q, e_try[unknown] - e[unknown], p_try - pressures)
             second = self.prediction > 1 and _second_order(step, history, earlier)
-            history, earlier = step, history
+            history, earlier, back = step, history, None
             state["fmax"] = max(state["fmax"], float(res[2]))
             state["emax"] = max(state["emax"], float(res[3]))
-            q, e = q_try, e_try
+            q, e, pressures = q_try, e_try, p_try
             old, new = new, old
             if turning:
                 self._turn_twins(old, new, wts)
@@ -2375,11 +2455,12 @@ class _PathSolver:
             if field_times.size and np.any(np.isclose(t_new, field_times, rtol=1e-12, atol=0)):
                 u = disc.displacement(q, e)
                 rec["fields"][float(t_new)] = self._fields(*disc.host(sigma, grads, old), u)
-            if monitor is not None and monitor(
-                StepState(t_new, e.copy(), q.copy(), unknown, disc, grads, wts, sigma, tangent, old,
-                          rec["s"][-1].copy())
-            ):  # fmt: skip
-                break
+            if monitor is not None:
+                reached = StepState(t_new, e.copy(), q.copy(), unknown, disc, grads, wts, sigma,
+                                    tangent, old, stress=rec["s"][-1].copy(),
+                                    temperature=float(temp))  # fmt: skip
+                if monitor(reached):
+                    break
         result = self._result(
             rec, path, name, iterations, steps.cuts, state["lin"], n_q, unknown.size,
             time.perf_counter() - t_start,
@@ -2898,6 +2979,24 @@ class _PathSolver:
         else:
             rec["s"].append(full)
 
+    def _at_start(self, disc, dt, grads, wts, sigma, tangent, old, new) -> tuple[float, float]:
+        """The stresses of a cell that has a history (``start``) before its first step
+        (``dt``: a time without effect on its laws), into ``sigma``; the first scales of
+        its residuals: those of the stresses of an elastic strain of :data:`_STRAINED`,
+        since its solid may be free of stress to the round-off of its laws, with which no
+        residual compares."""
+        disc.measures(np.zeros(disc.n_q), np.zeros(6), grads, wts)
+        moduli = np.abs(self.table.matrices[:, :3, :3]).max(axis=(1, 2))
+        sigma[:] = 0.0
+        sigma[:, [0, 4, 8]] = (_STRAINED * moduli[self.point_mat])[:, None]
+        _, _, fscale = disc.forces(sigma, wts)
+        scales = float(fscale), float(disc.stress_scale(sigma, wts))
+        disc.measures(np.zeros(disc.n_q), np.zeros(6), grads, wts)
+        if disc.integrate(grads, 0.0, dt, old, new, sigma, tangent, 0, 1.0):
+            raise RuntimeError("start: the behaviours fail at the state of some points")
+        disc.forces(sigma, wts)
+        return scales
+
     def _result(self, rec, path, name, iterations, cuts, linear, n_q, n_macro, elapsed):
         groups = np.array(rec["groups"])  # steps x groups x 14 (21)
         phases = {}
@@ -2916,6 +3015,11 @@ class _PathSolver:
                 phases[int(phase)]["cauchy"] = (
                     groups[:, g, 14:20] / np.where(jac > 0, jac, 1.0)[:, None]
                 )
+                phases[int(phase)]["volume_ratio"] = jac / safe[:, 0]
+        if self.finite:
+            ratios = {p: found["volume_ratio"] for p, found in phases.items()}
+            for line in squeezed(getattr(self, "materials", {}), ratios, rec["t"]):
+                log.warning("%s", line)
         info = {
             "n_dofs": int(n_q + n_macro),
             "cuts": int(cuts),
@@ -2956,9 +3060,11 @@ class _PathSolver:
         """Response of a sample without load-carrying material: zero stress."""
         times = np.concatenate([[path.times[0]], path.schedule()])
         strain = np.zeros((times.size, 6))
-        controls = path.strain_controlled
-        for k, t in enumerate(times):
-            strain[k, controls] = path.at(t)[0][controls]
+        targets, ends = Targets(path), np.asarray(path.times[1:])
+        for k, t in enumerate(times[1:], start=1):
+            targets.enter(int(np.searchsorted(ends, t)), strain[k - 1], np.zeros(6))
+            controls = targets.controls
+            strain[k] = np.where(controls, targets.at(t)[0], strain[k - 1])
         extra = {}
         if self.finite:
             extra = {
@@ -2972,7 +3078,7 @@ class _PathSolver:
             times=times,
             strain=strain,
             stress=np.zeros((times.size, 6)),
-            temperature=np.array([path.at(t)[1] for t in times]),
+            temperature=np.interp(times, path.times, path.temperature),
             plastic=np.zeros(times.size),
             info={"n_dofs": 0},
             kinematics=self.kinematics,
@@ -3026,6 +3132,14 @@ class _FEPaths(_PointArrays):
         # F-bar: the gradients of the points and the stresses of their behaviours
         self.base = np.zeros((keep, 9))
         self.kept = np.zeros((keep, 9))
+        #: Whether the pressures of the elements are unknowns of the iteration (F-bar):
+        #: :meth:`pressures`
+        self.mixed = self.bbar and self.finite and problem.mixed
+        self.n_p = m.n_elements if self.mixed else 0
+        self.excess = None  # the pressures of the iterate less those of its strains
+        if self.mixed:
+            self._push = np.zeros((keep, 9))  # (and their stresses at the points)
+            self._bulk = problem._element_bulk()
         self._bar = None  # the moduli and the vectors of the tangent of B-bar
         self._k = None  # the tangent of all the degrees of freedom, as last linearized
         self._plan = False  # the reduction of the tangents (none: by sparse products)
@@ -3084,6 +3198,66 @@ class _FEPaths(_PointArrays):
                                least)  # fmt: skip
         return self.t_tr @ self.nodal, total, fscale
 
+    def arrays(self, n_pts: int, nc: int, width: int) -> tuple:
+        """The arrays of the points; the internal variables from the ``start`` of the
+        problem, if it has one."""
+        out = super().arrays(n_pts, nc, width)
+        if self.problem.start is not None:
+            out[4][:] = self.problem.start.variables(width)
+        return out
+
+    def integrate(self, grads, dtemp, dt, old, new, stress, tangent, guess, ratio) -> int:
+        """The behaviours at the gradients of the points, or, with a ``start``, at these
+        after those that the points had already, their stresses brought to the reference
+        configuration of the mesh (:class:`~morphogen.homogenization.filling.Start`)."""
+        start = self.problem.start
+        if start is None:
+            return super().integrate(grads, dtemp, dt, old, new, stress, tangent, guess, ratio)
+        failed = super().integrate(start.total(grads), dtemp, dt, old, new, stress, tangent,
+                                   guess, ratio)  # fmt: skip
+        start.pull(stress, tangent)
+        return failed
+
+    def pressures(self, wts, target=None):
+        """The mean Kirchhoff pressures of the elements for the strains and the stresses of
+        the last evaluation (:meth:`forces`); with the pressures ``target`` of an iterate,
+        also what they change: the nodal forces on the unknowns, the integral of the stress
+        and the share of the volume by which the pressures and the strains disagree (the
+        norm over the mesh of the difference of the pressures over the bulk modulus of each
+        element). The tangent (:meth:`linearize`) then takes the pressures of the iterate
+        (theory notes, §433)."""
+        ng = self.gp.shape[0]
+        own = np.zeros(self.n_p)
+        dilatation.element_pressures(self.kept, wts, ng, self.base, own)
+        self.excess = None
+        if target is None:
+            return own
+        self.excess = target - own
+        dilatation.pressure_stresses(self.excess, ng, self.base, self._push)
+        m = self.mesh
+        threads, least = self.ways(3 * m.elements.shape[1])
+        nodal = np.zeros(self.n_dofs)
+        total, _ = fin.internal_forces(m.nodes, m.elements, m.order, self.gp, self._push, wts,
+                                       self.by_colour, self.colours, nodal, threads,
+                                       least)  # fmt: skip
+        volumes = wts.reshape(-1, ng).sum(axis=1)
+        gap = math.sqrt(dot(volumes, (self.excess / self._bulk) ** 2) / float(volumes.sum()))
+        return own, self.t_tr @ nodal, total, gap
+
+    def pressure_step(self, dq, de, wts) -> np.ndarray:
+        """The correction of the pressures of the elements that goes with that of the
+        unknowns, from the tangent of the last linearization: to the pressures of the
+        strains, and their first-order change."""
+        m = self.mesh
+        ng = self.gp.shape[0]
+        grads, weights = np.zeros((wts.size, 9)), np.zeros(wts.size)
+        fin.point_gradients(m.nodes, m.elements, m.order, self.displacement(dq, de), self.gp,
+                            self.gw, grads, weights, self.ways()[0])  # fmt: skip
+        out = np.zeros(self.n_p)
+        _, _, vr, kappa, fvec = self._bar
+        dilatation.pressure_changes(grads, wts, ng, vr, kappa, fvec, out)
+        return out if self.excess is None else out - self.excess
+
     @_keeps_threads
     def _fill(self, tangent, wts, data) -> None:
         """The values of the tangent of all the degrees of freedom, into ``data``."""
@@ -3105,6 +3279,8 @@ class _FEPaths(_PointArrays):
         if self.finite:
             dilatation.bar_moduli_finite(tangent, wts, self.gp.shape[0], self.base, self.kept,
                                          moduli, vl, vr, kappa, fvec, threads)  # fmt: skip
+            if self.excess is not None:
+                dilatation.pressure_moduli(self.excess, self.gp.shape[0], self.base, moduli)
         else:
             dilatation.bar_moduli(tangent, moduli, vl, vr, kappa, threads)
         dilatation.fill_bar(m.nodes, m.elements, m.order, self.gp, wts, self.finite, moduli,
@@ -3381,6 +3557,16 @@ class NonlinearFEProblem(_PathSolver, FEElasticProblem):
     its stiffness in place of the tangent, factorized (``solver="direct"``) or its
     multigrid built once for the whole path, accelerated by Anderson to the depth
     ``acceleration`` (0: the plain fixed point; :data:`SCHEMES`).
+
+    ``mixed``: with ``"bbar"`` in finite strains, the mean pressure of each element an
+    unknown of Newton's iteration of its own (the same solution, for nearly incompressible
+    phases in far fewer iterations and larger steps); by default (None) with a phase whose
+    Poisson's ratio is 0.49 or more (theory notes, §433).
+
+    ``start``: the state of a deformed cell from which the points start
+    (:class:`~morphogen.homogenization.filling.Start`): the mesh is its deformed
+    configuration, filled with a new material, the strains of the path are those from
+    there, and its stresses start from those of the cell (theory notes, §432).
     """
 
     def __init__(
@@ -3400,6 +3586,8 @@ class NonlinearFEProblem(_PathSolver, FEElasticProblem):
         integration: str = "full",
         scheme: str = "newton",
         acceleration: int = 5,
+        mixed: bool | None = None,
+        start=None,
     ):
         super().__init__(
             mesh, materials, bc, solver=solver, tol=tol, maxiter=maxiter, integration=integration
@@ -3413,28 +3601,65 @@ class NonlinearFEProblem(_PathSolver, FEElasticProblem):
                            acceleration)  # fmt: skip
         self.materials = materials
         self._smoothing: dict = {}
+        self.mixed = (
+            self.integration == "bbar"
+            and self.finite
+            and not self.empty
+            and self.mesh.order == 2
+            and self.scheme == "newton"
+            and (
+                bool(nearly_incompressible(materials, self.groups))
+                if mixed is None
+                else bool(mixed)
+            )
+        )
         if not self.empty:
             gp, _ = GAUSS[self.mesh.order]
             beh = behaviour_table(self.mesh.phase, materials, self.table, finite=self.finite)
             self._point_behaviours(beh, self.mat, self.group, gp.shape[0])
+            if start is not None:
+                self._start_from(start, mesh)
             if self.mesh.order == 1 and beh.nonlinear:
                 log.warning(
                     "linear tetrahedra lock under isochoric plastic flow: prefer quadratic "
                     "elements (mesh order 2) for plasticity"
                 )
 
+    def _start_from(self, start, mesh) -> None:
+        """The state from which the points start (``start``), once it is one of theirs."""
+        if not self.finite:
+            raise ValueError("start: the state of a deformed cell, in finite strains")
+        if self.behaviours.crystals:
+            raise ValueError("start: not with crystals (the lattices of the points)")
+        if self.mesh.n_elements != mesh.n_elements:
+            raise ValueError("start: a mesh without pieces apart from the faces of its box")
+        if len(start.carried) != self.kind.size:
+            raise ValueError(
+                f"start: the state of {len(start.carried)} integration points, not of the "
+                f"{self.kind.size} of the mesh"
+            )
+        start.variables(self.behaviours.width)  # (its error)
+        self.start = start
+
     def _check_path(self, path: LoadingPath) -> None:
         if self.bc != "mixed":
             return
         values = np.asarray(path.values, dtype=float)
-        if not path.strain_controlled.all() or np.any(values[:, 3:] != 0.0):
+        rows = [path.controlled(k) for k in range(len(path.times) - 1)]
+        if not np.all(np.array(rows)[:, 3:]) or np.any(values[:, 3:] != 0.0):
             raise ValueError(
-                "mixed conditions along a path: every component a strain, the shears zero "
-                "(the faces of the box stay plane and parallel)"
+                "mixed conditions along a path: the shears zero strains (the faces of the box "
+                "stay plane and parallel), the other components strains or stresses"
             )
 
     def _discretization(self) -> _FEPaths:
         return _FEPaths(self)
+
+    def _element_bulk(self) -> np.ndarray:
+        """The elastic bulk modulus of each element (the mean one of an anisotropic
+        solid): the scale of the pressures of the elements."""
+        moduli = self.table.matrices[:, :3, :3].sum(axis=(1, 2)) / 9.0
+        return np.maximum(moduli, 1e-300)[self.mat]
 
     def _support(self):
         return self.mesh

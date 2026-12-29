@@ -257,6 +257,8 @@ def _path_fields(when: dict) -> list[Field]:
 
 def _segments(path) -> list[dict]:
     """The rows of a table of the segments of a path."""
+    from morphogen.homogenization.paths import HOLD
+
     rows = []
     for k in range(len(path.times) - 1):
         row = {
@@ -265,8 +267,8 @@ def _segments(path) -> list[dict]:
             "to": path.times[k + 1],
             "increments": path.increments[k],
         }
-        for name, value, strain in zip(VOIGT, path.values[k + 1], path.controls, strict=True):
-            row[("E" if strain else "S") + name] = value
+        for name, value, strain in zip(VOIGT, path.values[k + 1], path.controlled(k), strict=True):
+            row[("E" if strain else "S") + name] = HOLD if value is None else value
         rows.append(row)
     return rows
 
@@ -825,7 +827,8 @@ def _abaqus_steps(path, mesh, kinematics: str, periodic: bool, lower, lengths,
     stresses as forces), or on the nodes of the faces (KUBC: strains only).
     ``temperature``: the data line of ``*TEMPERATURE`` in each step (the nodes at their
     initial temperature when a material expands; CalculiX asks each step for one)."""
-    if not periodic and not all(path.controls):
+    controls = path.strain_controlled  # (an error for a path in stages)
+    if not periodic and not all(controls):
         raise ValueError(
             "stresses: the reference nodes of the periodic equations (a periodic morphology); "
             "the faces under uniform strains (KUBC) take strains only"
@@ -859,7 +862,7 @@ def _abaqus_steps(path, mesh, kinematics: str, periodic: bool, lower, lengths,
         if periodic:
             lines += ["CORNER, 1, 3, 0.", "REF_X, 2, 3, 0.", "REF_Y, 3, 3, 0."]
             loads = []
-            for (i, j), value, strain in zip(GRADIENT, values, path.controls, strict=True):
+            for (i, j), value, strain in zip(GRADIENT, values, controls, strict=True):
                 if strain:
                     lines.append(f"{REFERENCES[j]}, {i + 1}, {i + 1}, {value * lengths[j]:.12g}")
                 else:
