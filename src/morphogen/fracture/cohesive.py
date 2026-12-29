@@ -1810,6 +1810,7 @@ class CohesiveProblem:
         equilibrate: bool = True,
         history=None,
         control=None,
+        monitor=None,
     ) -> CohesiveResult:
         """Grow the prescribed displacements to ``load`` times their values in ``steps``
         steps (divided when Newton's method fails, ``max_cuts`` times in a row at most).
@@ -1844,7 +1845,13 @@ class CohesiveProblem:
         steps); an elastic bulk, laws without friction and no viscosity.
         ``result.control``: 0 for a step under the control of the
         displacements, 1 for one under that of the dissipation; ``result.dissipated``: the
-        energy each step dissipated, ``½ (f₀ · u − u₀ · f)``."""
+        energy each step dissipated, ``½ (f₀ · u − u₀ · f)``.
+
+        ``monitor``: a function called with the load factor, the displacement (nodes x 3)
+        and the internal forces (3 x nodes: at the prescribed degrees of freedom, the
+        reactions) of every converged step; a true return value ends the loading there. The
+        prescribed functions may follow it (a striker whose motion the reactions change:
+        :func:`morphogen.dynamics.drop.drop_test`)."""
         from morphogen.fracture.control import DissipationControl, _leap
         from morphogen.fracture.control import dissipated as _spent
 
@@ -2072,6 +2079,8 @@ class CohesiveProblem:
                 snaps.append(u.reshape(-1, 3).copy())
             if mode == 0 and iterations <= 4:
                 step = min(step * 1.5, span)
+            if monitor is not None and monitor(lam, u.reshape(-1, 3), f):
+                break
         result = CohesiveResult(
             np.array(loads),
             np.array(reactions),

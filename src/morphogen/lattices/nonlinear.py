@@ -51,6 +51,11 @@ stretch over its length and its curvature at its more bent end times its radius,
 :meth:`NonlinearFrame.surface_strains`) breaks after a step: it keeps a ``residual`` of its
 stiffnesses, and the frame finds its equilibrium again at the same displacements, until no
 other beam breaks (a cascade); a strut cut by one broken beam unloads the others.
+
+**In time.** :meth:`NonlinearFrame.march` drives the frame by a function of the time, its solid
+relaxing (a Prony series): the forces of the beams follow their small natural deformations
+with the memory of the solid, in the large rotations of the frame (theory.md §419).
+
 The strains of its struts, the rotations of its nodes and the deflections of its struts are
 measured as Latture et al. (2018) measure theirs (:func:`strut_strains`,
 :func:`node_rotations`, :func:`deflection`).
@@ -76,6 +81,10 @@ from morphogen.lattices.joints import END_FRACTION, PENALTY_FACTOR
 STEP = 1e-4
 #: The springs against the spin of the struts pinned at both ends, a share of ``GJ / L``
 PIN_SPRING = 1e-3
+#: The round-off of the positions of the nodes, a share of the size of the frame: over a beam
+#: it is a force (``EA / L`` times it) below which the residual does not fall, and an energy
+#: (the forces times it) below which the line search sees nothing
+NOISE = 1e-15
 #: The joints of the nonlinear frames: those of :func:`mesh_frame`, and pins
 JOINTS = ("penalized", "rigid", "none", "pinned")
 
@@ -155,11 +164,12 @@ def _log(m00, m01, m02, m10, m11, m12, m20, m21, m22):  # pragma: no cover - com
 
 
 @njit(cache=True, parallel=True)
-def _energies(x1, x2, r1, r2, axes, length, ea, ei, gj, phi, hold, h, patterns, turns,
+def _energies(x1, x2, r1, r2, axes, length, ea, ei, gj, phi, hold, rest, h, patterns, turns,
               which, out):  # pragma: no cover - compiled  # fmt: skip
     """The energies ``out`` (beams x patterns) of the beams moved by each of the ``patterns``
     times their steps ``h`` (the rotations ``turns[which[k]]`` of the pattern ``k`` at the two
-    ends): :func:`natural` and :func:`energy`, beam after beam."""
+    ends): :func:`natural` and :func:`energy`, beam after beam, of their natural deformations
+    from the ``rest`` ones (beams x 7: the stretch, the rotations of the two ends)."""
     for b in prange(len(length)):
         e = axes[b]
         d = np.empty(3)
@@ -207,7 +217,9 @@ def _energies(x1, x2, r1, r2, axes, length, ea, ei, gj, phi, hold, h, patterns, 
                                    + f[i, 2] * carried[end, n, 2, j])  # fmt: skip
                 theta[end] = _log(g[0, 0], g[0, 1], g[0, 2], g[1, 0], g[1, 1], g[1, 2],
                                   g[2, 0], g[2, 1], g[2, 2])  # fmt: skip
-            stretch = ln - length[b]
+                for i in range(3):
+                    theta[end, i] -= rest[b, 1 + 3 * end + i]
+            stretch = ln - length[b] - rest[b, 0]
             w = 0.5 * ea[b] / length[b] * stretch**2
             w += 0.5 * gj[b] / length[b] * (theta[1, 0] - theta[0, 0]) ** 2
             scale = 0.5 * ei[b] / (length[b] * (1.0 + phi[b]))
@@ -279,7 +291,8 @@ class FramePath:
     """A path of a nonlinear frame: the factors ``lam`` of its driven displacements, the
     reactions of the driven components (``force``: their sum along the driving), the
     translations (steps x nodes x 3) and the rotation vectors of the rotations (steps x
-    owners x 3) of each converged step, its Newton ``iterations`` and ``info``."""
+    owners x 3) of each converged step, its Newton ``iterations`` and ``info``; the
+    ``times`` of a path followed in time (:meth:`NonlinearFrame.march`)."""
 
     lam: np.ndarray
     force: np.ndarray
@@ -287,6 +300,7 @@ class FramePath:
     rotations: np.ndarray
     iterations: np.ndarray
     info: dict = field(default_factory=dict)
+    times: np.ndarray | None = None
 
 
 class NonlinearFrame:
@@ -311,6 +325,9 @@ class NonlinearFrame:
                                                mesh.poisson, shear)  # fmt: skip
         self.X = mesh.nodes.copy()
         self.elements = mesh.elements
+        #: the natural deformations at which the beams are free of stress (beams x 7: their
+        #: stretches and the rotations of their two ends), those that a relaxing solid keeps
+        self.rest = np.zeros((len(mesh.elements), 7))
         self.EA, self.EI, self.GJ = ea, ei, gj
         self.kGA = kga
         self.radius = np.asarray(mesh.radius, dtype=float)
@@ -389,8 +406,16 @@ class NonlinearFrame:
     def element_energy(self, u, rot) -> np.ndarray:
         x1, x2, r1, r2 = self._state(u, rot)
         stretch, start, end, spin = natural(x1, x2, r1, r2, self.axes, self.L0)
-        return energy(stretch, start, end, self.L0, self.EA, self.EI, self.GJ, self.phi, spin,
-                      self.hold)  # fmt: skip
+        rest = self.rest
+        return energy(stretch - rest[:, 0], start - rest[:, 1:4], end - rest[:, 4:], self.L0,
+                      self.EA, self.EI, self.GJ, self.phi, spin, self.hold)  # fmt: skip
+
+    def deformations(self, u, rot) -> np.ndarray:
+        """The natural deformations of the beams (beams x 7: their stretches and the
+        rotation vectors of their two ends from their frames)."""
+        x1, x2, r1, r2 = self._state(u, rot)
+        stretch, start, end, _ = natural(x1, x2, r1, r2, self.axes, self.L0)
+        return np.column_stack([stretch, start, end])
 
     def derivatives(self, u, rot, tangent: bool = True):
         """The energy, the nodal forces (n_dofs) and the tangent (sparse, n_dofs²) of the
@@ -404,7 +429,7 @@ class NonlinearFrame:
         rows = PATTERNS if tangent else PATTERNS[: 1 + 24]
         values = np.empty((m, len(rows)))
         _energies(x1, x2, r1, r2, self.axes, self.L0, self.EA, self.EI, self.GJ, self.phi,
-                  self.hold, h, rows, _rotations(TURNS * STEP), WHICH[: len(rows)],
+                  self.hold, self.rest, h, rows, _rotations(TURNS * STEP), WHICH[: len(rows)],
                   values)  # fmt: skip
         w0 = values[:, 0]
         grad = np.empty((m, 12))
@@ -522,6 +547,85 @@ class NonlinearFrame:
             return 3 * int(node) + int(component)
         return 3 * self.n_nodes + 3 * int(node) + int(component) - 3
 
+    def _moved(self, u, rot, delta):
+        """The state moved by the increments ``delta`` (n_dofs)."""
+        n = self.n_nodes
+        spins = delta[3 * n :].reshape(-1, 3)
+        return (u + delta[: 3 * n].reshape(n, 3),
+                np.einsum("kij,kjl->kil", _rotations(spins), rot))  # fmt: skip
+
+    @staticmethod
+    def _predict(delta, tangent, prescribed, free) -> None:
+        """The free increments of ``delta`` by the linear response of the last tangent to
+        its prescribed ones, in place."""
+        rhs = -(tangent[free][:, prescribed] @ delta[prescribed])
+        guess = _solved(tangent[free][:, free].tocsc(), rhs)
+        if guess is not None and np.all(np.isfinite(guess)):
+            delta[free] = guess
+
+    def _extent(self) -> float:
+        """The size of the frame, that of the coordinates of its nodes."""
+        return float(np.ptp(self.X, axis=0).max())
+
+    def _equilibrium(self, trial_u, trial_rot, free, tol: float, max_newton: int, size: float,
+                     floor: float = 0.0):  # fmt: skip
+        """Newton's iterations from a trial state (its prescribed components at their
+        values) on the ``free`` degrees of freedom, until their forces fall below ``tol``
+        times the largest one of the frame, or below ``floor``: whether they converged, the
+        state, its forces and tangent, and their number."""
+        n = self.n_nodes
+        scale = None
+        step_norm = np.inf
+        # what the energy does not tell: the forces are its central differences, exact but for
+        # a stretch of STEP^2 of the beams (and the round-off of the positions), which counts
+        # in stiff ends hardly loaded
+        ends = self.X[self.elements]
+        length = np.linalg.norm(ends[:, 1] - ends[:, 0], axis=1)
+        bias = 0.1 * STEP**4 * float((self.EA * length).sum())
+        for it in range(1, max_newton + 1):
+            w, forces, k = self.derivatives(trial_u, trial_rot)
+            top = max(float(np.abs(forces).max()), 1e-300)
+            scale = top if scale is None else max(scale, top)
+            unbalanced = forces[free]
+            small = max(tol * scale, floor)
+            if it > 1 and np.abs(unbalanced).max() <= small and step_norm <= tol * size:
+                return True, trial_u, trial_rot, forces, k, it
+            correction = self._descent(k[free][:, free].tocsc(), unbalanced)
+            if correction is None:
+                break
+            # the line search on the energy: a stable equilibrium, not a saddle
+            alpha, slope = 1.0, float(unbalanced @ correction)
+            full = np.zeros(self.n_dofs)
+            full[free] = correction
+            grain = bias + NOISE * self._extent() * float(np.abs(forces).sum())
+            for _ in range(12):
+                cand_u, cand_rot = self._moved(trial_u, trial_rot, alpha * full)
+                wc = float(self.element_energy(cand_u, cand_rot).sum())
+                if wc <= w + 1e-4 * alpha * slope + 1e-13 * abs(w) + grain:
+                    break
+                alpha *= 0.5
+            trial_u, trial_rot = cand_u, cand_rot
+            moved = full[: 3 * n] * alpha  # the translations: the rotations of soft
+            step_norm = float(np.abs(moved).max())  # twists may wander within noise
+        return False, trial_u, trial_rot, None, None, max_newton
+
+    def _conditions(self, fixed: dict, driven: dict):
+        """The prescribed degrees of freedom (a mask), the free ones, their held values and
+        the unit values of the driven ones."""
+        held = dict(fixed)
+        for d in self.unused:
+            held.setdefault(int(d), 0.0)
+        drive = np.zeros(self.n_dofs)
+        for d, v in driven.items():
+            drive[int(d)] = float(v)
+        prescribed = np.zeros(self.n_dofs, dtype=bool)
+        prescribed[list(held)] = True
+        prescribed[drive != 0] = True
+        base = np.zeros(self.n_dofs)
+        for d, v in held.items():
+            base[d] = v
+        return prescribed, np.flatnonzero(~prescribed), base, drive
+
     def path(self, fixed: dict, driven: dict, final: float, *, steps: int = 40,
              tol: float = 1e-8, max_newton: int = 20, max_cuts: int = 12,
              grow: float = 4.0, stop=None, monitor=None, rupture: float | None = None,
@@ -546,19 +650,7 @@ class NonlinearFrame:
         self.broken[:] = False
         self._break(self.broken, residual)  # (a path starts sound)
         n_dofs = self.n_dofs
-        held = dict(fixed)
-        for d in self.unused:
-            held.setdefault(int(d), 0.0)
-        drive = np.zeros(n_dofs)
-        for d, v in driven.items():
-            drive[int(d)] = float(v)
-        prescribed = np.zeros(n_dofs, dtype=bool)
-        prescribed[list(held)] = True
-        prescribed[drive != 0] = True
-        free = np.flatnonzero(~prescribed)
-        base = np.zeros(n_dofs)
-        for d, v in held.items():
-            base[d] = v
+        prescribed, free, base, drive = self._conditions(fixed, driven)
         n = self.n_nodes
         u = np.zeros((n, 3))
         rot = np.repeat(np.eye(3)[None], self.n_owners, axis=0)
@@ -568,43 +660,6 @@ class NonlinearFrame:
         out_rot = [np.zeros((self.n_owners, 3))]
         cuts, easy = 0, 0
         applied = np.zeros(n_dofs)  # the prescribed values reached (rotations: their totals)
-
-        def apply(v_u, v_rot, delta):
-            """The state moved by the increments ``delta`` (n_dofs)."""
-            nu = v_u + delta[: 3 * n].reshape(n, 3)
-            spins = delta[3 * n :].reshape(-1, 3)
-            nr = np.einsum("kij,kjl->kil", _rotations(spins), v_rot)
-            return nu, nr
-
-        def solve(trial_u, trial_rot):
-            """Newton's iterations from a trial state: whether they converged, the state,
-            its forces and tangent, and their number."""
-            scale = None
-            step_norm = np.inf
-            for it in range(1, max_newton + 1):
-                w, forces, k = self.derivatives(trial_u, trial_rot)
-                top = max(float(np.abs(forces).max()), 1e-300)
-                scale = top if scale is None else max(scale, top)
-                unbalanced = forces[free]
-                if it > 1 and np.abs(unbalanced).max() <= tol * scale and step_norm <= tol * size:
-                    return True, trial_u, trial_rot, forces, k, it
-                correction = self._descent(k[free][:, free].tocsc(), unbalanced)
-                if correction is None:
-                    break
-                # the line search on the energy: a stable equilibrium, not a saddle
-                alpha, slope = 1.0, float(unbalanced @ correction)
-                full = np.zeros(n_dofs)
-                full[free] = correction
-                for _ in range(12):
-                    cand_u, cand_rot = apply(trial_u, trial_rot, alpha * full)
-                    wc = float(self.element_energy(cand_u, cand_rot).sum())
-                    if wc <= w + 1e-4 * alpha * slope + 1e-13 * abs(w):
-                        break
-                    alpha *= 0.5
-                trial_u, trial_rot = cand_u, cand_rot
-                moved = full[: 3 * n] * alpha  # the translations: the rotations of soft
-                step_norm = float(np.abs(moved).max())  # twists may wander within noise
-            return False, trial_u, trial_rot, None, None, max_newton
 
         def record(forces, it) -> float:
             force = float(forces @ drive)
@@ -623,12 +678,10 @@ class NonlinearFrame:
             delta = np.zeros(n_dofs)
             delta[prescribed] = want[prescribed] - applied[prescribed]
             if tangent is not None:  # the predictor: the linear response to the increments
-                fixed_part = delta[prescribed]
-                rhs = -(tangent[free][:, prescribed] @ fixed_part)
-                guess = _solved(tangent[free][:, free].tocsc(), rhs)
-                if guess is not None and np.all(np.isfinite(guess)):
-                    delta[free] = guess
-            converged, new_u, new_rot, forces, k, it = solve(*apply(u, rot, delta))
+                self._predict(delta, tangent, prescribed, free)
+            converged, new_u, new_rot, forces, k, it = self._equilibrium(
+                *self._moved(u, rot, delta), free, tol, max_newton, size
+            )
             if not converged:
                 cuts += 1
                 if cuts > max_cuts:
@@ -646,7 +699,9 @@ class NonlinearFrame:
                     break
                 self._break(breaking, residual)
                 fractures.append({"lam": float(lam), "beams": np.flatnonzero(breaking).tolist()})
-                converged, new_u, new_rot, forces, k, it = solve(u, rot)
+                converged, new_u, new_rot, forces, k, it = self._equilibrium(
+                    u, rot, free, tol, max_newton, size
+                )
                 if not converged:
                     collapsed = True
                     break
@@ -668,6 +723,105 @@ class NonlinearFrame:
             info.update(fractures=fractures, collapsed=collapsed)
         return FramePath(np.asarray(out_lam), np.asarray(out_force), np.asarray(out_u),
                          np.asarray(out_rot), np.asarray(out_it), info)  # fmt: skip
+
+    def march(self, fixed: dict, driven: dict, course, *, duration: float, steps: int = 100,
+              relaxation=None, tol: float = 1e-8, max_newton: int = 20, max_cuts: int = 12,
+              monitor=None) -> FramePath:  # fmt: skip
+        """The frame followed in time, its solid relaxing: the degrees of freedom of
+        ``driven`` at ``course(t)`` times their values, a function of the time from 0 to
+        ``duration``, in ``steps`` steps (halved when Newton's method fails, ``max_cuts``
+        times in a row at most). ``relaxation``: the terms ``(g_i, τ_i)`` of the modulus of
+        the solid of all the struts relative to its instantaneous one (as
+        :func:`~morphogen.homogenization.laws.relaxation_terms` reads them; None: elastic): the
+        natural deformations of the beams are small, so that their forces relax as the
+        solid does, ``f(t) = K ∫ (E(t - s) / E(0)) dδ(s)`` (theory.md §419), however large
+        the rotations. ``monitor(t, value, force)`` hears of each step (the force: the
+        reactions of the driven components times their unit values, summed) and ends the
+        path by a true return; ``course`` may follow it. The path holds its ``times``; the
+        ``lam`` are the values of the course."""
+        from morphogen.homogenization.laws import relaxation_terms
+
+        if not float(duration) > 0.0 or int(steps) < 1:
+            raise ValueError("march: a duration > 0 and at least one step")
+        t0 = time.perf_counter()
+        g, tau = relaxation_terms(relaxation)
+        self.broken[:] = False
+        self._break(self.broken, 1.0)  # (a path starts sound)
+        prescribed, free, base, drive = self._conditions(fixed, driven)
+        n = self.n_nodes
+        u, rot = np.zeros((n, 3)), np.repeat(np.eye(3)[None], self.n_owners, axis=0)
+        size = float(np.linalg.norm(self.X.max(axis=0) - self.X.min(axis=0)))
+        planned = float(duration) / int(steps)
+        now, dt, cuts, level, ends = 0.0, planned, 0, 0, None
+        applied = np.zeros(self.n_dofs)
+        deformed = np.zeros_like(self.rest)  # the natural deformations of the last step
+        carried = np.zeros((len(g), *self.rest.shape))  # those that the branches still carry
+        out = {"t": [0.0], "lam": [0.0], "force": [0.0], "u": [u.copy()],
+               "rot": [np.zeros((self.n_owners, 3))], "it": [0]}  # fmt: skip
+        tangent = None
+        sound, hold = (self.EA, self.EI, self.GJ), self.hold
+        # (an unloaded frame keeps the tolerance of the largest forces that it has borne)
+        # the round-off of the positions, over the stiffest beam (the rigid ends of joints)
+        length = np.linalg.norm(self.X[self.elements[:, 1]] - self.X[self.elements[:, 0]], axis=1)
+        noise = NOISE * self._extent() * float((self.EA / length).max())
+        largest = 0.0
+        try:
+            while now < float(duration) * (1.0 - 1e-12):
+                end = min(now + dt, float(duration))
+                step = end - now
+                # over a step, a branch keeps the share a of what it carried and takes b of
+                # the increment: the beams are elastic of a modulus c, from a rest state
+                a = np.exp(-step / tau)
+                b = -np.expm1(-step / tau) * tau / step
+                c = 1.0 - g.sum() + float(g @ b)
+                kept = np.einsum("i,ikj->kj", g * a, carried) - float(g @ b) * deformed
+                self.rest = -kept / c
+                self.EA, self.EI, self.GJ = (c * k for k in sound)
+                self.hold = c * hold
+                value = float(course(end))
+                want = base + value * drive
+                delta = np.zeros(self.n_dofs)
+                delta[prescribed] = want[prescribed] - applied[prescribed]
+                if ends is not None:  # the free ones go on as in the last step
+                    delta[free] = ends[1][free] * (step / ends[0])
+                elif tangent is not None:
+                    self._predict(delta, tangent, prescribed, free)
+                converged, new_u, new_rot, forces, k, it = self._equilibrium(
+                    *self._moved(u, rot, delta), free, tol, max_newton, size,
+                    max(noise, tol * largest)
+                )  # fmt: skip
+                if not converged:
+                    cuts, level, ends = cuts + 1, level + 1, None
+                    if level > max_cuts:
+                        break
+                    dt *= 0.5
+                    continue
+                turned = _vectors(np.einsum("kij,klj->kil", new_rot, rot))
+                ends = (step, np.concatenate([(new_u - u).ravel(), turned.ravel()]))
+                u, rot, now, applied, tangent = new_u, new_rot, end, want, k
+                reached = self.deformations(u, rot)
+                carried = (a[:, None, None] * carried
+                           + b[:, None, None] * (reached - deformed)[None])  # fmt: skip
+                deformed = reached
+                level, dt = 0, min(1.5 * dt, planned)
+                force = float(forces @ drive)
+                largest = max(largest, float(np.abs(forces).max()))
+                reached = {"t": now, "lam": value, "force": force, "u": u.copy(),
+                           "rot": _vectors(rot), "it": it}  # fmt: skip
+                for name, item in reached.items():
+                    out[name].append(item)
+                if monitor is not None and monitor(now, value, force):
+                    break
+        finally:
+            self.EA, self.EI, self.GJ = sound
+            self.hold = hold
+            self.rest = np.zeros_like(self.rest)
+        info = {"seconds": round(time.perf_counter() - t0, 2), "cuts": cuts, "dofs": self.n_dofs,
+                "beams": len(self.L0), "terms": len(g),
+                "converged": level <= max_cuts}  # fmt: skip
+        return FramePath(np.asarray(out["lam"]), np.asarray(out["force"]), np.asarray(out["u"]),
+                         np.asarray(out["rot"]), np.asarray(out["it"]), info,
+                         np.asarray(out["t"]))  # fmt: skip
 
 
 # -- measures of the deformed struts ----------------------------------------------------------

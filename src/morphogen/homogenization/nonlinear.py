@@ -1540,7 +1540,7 @@ class StepState:
     fluctuation, the indices of the macroscopic components solved for, and the
     discretization with the arrays of its integration points (measures of strain,
     weights, stresses, consistent tangents and internal variables at the end of the
-    step)."""
+    step), and the macroscopic ``stress`` of the step (6, None before its end)."""
 
     time: float
     strain: np.ndarray
@@ -1552,6 +1552,7 @@ class StepState:
     sigma: np.ndarray
     tangent: np.ndarray
     state: np.ndarray | None = None
+    stress: np.ndarray | None = None
 
 
 def _macro_stress(finite: bool, stress, tangent):
@@ -2375,8 +2376,9 @@ class _PathSolver:
                 u = disc.displacement(q, e)
                 rec["fields"][float(t_new)] = self._fields(*disc.host(sigma, grads, old), u)
             if monitor is not None and monitor(
-                StepState(t_new, e.copy(), q.copy(), unknown, disc, grads, wts, sigma, tangent, old)
-            ):
+                StepState(t_new, e.copy(), q.copy(), unknown, disc, grads, wts, sigma, tangent, old,
+                          rec["s"][-1].copy())
+            ):  # fmt: skip
                 break
         result = self._result(
             rec, path, name, iterations, steps.cuts, state["lin"], n_q, unknown.size,
@@ -2676,7 +2678,8 @@ class _PathSolver:
             level = float(np.min(rec["s"][-1][driven] * np.sign(direction[driven])))
             peak = max(peak, level)
             reached = StepState(t, e_try.copy(), q.copy(), np.zeros(0, dtype=np.int64), disc,
-                                grads, wts, sigma, tangent, old)  # fmt: skip
+                                grads, wts, sigma, tangent, old,
+                                rec["s"][-1].copy())  # fmt: skip
             if monitor is not None and monitor(reached):
                 ended = "the monitor"
                 break

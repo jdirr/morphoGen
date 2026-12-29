@@ -20,7 +20,7 @@ the steps of a study:
 
 | Step | Package | What it holds |
 |---|---|---|
-| Generate | [`morphogen.models`](api/morphogen.models.rst) | the 144 models of microstructures and the shapes of Microgen (3MAH), their realizations and their theory |
+| Generate | [`morphogen.models`](api/morphogen.models.rst) | the 145 models of microstructures and the shapes of Microgen (3MAH), their realizations and their theory |
 | | [`morphogen.automata`](api/morphogen.automata.rst) | cellular automata and lattice growth processes, on grids and tilings |
 | | [`morphogen.design`](api/morphogen.design.rst) | tile assemblies, strut frameworks and their rigidity, searches of design spaces, inverse design by a neural adjoint |
 | | [`morphogen.optimization`](api/morphogen.optimization.rst) | topology optimization of periodic cells by inverse homogenization, and the inverse design of active structures |
@@ -56,7 +56,7 @@ the steps of a study:
 | | [`morphogen.structures`](api/morphogen.structures.rst) | parts from CAD files computed with the homogenized behaviour of an architecture, or filled with it; the conduction of heat in them and their thermal stresses |
 | | [`morphogen.lattices`](api/morphogen.lattices.rst) | lattice structures of struts built cell by cell, their frames of beams with stiffened joints, decomposed into their cells and reduced, their radii optimized, rough struts, struts as built by powder bed fusion and the diameters they bear with, their buckling level by level (lattices of lattice beams, fractal frames), the layouts of trusses by linear programming on ground structures (parts and periodic cells) |
 | | [`morphogen.shells`](api/morphogen.shells.rst) | panels whose stiffness and thickness vary over them (graded architectures, tow-steered and tow-sheared laminates): their pre-buckling state, buckling, vibrations and large deflections by Ritz's method; layered shells in three dimensions, curved (Bézier and NURBS patches), of variable kinematics, through finite rotations and snap-backs by the arc-length method |
-| | [`morphogen.dynamics`](api/morphogen.dynamics.rst) | explicit dynamics with OpenRadioss |
+| | [`morphogen.dynamics`](api/morphogen.dynamics.rst) | drop tests, explicit dynamics with OpenRadioss |
 | Foundations | [`morphogen.domain`](api/morphogen.domain.rst), [`morphogen.image`](api/morphogen.image.rst), [`morphogen.primitives`](api/morphogen.primitives.rst) | boxes and grids, voxel images, spheres and segments |
 | | [`morphogen.distributions`](api/morphogen.distributions.rst), [`morphogen.orientations`](api/morphogen.orientations.rst), [`morphogen.seeding`](api/morphogen.seeding.rst) | laws of sizes and of orientations, reproducible random numbers |
 | | [`morphogen.settings`](api/morphogen.settings.rst), [`morphogen.stopping`](api/morphogen.stopping.rst) | threads, and the stop of long computations |

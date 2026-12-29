@@ -39,7 +39,7 @@ package, a command line and a graphical interface in the web browser; free softw
 ::::{container} card
 **[Generate](models.md)**
 
-144 models of random and architected media: Boolean models, packings, fibres,
+145 models of random and architected media: Boolean models, packings, fibres,
 tessellations, Gaussian fields, dead leaves, automata and growths, spinodal decomposition,
 strut and plate lattices, aperiodic tilings, foams, triply periodic surfaces, woven
 textiles, strands and wire ropes, wires of accumulative drawing and bundling (straight or
@@ -186,8 +186,8 @@ snap-backs.
 ::::{container} card
 **[Crush and impact](dynamics.md)**
 
-Explicit dynamics with OpenRadioss: the crushing, tension, shear and impact of a
-morphology at the rates of crashes, shocks and drops.
+Drop tests, estimated at once or on a model of the specimen; explicit dynamics with
+OpenRadioss: crushing, tension, shear and impact at the rates of crashes and shocks.
 ::::
 
 ::::{container} card

@@ -26,7 +26,7 @@ material. It is a Python package, with a command line and a graphical interface.
 
 | Step | What morphoGen does |
 |---|---|
-| **Generate** | 144 models of random and architected media, periodic or not, combined, nested or graded |
+| **Generate** | 145 models of random and architected media, periodic or not, combined, nested or graded |
 | **Describe** | An exact description of each realization, from which images, surfaces and meshes are cut at any resolution |
 | **Measure** | Fractions, covariance, chords, specific surface, percolation and more, compared with the theory of the model; synthetic images of any structure for digital volume correlation, with their ground truth |
 | **Compute** | Elastic, thermal, electrical, magnetic, flow and acoustic properties, by finite elements or FFT, on CPU or GPU |
@@ -35,7 +35,7 @@ material. It is a Python package, with a command line and a graphical interface.
 | **Size the RVE** | The statistical method of Kanit et al. (2003): the volume and number of realizations for a given precision |
 | **Design** | Topology optimization of periodic cells, inverse design of active structures, assemblies of building blocks |
 | **Print** | The limits of ten additive manufacturing processes, the printability of parts and their fixes, toolpaths and 3MF packages |
-| **Apply** | Parts from CAD files computed with homogenized architectures; lattice structures of struts as frames of beams with stiffened joints, solved cell by cell, their radii optimized; laser-architectured sheets; kirigami sheets written in one line, checked, meshed and buckled as plates and shells; panels of graded architectures and steered plies, and layered shells in three dimensions, buckled and followed through finite rotations; explicit dynamics with OpenRadioss |
+| **Apply** | Parts from CAD files computed with homogenized architectures; lattice structures of struts as frames of beams with stiffened joints, solved cell by cell, their radii optimized; laser-architectured sheets; kirigami sheets written in one line, checked, meshed and buckled as plates and shells; panels of graded architectures and steered plies, and layered shells in three dimensions, buckled and followed through finite rotations; drop tests of a striker on a specimen; explicit dynamics with OpenRadioss |
 
 Meshes, images, material laws and input files go to Abaqus, CalculiX, Code_Aster, FEniCSx,
 OpenFOAM, AMITEX_FFTP, DAMASK, MFront, Z-set, Gmsh, Neper and ParaView. Particles go to

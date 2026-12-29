@@ -530,6 +530,9 @@ FAMILIES = [
              "sharing their period along z, negative ratios in every direction."),
             ("auxetic_slotted_cube", "Cubes cut by orthogonal slots: a Poisson's ratio of -0.50 "
              "in every direction of the cubic cell (FFT)."),
+            ("pixelated_cell", "A cell of pixels: a quadrant of 4 x 4 pixels and its mirror "
+             "images, one of the 1,663 in one piece, which passes on little of the force of "
+             "a drop."),
             ("kirigami", "Rotating squares cut in a rubber sheet, written as one line of the "
              "notation of kirigami: P8x16S1/2O0[H12@0,0;V12@0,1/2]N9E4."),
             ("archimedean_kirigami", "The kirigami of the kagome tiling (Avanzini & Mizzi "

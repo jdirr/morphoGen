@@ -267,6 +267,12 @@ The case studies that compare are written so that each step can be checked:
   outside twice their validation uncertainty. The fracture energies come from the literature;
   the loss of stiffness of the printed specimens is not explained by the pores that their
   density gives.
+* [A printed lattice under a falling weight](case_drop_tower.md): the drop-tower tests of Zhai et
+  al. (2026) at three speeds. Nothing is fitted on the tests, but the mass and the speeds of the
+  weight are inferred, and one of two readings of the polymer is chosen on the paper's own
+  computations. The peak forces are 26, 26 and 15 % too high, 1.3, 1.0 and 0.6 times the validation
+  uncertainty, most of which is that of the thickness of the ribs, assumed. Their growth with the
+  speed, which the buckling of the ribs governs, is within 10 % of the tests.
 * [A closed-cell aluminium foam](case_alsi_foam.md): the stiffness of the cores of three
   plates of an AlSi10Mg foam computed from their scans, between platens as tested, against
   their compression tests and the paper's own computations (Schlüter et al. 2026). The

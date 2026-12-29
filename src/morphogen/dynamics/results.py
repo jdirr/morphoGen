@@ -6,7 +6,7 @@ displacement, the von Mises stress, the plastic strain, the energy density, the
 pressure and the status of each element), and the values that sum a test up
 (:func:`summary`: the peak stress, the absorbed energy, the plateau stress and the
 densification strain of a crushing, the equilibrium of the faces, the rebound of an
-impact).
+impact, and the measures of a drop: :func:`run_drop`).
 
 The forces come from the time history (``th_to_csv``) when its columns name the nodes of
 the loaded faces, else from the reaction forces of the animations (``anim_to_vtk``), on
@@ -73,13 +73,15 @@ def _ids(arrays: dict, words=("node", "id")):
 class ExplicitFrame:
     """An animation of a run on the mesh of the run: its time, the displacement and
     reaction force of each node (None when the animation has none), the fields of the
-    elements and their status (1 active, 0 deleted)."""
+    elements and their status (1 active, 0 deleted), and the displacement of the
+    ``striker`` of a drop."""
 
     time: float
     displacement: np.ndarray | None
     reaction: np.ndarray | None
     cells: dict[str, np.ndarray] = field(default_factory=dict)
     status: np.ndarray | None = None
+    striker: np.ndarray | None = None
 
 
 @dataclass
@@ -144,10 +146,13 @@ def read_frames(
     times = _times_of(grids, [_title(Path(p)) for p in paths], manifest)
     first = grids[0]
     ids = _ids(first["point_data"]) if first["point_data"] else None
-    if ids is not None and ids.max(initial=0) <= n_nodes and ids.min(initial=1) >= 1:
-        node_index = ids - 1  # the point k of the files is the node node_index[k]
-    elif len(first["points"]) == n_nodes:
+    own = 1 if manifest.get("striker") else 0  # the node of a striker comes after them
+    if ids is not None and ids.max(initial=0) <= n_nodes + own and ids.min(initial=1) >= 1:
+        node_index = np.where(ids <= n_nodes, ids - 1, -1)  # the point k is node_index[k]
+        striker = np.flatnonzero(ids > n_nodes)
+    elif n_nodes <= len(first["points"]) <= n_nodes + own:
         node_index = np.arange(n_nodes)
+        striker = np.arange(n_nodes, len(first["points"]))
     else:
         u0 = _find(first["point_data"], "displacement")
         ref = first["points"] - (0.0 if u0 is None else np.asarray(u0, dtype=float))
@@ -156,6 +161,7 @@ def read_frames(
         if np.any(far):
             notes.append(f"{int(far.sum())} points of the animations are not nodes of the mesh")
             node_index = np.where(far, -1, node_index)
+        striker = np.zeros(0, dtype=np.int64)
     cell_index = None
     for cell_type in SOLID_TYPES:
         _, picked = cells_of_type(first, cell_type)
@@ -193,13 +199,17 @@ def read_frames(
         out[node_index[valid]] = values[: len(node_index)][valid]
         return out
 
+    def of_striker(values):
+        return None if values is None or not len(striker) else np.asarray(values)[striker[0]]
+
     frames = []
     for t, grid in zip(times, grids, strict=True):
         point = grid["point_data"]
         u = on_nodes(_find(point, "displacement"))
         if u is None and len(grid["points"]) == len(first["points"]):
             u = on_nodes(grid["points"] - first["points"])
-        frame = ExplicitFrame(float(t), u, on_nodes(_find(point, "reaction")))
+        frame = ExplicitFrame(float(t), u, on_nodes(_find(point, "reaction")),
+                              striker=of_striker(_find(point, "displacement")))  # fmt: skip
         if cell_index is not None:
             picked, elements = cell_index
             data = {
@@ -255,6 +265,88 @@ def _face_forces_th(th: dict, manifest: dict, mesh: dict):
     if any(counts[f] != expected[f] for f in counts):
         return None
     return sums["lower"], sums["upper"]
+
+
+def _striker_curves(th: dict, frames: list, manifest: dict, mesh: dict, notes: list):
+    """The curves of a drop and their source: the stroke and the speed of the striker (its
+    node ``S<id>`` in the time history), the force that the specimen passes on (the reactions
+    of its lower face) and that on the striker, from its acceleration; from the animations
+    when the time history has not these columns."""
+    letter = "XYZ"[int(manifest["axis"])]
+    spec = manifest["striker"]
+    axis, node = int(manifest["axis"]), int(spec["node"])
+    lower_ids = set((np.asarray(mesh["lower_nodes"]) + 1).tolist())
+    columns: dict[str, np.ndarray] = {}
+    lower, count = None, 0
+    for name, values in (th or {}).items():
+        up = name.upper()
+        numbers = {int(x) for x in re.findall(r"\d+", up)}
+        tokens = re.split(r"[^A-Z0-9]+", up)
+        if node in numbers:
+            for token, kind in ((f"D{letter}", "stroke"), (f"V{letter}", "speed")):
+                if token in tokens:
+                    columns[kind] = -np.asarray(values, dtype=float)
+        elif f"REAC{letter}" in up and numbers & lower_ids:
+            lower, count = (values.copy() if lower is None else lower + values), count + 1
+    source = "time history"
+    if "stroke" in columns and lower is not None and count == len(lower_ids):
+        times = np.asarray(th["time"], dtype=float)
+    elif frames and frames[0].reaction is not None and frames[0].striker is not None:
+        source = "animations"
+        times = np.array([f.time for f in frames])
+        columns = {"stroke": -np.array([f.striker[axis] for f in frames])}
+        lower = np.array([f.reaction[mesh["lower_nodes"], axis].sum() for f in frames])
+    else:
+        notes.append("no motion of the striker nor reactions of the lower face: neither the "
+                     "time history nor the animations give them")  # fmt: skip
+        return {}, "none"
+    stroke = columns["stroke"]
+    speed = columns.get("speed")
+    if speed is None:
+        speed = np.gradient(stroke, times) if len(times) > 1 else np.zeros_like(stroke)
+    slowing = np.gradient(speed, times) if len(times) > 1 else np.zeros_like(speed)
+    area, length = float(manifest["area"]), float(manifest["lengths"][axis])
+    curves = {
+        "time": times,
+        "displacement": -stroke,
+        "strain": stroke / length,
+        "speed": speed,
+        "force_upper": float(spec["mass"]) * (float(spec["gravity"]) - slowing),
+        "force_lower": np.asarray(lower, dtype=float),
+    }
+    curves["stress_upper"] = curves["force_upper"] / area
+    curves["stress_lower"] = curves["force_lower"] / area
+    return curves, source
+
+
+def run_drop(result: ExplicitResult, *, over: float = 1e-3):
+    """The drop of a run as a :class:`~morphogen.dynamics.drop.DropResult`: the force that the
+    specimen passes on to its support, the stroke and the speed of the striker, until the
+    contact ends (the striker going up, its force below ``over`` of the largest one from
+    there on) or the run does."""
+    from morphogen.dynamics.drop import DropResult, Striker
+
+    spec = result.manifest.get("striker")
+    if not spec:
+        raise ValueError("run_drop: a run whose loading is a drop")
+    c = result.curves
+    if "speed" not in c:
+        raise ValueError("run_drop: no curves of the striker")
+    striker = Striker(spec["mass"], spec["velocity"], spec["gravity"])
+    held = np.abs(c["force_upper"]) > over * float(np.max(np.abs(c["force_upper"])))
+    last = int(np.flatnonzero(held)[-1]) + 1 if held.any() else len(held)
+    left = last < len(held) and float(c["speed"][last]) < 0.0
+    keep = slice(0, last + 1 if left else len(held))
+    return DropResult(
+        striker,
+        c["time"][keep],
+        c["force_lower"][keep],
+        -c["displacement"][keep],
+        c["speed"][keep],
+        rebounds=left,
+        response=result,
+        info={"model": "OpenRadioss", "source": result.source},
+    )
 
 
 def _energies_th(th: dict) -> dict[str, np.ndarray]:
@@ -316,12 +408,16 @@ def read_explicit_run(directory) -> ExplicitResult:
     loading = ExplicitLoading.from_config(manifest["loading"])
     curves: dict[str, np.ndarray] = {}
     source = "none"
-    forces = _face_forces_th(th, manifest, mesh) if th and loading.kind != "impact" else None
-    if forces is not None:
+    walled = loading.kind in ("impact", "drop")
+    forces = _face_forces_th(th, manifest, mesh) if th and not walled else None
+    if loading.kind == "drop":
+        curves, source = _striker_curves(th, frames, manifest, mesh, notes)
+        times, lower, upper = None, None, None
+    elif forces is not None:
         times = np.asarray(th["time"], dtype=float)
         lower, upper = forces
         source = "time history"
-    elif frames and loading.kind != "impact" and frames[0].reaction is not None:
+    elif frames and not walled and frames[0].reaction is not None:
         times = np.array([f.time for f in frames])
         upper = np.array([f.reaction[mesh["upper_nodes"], drive].sum() for f in frames])
         lower = np.array([f.reaction[mesh["lower_nodes"], drive].sum() for f in frames])
@@ -345,7 +441,7 @@ def read_explicit_run(directory) -> ExplicitResult:
         force = -sign * np.gradient(p, t) if len(t) > 1 else np.zeros_like(p)
         curves = {"time": t, "momentum": p, "force_wall": force, "stress_wall": force / area}
         source = "momentum"
-    if not curves and loading.kind != "impact":
+    if not curves and not walled:
         notes.append(
             "no forces of the faces: neither the time history nor the animations give "
             "them (are anim_to_vtk and th_to_csv in the installation?)"
@@ -372,7 +468,9 @@ def summary(result: ExplicitResult) -> dict:
     quasi-static test: small when the waves have settled), the plateau stress (the mean
     between 20 and 40 % strain, after Ashby) and the densification strain (where the
     energy efficiency, the absorbed energy over the stress, peaks: Avalle et al., 2001)
-    of a crushing; for an impact, the peak force on the wall and the kinetic energies;
+    of a crushing; for an impact, the peak force on the wall and the kinetic energies; for a
+    drop, the measures of :meth:`~morphogen.dynamics.drop.DropResult.summary` (those of the
+    force on the support);
     the energies at the end when the time history gives them; the size of the run."""
     m = result.manifest
     out: dict = {
@@ -386,7 +484,10 @@ def summary(result: ExplicitResult) -> dict:
         "solid fraction": m["solid_volume"] / m["volume"],
     }
     c = result.curves
-    if "stress_upper" in c and len(c["time"]) > 1:
+    if m.get("striker"):
+        if "speed" in c and len(c["time"]) > 1:
+            out.update(run_drop(result).summary())
+    elif "stress_upper" in c and len(c["time"]) > 1:
         strain, stress = np.asarray(c["strain"]), np.asarray(c["stress_upper"])
         lower = np.asarray(c["stress_lower"])
         k = int(np.argmax(stress))

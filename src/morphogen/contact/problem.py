@@ -486,8 +486,9 @@ class ContactProblem(CohesiveProblem):
         """Grow the prescribed displacements, the forces and the motions of the obstacles
         to the load factor ``load``: the entries and options of
         :meth:`~morphogen.fracture.cohesive.CohesiveProblem.run` (``steps``, ``tol``,
-        ``max_newton``, ``max_cuts``, ``fields``, ``forces``, ``duration``, ``viscosity``
-        and ``history`` of the cohesive interfaces), but its ``initial`` state."""
+        ``max_newton``, ``max_cuts``, ``fields``, ``forces``, ``duration``, ``monitor``,
+        ``viscosity`` and ``history`` of the cohesive interfaces), but its ``initial``
+        state."""
         if options.get("initial") is not None:
             raise ValueError("ContactProblem.run: no initial state (the contacts have none)")
         res = super().run(prescribed, load, **options)

@@ -1,0 +1,21 @@
+# A cell of pixels (Zhai et al. 2026): a quadrant of 4 x 4 pixels of 1 mm, written row by row
+# from the top as it is seen in the upper right quarter of the cell, and its mirror images.
+# Of the 1,663 tilings of such quadrants in one piece (morphogen.design.pixel_quadrants), it
+# is the one that passes on the least impulse and force of a striker that drops along y, by
+# their explicit computations; its modulus along y is 2.8 % of that of its solid, with 44 %
+# of it. Two by two cells, periodic, prisms along z.
+model:
+  type: pixelated_cell
+  quadrant: 1000/1111/0001/0001
+  pixel: 1.0
+domain:
+  size: [16.0, 16.0, 1.0]
+  periodic: true
+  unit: mm
+voxels:
+  voxel_size: 0.125
+outputs:
+  directory: out/pixelated_cell
+  name: pixelated_cell
+  image: [vti]
+analysis: [volume_fraction]

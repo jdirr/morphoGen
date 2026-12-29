@@ -111,7 +111,7 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
     "homogenization": {
         "problems and their solvers": (
             "core", "apparent", "fe", "elements", "solvers", "amg", "anderson", "fft", "kernels",
-            "voxel_fe", "gpu", "xfem", "gaps", "plane", "periodic_element", "dilatation",
+            "voxel_fe", "gpu", "xfem", "gaps", "plane", "pixels", "periodic_element", "dilatation",
             "fenicsx"),
         "materials and behaviours of the phases": (
             "materials", "behaviours", "crystal", "dislocations", "porous", "laws", "finite",
@@ -183,7 +183,7 @@ STAGES: tuple[Stage, ...] = (
           "sheets, dynamics",
           ("homogenize", "periodic", "directional", "bands", "row", "dynamic-density",
            "compress", "indent",
-           "structure", "lattice", "printability", "laser", "kirigami", "radioss"),
+           "structure", "lattice", "printability", "laser", "kirigami", "drop", "radioss"),
           "simulate"),
     Stage("share", "Export and compare",
           "convert images, meshes and geometries, run other programs on them, CAD files, "
