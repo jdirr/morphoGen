@@ -208,6 +208,17 @@ effective crack energy
   that cuts its periodic cell, weighted by the toughness of the phases that it crosses. It
   depends on their arrangement and not on their stiffness ([theory notes](theory.md), §397).
 
+crack front
+  The edge of a crack in its plane. Where the plane is not uniformly tough, the front bows out
+  between the tough places that hold it, and a load must supply more than the mean
+  {term}`toughness` to drive it through (`CrackFrontProblem`; [theory notes](theory.md), §436).
+
+coupled criterion
+  The rule that a crack appears at a notch, a hole or a pore over a finite length, once the
+  stress over it was the strength and its appearance releases what its surface costs (Leguillon
+  2002): its load and its length follow from the strength and the {term}`toughness` alone
+  (`notch_onset`, `CrackOnsetProblem`; [theory notes](theory.md), §439).
+
 phase field
   Of fracture: a field `d` from 0 (sound) to 1 (broken) that spreads the cracks over a
   length `l`. The cracks start, turn, branch and merge by the minimization of an energy,
@@ -643,6 +654,11 @@ geodesic tessellation
   The zones of influence of germs for the length of the shortest paths in a medium, of speeds
   of growth or of a relief, instead of the Euclidean distance (`geodesic_voronoi`; [theory
   notes](theory.md), §258).
+
+triggered germs
+  Germs that open when a front comes within their reach, that of a crack or that of another germ:
+  their cells are the marks of the microcracks ahead of a fast crack, bounded by conics
+  (`trigger` of `geodesic_voronoi`; [theory notes](theory.md), §438).
 
 Voronoi flower
   The union of the balls centred on the points of a set `K` that reach a germ `y`: `K` lies in

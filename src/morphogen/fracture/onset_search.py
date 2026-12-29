@@ -7,10 +7,10 @@ for the least load. :class:`CrackOnsetProblem` looks for it on the mesh of any b
 the places are the peaks of the tension on the edges of the pores (:func:`hot_spots`), from each of
 which it ranks the lines of every direction by the state of the uncracked body
 (:mod:`morphogen.fracture.onset_lines`), and computes the paths of the first ones by finite elements
-(:func:`~morphogen.fracture.onset_body.body_path`). Around a pore large before the length ``E'
-toughness / strength^2`` of the material, the stress peaks count in full; around a small one they
-hardly do, and the cell is stronger: :meth:`CrackOnsetProblem.size_effect` tells the strength of the
-same cell at any size.
+(:func:`~morphogen.fracture.onset_body.body_path`). Around a pore much larger than the length ``E'
+toughness / strength^2`` of the material, the stress peaks count in full; around a much smaller one
+they hardly do, and the cell is stronger: :meth:`CrackOnsetProblem.size_effect` tells the strength
+of the same cell at any size.
 
 The property ``crack_onset`` of the homogenization (:func:`run_crack_onset`) gives, for the
 periodic mesh of a cell in its plane, the macroscopic stresses under which the first crack appears.

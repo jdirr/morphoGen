@@ -71,7 +71,8 @@
 ``cauwe_tessellation``       Cauwe tessellation: Poisson planes doubled by parallel planes at
                              random distances (fragments of milled ores, Matheron)
 ``geodesic_voronoi``         Zones of influence of Poisson germs for an L^p metric or a
-                             geodesic distance (speeds of a medium, a random relief)
+                             geodesic distance (speeds of a medium, a random relief); germs set
+                             off by a front that comes near them (microcracks of a fast crack)
 ``superposed_tessellation``  Superposition of independent tessellations: the intersections of
                              their cells, of random phases (STIT on STIT, Voronoi on planes)
 ``seeded_laguerre``          Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): the

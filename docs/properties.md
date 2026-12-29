@@ -506,6 +506,18 @@ dynamic, with their couplings:
   two bounds, from the `toughness` of the phases (of the cleavage planes of the grains too)
   and of their `interfaces`. It needs no elastic moduli; RVE studies can take it
   (`crack_energy.energy`, `crack_energy.energy_x`; [Fracture](fracture.md#effective-crack-energy)).
+* The toughness of the planes of the cell for cracks that stay in them (`crack_front`, with the
+  options `homogenization.crack_front`): what a load must supply to drive a front past the tough
+  places that hold it, for each normal and direction of growth, beside the mean toughness of the
+  plane; what a specimen of a given stiffness measures; the toughness of a wide specimen and the
+  width of one that measures it to a given error. No elastic moduli either
+  (`crack_front.toughness`, `crack_front.toughness_zx`;
+  [Fracture](fracture.md#a-crack-front-held-by-tough-places)).
+* The load of the first crack of a porous or composite section (`crack_onset`, with the options
+  `homogenization.crack_onset`; the finite elements of the meshes of the plane): the crack that
+  meets both the strength and the toughness of the solid, its length, its place and its angle, for
+  any macroscopic stresses and several sizes of the cell (`crack_onset.load_y`;
+  [Fracture](fracture.md#the-onset-of-a-crack-at-a-notch-a-hole-or-a-pore)).
 * Magnetoelastic coupling at finite strains (magnetorheological elastomers): the
   magnetostriction of a free rod along the field or of a thin film across it
   (`magnetostriction`, `specimen`) and the shear modulus of the film between the plates
@@ -839,8 +851,10 @@ conductivities, permittivity and diffusivity on the same voxels),
 `homogenization_acoustic_foam` (Darcy's permeability and the acoustic parameters of an
 open-cell foam), `magnetorheological_elastomer` (its magnetization curve, magnetostriction
 and stiffening in a field), `homogenization_magnet` (the magnetic domains of a
-nanocrystalline magnet along its hysteresis loop) and `homogenization_crack_energy` (the
-effective crack energy of a ply across its fibres). The templates of the loading paths are in
+nanocrystalline magnet along its hysteresis loop), `homogenization_crack_energy` (the
+effective crack energy of a ply across its fibres), `homogenization_crack_front` (the toughness
+of a solid with tough balls and the size of its specimens) and `homogenization_crack_onset` (the
+first crack of a porous glass and its size effect). The templates of the loading paths are in
 [Behaviours along loading paths](behaviours.md), those of the RVE studies in
 [Size of the representative volume](rve.md), and the [gallery](gallery.md) shows every
 template with its image.
