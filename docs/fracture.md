@@ -128,7 +128,23 @@ Gutiérrez (2009), by the forces of the damaging points alone, so that large rot
 an elastic part dissipate nothing (the system gives them: `dissipative_forces`; the
 laminates of `laminates.delamination` do, [theory notes](theory.md) §333).
 
-The sections broken in bending take the same control, by the energy of their cracks
+An arch, a dome or a block of rubber that snaps dissipates nothing. Its path is followed by its arc
+length instead, in contact or not ([theory notes](theory.md) §426):
+
+```python
+from morphogen.fracture import ArcLengthControl
+
+result = problem.run(
+    [(base, [0, 1, 2], 0.0), (crown, 2, -1.0)], load=10.0, control=ArcLengthControl(step=0.1)
+)
+result.loads  # the load factor, which goes back and forth
+```
+
+`step` is the first change of the load factor, `longest` the largest step over the first. Ordinary
+steps of the load would jump over the snap. For sheets loaded in their plane, see
+[Soft sheets that snap](snapping.md).
+
+The sections broken in bending take the control by the dissipation, by the energy of their cracks
 (`BendingSpecimen.run(..., control=DissipationControl(switch=1e-5, max_step=1e-3,
 iterations=20))`): the deflection comes back after the peak of a brittle beam instead of
 the force falling at once.

@@ -3136,6 +3136,49 @@ def cmd_lattice(args) -> int:
     return 0
 
 
+def cmd_biholar(args) -> int:
+    """The confined biholar sheet: squeezed from its sides, then pressed: its curve, its
+    regime, its snaps and the energy of a cycle."""
+    from morphogen.snapping import Biholar, ConfinedBiholar, Rubber
+
+    geometry = Biholar.of(args.ligament, args.difference, args.pitch, rows=args.rows,
+                          columns=args.columns, below=args.ends, above=args.ends)  # fmt: skip
+    rubber = Rubber(args.young, plane=args.plane, thickness=args.thickness)
+    sheet = ConfinedBiholar(geometry, rubber, hold=args.hold, plates=args.plates, h=args.size)
+    summary, rows = [], []
+    for squeeze in args.squeeze:
+        run = sheet.decompress if args.decompress else sheet.compress
+        res = run(squeeze, args.strain)
+        reading = res.reading
+        summary.append({
+            "squeeze": squeeze, "regime": res.regime, "loop": res.loop, "loop_mJ": reading.loop,
+            "folds": [[(q - res.path.q[0]) / sheet.travel + float(res.strain[0]),
+                       float(sheet.stress(f))] for q, f in reading.folds],
+            "stress_fall": res.fall, "polarization": [float(res.polarization[0]),
+                                                      float(res.polarization[-1])],
+        })  # fmt: skip
+        rows += [{"squeeze": squeeze, **row} for row in res.rows()]
+    if args.output:
+        path = Path(args.output)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+    if args.json:
+        print(json.dumps(summary, indent=2))
+        return 0
+    print(f"holes {geometry.large:g} and {geometry.small:g} mm at {geometry.pitch:g} mm, "
+          f"ligaments {geometry.ligament:g} mm")  # fmt: skip
+    for r in summary:
+        folds = ", ".join(f"{e:.4f}" for e, _ in r["folds"]) or "none"
+        print(f"squeeze {r['squeeze']:.4g}: regime ({r['regime']}), folds at strains {folds}, "
+              f"energy of a cycle {r['loop_mJ']:.4g} mJ")  # fmt: skip
+    if args.output:
+        print(f"curves: {args.output}")
+    return 0
+
+
 def _kirigami_design(args, sheet: bool = True):
     """The string and the sheet of the design of a command: the string given, or the
     design of the corpus named (its own sheet, unless ``-L``, ``-W`` replace it)."""
@@ -6567,6 +6610,41 @@ def build_parser() -> argparse.ArgumentParser:
         help="in the web browser rather than a window (as morphogen gui)",
     )
     p.set_defaults(func=cmd_desktop)
+
+    p = sub.add_parser(
+        "biholar",
+        help="a rubber sheet with holes of two sizes in turn, squeezed from its sides, then "
+        "pressed: its curve through the snaps, its regime, the energy of a cycle",
+    )
+    p.add_argument("--ligament", type=float, default=0.15, help="thickness of the ligaments over "
+                   "the pitch (default 0.15)")  # fmt: skip
+    p.add_argument("--difference", type=float, default=0.2, help="difference of the diameters "
+                   "over the pitch (default 0.2)")  # fmt: skip
+    p.add_argument("--pitch", type=float, default=10.0, help="pitch of the holes (mm, default 10)")
+    p.add_argument("--rows", type=int, default=5, help="rows of holes (odd, default 5)")
+    p.add_argument("--columns", type=int, default=5, help="whole holes of a row (odd, default 5)")
+    p.add_argument("--ends", type=float, default=7.0, help="from the centres of the first and last "
+                   "rows to the ends of the sheet (mm, default 7)")  # fmt: skip
+    p.add_argument("--squeeze", type=float, nargs="+", default=[0.15], metavar="STRAIN",
+                   help="lateral strains held (default 0.15)")  # fmt: skip
+    p.add_argument("--strain", type=float, default=0.045, help="largest vertical strain "
+                   "(default 0.045)")  # fmt: skip
+    p.add_argument("--decompress", action="store_true", help="press first, then squeeze, and "
+                   "release the press: the branches the other order misses")  # fmt: skip
+    p.add_argument("--plane", choices=("generalized", "stress", "strain"), default="generalized",
+                   help="a thick slab free across its thickness (default), a thin sheet, or a "
+                   "slab held across its thickness")  # fmt: skip
+    p.add_argument("--hold", choices=("arcs", "rods", "glued"), default="arcs", help="the clamps: "
+                   "arcs of the side holes, rods without friction, or glued rods")  # fmt: skip
+    p.add_argument("--plates", choices=("held", "free"), default="held",
+                   help="the two plates during the squeeze")  # fmt: skip
+    p.add_argument("--young", type=float, default=0.22, help="Young's modulus (MPa, default 0.22)")
+    p.add_argument("--thickness", type=float, default=1.0, help="thickness (mm, default 1)")
+    p.add_argument("--size", type=float, default=1.0, help="size of the elements on the edges of "
+                   "the holes (mm, default 1)")  # fmt: skip
+    p.add_argument("-o", "--output", help="the curves (.csv)")
+    p.add_argument("--json", action="store_true", help="print the summary as JSON")
+    p.set_defaults(func=cmd_biholar)
 
     p = sub.add_parser(
         "radioss",

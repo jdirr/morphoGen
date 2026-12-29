@@ -431,6 +431,21 @@ class ContactProblem(CohesiveProblem):
             p.state[:, S_LAMBDA] = p.multiplier
             p.last = p.state[:, S_FACE].astype(np.int64)
 
+    def _move_to(self, lam: float) -> None:
+        self._target = float(lam)
+
+    def _load_rate(self, u, hist, lam: float):
+        """The change of the forces of the contacts as the obstacles move with the load."""
+        if all(o.motion is None for o in self.obstacles):
+            return None
+        h = 1e-6 * max(1.0, abs(lam))
+        kept, forces = self._target, []
+        for target in (lam + h, lam - h):
+            self._target = target
+            forces.append(self._contact(u, False, False)[0])
+        self._target = kept
+        return (forces[0] - forces[1]) / (2 * h)
+
     def _augment(self) -> bool:
         """After Newton's method: whether the multipliers are updated and the step solved
         again (points that penetrate deeper than the tolerance)."""

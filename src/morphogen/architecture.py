@@ -96,10 +96,10 @@ LAYERS: tuple[Layer, ...] = (
     Layer("applications", "Applications",
           "complete studies of one application: the optimization of cells and parts, parts "
           "from CAD files, lattice structures of struts, additive manufacturing, "
-          "laser-treated sheets, kirigami sheets, composite laminates and pressure vessels, "
-          "panels and shells of variable stiffness, explicit dynamics",
+          "laser-treated sheets, kirigami sheets, soft sheets that snap, composite laminates "
+          "and pressure vessels, panels and shells of variable stiffness, explicit dynamics",
           ("optimization", "structures", "lattices", "printing", "laser", "kirigami",
-           "laminates", "shells", "dynamics")),
+           "snapping", "laminates", "shells", "dynamics")),
     Layer("interfaces", "Front ends",
           "the command line and the interface in the browser, which call the functions "
           "that a script calls",
@@ -180,10 +180,11 @@ STAGES: tuple[Stage, ...] = (
           "apparent properties, the periodic element of cells of any shape, properties in "
           "every direction, waves, compression and indentation, parts from CAD files, "
           "lattice structures of struts, printability, laser-treated sheets, kirigami "
-          "sheets, dynamics",
+          "sheets, confined sheets with holes that snap, dynamics",
           ("homogenize", "periodic", "directional", "bands", "row", "dynamic-density",
            "compress", "indent",
-           "structure", "lattice", "printability", "laser", "kirigami", "radioss"),
+           "structure", "lattice", "printability", "laser", "kirigami", "biholar",
+           "radioss"),
           "simulate"),
     Stage("share", "Export and compare",
           "convert images, meshes and geometries, run other programs on them, CAD files, "

@@ -1940,6 +1940,7 @@ morphogen.fracture: ROSE
 morphogen.fracture: SOFTENING
 morphogen.fracture: XFEM
 morphogen.fracture: Advance
+morphogen.fracture: ArcLengthControl
 morphogen.fracture: BendingFracture
 morphogen.fracture: BendingSpecimen
 morphogen.fracture: Bilinear
@@ -2124,6 +2125,7 @@ morphogen.fracture.cohesive.lip_tractions(nodes, interfaces, displacement, law, 
 morphogen.fracture.cohesive.plus(a, b)
 morphogen.fracture.cohesive.traction(law, separation, history=0.0, slip=None)
 morphogen.fracture.cohesive.turon_strength(young, energy, element_size, elements=3)
+morphogen.fracture.control.ArcLengthControl(step=None, longest=4.0, iterations=5, max_steps=1000)
 morphogen.fracture.control.DissipationControl(switch, step=None, min_step=0.0, max_step=inf, iterations=5, back=True, max_steps=2000, measure='secant')
 morphogen.fracture.control.DissipationControl.clip(self, value)
 morphogen.fracture.control.DissipationControl.first(self, dissipated_by_switch)
@@ -11463,6 +11465,109 @@ morphogen.shells.surfaces.Surface.evaluate(self, xi1, xi2)
 morphogen.shells.surfaces.Surface.parameters(self, x, y)
 morphogen.shells.surfaces.Surface.points(self, xi1, xi2)
 morphogen.shells.surfaces.bezier(points, weights=None)
+morphogen.snapping: PLANES
+morphogen.snapping: REGIMES
+morphogen.snapping: Biholar
+morphogen.snapping: ConfinedBiholar
+morphogen.snapping: Control
+morphogen.snapping: Loading
+morphogen.snapping: LoopDesign
+morphogen.snapping: Orders
+morphogen.snapping: Reading
+morphogen.snapping: Response
+morphogen.snapping: Rod
+morphogen.snapping: Rubber
+morphogen.snapping: SheetPath
+morphogen.snapping: Snap
+morphogen.snapping: SnapError
+morphogen.snapping: SoftSheet
+morphogen.snapping: State
+morphogen.snapping: Touch
+morphogen.snapping: Transitions
+morphogen.snapping: compare_orders
+morphogen.snapping: design_loop
+morphogen.snapping: read_path
+morphogen.snapping: transitions
+morphogen.snapping.biholar.Biholar(pitch=10.0, large=9.5, small=7.5, rows=5, columns=5, below=7.0, above=7.0)
+morphogen.snapping.biholar.Biholar.chi
+morphogen.snapping.biholar.Biholar.circles(self)
+morphogen.snapping.biholar.Biholar.clamped_rows(self)
+morphogen.snapping.biholar.Biholar.diameter(self, row, column)
+morphogen.snapping.biholar.Biholar.height
+morphogen.snapping.biholar.Biholar.holes(self)
+morphogen.snapping.biholar.Biholar.ligament
+morphogen.snapping.biholar.Biholar.mesh(self, h=1.0, across=1.5, *, arc=0.0, fine=0.3, far=2.0)
+morphogen.snapping.biholar.Biholar.of(t, chi, pitch=10.0, **others)
+morphogen.snapping.biholar.Biholar.span
+morphogen.snapping.biholar.Biholar.t
+morphogen.snapping.biholar.Biholar.width
+morphogen.snapping.biholar.Biholar.with_ligament(self, change)
+morphogen.snapping.biholar.ConfinedBiholar(biholar=None, rubber=None, *, hold='arcs', arc=1.1, rod=1.2, plates='held', touch=True, h=1.0, across=1.5, split=None)
+morphogen.snapping.biholar.ConfinedBiholar.compress(self, squeeze, to=0.045, *, step=0.002, longest=0.006)
+morphogen.snapping.biholar.ConfinedBiholar.decompress(self, squeeze, start=0.045, to=0.0, *, step=0.002, longest=0.006)
+morphogen.snapping.biholar.ConfinedBiholar.polarization(self, state)
+morphogen.snapping.biholar.ConfinedBiholar.push(self, squeeze)
+morphogen.snapping.biholar.ConfinedBiholar.response(self, squeeze, path)
+morphogen.snapping.biholar.ConfinedBiholar.squeezed(self, squeeze, *, step=0.02)
+morphogen.snapping.biholar.ConfinedBiholar.stress(self, force)
+morphogen.snapping.biholar.ConfinedBiholar.travel
+morphogen.snapping.biholar.LoopDesign(biholar, squeeze, loop, thin, thick, error, tried=<factory>)
+morphogen.snapping.biholar.Response(squeeze, strain, stress, polarization, regime, loop, reading, path)
+morphogen.snapping.biholar.Response.fall
+morphogen.snapping.biholar.Response.rows(self)
+morphogen.snapping.biholar.Response.width
+morphogen.snapping.biholar.Transitions(falls, turns, strain, responses=<factory>)
+morphogen.snapping.biholar.design_loop(target, candidates, rubber=None, *, tolerance=0.05, bracket=(0.05, 0.25), to=0.06, tol=0.02, **options)
+morphogen.snapping.biholar.transitions(sheet, low, high, *, to=0.045, tol=0.0005)
+morphogen.snapping.kernels.BOX
+morphogen.snapping.kernels.GENERALIZED
+morphogen.snapping.kernels.PLACES
+morphogen.snapping.kernels.SHARES
+morphogen.snapping.kernels.STRAIN
+morphogen.snapping.kernels.STRESS
+morphogen.snapping.loading.Control(dofs, factors)
+morphogen.snapping.loading.Control.along(sheet, nodes, direction)
+morphogen.snapping.loading.Loading(sheet, controls, fixed=())
+morphogen.snapping.loading.Loading.drive(self, state, name, to, *, free=(), loads=None, steps=10, jump=False, tol=1e-08, iterations=14, shortest=0.02)
+morphogen.snapping.loading.Loading.follow(self, state, name, within, *, free=(), loads=None, step=0.05, longest=None, steps=400, tol=1e-06, sense=1.0, balance=0.0001)
+morphogen.snapping.loading.Loading.relax(self, state, *, free=(), loads=None, tol=1e-08, push=0.001)
+morphogen.snapping.loading.Loading.start(self)
+morphogen.snapping.loading.SheetPath(name, q, force, energy, slope, arc, dq, dforce, held, loaded, states=<factory>, jumps=<factory>, reason='')
+morphogen.snapping.loading.SheetPath.joined(self, other)
+morphogen.snapping.loading.SheetPath.last
+morphogen.snapping.loading.SheetPath.rows(self)
+morphogen.snapping.loading.SnapError(...)
+morphogen.snapping.loading.State(u, values, forces, energy)
+morphogen.snapping.reading.Orders(first, second, distance, one)
+morphogen.snapping.reading.REGIMES
+morphogen.snapping.reading.Reading(regime, folds=<factory>, extrema=<factory>, up=<factory>, down=<factory>, loop=0.0, closed=True, rest=<factory>, branches=<factory>, other=<factory>)
+morphogen.snapping.reading.Reading.report(self)
+morphogen.snapping.reading.Snap(q, force, q_after, force_after, released, arc, arc_after)
+morphogen.snapping.reading.compare_orders(loading, moves, *, start=None, steps=10, tol=0.001)
+morphogen.snapping.reading.read_path(path, *, machine='displacement')
+morphogen.snapping.sheet.PLANES
+morphogen.snapping.sheet.Rod(centre, diameter=1.2, skin=0.05, stiffness=100.0, glued=0.0)
+morphogen.snapping.sheet.Rubber(young=0.22, poisson=None, plane='strain', thickness=1.0)
+morphogen.snapping.sheet.Rubber.bulk
+morphogen.snapping.sheet.Rubber.ratio
+morphogen.snapping.sheet.Rubber.shear
+morphogen.snapping.sheet.SoftSheet(mesh, rubber=None, *, circles=(), touch=True, rods=(), split=None)
+morphogen.snapping.sheet.SoftSheet.area
+morphogen.snapping.sheet.SoftSheet.bottom(self)
+morphogen.snapping.sheet.SoftSheet.contact_force(self, u)
+morphogen.snapping.sheet.SoftSheet.crossings(self, u)
+morphogen.snapping.sheet.SoftSheet.ellipse(self, u, ring)
+morphogen.snapping.sheet.SoftSheet.energy(self, u)
+morphogen.snapping.sheet.SoftSheet.forces(self, u, layout=None)
+morphogen.snapping.sheet.SoftSheet.nodes(self, where)
+morphogen.snapping.sheet.SoftSheet.positions(self, u)
+morphogen.snapping.sheet.SoftSheet.ring_at(self, x, y)
+morphogen.snapping.sheet.SoftSheet.rod_dofs(self, rod)
+morphogen.snapping.sheet.SoftSheet.stretches(self, u)
+morphogen.snapping.sheet.SoftSheet.top(self)
+morphogen.snapping.sheet.SoftSheet.write(self, path, u, fields=None)
+morphogen.snapping.sheet.Touch(skin=0.05, stiffness=None, apart=None)
+morphogen.snapping.sheet.Touch.pressure(self, young)
 morphogen.stopping.Stopped(...)
 morphogen.stopping.checkpoint()
 morphogen.stopping.requested()
@@ -12068,6 +12173,19 @@ morphogen.validation.composite_paths.published_network(archive)
 morphogen.validation.composite_paths.read_paths(archive, name='random', *, number=None)
 morphogen.validation.composite_paths.relative_errors(predicted, stress, mask)
 morphogen.validation.composite_paths.split(n, *, training=0.3, validation=0.05, calibration=0.0, seed=0)
+morphogen.validation.confined_biholar.Comparison(limits, shift, responses=<factory>)
+morphogen.validation.confined_biholar.Comparison.agree
+morphogen.validation.confined_biholar.Comparison.report(self)
+morphogen.validation.confined_biholar.DAL_GOKTEPE
+morphogen.validation.confined_biholar.DIFFERENCE
+morphogen.validation.confined_biholar.FLORIJN
+morphogen.validation.confined_biholar.SOLID
+morphogen.validation.confined_biholar.THICKNESS
+morphogen.validation.confined_biholar.compare(plane='generalized', tests=True, **options)
+morphogen.validation.confined_biholar.dal_goktepe_sheet(pitch=10.1, **options)
+morphogen.validation.confined_biholar.florijn_sheet(plane='generalized', t=0.15, chi=0.2, **options)
+morphogen.validation.confined_biholar.published_regime(squeeze)
+morphogen.validation.confined_biholar.solid_regime(squeeze)
 morphogen.validation.ded_coupons.ARCHIVE
 morphogen.validation.ded_coupons.ARCHIVE_SIZE
 morphogen.validation.ded_coupons.COUPONS

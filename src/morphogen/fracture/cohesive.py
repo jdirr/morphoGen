@@ -1502,6 +1502,7 @@ class CohesiveProblem:
         self.par = law.params()
         n = mesh.n_nodes
         self.n_dofs = 3 * n
+        self._extent = float(np.ptp(mesh.nodes, axis=0).max())
         side = np.hstack([interfaces.minus, interfaces.plus])
         self._idofs = (3 * side[:, :, None] + np.arange(3)).reshape(len(side), 3 * side.shape[1])
         self._tdofs = (3 * mesh.elements[:, :, None] + np.arange(3)).reshape(
@@ -1716,32 +1717,55 @@ class CohesiveProblem:
             scale = max(scale, float(np.linalg.norm(f_t[dofs])))
         return ok, iterations, u_try, f, hist_try, load_now
 
-    def _dissipation_newton(self, u_try, lam_try, state, tau, tol, max_newton):
-        """A step under the control of the dissipation (:mod:`morphogen.fracture.control`):
-        Newton's method on the equilibrium of the free dofs and ``½ (f₀ · u − u₀ · f) =
-        tau``, the load factor an unknown, by the bordering algorithm, with a line search
-        on both residuals. ``state``: the converged ``(u₀, f₀)`` (``f₀`` the reactions and
-        the loads), the prescribed dofs and the free ones, the prescribed values and the
-        loads as functions of the load factor. Whether it converged, its iterations, the
-        displacement, the load factor, the forces, the new history and the loads."""
+    def _load_rate(self, u, hist, lam: float):
+        """The derivative with the load factor, at fixed displacements, of the internal
+        forces (None: they do not depend on it; those of moving obstacles do)."""
+        return None
+
+    def _move_to(self, lam: float) -> None:
+        """The load factor of the next evaluations of a step (for what moves with it)."""
+
+    def _rates(self, u, lam, hist, k, dofs, free, values_at, external_at):
+        """The derivatives with the load factor of the prescribed displacements, of the
+        loads and of the residual of the free dofs."""
+        h = 1e-7 * max(1.0, abs(lam))
+        dv = (values_at(lam + h) - values_at(lam - h)) / (2 * h)
+        dl = (external_at(lam + h)[free] - external_at(lam - h)[free]) / (2 * h)
+        g = k[free][:, dofs] @ dv - dl
+        return dv, dl, g
+
+    def _bordered_newton(self, u_try, lam_try, state, size, tol, max_newton, arc=False):
+        """A step under a control that makes the load factor an unknown
+        (:mod:`morphogen.fracture.control`): Newton's method on the equilibrium of the free
+        dofs and a constraint, that of the dissipation ``½ (f₀ · u − u₀ · f) = size`` or, with
+        ``arc``, that of the length ``|u − u₀| = size``, by the bordering algorithm, with a
+        line search on both residuals. ``state``: the converged ``(u₀, f₀)`` (``f₀`` the
+        reactions and the loads), the prescribed dofs and the free ones, the prescribed
+        values and the loads as functions of the load factor. Whether it converged, its
+        iterations, the displacement, the load factor, the forces, the new history and the
+        loads."""
         u0, f0, hist, dofs, free, values_at, external_at = state
         ok, iterations, scale = False, 0, None
         f = hist_try = load_now = None
         ordering = "MMD_AT_PLUS_A" if self.mesh.order == 2 else "COLAMD"
 
         def residuals(u_t, lam_t, tangent):
+            self._move_to(lam_t)
             u_t[dofs] = values_at(lam_t)
             f_t, k_t, h_t = self._forces(u_t, hist, tangent, 0.0)
             loads = external_at(lam_t)
             r_t = f_t[free] - loads[free]
+            if arc:
+                step = u_t - u0
+                return f_t, k_t, h_t, loads, r_t, 0.5 * (float(step @ step) / size - size)
             fe = f_t.copy()
             fe[free] = loads[free]
-            phi_t = 0.5 * (float(f0 @ u_t) - float(u0 @ fe)) - tau
+            phi_t = 0.5 * (float(f0 @ u_t) - float(u0 @ fe)) - size
             return f_t, k_t, h_t, loads, r_t, phi_t
 
-        energy = max(abs(float(f0 @ u0)), 1e-300)
+        slack = 1e-6 * size if arc else max(tol * size, 1e-13 * max(abs(float(f0 @ u0)), 1e-300))
         for iterations in range(1, max_newton + 1):
-            self._attempt(lam_try)
+            moved = self._load_rate(u_try, hist, lam_try)
             f, k, hist_try, loads, r, phi = residuals(u_try, lam_try, True)
             if not (np.all(np.isfinite(r)) and math.isfinite(phi)):
                 break
@@ -1750,24 +1774,22 @@ class CohesiveProblem:
             if scale is None:
                 scale = max(float(np.linalg.norm(f[dofs])), float(np.linalg.norm(f)),
                             float(np.linalg.norm(loads)), 1e-30)  # fmt: skip
-            if (
-                norm <= tol * scale
-                and abs(phi) <= max(tol * tau, 1e-13 * energy)
-                and iterations > 1
-            ):
+            if norm <= tol * scale and abs(phi) <= slack and iterations > 1:
                 ok = True
                 break
-            h = 1e-7 * max(1.0, abs(lam_try))
-            dv = (values_at(lam_try + h) - values_at(lam_try - h)) / (2 * h)
-            dl = (external_at(lam_try + h)[free] - external_at(lam_try - h)[free]) / (2 * h)
-            kf = k[free]
-            kd = k[dofs]
-            g = kf[:, dofs] @ dv - dl
-            c_free = 0.5 * f0[free] - 0.5 * (kd[:, free].T @ u0[dofs])
-            c_lam = 0.5 * float(f0[dofs] @ dv) - 0.5 * float(u0[free] @ dl)
-            c_lam -= 0.5 * float(u0[dofs] @ (kd[:, dofs] @ dv))
+            dv, dl, g = self._rates(u_try, lam_try, hist, k, dofs, free, values_at, external_at)
+            if moved is not None:
+                g = g + moved[free]
+            if arc:
+                c_free = (u_try - u0)[free] / size
+                c_lam = float((u_try - u0)[dofs] @ dv) / size
+            else:
+                kd = k[dofs]
+                c_free = 0.5 * f0[free] - 0.5 * (kd[:, free].T @ u0[dofs])
+                c_lam = 0.5 * float(f0[dofs] @ dv) - 0.5 * float(u0[free] @ dl)
+                c_lam -= 0.5 * float(u0[dofs] @ (kd[:, dofs] @ dv))
             try:
-                lu = spla.splu(kf[:, free].tocsc(), permc_spec=ordering)
+                lu = spla.splu(k[free][:, free].tocsc(), permc_spec=ordering)
                 a = lu.solve(-r)
                 b = lu.solve(-g)
             except RuntimeError:
@@ -1777,13 +1799,13 @@ class CohesiveProblem:
                 break
             dlam = -(phi + float(c_free @ a)) / denominator
             du = a + dlam * b
-            merit = (norm / scale) ** 2 + (phi / tau) ** 2
+            merit = (norm / scale) ** 2 + (phi / size) ** 2
             alpha = 1.0
             for _ in range(4):  # a backtracking line search on both residuals
                 trial = u_try.copy()
                 trial[free] += alpha * du
                 _, _, _, _, r_t, phi_t = residuals(trial, lam_try + alpha * dlam, False)
-                merit_t = (float(np.linalg.norm(r_t)) / scale) ** 2 + (phi_t / tau) ** 2
+                merit_t = (float(np.linalg.norm(r_t)) / scale) ** 2 + (phi_t / size) ** 2
                 if merit_t < merit or alpha < 0.2:
                     break
                 alpha *= 0.5
@@ -1791,6 +1813,24 @@ class CohesiveProblem:
             lam_try += alpha * dlam
             u_try[dofs] = values_at(lam_try)
         return ok, iterations, u_try, lam_try, f, hist_try, load_now
+
+    def _along(self, u, lam, hist, dofs, free, values_at, external_at):
+        """The tangent of the path at a converged state: the change of the displacements
+        with the load factor (None: the stiffness is singular)."""
+        self._attempt(lam)
+        moved = self._load_rate(u, hist, lam)
+        _, k, _ = self._forces(u.copy(), hist, True, 0.0)
+        dv, _, g = self._rates(u, lam, hist, k, dofs, free, values_at, external_at)
+        if moved is not None:
+            g = g + moved[free]
+        ordering = "MMD_AT_PLUS_A" if self.mesh.order == 2 else "COLAMD"
+        out = np.zeros(len(u))
+        out[dofs] = dv
+        try:
+            out[free] = spla.splu(k[free][:, free].tocsc(), permc_spec=ordering).solve(-g)
+        except RuntimeError:
+            return None
+        return out if np.all(np.isfinite(out)) else None
 
     def run(
         self,
@@ -1836,7 +1876,12 @@ class CohesiveProblem:
         elements x points): a damage of 1 for the part of a bilinear interface that is
         already broken, a negative value for the bonded points of a :class:`Contact`.
 
-        ``control``: a :class:`~morphogen.fracture.control.DissipationControl`, to follow
+        ``control``: a :class:`~morphogen.fracture.control.ArcLengthControl`, to follow the
+        path through elastic snaps by its arc length: the load factor goes down as well as
+        up, and the path ends once it reaches ``load``, which the last step may pass, or
+        after ``control.max_steps`` steps (no viscosity, nothing that depends on the time;
+        ``result.control``: 2). Or a
+        :class:`~morphogen.fracture.control.DissipationControl`, to follow
         the path through its snap-backs by the energy that each step dissipates once a
         step under the control of the displacements dissipates more than its ``switch``
         (the load factor then goes down as well as up, and the path ends once it reaches
@@ -1845,12 +1890,18 @@ class CohesiveProblem:
         ``result.control``: 0 for a step under the control of the
         displacements, 1 for one under that of the dissipation; ``result.dissipated``: the
         energy each step dissipated, ``½ (f₀ · u − u₀ · f)``."""
-        from morphogen.fracture.control import DissipationControl, _leap
+        from morphogen.fracture.control import ArcLengthControl, DissipationControl, _leap
         from morphogen.fracture.control import dissipated as _spent
+        from morphogen.fracture.control import next_step as _next_step
 
+        arc = control if isinstance(control, ArcLengthControl) else None
+        if arc is not None:
+            if viscosity > 0.0 or duration is not None:
+                raise ValueError("control: an arc length has no viscosity and no duration")
+            control = None
         if control is not None:
             if not isinstance(control, DissipationControl):
-                raise ValueError("control: a DissipationControl")
+                raise ValueError("control: a DissipationControl or an ArcLengthControl")
             if self.bulk is not None:
                 raise ValueError(
                     "control: an elastic bulk (the dissipation of inelastic points is not "
@@ -1965,8 +2016,46 @@ class CohesiveProblem:
         cuts = 0
         controls, dissipations = [0], [0.0]
         mode, tau, previous, under_control, spurious = 0, 0.0, None, 0, 0  # 1: dissipation
+        length = longest = None  # 2: the arc length
+        if arc is not None:
+            mode, step = 2, arc.step or span
         while lam < load * (1 - 1e-12):
-            if mode == 1:  # a step of the energy dissipated
+            if mode == 2:  # a step of the arc length
+                if under_control >= arc.max_steps:
+                    break
+                along = self._along(u, lam, hist, dofs, free, values_at, external_at)
+                if along is None:
+                    raise RuntimeError(f"cohesive problem: a singular stiffness at load {lam:g}")
+                size = float(np.linalg.norm(along))
+                if size * abs(load) <= 1e-12 * self._extent:  # nothing moves the body yet (an
+                    mode = 0  # obstacle on its way to it): a step of the load
+                    continue
+                if length is None:
+                    length = step * size
+                    longest = arc.longest * length
+                forth = 1.0 if previous is None or along @ previous[0] >= 0.0 else -1.0
+                target = lam + forth * length / size
+                u_try = u + forth * length / size * along
+                guess = u_try - u
+                state = (u, applied_last, hist, dofs, free, values_at, external_at)
+                self._dt = abs(target - lam) * clock
+                self._attempt(target)
+                ok, iterations, u_try, target, f, hist_try, load_now = self._bordered_newton(
+                    u_try, target, state, length, tol, max_newton, True
+                )
+                while ok and self._augment():
+                    ok, more, u_try, target, f, hist_try, load_now = self._bordered_newton(
+                        u_try, target, state, length, tol, max_newton, True
+                    )
+                    iterations += more
+                if not ok or (u_try - u) @ guess < 0.5 * length**2:  # (or a turn too sharp)
+                    cuts += 1
+                    if cuts > max_cuts:
+                        raise RuntimeError(f"cohesive problem: no convergence after load {lam:g}")
+                    length *= 0.5
+                    continue
+                step = target - lam
+            elif mode == 1:  # a step of the energy dissipated
                 if under_control >= control.max_steps:
                     break
                 if previous is not None:  # the predictor: the last step, scaled
@@ -1976,11 +2065,12 @@ class CohesiveProblem:
                 else:
                     u_try, target = u.copy(), lam
                 state = (u, applied_last, hist, dofs, free, values_at, external_at)
-                ok, iterations, u_try, target, f, hist_try, load_now = self._dissipation_newton(
+                self._attempt(target)
+                ok, iterations, u_try, target, f, hist_try, load_now = self._bordered_newton(
                     u_try, target, state, tau, tol, max_newton
                 )
                 while ok and self._augment():
-                    ok, more, u_try, target, f, hist_try, load_now = self._dissipation_newton(
+                    ok, more, u_try, target, f, hist_try, load_now = self._bordered_newton(
                         u_try, target, state, tau, tol, max_newton
                     )
                     iterations += more
@@ -2042,7 +2132,11 @@ class CohesiveProblem:
             spent = _spent(applied_last, u, applied, u_try)
             controls.append(mode)
             dissipations.append(spent)
-            if mode == 1:
+            if mode == 2:
+                under_control += 1
+                previous = (du_step,)
+                length = min(_next_step(length, iterations, arc.iterations), longest)
+            elif mode == 1:
                 under_control += 1
                 previous = (du_step, step, tau)
                 tau = control.next(tau, iterations)
@@ -2072,6 +2166,8 @@ class CohesiveProblem:
                 snaps.append(u.reshape(-1, 3).copy())
             if mode == 0 and iterations <= 4:
                 step = min(step * 1.5, span)
+            if arc is not None:
+                mode = 2
         result = CohesiveResult(
             np.array(loads),
             np.array(reactions),

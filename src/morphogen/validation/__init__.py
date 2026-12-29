@@ -252,6 +252,11 @@ with them.
   the standard uncertainty of the validation ``u_val`` (from the numerical, input and
   experimental uncertainties) and the interval ``E +- k u_val`` that holds the error of the
   model; and the differences of two histories of a loading (:func:`trajectory_errors`);
+* :mod:`morphogen.validation.confined_biholar`: the confined sheets with holes of two sizes of
+  Florijn et al. (2014, 2016), measured, and of Dal & Göktepe (2027), computed: the squeezes
+  where their response changes and the trends of these with the holes, the slab computed in
+  three dimensions, and the comparison of the plane models of :mod:`morphogen.snapping` with
+  them (:func:`~morphogen.validation.confined_biholar.compare`);
 * :mod:`morphogen.validation.notched_bar`: the inelastic cross-check of morphoGen against
   Code_Aster and MFront, a notched round bar under cyclic tension (von Mises
   elasto-viscoplasticity) and under tension and torsion out of phase (porous plasticity of

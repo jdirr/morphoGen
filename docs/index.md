@@ -167,6 +167,14 @@ laser and back.
 ::::
 
 ::::{container} card
+**[Soft sheets that snap](snapping.md)**
+
+Rubber sheets with holes squeezed, pressed and followed through their snaps, with the edges
+of their holes in contact when they close; the energy of a cycle, the regimes, holes
+chosen for a given energy.
+::::
+
+::::{container} card
 **[Composite laminates and pressure vessels](laminates.md)**
 
 Plies of composites, fabrics, mats, 3D weaves, metals, ceramics and foams stacked by the
@@ -313,6 +321,7 @@ Laser-architectured sheets <laser>
 Parts from CAD files <structures>
 Lattice structures <lattices>
 Kirigami sheets <kirigami>
+Soft sheets that snap <snapping>
 Composite laminates <laminates>
 Panels and shells <shells>
 dynamics
