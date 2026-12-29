@@ -379,10 +379,14 @@ def _write_onsets(res: dict, path_stem: Path, tables=()) -> None:
         rows += [{"stress": name, **crack.to_dict()} for crack in cracks]
         for crack in cracks:
             found = crack.onset
-            log.info("the first crack under the stress %s, the cell of size %g: load %.5g, length "
-                     "%.4g, from (%.4g, %.4g)%s", name, crack.size, found.load, found.length,
-                     *crack.path.start,
-                     "" if found.resolved else " (not resolved: beyond the path)")  # fmt: skip
+            if crack.path is not None:
+                x, y = crack.path.start
+                text = f"load {found.load:.5g}, length {found.length:.4g}, from ({x:.4g}, {y:.4g})"
+                text += "" if found.resolved else " (not resolved: beyond the path)"
+            else:  # (an infinite load, or a load of zero)
+                text = "none" if found.load > 0 else "load 0, the pores cut the cell in two"
+            log.info("the first crack under the stress %s, the cell of size %g: %s", name,
+                     crack.size, text)  # fmt: skip
     write_rows(path_stem.with_suffix(".csv"), rows)
     for fmt in tables:
         write_table(path_stem.with_suffix(f".{fmt}"), rows)

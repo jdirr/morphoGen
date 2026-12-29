@@ -67,6 +67,27 @@ def _across(x, germs, k, lengths, axis, p):
 
 
 @njit(cache=True)
+def _stretch(advance, period, p):
+    """How far behind a point lie, over their distance across the axis, the germs whose fronts
+    come first when that of the whole crosses a ``period`` in the time ``advance``: where the
+    distance to a germ grows with the way along the axis as fast as its birth comes earlier."""
+    if p == 1.0:
+        return 0.0
+    if p == np.inf:
+        return 1.0
+    ratio = (advance / period) ** (p / (p - 1.0))
+    return (ratio / max(1.0 - ratio, 1e-300)) ** (1.0 / p)
+
+
+@njit(cache=True)
+def _image(far, along, period):
+    """The last image of a germ, in periods behind the one at ``along``, that lies no further than
+    ``far`` behind a point: the best one if it is not the next (a convex function of its place).
+    Ten million periods at most, for a front that hardly goes faster than those of its germs."""
+    return max(math.floor((min(far, 1e7 * period) - along) / period), 0.0)
+
+
+@njit(cache=True)
 def births(germs, reach, first, p, birth, parent):
     """The births of the germs (rows of ``germs``) and the germ whose front gives each one birth
     (``parent``; -1: the first front, which would alone at the times ``first``)."""
@@ -133,12 +154,14 @@ def likely(germs, lengths, axis, p, gain, parent, turns, distance):
 @njit(cache=True, parallel=True)
 def improve(germs, reach, lengths, axis, p, value, advance, slack, parent, turns, distance):
     """For each germ of a period the front that gives it birth first, among those of all the
-    germs, if it does so earlier than ``value`` by more than ``slack``: its ``parent``, the
-    ``turns`` periods behind, and its ``distance``; elsewhere ``parent`` is -1."""
+    germs, if it does so earlier than ``value`` by more than ``slack`` (and the round-off): its
+    ``parent``, the ``turns`` periods behind, and its ``distance``; elsewhere ``parent`` is -1."""
     n = len(germs)
     period = lengths[axis]
+    stretch = _stretch(advance, period, p)
     for j in prange(n):
         best = value[j] - slack
+        near = _power(reach[j], p)
         parent[j] = -1
         for k in range(n):
             along = germs[j, axis] - germs[k, axis]
@@ -154,23 +177,20 @@ def improve(germs, reach, lengths, axis, p, value, advance, slack, parent, turns
             if least - reach[j] >= best:
                 continue
             across = _across(germs[j], germs, k, lengths, axis, p)
-            last = np.inf
-            while True:  # (a convex function of m)
-                d = _root(_joined(across, _power(along, p), p), p)
-                t = start + max(d - reach[j], 0.0)
-                if t < best:
+            far = _root(across, p) * stretch
+            if across < near:  # (nearer than the reach, the further behind the better)
+                far = max(far, reach[j] if p == np.inf else _root(near - across, p))
+            step = _image(far, along, period)
+            for s in (step, step + 1.0):
+                d = _root(_joined(across, _power(along + s * period, p), p), p)
+                t = start - s * advance + max(d - reach[j], 0.0)
+                if t + 1e-15 * d < best:
                     best = t
-                    parent[j], turns[j], distance[j] = k, m, d
-                if t >= last:
-                    break
-                last = t
-                m += 1
-                along += period
-                start -= advance
+                    parent[j], turns[j], distance[j] = k, m + int(s), d
 
 
 @njit(cache=True)
-def _arrival(x, germs, k, born, lengths, axis, advance, p):
+def _arrival(x, germs, k, born, lengths, axis, advance, stretch, p):
     """The time at which the front of a germ, or of an image of it, reaches a point."""
     across = _across(x, germs, k, lengths, axis, p)
     along = x[axis] - germs[k, axis]
@@ -179,14 +199,14 @@ def _arrival(x, germs, k, born, lengths, axis, advance, p):
         return born + _root(_joined(across, _power(along, p), p), p)
     if along >= 0.5 * period:
         along, born = along - period, born + advance
-    out = np.inf
-    while True:
-        t = born + _root(_joined(across, _power(along, p), p), p)
-        if t >= out:
-            return out
-        out = t
-        along += period
-        born -= advance
+    out = born + _root(_joined(across, _power(along, p), p), p)
+    after = born - advance + _root(_joined(across, _power(along + period, p), p), p)
+    if after < out:
+        step = _image(_root(across, p) * stretch, along, period)
+        for s in (step, step + 1.0):
+            d = _root(_joined(across, _power(along + s * period, p), p), p)
+            out = min(out, born - s * advance + d)
+    return out
 
 
 @njit(cache=True)
@@ -198,6 +218,7 @@ def _block(corner, levels, size, lower, spacing, germs, birth, start, lengths, a
     The voxels are taken in the order of Morton: the first one of each block is its corner."""
     n, axes = germs.shape
     plane = np.isfinite(start)
+    stretch = 0.0 if lengths[axis] == 0.0 else _stretch(advance, lengths[axis], p)
     kept = np.empty((levels + 2, n), dtype=np.int64)
     kept[levels + 1] = np.arange(n)  # (the last row: all the germs)
     many = np.full(levels + 2, n)
@@ -223,7 +244,7 @@ def _block(corner, levels, size, lower, spacing, germs, birth, start, lengths, a
                 first, own = x[axis] - start, n
             for c in range(many[level + 1]):
                 k = kept[level + 1, c]
-                reached[c] = _arrival(x, germs, k, birth[k], lengths, axis, advance, p)
+                reached[c] = _arrival(x, germs, k, birth[k], lengths, axis, advance, stretch, p)
                 if reached[c] < first:
                     first, own = reached[c], k
             last, m = first + 2.0 * _root(s, p) * (1.0 + 1e-9), 0

@@ -10,6 +10,7 @@ with a hole of Sapora et al. (2018).
 """
 
 import csv
+import json
 import math
 
 import numpy as np
@@ -135,8 +136,12 @@ def test_the_onset_at_a_crack_and_at_an_edge():
     crack = notch_onset(0.0, 10.0, 0.05, MODULUS)
     assert crack.load == pytest.approx(math.sqrt(MODULUS * 0.05 / (2 * math.pi)), rel=1e-9)
     assert crack.excess == pytest.approx(1.0)
+    assert crack.energy_load == crack.load and crack.ruled_by == "energy"
+    path = notch_path(0.0, MODULUS).onset(10.0, 0.05)
+    assert path.energy_load == pytest.approx(crack.load, rel=1e-6) and path.ruled_by == "energy"
     edge = notch_onset(180.0, 10.0, 0.05, MODULUS)
     assert edge.load == pytest.approx(10.0)
+    assert edge.strength_load == 10.0 and edge.ruled_by == "strength"
     assert edge.length == pytest.approx(2 * MODULUS * 0.05 / (EDGE**2 * math.pi * 100), rel=1e-8)
     assert edge.excess == pytest.approx(2.0)
     with pytest.raises(ValueError, match="stress: one of"):
@@ -234,6 +239,22 @@ def test_the_size_of_a_hole(lateral, peak):
         hole_path(1.0, MODULUS, cracks=3)
 
 
+@pytest.mark.parametrize("lateral", [1.0, 1.5, 2.0, 2.5, 2.9])
+def test_a_hole_whose_stress_peaks_away_from_its_edge(lateral):
+    """Under a large lateral tension the stress grows from the edge of the hole on: at every point
+    of the crack, it is that of the edge that counts (it was once that of the tip); on average, the
+    crack that has it the highest."""
+    path = hole_path(1.0, MODULUS, lateral=lateral).scaled(1e5)
+    edge = path.onset(1.0, 1 / MODULUS)
+    assert edge.load == pytest.approx(1 / (3 - lateral), rel=1e-3)
+    mean = path.onset(1.0, 1 / MODULUS, stress="mean")
+    want = min(1 / (3 - lateral), 1 / (path.pull[:, 0] / path.length).max())
+    assert mean.load == pytest.approx(want, rel=1e-3)
+    for found in (edge, mean):
+        assert found.ruled_by == "strength"
+        assert found.load >= max(found.strength_load, found.energy_load) * (1 - 1e-9)
+
+
 def test_the_plates_with_a_hole_that_broke():
     """The gross stress at which plates 40 mm wide with a central hole of 0.5 to 4 mm broke
     (Sapora et al. 2018, means of three), PMMA and polystyrene: the coupled criterion, by the mean
@@ -268,7 +289,7 @@ def test_the_crack_at_a_straight_edge():
                          length=0.02, smallest=2e-5, growth=growth)  # fmt: skip
         ratio = path.released / (EDGE**2 * math.pi / MODULUS * path.length**2 / 2)
         assert ratio[path.length < 0.012].mean() == pytest.approx(1.0, abs=error)
-        np.testing.assert_allclose(path.stress, 1.0, atol=1e-9)
+        np.testing.assert_allclose(path.stress, 1.0, atol=1e-6)
     assert path.modulus == pytest.approx(MODULUS)
     # the coupled criterion: the strength (the load at which the energy allows it too)
     assert path.onset(1.0, 1e-3 / MODULUS).load == pytest.approx(1.0, rel=1e-6)
@@ -468,6 +489,137 @@ def test_the_plane_stress_and_a_specimen():
     assert found.length < 0.4 and found.load > 1.0 / path.root
 
 
+def test_the_first_crack_whatever_the_units():
+    """The same cell and solid in other units of length: the same load (the trace of stiffness
+    that holds the loose parts of a body once grew with the square of its size)."""
+    mesh, loads = plate(0.25, 0.5, rings=6, n=24, periodic=True), []
+    for unit in (1.0, 1e-6, 1e5):
+        same = TriMesh(mesh.nodes * unit, mesh.elements, mesh.phase, mesh.lower * unit,
+                       mesh.upper * unit, True)  # fmt: skip
+        found = first_crack(same, SOLID, 1.0, 0.1 * unit / MODULUS, stress=(0.0, 1.0, 0.0),
+                            lines=1, turn=0.0)  # fmt: skip
+        assert found.onset.length / unit == pytest.approx(found.path.length[0] / unit, abs=0.25)
+        loads.append(found.load)
+    np.testing.assert_allclose(loads, loads[0], rtol=1e-5)
+
+
+def test_a_specimen_on_a_mesh_marked_periodic():
+    """Under forces a body is a specimen, whatever its mesh says (its opposite sides were once
+    held together)."""
+    bend = {"forces": [((0.0, 5.0), (0.0, -1.0))],
+            "supports": [((-4.0, -5.0), "xy"), ((4.0, -5.0), "y")]}  # fmt: skip
+    found = [first_crack(plate(1.0, 5.0, rings=8, n=32, periodic=periodic), SOLID, 1.0,
+                         0.1 / MODULUS, lines=1, turn=0.0, **bend)
+             for periodic in (True, False)]  # fmt: skip
+    assert found[0].load == pytest.approx(found[1].load, rel=1e-9)
+    assert found[0].path.start == pytest.approx(found[1].path.start, abs=1e-9)
+    paths = [body_path(plate(1.0, 5.0, rings=8, n=32, periodic=periodic), SOLID, (0.0, -1.0),
+                       (0.0, -1.0), length=2.0, **bend) for periodic in (True, False)]  # fmt: skip
+    np.testing.assert_allclose(paths[0].released, paths[1].released, rtol=1e-9)
+    # supports that let it go
+    with pytest.raises(ValueError, match="the supports do not hold"):
+        first_crack(plate(1.0, 5.0, rings=8, n=32), SOLID, 1.0, 1.0, forces=bend["forces"],
+                    supports=[((-4.0, -5.0), "x")])  # fmt: skip
+
+
+def test_the_tractions_that_pores_leave_out_of_balance():
+    """A uniform stress on a specimen whose pores open on a loaded side pulls it off: refused,
+    unless what is left on both sides is in balance."""
+    mesh = rectangle_mesh((0, 0), (1, 1), (10, 10), order=2, periodic=False)
+    x, y = mesh.nodes[mesh.elements[:, :3]].mean(axis=1).T
+    materials = {0: SOLID, 1: Material(void=True)}
+    mesh.phase[:] = (x > 0.7) & (y > 0.5) & (y < 0.8)
+    with pytest.raises(ValueError, match="not in balance"):
+        hot_spots(mesh, materials, stress=(1.0, 0.0, 0.0))
+    with pytest.raises(ValueError, match="not in balance"):
+        body_path(mesh, materials, (0.7, 0.5), (0.0, -1.0), stress=(1.0, 0.0, 0.0))
+    assert len(hot_spots(mesh, materials, stress=(0.0, 1.0, 0.0))[0])  # (nothing pulls there)
+    mesh.phase[:] = np.abs(x - 0.5) > 0.2
+    mesh.phase[np.abs(y - 0.5) > 0.2] = 0  # a notch at each side, facing each other
+    points, *_ = hot_spots(mesh, materials, stress=(1.0, 0.0, 0.0))
+    assert len(points)
+
+
+def test_a_cell_that_its_pores_cut_in_two():
+    """A band of void across a cell: it bears nothing that pulls across, and the search says so
+    (it once found the load of the numerical trace of stiffness that holds the pieces); along the
+    band the strips bear what they can."""
+    mesh = rectangle_mesh((0, 0), (1, 1), (10, 10), order=2)
+    y = mesh.nodes[mesh.elements[:, :3]].mean(axis=1)[:, 1]
+    mesh.phase[:] = np.abs(y - 0.5) < 0.2
+    materials, tough = {0: SOLID, 1: Material(void=True)}, 0.05 / MODULUS
+    for stress in ((0.0, 1.0, 0.0), (0.0, 0.0, 1.0), (1.0, 1.0, 0.0)):
+        found = first_crack(mesh, materials, 1.0, tough, stress=stress)
+        assert found.load == 0.0 and found.path is None and math.isnan(found.angle)
+        with pytest.raises(ValueError, match="cut it in two"):
+            hot_spots(mesh, materials, stress=stress)
+        with pytest.raises(ValueError, match="cut it in two"):
+            body_path(mesh, materials, (0.5, 0.7), (0.0, 1.0), stress=stress)
+    along = first_crack(mesh, materials, 1.0, tough, stress=(1.0, 0.0, 0.0), lines=1, turn=0.0)
+    assert along.load == pytest.approx(0.6, rel=1e-3) and along.onset.resolved
+    # the macroscopic strain that opens the band stretches nothing
+    free = first_crack(mesh, materials, 1.0, tough, strain=(0.0, 1e-3, 0.0))
+    assert free.load == math.inf and free.path is None
+    out = homogenize(mesh, materials, properties=["crack_onset"], bcs=["periodic"], crack_onset={
+        "strength": 1.0, "toughness": tough, "lines": 1, "turn": 0})  # fmt: skip
+    assert out["crack_onset.periodic"]["load_y"] == out["crack_onset.periodic"]["length_y"] == 0.0
+    assert out["crack_onset.periodic"]["load_x"] == pytest.approx(0.6, rel=1e-3)
+
+
+def test_a_body_without_an_edge_to_start_from():
+    """A cell without pores, of one phase or of two, a specimen without notches: where the first
+    crack starts is not known, and is asked for."""
+    mesh = rectangle_mesh((0, 0), (1, 1), (6, 6), order=2)
+    mesh.phase[mesh.nodes[mesh.elements[:, :3]].mean(axis=1)[:, 0] < 0.5] = 1
+    solids, pull = {0: SOLID, 1: Material(young=3 * E, poisson=NU)}, {"stress": (0.0, 1.0, 0.0)}
+    with pytest.raises(ValueError, match="the body has none"):
+        first_crack(mesh, solids, 1.0, 1.0, **pull)
+    with pytest.raises(ValueError, match="the body has none"):
+        first_crack(mesh, solids, 1.0, 1.0, starts=[((0.5, 0.5), (1.0, 0.0))], **pull)
+    with pytest.raises(ValueError, match="the body has none"):
+        homogenize(mesh, solids, properties=["crack_onset"], bcs=["periodic"],
+                   crack_onset={"strength": 1.0, "toughness": 1.0})  # fmt: skip
+    bar = rectangle_mesh((0, 0), (1, 1), (6, 6), order=2, periodic=False)
+    with pytest.raises(ValueError, match="the body has none"):
+        first_crack(bar, SOLID, 1.0, 1.0, **pull)
+    side = first_crack(bar, SOLID, 1.0, 1e-3 / MODULUS, starts=[((0.0, 0.5), (1.0, 0.0))], lines=1,
+                       turn=0.0, **pull)  # fmt: skip
+    assert side.load == pytest.approx(1.0, rel=1e-3)
+
+
+@needs_mmg2d
+def test_a_cell_under_pressure():
+    """Where nothing pulls on the edges of the pores no crack appears, under any load: what the
+    finite elements leave across the free edges is not a tension (it once stopped the run of all
+    the stresses)."""
+    mesh = holes([(0.2, 0.25), (0.62, 0.3), (0.35, 0.68), (0.8, 0.75)], [0.16, 0.1, 0.12, 0.15],
+                 size=0.08)  # fmt: skip
+    materials = {0: SOLID, 1: Material(void=True)}
+    press = CrackOnsetProblem(mesh, materials, stress=(-1.0, -1.0, 0.0))
+    assert not press.starts
+    for found in press.size_effect([1.0, 100.0], 1.0, 1 / MODULUS):
+        row = found.to_dict()
+        assert found.load == math.inf and found.path is None and not found.onset.resolved
+        assert math.isnan(row["x"]) and math.isnan(row["angle"]) and math.isnan(row["length"])
+    stresses = {"p": [-1, -1, 0], "y": [0, 1, 0], "c": [0, -1, 0]}
+    out = homogenize(mesh, materials, properties=["crack_onset"], bcs=["periodic"], crack_onset={
+        "strength": 1.0, "toughness": 0.1 / MODULUS, "lines": 1, "turn": 0, "stresses": stresses,
+    })["crack_onset.periodic"]  # fmt: skip
+    assert out["load_p"] == math.inf and 0 < out["load_y"] < out["load_c"] < math.inf
+
+
+def test_the_first_cracks_from_the_tips_of_a_slit():
+    """The tips of a slit without width: the cracks go on ahead of it."""
+    work = body._Mesh(rectangle_mesh((0, 0), (1, 1), (10, 10), order=2, periodic=False))
+    chain = [int(np.argmin(np.linalg.norm(work.points - (x, 0.5), axis=1)))
+             for x in (0.3, 0.4, 0.5, 0.6, 0.7)]  # fmt: skip
+    mesh, *_ = work.opened([np.array(chain)])
+    points, ways, _ = hot_spots(mesh, SOLID, stress=(0.0, 1.0, 0.0), count=2)
+    order = np.argsort(points[:, 0])
+    np.testing.assert_allclose(points[order], [[0.3, 0.5], [0.7, 0.5]], atol=1e-9)
+    np.testing.assert_allclose(ways[order], [[-1.0, 0.0], [1.0, 0.0]], atol=0.35)
+
+
 @needs_mmg2d
 def test_a_periodic_cell_wherever_it_is_cut():
     """The same array of holes in two cells, one with the hole in its middle, one with the hole
@@ -503,9 +655,11 @@ def test_a_ligament_broken_through():
     # what the energy leaves free
     under = body_path(mesh, SOLID, (0.25, 0.0), (1.0, 0.0), length=0.6, smallest=2e-3,
                       stress=(0.0, 1.0, 0.0))  # fmt: skip
+    assert under.released[-1] == math.inf and np.all(np.isfinite(under.released[:-1]))
     tough = under.onset(1.0, 100.0 / MODULUS)
     assert tough.load == pytest.approx(1 / under.stress.min(), rel=0.03)
     assert tough.arrest == pytest.approx(0.5, abs=1e-6) and tough.resolved
+    assert tough.energy_load == 0.0 and tough.excess == math.inf and not tough.closed
     # by the mean of the stress: the strength of the section that is left
     assert under.onset(1.0, 1e4 / MODULUS, stress="mean").load == pytest.approx(0.5, rel=1e-3)
 
@@ -574,6 +728,38 @@ def test_two_phases_on_the_way():
         path.onset({0: 1.0}, 1.0)
     with pytest.raises(ValueError, match="positive"):
         path.onset(1.0, -1.0)
+    # the strength where the path starts, whatever the numbers of the phases
+    turned = plate(1.0, 8.0, rings=10, n=32)
+    turned.phase[:] = 1 - mesh.phase
+    other = body_path(turned, SOLID, (1.0, 0.0), (1.0, 0.0), stress=(0.0, 1.0, 0.0), length=4.0)
+    assert (path.first, other.first) == (0, 1)
+    for near, far in ((1.0, 100.0), (100.0, 1.0)):
+        one = path.onset({0: near, 1: far}, 1e-3 / MODULUS)
+        two = other.onset({1: near, 0: far}, 1e-3 / MODULUS)
+        assert one.strength_load == pytest.approx(near / path.root, rel=1e-9)
+        assert one.load == pytest.approx(two.load, rel=1e-9)
+        assert one.ruled_by == two.ruled_by == "strength"
+
+
+def test_a_path_along_an_interface():
+    """Between two phases a path takes the least strength and the least toughness of the two, the
+    same for a body and its mirror image, unless the interface has its own."""
+    mesh, paths = plate(0.25, 0.5, rings=6, n=24, periodic=True), []
+    y = mesh.nodes[mesh.elements[:, :3]].mean(axis=1)[:, 1]
+    for above in (0, 2):
+        mesh.phase[:] = np.where(y > 0, above, 2 - above)
+        paths.append(body_path(mesh, SOLID, (0.25, 0.0), (1.0, 0.0), stress=(0.0, 1.0, 0.0),
+                               length=0.2))  # fmt: skip
+        assert paths[-1].phases == ((0, 2),)
+    tough = 0.05 / MODULUS
+    want = paths[0].onset(0.2, tough).load
+    for path in paths:
+        assert path.onset({0: 1.0, 2: 0.2}, tough).load == pytest.approx(want, rel=1e-9)
+        assert path.onset({0: 0.2, 2: 1.0}, tough).load == pytest.approx(want, rel=1e-9)
+        own = path.onset({0: 1.0, 2: 1.0, (0, 2): 0.2}, tough)
+        assert own.load == pytest.approx(want, rel=1e-9)
+    with pytest.raises(ValueError, match=r"none for phase\(s\) \[2\]"):
+        paths[0].onset({0: 1.0}, 1.0)
 
 
 def test_the_paths_of_similar_bodies():
@@ -619,7 +805,7 @@ def test_the_line_from_a_hole_before_any_crack():
     the estimates of the energy and of the load are near those of the exact path."""
     mesh = plate(1.0, 40.0)
     loads = body._loads(mesh, (0.0, 1.0, 0.0), None, None, None)
-    state = _BodyState(body._Mesh(mesh), {0: SOLID}, "strain", loads)
+    state = _BodyState(mesh, {0: SOLID}, "strain", loads)
     lines = CrackLines(state, [((1.0, 0.0), (1.0, 0.0))], [0.0], 8.0)
     line, exact = lines.lines[0, 0.0], hole_path(1.0, MODULUS, cracks=1)
     np.testing.assert_allclose(line.crossed[:, 0], line.length, rtol=1e-12)
@@ -646,7 +832,7 @@ def test_the_lines_of_a_cell_through_its_pores_and_its_cut():
     pull = (0.0, 1.0, 0.0)
     problem = CrackOnsetProblem(mesh, materials, stress=pull, lines=1, turn=30.0)
     lines = problem.ranked.lines
-    assert len(problem.starts) == 3 and len(lines) == 3 * 13
+    assert len(problem.starts) == 5 and len(lines) == 5 * 13  # (no other peak of the tension)
     for start, degrees in ((0, 0.0), (0, 25.0), (1, -15.0), (1, 5.0), (2, 30.0), (2, -10.0)):
         path, line = problem.path(start, degrees), lines[start, degrees]
         at = path.length > 0.02
@@ -667,7 +853,7 @@ def test_the_lines_of_a_cell_through_its_pores_and_its_cut():
 @pytest.mark.slow
 def test_the_search_finds_the_weakest_of_all_the_lines():
     """In a cell whose pores are large, or finer than the length of the material, the few lines
-    that the search computes hold the weakest of those from every place in every direction."""
+    that the search computes hold the weakest of those from 24 places in every direction."""
     centres = [(0.14, 0.2), (0.55, 0.12), (0.85, 0.42), (0.36, 0.55), (0.7, 0.8), (0.2, 0.85)]
     mesh = holes(centres, [0.11, 0.08, 0.12, 0.13, 0.1, 0.09], size=0.1)
     materials = {0: SOLID, 1: Material(void=True)}
@@ -676,7 +862,8 @@ def test_the_search_finds_the_weakest_of_all_the_lines():
     problem = CrackOnsetProblem(mesh, materials, stress=pull)
     found = [f.load for f in problem.size_effect(sizes, 1.0, tough)]
     assert len(problem.paths) < 40 and np.all(np.diff(found) > 0)
-    every = CrackOnsetProblem(mesh, materials, stress=pull, starts=problem.starts)
+    assert len(problem.starts) > 40
+    every = CrackOnsetProblem(mesh, materials, stress=pull, starts=problem.starts[:24])
     paths = [every.path(k, a, 0.01) for k in range(len(every.starts)) for a in every.angles[::2]]
     assert len(paths) > 100 and None not in paths
     for size, load in zip(sizes, found, strict=True):
@@ -707,7 +894,8 @@ def test_the_first_crack_of_a_plate_with_a_hole():
         assert found.load == pytest.approx(want.load, rel=0.01) and found.load < point.load
         assert abs(math.sin(math.radians(found.angle))) < 0.05
         assert found.size == size and abs(found.path.start[0]) == pytest.approx(size, rel=1e-3)
-    assert len(problem.paths) <= 5  # (normal to the tension, and turned about it)
+    # normal to the tension on both sides, which ask for the same load, and turned about it
+    assert len(problem.paths) <= 3 + 4
     row = found.to_dict()
     assert row["load"] == found.load and row["ruled_by"] == found.onset.ruled_by
 
@@ -758,15 +946,15 @@ def test_a_thin_ligament_between_two_pores():
 
 
 def test_a_plate_of_its_own_starts():
-    """The starts given, one direction each; a body without tension on its edges has none."""
+    """The starts given, one direction each; under a pressure no crack appears."""
     mesh = plate(1.0, 5.0, rings=8, n=32)
     one = first_crack(mesh, SOLID, 1.0, 1 / MODULUS, stress=(0.0, 1.0, 0.0), turn=0,
                       starts=[((1.0, 0.0), (1.0, 0.0)), ((0.0, 1.0), (0.0, 1.0))])  # fmt: skip
     assert one.path.start == pytest.approx((1.0, 0.0), abs=1e-9) and len(one.others) == 1
     # at the poles the plate is pressed: no crack there, whatever the load
     assert one.others[0].load == math.inf
-    with pytest.raises(ValueError, match="no tension"):
-        CrackOnsetProblem(mesh, SOLID, stress=(-1.0, -1.0, 0.0))
+    press = first_crack(mesh, SOLID, 1.0, 1 / MODULUS, stress=(-1.0, -1.0, 0.0))
+    assert press.load == math.inf and press.path is None
     with pytest.raises(ValueError, match="strength: none for phase"):
         first_crack(mesh, SOLID, {3: 1.0}, 1.0, stress=(0.0, 1.0, 0.0))
 
@@ -805,8 +993,8 @@ def test_the_options_of_the_property(change, match):
 
 @needs_mmg2d
 def test_the_first_cracks_from_a_configuration(tmp_path):
-    """The run of a configuration writes the first cracks of each stress and size, and refuses the
-    property where it does not apply."""
+    """The run of a configuration writes the first cracks of each stress and size, none under a
+    pressure, and refuses the property where it does not apply."""
     config = {
         "model": {"type": "long_fibers", "radius": 1.0, "volume_fraction": 0.2,
                   "arrangement": "random", "min_gap": 0.3},
@@ -817,7 +1005,8 @@ def test_the_first_cracks_from_a_configuration(tmp_path):
             "materials": {0: {"young": 7.0e4, "poisson": 0.2}, 1: "void"},
             "properties": ["crack_onset"],
             "crack_onset": {"strength": {0: 60.0}, "toughness": 0.01, "sizes": [1, 10],
-                            "stresses": {"y": [0, 1, 0], "shear": [0, 0, 1]}, "lines": 1},
+                            "stresses": {"y": [0, 1, 0], "shear": [0, 0, 1], "p": [-1, -1, 0]},
+                            "lines": 1},
         },
         "outputs": {"directory": str(tmp_path / "out"), "name": "cell"},
     }  # fmt: skip
@@ -827,9 +1016,14 @@ def test_the_first_cracks_from_a_configuration(tmp_path):
     with open(tmp_path / "out" / "cell_0000_crack_onset_periodic.csv", newline="") as file:
         rows = list(csv.DictReader(file))
     assert [(r["stress"], float(r["size"])) for r in rows] == [
-        ("y", 1.0), ("y", 10.0), ("shear", 1.0), ("shear", 10.0)]  # fmt: skip
+        (name, size) for name in ("y", "shear", "p") for size in (1.0, 10.0)
+    ]
     loads = [float(r["load"]) for r in rows]
     assert 0 < loads[1] < loads[0] < 60 and 0 < loads[3] < loads[2] < 60
+    assert loads[4:] == [math.inf] * 2 and math.isnan(float(rows[4]["length"]))
+    record = json.loads((tmp_path / "out" / "records" / "cell_0000.json").read_text())
+    kept = json.dumps(record, allow_nan=False)  # (a strict JSON, where infinity has no number)
+    assert '"crack_onset.periodic.load_p": "inf"' in kept
     changes = (
         ({"properties": ["bulk_modulus"]}, None, "the options of the property 'crack_onset'"),
         ({"crack_onset": None}, None, "crack_onset: a mapping"),

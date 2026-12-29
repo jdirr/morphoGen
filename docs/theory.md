@@ -43886,7 +43886,13 @@ from each to the next (`growth`).
 (Middleton 1992). In a map that repeats along the growth, no front on the way needs more than the
 one that needs the most, this one comes back at each period, and from it on the path is periodic. A
 straight front meets it within one period and twice the distance by which it lags behind its mean:
-`peak` stops there, `solve` once two periods end with the same front, most often two in all.
+`peak` stops there, `solve` once the front is the same at both ends of a period. Two periods are
+enough for most maps, more are needed where the period is short against that distance: 35 for two
+bands along a growth of one pixel, 256 pixels wide.
+
+A map that does not repeat is crossed once. What a specimen measures there is the mean energy
+supplied along its resistance curve, repeated without end: the largest need still for a soft
+machine, the mean for a stiff one.
 
 **The step.** The needs computed are too low, by 3.2, 1.6, 0.8 and 0.4 % at steps of 1/16, 1/32,
 1/64 and 1/128 of a pixel: an error of the first order. The steps $h$ and $2h$ are both run, and the
@@ -43964,9 +43970,10 @@ pass or stop within 1 % of the same toughness at both orders, when their amplitu
 thick body and in a plate, in closed form; a front too stiff to bow out, which needs the mean of the
 toughest line, and one whose points ignore each other, which needs the mean over the points of the
 toughest pixel ahead of each (an upper bound for any front); the balance of the energy above; the
-paths against six periods; the relaxation of a front by explicit steps under a constant load, which
-passes at 1.006 times the toughness and stops at 0.994; the growth against its definition for five
-stiffnesses; the exponent of the roughness, 0.39 (Rosso & Krauth 2002), within 0.06.
+paths against six periods, those of short maps against more of them; the relaxation of a front by
+explicit steps under a constant load, which passes at 1.006 times the toughness and stops at 0.994;
+the growth against its definition for five stiffnesses; the exponent of the roughness, 0.39 (Rosso &
+Krauth 2002), within 0.06.
 
 *Limits.* One elastic solid: the phases differ by their toughness alone. A crack in mode I, which
 stays in its plane, with a front of small slope. A tough place that the front leaves behind
@@ -44092,8 +44099,9 @@ round the period, of the length left to grow between them, and the speed is $L/\
 policy iteration (Cochet-Terrasson et al. 1998) solves it exactly: each germ keeps one parent; the
 best cycle of these parents gives $\lambda$, the chains that lead to it the births; a germ takes a
 better parent if there is one, until there is none (`FrontGerms.steady`; 13 824 germs of a box in
-space take three seconds). A periodic microstructure is drawn in this regime, without any plane
-front.
+space take three seconds). Where the reaches are small, a parent may lie many periods $m$ behind:
+the one that counts is next to the minimum over $m$ of a convex function, known in closed form. A
+periodic microstructure is drawn in this regime, without any plane front.
 
 **Regular arrays.** One germ per period $L$ gives $v = L/(L - d)$. For two germs in quincunx in a
 strip $2W$ wide the best chain goes straight or in zigzag,
@@ -44175,7 +44183,8 @@ decreases: they meet at a length of the order of $E'G_c/\sigma_c^2$, a result an
 second statement of the first condition takes the mean of the stress over the crack (Cornetti et al.
 2006): $F\int_0^l\sigma\,dx \ge \int_0^l\sigma_c\,dx$ (`stress="point"` or `"mean"`). After the
 onset the crack goes on if it releases more than the toughness (`Onset.excess`), and stops where it
-no longer does (`arrest`); `peak` is the highest load of the whole growth.
+no longer does (`arrest`); `peak` is the highest load of the whole growth. The least loads that
+each condition alone allows (`strength_load`, `energy_load`) tell which of the two rules.
 
 **A sharp notch, in closed form.** Ahead of the root of a V-notch of opening $\omega$,
 $\sigma = k\,x^{\lambda-1}$ (Williams 1952). A crack of length $l$ on the bisector has the intensity
@@ -44217,14 +44226,15 @@ cracks at a straight edge, whose energy is known; it is added. The energies are 
 
 **Porous cells** (`CrackOnsetProblem`, property `crack_onset`). A periodic cell is cut anew about
 the line, which goes on through the pores that it meets. The paths are those of the elastic body:
-once computed they give the onset for any strength, toughness and size of the cell. A glass of
-100 MPa and 8 J/m² ($E'G_c/\sigma_c^2$ = 59 µm) with 20 % of cylindrical pores
-(`examples/crack_onset.py pores`):
+once computed they give the onset for any strength, toughness and size of the cell. No crack appears
+where nothing pulls on the edges of the pores (an infinite load), and a cell that its pores cut in
+two bears nothing (zero). A glass of 100 MPa and 8 J/m² ($E'G_c/\sigma_c^2$ = 59 µm) with 20 % of
+cylindrical pores (`examples/crack_onset.py pores`):
 
 | Radius of the pores (µm) | 1000 | 100 | 10 | 1 | 0.1 |
 | --- | --- | --- | --- | --- | --- |
-| First crack (MPa) | 17.3 | 25.8 | 40.0 | 49.9 | 63.4 |
-| Its length over the radius | 0.03 | 0.33 | 2.0 | 12.9 | 13.9 |
+| First crack (MPa) | 17.3 | 25.8 | 40.0 | 49.9 | 62.9 |
+| Its length over the radius | 0.03 | 0.33 | 2.0 | 12.9 | 14.0 |
 
 Large pores crack where the stress peaks. Fine ones share a crack that breaks several ligaments at
 once, and the strength tends to that of the section left by the pores on the weakest line. In the
@@ -44246,9 +44256,10 @@ each pore too, where the stress is close to zero, and its load has no limit as t
 mean tends to the strength over the section that is left. The searches in cells therefore take the
 mean unless told otherwise.
 
-**Which line?** From the 24 places where the tension peaks, in 13 directions, a cell has some 300
-lines; each costs a solution. Around large pores the most stressed place decides. For fine ones the
-straight lines from the most stressed places ask for up to 30 % more than the weakest line. All the
+**Which line?** From up to 48 places where the tension peaks, in 13 directions, a cell has some 600
+lines; each costs a solution. Around large pores the most stressed place decides. Around fine ones
+the straight lines from the two most stressed places ask for more than the weakest line: up to 1.5
+times its load for pores of 10 µm in radius, 1.7 times for 1 µm, four times for 0.1 µm. All the
 lines are therefore ranked first, by the state of the uncracked cell (`fracture.onset_lines`): the
 traction on the line, and the energy of a crack in the medium homogenized,
 
@@ -44258,13 +44269,15 @@ c(x) = \frac{x^2}{p^2}\left(1 + 0.55\,\frac{x^2}{p^2} + 0.75\,\frac{x^8}{p^8}\ri
 
 $D$ the extent of the first pore behind the start, $p$ the period along the line, $g$ the least
 ligament between the crack (with the pores that it met) and its images, $t$ the macroscopic traction
-and $E_n$ the modulus of the cell across the line. It is within a factor of two or three, enough to
-choose. The finite elements then compute the straight lines from the two most stressed places and
-the first ones of the ranking, eight in all, and turn the best. Against all the lines of fourteen
-cells (1 to 17 pores, 8 to 38 % of them, tensions and shears, five sizes), the load found is that of
-the weakest line, or less, to within 0.6 % in 69 cases of 70, and 3.5 % above it in the last. Three
-times as many lines change nothing for pores of 10 µm and more, and gain 2 and 6 % in two cells of
-seven for finer ones.
+and $E_n$ the modulus of the cell across the line (a third at least of its modulus under its own
+load: pores may cut the cell into strips that bear this load and have next to no stiffness across
+them). It is within a factor of two or three, enough to choose. The finite elements then compute the
+straight lines from the two most stressed places and the first ones of the ranking, eight in all,
+the next ones too while their estimates are within 10 % of the least load found, and turn the best.
+Against the 300 lines from 24 places of each of fourteen cells (1 to 17 pores, 8 to 38 % of them,
+tensions and shears, five sizes), the load found is that of the weakest line, or less, to within
+0.4 % in 68 cases of 70, and 1.3 and 3.6 % above it in the two others. Three times as many lines
+find nothing weaker, but for 0.5 % in one case.
 
 **Against tests, without any fit.** The strength and the toughness are those measured on smooth and
 cracked specimens (`examples/crack_onset.py`). Notches in PMMA, critical intensity in MPa
@@ -47858,8 +47871,7 @@ See [specification.md](specification.md#14-references). In addition:
   failure. *Phys. Rev. Lett.* 111, 054301.
 * Bonamy, D. (2017). Dynamics of cracks in disordered materials. *C. R. Physique* 18, 297–313.
 * Cochet-Terrasson, J., Cohen, G., Gaubert, S., McGettrick, M., Quadrat, J.-P. (1998). Numerical
-  computation of spectral elements in max-plus algebra. *Proc. IFAC Conf. on System Structure and
-  Control*, Nantes.
+  computation of spectral elements in max-plus algebra. *IFAC Proc. Vol.* 31, 667–674.
 * Cornetti, P., Pugno, N., Carpinteri, A., Taylor, D. (2006). Finite fracture mechanics: a coupled
   stress and energy failure criterion. *Eng. Fract. Mech.* 73, 2021–2033.
 * Démery, V., Lecomte, V., Rosso, A. (2014). The effect of disorder geometry on the critical force in

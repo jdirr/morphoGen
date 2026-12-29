@@ -450,7 +450,8 @@ The case studies that compare are written so that each step can be checked:
   −2 % on average, 7 % in absolute value and 24 % at the most; plates of PMMA and of polystyrene
   with a hole of 0.5 to 4 mm (Sapora et al. 2018) broken 6 to 11 % too early and within 6 %. The
   finite elements against the closed forms within 0.5 %; the first crack of fourteen porous cells
-  against all their lines, some 300 each, at five sizes: the weakest one to 0.6 % in 69 cases of 70.
+  against some 300 lines of each, at five sizes: the weakest one, or a weaker one, to 0.4 % in 68
+  cases of 70.
 * Germs set off by a front (`morphogen.models.triggered`, [theory notes](theory.md) §438): the
   conics of the boundaries, the speeds of regular arrays and the limit of square fronts
   (Hammersley's process) in closed form. The acceleration of the cracks of PMMA by their

@@ -164,8 +164,9 @@ for radius in (0.1, 1.0, 10.0):  # mm: the smaller, the less it weakens the plat
 
 `body_path` finds the same by finite elements in any body meshed in its plane, a specimen with its
 forces and supports or a periodic cell, for cracks of every length along a line from one solution.
-`CrackOnsetProblem` looks for the first crack of a cell, from the places where the tension peaks,
-in the directions about the normal to it, through as many pores as the weakest line meets:
+`CrackOnsetProblem` looks for the first crack of a cell, from the places where the tension peaks at
+the edges of its pores (a cell without any is refused), in the directions about the normal to it,
+through as many pores as the weakest line meets:
 
 ```python
 import morphogen as mg
@@ -184,7 +185,8 @@ for radius, crack in zip(radii, cell.size_effect(radii, 100.0, 8.0)):  # 100 MPa
 ```
 
 The strength of the porous glass falls as its pores grow, from that of the section that they leave
-to the peak of the stress at their edge. The condition on the stress is written on its mean over
+to the peak of the stress at their edge. Its load is infinite where nothing pulls on the pores, and
+zero in a cell that they already cut in two. The condition on the stress is written on its mean over
 the crack in cells (`stress="mean"`), at every point by default for one path (`"point"`): the two
 are within some 15 % of each other at a notch or a hole. In a configuration, the property
 `crack_onset` (`homogenization.crack_onset`), on the meshes of the plane; the template

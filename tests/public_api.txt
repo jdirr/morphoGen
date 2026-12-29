@@ -2294,7 +2294,6 @@ morphogen.fracture.front.FrontMotion.quiet(self, share=0.1, skip=0.5)
 morphogen.fracture.front.FrontMotion.speed
 morphogen.fracture.front.GROWTHS
 morphogen.fracture.front.OPTIONS
-morphogen.fracture.front.PERIODS
 morphogen.fracture.front.PlaneToughness(normal, growth, planes, toughness, mean, measured)
 morphogen.fracture.front.PlaneToughness.average
 morphogen.fracture.front.PlaneToughness.least
@@ -2388,7 +2387,7 @@ morphogen.fracture.mixed.material_nodes(mesh, materials, phase, lips=None)
 morphogen.fracture.mixed.propagate_kinked(mesh_of, crack, materials, prescribed, load=1.0, *, increment, steps, kinematics='small', paris=None, contact=None, toughness=None, keep=False, **options)
 morphogen.fracture.mixed.solve_crack(mesh, crack, materials, prescribed, load=1.0, *, kinematics='small', steps=None, contact=None, friction=0.0, forces=None, sides=None, bulk='auto', initial=None, start=None, transfer='projection', equilibrate=True, **options)
 morphogen.fracture.mixed.through_voids(crack, mesh, increment, count=64)
-morphogen.fracture.onset.CrackPath(length, released, crossed, least, pull, root, phases=(0,), modulus=nan, x=None, stress=None, start=None, direction=None, openings=None, pores=())
+morphogen.fracture.onset.CrackPath(length, released, crossed, least, pull, root, phases=(0,), modulus=nan, x=None, stress=None, start=None, direction=None, openings=None, pores=(), first=0)
 morphogen.fracture.onset.CrackPath.loads(self, strength, toughness, *, stress='point')
 morphogen.fracture.onset.CrackPath.onset(self, strength, toughness, *, stress='point')
 morphogen.fracture.onset.CrackPath.scaled(self, factor)
@@ -2405,6 +2404,7 @@ morphogen.fracture.onset_body.GROWTH
 morphogen.fracture.onset_body.PLANES
 morphogen.fracture.onset_body.SPREAD
 morphogen.fracture.onset_body.TIP
+morphogen.fracture.onset_body.TRACE
 morphogen.fracture.onset_body.body_path(mesh, materials, start, direction, *, stress=None, strain=None, forces=None, supports=None, plane='strain', length=None, smallest=None, growth=0.2)
 morphogen.fracture.onset_lines.CrackLines(state, starts, angles, length=None)
 morphogen.fracture.onset_lines.CrackLines.loads(self, strength, toughness, size=1.0, stress='mean')
@@ -2416,7 +2416,10 @@ morphogen.fracture.onset_search.FirstCrack(onset, path, others=(), size=1.0)
 morphogen.fracture.onset_search.FirstCrack.angle
 morphogen.fracture.onset_search.FirstCrack.load
 morphogen.fracture.onset_search.FirstCrack.to_dict(self)
+morphogen.fracture.onset_search.LEAN
+morphogen.fracture.onset_search.NEAR
 morphogen.fracture.onset_search.OPTIONS
+morphogen.fracture.onset_search.PLACES
 morphogen.fracture.onset_search.RESOLVED
 morphogen.fracture.onset_search.TURN
 morphogen.fracture.onset_search.crack_onset_options(options)
