@@ -1,11 +1,11 @@
 # Case studies
 
-Eighteen studies from start to end, each set against published work: two from industry,
+Studies from start to end, each set against published work: two from industry,
 where a lattice of titanium is sized and its fatigue is read from tests on specimens;
 two from research, where the classical laws of lattices and of packed beds are found
 again; one from public tomographies, where the cracks that a record does not mention are
-found, measured and costed; and thirteen validations, where a model of fracture is compared with beams that
-were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
+found, measured and costed; the others are validations, where a model of fracture is compared with
+beams that were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
 V&V 20, fitted laws of a polymer with tests that they were not fitted to, the beam of a
 composite wing box with its bending and twist measured, the stiffness of a foam
 computed from its tomography with its compression tests, the lattices of one shape printed
