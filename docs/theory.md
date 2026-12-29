@@ -42789,7 +42789,9 @@ The stress of the composite is nearly doubled. A bulk modulus fifty times too sm
 filler lose a sixth of its volume, which no elastomer does. The results of a path in finite
 strains have therefore the `volume_ratio` of each phase, and a run warns of a phase whose
 Poisson's ratio is at least 0.49 (0.45 for a hyperelastic law, foams apart) and whose mean
-volume has changed by more than 2 %: its bulk modulus is then what decides of its stress.
+volume has changed by more than 2 %: its bulk modulus is then what decides of its stress. Of a
+phase that breaks (a law with damage, a phase field) only a loss of volume counts: its gain is the
+opening of its cracks.
 
 **Why the solution was slow.** With $\bar F$ (§77), the pressure of an element is
 $\bar\tau_e(u)$, $K$ times its volume change. Newton's iteration linearizes it: an increment

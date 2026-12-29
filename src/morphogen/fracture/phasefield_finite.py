@@ -109,6 +109,9 @@ class _DegradedFFTProblem(NonlinearFFTProblem):
     damage of its ``owner`` settled on each state reached (the hooks of
     :meth:`~morphogen.homogenization.nonlinear._PathSolver.run`)."""
 
+    #: The volume of its phases grows with the opening of their cracks
+    breaks = True
+
     def __init__(self, image, materials, owner, **options):
         super().__init__(image, materials, "periodic", kinematics="finite", **options)
         self.owner = owner
