@@ -1,5 +1,5 @@
-"""Explicit dynamics with OpenRadioss: crushing, tension, shear and impacts of a
-morphology at the rates of crashes, shocks and drops.
+"""Explicit dynamics with OpenRadioss: crushing, tension, shear, impacts and drops of a
+morphology at the rates of crashes and shocks; and drop tests without it.
 
 morphoGen writes the inputs of the explicit finite element solver OpenRadioss for the
 mesh of a morphology (its voxels or a conforming mesh of its level set), the materials of
@@ -7,6 +7,11 @@ its phases and a loading (:mod:`morphogen.io.radioss`), runs them (:func:`run_op
 an installation found or installed by :func:`install_openradioss`) and reads the results
 back (:func:`read_explicit_run`): the nominal stress-strain curves of its faces, its
 energies and its fields over time. :func:`explicit_test` does it all.
+
+The drop tests — a rigid striker of finite mass that meets a specimen and leaves it — are in
+:mod:`morphogen.dynamics.drop`: at once from the stiffness of the specimen and the relaxation
+of its solid (:func:`drop_estimate`, :func:`drop_screen` for thousands of cells), with a model
+of the specimen in large strains (:func:`drop_test`), or by OpenRadioss (the loading ``drop``).
 
 The closed forms of impacts on layered armour — areal densities, impedances and the
 waves across interfaces, yarns struck across, residual velocities — are in
@@ -24,6 +29,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from morphogen.dynamics.drop import (
+    DropResult,
+    Striker,
+    drop_estimate,
+    drop_screen,
+    drop_test,
+    wave_time,
+)
 from morphogen.dynamics.model import (
     LOADINGS,
     ExplicitLoading,
@@ -51,6 +64,7 @@ from morphogen.dynamics.results import (
     ExplicitFrame,
     ExplicitResult,
     read_explicit_run,
+    run_drop,
     summary,
     write_frames,
     write_tables,
@@ -154,6 +168,7 @@ def explicit_test(
 
 __all__ = [
     "LOADINGS",
+    "DropResult",
     "ExplicitFrame",
     "ExplicitLoading",
     "ExplicitMaterial",
@@ -162,10 +177,14 @@ __all__ = [
     "JohnsonCook",
     "OpenRadioss",
     "RadiossRun",
+    "Striker",
     "UnitSystem",
     "convert_outputs",
     "critical_time_step",
     "default_home",
+    "drop_estimate",
+    "drop_screen",
+    "drop_test",
     "element_lengths",
     "explicit_materials",
     "explicit_mesh",
@@ -176,8 +195,10 @@ __all__ = [
     "read_explicit_run",
     "release_asset",
     "release_info",
+    "run_drop",
     "run_openradioss",
     "summary",
+    "wave_time",
     "write_frames",
     "write_tables",
 ]

@@ -4050,6 +4050,40 @@ def cmd_desktop(args) -> int:
     return run(session_dir=args.session, debug=args.debug, browser=args.browser)
 
 
+def cmd_drop(args) -> int:
+    """The drop of a rigid striker on a specimen, at once from its stiffness."""
+    from morphogen.dynamics import Striker, drop_estimate
+
+    if args.stiffness is None:
+        if None in (args.modulus, args.area, args.height):
+            raise ValueError("--stiffness, or --modulus, --area and --height of the specimen")
+        if not (args.modulus > 0 and args.area > 0 and args.height > 0):
+            raise ValueError("--modulus, --area and --height: > 0")
+        stiffness = args.modulus * args.area / args.height
+    else:
+        stiffness = args.stiffness
+    spec = {"mass": args.mass, "gravity": args.gravity}
+    if args.speed is not None:
+        spec["speed"] = args.speed
+    if args.fall is not None:
+        spec["height"] = args.fall
+    terms = []
+    for word in args.relaxation or []:
+        g, _, tau = word.partition(":")
+        try:
+            terms.append((float(g), float(tau)))
+        except ValueError:
+            raise ValueError(f"--relaxation: terms g:tau, got {word!r}") from None
+    drop = drop_estimate(stiffness, Striker.from_config(spec), terms, duration=args.duration)
+    if args.output:
+        from morphogen.io.tables import write_table
+
+        rows = drop.rows()
+        write_table(args.output, {k: np.array([r[k] for r in rows]) for k in rows[0]})
+    _radioss_print({"stiffness": stiffness, **drop.summary()}, args.json)
+    return 0
+
+
 def _radioss_print(out: dict, as_json: bool) -> None:
     if as_json:
         print(json.dumps(to_jsonable(out), indent=2))
@@ -4108,6 +4142,10 @@ def _radioss_loading(args):
         spec["strain_rate"] = args.rate
     if args.velocity is not None:
         spec["velocity"] = args.velocity
+    if args.mass is not None:
+        spec["mass"] = args.mass
+    if args.gravity is not None:
+        spec["gravity"] = args.gravity
     if args.duration is not None:
         spec["duration"] = args.duration
     if args.shear_axis is not None:
@@ -6571,7 +6609,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser(
         "radioss",
         help="explicit dynamics with OpenRadioss: its installation, the inputs of a morphology "
-        "(crushing, tension, shear, impact), their runs and their results",
+        "(crushing, tension, shear, impact, drop), their runs and their results",
     )
     p.add_argument(
         "action",
@@ -6587,8 +6625,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--materials",
         help="export: YAML/JSON file of the materials of the phases "
-        "(young, poisson, density, plasticity, johnson_cook or flow_stress, failure_strain; "
-        "'void')",
+        "(young, poisson, density, plasticity, johnson_cook or flow_stress, viscoelasticity, "
+        "failure_strain; 'void')",
     )
     p.add_argument("--density", type=float, help="export: density of the materials that give none")
     p.add_argument(
@@ -6611,13 +6649,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--order", type=int, choices=(1, 2), default=1, help="conforming: tetrahedra")
     p.add_argument("--array", help="export: the array of an image (default: its first)")
     p.add_argument(
-        "--loading", choices=("compression", "tension", "shear", "impact"), default="compression"
+        "--loading",
+        choices=("compression", "tension", "shear", "impact", "drop"),
+        default="compression",
     )
     p.add_argument("--axis", default="z", help="normal to the loaded faces (x, y, z)")
     p.add_argument("--shear-axis", help="shear: the direction of the drive")
     p.add_argument("--strain", type=float, default=0.2, help="final nominal strain (0.2)")
     p.add_argument("--rate", type=float, help="nominal strain rate, in 1/time (default 100)")
-    p.add_argument("--velocity", type=float, help="impact: speed, in length/time")
+    p.add_argument("--velocity", type=float, help="impact and drop: speed, in length/time")
+    p.add_argument("--mass", type=float, help="drop: mass of the striker")
+    p.add_argument("--gravity", type=float, help="drop: that pulls it (default: none)")
     p.add_argument("--duration", type=float, help="duration (default: from the strain)")
     p.add_argument(
         "--lateral",
@@ -6646,6 +6688,33 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--json", action="store_true", help="JSON output")
     p.set_defaults(func=cmd_radioss)
+
+    p = sub.add_parser(
+        "drop",
+        help="a drop test at once: a rigid striker on a specimen of a given stiffness, whose "
+        "solid relaxes (peak force, impulse, stroke, rebound)",
+    )
+    p.add_argument("--stiffness", type=float, help="force over shortening of the specimen")
+    p.add_argument("--modulus", type=float, help="instead: its effective modulus, with")
+    p.add_argument("--area", type=float, help="its section and")
+    p.add_argument("--height", type=float, help="its height")
+    p.add_argument("--mass", type=float, required=True, help="of the striker")
+    p.add_argument("--speed", type=float, help="of the striker at the contact")
+    p.add_argument("--fall", type=float, help="instead: the height that it falls from")
+    p.add_argument(
+        "--gravity", type=float, default=9.81, help="that pulls the striker (9.81; 0: none)"
+    )
+    p.add_argument(
+        "--relaxation",
+        nargs="+",
+        metavar="G:TAU",
+        help="terms of the Prony series of the solid: shares of its instantaneous modulus and "
+        "times (default: elastic)",
+    )
+    p.add_argument("--duration", type=float, help="the longest one (default: 40 half-periods)")
+    p.add_argument("-o", "--output", help="the force, stroke and speed over time (.csv)")
+    p.add_argument("--json", action="store_true", help="JSON output")
+    p.set_defaults(func=cmd_drop)
 
     p = sub.add_parser("models", help="list the models or describe one")
     p.add_argument("name", nargs="?")

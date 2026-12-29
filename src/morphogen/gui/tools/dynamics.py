@@ -29,13 +29,13 @@ tab(
     "dynamics",
     "Explicit dynamics",
     "Explicit dynamics with OpenRadioss, the open-source crash and impact solver: the "
-    "crushing, tension, shear or impact of a morphology at high strain rates, on its voxels "
-    "or a conforming mesh, its phases elastic, von Mises elastoplastic (with Norton's "
-    "viscosity) or Johnson–Cook, with failure, and the self contact of its folding struts "
-    "and closing cells; its nominal stress–strain curves, energies, plateau stress, "
-    "densification strain and absorbed energy, and its fields over time in 3D. OpenRadioss "
-    "is installed from its releases on GitHub by the tool OpenRadioss installation; a "
-    "run made elsewhere (a cluster) is read back.",
+    "crushing, tension, shear or impact of a morphology at high strain rates, or the drop of "
+    "a striker on it, on its voxels or a conforming mesh, its phases elastic, viscoelastic, "
+    "von Mises elastoplastic (with Norton's viscosity) or Johnson–Cook, with failure, and the "
+    "self contact of its folding struts and closing cells; its nominal stress–strain curves, "
+    "energies, plateau stress, densification strain and absorbed energy, and its fields over "
+    "time in 3D. OpenRadioss is installed from its releases on GitHub by the tool OpenRadioss "
+    "installation; a run made elsewhere (a cluster) is read back.",
     order=67,
 )
 
@@ -47,13 +47,16 @@ LOADINGS = (
     ("tension", "tension: the upper face pulled away"),
     ("shear", "shear: the upper face driven across"),
     ("impact", "impact: the morphology thrown against a rigid wall"),
+    ("drop", "drop: a rigid striker meets the upper face and bounces back"),
 )
 AXES = (("x", "x"), ("y", "y"), ("z", "z"))
 MATERIALS_DOC = (
     "phase -> a material of the configurations in MPa and kg/m³, completing or replacing "
     'the fields above: {"1": {"johnson_cook": {"a": 300, "b": 450, "n": 0.6, "c": 0.01, '
     '"rate": 1}}} (Johnson–Cook), {"1": {"plasticity": {"yield": 250, "isotropic": '
-    '[{"Q": 100, "b": 15}], "norton": {"K": 50, "n": 5}}}} (Voce, viscous), {"2": '
+    '[{"Q": 100, "b": 15}], "norton": {"K": 50, "n": 5}}}} (Voce, viscous), {"1": '
+    '{"viscoelasticity": {"shear": [{"g": 0.5, "tau": 0.001}]}}} (a Prony series, times in '
+    's), {"2": '
     '{"young": 3000, "poisson": 0.35, "density": 1200}}'
 )
 #: The rows of the curves shown in the page (the file holds them all)
@@ -152,7 +155,8 @@ FIELDS = [
         0.3,
         label="final strain",
         doc="nominal (shear: engineering); impact: the share of the length travelled at "
-        "the impact speed (the duration, unless given)",
+        "the impact speed (the duration, unless given); drop: the stroke expected (the "
+        "duration is four times that of its travel)",
     ),
     Field(
         "strain_rate",
@@ -163,14 +167,37 @@ FIELDS = [
         when={"loading": ["compression", "tension", "shear"]},
         doc="nominal, after a smooth start; quasi-static below about 1/s, impacts above 100/s",
     ),
-    Field("velocity", "float", 10.0, unit="m/s", label="impact speed", when={"loading": "impact"}),
+    Field(
+        "velocity",
+        "float",
+        10.0,
+        unit="m/s",
+        label="impact speed",
+        when={"loading": ["impact", "drop"]},
+    ),
+    Field(
+        "mass",
+        "float",
+        1.0,
+        unit="kg",
+        label="mass of the striker",
+        when={"loading": "drop"},
+    ),
+    Field(
+        "gravity",
+        "float",
+        9.81,
+        unit="m/s²",
+        doc="that pulls the striker (0: its weight neglected)",
+        when={"loading": "drop"},
+    ),
     Field("duration", "float", unit="ms", doc="blank: the final strain at the rate or speed"),
     Field(
         "lateral",
         "choice",
         "fixed",
         label="loaded faces",
-        when={"loading": ["compression", "tension"]},
+        when={"loading": ["compression", "tension", "drop"]},
         choices=(
             ("fixed", "held across the axis (bonded platens)"),
             ("free", "free to slide across the axis"),
@@ -289,6 +316,8 @@ def _loading(p: dict):
         strain_rate=float(p.get("strain_rate") or 1.0),
         shear_axis=p.get("shear_axis") if p["loading"] == "shear" else None,
         velocity=float(p.get("velocity") or 0.0) * 1e3,  # m/s in mm/s
+        mass=float(p.get("mass") or 0.0) * 1e-3,  # kg in Mg
+        gravity=float(p.get("gravity") or 0.0) * 1e3,
         duration=duration,
         lateral=p.get("lateral") or "fixed",
         contact=bool(p.get("contact")),
@@ -448,6 +477,13 @@ def _report(ctx, result, *, title: str, extra: dict, video: bool = False) -> dic
         "kinetic energy at the end": ("kinetic energy at the end (J)", to_j),
         "hourglass energy at the end": ("hourglass energy at the end (J)", to_j),
         "initial kinetic energy": ("initial kinetic energy (J)", to_j),
+        "peak force": ("peak force on the support (N)", units.si("force")),
+        "time of the peak": ("time of the peak (ms)", to_ms),
+        "impulse": ("impulse (N·s)", units.si("force") * units.si("time")),
+        "largest stroke": ("largest stroke (mm)", units.si("length") * 1e3),
+        "time in contact": ("time in contact (ms)", to_ms),
+        "rebound speed": ("rebound speed (m/s)", units.si("velocity")),
+        "absorbed energy": ("absorbed energy (J)", to_j),
     }
     for key, value in s.items():
         label, factor = labels.get(key, (key, None))
@@ -479,6 +515,8 @@ def _report(ctx, result, *, title: str, extra: dict, video: bool = False) -> dic
                 columns[f"{key} (N)"] = np.asarray(value) * units.si("force")
             elif key == "displacement":
                 columns["displacement (mm)"] = np.asarray(value) * units.si("length") * 1e3
+            elif key == "speed":
+                columns["speed (m/s)"] = np.asarray(value) * units.si("velocity")
             else:
                 columns[key] = np.asarray(value)
         if "stress_upper" in c:  # morphoGen's components, for the Comparisons tab
@@ -539,7 +577,17 @@ def _figures(ctx, result, to_mpa: float, to_ms: float, to_j: float) -> None:
         warnings.warn("no figures without matplotlib: pip install 'morphogen[plot]'", stacklevel=2)
         return
     c = result.curves
-    if "stress_upper" in c:
+    if result.manifest.get("striker") and c:
+        from morphogen.dynamics import UnitSystem
+
+        units = UnitSystem(*result.manifest["units"])
+        _drop_figure(
+            ctx,
+            np.asarray(c["time"]) * to_ms,
+            np.asarray(c["force_lower"]) * units.si("force"),
+            -np.asarray(c["displacement"]) * units.si("length") * 1e3,
+        )
+    elif "stress_upper" in c:
         fig = Figure(figsize=(5.6, 3.9), layout="constrained")
         ax = fig.subplots()
         strain = np.asarray(c["strain"])
@@ -604,6 +652,23 @@ def _figures(ctx, result, to_mpa: float, to_ms: float, to_j: float) -> None:
         ctx.figure(fig, "energies", "energies of the parts")
 
 
+def _drop_figure(ctx, times, force, stroke) -> None:
+    """The force on the support (N) and the stroke of the striker (mm) of a drop over the
+    time (ms)."""
+    from matplotlib.figure import Figure
+
+    fig = Figure(figsize=(5.6, 4.6), layout="constrained")
+    top, bottom = fig.subplots(2, 1, sharex=True)
+    top.plot(times, force, lw=1.6, color="#2a78d6")
+    top.set_ylabel("force on the support (N)")
+    bottom.plot(times, stroke, lw=1.6, color="#eb6834")
+    bottom.set_ylabel("stroke (mm)")
+    bottom.set_xlabel("time (ms)")
+    for ax in (top, bottom):
+        ax.grid(alpha=0.3)
+    ctx.figure(fig, "drop", "force on the support and stroke of the striker")
+
+
 def _video(ctx, result, to_mpa: float, to_ms: float) -> None:
     """The deformed morphology over time, coloured by its von Mises stress (VTK)."""
     if len(result.frames) < 2 or result.frames[0].displacement is None:
@@ -636,13 +701,14 @@ def _video(ctx, result, to_mpa: float, to_ms: float) -> None:
     "radioss_test",
     "dynamics",
     "Dynamic test (OpenRadioss)",
-    "The crushing, tension, shear or impact of a morphology simulated by OpenRadioss: its "
-    "mesh (voxels or conforming tetrahedra), the materials of its phases (elastic, von "
-    "Mises elastoplastic with a linear, Voce or viscous hardening, Johnson–Cook; failure "
-    "by element deletion), the loaded faces held and driven at the strain rate after a "
-    "smooth start (or the morphology thrown against a rigid wall), the self contact of its "
-    "outer surface; its nominal stress–strain curves (both faces: their gap tells whether "
-    "the test is quasi-static), energies, peak and plateau stresses, densification strain, "
+    "The crushing, tension, shear or impact of a morphology, or the drop of a rigid striker "
+    "on it, simulated by OpenRadioss: its "
+    "mesh (voxels or conforming tetrahedra), the materials of its phases (elastic, "
+    "viscoelastic, von Mises elastoplastic with a linear, Voce or viscous hardening, "
+    "Johnson–Cook; failure by element deletion), the loaded faces held and driven at the "
+    "strain rate after a smooth start (or the morphology thrown against a rigid wall), the self "
+    "contact of its outer surface; its nominal stress–strain curves (both faces: their gap tells "
+    "whether the test is quasi-static), energies, peak and plateau stresses, densification strain, "
     "absorbed energy per volume and mass, its fields over time in 3D (a video on demand). Without "
     "OpenRadioss here, the inputs and the scripts to run them elsewhere.",
     FIELDS,
@@ -724,6 +790,81 @@ def radioss_test(p: dict, ctx) -> dict:
                   video=bool(p["video"]))  # fmt: skip
     out.update(text=readme, archive=archive)
     return out
+
+
+def _terms(text: str) -> list[tuple[float, float]]:
+    """The terms ``g:τ`` of a relaxation, separated by commas or spaces, the times in ms."""
+    out = []
+    for word in str(text or "").replace(",", " ").split():
+        g, _, tau = word.partition(":")
+        try:
+            out.append((float(g), float(tau) * 1e-3))
+        except ValueError:
+            raise ValueError(f"relaxation: terms g:τ (0.4:2, 0.3:50), got {word!r}") from None
+    return out
+
+
+@tool(
+    "drop_estimate",
+    "dynamics",
+    "Drop test at once",
+    "The impact of a rigid striker on a specimen, at once and without OpenRadioss: from the "
+    "effective modulus of the specimen (that a homogenization gives), its height and its "
+    "section, and the relaxation of its solid. Exact for a light specimen of one solid in "
+    "small strains, whose walls do not touch: the force that it passes on, its impulse, the "
+    "stroke, the time in contact and the rebound.",
+    [
+        Field("modulus", "float", 10.0, unit="MPa", label="effective modulus",
+              doc="of the specimen along the drop, at once (its instantaneous one)"),
+        Field("height", "float", 30.0, unit="mm", label="height of the specimen"),
+        Field("area", "float", 1000.0, unit="mm²", label="section of the specimen"),
+        Field("relaxation", "str", "", label="relaxation of the solid",
+              doc="terms g:τ of its Prony series, shares of the instantaneous modulus and times "
+              "in ms (0.4:2, 0.3:50); blank: elastic"),
+        Field("mass", "float", 1.0, unit="kg", label="mass of the striker"),
+        Field("speed", "float", 1.0, unit="m/s", label="speed of the impact"),
+        Field("gravity", "float", 9.81, unit="m/s²", doc="0: the weight of the striker neglected"),
+    ],
+    order=4,
+)  # fmt: skip
+def drop_estimate_tool(p: dict, ctx) -> dict:
+    from morphogen.dynamics import Striker, drop_estimate
+
+    modulus, height, area = (float(p[k]) for k in ("modulus", "height", "area"))
+    if not (modulus > 0 and height > 0 and area > 0):
+        raise ValueError("a modulus, a height and a section > 0")
+    stiffness = modulus * area / height * 1e3  # N/m
+    striker = Striker(float(p["mass"]), float(p["speed"]), float(p.get("gravity") or 0.0))
+    drop = drop_estimate(stiffness, striker, _terms(p.get("relaxation")))
+    ms, mm = 1e3, 1e3
+    values = {
+        "stiffness (N/mm)": stiffness * 1e-3,
+        "peak force (N)": drop.peak_force,
+        "time of the peak (ms)": drop.peak_time * ms,
+        "peak stress (MPa)": drop.peak_force / area,
+        "impulse (N·s)": float(drop.impulse),
+        "impulse / momentum": float(drop.impulse) / striker.momentum,
+        "largest stroke (mm)": drop.max_stroke * mm,
+        "largest nominal strain": drop.max_stroke * mm / height,
+        "time in contact (ms)": drop.contact_time * ms if drop.rebounds else "the striker stays",
+        "rebound speed (m/s)": drop.rebound_speed,
+        "restitution": drop.restitution,
+        "absorbed energy / impact energy": drop.absorbed_energy / striker.energy,
+    }
+    if drop.max_stroke * mm / height > 0.05:
+        warnings.warn(
+            "beyond some percents of strain, a cell softens, buckles or closes: the test "
+            "with a model of the specimen (morphogen.dynamics.drop_test) or with OpenRadioss",
+            stacklevel=2,
+        )
+    columns = {"time (ms)": drop.times * ms, "force (N)": drop.force,
+               "stroke (mm)": drop.stroke * mm, "speed (m/s)": drop.speed}  # fmt: skip
+    try:
+        _drop_figure(ctx, *(columns[k] for k in ("time (ms)", "force (N)", "stroke (mm)")))
+    except ImportError:
+        warnings.warn("no figures without matplotlib: pip install 'morphogen[plot]'", stacklevel=2)
+    return {"title": "Drop test at once", "values": values,
+            "tables": [_table(ctx, columns, "drop", "the drop over time")]}  # fmt: skip
 
 
 @tool(

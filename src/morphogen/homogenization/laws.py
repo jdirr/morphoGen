@@ -381,6 +381,38 @@ class _Maxwell:
         return stress, tangent, h_new
 
 
+def relaxation_terms(relaxation) -> tuple[np.ndarray, np.ndarray]:
+    """The terms ``(g_i, τ_i)`` of the relaxation of a solid relative to its instantaneous
+    modulus, ``E(t) / E(0) = 1 - Σ g_i (1 - exp(-t / τ_i))``: from pairs, from a
+    :class:`~morphogen.homogenization.harmonic.PronySeries`, or from a
+    :class:`Viscoelasticity` whose bulk and shear moduli relax
+    alike (a constant Poisson's ratio); None: an elastic solid."""
+    if relaxation is None:
+        return np.zeros(0), np.zeros(0)
+    if hasattr(relaxation, "weights") and hasattr(relaxation, "instantaneous"):
+        total = float(relaxation.instantaneous)
+        g, tau = np.asarray(relaxation.weights, dtype=float) / total, relaxation.times
+    elif hasattr(relaxation, "shear") and hasattr(relaxation, "bulk"):
+        if sorted(relaxation.shear) != sorted(relaxation.bulk):
+            raise ValueError(
+                "relaxation: a bulk and a shear modulus that relax alike (a constant Poisson's "
+                "ratio); give the Prony series of Young's modulus otherwise"
+            )
+        g, tau = zip(*relaxation.shear, strict=True)
+    else:
+        pairs = [
+            (p["g"], p["tau"]) if isinstance(p, dict) else (p[0], p[1]) for p in list(relaxation)
+        ]
+        g, tau = zip(*pairs, strict=True) if pairs else ((), ())
+    g, tau = np.asarray(g, dtype=float).reshape(-1), np.asarray(tau, dtype=float).reshape(-1)
+    if np.any(~(g > 0.0)) or np.any(~(tau > 0.0)):
+        raise ValueError("relaxation: positive weights and times")
+    if g.sum() > 1.0 + 1e-12:
+        raise ValueError("relaxation: weights whose sum is 1 at most (relative to the "
+                         "instantaneous modulus)")  # fmt: skip
+    return g, tau
+
+
 # -- hyperelasticity -----------------------------------------------------------------------
 
 

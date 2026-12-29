@@ -69,7 +69,7 @@ def test_catalog():
     tab = next(t for t in catalog["tabs"] if t["name"] == "dynamics")
     assert tab["section"] == "simulate" and tab["title"] == "Explicit dynamics"
     names = [t["name"] for t in catalog["tools"] if t["tab"] == "dynamics"]
-    assert names == ["radioss_test", "radioss_results", "radioss_install"]
+    assert names == ["radioss_test", "radioss_results", "radioss_install", "drop_estimate"]
     test = next(t for t in catalog["tools"] if t["name"] == "radioss_test")
     fields = {f["name"]: f for f in test["fields"]}
     assert fields["installation"]["browse"] == "folder"
@@ -228,3 +228,51 @@ def test_impact_page(session, tmp_path):
     assert values["forces from"] == "momentum"
     assert any(f["name"] == "wall_force.png" for f in result["files"])
     assert np.isfinite(values["peak force on the wall (N)"])
+
+
+@posix
+def test_drop_page(session, tmp_path):
+    """A striker of 50 g at 2 m/s on the stand-in's bar: a mass on a spring."""
+    s, key = session
+    root = fake_installation(tmp_path / "OpenRadioss")
+    result, _ = _run(
+        s,
+        "radioss_test",
+        {
+            "source": key,
+            "resolution": 10,
+            "frames": 4,
+            "loading": "drop",
+            "velocity": 2,
+            "mass": 0.05,
+            "gravity": 0,
+            "strain": 0.005,
+            "installation": str(root),
+            "threads": 1,
+        },
+    )
+    values = result["values"]
+    stiffness = 70e9 * values["solid fraction"] * 0.01  # N/m, a cube of 10 mm
+    assert values["peak force on the support (N)"] == pytest.approx(
+        2.0 * np.sqrt(stiffness * 0.05), rel=1e-3
+    )
+    assert values["impulse (N·s)"] == pytest.approx(0.2, rel=1e-2)
+    assert values["rebound speed (m/s)"] == pytest.approx(2.0)
+    assert values["restitution"] == pytest.approx(1.0)
+    assert any(f["name"] == "drop.png" for f in result["files"])
+
+
+def test_drop_at_once(session):
+    s, _ = session
+    params = {"modulus": 10, "height": 30, "area": 900, "mass": 0.5, "speed": 1, "gravity": 0}
+    result, folder = _run(s, "drop_estimate", params)
+    values = result["values"]
+    assert values["stiffness (N/mm)"] == pytest.approx(300.0)
+    assert values["peak force (N)"] == pytest.approx(np.sqrt(3e5 * 0.5))
+    assert values["time in contact (ms)"] == pytest.approx(1e3 * np.pi * np.sqrt(0.5 / 3e5))
+    assert values["restitution"] == pytest.approx(1.0) and (folder / "drop.csv").is_file()
+    softer, _ = _run(s, "drop_estimate", {**params, "relaxation": "0.4:2, 0.3:50"})
+    assert softer["values"]["peak force (N)"] < values["peak force (N)"]
+    assert 0 < softer["values"]["restitution"] < 1
+    assert "g:τ" in _error(s, "drop_estimate", {**params, "relaxation": "0.4"})
+    assert "modulus" in _error(s, "drop_estimate", {**params, "modulus": 0})

@@ -247,6 +247,19 @@ def test_loadings():
             ExplicitLoading.from_config(bad)
 
 
+def test_loading_of_a_drop():
+    spec = {"kind": "drop", "velocity": 2e3, "mass": 1e-4, "strain": 0.1, "gravity": 9810.0}
+    drop = ExplicitLoading.from_config(spec)
+    assert drop.sign() == -1 and drop.driven == 2 and drop.speed((1, 1, 5)) == 2e3
+    assert drop.end_time((1, 1, 5)) == pytest.approx(4 * 0.1 * 5 / 2e3)
+    assert ExplicitLoading.from_config(drop.to_config()) == drop
+    assert drop.displacement([1e-3], (1, 1, 5)) == pytest.approx([-2.0])
+    for change, words in (({"mass": 0.0}, "mass"), ({"velocity": 0.0}, "velocity"),
+                          ({"gravity": -1.0}, "gravity")):  # fmt: skip
+        with pytest.raises(ValueError, match=words):
+            ExplicitLoading.from_config({**spec, **change})
+
+
 def test_time_step():
     mesh = _cube(4)
     material = ExplicitMaterial.from_config(STEEL)
@@ -408,6 +421,76 @@ def test_free_faces_shear_impact_and_scaling(tmp_path):
     assert m["lengths"] == [10.0, 10.0, 10.0] and m["mass"] == pytest.approx(7.85e-9 * 1000)
     with pytest.raises(ValueError, match="length_scale"):
         io.write_radioss(tmp_path / "bad", mesh, _materials(), "compression", length_scale=0)
+
+
+def test_cards_of_a_drop(tmp_path):
+    """A striker: a moving rigid wall with its mass, its speed and its weight, on a node of
+    its own; and a viscoelastic solid: its relaxed moduli and the series that relaxes."""
+    mesh = _cube(3)
+    rubber = {
+        "young": 90.0,
+        "poisson": 0.35,
+        "density": 1.2e-9,
+        "viscoelasticity": {"shear": [[0.5, 1e-3], [0.2, 1e-2]], "bulk": [[0.1, 2e-3]]},
+    }
+    drop = {"kind": "drop", "velocity": 2e3, "mass": 1e-4, "gravity": 9810.0, "strain": 0.1}
+    run = io.write_radioss(tmp_path / "drop", mesh,
+                           {1: ExplicitMaterial.from_config(rubber)}, {**drop, "friction": 0.3},
+                           length_scale=10.0)  # fmt: skip
+    blocks = _cards(run.starter)
+    node = run.manifest["n_nodes"] + 1
+    ((_, nodes),) = _get(blocks, "/NODE")
+    assert int(nodes[-1][:10]) == node and _reals(nodes[-1][10:]) == [5.0, 5.0, 10.0]
+    ((_, wall),) = _get(blocks, "/RWALL/PLANE/1")
+    groups = {
+        d[0]: [n for line in d[1:] for n in _ints(line)] for _, d in _get(blocks, "/GRNOD/NODE/")
+    }
+    ids = {d[0]: int(k.rsplit("/", 1)[1]) for k, d in _get(blocks, "/GRNOD/NODE/")}
+    assert groups["striker"] == [node] and len(groups["lower face, not struck"]) == 16
+    assert _ints(wall[1]) == [node, 2, 0, ids["lower face, not struck"]]
+    assert _reals(wall[2])[:2] == [15.0, 0.3]
+    assert _reals(wall[3]) == [1e-4, 0.0, 0.0, -2e3]  # its mass and its velocity
+    assert _reals(wall[4]) == [5.0, 5.0, 0.0]  # its normal goes down, to the specimen
+    ((_, weight),) = _get(blocks, "/CLOAD/1")
+    assert weight[1][10:20].strip() == "Z" and int(weight[1][40:50]) == ids["striker"]
+    assert _reals(weight[1][60:]) == [1.0, pytest.approx(-0.981)]
+    bcs = {d[0]: d[1] for _, d in _get(blocks, "/BCS/")}
+    assert bcs["the striker guided along the axis"][:10] == "   110 111"
+    assert bcs["upper face held across the drive"][:10] == "   110 000"
+    assert not _get(blocks, "/IMPVEL") and not _get(blocks, "/INIVEL")
+    first, wall_history, second = _get(blocks, "/TH/")[:3]
+    assert first[1][1].split() == ["DZ", "VZ"] and first[1][2].endswith(f"S{node}")
+    assert wall_history[0] == "/TH/RWALL/2" and second[1][0] == "reactions of the lower face"
+    assert run.manifest["end_time"] == pytest.approx(4 * 0.1 * 10 / 2e3)
+    # the solid: G and K at once, less what relaxes
+    shear, bulk = 90.0 / 2.7, 90.0 / 0.9
+    ((_, law),) = _get(blocks, "/MAT/LAW42/1")
+    g, k = 0.3 * shear, 0.9 * bulk
+    assert _reals(law[2][:60])[0] == pytest.approx((3 * k - 2 * g) / (6 * k + 2 * g))
+    assert _reals(law[3])[0] == pytest.approx(g) and _reals(law[5])[0] == 2.0
+    ((_, prony),) = _get(blocks, "/VISC/PRONY/1")
+    assert _ints(prony[0][:10]) == [2]
+    assert _reals(prony[1]) == pytest.approx([0.5 * shear, 1e3, 0.1 * bulk, 500.0])
+    assert _reals(prony[2]) == pytest.approx([0.2 * shear, 100.0, 0.0, 0.0])
+    # without weight nor bonded faces
+    free = io.write_radioss(tmp_path / "free", mesh, _materials(),
+                            {**drop, "gravity": 0.0, "lateral": "free"})  # fmt: skip
+    blocks = _cards(free.starter)
+    assert not _get(blocks, "/CLOAD") and not _get(blocks, "/FUNCT")
+    assert len(_get(blocks, "/BCS/")) == 3
+
+
+def test_viscoelastic_materials():
+    rubber = ExplicitMaterial(10.0, 0.45, 1e-9, viscoelasticity={"shear": [[0.9, 1.0]]})
+    assert rubber.law == "LAW42" and ExplicitMaterial.from_config(rubber.to_config()) == rubber
+    shear, poisson = rubber.long_term()
+    assert shear == pytest.approx(10.0 / 29.0) and 0.49 < poisson < 0.5
+    assert ExplicitMaterial(10.0, 0.45, 1e-9).long_term() == pytest.approx((10 / 2.9, 0.45))
+    # the waves of a sudden load are those of the instantaneous moduli
+    assert rubber.wave_speed == ExplicitMaterial(10.0, 0.45, 1e-9).wave_speed
+    with pytest.raises(ValueError, match="no plastic law"):
+        ExplicitMaterial(10.0, 0.3, 1e-9, plasticity={"yield": 1.0},
+                         viscoelasticity={"shear": [[0.5, 1.0]]})  # fmt: skip
 
 
 def test_tetrahedra_oriented_for_radioss(tmp_path):

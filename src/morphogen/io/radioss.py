@@ -7,9 +7,11 @@ Format of the input version 2022, which OpenRadioss reads; Radioss Reference Gui
   property (``/PROP/SOLID``: the stabilized 8-node brick, Isolid 24; the linear
   tetrahedra with nodal pressures against locking), the materials of the phases
   (``/MAT/LAW1`` elastic, ``/MAT/LAW36`` von Mises with tabulated yield curves,
-  ``/MAT/LAW2`` Johnson–Cook), the node groups of the loaded faces, the loading
+  ``/MAT/LAW2`` Johnson–Cook, ``/MAT/LAW42`` neo-Hookean with a ``/VISC/PRONY`` series),
+  the node groups of the loaded faces, the loading
   (``/BCS``, ``/IMPVEL`` and its ``/FUNCT``; ``/INIVEL`` and a fixed ``/RWALL`` for an
-  impact), the self contact of the outer surface (``/INTER/TYPE24``) and the time
+  impact; a moving ``/RWALL`` with a mass and an initial speed for a drop, its weight a
+  ``/CLOAD``), the self contact of the outer surface (``/INTER/TYPE24``) and the time
   histories (``/TH/NODE`` of the reactions of the loaded faces, ``/TH/PART`` of the
   energies and momenta); and the Engine input ``<name>_0001.rad`` (``/RUN``,
   ``/TFILE``, ``/ANIM``: displacements, velocities, reaction and contact forces, von
@@ -33,7 +35,9 @@ with their nodes 1-4 on a face whose normal (right-hand rule) points toward node
 from __future__ import annotations
 
 import csv
+import itertools
 import json
+import math
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -233,6 +237,37 @@ def _material_cards(
             + _f(jc.room if jc.m is not None else 0.0),
         ]
         return lines, functs, funct_start
+    if law == "LAW42":  # the relaxed solid, and the moduli that relax beside it
+        shear, relaxed = material.long_term()
+        visco = material.viscoelasticity
+        g0, k0 = e / (2.0 * (1.0 + nu)), e / (3.0 * (1.0 - 2.0 * nu))
+        zeros = _f(0.0) * 5
+        lines = [
+            *head,
+            "#                 Nu           sigma_cut          funIDbulk"
+            "         Fscale_bulk         M     Iform",
+            # (a Poisson's ratio of 0 would be read as the default, 0.495)
+            _f(relaxed if abs(relaxed) > 1e-9 else 1e-9)
+            + _f(0.0) + " " * 10 + _i(0) + _f(0.0) + _i(0) + _i(1),
+            "#               Mu_1                Mu_2                Mu_3"
+            "                Mu_4                Mu_5",
+            _f(shear) + _f(0.0) * 4,
+            zeros,
+            "#            alpha_1             alpha_2             alpha_3"
+            "             alpha_4             alpha_5",
+            _f(2.0) + _f(0.0) * 4,
+            zeros,
+            RULER,
+            f"/VISC/PRONY/{mat_id}",
+            "#        M                          K_v      Itab    Ishape",
+            _i(max(len(visco.shear), len(visco.bulk))) + " " * 10 + _f(0.0) + _i(0) + _i(0),
+            "#                G_i              Beta_i                 K_i             Beta_ki",
+        ]  # fmt: skip
+        for (g, tg), (k, tk) in itertools.zip_longest(
+            visco.shear, visco.bulk, fillvalue=(0.0, math.inf)
+        ):
+            lines.append(_f(g * g0) + _f(1.0 / tg) + _f(k * k0) + _f(1.0 / tk))
+        return lines, functs, funct_start
     rates = material.rates()
     ids = list(range(funct_start, funct_start + len(rates)))
     strains = np.asarray(material_curve_strains(), dtype=float)
@@ -265,6 +300,47 @@ def _material_cards(
         *["".join(_f(r) for r in rates[k : k + 5]) for k in range(0, len(rates), 5)],
     ]
     return lines, functs, funct_start + len(rates)
+
+
+def _striker_cards(striker: dict, loading, lengths, axis: int, funct: int, end: float,
+                   spared: int, own: int) -> list[str]:  # fmt: skip
+    """The cards of the striker of a drop: a plane rigid wall that follows its node, with
+    its mass and its initial velocity (the group ``spared`` of nodes, held already, left
+    out of its contact), and its weight on the node (of the group ``own``)."""
+    velocity, ahead = np.zeros(3), np.array(striker["point"], dtype=float)
+    velocity[axis] = -striker["velocity"]
+    ahead[axis] -= float(lengths[axis])  # its normal, toward the specimen
+    lines = [
+        RULER,
+        "/RWALL/PLANE/1",
+        "striker",
+        "#  node_ID     Slide  grnod_ID1  grnod_ID2",
+        _i(striker["node"]) + _i(2 if loading.friction > 0 else 0) + _i(0) + _i(spared),
+        "#            Dsearch                fric            Diameter                ffac       "
+        "ifq",
+        _f(1.5 * float(np.max(lengths))) + _f(loading.friction) + _f(0.0) + _f(0.0) + _i(0),
+        "#               Mass                 VX0                 VY0                 VZ0",
+        _f(striker["mass"]) + "".join(_f(v) for v in velocity),
+        "#               X_M1                Y_M1                Z_M1",
+        "".join(_f(x) for x in ahead),
+    ]
+    if striker["gravity"] > 0.0:
+        lines += [
+            RULER,
+            f"/FUNCT/{funct}",
+            "weight of the striker (share)",
+            "#                  X                   Y",
+            _f(0.0) + _f(1.0),
+            _f(10.0 * end) + _f(1.0),
+            RULER,
+            "/CLOAD/1",
+            "weight of the striker",
+            "#funct_IDT       Dir   skew_ID   sens_ID  grnod_ID   Itypfun"
+            "            Ascale_x            Fscale_Y",
+            _i(funct) + f"{'XYZ'[axis]:>10s}" + _i(0) + _i(0) + _i(own) + _i(1)
+            + _f(1.0) + _f(-striker["mass"] * striker["gravity"]),
+        ]  # fmt: skip
+    return lines
 
 
 def material_curve_strains() -> tuple[float, ...]:
@@ -311,10 +387,11 @@ def write_radioss(
     the results back with.
 
     The loaded faces: ``lateral`` ``fixed`` holds the lower face and the upper one
-    across the drive (a compression between bonded platens), ``free`` holds the lower
-    face along the axis only and one of its nodes, the nearest to its centre, across it
-    too (no rigid drift); a shear holds the lower face and the upper one but along the
-    drive. The reactions of the nodes of the loaded faces along the axis and the drive
+    across the drive (a compression between bonded platens; a drop leaves the upper face to
+    its striker, a moving rigid wall, that holds it across the axis if ``fixed``), ``free``
+    holds the lower face along the axis only and one of its nodes, the nearest to its
+    centre, across it too (no rigid drift); a shear holds the lower face and the upper one but
+    along the drive. The reactions of the nodes of the loaded faces along the axis and the drive
     are written to the time history, sampled less often when the faces are large
     (:data:`MAX_HISTORY_VALUES`).
     """
@@ -369,9 +446,15 @@ def write_radioss(
         "/NODE",
         "#  node_ID                  Xc                  Yc                  Zc",
     ]
-    ids = np.arange(1, n_nodes + 1)
+    # (the striker of a drop is a node of its own, the last one, that its wall follows)
+    points = nodes
+    if loading.kind == "drop":
+        start = 0.5 * (lower + upper)
+        start[axis] = upper[axis]
+        points = np.vstack([nodes, start])
+    ids = np.arange(1, len(points) + 1)
     lines += [
-        f"{i:10d}{x:20.12g}{y:20.12g}{z:20.12g}" for i, (x, y, z) in zip(ids, nodes, strict=True)
+        f"{i:10d}{x:20.12g}{y:20.12g}{z:20.12g}" for i, (x, y, z) in zip(ids, points, strict=True)
     ]
     # parts: one per phase (an element type per mesh), numbered like the materials
     parts: dict[int, int] = {}
@@ -464,7 +547,7 @@ def write_radioss(
 
     drive = loading.driven
     sign = loading.sign()
-    wall = None
+    wall = striker = None
     if loading.kind == "impact":
         gid = len(groups) + 1
         groups["all nodes"] = gid
@@ -516,6 +599,9 @@ def write_radioss(
             held[axis] = 1
         upper_held = np.zeros(3, dtype=int) if free else np.ones(3, dtype=int)
         upper_held[drive] = 0
+        if loading.kind == "drop":
+            striker = {"node": n_nodes + 1, "point": points[-1].tolist(), "mass": loading.mass,
+                       "velocity": speed, "gravity": loading.gravity}  # fmt: skip
         bcs = []
         if g_lower is not None:
             bcs.append(("lower face held", held, g_lower))
@@ -525,35 +611,50 @@ def write_radioss(
             )
         if upper_held.any():
             bcs.append(("upper face held across the drive", upper_held, g_upper))
+        if striker:  # guided along the axis
+            guided = np.ones(3, dtype=int)
+            guided[axis] = 0
+            g_striker = group("striker", [n_nodes])
+            bcs.append(("the striker guided along the axis", guided, g_striker))
         for k, (text, dofs, gid) in enumerate(bcs, start=1):
+            turns = "111" if striker and gid == g_striker else "000"
             lines += [
                 RULER,
                 f"/BCS/{k}",
                 text,
                 "#  Tra rot   skew_ID  grnod_ID",
-                f"   {dofs[0]}{dofs[1]}{dofs[2]} 000" + _i(0) + _i(gid),
+                f"   {dofs[0]}{dofs[1]}{dofs[2]} {turns}" + _i(0) + _i(gid),
             ]
-        table = loading.velocity_function(end)
-        lines += [
-            RULER,
-            "/FUNCT/" + str(funct),
-            "velocity of the upper face (share of its speed)",
-            "#                  X                   Y",
-        ]
-        lines += [_f(t) + _f(s) for t, s in table]
-        lines += [
-            RULER,
-            "/IMPVEL/1",
-            "upper face driven",
-            "#funct_IDT       Dir   skew_ID   sens_ID  grnod_ID  frame_ID     Icoor",
-            _i(funct) + f"{'XYZ'[drive]:>10s}" + _i(0) + _i(0) + _i(g_upper) + _i(0) + _i(0),
-            "#           Ascale_x            Fscale_Y              Tstart               Tstop",
-            _f(1.0) + _f(sign * speed) + _f(0.0) + _f(10.0 * end),
-        ]
         reactions = tuple(f"REAC{'XYZ'[a]}" for a in dict.fromkeys((axis, drive)))
+        if striker:
+            lines += _striker_cards(striker, loading, lengths, axis, funct, end,
+                                    group("lower face, not struck", lower_nodes),
+                                    g_striker)  # fmt: skip
+            letter = "XYZ"[axis]
+            node_history("striker", [n_nodes], (f"D{letter}", f"V{letter}"), "S")
+            th += 1
+            histories += [RULER, f"/TH/RWALL/{th}", "striker", f"{'DEF':>10s}", _i(1)]
         node_history("reactions of the lower face", lower_nodes, reactions, "L")
-        node_history("reactions of the upper face", upper_nodes, reactions, "U")
-        values = len(reactions) * (len(lower_nodes) + len(upper_nodes))
+        if not striker:
+            table = loading.velocity_function(end)
+            lines += [
+                RULER,
+                "/FUNCT/" + str(funct),
+                "velocity of the upper face (share of its speed)",
+                "#                  X                   Y",
+            ]
+            lines += [_f(t) + _f(s) for t, s in table]
+            lines += [
+                RULER,
+                "/IMPVEL/1",
+                "upper face driven",
+                "#funct_IDT       Dir   skew_ID   sens_ID  grnod_ID  frame_ID     Icoor",
+                _i(funct) + f"{'XYZ'[drive]:>10s}" + _i(0) + _i(0) + _i(g_upper) + _i(0) + _i(0),
+                "#           Ascale_x            Fscale_Y              Tstart               Tstop",
+                _f(1.0) + _f(sign * speed) + _f(0.0) + _f(10.0 * end),
+            ]
+            node_history("reactions of the upper face", upper_nodes, reactions, "U")
+        values = len(reactions) * (len(lower_nodes) + (0 if striker else len(upper_nodes)))
         history = int(max(100, min(int(history), MAX_HISTORY_VALUES // max(values, 1))))
     if loading.contact:
         lines += [
@@ -658,6 +759,7 @@ def write_radioss(
         "groups": groups,
         "faces": {"lower": len(lower_nodes), "upper": len(upper_nodes)},
         "wall": wall,
+        "striker": striker,
     }
     (directory / MANIFEST).write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     return RadiossInputs(directory, name, starter, engine, manifest)
