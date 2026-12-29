@@ -73,13 +73,15 @@ its phases by Otsu's thresholds (one or several, after a smoothing of its noise)
 particles split and measured with the ellipsoids of their moments, and the scores of a
 segmentation against a reference given (`morphology.segmentation`). Its morphological
 model is then identified among candidates — Boolean spheres (of one radius or of a
-lognormal law of radii), hard spheres, a Gaussian excursion, Poisson fibres, a mosaic of
-Voronoi cells — each fitted to the fraction and the specific surface of the image by its
-closed forms, simulated on voxels of the size of the image, calibrated, and ranked by
-how well it reproduces the shape of the covariance, the contact distributions and the Euler
-curve of the image (`morphology.identification`, §106 and §442): from a volume, or from one
-section (stereology). Three more links to the images of experiments (§232; the
-[tutorial from images to models](tutorial_images.md)):
+lognormal law of radii), hard spheres, a Gaussian excursion, Poisson fibres, mosaics of Voronoi
+cells and of Poisson polyhedra — each fitted to the fraction and the specific surface of the image
+by its closed forms (the law of the radii to its covariance), simulated on voxels of the size of the
+image, calibrated, and ranked by how well it reproduces the shape of the covariance, the contact
+distributions and the Euler curve of the image (`morphology.identification`, §106 and §442): from a
+volume, or from one section (stereology). The lognormal candidate is left out, with the note "no
+law of radii found", when the standard deviation found is a fifth of the mean or less: images of one
+radius give as much. Four more links to the images of experiments (§232; the [tutorial from images
+to models](tutorial_images.md)):
 - **The imaging:** the models are measured through the imaging and the segmentation of the
   image (`identify(..., imaging=...)`), so that the bias of a segmented scan is not fitted.
 - **The test:** the best model is tested against the image by a global envelope test

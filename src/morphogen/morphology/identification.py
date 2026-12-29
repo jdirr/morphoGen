@@ -12,9 +12,11 @@ candidate is fitted by the closed forms of its model to the fraction and the spe
 surface (a method of moments, Serra 1982 ch. XIII; Jeulin 2021):
 
 * Boolean spheres of radius ``R``: ``p = 1 - q``, ``S_V = θ q 4 π R^2``, ``-log q = θ 4 π R^3 /
-  3``, so ``R = 3 q (-log q) / S_V``; with random radii, the capacity of balls ``-log Q(B_r)
-  = θ (4 π / 3) E[(R + r)^3]`` is a cubic in ``r`` whose coefficients give ``θ`` and the first
-  three moments of the radii (a lognormal law of the first two);
+  3``, so ``R = 3 q (-log q) / S_V``;
+* Boolean spheres whose radii follow a lognormal law, of one parameter more: the mean and the
+  coefficient of variation of the radii are fitted by least squares to the covariance, ``C(h)
+  = 1 - 2 q + q^2 exp(θ E|B_R ∩ (B_R + h)|)``, down to a correlation of 0.1. The candidate is
+  left out when the coefficient found is 0.2 or less: images of one radius give as much;
 * hard spheres (no overlap): ``S_V = 3 p / R``;
 * the excursion of a Gaussian field of covariance ``exp(-h^2 / 2 l^2)`` above ``u =
   Φ^{-1}(1 - p)``: ``S_V = (2 / π) e^{-u^2 / 2} / l``;
@@ -27,14 +29,15 @@ surface (a method of moments, Serra 1982 ch. XIII; Jeulin 2021):
 
 The fitted models are then simulated in the box of the image and measured as the image
 is, on voxels of its size (a section of a realization for a section): the bias of the
-discretization is that of the image itself. (A model without periodic realizations is
-simulated in a box with faces, and a periodic image is then measured as such a box.)
+discretization is that of the image itself. (A model without periodic realizations, or of
+spheres as wide as the box, is simulated in a box with faces, and a periodic image is then
+measured as such a box.)
 Their length parameter is first calibrated so that the specific surface of their images is
 that of the image; the score of a model sums the differences of the covariances (over
 ``p q``), of the capacities, of the specific surface and of the Euler curves. The model of
 the smallest score reproduces best the measures it was not fitted to — the shape of the
-covariance, the capacities, the Euler curve — and is proposed with its parameters, ready to
-generate realizations of any size.
+covariance (but for the lognormal law), the capacities, the Euler curve — and is proposed
+with its parameters, ready to generate realizations of any size.
 
 A ranking does not say whether the best model is good enough. :func:`envelope_test` tests a
 model against the image: each function of the image (its covariance, its capacities of
@@ -75,7 +78,7 @@ import math
 from dataclasses import dataclass, field
 
 import numpy as np
-from scipy import stats
+from scipy import optimize, stats
 
 from morphogen import theory
 from morphogen.analysis.basic import indicator
@@ -94,6 +97,10 @@ CANDIDATES = (
     "voronoi",
     "poisson_mosaic",
 )
+#: The coefficient of variation of the radii up to which an image does not tell a lognormal
+#: law from one radius: of the images of spheres of one radius, 3 % of the volumes and 14 % of
+#: the sections give more by chance (12 and 22 % at worst: theory §442)
+_SPREAD = 0.2
 #: The weights of the parts of the score
 WEIGHTS = {"covariance": 1.0, "ball": 1.0, "segment": 1.0, "surface": 1.0, "euler": 1.0}
 
@@ -272,8 +279,9 @@ def _box(desc: Descriptors) -> tuple[np.ndarray, float]:
 
 def fit(name: str, desc: Descriptors):
     """The model ``name`` (one of :data:`CANDIDATES`) fitted to the fraction and the specific
-    surface of the descriptors (see the module); None when it cannot be (a fraction out of
-    its range)."""
+    surface of the descriptors, the lognormal law of radii to their covariance (see the
+    module); None when it cannot be: a fraction out of its range, or no law of radii found
+    (a coefficient of variation of 0.2 or less, as one radius gives, or above 1)."""
     from morphogen.distributions import LogNormal
     from morphogen.models.boolean import BooleanSpheres
     from morphogen.models.fibers import PoissonFibers
@@ -289,40 +297,31 @@ def fit(name: str, desc: Descriptors):
     if name == "boolean_spheres":
         return BooleanSpheres(radius=3.0 * q * -math.log(q) / s, volume_fraction=p)
     if name == "boolean_spheres_lognormal":
-        # -log Q(B_r) + log q = a1 r + a2 r^2 + a3 r^3 over the capacity of balls, each
-        # point weighted by its precision (that of -log Q, binomial: Q / (1 - Q)), the
-        # points of Q below 0.1 left out, where the noise of Q swamps -log Q
-        r, t = desc.radii, desc.ball
-        ok = (t < 0.9) & (r > 0.0)
-        if ok.sum() < (2 if desc.planar else 3):
+        # least squares on the covariance, down to a correlation of 0.1 (at least three
+        # lags), along each axis at the lags of its own spacing: the pairs of voxels sample
+        # it without bias (that of the capacities of balls of voxels and that of the surface
+        # are as large as the spread sought)
+        rho = _correlation(desc)
+        n = max(int(np.argmax(rho < 0.1)) or len(rho), 4)
+        k = np.arange(len(rho))[1:n]
+        spacing = desc.spacing[:2] if desc.planar else desc.spacing
+
+        def spheres(x):
+            mean = math.exp(x[0])
+            return BooleanSpheres(radius=LogNormal(mean, x[1] * mean), volume_fraction=p)
+
+        def misfit(x):
+            model = spheres(x)
+            c = np.mean([model.covariance(k * step) for step in spacing], axis=0)
+            return (c - desc.covariance[1:n]) / (p * q)
+
+        one = math.log(3.0 * q * -math.log(q) / s)  # (the radius of boolean_spheres)
+        found = optimize.least_squares(
+            misfit, (one - 0.2, 0.3), bounds=((one - 5.0, 1e-3), (one + 2.0, 2.0)), x_scale=0.1
+        )
+        if not _SPREAD < found.x[1] <= 1.0:
             return None
-        big_q = 1.0 - t[ok]
-        y = -np.log(big_q) + math.log(q)
-        w = np.sqrt(big_q / (1.0 - big_q))
-        x = np.column_stack([r[ok], r[ok] ** 2, r[ok] ** 3]) * w[:, None]
-        if desc.planar:  # discs in a section: θ (π² r E[R²] + 2 π r² E[R]), no cubic
-            b1, b2 = np.linalg.lstsq(x[:, :2], y * w, rcond=None)[0]
-            if b1 <= 0.0 or b2 <= 0.0:
-                return None
-            # θ E[R], θ E[R²] from the capacity, θ E[R³] from the fraction (-log q = θ 4π
-            # E[R³] / 3); a lognormal law: E[R³] E[R] / E[R²]² = 1 + cv²
-            k1, k2 = b2 / (2.0 * math.pi), b1 / math.pi**2
-            k3 = -3.0 * math.log(q) / (4.0 * math.pi)
-            spread = k1 * k3 / (k2 * k2)
-            m1 = k2 / k1 / spread
-            theta = k1 / m1
-            m2 = m1 * m1 * spread
-        else:
-            a1, a2, a3 = np.linalg.lstsq(x, y * w, rcond=None)[0]
-            if a3 <= 0.0 or a2 <= 0.0 or a1 <= 0.0:
-                return None
-            theta = 3.0 * a3 / (4.0 * math.pi)
-            m1 = a2 / (3.0 * a3)
-            m2 = a1 / (3.0 * a3)
-        cv2 = m2 / (m1 * m1) - 1.0
-        if not np.isfinite(cv2) or not 1e-3 < cv2 < 4.0 or m1 * 4.0 > min(_box(desc)[0]):
-            return None  # one radius (the model boolean_spheres), or no law of radii
-        return BooleanSpheres(radius=LogNormal(m1, math.sqrt(cv2) * m1), volume_fraction=p)
+        return spheres(found.x)
     if name == "hardcore_spheres":
         method = "rsa" if p < 0.35 else "lubachevsky_stillinger"
         if p >= theory.MRJ_FRACTION:
@@ -398,6 +397,8 @@ def _simulated(model, desc: Descriptors, seed: int, phase_of_model: int = 1):
     periodic = desc.periodic and model.supports_periodic
     if model.name == "poisson_mosaic" and getattr(model, "axes", None) is None:
         periodic = False  # (isotropic planes do not wrap around a periodic box)
+    if model.name == "boolean_spheres" and 2.0 * model.radius.upper() >= min(lengths):
+        periodic = False  # (nor do spheres as wide as the box, the widest of a wide law)
     domain = Domain(size=tuple(lengths), periodic=periodic)
     micro = model.generate(domain, seed=seed)
     shape = desc.shape if not desc.planar else (desc.shape[0], desc.shape[1], 1)
@@ -450,9 +451,9 @@ def _mean_descriptors(images, desc: Descriptors) -> Descriptors:
 
 def _measured_like(simulated: Descriptors, desc: Descriptors, image, phase: int) -> Descriptors:
     """The measures ``desc`` of the image, or those of the image as a box with faces when the
-    simulated images are such boxes and the image is periodic: Poisson fibres and isotropic
-    planes have no periodic realization, and the faces of a box change the Euler
-    characteristic."""
+    simulated images are such boxes and the image is periodic: Poisson fibres, isotropic
+    planes and spheres as wide as the box have no periodic realization, and the faces of a
+    box change the Euler characteristic."""
     if simulated.periodic or not desc.periodic:
         return desc
     return describe(VoxelImage(image.data, spacing=image.spacing, periodic=False), phase)
@@ -564,7 +565,7 @@ def identify(
 ) -> Identification:
     """The candidate models of a phase of an image of phases (a volume, a stack, or a section
     one voxel thick along z), fitted, calibrated and ranked (see the module): each is fitted
-    to the fraction and the specific surface, its length scaled ``calibration`` times so that
+    by its closed forms (:func:`fit`), its length scaled ``calibration`` times so that
     the specific surface of its simulated images is that of the image, and scored on the
     means of the measures of ``realizations`` images of its realizations (the same seeds for
     every model). ``imaging``: a function of the image of phases of a realization (its phase
@@ -578,7 +579,9 @@ def identify(
     for name in candidates:
         model = fit(name, desc)
         if model is None:
-            out.candidates.append(Candidate(name, None, None, {}, "cannot be fitted"))
+            law = name == "boolean_spheres_lognormal"
+            note = "no law of radii found" if law else "cannot be fitted"
+            out.candidates.append(Candidate(name, None, None, {}, note))
             continue
         try:
             for _ in range(int(calibration) + (2 if imaging is not None else 0)):
