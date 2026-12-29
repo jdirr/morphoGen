@@ -22,23 +22,25 @@ the press comes down, up when it goes back.*
 from morphogen.snapping import Biholar, ConfinedBiholar, Rubber
 
 holes = Biholar(pitch=10.0, large=9.5, small=7.5, rows=5, columns=5)  # mm
-sheet = ConfinedBiholar(holes, Rubber(0.22, plane="generalized"))     # E in MPa, a thick slab
+sheet = ConfinedBiholar(holes, Rubber(0.22, plane="generalized"))  # E in MPa, thick
 
 answer = sheet.compress(squeeze=0.155, to=0.045)  # lateral strain, then the vertical one
-answer.regime                    # "i" grows, "ii" falls, "iii" snaps back, "iv" keeps its pattern
-answer.strain, answer.stress     # the curve, folds included
-answer.reading.loop              # the energy of a cycle (mJ, per mm of thickness by default)
-print(answer.reading.report())   # folds, snaps, loop, states of rest
+answer.regime                   # "iii"
+answer.strain, answer.stress    # the curve, folds included
+answer.reading.loop             # the energy of a cycle (mJ, for a thickness of 1 mm)
+print(answer.reading.report())  # folds, snaps, loop, states of rest
 ```
 
-The regime is read on the curve. Between (iii) and (iv), a part of the sheet may snap while the
+The regime is read on the curve: the stress grows (i), falls on a stretch (ii), the path snaps back
+(iii), the sheet keeps the pattern of its squeeze (iv). Between (iii) and (iv), a part of the sheet may snap while the
 pattern stays: the loop is then small, and `answer.polarization` keeps its sign.
 
 A path takes 5 to 20 s. The same from the command line, for several squeezes, with the curves in a
 table:
 
 ```bash
-morphogen biholar --ligament 0.15 --difference 0.2 --squeeze 0.10 0.14 0.155 0.204 -o curves.csv
+morphogen biholar --ligament 0.15 --difference 0.2 \
+    --squeeze 0.10 0.14 0.155 0.204 -o curves.csv
 ```
 
 `--ligament` and `--difference` are the thickness of the ligaments and the difference of the two
@@ -103,7 +105,8 @@ exists. Pressing first and squeezing afterwards reaches it:
 ```python
 from morphogen.snapping import compare_orders
 
-orders = compare_orders(sheet.loading, {"squeeze": sheet.push(0.20), "press": 0.03 * sheet.travel})
+moves = {"squeeze": sheet.push(0.20), "press": 0.03 * sheet.travel}
+orders = compare_orders(sheet.loading, moves)
 orders.one        # False: the sheet remembers which came first
 released = sheet.decompress(0.20)   # that branch, followed as the press is released
 ```
@@ -121,10 +124,12 @@ from morphogen.snapping import Control, Loading, Rubber, SoftSheet, read_path
 
 t = 2 * np.pi * np.arange(48) / 48
 hole = "X(" + ";".join(f"{4 * np.cos(a):.6f},{2 * np.sin(a):.6f}" for a in t) + ")"
-block = SoftSheet(mesh_sheet(hole, 12.0, 12.0, h_cut=0.5, h_far=1.5), Rubber(0.22, plane="stress"))
+mesh = mesh_sheet(hole, 12.0, 12.0, h_cut=0.5, h_far=1.5)
+block = SoftSheet(mesh, Rubber(0.22, plane="stress"))
 bottom, top = block.bottom(), block.top()
 press = Control.along(block, top, (0, -1))
-loading = Loading(block, {"press": press}, fixed=np.concatenate([bottom, block.n + bottom, top]))
+held = np.concatenate([bottom, block.n + bottom, top])
+loading = Loading(block, {"press": press}, fixed=held)
 
 path = loading.follow(loading.start(), "press", within=(-0.1, 2.0), step=0.1)
 read_path(path).regime
@@ -147,7 +152,8 @@ from morphogen.snapping import design_loop
 
 design = design_loop(0.1, [Biholar.of(0.125, 0.3), Biholar.of(0.15, 0.3)],
                      Rubber(0.22, plane="stress"), bracket=(0.07, 0.20), to=0.08)
-design.biholar, design.squeeze, design.loop, design.error  # 10.25 and 7.25 mm, 0.131, 0.1, 0.42
+design.biholar, design.squeeze   # holes of 10.25 and 7.25 mm, squeezed by 0.131
+design.loop, design.error        # 0.1 mJ, changed by 42 % at most
 ```
 
 The squeeze gives the energy; the holes are those whose loop changes least when the ligaments are
