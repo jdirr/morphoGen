@@ -12,6 +12,7 @@ documents what it defines, so that each object is documented once.
 
 import importlib
 import inspect
+import pkgutil
 import re
 import runpy
 from pathlib import Path
@@ -72,10 +73,34 @@ html_css_files = ["gallery.css", "site.css"]
 html_js_files = ["site.js"]
 
 
+# a literal, within a paragraph, to leave as it is; or a reference to a Python object
+REFERENCE = re.compile(
+    r"``(?:(?!\n\n).)+?``(?!`)"
+    r"|:(?:py:)?(?:attr|class|const|data|exc|func|meth|mod|obj|type):`[^`]+`",
+    re.DOTALL,
+)
+
+
+def join_references(text: str) -> str:
+    """The text with the name of each of its references in one piece. Of a name that goes on
+    from one line to the next, Sphinx makes a name with a space: it finds no such object and
+    prints the name without a link, with no warning. The title of a reference, its words
+    before ``<name>``, stays as it is."""
+
+    def join(match):
+        found = match.group()
+        if found.startswith("``"):
+            return found
+        title, bracket, name = found.rpartition("<")
+        return title + bracket + re.sub(r"\s*\n\s*", "", name)
+
+    return REFERENCE.sub(join, text)
+
+
 def _summary(obj) -> str:
     """The first paragraph of a docstring, on one line (without the "::" of a literal
     block that follows it)."""
-    doc = inspect.getdoc(obj) or ""
+    doc = join_references(inspect.getdoc(obj) or "")
     summary = " ".join(doc.split("\n\n")[0].split())
     return summary[:-1] if summary.endswith("::") else summary
 
@@ -154,6 +179,13 @@ def keep_undocumented(app, what, name, obj, skip, options):
     return None
 
 
+def join_cut_references(app, what, name, obj, options, lines):
+    """The references of a docstring in one piece (``join_references``), for every kind of
+    object."""
+    if lines:
+        lines[:] = join_references("\n".join(lines)).split("\n")
+
+
 # a type and its colon at the start of a text: "float: ", "dict[str, float]: ",
 # "numpy.ndarray | None: "; a word alone is a type if it is a builtin one
 BUILTIN = "bool|int|float|complex|str|bytes|tuple|list|dict|set|frozenset"
@@ -173,6 +205,31 @@ def keep_first_line(app, what, name, obj, options, lines):
             lines[:0] = ["..", ""]
 
 
+def link_where_defined(app, env, node, contnode):
+    """The link of a reference that names an object otherwise than the site does. The site
+    documents an object in the module that defines it; a docstring may name it through a
+    package that exports it (``morphogen.homogenization.Material``), or by the short name
+    that its own module imports or its class inherits. The object itself tells the module that
+    defines it and its name there."""
+    if node.get("refdomain") != "py":
+        return None
+    target, module, owner = node["reftarget"], node.get("py:module"), node.get("py:class")
+    for name in (target, f"{module}.{owner}.{target}", f"{module}.{target}"):
+        if not name.startswith("morphogen."):
+            continue  # the site documents no other package
+        try:
+            obj = pkgutil.resolve_name(name)
+            home = f"{obj.__module__}.{obj.__qualname__}"
+        except (AttributeError, ImportError, ValueError):
+            continue  # no such object, or one that does not tell (a value, a module)
+        link = env.get_domain("py").resolve_xref(
+            env, node["refdoc"], app.builder, node["reftype"], home, node, contnode
+        )
+        if link is not None:
+            return link
+    return None
+
+
 def show_unreleased(app, docname, source):
     """The changes since the last version (changes/, tools/changelog.py) in the page of the
     change log, in place of its comment."""
@@ -189,4 +246,6 @@ def setup(app):
     app.connect("source-read", show_unreleased)
     app.connect("autodoc-skip-member", keep_undocumented)
     # before the handler of napoleon, which has the default priority, 500
+    app.connect("autodoc-process-docstring", join_cut_references, priority=300)
     app.connect("autodoc-process-docstring", keep_first_line, priority=400)
+    app.connect("missing-reference", link_where_defined)

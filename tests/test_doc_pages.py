@@ -2,13 +2,16 @@
 number of models they give (and the README and the draft of the paper), that of the page of
 models, which has a row for every model of the registry; no work listed twice in the
 references of the theory notes; the descriptions of the attributes left whole in the API
-reference."""
+reference, and the objects that they name linked."""
 
 import re
 import runpy
+import subprocess
+import sys
 import unicodedata
 from collections import Counter, defaultdict
 from functools import cache
+from operator import itemgetter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -42,6 +45,31 @@ TYPED = {
     "dict[str, float]: the largest load of each test": "dict[str, float]",
     "numpy.ndarray | None: the loads (None: not computed)": "numpy.ndarray | None",
 }
+#: The kinds of objects of the API reference
+KINDS = ("module", "class", "exception", "function", "method", *ATTRIBUTES)
+#: A reference to a Python object, and its text
+REFERENCE = re.compile(r":(?:py:)?(?:attr|class|const|data|exc|func|meth|mod|obj|type):`([^`]+)`")
+#: Texts whose references have a name that the end of a line cuts, and with this name in one piece
+CUT = {
+    "the :class:`~morphogen.mesh.\ntetra.TetMesh` cut": (
+        "the :class:`~morphogen.mesh.tetra.TetMesh` cut"
+    ),
+    "* its :py:mod:`morphogen.\n  mesh.\n  tetra` and more\n  text": (
+        "* its :py:mod:`morphogen.mesh.tetra` and more\n  text"
+    ),
+    ":func:`to\nmesh <morphogen.mesh\n.tetra.conforming_mesh>`": (
+        ":func:`to\nmesh <morphogen.mesh.tetra.conforming_mesh>`"
+    ),
+    "a mesh (:func:`\n    conforming_mesh`)": "a mesh (:func:`conforming_mesh`)",
+}
+#: Texts to leave as they are: titles on two lines, literals, a role that names no object
+WHOLE = (
+    ":meth:`TetMesh.cut\n<morphogen.mesh.tetra.TetMesh.cut>`",
+    ":class:`the cells.\nTheir mesh <morphogen.mesh.tetra.TetMesh>`",
+    "written ``:class:`~morphogen.mesh.\ntetra.TetMesh```",
+    "``:mod:``, :mod:`morphogen.mesh`. ``a.\nb``",
+    ":math:`a.\nb`",
+)
 
 
 def test_no_line_of_text_starts_with_a_per_cent_sign():
@@ -161,25 +189,32 @@ def test_no_work_is_listed_twice_in_the_references_of_the_theory_notes():
 
 
 @cache
-def _docstring_handler():
-    """The function that docs/conf.py connects to the event of autodoc for each docstring. It
-    has to run before that of napoleon, connected with the default priority."""
-    connected, default = [], 500
+def _conf() -> dict:
+    """What docs/conf.py defines."""
+    return runpy.run_path(str(DOCS / "conf.py"))
 
-    def connect(event, handler, priority=default):
-        if event == "autodoc-process-docstring":
+
+@cache
+def _handlers(event: str) -> list:
+    """The functions that docs/conf.py connects to an event of Sphinx, each after its priority
+    (500 by default), in the order in which they run."""
+    connected = []
+
+    def connect(name, handler, priority=500):
+        if name == event:
             connected.append((priority, handler))
 
-    runpy.run_path(str(DOCS / "conf.py"))["setup"](SimpleNamespace(connect=connect))
-    [(priority, handler)] = connected
-    assert priority < default
-    return handler
+    _conf()["setup"](SimpleNamespace(connect=connect))
+    return sorted(connected, key=itemgetter(0))
 
 
 def _handled(kind: str, *lines: str) -> list[str]:
-    """The lines of the documentation of an object, as docs/conf.py hands them to napoleon."""
+    """The lines of the documentation of an object, as docs/conf.py hands them to napoleon,
+    whose function has the default priority."""
     handed = list(lines)
-    _docstring_handler()(None, kind, "module.name", None, None, handed)
+    for priority, handler in _handlers("autodoc-process-docstring"):
+        assert priority < 500
+        handler(None, kind, "module.name", None, None, handed)
     return handed
 
 
@@ -209,3 +244,80 @@ def test_napoleon_cuts_the_description_of_an_attribute_after_a_type_alone():
         for first, name in TYPED.items():
             rest = first.removeprefix(f"{name}: ")
             assert page(kind, first, "on two lines") == [rest, "on two lines", "", f":type: {name}"]
+
+
+def test_the_site_joins_the_names_that_the_end_of_a_line_cuts():
+    """In the documentation of every kind of object, and in its summary in the page of a
+    package that exports it, on one line."""
+    for text, joined in {**CUT, **{whole: whole for whole in WHOLE}}.items():
+        for kind in KINDS:
+            handed = "\n".join(_handled(kind, *text.split("\n")))
+            assert handed.removeprefix("..\n\n") == joined, kind
+        documented = type("Documented", (), {"__doc__": f"{text}\n\nThe rest."})
+        assert _conf()["_summary"](documented) == " ".join(joined.split())
+
+
+def test_no_name_of_a_reference_of_the_package_is_left_cut():
+    """Sphinx tells nothing of a name cut by the end of a line: it makes a space of it, finds no
+    such object and prints it without a link."""
+    cut = []
+    for path in sorted((ROOT / "src" / "morphogen").rglob("*.py")):
+        # the comments that document an attribute go on, on the next line, after "#:"
+        text = re.sub(r"\n *#: ?", "\n", path.read_text(encoding="utf-8"))
+        for reference in REFERENCE.finditer(_conf()["join_references"](text)):
+            if re.search(r"\s", reference.group(1).rpartition("<")[2]):
+                cut.append(f"{path.relative_to(ROOT)}: {reference.group()}")
+    assert not cut, cut
+
+
+def test_the_site_links_a_name_to_the_module_that_defines_its_object():
+    """A docstring names an object through a package that exports it, or by the short name that
+    its module imports or its class inherits; the site documents it where it is defined."""
+    material = "morphogen.homogenization.materials.Material"
+    count = "morphogen.models.base.Model.expected_count"
+
+    def resolve_xref(env, page, builder, role, target, node, content):
+        return target if target in (material, count) else None
+
+    env = SimpleNamespace(get_domain=lambda name: SimpleNamespace(resolve_xref=resolve_xref))
+    [(_, handler)] = _handlers("missing-reference")
+
+    def link(name, module=None, owner=None, domain="py"):
+        node = {"refdomain": domain, "reftype": "obj", "reftarget": name, "refdoc": "api/page"}
+        node |= {"py:module": module, "py:class": owner}
+        return handler(SimpleNamespace(builder=None), env, node, None)
+
+    assert link("morphogen.homogenization.Material") == material
+    assert link("Material", "morphogen.homogenization") == material
+    assert link("Material", "morphogen.homogenization.fe", "FEElasticProblem") == material
+    assert link("expected_count", "morphogen.models.deadleaves", "DeadLeavesModel") == count
+    # an object that the site does not document, a material, a module, no such object, no name
+    for name in ("CrystalPlasticity", "VOID", "np", "Nothing", "a material"):
+        assert link(name, "morphogen.homogenization.materials") is None
+    assert link("Material") is None
+    assert link("morphogen.homogenization.Material", domain="std") is None
+
+
+def test_sphinx_links_a_name_cut_or_exported_by_a_package(tmp_path):
+    pytest.importorskip("sphinx")
+    (tmp_path / "conf.py").write_text(
+        "import runpy, sys\n"
+        f"sys.path.insert(0, {str(tmp_path)!r})\n"
+        f"conf = runpy.run_path({str(DOCS / 'conf.py')!r})\n"
+        "extensions = ['sphinx.ext.autodoc', 'sphinx.ext.napoleon']\n"
+        "def setup(app):\n"
+        "    app.connect('autodoc-process-docstring', conf['join_cut_references'], priority=300)\n"
+        "    app.connect('missing-reference', conf['link_where_defined'])\n"
+    )
+    (tmp_path / "documented.py").write_text(
+        '"""A :class:`~morphogen.homogenization.\nmaterials.Material`, that its package exports:\n'
+        ':class:`morphogen.homogenization.Material`."""\n'
+    )
+    (tmp_path / "index.rst").write_text(
+        ".. automodule:: documented\n\n.. autoclass:: morphogen.homogenization.materials.Material\n"
+    )
+    build = [sys.executable, "-m", "sphinx", "-q", "-W", "-b", "html", str(tmp_path)]
+    subprocess.run([*build, str(tmp_path / "site")], check=True)
+    page = (tmp_path / "site" / "index.html").read_text(encoding="utf-8")
+    link = 'class="reference internal" href="#morphogen.homogenization.materials.Material"'
+    assert page.count(link) == 2
