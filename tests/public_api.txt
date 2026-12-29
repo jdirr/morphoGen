@@ -12461,6 +12461,23 @@ morphogen.validation.confined_biholar.dal_goktepe_sheet(pitch=10.1, **options)
 morphogen.validation.confined_biholar.florijn_sheet(plane='generalized', t=0.15, chi=0.2, **options)
 morphogen.validation.confined_biholar.published_regime(squeeze)
 morphogen.validation.confined_biholar.solid_regime(squeeze)
+morphogen.validation.corrugated_sheets.MAPS
+morphogen.validation.corrugated_sheets.MapFit(mean, error, correlation, contrast, offset, phase, scale, measured, computed, strain)
+morphogen.validation.corrugated_sheets.Pulled(sample, offsets, strains, stresses, maps)
+morphogen.validation.corrugated_sheets.Pulled.fit(self, maps, picture, *, printed=False)
+morphogen.validation.corrugated_sheets.Pulled.stress(self, strain, offset=None)
+morphogen.validation.corrugated_sheets.SAMPLES
+morphogen.validation.corrugated_sheets.SOURCE
+morphogen.validation.corrugated_sheets.Sheet(amplitude, period, width, strength, scatter)
+morphogen.validation.corrugated_sheets.StrainMaps(sample, averages, points, printed, correlated)
+morphogen.validation.corrugated_sheets.THICKNESS
+morphogen.validation.corrugated_sheets.WIDTH
+morphogen.validation.corrugated_sheets.WINDOW
+morphogen.validation.corrugated_sheets.force_curve(sample)
+morphogen.validation.corrugated_sheets.laws()
+morphogen.validation.corrugated_sheets.pulled(sample, *, width=None, strength=1.0, offsets=(0.0,), track=None, matrix=None, window=1.6, max_strain=0.1, element=0.25)
+morphogen.validation.corrugated_sheets.strain_maps(sample)
+morphogen.validation.corrugated_sheets.uniform_stress(law, strain)
 morphogen.validation.ded_coupons.ARCHIVE
 morphogen.validation.ded_coupons.ARCHIVE_SIZE
 morphogen.validation.ded_coupons.COUPONS

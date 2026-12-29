@@ -243,6 +243,11 @@ The case studies that compare are written so that each step can be checked:
   the law of the plate beside the weld is that of the plate alone, tested apart, within 1.5 %; the
   zone softened by the heat has its own; the metal of the weld stays elastic, and the test does not
   give its law.
+* Steel sheets with a corrugated track hardened by laser (`morphogen.validation.corrugated_sheets`,
+  [theory notes](theory.md) §440; Wang 2022, read off the figures of the thesis): the laws of the
+  thesis give the strain maps to about 0.5 % of strain, up to a mean strain of 6 %, but the forces of
+  the six samples are 1.15 to 1.22 times the computed ones at 4.5 %. The track alone cannot make up
+  for it; a factor common to the two metals does, and its cause is not known.
 * The laws of simulated notched sheets, known, from their fields measured through the images of
   virtual cameras (`morphogen.validation.notched_sheets`, [theory notes](theory.md) §404; the
   data of Marek 2026, made with another finite element code): the flow curve of a von Mises steel

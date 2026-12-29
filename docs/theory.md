@@ -43812,11 +43812,133 @@ the points differ by about 4 %, an uncertainty of all the stresses that the comp
 strips do not share. One strip of each kind was tested. The laws are those of the whole thickness,
 from the displacements of one face, up to the largest force. The weld goes through the thickness
 and across the pull: the law of a laser-hardened metal still needs a sheet whose track follows the
-pull with a slope (§405), and no such test with its measured fields was found in the open.
+pull with a slope (§405). No such test was found in the open with its measured fields; §440 reads
+those that a thesis prints.
 
 *Checks* (`tests/test_laser_identification.py`): files of the form of the record, read back; the
 profile of a strip of three known metals; the laws of the plate and of the weld above on the files
 of the record (`MORPHOGEN_WELDED_SHEETS`, their folder). `examples/welded_sheets.py` prints it all.
+
+## 440. Corrugated laser tracks, their strain maps and their force (`validation.corrugated_sheets`)
+
+**The question.** §435 has a real treated sheet, but its weld lies across the pull and stays
+elastic. Chapter 5 of the thesis of Wang (2022) pulls sheets whose track follows the pull, straight
+or corrugated, and shows both their force and the maps of their strain. Do the finite elements of
+morphoGen, with the laws of the thesis, give the two?
+
+**The sheets.** An annealed 0.23 C steel, 1 mm thick, the gauge 5 mm wide, with one track of
+martensite through the thickness: a sine of amplitude `H` and period `P` along the pull, whose
+width `t` keeps the volume treated. The thesis gives the laws of the two metals from sheets that
+are all of one: `K (e₀ + p)^n` with a yield stress of 280 MPa, `K` = 986 MPa and `n` = 0.24 for the
+annealed steel, 1300, 1966 and 0.06 for the martensite. The test of the annealed steel is 0.99 to
+1.03 times its law from 1 to 13 % of strain. The thesis computes strengths below the measured ones
+for each sample, and puts this down to the transition zone between the two metals, which its
+model leaves out. Fig. 5-7 calls "Sample 6, P = 30 mm" the sample 5 of Table 2-7.
+
+**What was read off the figures.** The force curves (Fig. 5-6), to about 2 MPa and 0.03 % of
+strain. The maps (Fig. 5-7: the strain along the pull of the samples 1, 2, 4 and 5, about 16 pixels
+per mm) in two ways:
+
+* *the colours*: a scale from blue to red, 0 to 0.25, laid over the photographs with an opacity of
+  0.34, the one that gives back the means printed above the 22 pictures, all within 0.001. The
+  strain is taken as Green and Lagrange's, and turned into the nominal one;
+* *the speckle*, which shows through the colours: removed, they leave pictures that can be
+  correlated again (affine subsets with a Gaussian weight of 0.35 mm, then a smoothing spline;
+  coefficient of correlation 0.91 to 0.96, noise 0.015 pixel, 1 µm). The scale of each picture was
+  set by the mean of its colours (factors of 1.0005 to 1.0095).
+
+The two readings agree: coefficient of correlation 0.92 to 0.99 and 0.4 to 0.9 % of strain apart
+(root mean square) from the second picture on; at 1 % of mean strain the noise is a quarter of the
+strain. `strain_maps` gives both, for the samples 2, 4 and 5, every 0.5 mm of the undeformed
+sheet; the straight track strains with its sheet, and its map is uniform.
+
+**The comparison** (`pulled`). Finite elements of 0.25 mm on two periods or more (§405); the
+straight track in closed form, the two metals strained alike. The computed strains are blurred as
+the measured ones, by windows of 1.6 mm. This width was set on finite elements read through the same
+correlation, the track known: the contrast of its map comes back within 6 %, its stress within
+0.6 %. `Pulled.fit` lays a computed map on a measured one by the place of the track along and across
+the sheet and the scale of the picture; its *contrast* is the slope of the measured strains against
+the computed ones, below 1 when the computed track holds its sheet too much. The tracks are found
+0.62, 0.44 and 0.03 mm off the middle of the sheet in the samples 2, 4 and 5.
+
+**The force.** The measured stress over the computed one, at five mean strains:
+
+| Sample (H, P in mm) | 0.02 | 0.03 | 0.045 | 0.06 | 0.075 |
+|---|---|---|---|---|---|
+| 1 (straight) | 1.20 | 1.21 | 1.22 | 1.20 | |
+| 2 (0.5, 15) | 1.13 | 1.16 | 1.17 | 1.18 | 1.18 |
+| 3 (1.0, 15) | 1.17 | 1.19 | 1.19 | 1.19 | 1.18 |
+| 4 (1.5, 15) | 1.21 | 1.21 | 1.21 | 1.19 | 1.18 |
+| 5 (1.5, 30) | 1.10 | 1.12 | 1.15 | 1.16 | 1.16 |
+| 6 (1.5, 10) | 1.19 | 1.20 | 1.21 | 1.20 | 1.18 |
+
+The gap is 15 to 22 % at 4.5 % of strain, whatever the pattern; the strengths of a sample scatter
+by 1 to 7 % (Table 5-2). Four explanations were tried, each with one number for all the samples.
+Their ratios at 0.045, and at all five strains:
+
+| Computed with | 1 | 2 | 3 | 4 | 5 | 6 | All strains |
+|---|---|---|---|---|---|---|---|
+| the laws and the track of the thesis | 1.22 | 1.17 | 1.19 | 1.21 | 1.15 | 1.21 | 1.10 to 1.22 |
+| a track of 1.35 mm | 1.16 | 1.12 | 1.14 | 1.16 | 1.09 | 1.13 | 1.06 to 1.17 |
+| a track 1.4 times stronger | 1.01 | 0.98 | 1.04 | 1.12 | 0.97 | 1.15 | 0.96 to 1.16 |
+| a steel beside it 1.3 times stronger | 1.06 | 1.02 | 1.02 | 1.00 | 1.00 | 0.97 | 0.93 to 1.07 |
+| both 1.19 times stronger | 1.02 | 0.99 | 1.01 | 1.02 | 0.97 | 1.02 | 0.94 to 1.03 |
+
+**The maps** of the samples 2, 4 and 5 at the mean strains of 0.03, 0.06 and 0.09 (speckle
+correlated again), the error in % of strain, then the contrast:
+
+| Computed with | 2 | 4 | 5 |
+|---|---|---|---|
+| the laws and the track of the thesis | 0.38, 0.58, 1.15 | 0.47, 0.59, 0.62 | 0.44, 0.48, 0.95 |
+| | 0.85, 0.99, 1.09 | 0.85, 0.91, 0.99 | 0.84, 0.98, 1.00 |
+| a track of 1.35 mm | 0.45, 0.61, 1.15 | 0.64, 1.03, 1.13 | 0.59, 0.57, 0.86 |
+| | 0.78, 0.87, 0.90 | 0.78, 0.81, 0.86 | 0.77, 0.89, 0.94 |
+| a track 1.4 times stronger | 0.57, 0.82, 1.22 | 0.54, 0.98, 1.25 | 0.79, 0.84, 1.11 |
+| | 0.71, 0.75, 0.83 | 0.81, 0.81, 0.83 | 0.69, 0.74, 0.77 |
+| a steel beside it 1.3 times stronger | 0.36, 0.71, 1.30 | 0.37, 0.54, 1.22 | 0.35, 0.69, 1.11 |
+| | 1.12, 1.30, 1.43 | 0.95, 1.06, 1.22 | 1.06, 1.27, 1.32 |
+| both 1.19 times stronger | 0.38, 0.58, 1.15 | 0.43, 0.56, 0.62 | 0.43, 0.47, 0.94 |
+| | 0.86, 0.99, 1.09 | 0.87, 0.92, 0.99 | 0.85, 0.98, 1.01 |
+
+The strains read from the colours say the same: for the sample 4 at 0.09, the errors of the five are
+0.85, 1.55, 1.65, 0.97 and 0.83 %. At 0.09 the samples 2 and 5 begin to neck, and their maps tell
+less.
+
+* **The laws and the track of the thesis give the maps**, to about 0.5 % of strain up to a mean
+  strain of 6 %. A map depends on the width of the track and on the ratio of the two strengths, not
+  on their level: with both metals stronger alike it is the same.
+* **The transition zone is a part of the answer.** Taken whole for martensite, to 0.675 mm on each
+  side (the hardness of Fig. 5-1), which is more than it can give, it closes a fifth to two fifths of
+  the gap.
+* **The track alone is not the answer.** Made 1.4 times stronger it gives the force of the straight
+  sample and of the gentle ones, but not that of the samples 4 and 6: a wavy track unbends rather than
+  carry more. The maps do not take it either.
+* **A factor common to the two metals does best**: 1.19 brings the six curves within 6 %, and leaves
+  the maps as they were. A section larger than the nominal one or the scale of the force would do
+  this, but on the treated specimens only: the two laws come from sheets of one metal, tested alike.
+* **A harder steel beside the track is not ruled out.** Its factor of 1.3 brings the curves within 7 %;
+  the maps are a little better at 0.03 and drift away at larger strains, the contrast up to 1.2 to
+  1.4 at 0.09. The hardness measured across a treated section speaks against it: 174 HV beside the
+  track, that of the annealed steel.
+
+The figures go no further. The measured thickness of the specimens would tell whether the section is
+the cause; the exported displacements with the force of each image, the law of each metal.
+
+**The virtual fields** (§405) were tried on the displacements correlated again. They do not separate
+the two metals here: on simulated fields read alike, the law of the steel comes out some 20 % too
+strong and that of the track 27 % too weak, since the 1.1 mm of the track are blurred over their
+borders. This is why the comparison goes through finite elements blurred the same way.
+
+*Limits.* A printed figure, not the measurements: one component of the strain, at five instants, and
+the smallest strains near the noise. The scale of the pictures along the pull is found 0.97 to 1.00
+of that across for the samples 2 and 4; the sample 5 shows 0.7 of its period, and its scale is
+loose. The borders of the track are sharp in the computation. Elements half as large change the
+ratios by less than 1 %.
+
+*Checks* (`tests/test_corrugated_sheets.py`): the numbers read against the tables of the thesis and
+the means of its pictures; the closed form of the straight track against finite elements; a known
+map laid on itself; the comparisons above on coarser elements. `examples/corrugated_sheets.py`
+prints the three tables, the maps read both ways.
 
 ## References
 
