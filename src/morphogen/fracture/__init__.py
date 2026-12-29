@@ -32,7 +32,11 @@ energy of voxel images, the least energy of a crack through their periodic cell 
 direction, by maximum flow, with bounds (:mod:`morphogen.fracture.crack_energy`); the fronts
 of the cracks held in a plane, which tough places hold back: the toughness of the plane in each
 direction, its resistance curve and the jumps of the growth (:mod:`morphogen.fracture.front`),
-and the width of the specimens that measure it (:mod:`morphogen.fracture.front_size`)."""
+and the width of the specimens that measure it (:mod:`morphogen.fracture.front_size`); the onset
+of a crack at a notch, a hole or a corner by the coupled criterion of strength and energy
+(:mod:`morphogen.fracture.onset`), on any body meshed in its plane
+(:mod:`morphogen.fracture.onset_body`), and the first crack of porous cells
+(:mod:`morphogen.fracture.onset_search`)."""
 
 from morphogen.fracture.bending import (
     BendingFracture,
@@ -135,6 +139,21 @@ from morphogen.fracture.mixed import (
     solve_crack,
     through_voids,
 )
+from morphogen.fracture.onset import (
+    CrackPath,
+    Onset,
+    hole_path,
+    notch_factor,
+    notch_onset,
+    notch_path,
+)
+from morphogen.fracture.onset_body import body_path
+from morphogen.fracture.onset_search import (
+    CrackOnsetProblem,
+    FirstCrack,
+    first_crack,
+    hot_spots,
+)
 from morphogen.fracture.periodic import CohesiveCell, interface_law, open_cell
 from morphogen.fracture.pfczm import (
     SOFTENING,
@@ -183,12 +202,15 @@ __all__ = [
     "CrackEnergyProblem",
     "CrackFront",
     "CrackFrontProblem",
+    "CrackOnsetProblem",
+    "CrackPath",
     "CrackSolution",
     "Disorder",
     "DissipationControl",
     "DuctileGrowth",
     "Exponential",
     "FinitePhaseFieldProblem",
+    "FirstCrack",
     "FractureCell",
     "FractureRose",
     "FrontGrowth",
@@ -196,6 +218,7 @@ __all__ = [
     "Interfaces",
     "KinkedCrack",
     "KinkedGrowth",
+    "Onset",
     "PhaseField",
     "PhaseFieldProblem",
     "PhaseFieldResult",
@@ -217,6 +240,7 @@ __all__ = [
     "beam_stiffness",
     "bending_fracture",
     "body_kernel",
+    "body_path",
     "choose_advance",
     "cohesive_zone_length",
     "conforming_work_of",
@@ -233,9 +257,12 @@ __all__ = [
     "effective_crack_energy",
     "energy_release_rate",
     "face_forces",
+    "first_crack",
     "fracture_rose",
     "front_toughness",
     "graph_cut_energy",
+    "hole_path",
+    "hot_spots",
     "insert_interfaces",
     "inside_elements",
     "interface_law",
@@ -249,6 +276,9 @@ __all__ = [
     "material_nodes",
     "net_section_force",
     "notch_exponent",
+    "notch_factor",
+    "notch_onset",
+    "notch_path",
     "open_cell",
     "open_crack",
     "path_gradient",

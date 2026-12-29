@@ -55,7 +55,6 @@ import numpy as np
 from scipy import stats
 
 from morphogen.fracture.front import CrackFrontProblem, _each
-from morphogen.rve.scaling import fit_scaling_law
 
 #: ``1 - zeta``, ``zeta = 0.39`` the roughness exponent of the front of a crack (Rosso & Krauth
 #: 2002): the power of the width by which its toughness tends to that of a wide one
@@ -212,6 +211,8 @@ def _counts(problems) -> list[int]:
 def _spread(width, count, scatter, tests, exponent: float) -> np.ndarray:
     """``(K, g)`` of the variance ``K W^-g`` for each test, ``g`` that of the theory (see the
     module): ``2 (1 - zeta)`` for a soft machine, ``2 (1 - zeta) - zeta`` for the others."""
+    from morphogen.rve.scaling import fit_scaling_law
+
     out = np.zeros((len(tests), 2))
     for j, s in enumerate(tests):
         out[j, 1] = 2.0 * exponent if s == 0 else 3.0 * exponent - 1.0

@@ -510,6 +510,10 @@ class HomogenizationSpec:
     #: the options of morphogen.fracture.front.crack_front_options (the toughness of the
     #: phases, the planes, the test, the strips that tell the width of the specimens)
     crack_front: dict | None = None
+    #: the first crack of the meshes of the plane (the property 'crack_onset'): the options of
+    #: morphogen.fracture.onset_search.crack_onset_options (the strength and the toughness of
+    #: the phases, the macroscopic stresses, the sizes of the cell)
+    crack_onset: dict | None = None
     #: the materials of the library of materials of the phases (morphogen.library), for
     #: the record of the run: for each phase that takes one, its name, the units of its
     #: values and the material it gave
@@ -574,6 +578,7 @@ class HomogenizationSpec:
             "micromagnetics": self.micromagnetics,
             "crack_energy": self.crack_energy,
             "crack_front": self.crack_front,
+            "crack_onset": self.crack_onset,
         }
 
 
@@ -1185,6 +1190,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         "micromagnetics",
         "crack_energy",
         "crack_front",
+        "crack_onset",
     }
     # (the cracks depend on the toughness of the phases alone)
     wanted = data.get("properties") or ()
@@ -1445,6 +1451,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         micromagnetics=_micromagnetics(data.get("micromagnetics"), props, materials),
         crack_energy=_crack_energy(data.get("crack_energy"), props),
         crack_front=_crack_front(data.get("crack_front"), props),
+        crack_onset=_crack_onset(data.get("crack_onset"), props),
         library=record,
         **spectra,
     )
@@ -1515,6 +1522,24 @@ def _crack_front(value, properties) -> dict | None:
         return None
     try:
         crack_front_options(value)
+    except (TypeError, ValueError) as exc:
+        raise ConfigError(f"homogenization.{exc}") from None
+    return dict(value)
+
+
+def _crack_onset(value, properties) -> dict | None:
+    """``homogenization.crack_onset``: the options of the property 'crack_onset' (the
+    ``strength`` and the ``toughness`` of the phases, the ``stresses``, the ``sizes``...:
+    :func:`~morphogen.fracture.onset_search.crack_onset_options`)."""
+    from morphogen.fracture.onset_search import crack_onset_options
+
+    if "crack_onset" not in properties:
+        if value is not None:
+            raise ConfigError("homogenization.crack_onset: the options of the property "
+                              "'crack_onset'")  # fmt: skip
+        return None
+    try:
+        crack_onset_options(value)
     except (TypeError, ValueError) as exc:
         raise ConfigError(f"homogenization.{exc}") from None
     return dict(value)
@@ -2347,6 +2372,10 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
         from morphogen.fracture.front import front_entry_names
 
         return front_entry_names(homog.crack_front)
+    if prop == "crack_onset":
+        from morphogen.fracture.onset_search import onset_entry_names
+
+        return onset_entry_names(homog.crack_onset)
     if PHYSICS[prop] == "crack":
         from morphogen.fracture.crack_energy import crack_entry_names
 
@@ -3024,14 +3053,14 @@ def voxels_only(
     auto`` takes the FFT solver on voxels, the last resort, rather than finite elements
     on conforming meshes (``plane``: those of the plane, which give the permeability of
     their pores too)."""
-    from morphogen.homogenization.apparent import PLANE_FLOW
+    from morphogen.homogenization.apparent import PLANE_CRACK, PLANE_FLOW
 
     reasons = []
     if homog.device == "gpu":
         reasons.append("the GPU (device: gpu) runs the FFT solver")
     images = ("coupled", "flow", "micromagnetic", "crack")
     voxel = [p for p in homog.properties if PHYSICS[p] in images
-             and not (plane and p in PLANE_FLOW)]  # fmt: skip
+             and not (plane and p in PLANE_FLOW) and p not in PLANE_CRACK]  # fmt: skip
     if plane:  # (the harmonic problems: voxels, or the tetrahedra of cells in space)
         voxel += [p for p in homog.properties if PHYSICS[p] == "harmonic"]
     if voxel:
@@ -3149,6 +3178,14 @@ def _check_method(
         raise ConfigError(
             "homogenization.properties: 'crack_front' is computed on voxel images (method: fft, "
             "periodic conditions): the fronts of the cracks held in their planes"
+        )
+    if "crack_onset" in homog.properties and not (
+        homog.method == "fe" and plane and "periodic" in homog.boundary_conditions
+    ):
+        raise ConfigError(
+            "homogenization.properties: 'crack_onset' is computed on the meshes of the plane "
+            "(method: fe, a 'mesh' section, mesh.plane: true), under periodic conditions: the "
+            "first crack from the edges of the pores of their cell"
         )
     curves = [p for p in homog.properties if PHYSICS[p] == "magnetic_curve"]
     if homog.method == "fft" and curves:
@@ -3800,6 +3837,13 @@ def load_config(source, *, base_dir=None) -> RunConfig:
                     f"homogenization.{prop}.toughness: none for phase(s) {missing} of "
                     f"model {model.name} ({', '.join(f'{p}: {n}' for p, n in phases.items())})"
                 )
+        for name in ("strength", "toughness"):
+            value = None if homog.crack_onset is None else homog.crack_onset[name]
+            if isinstance(value, dict):
+                missing = sorted(set(phases) - {int(p) for p in value} - homog.void_phases)
+                if missing:
+                    raise ConfigError(f"homogenization.crack_onset.{name}: none for phase(s) "
+                                      f"{missing} of model {model.name}")  # fmt: skip
         missing = sorted(set(phases) - set(homog.materials))
         if missing and homog.materials:
             raise ConfigError(

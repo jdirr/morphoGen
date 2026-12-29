@@ -1,0 +1,698 @@
+"""The onset of a crack at a notch, a hole or a corner, by the coupled criterion of strength and
+energy (morphogen.fracture.onset, onset_body, onset_search, theory.md §439).
+
+Exact references: the cracks at a straight edge (Koiter) and in a cracked body, the hole of
+Kirsch, the singular field of a notch (Williams); independent computations: the finite elements
+of the exact field against the closed form of the notch, the homogenization of the cracked cell
+against the energies of its path; and measurements: the critical intensities of notched
+specimens gathered by Leguillon (2002) and Tanne et al. (2018), the failure loads of the plates
+with a hole of Sapora et al. (2018).
+"""
+
+import csv
+import math
+
+import numpy as np
+import pytest
+
+from morphogen import Domain
+from morphogen.config import ConfigError, load_config
+from morphogen.fracture import (
+    CrackOnsetProblem,
+    body_path,
+    first_crack,
+    hole_path,
+    hot_spots,
+    notch_exponent,
+    notch_factor,
+    notch_onset,
+    notch_path,
+)
+from morphogen.fracture import onset as closed
+from morphogen.fracture import onset_body as body
+from morphogen.fracture.onset_search import crack_onset_options, onset_entry_names
+from morphogen.homogenization import homogenize
+from morphogen.homogenization.apparent import stiffness_tensor
+from morphogen.homogenization.materials import Material
+from morphogen.homogenization.plane import PlaneElasticProblem
+from morphogen.mesh.conforming import mmg_executable
+from morphogen.mesh.triangles import TriMesh, plane_mesh, rectangle_mesh
+from morphogen.models.union import PrimitiveUnion
+from morphogen.pipeline import run
+from morphogen.primitives import Segments
+
+E, NU = 1000.0, 0.3
+MODULUS = E / (1 - NU**2)
+SOLID = Material(young=E, poisson=NU)
+EDGE = 1.1215222552  # K / (sigma sqrt(pi l)) of a short crack at a straight edge (Koiter)
+#: Strengths and toughnesses of materials (K_Ic in MPa m^1/2, the strength in MPa), and the
+#: critical intensities measured at notches by their angles, MPa m^(1 - lambda), of the field
+#: k (2 pi x)^(lambda - 1): Tanne et al. 2018 (tables of their appendix A)
+NOTCHED = {
+    "steel at -50 C": (52, 1170, {30: 60.97, 60: 65.81, 90: 88.62, 120: 142.74, 140: 243.73}),
+    "PVC foam H100": (0.26, 4.02, {0: 0.26, 90: 0.36, 140: 0.89, 155: 1.42}),
+    "PVC foam H130": (0.34, 5.70, {0: 0.34, 90: 0.49, 140: 1.22, 155: 1.90}),
+    "PVC foam H200": (0.57, 9.38, {0: 0.57, 90: 0.81, 140: 2.02, 155: 3.24}),
+    "duraluminium": (50.6, 705, {20: 53.55, 40: 57.1, 60: 60.5, 80: 66.34, 100: 80.15,
+                                 120: 102.0, 140: 150.44, 160: 291.75, 180: 705.27}),
+    "plexiglass": (1.86, 104.9, {20: 1.87, 40: 1.85, 60: 2.17, 80: 2.44, 100: 3.06, 120: 4.35,
+                                 140: 8.86, 160: 28.62, 180: 104.85}),
+    "PMMA": (1.03, 124, {60: 1.39, 90: 2.05, 120: 3.87}),
+}  # fmt: skip
+
+
+def _has_mmg2d() -> bool:
+    try:
+        mmg_executable(None, "mmg2d")
+    except RuntimeError:
+        return False
+    return True
+
+
+needs_mmg2d = pytest.mark.skipif(not _has_mmg2d(), reason="mmg2d (pymmg) is not installed")
+
+
+def plate(radius=1.0, half=40.0, rings=17, n=48, periodic=False):
+    """A square ``2 half`` wide with a circular hole at its centre, six-node triangles curved
+    along the hole."""
+    angle = np.linspace(0, 2 * math.pi, n + 1)[:-1]
+    square = 1 / np.maximum(np.abs(np.cos(angle)), np.abs(np.sin(angle)))
+    share = (np.arange(rings + 1) / rings) ** 2
+    r = np.geomspace(radius, half, rings + 1)[:, None] * (1 - share[:, None] * (1 - square))
+    nodes = np.stack([r * np.cos(angle), r * np.sin(angle)], axis=2).reshape(-1, 2)
+    side = np.abs(np.abs(nodes) - half) < 1e-9 * half
+    nodes[side] = np.sign(nodes[side]) * half
+    i, j = np.meshgrid(np.arange(rings), np.arange(n), indexing="ij")
+    a, b = (i * n + j).ravel(), ((i + 1) * n + j).ravel()
+    c, d = ((i + 1) * n + (j + 1) % n).ravel(), (i * n + (j + 1) % n).ravel()
+    tri = np.concatenate([np.column_stack([a, b, c]), np.column_stack([a, c, d])])
+    mesh = TriMesh(nodes, tri, np.zeros(len(tri), int), (-half, -half), (half, half), periodic)
+    mesh = mesh.quadratic()
+    out = np.linalg.norm(mesh.nodes, axis=1)
+    near = (out < 1.0001 * radius) & (out > 0.9 * radius)
+    mesh.nodes[near] *= radius / out[near][:, None]
+    return mesh
+
+
+def holes(centres, radii, side=1.0, size=0.12):
+    """The periodic mesh of a square cell with circular holes (the phase 1), anywhere in it."""
+    centres = np.asarray(centres, dtype=float).reshape(-1, 2)
+    ends = [np.column_stack([centres, np.full(len(centres), z)]) for z in (0.0, side)]
+    rods = Segments(*ends, np.asarray(radii, dtype=float), round_caps=True)
+    box = Domain((side, side, side), periodic=True)
+    return plane_mesh(PrimitiveUnion(box, segments=rods), size=size, order=2)
+
+
+def energies(path, exact):
+    """The energies of a path over those of an exact one, at its lengths."""
+    logs = np.interp(np.log(path.length), np.log(exact.length), np.log(exact.released))
+    return path.released / np.exp(logs)
+
+
+# --- the sharp notch ----------------------------------------------------------------------
+
+
+def test_the_factor_of_a_notch_ends_at_a_crack_and_at_an_edge():
+    """``K = psi k l^(lambda - 1/2)``: the continuation of a crack, where ``k`` is ``K / sqrt(2
+    pi)``, and the crack at a straight edge (Koiter); it decreases in between."""
+    assert notch_factor(0.0) == pytest.approx(math.sqrt(2 * math.pi), rel=1e-9)
+    assert notch_factor(180.0) == pytest.approx(EDGE * math.sqrt(math.pi), rel=1e-9)
+    factors = [notch_factor(a) for a in range(0, 181, 15)]
+    assert np.all(np.diff(factors) < 0)
+
+
+def test_the_onset_at_a_crack_and_at_an_edge():
+    """The toughness alone breaks a cracked body, the strength alone a smooth one."""
+    crack = notch_onset(0.0, 10.0, 0.05, MODULUS)
+    assert crack.load == pytest.approx(math.sqrt(MODULUS * 0.05 / (2 * math.pi)), rel=1e-9)
+    assert crack.excess == pytest.approx(1.0)
+    edge = notch_onset(180.0, 10.0, 0.05, MODULUS)
+    assert edge.load == pytest.approx(10.0)
+    assert edge.length == pytest.approx(2 * MODULUS * 0.05 / (EDGE**2 * math.pi * 100), rel=1e-8)
+    assert edge.excess == pytest.approx(2.0)
+    with pytest.raises(ValueError, match="stress: one of"):
+        notch_onset(90.0, 1.0, 1.0, 1.0, stress="far")
+
+
+@pytest.mark.parametrize("stress", ["point", "mean"])
+@pytest.mark.parametrize("opening", [0.0, 45.0, 90.0, 130.0, 165.0, 180.0])
+def test_the_path_of_a_notch_gives_its_closed_form(opening, stress):
+    """The criterion applied to the sampled path finds the exact load and length."""
+    exact = notch_onset(opening, 3.0, 2e-5, MODULUS, stress=stress)
+    found = notch_path(opening, MODULUS, reach=100 * exact.length).onset(3.0, 2e-5, stress=stress)
+    assert found.load == pytest.approx(exact.load, rel=1e-5)
+    assert found.length == pytest.approx(exact.length, rel=1e-3)
+    assert found.excess == pytest.approx(exact.excess, rel=2e-3)
+    assert found.resolved and found.arrest == math.inf
+
+
+def test_the_table_of_leguillon():
+    """The critical intensities of PMMA computed by Leguillon (2002, table 2) with the matched
+    asymptotics and finite elements, those that Dunn et al. (1997) measured."""
+    modulus, toughness, strength = 2300.0 / (1 - 0.36**2), 0.394, 124.0  # MPa, N/mm
+    opening = [0, 30, 45, 60, 90, 120, 150, 165, 180]
+    published = [0.40, 0.41, 0.43, 0.47, 0.72, 1.72, 8.48, 27.42, 124.0]  # MPa m^(1 - lambda)
+    lengths = [10.3, 10.5, 10.6, 10.8, 12.1, 14.6, 20.0, 26.1, 32.4]  # micrometres
+    found = [notch_onset(a, strength, toughness, modulus) for a in opening]
+    loads = [f.load * 1e-3 ** (1 - notch_exponent(a)) for f, a in zip(found, opening, strict=True)]
+    np.testing.assert_allclose(loads, published, rtol=0.025)
+    np.testing.assert_allclose([1e3 * f.length for f in found], lengths, rtol=0.06)
+    for angle, value in {0: 0.41, 45: 0.44, 60: 0.57, 90: 0.89, 120: 1.91}.items():
+        assert loads[opening.index(angle)] == pytest.approx(value, rel=0.2)
+
+
+def test_the_intensities_measured_at_notches():
+    """38 measurements on seven materials (Tanne et al. 2018), from the strength and the
+    toughness alone: 7 % away on average. The other statement of the condition on the stress, by
+    its mean, is farther here."""
+    errors = {"point": [], "mean": []}
+    for toughness, strength, measured in NOTCHED.values():
+        for angle, value in measured.items():
+            for stress, out in errors.items():
+                k = notch_onset(angle, strength, toughness**2, 1.0, stress=stress).load
+                out.append(k * (2 * math.pi) ** (1 - notch_exponent(angle)) / value - 1)
+    assert len(errors["point"]) == 38
+    assert np.abs(errors["point"]).mean() < 0.075
+    assert np.abs(errors["point"]).max() < 0.25
+    assert np.abs(errors["mean"]).mean() > np.abs(errors["point"]).mean()
+
+
+def test_a_notch_whatever_the_size():
+    """The load of a notched body falls with its size as ``size^(lambda - 1)``: not at all for a
+    straight edge, as the square root for a crack."""
+    for opening in (0.0, 90.0, 150.0, 180.0):
+        power = notch_exponent(opening) - 1
+        path = notch_path(opening, MODULUS)  # under k = 1 in the body of size 1
+        loads = [o.load for o in path.size_effect([1.0, 10.0], 1.0, 1e-6)]
+        # the same nominal stress makes a k that grows as size^(1 - lambda): that of the
+        # scaled path stays the stress at the same place of the body
+        assert loads[1] / loads[0] == pytest.approx(10.0**power, rel=1e-4)
+
+
+# --- the circular hole --------------------------------------------------------------------
+
+
+def test_the_cracks_of_a_hole():
+    """Short cracks see the peak of the stress at a straight edge; long ones are those of a
+    cracked plate, the hole a part of the crack."""
+    for cracks, limit in ((1, lambda s: math.sqrt((s + 2) / (2 * s))),
+                          (2, lambda s: math.sqrt((s + 1) / s))):  # fmt: skip
+        lengths, factors = closed._hole_factors(cracks, 1000.0)
+        assert factors[0].sum() == pytest.approx(3 * EDGE, rel=2e-4)
+        assert 2 * factors[0, 0] == pytest.approx(2 * EDGE, rel=2e-4)  # under a uniform tension
+        long = lengths > 100
+        np.testing.assert_allclose(factors[long].sum(axis=1), [limit(s) for s in lengths[long]],
+                                   rtol=0.006)  # fmt: skip
+    # two cracks hold each other a little less than one crack alone, at the second order
+    one, two = (closed._hole_factors(c, 1000.0)[1].sum(axis=1) for c in (1, 2))
+    assert np.all(two >= one * (1 - 1e-6))
+
+
+@pytest.mark.parametrize(("lateral", "peak"), [(0.0, 3.0), (1.0, 2.0), (-1.0, 4.0)])
+def test_the_size_of_a_hole(lateral, peak):
+    """A large hole weakens the plate by the peak of its stress, a small one not at all; the
+    strength of the plate grows as the hole shrinks, whichever the criterion."""
+    path = hole_path(1.0, MODULUS, lateral=lateral)
+    for stress in ("point", "mean"):
+        found = path.size_effect([1e4, 100, 10, 1, 0.1, 0.01], 1.0, 1 / MODULUS, stress=stress)
+        loads = np.array([o.load for o in found])
+        assert loads[0] == pytest.approx(1 / peak, rel=0.002)
+        assert np.all(np.diff(loads) > 0) and loads[-1] == pytest.approx(1.0, abs=0.02)
+        assert found[0].ruled_by == "strength" and all(o.resolved for o in found[:-1])
+    with pytest.raises(ValueError, match="lateral"):
+        hole_path(1.0, MODULUS, lateral=3.5)
+    with pytest.raises(ValueError, match="cracks: 1 or 2"):
+        hole_path(1.0, MODULUS, cracks=3)
+
+
+def test_the_plates_with_a_hole_that_broke():
+    """The gross stress at which plates 40 mm wide with a central hole of 0.5 to 4 mm broke
+    (Sapora et al. 2018, means of three), PMMA and polystyrene: the coupled criterion, by the mean
+    of the stress, is 5 % away on average; the peak of the stress alone foresees half of it, the
+    strength of the plate without hole up to twice."""
+    plates = {  # the thickness (mm), K_Ic (MPa m^1/2), the strength (MPa), the loads (kN)
+        "PMMA": (10.0, 1.96, 70.5, {0.5: 22.2, 1.0: 17.25, 2.0: 14.6, 4.0: 12.2}),
+        "GPPS": (8.0, 1.40, 30.0, {0.5: 8.73, 1.0: 6.95, 2.0: 5.80, 4.0: 5.05}),
+    }
+    errors, peaks = [], []
+    for thick, toughness, strength, loads in plates.values():
+        for diameter, load in loads.items():
+            width = math.sqrt(1 / math.cos(math.pi * diameter / 80))  # (of a finite plate)
+            path = hole_path(diameter / 2, 1.0)
+            found = path.onset(strength, 1e3 * toughness**2, stress="mean")
+            measured = 1e3 * load / (thick * 40.0)
+            errors.append(found.load / width / measured - 1)
+            peaks.append(strength / 3 / measured - 1)
+    assert np.abs(errors).mean() < 0.07 and np.abs(errors).max() < 0.13
+    assert np.mean(peaks) < -0.3
+
+
+# --- the finite elements ------------------------------------------------------------------
+
+
+def test_the_crack_at_a_straight_edge():
+    """The energy released by a short crack at the edge of a wide body, exact (Koiter), under a
+    uniform stress; the relative sizes of the elements do not matter."""
+    mesh = rectangle_mesh((0, 0), (1, 2), (5, 10), order=2, periodic=False)
+    for growth, error in ((0.1, 0.006), (0.3, 0.013)):
+        path = body_path(mesh, SOLID, (0.0, 1.0), (1.0, 0.0), stress=(0.0, 1.0, 0.0),
+                         length=0.02, smallest=2e-5, growth=growth)  # fmt: skip
+        ratio = path.released / (EDGE**2 * math.pi / MODULUS * path.length**2 / 2)
+        assert ratio[path.length < 0.012].mean() == pytest.approx(1.0, abs=error)
+        np.testing.assert_allclose(path.stress, 1.0, atol=1e-9)
+    assert path.modulus == pytest.approx(MODULUS)
+    # the coupled criterion: the strength (the load at which the energy allows it too)
+    assert path.onset(1.0, 1e-3 / MODULUS).load == pytest.approx(1.0, rel=1e-6)
+
+
+def test_the_cracks_of_a_hole_by_finite_elements():
+    """One and two cracks at the edge of a hole in a wide plate, against the integral equation of
+    their dislocations: two independent computations of the energies."""
+    mesh = plate()
+    for cracks in (1, 2):
+        starts, ways = [(1.0, 0.0), (-1.0, 0.0)][:cracks], [(1.0, 0.0), (-1.0, 0.0)][:cracks]
+        path = body_path(mesh, SOLID, starts, ways, stress=(0.0, 1.0, 0.0), length=8.0,
+                         smallest=4e-4)  # fmt: skip
+        exact = hole_path(1.0, MODULUS, cracks=cracks)
+        ratio = energies(path, exact) / cracks
+        some = (path.length > 0.02) & (path.length < 4)
+        assert ratio[some].mean() == pytest.approx(1.0, abs=0.01)
+        assert np.abs(ratio[some] - 1).max() < 0.02
+        assert path.root == pytest.approx(3.0, rel=0.01)
+        stress = np.interp(path.x, np.append(0, exact.x), np.append(3.0, exact.stress))
+        np.testing.assert_allclose(path.stress, stress, rtol=0.006)
+        for size in (100.0, 10.0, 1.0, 0.3):
+            for by in ("point", "mean"):
+                found, want = (p.scaled(size).onset(1.0, 1 / MODULUS, stress=by)
+                               for p in (path, exact))  # fmt: skip
+                assert found.load == pytest.approx(want.load, rel=0.01)
+
+
+def williams(opening, angle):
+    """The stresses (rr, tt, rt) at 1 from the root of a V-notch, in the symmetric singular field
+    whose normal stress ahead of the root is 1 (Williams 1952)."""
+    s, a = notch_exponent(opening), math.pi - math.radians(opening) / 2
+    p, m = s + 1, s - 1
+    c = -math.cos(m * a) / math.cos(p * a)
+
+    def f(t, order):
+        turn = order * math.pi / 2
+        return c * p**order * np.cos(p * t + turn) + m**order * np.cos(m * t + turn)
+
+    unit = s * p * f(0.0, 0)
+    return ((f(angle, 2) + p * f(angle, 0)) / unit, s * p * f(angle, 0) / unit,
+            -s * f(angle, 1) / unit)  # fmt: skip
+
+
+@pytest.mark.parametrize("opening", [60.0, 90.0, 120.0])
+def test_the_closed_form_of_a_notch_by_finite_elements(opening):
+    """A sector of a disc about the root of a notch, under the tractions of its exact field on
+    its arc: the finite elements of the crack that appears give the energy of the closed form."""
+    s, a = notch_exponent(opening), math.pi - math.radians(opening) / 2
+    angles = np.linspace(-a, a, 2 * round(8 * a / math.pi) + 1)
+    r = np.geomspace(0.1, 1.0, 8)
+    around = np.column_stack([np.cos(angles), np.sin(angles)])
+    nodes = np.concatenate([[[0.0, 0.0]], (r[:, None, None] * around).reshape(-1, 2)])
+    n, tri = len(angles), []
+    for j in range(n - 1):
+        tri.append((0, 1 + j, 2 + j))
+        for i in range(len(r) - 1):
+            p, q = 1 + i * n + j, 1 + (i + 1) * n + j
+            tri += [(p, q, q + 1), (p, q + 1, p + 1)]
+    mesh = TriMesh(nodes, np.array(tri), np.zeros(len(tri), int), nodes.min(axis=0),
+                   nodes.max(axis=0), False).quadratic()  # fmt: skip
+    force = np.zeros((mesh.n_nodes, 2))
+    points, weights = np.polynomial.legendre.leggauss(4)
+    e = mesh.elements
+    arc = np.concatenate([e[:, [0, 1, 3]], e[:, [1, 2, 4]], e[:, [2, 0, 5]]])
+    out = np.linalg.norm(mesh.nodes, axis=1) > 0.999
+    for i, j, k in arc[out[arc[:, :2]].all(axis=1)]:
+        side = mesh.nodes[j] - mesh.nodes[i]
+        for t, w in zip((1 + points) / 2, weights / 2, strict=True):
+            x = mesh.nodes[i] + t * side
+            turn, size = math.atan2(x[1], x[0]), np.linalg.norm(x) ** (s - 1)
+            rr, tt, rt = (size * v for v in williams(opening, turn))
+            axes = np.array([[math.cos(turn), -math.sin(turn)], [math.sin(turn), math.cos(turn)]])
+            pull = axes @ np.array([[rr, rt], [rt, tt]]) @ axes.T @ [side[1], -side[0]]
+            for node, shape in ((i, (1 - t) * (1 - 2 * t)), (k, 4 * t * (1 - t)),
+                                (j, t * (2 * t - 1))):  # fmt: skip
+                force[node] += w * shape * pull
+    loaded = np.flatnonzero(np.abs(force).any(axis=1))
+    path = body_path(mesh, SOLID, (0.0, 0.0), (1.0, 0.0), length=0.01, smallest=1e-5,
+                     forces=[(mesh.nodes[k], force[k]) for k in loaded],
+                     supports=[((1.0, 0.0), "xy"), ((0.1, 0.0), "y")])  # fmt: skip
+    ratio = energies(path, notch_path(opening, MODULUS))
+    some = (path.length > 2e-4) & (path.length < 1e-3)  # (small before the sector)
+    assert ratio[some].mean() == pytest.approx(1.0, abs=0.006)
+    x = path.x > 3e-4
+    np.testing.assert_allclose(path.stress[x], path.x[x] ** (s - 1), rtol=0.005)
+
+
+CUBIC = Material(stiffness=np.array([[1684.0, 1214, 1214, 0, 0, 0], [1214, 1684, 1214, 0, 0, 0],
+                                     [1214, 1214, 1684, 0, 0, 0], [0, 0, 0, 754, 0, 0],
+                                     [0, 0, 0, 0, 754, 0], [0, 0, 0, 0, 0, 754]]))  # fmt: skip
+
+
+def side_by_side(mesh):
+    """Two copies of a periodic mesh along x, one cell."""
+    step = np.array([mesh.size[0], 0.0])
+    nodes, place = np.unique(np.concatenate([mesh.nodes, mesh.nodes + step]).round(9), axis=0,
+                             return_inverse=True)  # fmt: skip
+    elements = place.ravel()[np.concatenate([mesh.elements, mesh.elements + mesh.n_nodes])]
+    return TriMesh(nodes, elements, np.tile(mesh.phase, 2), mesh.lower, mesh.upper + step, True)
+
+
+@pytest.mark.parametrize("solid", ["one phase", "two phases", "grains", "two pores"])
+def test_the_energies_are_those_of_the_cracked_cell(solid, monkeypatch):
+    """The energies of all the lengths come from one factorization: they are those that the
+    homogenization of the package gives for the cell meshed with the crack, at a given
+    macroscopic stress and at a given strain, for the longest crack and for others, beyond a
+    pore too."""
+    monkeypatch.setattr(body, "TIP", 0.0)
+    mesh = plate(0.25, 0.5, rings=6, n=24, periodic=True)
+    reach = 0.15
+    if solid == "two pores":  # the crack breaks a ligament and goes on in the next one
+        mesh, reach = side_by_side(mesh), 1.1
+    materials, middle = {0: SOLID}, mesh.nodes[mesh.elements[:, :3]].mean(axis=1)
+    beyond = np.abs(middle[:, 0]) > 0.36
+    if solid == "two phases":
+        mesh.phase[beyond], materials[1] = 1, Material(young=3 * E, poisson=0.2)
+    if solid == "grains":
+        mesh.cell, mesh.orientations = beyond.astype(int), np.array([[0.3, 0, 0], [1.1, 0, 0]])
+        materials = {0: CUBIC}
+    way, start = np.array([1.0, 0.0]), np.array([0.25, 0.0])
+
+    def size(at):
+        t = np.clip((at - start) @ way, 0, reach)
+        off = np.linalg.norm(at - start - t[:, None] * way, axis=1)
+        return 0.005 + 0.4 * off + (0.1 * t if solid == "two pores" else 0.0)
+
+    work = body._Mesh(mesh)
+    work.refine(size)
+    first = int(np.argmin(np.linalg.norm(work.points - start, axis=1)))
+    chains, ended = work.cut(first, way, reach)
+    assert not ended and len(chains) == (2 if solid == "two pores" else 1)
+    cracks = [[*chains[:c], chain[:k]] for c, chain in enumerate(chains)
+              for k in (len(chain) // 2, len(chain))]  # fmt: skip
+
+    def stiffness(chains):
+        opened, *_ = work.opened(chains)
+        opened.periodic = True
+        c = stiffness_tensor(PlaneElasticProblem(opened, materials, plane="strain"))[0]
+        return c[np.ix_([0, 1, 5], [0, 1, 5])]
+
+    opened, master, lips = work.opened(chains)
+    whole = stiffness([])
+    broken = [stiffness(crack) for crack in cracks]
+    for load in ((0.0, 1.0, 0.0), (0.3, 1.0, 0.5)):
+        strain = np.linalg.solve(whole, load)
+        for unit in ({"stress": load}, {"strain": strain}):
+            loads = body._loads(mesh, *(unit.get(k) for k in ("stress", "strain")), None, None)
+            path = body._path(body._Body(opened, master, materials, "strain", loads), lips,
+                              chains, np.zeros(len(chains), dtype=int), work, [way])  # fmt: skip
+            for crack, soft in zip(cracks, broken, strict=True):
+                if "stress" in unit:
+                    want = 0.5 * np.dot(load, np.linalg.solve(soft, load) - strain)
+                else:
+                    want = 0.5 * strain @ (whole - soft) @ strain
+                length = (work.points[crack[-1][-1]] - start) @ way
+                at = int(np.argmin(np.abs(path.length - length)))
+                assert path.released[at] == pytest.approx(want * mesh.box_area(), rel=2e-6)
+    assert path.phases == ((0, 1) if solid == "two phases" else (0,))
+    if solid == "two pores":
+        assert path.pores == pytest.approx((0.5,), abs=1e-6)
+        assert path.length[-1] - path.crossed[-1].sum() == pytest.approx(0.5, abs=1e-3)
+    else:
+        np.testing.assert_allclose(path.crossed.sum(axis=(1, 2)), path.length)
+
+
+def test_the_lips_that_would_press():
+    """Under a compression the crack at the pole of a hole opens where the plate is stretched, and
+    would close where it is not: the onset says so."""
+    path = body_path(plate(), SOLID, (0.0, 1.0), (0.0, 1.0), stress=(-0.1, -1.0, 0.0), length=10.0)
+    assert path.root == pytest.approx(1 - 3 * 0.1, rel=0.02)
+    assert path.stress[-1] == pytest.approx(-0.1, abs=0.01)
+    short = path.onset(1.0, 0.1 / MODULUS)
+    assert short.resolved and not short.closed
+    assert short.arrest < 0.5  # (it stops where the plate is no longer stretched)
+    assert not path._presses(0.1) and path._presses(5.0)
+
+
+def test_the_plane_stress_and_a_specimen():
+    """A plate in plane stress is one in plane strain with other constants; the uniform tractions
+    on the sides of a specimen are its stress; the supports and the forces of a beam."""
+    mesh = plate(1.0, 5.0, rings=8, n=32)
+    other = Material(young=E * (1 + 2 * NU) / (1 + NU) ** 2, poisson=NU / (1 + NU))
+    way = {"stress": (0.2, 1.0, 0.3), "length": 2.0}
+    thin = body_path(mesh, SOLID, (1.0, 0.0), (1.0, 0.0), plane="stress", **way)
+    thick = body_path(mesh, other, (1.0, 0.0), (1.0, 0.0), **way)
+    np.testing.assert_allclose(thin.released, thick.released, rtol=1e-9)
+    assert thin.modulus == pytest.approx(E) and thick.modulus == pytest.approx(E)
+    # a beam 1 deep under three points: the stress 1.5 F S / (b h^2) of the opposite face
+    beam = rectangle_mesh((0, 0), (12, 1), (48, 4), order=2, periodic=False)
+    path = body_path(beam, SOLID, (6.0, 0.0), (0.0, 1.0), length=0.8, plane="stress",
+                     forces=[((6.0, 1.0), (0.0, -1.0))],
+                     supports=[((1.0, 0.0), "xy"), ((11.0, 0.0), "y")])  # fmt: skip
+    assert path.root == pytest.approx(1.5 * 10, rel=0.03)
+    assert path.stress[-1] < 0 < path.stress[0]  # (compressed beyond its middle)
+    found = path.onset(1.0, 0.1 / E)
+    assert found.length < 0.4 and found.load > 1.0 / path.root
+
+
+@needs_mmg2d
+def test_a_periodic_cell_wherever_it_is_cut():
+    """The same array of holes in two cells, one with the hole in its middle, one with the hole
+    across its sides: the same crack, up to the next hole."""
+    paths = [body_path(holes([centre], [0.25]), {0: SOLID, 1: Material(void=True)},
+                       (centre[0] + 0.25, centre[1]), (1.0, 0.0), length=0.6, smallest=1e-3,
+                       stress=(0.3, 1.0, 0.5)) for centre in ((0.5, 0.5), (0.1, 0.93))]  # fmt: skip
+    for path in paths:
+        assert path.pores == pytest.approx((0.5,), abs=1e-4) and path.length[-1] == path.pores[0]
+    for tough in (0.03, 0.3, 3.0):
+        one, two = (path.onset(1.0, tough / MODULUS) for path in paths)
+        assert one.load == pytest.approx(two.load, rel=0.004)
+
+
+def test_a_ligament_broken_through():
+    """At a given macroscopic strain the crack from hole to hole frees all the energy of the cell
+    but that of the free strips between its rows."""
+    mesh = plate(0.25, 0.5, rings=6, n=24, periodic=True)
+    stiffness = stiffness_tensor(PlaneElasticProblem(mesh, {0: SOLID}, plane="strain"))[0]
+    strain = np.linalg.solve(stiffness[np.ix_([0, 1, 5], [0, 1, 5])], [0.0, 1.0, 0.0])
+    path = body_path(mesh, SOLID, (0.25, 0.0), (1.0, 0.0), length=0.6, smallest=2e-3,
+                     strain=strain)  # fmt: skip
+    assert path.pores == pytest.approx((0.5,), abs=1e-6) and path.length[-1] == path.pores[0]
+    assert np.all(np.diff(path.released) > 0)
+    # the strips, stretched along their length only: their modulus from the same cell under a
+    # strain along x and no stress across, the crack leaving it free
+    whole = 0.5 * strain[1]
+    along = body_path(mesh, SOLID, (0.25, 0.0), (1.0, 0.0), length=0.6, smallest=2e-3,
+                      strain=(strain[0], 0.0, 0.0))  # fmt: skip
+    held = 0.5 * strain[0] ** 2 * stiffness[0, 0] - along.released[-1]
+    assert path.released[-1] == pytest.approx(whole - held, rel=0.01)
+    # under a given stress nothing holds the broken cell: the strength of the ligament rules
+    # what the energy leaves free
+    under = body_path(mesh, SOLID, (0.25, 0.0), (1.0, 0.0), length=0.6, smallest=2e-3,
+                      stress=(0.0, 1.0, 0.0))  # fmt: skip
+    tough = under.onset(1.0, 100.0 / MODULUS)
+    assert tough.load == pytest.approx(1 / under.stress.min(), rel=0.03)
+    assert tough.arrest == pytest.approx(0.5, abs=1e-6) and tough.resolved
+    # by the mean of the stress: the strength of the section that is left
+    assert under.onset(1.0, 1e4 / MODULUS, stress="mean").load == pytest.approx(0.5, rel=1e-3)
+
+
+def test_two_phases_on_the_way():
+    """Strengths and toughnesses by phase, on a path of two phases of the same elasticity: each
+    counts over its part of the crack."""
+    mesh = plate(1.0, 8.0, rings=10, n=32)
+    mesh.phase[np.linalg.norm(mesh.nodes[mesh.elements[:, :3]].mean(axis=1), axis=1) > 1.3] = 1
+    path = body_path(mesh, SOLID, (1.0, 0.0), (1.0, 0.0), stress=(0.0, 1.0, 0.0), length=4.0)
+    assert path.phases == (0, 1)
+    same = path.onset(1.0, 1.0 / MODULUS)
+    split = path.onset({0: 1.0, 1: 1.0}, {0: 1.0 / MODULUS, 1: 1.0 / MODULUS})
+    assert split.load == pytest.approx(same.load, rel=1e-12)
+    # a phase that holds: the crack stays before it
+    held = path.onset({0: 1.0, 1: 1e3}, 1.0 / MODULUS)
+    edge = path.crossed[path.crossed[:, 0, 1] == 0, 0, 0].max()
+    assert held.length <= 1.05 * edge and held.load > same.load
+    costly = path.onset(1.0, {0: 1.0 / MODULUS, 1: 10.0 / MODULUS})
+    assert costly.load > same.load
+    with pytest.raises(ValueError, match="none for phase"):
+        path.onset({0: 1.0}, 1.0)
+    with pytest.raises(ValueError, match="positive"):
+        path.onset(1.0, -1.0)
+
+
+def test_the_paths_of_similar_bodies():
+    """A body twice as large made of a material twice as tough breaks at the same load, by a crack
+    twice as long."""
+    path = hole_path(1.0, MODULUS)
+    one, two = path.onset(1.0, 1e-3), path.scaled(2.0).onset(1.0, 2e-3)
+    assert two.load == pytest.approx(one.load, rel=1e-9)
+    assert two.length == pytest.approx(2 * one.length, rel=1e-9)
+    with pytest.raises(ValueError, match="factor"):
+        path.scaled(0.0)
+
+
+def test_the_errors_of_the_paths():
+    mesh = rectangle_mesh((0, 0), (1, 1), (4, 4), order=2, periodic=False)
+    pull = {"stress": (0.0, 1.0, 0.0)}
+    for match, call in (
+        ("not on the boundary", lambda: body_path(mesh, SOLID, (0.5, 0.5), (1, 0), **pull)),
+        ("no path in the body", lambda: body_path(mesh, SOLID, (0.0, 0.5), (-1, 0), **pull)),
+        ("one of them", lambda: body_path(mesh, SOLID, (0.0, 0.5), (1, 0))),
+        ("a periodic cell", lambda: body_path(mesh, SOLID, (0.0, 0.5), (1, 0),
+                                              strain=(0.0, 1.0, 0.0))),
+        ("three components", lambda: body_path(mesh, SOLID, (0.0, 0.5), (1, 0), stress=(1, 0))),
+        ("they need supports", lambda: body_path(mesh, SOLID, (0.0, 0.5), (1, 0),
+                                                 forces=[((1, 1), (0, 1))])),
+        ("smallest", lambda: body_path(mesh, SOLID, (0.0, 0.5), (1, 0), length=0.1,
+                                       smallest=0.05, **pull)),
+        ("a vector for each crack", lambda: body_path(mesh, SOLID, (0.0, 0.5), (0, 0), **pull)),
+        ("no material for phase", lambda: body_path(mesh, {1: SOLID}, (0, 0.5), (1, 0), **pull)),
+        ("no solid", lambda: body_path(mesh, {0: Material(void=True)}, (0, 0.5), (1, 0), **pull)),
+        ("no boundary", lambda: body_path(rectangle_mesh((0, 0), (1, 1), (4, 4), order=2), SOLID,
+                                          (0.0, 0.5), (1, 0), **pull)),
+    ):  # fmt: skip
+        with pytest.raises(ValueError, match=match):
+            call()
+
+
+# --- the first crack ----------------------------------------------------------------------
+
+
+def test_the_first_crack_of_a_plate_with_a_hole():
+    """The search finds the edge of the hole where the stress peaks, the direction across the
+    tension, and the load of the exact path over four decades of the size, from the same paths."""
+    mesh = plate(1.0, 40.0)
+    pull = (0.0, 1.0, 0.0)
+    points, ways, peaks = hot_spots(mesh, SOLID, stress=pull, count=2, apart=0.5)
+    assert sorted(points[:, 0].round(3).tolist()) == [-1.0, 1.0]
+    np.testing.assert_allclose(ways, points, atol=0.02)
+    np.testing.assert_allclose(peaks, 3.0, rtol=0.01)
+    problem = CrackOnsetProblem(mesh, SOLID, stress=pull, count=1, length=12.0)
+    exact = hole_path(1.0, MODULUS, cracks=1)
+    for size in (100.0, 10.0, 1.0, 0.1):
+        found = problem.first(1.0, 1 / MODULUS, size=size)
+        want = exact.scaled(size).onset(1.0, 1 / MODULUS)
+        assert found.load == pytest.approx(want.load, rel=0.01)
+        assert abs(math.sin(math.radians(found.angle))) < 0.05
+        assert found.size == size and abs(found.path.start[0]) == pytest.approx(size, rel=1e-3)
+    assert len(problem.paths) <= 4  # (normal to the tension, and turned about it)
+    row = found.to_dict()
+    assert row["load"] == found.load and row["ruled_by"] == found.onset.ruled_by
+
+
+@needs_mmg2d
+def test_the_strength_of_a_porous_cell_grows_as_its_pores_shrink():
+    """A cell with pores of several sizes: its first crack appears at the peak of the stress when
+    the pores are large, at a load that the energy asks for when they are small; never below the
+    peak, never above the strength of the solid over the section that is left. The search, whose
+    crack is turned to the least load, is as good as a finer one."""
+    centres = [(0.2, 0.25), (0.62, 0.3), (0.35, 0.68), (0.8, 0.75)]
+    mesh = holes(centres, [0.16, 0.1, 0.12, 0.15], size=0.08)
+    materials = {0: SOLID, 1: Material(void=True)}
+    problem = CrackOnsetProblem(mesh, materials, stress=(0.0, 1.0, 0.0), count=3)
+    peak = hot_spots(mesh, materials, stress=(0.0, 1.0, 0.0), count=1)[2][0]
+    found = problem.size_effect([1000.0, 100.0, 10.0, 1.0, 0.1], 1.0, 1 / MODULUS)
+    loads = [f.load for f in found]
+    assert np.all(np.diff(loads) > 0)
+    assert loads[0] == pytest.approx(1 / peak, rel=0.05) and loads[0] > 0.97 / peak
+    assert loads[-1] < 1.0
+    assert found[0].onset.ruled_by == "strength" and all(f.onset.resolved for f in found[1:])
+    assert not any(f.onset.closed for f in found)
+    assert all(found[2].load <= other.load for other in found[2].others)
+    turned = [problem.path(0, a) for a in range(-15, 16, 5)]
+    turned = [p.scaled(10.0).onset(1.0, 1 / MODULUS).load for p in turned if p is not None]
+    assert found[2].load <= min(turned) * 1.005
+
+
+def test_a_plate_of_its_own_starts():
+    """The starts given, one direction each; a body without tension on its edges has none."""
+    mesh = plate(1.0, 5.0, rings=8, n=32)
+    one = first_crack(mesh, SOLID, 1.0, 1 / MODULUS, stress=(0.0, 1.0, 0.0), turn=0,
+                      starts=[((1.0, 0.0), (1.0, 0.0)), ((0.0, 1.0), (0.0, 1.0))])  # fmt: skip
+    assert one.path.start == pytest.approx((1.0, 0.0), abs=1e-9) and len(one.others) == 1
+    # at the poles the plate is pressed: no crack there, whatever the load
+    assert one.others[0].load == math.inf
+    with pytest.raises(ValueError, match="no tension"):
+        CrackOnsetProblem(mesh, SOLID, stress=(-1.0, -1.0, 0.0))
+    with pytest.raises(ValueError, match="strength: none for phase"):
+        first_crack(mesh, SOLID, {3: 1.0}, 1.0, stress=(0.0, 1.0, 0.0))
+
+
+# --- the property -------------------------------------------------------------------------
+
+
+def test_the_property_of_the_homogenization():
+    mesh = plate(0.25, 0.5, rings=6, n=24, periodic=True)
+    options = {"strength": 1.0, "toughness": 0.05 / MODULUS, "sizes": [1, 0.1], "places": 1}
+    out = homogenize(mesh, {0: SOLID}, properties=["crack_onset"], bcs=["periodic"],
+                     crack_onset=options)["crack_onset.periodic"]  # fmt: skip
+    assert set(out) == {"load_x", "length_x", "load_y", "length_y", "cracks"}
+    assert out["load_x"] == pytest.approx(out["load_y"], rel=0.02)  # (a square array)
+    big, small = out["cracks"]["y"]
+    assert big.load == out["load_y"] and small.load > big.load
+    want = first_crack(mesh, SOLID, 1.0, 0.05 / MODULUS, stress=(0.0, 1.0, 0.0), count=1)
+    assert want.load == pytest.approx(out["load_y"], rel=1e-9)
+    assert onset_entry_names(options) == ("load_x", "length_x", "load_y", "length_y")
+    with pytest.raises(ValueError, match="periodic conditions"):
+        homogenize(mesh, {0: SOLID}, properties=["crack_onset"], bcs=["kubc"], crack_onset=options)
+
+
+@pytest.mark.parametrize(("change", "match"), [
+    ({"strength": None}, "strength"), ({"toughness": -1.0}, "toughness: positive"),
+    ({"stresses": {"x": [1, 0]}}, "three components"), ({"stresses": [1, 0, 0]}, "a map"),
+    ({"sizes": [0.0]}, "sizes"), ({"criterion": "far"}, "criterion: one of"),
+    ({"plane": "generalized"}, "plane: one of"), ({"places": 0}, "places"),
+    ({"turn": 90}, "turn"), ({"length": -1}, "length"), ({"speed": 1}, "unknown options"),
+])  # fmt: skip
+def test_the_options_of_the_property(change, match):
+    options = {"strength": 1.0, "toughness": {0: 1e-3, 2: 2e-3}, **change}
+    with pytest.raises(ValueError, match=match):
+        crack_onset_options(options)
+
+
+@needs_mmg2d
+def test_the_first_cracks_from_a_configuration(tmp_path):
+    """The run of a configuration writes the first cracks of each stress and size, and refuses the
+    property where it does not apply."""
+    config = {
+        "model": {"type": "long_fibers", "radius": 1.0, "volume_fraction": 0.2,
+                  "arrangement": "random", "min_gap": 0.3},
+        "domain": {"size": [7.0, 7.0, 3.0], "periodic": True},
+        "seed": 3,
+        "mesh": {"plane": True, "size": 0.8, "order": 2},
+        "homogenization": {
+            "materials": {0: {"young": 7.0e4, "poisson": 0.2}, 1: "void"},
+            "properties": ["crack_onset"],
+            "crack_onset": {"strength": {0: 60.0}, "toughness": 0.01, "sizes": [1, 10],
+                            "stresses": {"y": [0, 1, 0], "shear": [0, 0, 1]}, "places": 1},
+        },
+        "outputs": {"directory": str(tmp_path / "out"), "name": "cell"},
+    }  # fmt: skip
+    cfg = load_config(config)
+    assert cfg.homogenization.method == "fe"
+    run(cfg)
+    with open(tmp_path / "out" / "cell_0000_crack_onset_periodic.csv", newline="") as file:
+        rows = list(csv.DictReader(file))
+    assert [(r["stress"], float(r["size"])) for r in rows] == [
+        ("y", 1.0), ("y", 10.0), ("shear", 1.0), ("shear", 10.0)]  # fmt: skip
+    loads = [float(r["load"]) for r in rows]
+    assert 0 < loads[1] < loads[0] < 60 and 0 < loads[3] < loads[2] < 60
+    changes = (
+        ({"properties": ["bulk_modulus"]}, None, "the options of the property 'crack_onset'"),
+        ({"crack_onset": None}, None, "crack_onset: a mapping"),
+        ({"crack_onset": {"strength": {1: 60.0}, "toughness": 0.01}}, None, "none for phase"),
+        ({"method": "fft"}, None, "meshes of the plane"),
+        ({"boundary_conditions": ["kubc"]}, None, "periodic conditions"),
+        ({}, {"plane": False, "size": 0.8}, "meshes of the plane"),
+    )
+    for change, mesh, match in changes:
+        wrong = {**config, "homogenization": {**config["homogenization"], **change}}
+        if mesh is not None:
+            wrong["mesh"] = mesh
+        if change.get("method") == "fft":
+            wrong["voxels"] = {"shape": [32, 32, 8]}
+        with pytest.raises(ConfigError, match=match):
+            load_config(wrong)

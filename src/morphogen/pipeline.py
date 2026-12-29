@@ -371,6 +371,23 @@ def _write_fronts(res: dict, path_stem: Path, tables=()) -> None:
                  "%.4g wide", name, size.limit, size.limit_error, res[f"width_{name}"])  # fmt: skip
 
 
+def _write_onsets(res: dict, path_stem: Path, tables=()) -> None:
+    """The first cracks of a cell, by rows (``.csv`` and the other formats of the tables): one
+    for each macroscopic stress and each size of the cell."""
+    rows = []
+    for name, cracks in res.pop("cracks").items():
+        rows += [{"stress": name, **crack.to_dict()} for crack in cracks]
+        for crack in cracks:
+            found = crack.onset
+            log.info("the first crack under the stress %s, the cell of size %g: load %.5g, length "
+                     "%.4g, from (%.4g, %.4g)%s", name, crack.size, found.load, found.length,
+                     *crack.path.start,
+                     "" if found.resolved else " (not resolved: beyond the path)")  # fmt: skip
+    write_rows(path_stem.with_suffix(".csv"), rows)
+    for fmt in tables:
+        write_table(path_stem.with_suffix(f".{fmt}"), rows)
+
+
 def _mesh_fractions(mesh: TetMesh | TriMesh, materials) -> dict[int, float]:
     """Volume fractions of the phases of a mesh; a phase left out of the mesh (the pores
     of porous media) takes the rest of the box."""
@@ -490,6 +507,8 @@ def _homogenize(
                             tables, spec.fields)  # fmt: skip
             if prop == "crack_front":  # the toughness of its planes
                 _write_fronts(res, outdir / f"{stem}_{key.replace('.', '_')}", tables)
+            elif prop == "crack_onset":  # the first cracks of its cell
+                _write_onsets(res, outdir / f"{stem}_{key.replace('.', '_')}", tables)
             elif prop in CRACK:  # the energies of its normals, and their cracks with the fields
                 _write_cracks(res, sample, outdir / f"{stem}_{key.replace('.', '_')}",
                               tables, spec.fields)  # fmt: skip
