@@ -3,8 +3,8 @@ archives of many gigabytes without downloading them.
 
 The NIST Public Data Repository answers requests for a range of bytes. A zip archive lists
 its members at its end, so that one member costs the bytes of that list and its own
-(:func:`archive`); an archive stored without compression inside another one is read in the
-same way (:func:`nested`)."""
+(:func:`archive`; :func:`members` for many at once); an archive stored without compression
+inside another one is read in the same way (:func:`nested`)."""
 
 from __future__ import annotations
 
@@ -16,6 +16,8 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+import zlib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from morphogen.validation.alsi_foam import USER_AGENT
@@ -84,7 +86,9 @@ class RemoteFile(io.RawIOBase):
                 with request(self.url, timeout=self.timeout, span=(first, last)) as answer:
                     data += answer.read()
                 break
-            except (http.client.IncompleteRead, ConnectionError, TimeoutError) as error:
+            except urllib.error.HTTPError:
+                raise
+            except (http.client.IncompleteRead, OSError) as error:
                 part = getattr(error, "partial", b"")
                 data, first = data + part, first + len(part)
                 if left == 0:
@@ -125,6 +129,37 @@ def nested(url: str, member: str, *, block: int = 1 << 22) -> zipfile.ZipFile:
     start = info.header_offset + 30 + name + extra
     part = RemoteFile(url, start=start, size=info.file_size)
     return zipfile.ZipFile(io.BufferedReader(part, block))
+
+
+def members(url: str, names, *, workers: int = 4, timeout: float = 15.0) -> list[bytes]:
+    """The contents of several members ``names`` of the zip archive at ``url``, asked for
+    ``workers`` at a time, one request each: a server far away takes longer to answer than to
+    send a small member. A request that stays without an answer for ``timeout`` (s) is made
+    again. Their sums are checked."""
+    with archive(url) as whole:
+        found = [whole.getinfo(name) for name in names]
+        size = whole.fp.seek(0, io.SEEK_END)
+
+    def read(info) -> bytes:
+        # the header of the member, whose length is only known once read, then its data
+        length = 30 + len(info.filename.encode()) + 1024 + info.compress_size
+        length = min(length, size - info.header_offset)
+        part = RemoteFile(url, start=info.header_offset, size=length, timeout=timeout)
+        data = bytearray(length)
+        part.readinto(data)
+        name, extra = struct.unpack("<HH", data[26:30])
+        start = 30 + name + extra
+        body = bytes(data[start : start + info.compress_size])
+        if info.compress_type == zipfile.ZIP_DEFLATED:
+            body = zlib.decompress(body, -15)
+        elif info.compress_type != zipfile.ZIP_STORED:
+            raise ValueError(f"{info.filename}: a compression that is not read here")
+        if zlib.crc32(body) != info.CRC:
+            raise OSError(f"{url}: {info.filename} is not the one expected (its sum)")
+        return body
+
+    with ThreadPoolExecutor(int(workers)) as pool:
+        return list(pool.map(read, found))
 
 
 def sha256(path) -> str:

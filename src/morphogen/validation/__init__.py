@@ -15,6 +15,9 @@ with them.
 * :mod:`morphogen.validation.notched_sheets`: the public virtual tests of Marek (2026) for the
   virtual fields method, notched steel sheets whose laws are known, simulated and measured
   as in an experiment (:func:`~morphogen.validation.notched_sheets.notched_test`);
+* :mod:`morphogen.validation.welded_sheets`: steel strips crossed by a laser weld, their
+  measured fields and force (Harte 2020), from which come the laws of the plate and of the zone
+  softened by the heat (:func:`~morphogen.validation.welded_sheets.identified`);
 * :mod:`morphogen.validation.composite_paths`: the 9,957 random loading paths of an
   elasto-plastic fibre composite of Wu et al. (2020), fetched at run time
   (:func:`~morphogen.validation.composite_paths.fetch_composite_paths`), the measure of the

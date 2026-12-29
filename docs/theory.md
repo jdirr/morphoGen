@@ -24,7 +24,7 @@ them by these numbers (§75); by theme:
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz, [§352](#352-fatigue-from-the-pores-of-a-scan-and-the-benchmark-amb2025-03-homogenizationpore_fatigue-validationambench_fatigue) Fatigue from the pores of a scan, and the benchmark AMB2025-03, [§361](#361-the-stiffness-of-a-cracked-wall-its-cracks-through-it-or-inside-analysiscrack_maps) The stiffness of a cracked wall, its cracks through it or inside, [§388](#388-fatigue-indicator-parameters-of-crystal-plasticity-and-their-extreme-values-homogenizationfatigue_indicators) Fatigue indicator parameters of crystal plasticity and their extreme values, [§389](#389-the-random-fatigue-limit-and-the-fatigue-of-printed-316l-against-its-diameter-homogenizationrandom_fatigue_limit-validationdiameter_fatigue) The random fatigue limit, and the fatigue of printed 316L against its diameter, [§397](#397-the-least-energy-of-a-crack-through-a-microstructure-fracturecrack_energy) The least energy of a crack through a microstructure |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS, [§364](#364-toolpaths-of-deposition-automationml-and-spirals-cut-into-turns-ioautomationml-iogcode) Toolpaths of deposition: AutomationML, and spirals cut into turns |
-| Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume, [§363](#363-heat-of-deposition-a-plate-under-its-toolpath-the-thermocouples-on-it-a-wall-that-grows-laserdeposition_heat) Heat of deposition: a plate under its toolpath, the thermocouples on it, a wall that grows, [§365](#365-the-heat-of-a-part-that-grows-bead-by-bead-laserdeposition) The heat of a part that grows bead by bead, [§366](#366-phases-and-hardness-over-many-thermal-cycles-and-the-walls-that-test-them-lasermulticycle-validationwaam_walls) Phases and hardness over many thermal cycles, [§367](#367-the-shape-of-a-deposited-wall-measured-on-its-scan-analysiswalls) The shape of a deposited wall, measured on its scan, [§370](#370-melt-pools-with-a-keyhole-and-lack-of-fusion-lasermeltpool) Melt pools with a keyhole, and lack of fusion, [§405](#405-the-laws-of-a-laser-track-and-of-the-metal-beside-it-from-one-test-laseridentification) The laws of a track and of the metal beside it, from one test |
+| Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume, [§363](#363-heat-of-deposition-a-plate-under-its-toolpath-the-thermocouples-on-it-a-wall-that-grows-laserdeposition_heat) Heat of deposition: a plate under its toolpath, the thermocouples on it, a wall that grows, [§365](#365-the-heat-of-a-part-that-grows-bead-by-bead-laserdeposition) The heat of a part that grows bead by bead, [§366](#366-phases-and-hardness-over-many-thermal-cycles-and-the-walls-that-test-them-lasermulticycle-validationwaam_walls) Phases and hardness over many thermal cycles, [§367](#367-the-shape-of-a-deposited-wall-measured-on-its-scan-analysiswalls) The shape of a deposited wall, measured on its scan, [§370](#370-melt-pools-with-a-keyhole-and-lack-of-fusion-lasermeltpool) Melt pools with a keyhole, and lack of fusion, [§405](#405-the-laws-of-a-laser-track-and-of-the-metal-beside-it-from-one-test-laseridentification) The laws of a track and of the metal beside it, from one test, [§435](#435-the-laws-of-a-steel-strip-crossed-by-a-laser-weld-measured-validationwelded_sheets-laseridentification) The laws of a steel strip crossed by a laser weld, measured |
 | Alloys, granular and cracked media | [§176](#176-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§177](#177-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§178](#178-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§179](#179-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§180](#180-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§181](#181-microstructures-of-steels-modelssteel) Steels, [§182](#182-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§183](#183-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§184](#184-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§185](#185-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification, [§186](#186-pre-cracked-media-networks-of-cracks-modelscracks-distributionspowerlaw) Pre-cracked media, [§187](#187-topologically-interlocked-structures-modelsinterlocking) Topologically interlocked structures, [§188](#188-discrete-assemblies-packings-of-grains-their-contacts-and-fabric-modelsgranular) Discrete assemblies |
 | Food microstructures | [§195](#195-the-espresso-puck-a-tamped-bed-of-ground-coffee-and-the-flow-through-it-modelscoffee-homogenizationpacked_beds) The espresso puck, [§196](#196-the-starchy-endosperm-of-wheat-starch-granules-in-cells-modelswheat) The starchy endosperm of wheat, [§197](#197-chocolate-the-chocolate-bar-and-its-snap-along-a-groove-modelschocolate-fracturebending) Chocolate, the chocolate bar and its snap along a groove, [§198](#198-the-parenchyma-of-fruits-cells-air-spaces-and-stone-cells-modelsfruit) The parenchyma of fruits, [§199](#199-the-coconut-endocarp-stone-cells-pits-and-vascular-bundles-modelscoconut) The coconut endocarp |
 | Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture, [§391](#391-the-stress-of-each-grain-of-a-part-whose-grains-are-not-meshed-homogenizationlocalization-structuresgrains) The stress of each grain of a part whose grains are not meshed, [§392](#392-grains-inside-a-part-meshed-and-computed-one-by-one-meshgrains-structuresresolved) Grains inside a part, meshed and computed one by one, [§394](#394-parts-shared-between-the-processes-of-a-cluster-feti-on-subdomains-of-whole-grains-structuresdomains) Parts shared between the processes of a cluster |
@@ -41743,6 +41743,25 @@ infinite, in place of a value.
 under a Gaussian weight (`displacement_gradient`), exact for a uniform gradient up to the edges.
 The window (4.2 standard deviations) is the length over which the strains are averaged.
 
+**A sheet of uneven thickness.** The force knows the mean thickness only, the gradients of the
+strain know the rest: a sheet thicker at one end strains less there. Taken as even, it gives the
+law parameters that it does not have, down to their signs (§406). `taper=True` adds two unknowns
+per test, the relative changes of the thickness along `x` and `y` from the middle of the points to
+their edge, the mean kept. The nodal forces are linear in them, and their virtual fields are drawn
+as those of the other parameters.
+
+**What is left of the balance.** The fit makes the works of a few virtual fields vanish. The
+imbalance over every displacement of the mesh, in the norm of their energy and over that of the
+force, tells what it leaves elsewhere (`FieldIdentification.balance_error`):
+
+$$\epsilon^2 = \frac{\sum_s \mathbf g(s)^T \mathbf K^+ \mathbf g(s)}
+{\sum_s F(s)^2\, \mathbf e_0^T \mathbf K^+ \mathbf e_0} .$$
+
+It is 0 for the right law and exact fields, whatever the virtual fields of the fit, and a few
+per cent with the noise. A law of the wrong kind can follow the force within 0.4 % and leave 59 %
+of the balance (§406). `FieldTest.check` gives the same two errors for a law found elsewhere, and
+`FieldTest.strains` how far the test strained each phase: no law is known beyond.
+
 **Checked on tests of known laws** (`validation.notched_sheets`). A. Marek published simulated
 tests of a notched steel sheet of 45 × 1.5 mm, made with another finite element code. Images of
 two cameras were drawn from the deformed meshes, with their noise, and correlated as those of a
@@ -41780,7 +41799,9 @@ Yld2000-2d, 0.82 % by Hill's criterion and 0.89 % by von Mises's, which already 
 
 *Checks* (`tests/test_virtual_fields.py`, `tests/test_laser_identification.py`): gradients exact
 for polynomials of the degree fitted, up to the edges; the four kinds of virtual fields find the
-laws of finite element tests again when they are given their fields; the stresses are those of
+laws of finite element tests again when they are given their fields, and the taper of a sheet with
+its law, of one test and of two; the balance left is nil for the right law and large for
+another that follows the force; the stresses are those of
 the finite elements, their derivatives those of finite differences; the errors above on the files
 of the record (`MORPHOGEN_NOTCHED_SHEETS`, their folder).
 
@@ -41837,11 +41858,13 @@ tracks, over the plastic strains that each reached:
 
 Elements half as wide leave the errors of the corrugated track (0.8 / 2.6 % and 1.5 / 3.4 %).
 
-*Limits.* This is a study in simulation, and its errors are the least to expect. The border of the
-tracks is taken as known and sharp, where a real one has a hardness gradient over some tenths of a
-millimetre; the two laws are of the right kind (Voce) and share their elasticity; the sheet is
-free of residual stresses, which a laser leaves, and stays flat. The track is through the
-thickness: a track in a part of it needs a law per layer, which one face does not show.
+*Limits.* This is a study in simulation, and its errors are the least to expect; §435 applies the
+method to a real strip crossed by a laser weld, where it holds what the table says of tracks
+across the pull. The border of the tracks is taken as known and sharp, where a real one has a
+hardness gradient over some tenths of a millimetre; the two laws are of the right kind (Voce) and
+share their elasticity; the sheet is free of residual stresses, which a laser leaves, and stays
+flat. The track is through the thickness: a track in a part of it needs a law per layer, which one
+face does not show.
 
 ## 406. A real test: the T-shaped specimen of a polyurethane adhesive (`validation.polyurethane`)
 
@@ -41849,41 +41872,93 @@ thickness: a track in a part of it needs a law per layer, which one face does no
 pulled as a T: a bar pulled at its top and held at its bottom, whose leg on one side is held at
 its end too, the displacements of 30 425 points followed in 63 images up to 58 N. The authors identified Mooney and Rivlin's law
 on it by the virtual fields method, `c₁₀ = −5.023` and `c₀₁ = 9.103` MPa. The record holds the
-displacements in pixels and the force; `polyurethane_field_test` reads them, the thickness (2.3
-mm) and the pixel (21 µm) from the paper. At the last image half of the points are stretched by
-more than 1.13, one in twenty by more than 1.37. The dumb-bells took no part in the fits below,
-which they judge: the last column is the error of §221, over their strains up to 0.3.
+displacements in pixels and the force; `polyurethane_field_test` reads them, with the thickness of
+the paper (2.3 mm) and the scale found below. At the last image half of the points are stretched by
+more than 1.13, one in twenty by more than 1.37. The dumb-bells took no part in the fits, which
+they judge.
 
-| Law | Virtual fields | c₁₀, c₂₀, c₃₀ or c₁₀, c₀₁ (MPa) | Force of the T | Dumb-bells |
-|---|---|---|---|---|
-| Yeoh | sensitivity | 3.63, −4.95, 4.20 | 3.2 % | 5.0 % |
-| Yeoh | uniform | 3.84, −5.99, 6.22 | 1.0 % | 6.8 % |
-| Yeoh | mesh | 4.00, −7.62, 8.21 | 2.6 % | 6.7 % |
-| Mooney–Rivlin | sensitivity | −8.50, 12.43 | 8.8 % | 19.5 % |
-| Mooney–Rivlin | uniform | −8.41, 12.75 | 0.4 % | 10.9 % |
-| Mooney–Rivlin | mesh | 2.96, −0.26 | 9.2 % | 12.4 % |
-| Mooney–Rivlin, published | the authors' | −5.023, 9.103 | | 2.7 % |
+**The scale of the images: 32.5 µm per pixel.** The stresses go as its inverse, and the table of
+the paper gives 21 µm. Three lengths measured in the images give another value:
 
-* **Yeoh's law is found from the T and predicts the dumb-bells** within 5 to 7 %, whichever the
-  virtual fields; the dumb-bells themselves scatter by 4 %.
-* **Mooney and Rivlin's is not.** Its parameters depend on the virtual fields to the point of their
-  signs, though the uniform field follows the force within 0.4 %. The published parameters are not
-  found again here. They predict the dumb-bells better than any of these fits, and the force of
-  the T computed with them exceeds the one measured by 6 % at the start and 20 % at the end.
-* **The scale of the images is in doubt, and the stresses go as its inverse.** The table of the
-  paper gives 21 µm per pixel. Its drawing and its figures give 32 to 33: the heads, 32 mm wide,
-  cover 986 pixels, the 55.8 mm between the heads 1725, and the grip moves by 334 pixels for the
-  11.1 mm plotted. The dumb-bells side with the table: at 32.5 µm, the same three fits of Yeoh's
-  law miss them by 20 to 22 %, too soft. Only the authors can tell; `pixel` sets it.
+* the outline of the points, fitted to the dimensions of the drawing: 32.5 µm, its 681 points
+  within 0.18 mm of the drawing (0.60 mm at 21 µm); 32.2 to 32.5 with any side left out;
+* the leg, 12 mm wide, covers about 370 pixels, 7.8 mm at 21 µm;
+* the grip travels by some 340 pixels for the 11.1 mm that the paper plots. This one owes nothing to
+  the drawing.
 
-*Limits.* A misfit of 3.5 % stays between the measured displacements and an elastic specimen of
-even thickness, whatever its Poisson's ratio, from the smallest loads on; the paper reports
-thicknesses that differ. One specimen was tested. The behaviour is taken as elastic and
-incompressible, as the authors do.
+At 21 µm an image would be 53.8 mm high (2560 pixels), and could not show whole, as it does, the
+55.8 mm between the grips. The table also gives images 1810 pixels wide, where those of the record
+have 1988: it does not describe this recording. An earlier version of these notes read the test
+at 21 µm and left the question to the authors; the images answer it.
+
+**The laws found**, all the images fitted. "Balance": what the law leaves of it (§404). The last
+column is the error on the dumb-bells, over their strains up to 0.3, then the one factor on the
+law that brings it closest to them and the error left:
+
+| Law | Virtual fields | c₁₀, c₂₀, c₃₀ or c₁₀, c₀₁ (MPa) | Taper x, y | Force | Balance | Dumb-bells |
+|---|---|---|---|---|---|---|
+| Yeoh | sensitivity | 2.35, −3.20, 2.72 | | 3.2 % | 15.7 % | 21 %; × 1.46: 3.1 % |
+| Yeoh | uniform | 2.48, −3.87, 4.02 | | 1.0 % | 15.6 % | 20 %; × 1.42: 3.3 % |
+| Yeoh | mesh | 2.58, −4.92, 5.30 | | 2.6 % | 14.6 % | 23 %; × 1.47: 5.9 % |
+| Yeoh | sensitivity | 2.43, −2.59, 1.93 | −0.10, −0.19 | 3.1 % | 12.8 % | 16 %; × 1.31: 3.1 % |
+| Yeoh | mesh | 2.62, −3.78, 3.55 | −0.14, −0.16 | 1.5 % | 12.2 % | 17 %; × 1.32: 3.2 % |
+| Mooney–Rivlin | sensitivity | −5.49, 8.03 | | 8.8 % | 57 % | 36 %; × 2.05: 11 % |
+| Mooney–Rivlin | uniform | −5.43, 8.24 | | 0.4 % | 59 % | 30 %; × 1.74: 8.0 % |
+| Mooney–Rivlin | mesh | 1.92, −0.17 | | 9.2 % | 28 % | 21 %; × 1.39: 10 % |
+| Mooney–Rivlin | mesh | 2.93, −0.81 | −0.24, −0.35 | 8.3 % | 20 % | 12 %; × 1.09: 11 % |
+
+**Why Mooney and Rivlin's parameters are not found again.** Those of this table change with the
+virtual fields, to the point of their signs. The specimen, the noise or the law? A twin of the test
+tells (`examples/polyurethane_twin.py`): finite elements on the measured region, the measured
+displacements imposed at the three held ends, a noise of 0.03 pixel, a sheet of taper
+(−0.05, −0.26), and a law that is known. Its fields, read as those of the test with all the
+displacements of the mesh:
+
+| Law of the twin | Law fitted | Sheet taken as even | Taper found with the law |
+|---|---|---|---|
+| Mooney–Rivlin 2, 1 | Mooney–Rivlin | −0.67, 3.61; balance 13 % | 1.93, 0.95; balance 2.9 % |
+| Yeoh 2.52, −2.9, 2.3 | Mooney–Rivlin | −2.32, 4.67; balance 20 % | −0.90, 3.39; balance 9.4 % |
+| Yeoh 2.52, −2.9, 2.3 | Yeoh | 2.46, −4.82, 5.26; balance 12 % | 2.41, −2.78, 2.22; balance 2.8 % |
+
+* **The test holds Mooney and Rivlin's law**, within 5 %, when the sheet follows it and its
+  uneven thickness is accounted for.
+* **This adhesive does not follow it.** From a strain of 0.02 to 0.3 its stress is multiplied
+  by 5 to 8 in the fits of Yeoh's law above and by 6.0 to 6.4 in the dumb-bells, where Mooney and
+  Rivlin's law with two positive parameters gives 9.4 at the least. The fit makes up for it
+  with a negative `c₁₀` and a large `c₀₁`, on the twin of Yeoh's law as on the specimen with the
+  sensitivity and the uniform fields. The parameters are then those of the strains that the
+  virtual fields weigh the most, and no value is the right one. The uniform field shows it well:
+  the force within 0.4 %, and 59 % of the balance left.
+* **The published pair** describes the dumb-bells within 2.7 %; the least-squares fit of the law
+  to these up to a strain of 0.17 is close to it (−5.15, 9.13). On the T, it gives 1.46 to 1.70
+  times the measured force at 32.5 µm per pixel, and 0.95 to 1.10 times at the 21 µm of the table
+  (`FieldTest.check`; the force once the pull is under way).
+
+So Yeoh's law is the one to take from this test, with the taper found beside it. Up to a strain of
+0.3, the curves of the three choices of virtual fields lie within 5 to 14 % of one another for an
+even sheet, and those of two of them within 1 to 7 % with the taper. The displacements at small load
+ask for a taper too: finite elements miss them by 0.063 mm (root mean square) with an even
+sheet and by 0.010 mm with changes of −0.05 and −0.27.
+
+**What is left open: the adhesive of the T is softer than that of the dumb-bells**, by a factor of
+1.3 at every strain (1.4 to 1.5 for an even sheet); the shape of the two curves is the same within
+3 %. The images show it without any law: in the upper bar, which carries the whole force, the
+nominal stress is 1.5 to 1.7 times lower than that of the dumb-bells at the same strain, and in
+the lower bar, which carries about 0.8 of it, 1.15 to 1.3 times lower. At 21 µm per pixel this gap
+would vanish, which made the scale of the table look right; the lengths above rule it out. The
+mean thickness of the specimen, its rate, another batch, or the strain of the dumb-bells, which is
+that of the machine, can each make such a factor, and the record does not tell them apart.
+
+*Limits.* 12 % of the balance stays with the best fit, for 3 % on the twin of the same noise:
+maps of the thickness up to the fourth degree lower it to 11 % only. A stiffness that varies along
+the sheet does what a taper does, and the two cannot be told apart. One specimen was tested. The
+behaviour is taken as elastic and incompressible, as the authors do.
 
 *Checks* (`tests/test_validation.py`, `tests/test_laser_identification.py`): files of the form of
-the record written from a known law and read back, the law found again; Yeoh's parameters above
-on the files of the record (`MORPHOGEN_POLYURETHANE`, their folder).
+the record written from a known law and read back, the law found again; on the files of the
+record (`MORPHOGEN_POLYURETHANE`, their folder), the width of the leg in the images, Yeoh's
+parameters above with and without the taper, the ratio to the dumb-bells, and the balance that
+Mooney and Rivlin's law leaves.
 
 ## 407. Cells grown by reaction and diffusion, against a database (`validation.reaction_cells`)
 
@@ -42628,6 +42703,69 @@ matrices with the moduli $\partial^2\psi/\partial F^2$ of each layer, their loss
 alone, to $2 \times 10^{-3}$. Two rigid masses on springs $10^{9}$ times lighter resonate at
 $\sqrt{2K/m}$, next to three translations. The elastica has, under a small displacement, the
 stiffness of the flexibility of its centre line.
+
+## 435. The laws of a steel strip crossed by a laser weld, measured (`validation.welded_sheets`, `laser.identification`)
+
+**The question.** §405 identifies the laws of a laser track and of the metal beside it on simulated
+tests. Does it hold on a real sheet that a laser has treated, with its measured noise, its gradual
+borders and its scatter?
+
+**The data** (Harte 2020; Harte et al. 2020). Four strips of Eurofer-97, a ferritic-martensitic
+steel for fusion reactors, 0.73 to 0.95 mm thick, their gauge 2.9 mm wide: the plate, and the
+plate welded by a laser without filler, each as it is and after a heat treatment. The weld lies
+across the pull. The displacements of the surface were measured by stereo correlation every 0.09
+mm, a thousand images a test, with the force. `welded_sheets.fetch` reads the 6.5 GB archive by
+ranges of bytes, and keeps 31 images of each test, two of them past the largest force. The strains
+are taken over windows of 0.6 mm, where their noise is 0.012 %.
+
+**The laws.** Three phases along the welded strip: the plate, the zone softened by the heat on both
+sides of the weld, and the metal melted by the laser, their borders read on the profile of the
+strain. Each has Swift's law `K (e₀ + p)^n` under von Mises's criterion, `e₀` such that the yield
+stress is 300 MPa; Young's modulus is 210 GPa. The flow stress (MPa) at six plastic strains:
+
+| Strip, phase | K (MPa), n | 0.002 | 0.005 | 0.01 | 0.02 | 0.03 | 0.05 |
+|---|---|---|---|---|---|---|---|
+| plate alone | 942.5, 0.0827 | 564 | 608 | 644 | 682 | 705 | 736 |
+| welded strip, plate | 943.2, 0.0803 | 573 | 616 | 652 | 689 | 712 | 741 |
+| welded strip, softened zone | 981.6, 0.1159 | 479 | 532 | 576 | 624 | 654 | 694 |
+| welded strip, melted metal | unknown | | | | | | |
+| plate, heat treated | 804.5, 0.0736 | 509 | 545 | 573 | 603 | 621 | 645 |
+| welded strip, heat treated, one phase | 752.8, 0.0761 | 469 | 503 | 530 | 559 | 576 | 599 |
+
+* **The law of the plate is found twice**, on the strip without a weld and beside the weld, by two
+  independent tests: the two flow curves are within 1.5 % of each other. This is the check that a
+  simulation cannot give.
+* **The softened zone** flows at a stress 16 % lower at a plastic strain of 0.002 and 6 % lower at
+  0.05. Its borders moved by 0.3 mm change it by 3 %.
+* **The law of the melted metal is not to be had from this test**, as §405 found for tracks across
+  the pull: it is in series with softer metal, and half of it stays below a strain of 0.39 %, 95 %
+  below 0.56 %. Its flow stress at 0.002 goes from 609 to 1204 MPa with the virtual fields and the
+  borders. The test gives a lower bound: this metal is still nearly elastic under the 677 MPa of
+  the largest force.
+* **After the heat treatment** the weld no longer stands apart, and the strip is described by one
+  law, 7 to 8 % below the plate treated alike. The latter varies as much along itself (483 to 537
+  MPa at a strain of 0.5 %): the difference may be that of two places of the plate.
+
+The force is followed within 0.8 to 1.5 %, with 7 to 8 % of the balance left. The condition number
+is 9 for the plate and 119 for the three phases of the weld. Windows of 0.4 or 0.9 mm, Ludwik's
+law or a Young's modulus of 217 GPa change the flow stresses by about 1 %.
+
+**The strength along the strip without any law** (`laser.strength_profile`). Where the zones lie
+across the pull, each section carries the whole force: the nominal stress at which a band of the
+strip reaches a given strain is its local proof stress. At 0.5 % of strain: 550 to 559 MPa along
+the plate alone, 555 to 563 beside the weld, 511 to 533 in the softened zone, never reached in the
+weld. The laws above say the same.
+
+*Limits.* The section of the gauge is not given with precision: the elastic slope and the width of
+the points differ by about 4 %, an uncertainty of all the stresses that the comparisons between
+strips do not share. One strip of each kind was tested. The laws are those of the whole thickness,
+from the displacements of one face, up to the largest force. The weld goes through the thickness
+and across the pull: the law of a laser-hardened metal still needs a sheet whose track follows the
+pull with a slope (§405), and no such test with its measured fields was found in the open.
+
+*Checks* (`tests/test_laser_identification.py`): files of the form of the record, read back; the
+profile of a strip of three known metals; the laws of the plate and of the weld above on the files
+of the record (`MORPHOGEN_WELDED_SHEETS`, their folder). `examples/welded_sheets.py` prints it all.
 
 ## References
 
@@ -45740,6 +45878,10 @@ See [specification.md](specification.md#14-references). In addition:
   *Exp. Mech.* 60, 639–664.
 * Marek, A. (2026). Virtual tests for the Virtual Fields Method, version 1.0. Zenodo,
   doi:10.5281/zenodo.25641009 (CC BY 4.0).
+* Harte, A. (2020). Full field deformation data: Laser welded Eurofer-97. Zenodo,
+  doi:10.5281/zenodo.3696794 (Apache 2.0).
+* Harte, A., Dawson, H., Bowden, D., Spencer, R., Kirk, S., Gorley, M. (2020). Deformation
+  heterogeneity in laser-welded Eurofer. *Fusion Eng. Des.* 161, 111860.
 * Tortorelli, D. A., Michaleris, P. (1994). Design sensitivity analysis: overview and review.
   *Inverse Probl. Eng.* 1, 71–105.
 * Yang, J. (2006). *Analysis of Piezoelectric Devices*. World Scientific, Singapore.

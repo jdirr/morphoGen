@@ -129,6 +129,7 @@ from morphogen.laser.identification import (
     PlasticSheet,
     law_error,
     pattern_test,
+    strength_profile,
     track_labels,
 )
 from morphogen.laser.materials import (
@@ -306,6 +307,7 @@ __all__ = [
     "sieverts_nitrogen",
     "spot_opening",
     "straight_wall",
+    "strength_profile",
     "tensile_test",
     "three_point_bending",
     "topology",

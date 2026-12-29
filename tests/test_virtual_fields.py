@@ -141,10 +141,11 @@ def test_hyperelastic_derivatives_match_finite_differences():
             np.testing.assert_allclose(P[..., i, j], slope, atol=1e-8)
 
 
-def held_sheet(law, n=16, pull=0.35, steps=4):
+def held_sheet(law, n=16, pull=0.35, steps=4, taper=(0.0, 0.0)):
     """A square sheet of 10 mm held by its lower side and the lower half of its left side,
     pulled by its upper side: bilinear elements, Newton's method with the stiffness of finite
-    differences of the stresses. Its points of integration, gradients and forces."""
+    differences of the stresses; its thickness 2 mm on average, ``taper`` its changes from the
+    middle to the outer points. Its points of integration, gradients and forces."""
     h = 10.0 / n
     node = np.arange((n + 1) ** 2).reshape(n + 1, n + 1)
     quads = np.stack([node[:-1, :-1], node[1:, :-1], node[1:, 1:], node[:-1, 1:]], -1).reshape(
@@ -174,7 +175,9 @@ def held_sheet(law, n=16, pull=0.35, steps=4):
     bottom, top = X[:, 1] < 1e-9, X[:, 1] > 10 - 1e-9
     left = (X[:, 0] < 1e-9) & (X[:, 1] < 5 + 1e-9)
     fixed = np.repeat(bottom | top | left, 2)
+    half = 0.5 * np.ptp(points, axis=0)
     volume = 0.25 * h * h * 2.0
+    weight = np.repeat(1.0 + (points - 5.0) / half @ np.array(taper), 4) * volume
     u = np.zeros(2 * len(X))
     gradients, forces = [], []
     stress = lambda F: law.piola(F[None], derivatives=False)[0][0]  # noqa: E731
@@ -183,7 +186,7 @@ def held_sheet(law, n=16, pull=0.35, steps=4):
         for _ in range(30):
             F = np.eye(2) + (B @ u).reshape(-1, 2, 2)
             P = stress(F)
-            f = B.T @ P.ravel() * volume
+            f = B.T @ (P.ravel() * weight)
             if np.linalg.norm(f[~fixed]) < 1e-11 * max(np.linalg.norm(f[fixed]), 1e-9):
                 break
             D = np.zeros((len(F), 4, 4))
@@ -193,7 +196,7 @@ def held_sheet(law, n=16, pull=0.35, steps=4):
                 D[:, :, m] = (stress(F + d) - stress(F - d)).reshape(-1, 4) / 2e-6
             at = np.arange(4 * len(F)).reshape(-1, 4)
             r, c = np.repeat(at, 4, axis=1).ravel(), np.tile(at, (1, 4)).ravel()
-            K = B.T @ sparse.csr_matrix((D.ravel() * volume, (r, c))) @ B
+            K = B.T @ sparse.csr_matrix((D.ravel() * np.repeat(weight, 4), (r, c))) @ B
             u[~fixed] -= spsolve(K[~fixed][:, ~fixed].tocsc(), f[~fixed])
         else:
             raise AssertionError("no equilibrium")
@@ -235,6 +238,72 @@ def test_a_side_that_holds_the_sheet_must_be_told(mooney):
     free = replace(test, held=(False, False))
     fit = identify_fields(HyperelasticSheet({"c10": 1.0, "c01": 1.0}), free)
     assert np.abs(fit.values / law.values - 1.0).max() > 0.02
+
+
+@pytest.mark.parametrize("fields", ("sensitivity", "mesh"))
+def test_a_taper_of_the_thickness_is_found_with_the_law(mooney, fields):
+    """A sheet thicker at one side, taken as even, gives Mooney and Rivlin's parameters that it
+    does not have, though the force is followed; its taper found with them, both are exact."""
+    law, even = mooney
+    taper = (-0.08, -0.25)
+    points, F, force, area = held_sheet(law, taper=taper)
+    test = replace(even, points=points, gradients=F, force=force, areas=area)
+    start = HyperelasticSheet({"c10": 1.0, "c01": 1.0})
+    blind = identify_fields(start, test, fields=fields)
+    assert np.abs(blind.values / law.values - 1.0).max() > 0.1
+    assert blind.balance_error() > 0.05
+    fit = identify_fields(start, test, fields=fields, taper=True)
+    assert fit.names == ("c10", "c01", "taper_x", "taper_y")
+    assert fit.converged
+    np.testing.assert_allclose(fit.values, [*law.values, *taper], atol=1e-5)
+    np.testing.assert_allclose(fit.tests[0].taper, taper, atol=1e-5)
+    assert fit.balance_error() < 1e-5
+    np.testing.assert_allclose(fit.law.values, law.values, atol=1e-5)
+    # the sheet that carries its taper needs no more looking for it
+    again = identify_fields(start, fit.tests[0], fields=fields)
+    np.testing.assert_allclose(again.values, law.values, atol=1e-5)
+    assert fit.check_steps()["stress"] < 1e-4
+
+
+def test_a_taper_for_each_of_two_tests(mooney):
+    law, even = mooney
+    points, F, force, area = held_sheet(law, taper=(0.1, 0.0))
+    test = replace(even, points=points, gradients=F, force=force, areas=area)
+    fit = identify_fields(law, [even, test], taper=True)
+    assert fit.names[2:] == ("taper_x(0)", "taper_y(0)", "taper_x(1)", "taper_y(1)")
+    np.testing.assert_allclose(fit.values, [*law.values, 0.0, 0.0, 0.1, 0.0], atol=1e-5)
+
+
+def test_the_balance_tells_a_law_of_the_wrong_kind(mooney):
+    """The uniform field asks for the force alone: a law of another kind gives it, and leaves
+    the sheet out of balance; ``check`` reads the same errors without a fit."""
+    law, test = mooney
+    right = identify_fields(HyperelasticSheet({"c10": 1.0, "c01": 1.0}), test, fields="uniform")
+    wrong = identify_fields(
+        HyperelasticSheet({"c01": 0.5, "c20": 0.01, "c02": 0.01}), test, fields="uniform"
+    )
+    assert right.balance_error() < 1e-6
+    assert wrong.force_error() < 0.005
+    assert wrong.balance_error() > 5 * wrong.force_error()
+    assert test.check(law) == pytest.approx({"force": 0.0, "balance": 0.0}, abs=1e-6)
+    seen = test.check(wrong.law)
+    assert seen["force"] == pytest.approx(wrong.force_error(), rel=1e-9)
+    assert seen["balance"] == pytest.approx(wrong.balance_error(), rel=1e-9)
+    # twice as stiff: the force and the balance are off by what the sheet carries
+    assert test.check(HyperelasticSheet({"c10": 0.8, "c01": 0.3}))["balance"] == pytest.approx(
+        1.0, abs=0.5
+    )
+
+
+def test_the_strain_that_each_phase_reached():
+    x = grid(8, 4)
+    label = (x[:, 0] > 4.0).astype(int)
+    F = np.tile(np.eye(2), (2, len(x), 1, 1))
+    F[1, label == 0] = np.diag([np.exp(0.2), 1.0])
+    F[1, label == 1] = [[np.cos(0.3), -np.sin(0.3)], [np.sin(0.3), np.cos(0.3)]]  # a rotation
+    test = FieldTest(x, F, [0.0, 1.0], 1.0, 1.0, labels=label)
+    np.testing.assert_allclose(test.strains(), [[0.2, 0.2], [0.0, 0.0]], atol=1e-12)
+    assert test.strains((0.5,)).shape == (2, 1)
 
 
 def test_two_tests_together_and_one_parameter_kept(mooney):
@@ -284,6 +353,8 @@ def test_tests_and_calls_that_make_no_sense_are_refused():
         FieldTest(x, F * np.nan, [1.0, 2.0], 1.0, 1.0)
     with pytest.raises(ValueError, match="beyond the ends"):
         FieldTest(x, F, [1.0, 2.0], 1.0, 1.0, ends=(1.0, 3.0))
+    with pytest.raises(ValueError, match="taper"):
+        FieldTest(x, F, [1.0, 2.0], 1.0, 1.0, taper=(0.7, 0.7))
     test = FieldTest(x, F, [1.0, 2.0], 1.0, 1.0)
     with pytest.raises(ValueError, match="fields"):
         identify_fields(law, test, fields="random")

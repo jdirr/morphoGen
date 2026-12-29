@@ -262,33 +262,46 @@ from morphogen.behaviours import HyperelasticSheet, identify_fields
 from morphogen.validation import fetch_polyurethane_fields, polyurethane_field_test
 
 fetch_polyurethane_fields("adhesive")
-test = polyurethane_field_test("adhesive")  # 21 µm per pixel, 2.3 mm thick, as in the paper
-fit = identify_fields(HyperelasticSheet({"c10": 2.0, "c20": 0.01, "c30": 0.01}), test)
+test = polyurethane_field_test("adhesive")  # 2.3 mm thick, 32.5 µm per pixel
+start = HyperelasticSheet({"c10": 2.0, "c20": 0.01, "c30": 0.01})
+fit = identify_fields(start, test, fields="mesh", taper=True)
 print(fit.table())
 print(fit.law.tension([1.02, 1.05, 1.1, 1.2, 1.3]))  # nominal stress, MPa
 ```
 
-Two laws, each with three choices of the virtual displacements that weigh the measured
-fields; the last column is the error of §2 on the dumb-bells, over their strains up to 0.3:
+**The scale of the images first**, since the stresses go as its inverse. The table of the paper
+gives 21 µm per pixel, and it does not describe this recording. The outline of the points against
+the drawing, the 12 mm of the leg (370 pixels) and the travel of the grip (some 340 pixels for
+11.1 mm) all give 32.5 µm; at 21 µm the images would be too small to show the whole specimen, as
+they do. An earlier version of this page used the 21 µm of the table.
 
-| Law | Virtual fields | Parameters (MPa) | Force of the T | Dumb-bells |
-|---|---|---|---|---|
-| Yeoh | sensitivity | 3.63, −4.95, 4.20 | 3.2 % | 5.0 % |
-| Yeoh | uniform | 3.84, −5.99, 6.22 | 1.0 % | 6.8 % |
-| Yeoh | mesh | 4.00, −7.62, 8.21 | 2.6 % | 6.7 % |
-| Mooney-Rivlin | sensitivity | −8.50, 12.43 | 8.8 % | 19.5 % |
-| Mooney-Rivlin | uniform | −8.41, 12.75 | 0.4 % | 10.9 % |
-| Mooney-Rivlin | mesh | 2.96, −0.26 | 9.2 % | 12.4 % |
-| Mooney-Rivlin, published | the authors' | −5.023, 9.103 | | 2.7 % |
+Two laws, each with three choices of the virtual displacements that weigh the measured fields.
+"Taper": the relative change of the thickness from the middle of the specimen to its edge, across
+and along the pull, found with the law (`taper=True`). "Balance": the part of the equilibrium that
+the law leaves over the whole specimen. The last column is the error of §2 on the dumb-bells, over
+their strains up to 0.3, then the error that a single factor on the law would leave:
 
-* **One specimen gives Yeoh's law**, and the law predicts the dumb-bells within 5 to 7 %, whichever
-  the virtual displacements; the dumb-bells scatter by 4 %.
-* **It does not give Mooney and Rivlin's.** The parameters change with the virtual displacements, to
-  the point of their signs. The fit that follows the force the best (0.4 %) misses the dumb-bells
-  by 11 %: a good balance on the test fitted is, here too, no validation. The published
-  parameters are not found again; they predict the dumb-bells better than these fits do.
-* **The scale of the images is in doubt.** The table of the paper gives 21 µm per pixel; its
-  drawing and its figures give 32 to 33, and the stresses go as the inverse of the scale. The
-  dumb-bells side with the table: at 32.5 µm the three fits of Yeoh's law miss them by 20 to
-  22 %. Only the authors can tell. `polyurethane_field_test(..., pixel=0.0325)` reads the
-  test at the other scale.
+| Law | Virtual fields | Parameters (MPa) | Taper | Force of the T | Balance | Dumb-bells |
+|---|---|---|---|---|---|---|
+| Yeoh | sensitivity | 2.35, −3.20, 2.72 | | 3.2 % | 15.7 % | 21 %; × 1.46: 3.1 % |
+| Yeoh | uniform | 2.48, −3.87, 4.02 | | 1.0 % | 15.6 % | 20 %; × 1.42: 3.3 % |
+| Yeoh | mesh | 2.58, −4.92, 5.30 | | 2.6 % | 14.6 % | 23 %; × 1.47: 5.9 % |
+| Yeoh | mesh | 2.62, −3.78, 3.55 | −0.14, −0.16 | 1.5 % | 12.2 % | 17 %; × 1.32: 3.2 % |
+| Mooney-Rivlin | sensitivity | −5.49, 8.03 | | 8.8 % | 57 % | 36 %; × 2.05: 11 % |
+| Mooney-Rivlin | uniform | −5.43, 8.24 | | 0.4 % | 59 % | 30 %; × 1.74: 8.0 % |
+| Mooney-Rivlin | mesh | 1.92, −0.17 | | 9.2 % | 28 % | 21 %; × 1.39: 10 % |
+
+* **Yeoh's law is found from the T, and has the shape of the curves of the dumb-bells** within 3 %.
+  Its level is not theirs: the adhesive of the T comes out 1.3 times softer (1.4 to 1.5 if its
+  thickness is taken as even). The mean thickness of the specimen, the batch, the rate, or the
+  strain of the dumb-bells, taken from the machine, could each explain it; the record does not say
+  which. At the 21 µm of the table the gap would vanish, but the images exclude that scale.
+* **Mooney and Rivlin's law is not found, because this adhesive does not follow it.** Its
+  parameters change with the virtual displacements, to the point of their signs. A twin of the
+  test by finite elements (`examples/polyurethane_twin.py`) shows that the specimen is not to
+  blame: from a sheet that follows this law, 2 and 1 MPa come back as 1.93 and 0.95, the taper
+  found with them. From a sheet of Yeoh's law, a fit of Mooney and Rivlin's gives a negative `c10`
+  and a large `c01`, the signs published.
+* **The force alone does not tell.** The fit of Mooney and Rivlin's law that follows the force the
+  best (0.4 %) leaves 59 % of the balance. A good match on the test fitted is, here too, no
+  validation; look at `fit.balance_error()`.

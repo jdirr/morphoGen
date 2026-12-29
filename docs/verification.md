@@ -233,8 +233,16 @@ The case studies that compare are written so that each step can be checked:
   and the ranges of strain they were not fitted to (`cross_validate`), and read only up to
   the stretch where they stop rising (`stable_range`): within the range of the fit they
   miss by a few per cent, beyond it by up to 80 %. Yeoh's law, identified from the measured
-  fields of a T-shaped specimen, predicts the dumb-bells within 5 to 7 %; Mooney and Rivlin's
-  is not determined by that test, and the published parameters are not found again.
+  fields of a T-shaped specimen, has the shape of the curves of the dumb-bells within 3 %, but
+  comes out 1.3 times softer, a gap that the record does not explain. Mooney and Rivlin's law,
+  published for it, leaves more than half of the balance of the specimen: the adhesive does not
+  follow it. The scale of the images is measured in them, 32.5 µm per pixel for 21 in the table of
+  the paper.
+* The laws of a real steel strip crossed by a laser weld, from its measured fields
+  (`morphogen.validation.welded_sheets`, [theory notes](theory.md) §435; the data of Harte 2020):
+  the law of the plate beside the weld is that of the plate alone, tested apart, within 1.5 %; the
+  zone softened by the heat has its own; the metal of the weld stays elastic, and the test does not
+  give its law.
 * The laws of simulated notched sheets, known, from their fields measured through the images of
   virtual cameras (`morphogen.validation.notched_sheets`, [theory notes](theory.md) §404; the
   data of Marek 2026, made with another finite element code): the flow curve of a von Mises steel

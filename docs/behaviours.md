@@ -541,17 +541,27 @@ print(fit.table())  # c10 0.6, c01 0.2, their errors, the condition number, the 
   Rivlin's, Yeoh's) and, for metals, `morphogen.laser.PlasticSheet`: Ludwik's, Voce's or Swift's
   hardening with von Mises's, Hill's or Barlat's Yld2000-2d criterion ([laser
   treatment](laser.md) uses it for the two metals of a treated sheet).
+* `taper=True` finds, with the law, a sheet thicker at one side than at the other (cast, printed,
+  ground by hand). Taken as even, such a sheet gives parameters that its material does not have.
+* `balance_error` tells what the law leaves of the equilibrium over the whole sheet: a few per
+  cent for the right law, several tens for a law of the wrong kind, even one that follows the
+  force. `test.check(law)` gives it for a law found elsewhere, published for instance, without any
+  fit.
+* `test.strains()` gives the strain that each phase reached: a law is known up to there.
 * `condition` tells whether the test holds the parameters apart, and a parameter that it does not
   see comes out as unknown. `check_steps` tells whether the images are frequent enough. A force
   followed closely proves little: on simulated tests of a rolled sheet, the uniform virtual field
   follows three forces within 0.2 % with an equibiaxial yield stress 42 % too low. Keep a
   test aside and predict it.
 
-On public simulated tests measured through images of virtual cameras, the flow curve of a von Mises
-steel is found within 0.2 %, and the ten parameters of an anisotropic one from three tests with its
-yield stresses within 0.6 % (`morphogen.validation.notched_sheets`). On a real T-shaped
-specimen of an adhesive, Yeoh's law predicts within 5 % the dumb-bells it was not fitted to, and
-Mooney and Rivlin's fails to be determined ([case study](case_polyurethane.md)).
+On public simulated tests measured through images of virtual cameras, the flow curve of a von
+Mises steel is found within 0.2 %, and the ten parameters of an anisotropic one from three tests
+with its yield stresses within 0.6 % (`morphogen.validation.notched_sheets`). On real strips of
+steel, the law of the plate is the same within 1.5 % beside a laser weld and without one ([laser
+treatment](laser.md)). On a real T-shaped specimen of an adhesive, Yeoh's law has the shape of the
+curves of dumb-bells it was not fitted to within 3 %, at a level 1.3 times lower that the record
+does not explain; Mooney and Rivlin's law leaves half of the balance ([case
+study](case_polyurethane.md)).
 
 ## Z-mat material files
 

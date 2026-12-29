@@ -18,6 +18,7 @@ from morphogen.laser import (
     law_error,
     make_pattern,
     pattern_test,
+    strength_profile,
     tensile_test,
     track_labels,
     yld2000_profile,
@@ -29,6 +30,7 @@ from morphogen.validation import (
     notched_sheets,
     polyurethane_curves,
     polyurethane_field_test,
+    welded_sheets,
 )
 
 ALPHA = notched_sheets.TRUTH["yld2000"]["alpha"]
@@ -318,9 +320,125 @@ def test_the_law_of_the_t_shaped_specimen():
     dumb-bells of the same adhesive, which it was not fitted to."""
     pytest.importorskip("h5py")
     test = polyurethane_field_test(os.environ["MORPHOGEN_POLYURETHANE"])
-    fit = identify_fields(HyperelasticSheet({"c10": 2.0, "c20": 0.01, "c30": 0.01}), test)
-    np.testing.assert_allclose(fit.values, [3.63, -4.95, 4.20], atol=0.02)
+    x, y = test.points.T
+    leg = [np.ptp(y[x == v]) for v in np.unique(x[x < x.min() + 12.0])]
+    assert min(leg) == pytest.approx(12.0, abs=0.3)  # mm, the drawing: the scale of the images
+    start = HyperelasticSheet({"c10": 2.0, "c20": 0.01, "c30": 0.01})
+    even = identify_fields(start, test)
+    np.testing.assert_allclose(even.values, [2.345, -3.195, 2.717], atol=0.02)
+    fit = identify_fields(start, test, fields="mesh", taper=True)
+    np.testing.assert_allclose(fit.values, [2.619, -3.784, 3.551, -0.141, -0.159], atol=0.02)
+    assert fit.balance_error() == pytest.approx(0.122, abs=0.003)
+    assert even.balance_error() > 0.15
+    # softer than the dumb-bells by about a quarter at every strain, the shape of their curve
+    ratio = []
     for strain in (0.02, 0.05, 0.1, 0.2, 0.3):
         bells = [np.interp(strain, c.strain, c.nominal) for c in polyurethane_curves()
                  if c.break_strain >= strain]  # fmt: skip
-        assert float(fit.law.tension(1.0 + strain)) == pytest.approx(np.mean(bells), rel=0.12)
+        ratio.append(np.mean(bells) / float(fit.law.tension(1.0 + strain)))
+    assert 1.2 < min(ratio) and max(ratio) < 1.6
+    # Mooney and Rivlin's: the force followed, the sheet out of balance
+    mooney = identify_fields(HyperelasticSheet({"c10": 1.0, "c01": 1.0}), test, fields="uniform")
+    np.testing.assert_allclose(mooney.values, [-5.434, 8.235], atol=0.02)
+    assert mooney.force_error() < 0.005 and mooney.balance_error() > 0.5
+
+
+# -- a real sheet crossed by a laser weld ------------------------------------------------
+
+
+def _field_file(points, moves, valid) -> bytes:
+    """An image as the correlation program of the record writes it."""
+    names = ["x [mm]", "y [mm]", "z [mm]", "Vx", "Vy", "Vz", "angle [\xb0]", "isValid"]
+    head = ['TITLE = "a"', "VARIABLES = " + ", ".join(f'"{n}"' for n in names), "ZONE", "STRAND"]
+    rows = [
+        f"{x:.6f} {y:.6f} 0 {u:.7f} {v:.7f} 0 0 {int(k)}"
+        for (x, y), (u, v), k in zip(points, moves, valid, strict=True)
+    ]
+    return "\n".join(head + rows).encode("latin-1")
+
+
+def test_the_reader_of_the_welded_sheets(tmp_path, monkeypatch):
+    """Files of the form of the record: the images and their forces, the points never lost, the
+    undeformed state from the first six images, the zones of the weld as phases."""
+    pitch = welded_sheets.SPACING
+    x, y = np.meshgrid(np.arange(0.0, 1.0, pitch), np.arange(-10.0, 14.0, pitch))
+    points = np.column_stack([x.ravel(), y.ravel()])
+    folder, thickness, images = welded_sheets.TESTS["weld"]
+    still = welded_sheets.STILL
+    strain = np.concatenate([np.zeros(still), np.linspace(0.001, 0.05, len(images) - still)])
+    force = np.concatenate([np.zeros(still), np.linspace(100.0, 900.0, len(images) - still - 1),
+                            [850.0]])  # fmt: skip
+    table = np.zeros((images[-1], 7))
+    table[:, 4] = np.arange(1, images[-1] + 1)
+    table[np.array(images) - 1, 5], table[np.array(images) - 1, 3] = force, strain
+    lost = np.zeros(len(points), dtype=bool)
+    lost[:4] = True
+    asked = []
+
+    def members(url, names):
+        asked.append(names)
+        rows = "\r\n".join(";".join(f"{v:g}" for v in row) for row in table)
+        out = [("Time;Load\r\nms;N\r\n" + rows).encode("latin-1")]
+        for k, e in enumerate(strain):
+            moves = points * [-0.5 * e, e] + 0.01  # the specimen has moved before the test
+            out.append(_field_file(points, moves, ~lost if k == 3 else np.ones(len(points))))
+        return out
+
+    monkeypatch.setattr(welded_sheets, "members", members)
+    path = welded_sheets.fetch(tmp_path, "weld")
+    assert path.name == f"{folder}.npz" and asked[0][1].endswith("data_0001.dat")
+    welded_sheets.fetch(tmp_path, "weld")
+    assert len(asked) == 1  # kept
+    test = welded_sheets.welded_test(tmp_path, "weld")
+    assert test.thickness == thickness and test.force[-1] == 900.0
+    assert set(test.labels) == {0, 1, 2}
+    assert set(test.labels[np.abs(test.points[:, 1] - 2.5) < 2.0]) == {2}
+    np.testing.assert_allclose(test.gradients[-1, :, 1, 1] - 1.0, strain[-2], atol=1e-5)
+    np.testing.assert_allclose(test.gradients[-1, :, 0, 0] - 1.0, -0.5 * strain[-2], atol=1e-5)
+    beyond = welded_sheets.welded_test(tmp_path, "weld", beyond=True)
+    assert beyond.force[-1] == 850.0
+    table[:, 4] += 1  # the images and the forces out of step
+    with pytest.raises(OSError, match="do not match"):
+        welded_sheets.fetch(tmp_path / "other", "weld")
+    with pytest.raises(ValueError, match="one of"):
+        welded_sheets.fetch(tmp_path, "bolt")
+
+
+def test_the_strength_along_a_strip():
+    """Three metals in series: the stress at which each reaches a strain, none where it does
+    not."""
+    x = np.stack(np.meshgrid(np.arange(0.25, 12, 0.5), np.arange(0.25, 3, 0.5),
+                             indexing="ij"), -1).reshape(-1, 2)  # fmt: skip
+    limit = np.select([x[:, 0] < 4, x[:, 0] < 8], [100.0, 200.0], 400.0)
+    stress = np.linspace(20.0, 300.0, 15)
+    strain = 0.01 * stress[:, None] / limit
+    F = np.tile(np.eye(2), (15, len(x), 1, 1))
+    F[..., 0, 0] += strain
+    test = FieldTest(x, F, stress * 3.0 * 2.0, 0.25, 2.0)
+    at, found = strength_profile(test, 0.01, step=2.0)
+    np.testing.assert_allclose(at, [1, 3, 5, 7, 9, 11])
+    np.testing.assert_allclose(found[:4], [100, 100, 200, 200], rtol=1e-9)
+    assert np.isnan(found[4:]).all()
+    np.testing.assert_allclose(strength_profile(test, 1e-4)[1][0], 1.0, rtol=1e-9)
+    with pytest.raises(ValueError, match="without points"):
+        strength_profile(test, 0.01, step=0.2)
+    with pytest.raises(ValueError, match="positive"):
+        strength_profile(test, 0.0)
+
+
+@pytest.mark.slow
+@_data("MORPHOGEN_WELDED_SHEETS")
+def test_the_laws_of_the_welded_sheet():
+    """The law of the plate found beside the weld against that of the plate alone, the
+    softened zone below them, and the metal of the weld that the test says it cannot tell."""
+    folder = os.environ["MORPHOGEN_WELDED_SHEETS"]
+    plate = welded_sheets.identified(folder, "plate")
+    weld = welded_sheets.identified(folder, "weld")
+    for fit, name in ((plate, "plate"), (weld, "weld")):
+        for law, (K, n) in zip(fit.laws, welded_sheets.IDENTIFIED[name], strict=False):
+            assert law.values == pytest.approx([K, n], rel=0.01)
+    assert law_error(weld.laws[0], plate.law, 0.05, start=0.002) < 0.015
+    softer = weld.laws[1].flow.stress(0.002) / plate.law.flow.stress(0.002)
+    assert 0.8 < softer < 0.9
+    assert weld.tests[0].strains((0.5,))[2, 0] < 0.005
+    assert weld.errors[4] > 0.2 * weld.values[4]
