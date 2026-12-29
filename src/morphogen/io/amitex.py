@@ -243,7 +243,8 @@ def _segments(item) -> list[tuple]:
     if isinstance(item, LoadingPath):
         if any(item.temperature):
             raise ValueError("AMITEX: the loadings written carry no change of temperature")
-        return [(item.times[k + 1], item.increments[k], item.values[k + 1], item.controls)
+        controls = tuple(item.strain_controlled.tolist())  # (an error for a path in stages)
+        return [(item.times[k + 1], item.increments[k], item.values[k + 1], controls)
                 for k in range(len(item.times) - 1)]  # fmt: skip
     if isinstance(item, Loading):
         if item.temperature:

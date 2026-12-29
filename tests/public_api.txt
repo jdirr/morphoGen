@@ -1101,6 +1101,7 @@ morphogen.contact: mindlin_stick_radius
 morphogen.contact: sneddon_cone
 morphogen.contact: walls
 morphogen.contact.experiments.CompressionResult(strain, stress, force, area, self_area, friction, section, height, result, problem)
+morphogen.contact.experiments.CompressionResult.absorption(self, *, window=(0.2, 0.4), density=None)
 morphogen.contact.experiments.CompressionResult.modulus
 morphogen.contact.experiments.CompressionResult.rows(self)
 morphogen.contact.experiments.CompressionResult.tangent(self)
@@ -2358,14 +2359,17 @@ morphogen.homogenization: Crossland
 morphogen.homogenization: CrystalPlasticity
 morphogen.homogenization: Damage
 morphogen.homogenization: DangVan
+morphogen.homogenization: DeformedCell
 morphogen.homogenization: Dislocations
 morphogen.homogenization: DynamicDensity
 morphogen.homogenization: EffectiveLaw
 morphogen.homogenization: Electrodes
+morphogen.homogenization: EnergyAbsorption
 morphogen.homogenization: FEElasticProblem
 morphogen.homogenization: FEThermalProblem
 morphogen.homogenization: FFTElasticProblem
 morphogen.homogenization: FFTThermalProblem
+morphogen.homogenization: FilledCell
 morphogen.homogenization: Findley
 morphogen.homogenization: FiniteLife
 morphogen.homogenization: Frame
@@ -2431,6 +2435,7 @@ morphogen.homogenization: coupled_problem
 morphogen.homogenization: coupled_tensors
 morphogen.homogenization: dynamic_density
 morphogen.homogenization: electromagnetic_band_structure
+morphogen.homogenization: energy_absorption
 morphogen.homogenization: equivalent_fluid
 morphogen.homogenization: fatigue
 morphogen.homogenization: fit_hyperelasticity
@@ -2489,6 +2494,16 @@ morphogen.homogenization: train_ntfa
 morphogen.homogenization: tuned_inductance
 morphogen.homogenization: wave_attenuation
 morphogen.homogenization: worst_stress
+morphogen.homogenization.absorption.EnergyAbsorption(strain, stress, energy, efficiency, window, plateau_stress, plateau_end, densification_strain, rising, density=None)
+morphogen.homogenization.absorption.EnergyAbsorption.absorbed
+morphogen.homogenization.absorption.EnergyAbsorption.absorbed_per_mass
+morphogen.homogenization.absorption.EnergyAbsorption.absorbed_to_densification
+morphogen.homogenization.absorption.EnergyAbsorption.largest_efficiency
+morphogen.homogenization.absorption.EnergyAbsorption.rows(self)
+morphogen.homogenization.absorption.EnergyAbsorption.values(self)
+morphogen.homogenization.absorption.PLATEAU
+morphogen.homogenization.absorption.PLATEAU_END
+morphogen.homogenization.absorption.energy_absorption(strain, stress, *, window=(0.2, 0.4), density=None)
 morphogen.homogenization.acoustics.Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0)
 morphogen.homogenization.acoustics.Fluid.impedance
 morphogen.homogenization.acoustics.Fluid.sound_speed
@@ -3052,6 +3067,7 @@ morphogen.homogenization.fe.N_ELASTIC
 morphogen.homogenization.fe.N_THERMAL
 morphogen.homogenization.fe.Reduction(t, indptr, indices)
 morphogen.homogenization.fe.Reduction.of(cls, t, indptr, indices)
+morphogen.homogenization.fe.SQUEEZED
 morphogen.homogenization.fe.THREADED_ELEMENTS
 morphogen.homogenization.fe.antipodal_map(mesh, centre=None)
 morphogen.homogenization.fe.assemble(mesh, nd, mat, matrices, integration='full')
@@ -3061,6 +3077,7 @@ morphogen.homogenization.fe.linear_interpolation(mesh)
 morphogen.homogenization.fe.nearly_incompressible(materials, phases, limit=0.49)
 morphogen.homogenization.fe.node_pattern(elements, n_nodes)
 morphogen.homogenization.fe.periodic_map(mesh, axes=(0, 1, 2))
+morphogen.homogenization.fe.squeezed(materials, volumes, times)
 morphogen.homogenization.fenicsx.DIRECT_LIMIT
 morphogen.homogenization.fenicsx.FenicsxElasticProblem(mesh, materials, bc='kubc', *, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12, physics=None, integration='full')
 morphogen.homogenization.fenicsx.FenicsxThermalProblem(mesh, materials, bc='kubc', *, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12, physics=None, integration='full')
@@ -3075,6 +3092,19 @@ morphogen.homogenization.fft_nonlinear.FACTOR_SHIFT
 morphogen.homogenization.fft_nonlinear.INTEGRATIONS
 morphogen.homogenization.fft_nonlinear.NonlinearFFTProblem(image, materials, bc='periodic', *, tol=1e-08, maxiter=None, reference=None, grains=None, orientations=None, newton_tol=1e-06, max_newton=25, max_cuts=10, kinematics='small', integration='bbar', device='cpu', tangent='auto', scheme='newton', acceleration=5, preconditioner='fourier')
 morphogen.homogenization.fft_nonlinear.PRECONDITIONERS
+morphogen.homogenization.filling.DeformedCell(time=None)
+morphogen.homogenization.filling.DeformedCell.box
+morphogen.homogenization.filling.DeformedCell.filled(self, size, *, resolution=64, history=True, order=2, **options)
+morphogen.homogenization.filling.DeformedCell.fraction
+morphogen.homogenization.filling.DeformedCell.image(self, resolution=64)
+morphogen.homogenization.filling.DeformedCell.level_set(self, resolution=64)
+morphogen.homogenization.filling.FILLER
+morphogen.homogenization.filling.FilledCell(mesh, start, fraction, deformed_fraction)
+morphogen.homogenization.filling.SOLID
+morphogen.homogenization.filling.Start(gradients, state, carried, stress)
+morphogen.homogenization.filling.Start.pull(self, stress, tangent)
+morphogen.homogenization.filling.Start.total(self, grads)
+morphogen.homogenization.filling.Start.variables(self, width)
 morphogen.homogenization.finite.MACRO
 morphogen.homogenization.finite.cauchy(pk1, hg)
 morphogen.homogenization.finite.gradient_of(e)
@@ -3553,9 +3583,9 @@ morphogen.homogenization.nonlinear.Behaviours.nonlinear
 morphogen.homogenization.nonlinear.Extended(nodes, node=None, offset=None)
 morphogen.homogenization.nonlinear.Extended.positions(self, u, macro)
 morphogen.homogenization.nonlinear.KINEMATICS
-morphogen.homogenization.nonlinear.NonlinearFEProblem(mesh, materials, bc='periodic', *, solver='auto', tol=1e-08, maxiter=None, newton_tol=1e-06, max_newton=25, max_cuts=10, kinematics='small', tangent='auto', integration='full', scheme='newton', acceleration=5)
+morphogen.homogenization.nonlinear.NonlinearFEProblem(mesh, materials, bc='periodic', *, solver='auto', tol=1e-08, maxiter=None, newton_tol=1e-06, max_newton=25, max_cuts=10, kinematics='small', tangent='auto', integration='full', scheme='newton', acceleration=5, mixed=None, start=None)
 morphogen.homogenization.nonlinear.SCHEMES
-morphogen.homogenization.nonlinear.StepState(time, strain, q, unknown, disc, grads, wts, sigma, tangent, state=None)
+morphogen.homogenization.nonlinear.StepState(time, strain, q, unknown, disc, grads, wts, sigma, tangent, state=None, temperature=0.0)
 morphogen.homogenization.nonlinear.TANGENTS
 morphogen.homogenization.nonlinear.asymmetry(tangent, wts, groups=None)
 morphogen.homogenization.nonlinear.behaviour_table(phase, materials, table, *, finite=False)
@@ -3591,12 +3621,16 @@ morphogen.homogenization.panels.panel_frequencies(stiffness, size, edges='SSSS',
 morphogen.homogenization.panels.panel_orders(stiffness, size, edges='SSSS', order=None, *, shear=True, resultants=None, temperature=None, content=None, held=None, modes=1, vibrations=False)
 morphogen.homogenization.panels.panel_result(stiffness, size, edges='SSSS', *, forces=None, temperature=None, content=None, held=None, modes=3, order=None)
 morphogen.homogenization.panels.supports(edges)
+morphogen.homogenization.paths.ABSORPTION
+morphogen.homogenization.paths.HOLD
 morphogen.homogenization.paths.LoadingPath(times, values, controls, temperature=(), increments=())
 morphogen.homogenization.paths.LoadingPath.at(self, t)
+morphogen.homogenization.paths.LoadingPath.controlled(self, segment)
 morphogen.homogenization.paths.LoadingPath.duration
 morphogen.homogenization.paths.LoadingPath.from_spec(cls, spec)
 morphogen.homogenization.paths.LoadingPath.parse(cls, text)
 morphogen.homogenization.paths.LoadingPath.schedule(self)
+morphogen.homogenization.paths.LoadingPath.staged
 morphogen.homogenization.paths.LoadingPath.strain_controlled
 morphogen.homogenization.paths.LoadingPath.to_dict(self)
 morphogen.homogenization.paths.LoadingPath.uniaxial(cls, axis, *, times, strain=None, stress=None, increments=10, temperature=None)
@@ -3606,6 +3640,7 @@ morphogen.homogenization.paths.PathQuantity.name
 morphogen.homogenization.paths.PathQuantity.of(self, result)
 morphogen.homogenization.paths.PathQuantity.parse(cls, text)
 morphogen.homogenization.paths.PathResult(name, bc, path, times, strain, stress, temperature, plastic, phases=<factory>, iterations=<factory>, info=<factory>, fields=<factory>, support=None, kinematics='small', cauchy=None, log_strain=None, porosity=None, series=<factory>, scalars=<factory>, orientation=None)
+morphogen.homogenization.paths.PathResult.absorption(self, component=None, *, upto=None, window=None, density=None)
 morphogen.homogenization.paths.PathResult.components(self)
 morphogen.homogenization.paths.PathResult.driven(self)
 morphogen.homogenization.paths.PathResult.finite
@@ -3616,6 +3651,9 @@ morphogen.homogenization.paths.PathResult.strength(self, component=None, upto=No
 morphogen.homogenization.paths.PathResult.texture(self, time=None)
 morphogen.homogenization.paths.PathResult.value(self, name, time=None)
 morphogen.homogenization.paths.PathResult.work(self, upto=None)
+morphogen.homogenization.paths.Targets(path)
+morphogen.homogenization.paths.Targets.at(self, t)
+morphogen.homogenization.paths.Targets.enter(self, segment, strain, stress)
 morphogen.homogenization.periodic_element.EffectiveLaw(physics, plane, names, duals, factors, matrix, eigen, temperature=300.0, info=<factory>)
 morphogen.homogenization.periodic_element.EffectiveLaw.entries(self)
 morphogen.homogenization.periodic_element.EffectiveLaw.tensors(self)
@@ -3940,6 +3978,7 @@ morphogen.homogenization.solvers.LinearSolver.updated(self, matrix, symmetric=No
 morphogen.homogenization.solvers.LinearSolver.worn(self)
 morphogen.homogenization.solvers.METHODS
 morphogen.homogenization.solvers.NEGLIGIBLE
+morphogen.homogenization.solvers.PIVOT
 morphogen.homogenization.solvers.Recycling()
 morphogen.homogenization.solvers.Recycling.clear(self)
 morphogen.homogenization.solvers.Recycling.renew(self)

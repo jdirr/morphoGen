@@ -6,6 +6,10 @@ change of temperature; values vary linearly in time between them. The first time
 the natural state: zero strain, stress and change of temperature. Uniaxial tension at
 a strain rate, creep under a stress, relaxation, cycles or thermal histories are
 paths.
+
+A component may pass from one control to the other between two segments: a cell pressed
+by its strain, held, then released to zero stress (:attr:`LoadingPath.staged`; theory
+notes, §431).
 """
 
 from __future__ import annotations
@@ -18,6 +22,9 @@ import numpy as np
 
 from morphogen.homogenization.core import _ALIASES, _ALIASES_VOIGT, VOIGT_NAMES
 
+#: The measures of the energy absorbed that :meth:`PathResult.value` gives
+ABSORPTION = ("plateau", "densification", "efficiency")
+
 
 def _index(key) -> int:
     """Voigt index of a component name (``"11"`` ... ``"12"``, or ``"21"`` ...)."""
@@ -27,18 +34,30 @@ def _index(key) -> int:
     return VOIGT_NAMES.index(name)
 
 
-def _series(value, n_times: int, name: str) -> list[float]:
+#: The value of a component of a path that keeps what it has reached where its control
+#: changes (:meth:`LoadingPath.from_spec`)
+HOLD = "hold"
+
+
+def _series(value, n_times: int, name: str, read=float) -> list:
     """Values of a component at the times: a list (the first one may be omitted, it is
     zero), or one value reached at the end of the first segment and held."""
     if np.ndim(value) == 0:
         v = float(value)
         return [0.0] + [v] * (n_times - 1)
-    values = [float(v) for v in value]
+    values = [read(v) for v in value]
     if len(values) == n_times - 1:
         values = [0.0, *values]
     if len(values) != n_times:
         raise ValueError(f"{name}: one value per time ({n_times}), or one value held")
     return values
+
+
+def _entry(value):
+    """A value of a component at a time: a number, :data:`HOLD`, or None (not given)."""
+    if value is None or (isinstance(value, str) and value.strip().lower() == HOLD):
+        return None if value is None else HOLD
+    return float(value)
 
 
 @dataclass(frozen=True)
@@ -51,11 +70,17 @@ class LoadingPath:
     ``temperature`` the change of temperature. Each segment between two times is
     divided into ``increments`` steps (the solver divides a step further when it does
     not converge).
+
+    In a path in stages (:attr:`staged`), ``controls`` has a row of six per segment, and
+    the values at a time are those of the segment that ends there. Where a component
+    changes its control, its new one starts from the value that the solution has reached
+    (the strain that a stress has given, the stress that a strain has given) and goes
+    linearly to the value at the end of the segment; None: the value reached, held.
     """
 
     times: tuple[float, ...]
-    values: tuple[tuple[float, ...], ...]
-    controls: tuple[bool, ...]
+    values: tuple[tuple[float | None, ...], ...]
+    controls: tuple[bool, ...] | tuple[tuple[bool, ...], ...]
     temperature: tuple[float, ...] = ()
     increments: tuple[int, ...] = ()
 
@@ -65,14 +90,28 @@ class LoadingPath:
             raise ValueError("times: at least two finite times")
         if any(b <= a for a, b in itertools.pairwise(times)):
             raise ValueError("times: strictly increasing")
-        values = np.asarray(self.values, dtype=float)
-        if values.shape != (len(times), 6) or not np.all(np.isfinite(values)):
+        values = np.asarray(self.values, dtype=float)  # (None: not a number)
+        controls = np.asarray(self.controls, dtype=bool)
+        if controls.shape == (6,):
+            rows = np.tile(controls, (len(times) - 1, 1))
+        elif controls.shape == (len(times) - 1, 6):
+            rows = controls
+        else:
+            raise ValueError(
+                "controls: one per component (true: strain, false: stress), or six per segment"
+            )
+        if values.shape != (len(times), 6) or np.any(np.isinf(values)):
             raise ValueError("values: six finite components at each time")
         if np.any(values[0] != 0):
             raise ValueError("a path starts from the natural state: zero values at the first time")
-        controls = tuple(bool(c) for c in self.controls)
-        if len(controls) != 6:
-            raise ValueError("controls: one per component (true: strain, false: stress)")
+        # a value held is that of the time before, unless the control has just changed
+        for k, i in np.argwhere(np.isnan(values)):
+            if k == 1 or rows[k - 1, i] == rows[k - 2, i]:
+                values[k, i] = values[k - 1, i]
+        if np.all(rows == rows[0]):
+            controls = tuple(rows[0].tolist())
+        else:
+            controls = tuple(tuple(row) for row in rows.tolist())
         temps = tuple(float(t) for t in self.temperature) or (0.0,) * len(times)
         if len(temps) != len(times) or not all(math.isfinite(t) for t in temps):
             raise ValueError("temperature: one finite value per time")
@@ -83,7 +122,8 @@ class LoadingPath:
         if len(incs) != len(times) - 1 or min(incs) < 1:
             raise ValueError("increments: a positive number per segment (or one for all)")
         object.__setattr__(self, "times", times)
-        object.__setattr__(self, "values", tuple(tuple(row) for row in values.tolist()))
+        kept = tuple(tuple(None if math.isnan(v) else v for v in row) for row in values.tolist())
+        object.__setattr__(self, "values", kept)
         object.__setattr__(self, "controls", controls)
         object.__setattr__(self, "temperature", temps)
         object.__setattr__(self, "increments", incs)
@@ -97,7 +137,15 @@ class LoadingPath:
         value reached at the end of the first segment and held; the first value, zero,
         may be omitted) and ``temperature`` (likewise). Components not given are free:
         zero stress. ``{"times": [0, 10], "strain": {"11": 0.02}}`` is a uniaxial tension
-        at the strain rate 0.002."""
+        at the strain rate 0.002.
+
+        A component may change its control along the path: None (``null``) in its values
+        where they do not prescribe it at the end of a segment, which its values of the
+        other kind may then do; where neither does, it is free, and its stress goes to
+        zero over the segment. ``"hold"``: the value reached, held. ``{"times": [0, 10,
+        20, 21], "strain": {"33": [0, -0.4, -0.4, None]}}`` presses, holds and releases;
+        with ``"stress": {"33": [None, None, "hold", 0]}`` and the strain ``[0, -0.4,
+        None, None]``, the stress reached is held instead (creep), then released."""
         if isinstance(spec, LoadingPath):
             return spec
         if not isinstance(spec, dict):
@@ -114,19 +162,27 @@ class LoadingPath:
             raw = spec.get(key) or {}
             if not isinstance(raw, dict):
                 raise ValueError(f"path.{key}: a mapping component -> values")
-            return {_index(k): _series(v, n, f"path.{key}.{k}") for k, v in raw.items()}
+            return {_index(k): _series(v, n, f"path.{key}.{k}", _entry) for k, v in raw.items()}
 
         strains, stresses = series("strain"), series("stress")
-        twice = sorted(set(strains) & set(stresses))
+        nothing = [None] * n
+        twice = [i for i in sorted(set(strains) & set(stresses))
+                 if any(a is not None and b is not None
+                        for a, b in zip(strains[i][1:], stresses[i][1:], strict=True))]  # fmt: skip
         if twice:
             raise ValueError(f"path: components {[VOIGT_NAMES[i] for i in twice]} given twice")
-        values = np.zeros((n, 6))
-        controls = [False] * 6
-        for i, v in strains.items():
-            values[:, i] = v
-            controls[i] = True
-        for i, v in stresses.items():
-            values[:, i] = v
+        values = [[0.0] * 6 for _ in range(n)]
+        controls = [[False] * 6 for _ in range(n - 1)]
+        for i in sorted(set(strains) | set(stresses)):
+            e, s = strains.get(i, nothing), stresses.get(i, nothing)
+            if any(series[0] not in (None, 0.0) for series in (e, s)):
+                raise ValueError(
+                    "a path starts from the natural state: zero values at the first time"
+                )
+            for k in range(1, n):
+                controls[k - 1][i] = e[k] is not None
+                value = e[k] if e[k] is not None else s[k]
+                values[k][i] = None if value == HOLD else 0.0 if value is None else value
         temperature = spec.get("temperature")
         temps = () if temperature is None else tuple(_series(temperature, n, "path.temperature"))
         incs = spec.get("increments", 10)
@@ -139,13 +195,17 @@ class LoadingPath:
         times ``t``, the increments ``n`` (one, or one per segment), strain ``E`` and
         stress ``S`` components and the change of temperature ``dT`` at the times (or one
         value reached at the end of the first segment and held); the components not given
-        are free (zero stress)."""
+        are free (zero stress). ``-`` for a time where the values do not prescribe the
+        component, ``hold`` for the value reached: ``t=0,10,20,21 E33=0,-0.4,-0.4,-``
+        presses, holds and releases (:meth:`from_spec`)."""
         spec: dict = {}
         for item in text.replace(";", " ").split():
             name, _, value = item.partition("=")
             if not value:
                 raise ValueError(f"path: expected NAME=VALUES, got {item!r}")
-            numbers = [float(v) for v in value.split(",") if v.strip()]
+            marks = {"-": None, HOLD: HOLD} if name[:1] in ("E", "S") else {}
+            items = [v.strip() for v in value.split(",") if v.strip()]
+            numbers = [marks[v] if v in marks else float(v) for v in items]
             one = numbers[0] if len(numbers) == 1 else numbers
             if name == "t":
                 spec["times"] = numbers
@@ -180,7 +240,26 @@ class LoadingPath:
     # -- evaluation --------------------------------------------------------------------
 
     @property
+    def staged(self) -> bool:
+        """Whether components pass from one control to the other along the path."""
+        return isinstance(self.controls[0], tuple)
+
+    def controlled(self, segment: int) -> np.ndarray:
+        """Which components are prescribed as strains in a segment of the path."""
+        return np.array(self.controls[segment] if self.staged else self.controls)
+
+    @property
     def strain_controlled(self) -> np.ndarray:
+        """Which components are prescribed as strains, along the whole path: an error for
+        a path in stages (:attr:`staged`; :meth:`controlled`)."""
+        if self.staged:
+            changing = np.ptp(np.array(self.controls, dtype=int), axis=0) > 0
+            names = [VOIGT_NAMES[i] for i in np.flatnonzero(changing)]
+            raise ValueError(
+                f"components {names} of the path pass from strain to stress control (or back) "
+                "along it: for the paths of volume elements by finite elements or FFT and of "
+                "material points only"
+            )
         return np.array(self.controls)
 
     @property
@@ -188,7 +267,10 @@ class LoadingPath:
         return self.times[-1] - self.times[0]
 
     def at(self, t: float) -> tuple[np.ndarray, float]:
-        """Values of the components and change of temperature at the time ``t``."""
+        """Values of the components and change of temperature at the time ``t`` (not for
+        a path in stages, whose values follow from the solution: :class:`Targets`)."""
+        if self.staged:
+            _ = self.strain_controlled  # (its error)
         values = np.asarray(self.values)
         v = np.array([np.interp(t, self.times, values[:, i]) for i in range(6)])
         return v, float(np.interp(t, self.times, self.temperature))
@@ -201,10 +283,19 @@ class LoadingPath:
         ]
         return np.concatenate(ends)
 
+    def _of_kind(self, i: int, strain: bool) -> list | None:
+        """The values of the component ``i`` as strains (or as stresses) for
+        :meth:`to_dict`: None where the other kind prescribes it; None if it always does."""
+        kinds = [bool(self.controlled(k)[i]) == strain for k in range(len(self.times) - 1)]
+        if not any(kinds):
+            return None
+        ends = [(HOLD if row[i] is None else row[i]) if own else None
+                for own, row in zip(kinds, self.values[1:], strict=True)]  # fmt: skip
+        return [0.0, *ends]
+
     def to_dict(self) -> dict:
-        series = {n: [r[i] for r in self.values] for i, n in enumerate(VOIGT_NAMES)}
-        strain = {n: v for i, (n, v) in enumerate(series.items()) if self.controls[i]}
-        stress = {n: v for i, (n, v) in enumerate(series.items()) if not self.controls[i]}
+        strain = {n: v for i, n in enumerate(VOIGT_NAMES) if (v := self._of_kind(i, True))}
+        stress = {n: v for i, n in enumerate(VOIGT_NAMES) if (v := self._of_kind(i, False))}
         out = {"times": list(self.times), "increments": list(self.increments)}
         if strain:
             out["strain"] = strain
@@ -213,6 +304,51 @@ class LoadingPath:
         if any(self.temperature):
             out["temperature"] = list(self.temperature)
         return out
+
+
+class Targets:
+    """The values prescribed along a path as its solution goes: those of the path
+    (:meth:`LoadingPath.at`), and in a path in stages the segments whose controls change
+    from the strain and the stress reached (:meth:`enter`, at the first step of each
+    segment; theory notes, §431)."""
+
+    def __init__(self, path: LoadingPath):
+        self.path = path
+        self.segment = 0
+        self.controls = path.controlled(0)
+        self._start = np.zeros(6)
+        self._end = self._at_end(0)
+
+    def _at_end(self, segment: int) -> np.ndarray:
+        """The values at the end of a segment: those held are those at its start."""
+        end = np.array(self.path.values[segment + 1], dtype=float)
+        return np.where(np.isnan(end), self._start, end)
+
+    def enter(self, segment: int, strain, stress) -> bool:
+        """Go to a segment from the macroscopic strain and stress reached; whether a
+        component changes its control there."""
+        if segment == self.segment or not self.path.staged:
+            self.segment = segment
+            return False
+        controls = self.path.controlled(segment)
+        changed = controls != self.controls
+        reached = np.where(controls, np.asarray(strain), np.asarray(stress))
+        self._start = np.where(changed, reached, self._end)
+        self.segment, self.controls = segment, controls
+        self._end = self._at_end(segment)
+        return bool(changed.any())
+
+    def at(self, t: float) -> tuple[np.ndarray, float]:
+        """Values of the components and change of temperature at a time of the segment."""
+        path = self.path
+        if not path.staged:
+            return path.at(t)
+        t0, t1 = path.times[self.segment], path.times[self.segment + 1]
+        share = (t - t0) / (t1 - t0)
+        values = self._start + share * (self._end - self._start)
+        if share >= 1.0:
+            values = self._end.copy()
+        return values, float(np.interp(t, path.times, path.temperature))
 
 
 @dataclass
@@ -231,8 +367,9 @@ class PathResult:
     (nominal strains and simple shears) and ``stress`` those of the mean first
     Piola-Kirchhoff stress (nominal stresses); ``cauchy`` holds the Cauchy (true) stress
     and ``log_strain`` the logarithmic (true) strain, and each phase its mean ``cauchy``
-    stress. With porous plastic materials, ``porosity`` holds the mean porosity of their
-    points at each step, and each porous phase its mean ``porosity``.
+    stress and its ``volume_ratio`` (its volume over the initial one). With porous plastic
+    materials, ``porosity`` holds the mean porosity of their points at each step, and each
+    porous phase its mean ``porosity``.
 
     ``series``: the other curves that a solver records at each step (name -> values:
     the area in contact of the walls of a cell that close,
@@ -323,8 +460,15 @@ class PathResult:
     def driven(self) -> int:
         """The component of the loading: that whose prescribed strain varies most along
         the path (of its prescribed stresses, without a prescribed strain)."""
-        values = np.asarray(self.path.values)
-        controls = self.path.strain_controlled
+        path = self.path
+        values = np.asarray(path.values, dtype=float)
+        if path.staged:  # (the strains while they are prescribed)
+            rows = np.array([np.ones(6, dtype=bool), *path.controls])
+            strains = np.where(rows & ~np.isnan(values), values, 0.0)
+            if np.any(strains):
+                return int(np.argmax(np.ptp(strains, axis=0)))
+            return int(np.argmax(np.ptp(np.nan_to_num(values), axis=0)))
+        controls = path.strain_controlled
         spans = np.ptp(values, axis=0)
         if controls.any():
             spans = np.where(controls, spans, -1.0)
@@ -376,11 +520,52 @@ class PathResult:
         mean = 0.5 * (self.stress[1:stop] + self.stress[: stop - 1])
         return float(np.einsum("ti,ti->", mean, np.diff(self.strain[:stop], axis=0)))
 
+    def absorption(
+        self, component: int | None = None, *, upto: int | None = None, window=None, density=None
+    ):
+        """The measures of the energy absorbed by a path that crushes the volume element,
+        up to its largest compression (or to the step ``upto``): the plateau stress, the
+        energy efficiency and the densification strain
+        (:class:`~morphogen.homogenization.absorption.EnergyAbsorption`), from the nominal
+        strain and stress of a component: by default that of the loading (:meth:`driven`).
+        ``window`` and ``density``: see
+        :func:`~morphogen.homogenization.absorption.energy_absorption`."""
+        from morphogen.homogenization.absorption import PLATEAU, energy_absorption
+
+        c = self.driven() if component is None else int(component)
+        stop = len(self.times) if upto is None else int(upto) + 1
+        strain, stress = self.strain[:stop, c], self.stress[:stop, c]
+        if not strain.size or strain.max() >= -strain.min():
+            raise ValueError(
+                f"path {self.name!r}: the energy absorbed is that of a compression, and the "
+                f"component {VOIGT_NAMES[c]} is not compressed"
+            )
+        return energy_absorption(
+            -strain, -stress, window=PLATEAU if window is None else window, density=density
+        )
+
+    def _absorbed(self, name: str, upto: int) -> float:
+        """The measures of :meth:`value` that are those of the energy absorbed."""
+        found = self.absorption(upto=upto)
+        if name == "efficiency":
+            return found.largest_efficiency
+        value = found.plateau_stress if name == "plateau" else found.densification_strain
+        if value is None:
+            raise ValueError(
+                f"path {self.name!r}: no {name} up to the compression {found.strain[-1]:.3g} "
+                "that it reaches (the plateau stress is the mean between 0.2 and 0.4, the "
+                "densification the maximum of the energy efficiency within the curve)"
+            )
+        return value
+
     def value(self, name: str, time: float | None = None) -> float:
         """Value of a quantity of the curves (a column of :meth:`rows`: ``E11``, ``S11``,
         ``TS11``, ``p``, ``S11_1``...) at the end of the path, or at ``time``: the end of
         one of its steps; or ``strength`` and ``work``, the largest stress of the loading
-        and the work done up to there (:meth:`strength`, :meth:`work`)."""
+        and the work done up to there (:meth:`strength`, :meth:`work`); or, of a path that
+        crushes the volume element, ``plateau``, ``densification`` and ``efficiency``: its
+        plateau stress, its densification strain and its largest energy efficiency
+        (:meth:`absorption`)."""
         k = len(self.times) - 1
         if time is not None:
             hits = np.flatnonzero(np.isclose(self.times, float(time), rtol=1e-9, atol=1e-12))
@@ -391,11 +576,13 @@ class PathResult:
             return self.strength(upto=k)
         if name == "work":
             return self.work(upto=k)
+        if name in ABSORPTION:
+            return self._absorbed(name, k)
         if name in self.scalars:
             return float(self.scalars[name])
         row = self._row(k)
         if name not in row or name == "time":
-            columns = [c for c in row if c != "time"] + ["strength", "work"]
+            columns = [c for c in row if c != "time"] + ["strength", "work", *ABSORPTION]
             raise ValueError(f"path {self.name!r}: unknown quantity {name!r}; use one of {columns}")
         return row[name]
 

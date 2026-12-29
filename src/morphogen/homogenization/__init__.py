@@ -83,6 +83,7 @@ Typical use::
     results["bulk_modulus.kubc"].value
 """
 
+from morphogen.homogenization.absorption import EnergyAbsorption, energy_absorption
 from morphogen.homogenization.acoustics import (
     absorption,
     acoustic_parameters,
@@ -167,6 +168,7 @@ from morphogen.homogenization.fatigue import (
 from morphogen.homogenization.fe import FEElasticProblem, FEThermalProblem
 from morphogen.homogenization.fft import FFTElasticProblem, FFTThermalProblem
 from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem
+from morphogen.homogenization.filling import DeformedCell, FilledCell
 from morphogen.homogenization.flow import permeability_tensor, stokes_flow
 from morphogen.homogenization.frames import Frame, SpaceFrame
 from morphogen.homogenization.guaranteed import (
@@ -267,14 +269,17 @@ __all__ = [
     "CrystalPlasticity",
     "Damage",
     "DangVan",
+    "DeformedCell",
     "Dislocations",
     "DynamicDensity",
     "EffectiveLaw",
     "Electrodes",
+    "EnergyAbsorption",
     "FEElasticProblem",
     "FEThermalProblem",
     "FFTElasticProblem",
     "FFTThermalProblem",
+    "FilledCell",
     "Findley",
     "FiniteLife",
     "Frame",
@@ -340,6 +345,7 @@ __all__ = [
     "coupled_tensors",
     "dynamic_density",
     "electromagnetic_band_structure",
+    "energy_absorption",
     "equivalent_fluid",
     "fatigue",
     "fit_hyperelasticity",
