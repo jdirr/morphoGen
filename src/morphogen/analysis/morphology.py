@@ -29,6 +29,7 @@ import numpy as np
 from scipy import ndimage
 
 from morphogen.analysis.basic import indicator
+from morphogen.kernels.distances import distance_map
 
 
 def _periodic(image, periodic) -> bool:
@@ -121,16 +122,19 @@ def granulometry(image, phase: int = 1, radii=None, *, periodic=None) -> Granulo
     Hildebrand & Rüegsegger (1997): a layer of n voxels has thickness n voxels. Each voxel
     gets the largest radius whose opening keeps it, so that the fractions kept decrease
     with the radius (discrete Euclidean balls do not make exact granulometries)."""
-    mask = indicator(image, phase)
+    mask = indicator(image, phase).astype(bool)
     h = _spacing(image)
-    per = _periodic(image, periodic)
     vol = max(int(mask.sum()), 1)
     hmin = float(h.min())
-    pad = 0
-    if per:  # wrap the image by more than the largest ball (bounded by the plain transform)
-        rough = ndimage.distance_transform_edt(mask, sampling=h)
-        pad = min(int(np.ceil(rough.max() / hmin)) + 2, max(mask.shape))
-    dist = _distance(mask, h, per, pad)
+    around = _periodic(image, periodic) and not mask.all()
+
+    def distance(inside):
+        """From each voxel of a set to the nearest voxel outside it."""
+        if around:
+            return distance_map(~inside, h, True)
+        return ndimage.distance_transform_edt(inside, sampling=h)
+
+    dist = distance(mask)
     if radii is None:
         radii = hmin * (1.0 + 0.5 * np.arange(max(0, int(2.0 * (dist.max() / hmin - 1.0))) + 1))
     radii = np.sort(np.asarray(radii, dtype=float))
@@ -141,7 +145,7 @@ def granulometry(image, phase: int = 1, radii=None, *, periodic=None) -> Granulo
         centres = dist >= r
         if not centres.any():
             break
-        reach = _distance(~centres, h, per, pad)  # distance to the nearest centre
+        reach = distance(~centres)  # to the nearest centre
         radius[mask & (reach < r)] = r
     kept = radius[mask]
     fractions = np.array([np.count_nonzero(kept >= r) / vol for r in radii])
