@@ -48,7 +48,15 @@ it enters the plastic strain, which only grows, and moves the parameters in one 
 the same in every repeated test. The standard errors of :class:`FieldIdentification` do
 not see this bias; :meth:`FieldIdentification.check_steps` tells whether the load steps
 are fine enough, and a held-out test whether the kind of law is right: a wrong criterion
-can follow the force of the test it was fitted on.
+can follow the force of the test it was fitted on. What it leaves over every virtual
+displacement, :meth:`FieldIdentification.balance_error`, shows it sooner: the uniform field
+alone follows the force with a law that balances the sheet nowhere. A law is known up to the
+strains that its phase reached (:meth:`FieldTest.strains`), and no further.
+
+**A sheet of uneven thickness** (cast, printed, ground by hand) gives the law of an even one
+parameters that it does not have, down to their signs. ``taper=True`` looks for a linear
+change of the thickness with those of the law: the gradients of the strain tell it, not the
+force, which only knows the mean thickness.
 
 The laws: :class:`HyperelasticSheet` here (incompressible polynomials of the invariants:
 Mooney-Rivlin, Yeoh), :class:`~morphogen.laser.identification.PlasticSheet` for
@@ -208,8 +216,10 @@ class FieldTest:
     held at its low and high sides across the pull (the leg of a T): the virtual
     displacements are then zero there up to one virtual element from the loaded end, for
     the force that this side takes is not measured; ``sides``: the positions of these two
-    sides (by default half a point spacing beyond the points). The steps follow the load
-    from the undeformed state."""
+    sides (by default half a point spacing beyond the points). ``taper``: the relative
+    changes of the thickness along x and y, from the middle of the points to their edge, for
+    a sheet thicker at one side (``thickness``: its mean). The steps follow the load from the
+    undeformed state."""
 
     points: np.ndarray
     gradients: np.ndarray
@@ -224,6 +234,7 @@ class FieldTest:
     held: tuple[bool, bool] = (False, False)
     sides: tuple[float, float] | None = None
     name: str = "test"
+    taper: tuple[float, float] = (0.0, 0.0)
 
     def __post_init__(self):
         self.points = np.asarray(self.points, dtype=float)
@@ -268,6 +279,9 @@ class FieldTest:
         self.mesh = tuple(int(v) for v in self.mesh)
         if len(self.mesh) != 2 or min(self.mesh) < 1 or self.mesh[self.axis] < 1:
             raise ValueError(f"{self.name}: mesh, two numbers of elements")
+        self.taper = tuple(float(v) for v in self.taper)
+        if len(self.taper) != 2 or not (self.relative_thickness > 0).all():
+            raise ValueError(f"{self.name}: taper, two changes that leave a thickness everywhere")
 
     @classmethod
     def from_displacements(
@@ -287,6 +301,43 @@ class FieldTest:
     def length(self) -> float:
         """The distance between the two ends (mm)."""
         return self.ends[1] - self.ends[0]
+
+    @property
+    def _places(self) -> np.ndarray:
+        """The positions of the points over half the size of their box, their mean 0."""
+        low, high = self.points.min(axis=0), self.points.max(axis=0)
+        half = np.maximum(0.5 * (high - low), 1e-300)
+        return (self.points - np.average(self.points, axis=0, weights=self.areas)) / half
+
+    @property
+    def relative_thickness(self) -> np.ndarray:
+        """The thickness at each point over the mean one (``taper``)."""
+        return 1.0 + self._places @ np.array(self.taper)
+
+    def strains(self, quantiles=(0.5, 0.95)) -> np.ndarray:
+        """How far the test strained each phase: the ``quantiles`` over its points of the
+        largest principal logarithmic strain of the last step, ``(phases, quantiles)``. The
+        law of a phase is known up to there."""
+        F = self.gradients[-1]
+        top = 0.5 * np.log(np.linalg.eigvalsh(F.transpose(0, 2, 1) @ F)[:, -1])
+        return np.array([
+            np.quantile(top[self.labels == k], quantiles) if (self.labels == k).any()
+            else np.full(len(quantiles), np.nan) for k in range(self.labels.max() + 1)
+        ])  # fmt: skip
+
+    def check(self, laws) -> dict[str, float]:
+        """How laws found elsewhere (published, or from other tests) hold on this one, without
+        any fit: ``force`` and ``balance``, the errors of
+        :meth:`FieldIdentification.force_error` and
+        :meth:`FieldIdentification.balance_error`."""
+        laws = tuple(laws) if isinstance(laws, Sequence) else (laws,)
+        balance = _Balance(self, laws)
+        f = balance.forces(laws, derivatives=False)[0]
+        gap = balance.mesh.uniform @ f / self.length - self.force
+        return {
+            "force": float(np.sqrt(np.mean(gap**2)) / np.abs(self.force).max()),
+            "balance": balance.left(f),
+        }
 
 
 class _VirtualMesh:
@@ -452,10 +503,12 @@ class HyperelasticSheet:
 
 class _Balance:
     """The nodal forces of the virtual mesh of a test and their derivatives with respect
-    to the parameters of the laws of its phases."""
+    to the parameters of the laws of its phases, then to ``extra`` others, among which its
+    taper (from the number ``taper``)."""
 
-    def __init__(self, test: FieldTest, laws, chunk: int = 4000):
+    def __init__(self, test: FieldTest, laws, extra: int = 0, taper=None, chunk: int = 4000):
         self.test, self.mesh = test, _VirtualMesh(test)
+        self.places, self.taper = test._places, taper
         first = np.cumsum([0, *(len(law.names) for law in laws)])
         self.parts = []
         for k in range(len(laws)):
@@ -464,22 +517,39 @@ class _Balance:
                 points = index[a : a + chunk]
                 M = self.mesh.M[:, self.mesh.columns[points].ravel()]
                 F = np.ascontiguousarray(test.gradients[:, points])
-                self.parts.append((k, first[k], M, F))
-        self.count = int(first[-1])
+                self.parts.append((k, first[k], M, F, points))
+        self.laws = int(first[-1])
+        self.count = self.laws + int(extra)
 
-    def forces(self, laws, derivatives: bool = True):
+    def forces(self, laws, others=(), derivatives: bool = True):
         """The internal nodal forces ``(free, steps)``, their derivatives ``(parameters,
-        free, steps)``."""
+        free, steps)``; ``others``: the values of the parameters after those of the laws."""
+        at = self.taper
+        slope = np.array(self.test.taper if at is None else others[at : at + 2])
+        weight = 1.0 + self.places @ slope
         steps = len(self.test.force)
         f = np.zeros((self.mesh.size, steps))
         df = np.zeros((self.count, self.mesh.size, steps)) if derivatives else None
-        for k, first, M, F in self.parts:
+        for k, first, M, F, points in self.parts:
             P, dP = laws[k].piola(F, angle=self.test.angle, derivatives=derivatives)
-            f += M @ P.reshape(steps, -1).T
+            w = np.repeat(weight[points], 4)
+            P = P.reshape(steps, -1)
+            f += M @ (P * w).T
             if derivatives:
                 for j in range(len(dP)):
-                    df[first + j] += M @ dP[j].reshape(steps, -1).T
+                    df[first + j] += M @ (dP[j].reshape(steps, -1) * w).T
+                if at is not None:
+                    for j in range(2):
+                        change = np.repeat(self.places[points, j], 4)
+                        df[self.laws + at + j] += M @ (P * change).T
         return f, df
+
+    def left(self, f) -> float:
+        """The norm of the imbalance of the nodal forces ``f`` over that of the measured
+        force, each displacement of the virtual mesh weighted by its energy."""
+        q = self.mesh.root.T
+        load = np.outer(q @ self.mesh.load, self.test.force)
+        return float(np.linalg.norm(q @ f - load) / np.linalg.norm(load))
 
 
 @dataclass
@@ -492,7 +562,9 @@ class FieldIdentification:
     parameters apart; infinite where the tests do not depend on some parameters, whose
     errors are then infinite and whose values mean nothing: the law of a phase that stays
     elastic), the ``forces`` that the laws give each test against the measured ones (N, from
-    the uniform field), whether it ``converged`` and in how many ``evaluations``."""
+    the uniform field), what is left of the balance of each (``balances``,
+    :meth:`balance_error`), whether it ``converged`` and in how many ``evaluations``. The
+    ``tests`` carry the taper found, if one was looked for (``taper_x``, ``taper_y``)."""
 
     laws: tuple
     tests: tuple[FieldTest, ...]
@@ -503,6 +575,7 @@ class FieldIdentification:
     correlation: np.ndarray
     condition: float
     forces: tuple[np.ndarray, ...]
+    balances: tuple[float, ...]
     imbalance: float
     converged: bool
     evaluations: int
@@ -526,8 +599,17 @@ class FieldIdentification:
         f, m = self.forces[test], self.tests[test].force
         return float(np.sqrt(np.mean((f - m) ** 2)) / np.abs(m).max())
 
+    def balance_error(self, test: int = 0) -> float:
+        """What the laws leave of the balance of a test over every displacement of its virtual
+        mesh and every step, in the norm of their energy, over the same norm of the
+        measured force: 0 for the right laws and exact fields, whatever the virtual fields of
+        the fit. It compares laws on one test; its level also tells what the noise, the
+        uneven thickness and the grid of the points leave to the right one."""
+        return self.balances[test]
+
     def table(self) -> str:
-        """The parameters, their standard errors and the balance of the tests, as text."""
+        """The parameters, their standard errors, the balance of the tests and the strain
+        that each phase reached, as text."""
         width = max(len(n) for n in self.names)
         lines = [f"{'parameter':<{width}}  {'value':>12}  {'std. error':>12}"]
         lines += [
@@ -535,10 +617,16 @@ class FieldIdentification:
             for n, v, e in zip(self.names, self.values, self.errors, strict=True)
         ]
         lines.append(f"condition number {self.condition:.0f}; virtual fields: {self.fields}")
-        lines += [
-            f"{t.name}: the force within {100 * self.force_error(k):.2f} % (root mean square)"
-            for k, t in enumerate(self.tests)
-        ]
+        for k, t in enumerate(self.tests):
+            lines.append(
+                f"{t.name}: the force within {100 * self.force_error(k):.2f} % (root mean "
+                f"square), {100 * self.balance_error(k):.1f} % of the balance left"
+            )
+            for j, (half, most) in enumerate(100 * t.strains()):
+                phase = f"phase {j}" if len(self.laws) > 1 else "the points"
+                lines.append(
+                    f"{t.name}: {phase} strained to {half:.2g} % (median), {most:.2g} % (95 %)"
+                )
         blind = [n for n, e in zip(self.names, self.errors, strict=True) if not np.isfinite(e)]
         if blind:
             lines.append(f"unknown, the tests do not depend on them: {', '.join(blind)}")
@@ -577,6 +665,7 @@ def identify_fields(
     tolerance: float = 1e-6,
     settled: float = 0.02,
     max_updates: int = 12,
+    taper: bool = False,
 ) -> FieldIdentification:
     """The parameters of the ``laws`` (one, or one per phase: that of the label ``k`` of
     the points is ``laws[k]``) for which the stresses of the measured gradients balance the
@@ -586,7 +675,9 @@ def identify_fields(
     (relative), or their move changes the balance by less than ``settled`` times what is
     left of it (at most ``max_updates`` times). ``scale_fraction``: the work of the virtual
     fields of each parameter is counted relative to the mean of its largest values, this share
-    of the steps (Marek et al. 2017)."""
+    of the steps (Marek et al. 2017). ``taper``: with the laws, a linear change of the
+    thickness of each test along x and y (from that of the test: :class:`FieldTest`), its mean
+    kept: ``taper_x`` and ``taper_y``, and the number of the test where there are several."""
     laws = tuple(laws) if isinstance(laws, Sequence) else (laws,)
     tests = tuple(tests) if isinstance(tests, Sequence) else (tests,)
     if not laws or not tests:
@@ -602,10 +693,20 @@ def identify_fields(
         name if len(laws) == 1 else f"{name}[{k}]" for k, law in enumerate(laws)
         for name in law.names
     )  # fmt: skip
-    cuts = np.cumsum([len(law.names) for law in laws])[:-1]
+    cuts = np.cumsum([len(law.names) for law in laws])
     start = np.concatenate([law.values for law in laws])
     size = np.concatenate([law.scales for law in laws])
     low, high = (np.concatenate([law.limits[k] for law in laws]) for k in (0, 1))
+    extra = 2 * len(tests) if taper else 0
+    if taper:
+        for k in range(len(tests)):
+            suffix = "" if len(tests) == 1 else f"({k})"
+            names += (f"taper_x{suffix}", f"taper_y{suffix}")
+        # whatever the two changes within these bounds, there is some thickness everywhere
+        reach = np.repeat([0.95 / np.abs(t._places).max(axis=0).sum() for t in tests], 2)
+        start = np.concatenate([start, *(t.taper for t in tests)])
+        size = np.concatenate([size, np.ones(extra)])
+        low, high = np.concatenate([low, -reach]), np.concatenate([high, reach])
     # a positive parameter by its logarithm: those that the test sees only through their
     # product (Voce's Q b where nothing saturates) then lie on a straight line
     positive = low > 0
@@ -624,13 +725,18 @@ def identify_fields(
         return value, slope
 
     bounds = scaled(low), scaled(high)
-    balances = [_Balance(t, laws) for t in tests]
+    balances = [
+        _Balance(t, laws, extra, 2 * k if taper else None) for k, t in enumerate(tests)
+    ]  # fmt: skip
     peaks = [float(np.abs(t.force).max()) for t in tests]
     if min(peaks) <= 0:
         raise ValueError("identify_fields: a test without force")
-    build = lambda x: tuple(  # noqa: E731
-        law.with_values(v) for law, v in zip(laws, np.split(physical(x)[0], cuts), strict=True)
-    )
+
+    def build(x):
+        """The laws of the unknowns."""
+        parts = np.split(physical(x)[0], cuts)[:-1]
+        return tuple(law.with_values(v) for law, v in zip(laws, parts, strict=True))
+
     cache: dict = {"x": None, "out": None, "count": 0, "error": None}
 
     def forces(x):
@@ -639,7 +745,8 @@ def identify_fields(
         if cache["x"] is None or not np.array_equal(cache["x"], x):
             try:
                 new = build(x)
-                out = [b.forces(new) for b in balances]
+                others = physical(x)[0][cuts[-1] :]
+                out = [b.forces(new, others) for b in balances]
                 slope = physical(x)[1][:, None, None]
                 out = [(f, df * slope) for f, df in out]
             except ValueError as error:  # a law without stresses: a step too far
@@ -716,6 +823,7 @@ def identify_fields(
         )  # fmt: skip
         move = sol.x - x
         size_x = np.where(positive, 1.0, np.maximum(np.abs(sol.x), 1e-3))
+        size_x[cuts[-1] :] = 1.0  # a taper is a ratio already
         step = float(np.max(np.abs(move) / size_x))
         # what the move changes in the balance, against what is left of it: parameters that
         # the tests do not tell apart may wander without end, the balance no longer moves
@@ -730,6 +838,9 @@ def identify_fields(
         q = sensitivity_fields(x)
     r, J = system(x, q)
     final = build(x)
+    if taper:
+        found = physical(x)[0][cuts[-1] :].reshape(-1, 2)
+        tests = tuple(replace(t, taper=tuple(g)) for t, g in zip(tests, found, strict=True))
     norms = np.linalg.norm(J, axis=0)
     unseen = norms <= 1e-12 * max(norms.max(), 1e-300)
     norms[unseen] = 1.0
@@ -751,11 +862,12 @@ def identify_fields(
         forces=tuple(
             b.mesh.uniform @ f / b.test.length for b, (f, _) in zip(balances, out, strict=True)
         ),
+        balances=tuple(b.left(f) for b, (f, _) in zip(balances, out, strict=True)),
         imbalance=float(np.sqrt(np.mean(r**2))),
         converged=bool(converged),
         evaluations=int(cache["count"]),
         options={"scale_fraction": scale_fraction, "tolerance": tolerance,
-                 "settled": settled, "max_updates": max_updates},
+                 "settled": settled, "max_updates": max_updates, "taper": taper},
     )  # fmt: skip
 
 

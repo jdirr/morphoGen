@@ -932,16 +932,20 @@ morphogen.behaviours.rheology.prony(law)
 morphogen.behaviours.rheology.slider(sy, label='')
 morphogen.behaviours.rheology.spring(E, label='')
 morphogen.behaviours.rheology.svg(item, *, title='', scale=1.0)
-morphogen.behaviours.virtual_fields.FieldIdentification(laws, tests, fields, names, values, errors, correlation, condition, forces, imbalance, converged, evaluations, options)
+morphogen.behaviours.virtual_fields.FieldIdentification(laws, tests, fields, names, values, errors, correlation, condition, forces, balances, imbalance, converged, evaluations, options)
+morphogen.behaviours.virtual_fields.FieldIdentification.balance_error(self, test=0)
 morphogen.behaviours.virtual_fields.FieldIdentification.by_name
 morphogen.behaviours.virtual_fields.FieldIdentification.check_steps(self, every=2)
 morphogen.behaviours.virtual_fields.FieldIdentification.force_error(self, test=0)
 morphogen.behaviours.virtual_fields.FieldIdentification.law
 morphogen.behaviours.virtual_fields.FieldIdentification.table(self)
-morphogen.behaviours.virtual_fields.FieldTest(points, gradients, force, areas, thickness, axis=0, ends=None, labels=None, angle=0.0, mesh=None, held=(False, False), sides=None, name='test')
+morphogen.behaviours.virtual_fields.FieldTest(points, gradients, force, areas, thickness, axis=0, ends=None, labels=None, angle=0.0, mesh=None, held=(False, False), sides=None, name='test', taper=(0.0, 0.0))
+morphogen.behaviours.virtual_fields.FieldTest.check(self, laws)
 morphogen.behaviours.virtual_fields.FieldTest.from_displacements(cls, points, displacements, force, areas, thickness, *, window, order=1, regions=None, **options)
 morphogen.behaviours.virtual_fields.FieldTest.length
+morphogen.behaviours.virtual_fields.FieldTest.relative_thickness
 morphogen.behaviours.virtual_fields.FieldTest.select(self, steps)
+morphogen.behaviours.virtual_fields.FieldTest.strains(self, quantiles=(0.5, 0.95))
 morphogen.behaviours.virtual_fields.HyperelasticSheet(coefficients, free=None)
 morphogen.behaviours.virtual_fields.HyperelasticSheet.limits
 morphogen.behaviours.virtual_fields.HyperelasticSheet.names
@@ -953,7 +957,7 @@ morphogen.behaviours.virtual_fields.HyperelasticSheet.with_values(self, values)
 morphogen.behaviours.virtual_fields.VIRTUAL_FIELDS
 morphogen.behaviours.virtual_fields.displacement_gradient(points, displacements, window, *, order=1, regions=None)
 morphogen.behaviours.virtual_fields.gradient_operators(points, window, *, order=1, regions=None)
-morphogen.behaviours.virtual_fields.identify_fields(laws, tests, *, fields='sensitivity', scale_fraction=0.3, tolerance=1e-06, settled=0.02, max_updates=12)
+morphogen.behaviours.virtual_fields.identify_fields(laws, tests, *, fields='sensitivity', scale_fraction=0.3, tolerance=1e-06, settled=0.02, max_updates=12, taper=False)
 morphogen.behaviours.virtual_fields.phase_regions(points, labels, reach)
 morphogen.benchmarks: METHODS
 morphogen.benchmarks: NAMES
@@ -5579,6 +5583,7 @@ morphogen.laser: sheet_volume
 morphogen.laser: sieverts_nitrogen
 morphogen.laser: spot_opening
 morphogen.laser: straight_wall
+morphogen.laser: strength_profile
 morphogen.laser: tensile_test
 morphogen.laser: three_point_bending
 morphogen.laser: topology
@@ -5773,6 +5778,7 @@ morphogen.laser.identification.PlasticSheet.with_values(self, values)
 morphogen.laser.identification.YLD_NAMES
 morphogen.laser.identification.law_error(law, reference, strain, *, start=0.001)
 morphogen.laser.identification.pattern_test(specimen, laws, labels, *, max_strain=0.06, step=0.001, max_step=0.002, angle=0.0)
+morphogen.laser.identification.strength_profile(test, strain, *, step=1.0)
 morphogen.laser.identification.track_labels(path, width)
 morphogen.laser.materials.FlowLaw(kind, sigma0, a, b, offset=0.0)
 morphogen.laser.materials.FlowLaw.code
@@ -12956,6 +12962,22 @@ morphogen.validation.waam_walls.transferred_profile(wall, step=2.0)
 morphogen.validation.waam_walls.waam_walls()
 morphogen.validation.waam_walls.wall_shapes()
 morphogen.validation.waam_walls.wall_widths(name)
+morphogen.validation.welded_sheets.DOI
+morphogen.validation.welded_sheets.GAUGE
+morphogen.validation.welded_sheets.IDENTIFIED
+morphogen.validation.welded_sheets.LICENCE
+morphogen.validation.welded_sheets.POISSON
+morphogen.validation.welded_sheets.SOURCES
+morphogen.validation.welded_sheets.SPACING
+morphogen.validation.welded_sheets.STILL
+morphogen.validation.welded_sheets.TESTS
+morphogen.validation.welded_sheets.URL
+morphogen.validation.welded_sheets.YOUNG
+morphogen.validation.welded_sheets.ZONES
+morphogen.validation.welded_sheets.fetch(directory, name)
+morphogen.validation.welded_sheets.identified(directory, name, *, start=None, window=0.6, **options)
+morphogen.validation.welded_sheets.read_field(data)
+morphogen.validation.welded_sheets.welded_test(directory, name, *, window=0.6, beyond=False, **options)
 morphogen.validation.wing_box.BEND_TWIST
 morphogen.validation.wing_box.BRACKETS
 morphogen.validation.wing_box.BoxSection(mesh, wall, ply, angle, axes)

@@ -388,8 +388,32 @@ For a strip 5 mm wide with tracks of 1.2 mm, a camera point every 0.125 mm and a
 Keep the strain windows inside each phase (`inside=True`, the default): across the borders the
 errors of the corrugated track are 6.6 and 8.6 %, without any noise. On a real sheet, build the
 `FieldTest` from the measured displacements, the `labels` from a micrograph or a hardness map, and
-the `regions` with `phase_regions`. No treated sheet has been identified this way yet: these are
-simulations, with sharp borders, no residual stresses and tracks through the thickness.
+the `regions` with `phase_regions`. The errors of the table are those of simulations, with sharp
+borders, no residual stresses and tracks through the thickness.
+
+**A real one: a steel strip crossed by a laser weld** (Harte 2020, Eurofer-97;
+[theory](theory.md), §435; `examples/welded_sheets.py`). `morphogen.validation.welded_sheets`
+reads the published fields of four strips, and finds their laws:
+
+* the law of the plate comes out the same beside the weld and on a strip without one, within 1.5 %;
+* the zone softened beside the weld flows at a stress 16 % lower at a plastic strain of 0.002 and
+  6 % lower at 0.05;
+* the metal melted by the laser stays elastic, as the last row of the table says of tracks across
+  the pull: its law remains unknown, but for a strength above 680 MPa.
+
+Look at `fit.table()` before trusting a law: it gives the strain that each phase reached.
+
+Where the treated zones lie across the pull, `strength_profile` needs no law at all: each section
+carries the whole force, and the nominal stress at which a band of the strip reaches a strain
+is its local strength.
+
+```python
+from morphogen.laser import strength_profile
+
+place, stress = strength_profile(seen, 0.005, step=3.0)  # MPa at 0.5 % of strain, every 3 mm
+```
+
+On the corrugated track above, this gives a mean over the two metals of each section.
 
 ## 5. The heat of a deposited wall
 

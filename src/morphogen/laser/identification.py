@@ -25,7 +25,9 @@ test (one law per label of the points of the
 :class:`~morphogen.behaviours.virtual_fields.FieldTest`). :func:`pattern_test` makes such
 a test by finite elements, its displacements read on the grid of a camera with their
 noise, to find beforehand which pattern tells the two laws apart and how fine the strain
-windows must be; :func:`law_error` measures the gap between two laws.
+windows must be; :func:`law_error` measures the gap between two laws. A real sheet, crossed
+by a laser weld, is in :mod:`morphogen.validation.welded_sheets`. Where the treated zones lie
+across the pull, :func:`strength_profile` reads the strength along the strip without any law.
 
 Typical use::
 
@@ -779,6 +781,37 @@ def law_error(law, reference, strain: float, *, start: float = 0.001) -> float:
 
 
 # -- simulated tests of treated sheets ---------------------------------------------------
+
+
+def strength_profile(test: FieldTest, strain: float, *, step: float = 1.0):
+    """The strength along a strip of even width treated, welded or graded across the pull: the
+    nominal stress (MPa, the force over the initial section) at which each band of the strip,
+    ``step`` (mm) long, reaches the mean engineering ``strain``; not a number for a band that
+    does not reach it. Every band carries the same force, so that no law is assumed: what a
+    row of hardness indents suggests, in MPa. Returns the middles of the bands (mm) and the
+    stresses."""
+    if not strain > 0 or not step > 0:
+        raise ValueError("strength_profile: a positive strain and step")
+    low, high = test.ends
+    count = max(round((high - low) / step), 1)
+    edges = np.linspace(low, high, count + 1)
+    band = np.clip(
+        np.searchsorted(edges, test.points[:, test.axis], side="right") - 1, 0, count - 1
+    )
+    held = np.bincount(band, test.areas, count)
+    if not (held > 0).all():
+        raise ValueError("strength_profile: a band without points; a longer step")
+    along = test.gradients[..., test.axis, test.axis] - 1.0
+    mean = np.stack([np.bincount(band, test.areas * e, count) / held for e in along])
+    stress = test.force / (test.areas.sum() * test.thickness / test.length)
+    mean = np.vstack([np.zeros(count), np.maximum.accumulate(mean, axis=0)])
+    stress = np.concatenate([[0.0], stress])
+    out = np.full(count, np.nan)
+    for k in np.flatnonzero(mean[-1] >= strain):
+        after = int(np.argmax(mean[:, k] >= strain))
+        a, b = mean[after - 1, k], mean[after, k]
+        out[k] = stress[after - 1] + (strain - a) / (b - a) * (stress[after] - stress[after - 1])
+    return 0.5 * (edges[1:] + edges[:-1]), out
 
 
 def track_labels(path, width: float) -> Callable:
