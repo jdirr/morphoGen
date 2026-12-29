@@ -264,6 +264,9 @@
                              vertices by hinges, counter-rotating as they open
 ``perforated_auxetic``       Sheets cut by orthogonal slits or perforated by alternating
                              elliptic or peanut holes, cubes cut by orthogonal slots
+``pixelated_cell``           Cells of square pixels: a quadrant of n x n pixels, solid or void,
+                             and its mirror images; all the quadrants that make a cell in one
+                             piece are listed (:mod:`morphogen.design.pixels`)
 ``kirigami``                 Sheets cut by a pattern written in the line notation of
                              kirigami (KiriSMILES): slits, cuts, cracks, holes and solids,
                              free or on a lattice
@@ -414,6 +417,7 @@ from morphogen.models.osteons import Osteons, OsteonStructure
 from morphogen.models.part import Part, PartStructure
 from morphogen.models.particles import ParticleStructure
 from morphogen.models.patchy import PatchyTiles, PatchyTileStructure
+from morphogen.models.pixelated import PixelatedCell
 from morphogen.models.plate_lattice import PlateLattice, PlateLatticeStructure
 from morphogen.models.poisson_mosaic import PoissonMosaic, PoissonMosaicStructure
 from morphogen.models.polyhedra import BooleanPolyhedra, PolyhedronUnion
@@ -620,6 +624,7 @@ __all__ = [
     "PatchyTiles",
     "PenetrableSpheres",
     "PerforatedAuxetic",
+    "PixelatedCell",
     "PlateLattice",
     "PlateLatticeStructure",
     "PoissonFibers",

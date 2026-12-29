@@ -2830,6 +2830,30 @@ morphogen run auxetic_slotted_cube.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-pixelated-cell
+
+```{image} _static/gallery/pixelated_cell.png
+:alt: pixelated_cell
+:loading: lazy
+```
+
+**`pixelated_cell`** — A cell of pixels: a quadrant of 4 x 4 pixels and its mirror images, one of the 1,663 in one piece, which passes on little of the force of a drop.
+
+```bash
+morphogen template pixelated_cell -o pixelated_cell.yaml
+morphogen run pixelated_cell.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/pixelated_cell.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-kirigami
 
 ```{image} _static/gallery/kirigami.png

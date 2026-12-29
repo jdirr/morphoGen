@@ -13,7 +13,9 @@
   and continuous variables: a surrogate network of the descriptors of designs, inverted
   from many starts through a Gumbel-softmax relaxation of the categories.
 * :mod:`morphogen.design.patches`: designs of patchy polygons (patches at the sites of their
-  edges), counted and listed up to rotations and reflections (Burnside's lemma).
+  edges), counted and listed up to rotations and reflections (Burnside's lemma);
+* :mod:`morphogen.design.pixels`: pixelated cells, the solid quadrants of ``n x n`` pixels
+  whose mirror images make a periodic cell in one piece, listed completely.
 """
 
 from morphogen.design.adjoint import (
@@ -41,6 +43,15 @@ from morphogen.design.patches import (
     parse_design,
     patch_designs,
 )
+from morphogen.design.pixels import (
+    canonical_quadrant,
+    count_pixel_quadrants,
+    format_quadrant,
+    is_valid_quadrant,
+    mirrored_cell,
+    parse_quadrant,
+    pixel_quadrants,
+)
 from morphogen.design.search import (
     RuleFit,
     SearchResult,
@@ -65,18 +76,25 @@ __all__ = [
     "TileSet",
     "TransferMatrix",
     "canonical_design",
+    "canonical_quadrant",
     "count_assemblies",
     "count_designs",
+    "count_pixel_quadrants",
     "count_polarized_blocks",
     "descriptor_cost",
     "edge_codes",
     "fit_rule",
+    "format_quadrant",
     "genetic_algorithm",
     "gumbel_softmax",
     "invert",
+    "is_valid_quadrant",
+    "mirrored_cell",
     "parse_design",
+    "parse_quadrant",
     "patch_designs",
     "pipe_tiles",
+    "pixel_quadrants",
     "polarized_blocks",
     "sample_uniform",
     "simulated_annealing",
