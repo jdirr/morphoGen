@@ -10,7 +10,7 @@ In short:
 
 * **The peak of the force is 15 to 26 % above the tests**, with nothing fitted on them. It also
   comes a quarter to two fifths too early.
-* **Its growth with the speed is right**: from the slowest to the fastest impact, 4.7 times,
+* **Its growth with the speed is close**: from the slowest to the fastest impact, 4.7 times,
   where the tests give 5.1. The stiffness of the lattice alone would give 7.9: the buckling of the
   ribs caps the force.
 * **The thickness of the ribs decides the rest.** The paper gives it as drawn. A twentieth of a
