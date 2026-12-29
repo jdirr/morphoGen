@@ -37,7 +37,7 @@ cracks of increasing lengths. Three sources:
 * :func:`hole_path`: one or two cracks at the edge of a circular hole in a wide plate under a
   biaxial load, exact too (the integral equation of their dislocations near a free hole);
 * :func:`~morphogen.fracture.onset_body.body_path`: any body meshed in its plane, a specimen or
-  the periodic cell of a porous or composite structure, by finite elements
+  the periodic cell of a porous structure, of one solid phase or of several, by finite elements
   (:mod:`morphogen.fracture.onset_search` looks for the first crack of a cell).
 
 After its onset a crack goes on at the same load if the energy that it then releases exceeds the
@@ -74,14 +74,14 @@ STRESSES = ("point", "mean")
 class Onset:
     """The crack that appears: ``load``, the factor of the unit load of the path; ``length``, that
     of the crack at its onset (of each of them, when several appear together); ``strength_load``
-    and ``energy_load``, the least loads of each condition alone (that at which the stress reaches
-    the strength somewhere, zero at a sharp corner; that at which some crack of the path releases
-    enough); ``excess``, the energy release rate just after the onset over the toughness (infinite
-    if the crack has reached a pore); ``arrest``, the length at which the crack stops at this load
-    (at the next pore if nothing stops it before; infinite if the path ends in the material);
-    ``peak``, the highest load of the growth up to that pore; ``resolved``, False when the length
-    is beyond the path or below its first point; ``closed``, whether the lips would press against
-    each other somewhere."""
+    and ``energy_load``, the least loads that each condition alone allows, over the cracks of the
+    path from the shortest one on (the strength: zero at a sharp corner; the energy: zero where a
+    crack cuts the body in two); ``excess``, the energy release rate just after the onset over the
+    toughness (infinite if the crack has reached a pore); ``arrest``, the length at which the crack
+    stops at this load (at the next pore if nothing stops it before; infinite if the path ends in
+    the material); ``peak``, the highest load of the growth up to that pore; ``resolved``, False
+    when the length is beyond the path or below its first point; ``closed``, whether the lips would
+    press against each other somewhere."""
 
     load: float
     length: float
@@ -95,7 +95,7 @@ class Onset:
 
     @property
     def ruled_by(self) -> str:
-        """``"strength"`` where the load is that at which the stress reaches the strength, to 5 %,
+        """``"strength"`` where the load is the least that the strength alone allows, to 5 %,
         ``"energy"`` where it is the least that the energy allows, ``"both"`` in between."""
         if self.load <= 1.05 * self.strength_load:
             return "strength"
@@ -110,13 +110,16 @@ class Onset:
 @dataclass(eq=False)
 class CrackPath:
     """The line along which a crack appears, in a body under a unit load: for cracks of increasing
-    ``length`` (``n``), the energy ``released`` (by unit thickness), the ``crossed`` length of each
-    of the ``phases`` (``n x paths x phases``: several cracks may appear together, of the same
-    length), the ``least`` normal stress over it (``n x phases``) and its integral, ``pull`` (``n x
-    paths``), before the crack appears. ``root``: the normal stress at the start of the path
-    (infinite at a sharp corner). :attr:`x` and :attr:`stress`: that along the path; ``pores``: the
-    lengths at which it meets a pore or the end of the body. A path goes on beyond the pores that
-    it meets: a crack of a length has broken all the ligaments on its way.
+    ``length`` (``n``), the energy ``released`` (by unit thickness; infinite once the crack cuts the
+    body in two under a given stress), the ``crossed`` length of each of the ``phases`` (``n x
+    paths x phases``: several cracks may appear together, of the same length), the ``least`` normal
+    stress over it (``n x phases``) and its integral, ``pull`` (``n x paths``), before the crack
+    appears. ``root``: the normal stress at the start of the path (infinite at a sharp corner),
+    ``first``: the place among the ``phases`` of that where it starts. :attr:`x` and
+    :attr:`stress`: that along the path; ``pores``: the lengths at which it meets a pore or the end
+    of the body. A path goes on beyond the pores that it meets: a crack of a length has broken all
+    the ligaments on its way. Where it follows an interface, its phase is the pair of those that it
+    separates, as weak and as brittle as the weaker of the two unless given its own numbers.
 
     :meth:`onset` applies the criterion, for any strength and toughness; :meth:`scaled` is the
     path of a geometrically similar body, so that one path tells the whole size effect
@@ -136,14 +139,16 @@ class CrackPath:
     direction: tuple | None = None
     openings: np.ndarray | None = None
     pores: tuple = ()
+    first: int = 0
 
     def _by_phase(self, value, name: str) -> np.ndarray:
         """A strength or a toughness, a number or a map of the phases, for each phase."""
         if isinstance(value, Mapping):
-            missing = [p for p in self.phases if p not in value]
+            sides = [(p,) if p in value or not isinstance(p, tuple) else p for p in self.phases]
+            missing = sorted({p for pair in sides for p in pair if p not in value})
             if missing:
                 raise ValueError(f"{name}: none for phase(s) {missing}, which the path crosses")
-            value = [value[p] for p in self.phases]
+            value = [min(value[p] for p in pair) for pair in sides]
         out = np.broadcast_to(np.asarray(value, dtype=float), (len(self.phases),))
         if not np.all((out > 0) & np.isfinite(out)):
             raise ValueError(f"{name}: positive numbers")
@@ -172,7 +177,6 @@ class CrackPath:
         stress times a length, in the units of the path) are numbers, or maps of the phases that
         the path crosses."""
         by_strength, by_energy = self.loads(strength, toughness, stress=stress)
-        first, *_ = self._by_phase(strength, "strength")
         x = np.log(self.length)
         high = np.maximum(by_strength, by_energy)
         k = int(np.argmin(high))
@@ -188,13 +192,14 @@ class CrackPath:
             value = math.exp(ends[0] + share * (ends[1] - ends[0]))
             if value <= load * (1 + 1e-9):
                 load, at = value, float(x[i] + share * (x[i + 1] - x[i]))
-        rate = self._rates(toughness)
+        rate, whole = self._rates(toughness), np.isfinite(self.released)
         with np.errstate(divide="ignore"):
             growth = np.where(rate > 0, 1.0 / np.sqrt(np.maximum(rate, 1e-300)), np.inf)
         length = math.exp(at)
         end = next((v for v in self.pores if v >= length * (1 - 1e-9)), math.inf)
-        broken = end <= length * (1 + 1e-9)  # (nothing left before the pore)
-        excess = math.inf if broken else load**2 * float(np.interp(at, x, rate))
+        parted = self.length[~whole].min(initial=math.inf)  # (the body cut in two)
+        broken = min(end, parted) <= length * (1 + 1e-9)  # (nothing left before the pore)
+        excess = math.inf if broken else load**2 * float(np.interp(at, x[whole], rate[whole]))
         ahead = (self.length > length) & (self.length < end * (1 - 1e-9))
         holds = np.flatnonzero(ahead & (growth > load * (1 + 1e-9)))
         arrest = float(self.length[holds[0]]) if len(holds) else end
@@ -202,22 +207,26 @@ class CrackPath:
             arrest = length
         ahead[-1] = False  # (one-sided there)
         peak = float(max(load, growth[ahead].max(initial=0.0)))
-        lowest = first / self.root if math.isfinite(self.root) and self.root > 0 else (
-            0.0 if self.root > 0 else math.inf)  # fmt: skip
+        lowest = float(by_strength.min())
+        if self.crossed.shape[1] == 1 and self.root > 0:  # (that of a crack of no length)
+            limit = self._by_phase(strength, "strength")[self.first]
+            lowest = min(lowest, float(limit) / self.root)
         resolved = math.isfinite(load) and x[0] < at and (at < x[-1] or broken)
-        return Onset(load, length, float(lowest), float(by_energy.min()), excess, arrest, peak,
+        return Onset(load, length, lowest, float(by_energy.min()), excess, arrest, peak,
                      bool(resolved), self._presses(length))  # fmt: skip
 
     def _rates(self, toughness) -> np.ndarray:
         """The energy release rate of the cracks of each length under the unit load, over the
-        toughness where their tips are."""
-        cost = self._by_phase(toughness, "toughness")
-        spent = (self.crossed @ cost).sum(axis=1)
-        if len(spent) < 3:
-            return self.released / np.maximum(spent, 1e-300)
+        toughness where their tips are (infinite once the body is cut in two)."""
+        whole = np.isfinite(self.released)
+        released = self.released[whole]
+        spent = (self.crossed[whole] @ self._by_phase(toughness, "toughness")).sum(axis=1)
+        out = np.full(len(whole), np.inf)
         with np.errstate(divide="ignore", invalid="ignore"):
-            slope = np.gradient(np.log(np.maximum(self.released, 1e-300)), np.log(spent))
-        return slope * self.released / spent
+            slope = 1.0 if len(spent) < 3 else np.gradient(np.log(np.maximum(released, 1e-300)),
+                                                           np.log(spent))  # fmt: skip
+        out[whole] = slope * released / np.maximum(spent, 1e-300)
+        return out
 
     def _presses(self, length: float) -> bool:
         if self.openings is None:
@@ -322,7 +331,9 @@ def notch_onset(opening: float, strength: float, toughness: float, modulus: floa
     load = strength * length ** (1 - s)
     if stress == "mean":
         load, length = load * s ** (2 * s - 1), length / s**2
-    return Onset(load, length, 0.0 if s < 1 else strength, 0.0, 2 * s, math.inf, load)
+    # the energy alone asks less of a longer crack, but at the tip of a crack: always the same
+    by_strength, by_energy = 0.0 if s < 1 else strength, load if s < 0.5 + 1e-9 else 0.0
+    return Onset(load, length, by_strength, by_energy, 2 * s, math.inf, load)
 
 
 # --- the circular hole --------------------------------------------------------------------------
@@ -395,5 +406,6 @@ def hole_path(radius: float, modulus: float, *, cracks: int = 2, lateral: float 
     factor = interpolate.CubicSpline(np.log(lengths), factors @ share)(np.log(x))
     rate = math.pi * x * np.maximum(factor, 0.0) ** 2 / modulus
     released = 0.5 * rate[0] * x[0] + integrate.cumulative_simpson(rate, x=x, initial=0.0)
-    return _single(radius * x, radius**2 * released, stress, radius * pull, 3.0 - lateral,
+    least = np.minimum(np.minimum.accumulate(stress), 3.0 - lateral)  # (at the edge, first)
+    return _single(radius * x, radius**2 * released, least, radius * pull, 3.0 - lateral,
                    float(modulus), stress)  # fmt: skip

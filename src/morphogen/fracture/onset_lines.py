@@ -40,8 +40,16 @@ import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import breadth_first_order, connected_components
 
-from morphogen.fracture.onset_body import _EDGES, _Body, _loads, _Mesh, _period, _plane_moduli
+from morphogen.fracture.onset_body import (
+    _EDGES,
+    _Body,
+    _loads,
+    _period,
+    _plane_moduli,
+    _worked,
+)
 from morphogen.homogenization.materials import material_table
+from morphogen.mesh.triangles import TriMesh
 
 #: ``K / (sigma sqrt(pi l))`` of a short crack at a straight edge
 _EDGE_CRACK = 1.1215
@@ -58,13 +66,20 @@ def _turned_by(way, degrees: float) -> np.ndarray:
 
 
 class _BodyState:
-    """A body before any crack: its elements and the stresses at their nodes under the unit load."""
+    """A body before any crack: its elements and the stresses at their nodes under the unit load;
+    ``size(centroids)``: the size to which its elements are refined."""
 
-    def __init__(self, work: _Mesh, materials, plane: str, loads: dict):
-        self.work, self.materials, self.plane, self.loads = work, materials, plane, loads
-        self.mesh, self.master, _ = work.opened()
+    def __init__(self, mesh: TriMesh, materials, plane: str, loads: dict, size=None):
+        self.materials, self.plane, self.loads = materials, plane, loads
+        self.work = _worked(mesh, loads)
+        if size is not None:
+            self.work.refine(size)
+        self.mesh, self.master, _ = self.work.opened()
         self.body = _Body(self.mesh, self.master, materials, plane, loads)
-        self.stress = self.body.stress_at_nodes()
+        x = self.body.solve(self.body.load)
+        #: Whether anything holds the body: its pores may cut it in two
+        self.held = self.body.holds(x)
+        self.stress = self.body.stress_at_nodes(x)
 
     def macroscopic(self) -> tuple[np.ndarray, np.ndarray]:
         """The macroscopic stress of a periodic cell under its unit load, and its compliance."""
@@ -116,7 +131,9 @@ class CrackLines:
         self.periodic = bool(state.loads["periodic"])
         self.size = np.asarray(work.size, dtype=float)
         if self.periodic:
-            self.macro, self.compliance = state.macroscopic()
+            self.macro, self.compliance = s, c = state.macroscopic()
+            #: The modulus of the cell under its own load
+            self.along = float(s @ s) / max(float(s @ c @ s), 1e-300)
         self._pores()
         self.lines = {}
         for k, (at, way) in enumerate(starts):
@@ -283,6 +300,7 @@ class CrackLines:
                                  s[2] * normal[0] + s[1] * normal[1]])  # fmt: skip
             voigt = np.array([normal[0] ** 2, normal[1] ** 2, normal[0] * normal[1]])
             modulus = 1.0 / float(voigt @ self.compliance @ voigt)
+            modulus = max(modulus, self.along / 3)  # (pores that cut the cell along the load)
             turns = np.array([t for t in np.ndindex(3, 3) if t != (1, 1)]) - 1.0
             turns = turns * self.size
             periods = np.linalg.norm(turns, axis=1)
