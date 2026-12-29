@@ -100,11 +100,11 @@ from morphogen.fracture import CrackFrontProblem
 
 x = np.arange(64) - 31.5
 disc = x[:, None] ** 2 + x[None] ** 2 < 20**2
-plane = np.where(disc, 2.0, 1.0)  # the toughness of a plane, periodic; the crack grows down it
+plane = np.where(disc, 2.0, 1.0)  # its toughness, periodic; the crack grows down it
 crack = CrackFrontProblem(plane).solve()
-print(crack.mean, crack.toughness)  # what the crack spends, what a dead load must supply
-grown = crack.growth(stiffness=0.02)  # a specimen whose G falls by 0.02 per pixel of growth
-print(grown.toughness, grown.loss, grown.largest())  # measured, lost in the jumps, the longest
+print(crack.mean, crack.toughness)  # what the crack spends, what a dead load supplies
+grown = crack.growth(stiffness=0.02)  # a specimen whose G falls by 0.02 per pixel
+print(grown.toughness, grown.loss, grown.largest())  # measured, lost, longest jump
 position, resistance = crack.resistance()  # what the front needs on its way
 shapes = crack.fronts(20)  # the front at twenty stages
 ```
@@ -127,9 +127,9 @@ from morphogen.fracture import specimen_stiffness, toughness_size
 planes = [CrackFrontProblem(p) for p in maps]  # a few planes, or the sections of a cell
 size = toughness_size(planes, [1, 2, 4, 8], stiffness=(0.0, 1.0))  # strips cut in each
 print(size.limit, size.limit_error)  # the toughness of a wide specimen
-print(size.size(0.05, stiffness=1.0, specimens=3))  # the width of three that measure it to 5 %
+print(size.size(0.05, stiffness=1.0, specimens=3))  # the width of three, for 5 %
 print(size.unbiased())  # the relative stiffness of specimens without a size effect
-beam = specimen_stiffness(lambda a: a**3, a=80.0)  # G' / G of a double cantilever beam: 4 / a
+beam = specimen_stiffness(lambda a: a**3, a=80.0)  # a double cantilever beam: 4 / a
 ```
 
 The relative stiffness is the fall of the energy release rate over a growth of the width of the
@@ -155,9 +155,9 @@ the load and the length of that crack, without any other parameter:
 from morphogen.fracture import hole_path, notch_onset
 
 young, poisson, strength, toughness = 2300.0, 0.36, 124.0, 0.394  # MPa and N/mm: a PMMA
-notch = notch_onset(90.0, strength, toughness, young / (1 - poisson**2))  # its angle, in degrees
-print(notch.load, notch.length)  # the critical intensity k (MPa mm^(1 - lambda)), the crack (mm)
-hole = hole_path(1.0, young)  # two cracks at a hole of radius 1, in a wide plate under tension
+notch = notch_onset(90.0, strength, toughness, young / (1 - poisson**2))  # 90 degrees
+print(notch.load, notch.length)  # its intensity k (MPa mm^(1 - lambda)), the crack (mm)
+hole = hole_path(1.0, young)  # two cracks at a hole of radius 1, in a wide plate
 for radius in (0.1, 1.0, 10.0):  # mm: the smaller, the less it weakens the plate
     print(radius, hole.scaled(radius).onset(strength, toughness, stress="mean").load)
 ```
@@ -176,7 +176,7 @@ from morphogen.mesh import plane_mesh
 pores = mg.get_model("long_fibers")(radius=1.0, volume_fraction=0.2, min_gap=0.2)
 micro = pores.generate(mg.Domain((10.0, 10.0, 4.0), periodic=True), seed=6)
 mesh = plane_mesh(micro, size=0.6, order=2)
-glass = {0: Material(young=70e3, poisson=0.22), 1: Material(void=True)}  # MPa, micrometres
+glass = {0: Material(young=70e3, poisson=0.22), 1: Material(void=True)}  # MPa and um
 cell = CrackOnsetProblem(mesh, glass, stress=(0.0, 1.0, 0.0))  # a tension along y
 radii = (1.0, 10.0, 100.0)  # the same cell, larger and larger
 for radius, crack in zip(radii, cell.size_effect(radii, 100.0, 8.0)):  # 100 MPa, 8 J/m2
