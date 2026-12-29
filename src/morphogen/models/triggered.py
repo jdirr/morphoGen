@@ -47,6 +47,8 @@ from morphogen.kernels import triggered as _kernels
 PERCOLATION = {2: 4.0 * 1.12808737 / math.pi, 3: 6.0 * 0.341889 / math.pi}
 #: The likely parents that a germ keeps in the search of the steady regime
 _PARENTS = 24
+#: The changes of parents in a row that gain no more than round-off after which this search ends
+_IDLE = 30
 
 
 @dataclass(frozen=True, eq=False)
@@ -119,6 +121,9 @@ class FrontGerms:
             raise ValueError("germs: at least one in a period")
         if len(lengths) != axes or np.any(~(lengths > 0)):
             raise ValueError(f"lengths: {axes} positive periods")
+        if not d.max() > 0:
+            raise ValueError("reach: a positive one at least in a period (a front that opens no "
+                             "germ ahead of it stays plane)")  # fmt: skip
         x = np.mod(x, lengths)
         period = float(lengths[axis])
         dense = n * float(np.mean(d)) ** axes / float(np.prod(lengths))
@@ -129,28 +134,34 @@ class FrontGerms:
         _kernels.likely(x, lengths, axis, float(p), gain, parents, turns, distance)
         weight = np.maximum(distance - d[:, None], 0.0)
         rows, choice = np.arange(n), np.zeros(n, dtype=np.int64)
-        slack = 1e-11 * period
+        slack, idle = 1e-11 * period, 0
         new, new_turns = np.empty(n, dtype=np.int64), np.empty(n, dtype=np.int64)
         new_distance = np.empty(n)
         while True:
             here = (rows, choice)
             advance, birth, chain = _policy(parents[here], weight[here], turns[here])
-            times = birth[parents] + weight - turns * advance
+            if idle == _IDLE:
+                break
+            times = birth[parents] + (weight - turns * advance)
             best = np.argmin(times, axis=1)
-            better = times[rows, best] < birth - slack
+            first = times[rows, best]
+            better = first + 1e-15 * weight[rows, best] < birth - slack
             if np.any(better):
                 choice[better] = best[better]
-                continue
-            _kernels.improve(x, d, lengths, axis, float(p), birth, advance, slack, new, new_turns,
-                             new_distance)  # fmt: skip
-            found = np.flatnonzero(new >= 0)
-            if len(found) == 0:
-                break
-            # a parent that was not a likely one takes the last place of the list
-            spare = np.where(choice[found] == count - 1, count - 2, count - 1)
-            parents[found, spare], turns[found, spare] = new[found], new_turns[found]
-            weight[found, spare] = np.maximum(new_distance[found] - d[found], 0.0)
-            choice[found] = spare
+                gain = birth[better] - first[better]
+            else:
+                _kernels.improve(x, d, lengths, axis, float(p), birth, advance, slack, new,
+                                 new_turns, new_distance)  # fmt: skip
+                found = np.flatnonzero(new >= 0)
+                if len(found) == 0:
+                    break
+                # a parent that was not a likely one takes the last place of the list
+                spare = np.where(choice[found] == count - 1, count - 2, count - 1)
+                parents[found, spare], turns[found, spare] = new[found], new_turns[found]
+                weight[found, spare] = np.maximum(new_distance[found] - d[found], 0.0)
+                choice[found] = spare
+                gain = birth[found] - (birth[new[found]] + (weight - turns * advance)[found, spare])
+            idle = idle + 1 if gain.max() < 1e-9 * period else 0
         here = (rows, choice)
         birth = birth - birth.min()
         return cls(x, d, birth, parents[here], axis=int(axis), p=float(p), start=None,

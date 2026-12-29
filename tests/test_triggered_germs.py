@@ -140,6 +140,38 @@ def test_the_eigenproblem_is_solved_among_all_the_germs():
     assert out.turns[out.chain].sum() == 1
 
 
+@pytest.mark.parametrize("p", [2.0, 1.0, 3.0, INF])
+def test_germs_set_off_from_very_near(p):
+    """A front that sets the germs off from very near gains one reach a period (that of each germ
+    in the cone of the one before for squares), and the parent of a germ aside is many periods
+    behind it (the search among them once never ended): the births against those of all the images,
+    their law ``~ √(2 d L)`` for circles, the cells."""
+    lengths, scaled = np.array([1.0, 3.0]), []
+    grid = Grid(Domain((*lengths, 1.0), periodic=True), (8, 24, 1))
+    for germs in ([[0.5, 2.9], [0.1, 2.8], [0.3, 1.3]], [[0.1, 0.2], [0.5, 1.6], [0.7, 0.9]]):
+        for reach in (1e-4, 1e-6, 1e-8, 1e-12):
+            out = FrontGerms.steady(germs, reach, lengths, p=p)
+            gain = (lengths[0] - out.advance) / reach
+            assert gain == pytest.approx(1 if p < INF else len(out.chain), rel=1e-3)
+            if reach < 1e-6:
+                continue
+            m = np.arange(-1, int(8 / math.sqrt(2 * reach)))[:, None, None]
+            v = out.germs[:, None] - out.germs[None]
+            v[..., 1] -= lengths[1] * np.round(v[..., 1] / lengths[1])
+            v = v + np.stack([m, 0 * m], axis=-1)
+            t = out.birth[None] - m * out.advance + np.maximum(norm(v, p) - reach, 0.0)
+            assert np.allclose(t.min(axis=(0, 2)), out.birth, atol=1e-9)
+        if p == 2.0:  # (without the places along the axis, which the front crosses in its time)
+            late = [out.birth - out.germs[:, 0] for out in (
+                FrontGerms.steady(germs, reach, lengths) for reach in (1e-7, 1e-9))]  # fmt: skip
+            scaled = [np.ptp(v) for v in late]
+            assert scaled[0] / scaled[1] == pytest.approx(10.0, rel=1e-3)
+        labels, _ = FrontGerms.steady(germs, 1e-7, lengths, p=p).zones(grid)
+        assert labels.min() >= 0
+    with pytest.raises(ValueError, match="stays plane"):
+        FrontGerms.steady(germs, 0.0, lengths, p=p)
+
+
 def test_the_speed_of_square_fronts():
     """For the largest of the components a germ gives its whole reach to every germ met in the
     cone ``|dy| < dx`` of the last one: the front gains the longest chain of Hammersley's
