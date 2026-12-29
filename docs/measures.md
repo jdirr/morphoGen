@@ -164,7 +164,9 @@ model = mg.models.Reconstruction(reference=spheres, cell_size=1.0, method="gradi
 * **Mathematical morphology**: Choquet capacities of balls, segments, pairs and cubes,
   dilations, erosions, openings, closings and contact distributions, the morphological
   covariance of grey-level images, the four Minkowski functionals (with the integral of
-  mean curvature) and their curves for excursion sets, Betti numbers.
+  mean curvature) and their curves, for the excursion sets of a grey-level image and for a
+  phase eroded and dilated by balls ([below](#the-curves-of-a-phase-eroded-and-dilated);
+  [theory notes](theory.md) §441), Betti numbers.
 * **Persistent homology** (`analysis.persistence`): the components, tunnels and cavities
   of the sublevel sets of a grey-level field, or of the signed distance of a phase (its
   erosions below zero, its dilations above), each with the level at which it appears and
@@ -248,6 +250,41 @@ diagrams, the bottleneck distance never more than the largest difference of thei
 The measure `persistence` of configuration files writes, for each dimension, the pairs that
 last longer than a voxel per unit volume, their mean and longest lifetimes and their
 persistent entropy.
+
+### The curves of a phase eroded and dilated
+
+`parallel_sets(image, phase=1)` erodes and dilates a phase by balls of growing radius and
+gives the four Minkowski functionals of each of these sets, per unit volume: the volume
+fraction, the specific surface, the integral of mean curvature and the Euler characteristic
+(pieces − tunnels + cavities). The curve of the Euler characteristic tells at which sizes
+the phase splits, connects and closes. All the radii are counted in one pass over the image:
+a tenth of a second for 96³ voxels, the distances included.
+
+```python
+import morphogen as mg
+from morphogen.analysis import measure, parallel_sets
+
+domain = mg.Domain.cube(64.0, periodic=True)
+spheres = mg.models.HardcoreSpheres(radius=6.0, volume_fraction=0.25).generate(domain, seed=1)
+image = spheres.voxelize(shape=64)
+curves = parallel_sets(image)  # by steps of a voxel, from nothing left to the box filled
+print(curves["radii"])  # -6 to 11: the erosions below zero, the dilations above
+print(curves["euler_density"] * 64**3)  # 72 at -5, 56 at 0, -93 at 3, 14 at 7, 0 at 11
+print(measure(image, ["parallel_sets"]))  # negative from 0.88 to 5.32
+```
+
+Eroded, the 72 spheres count one each. At the radius 0 they count 56, the voxels joining
+those that nearly touch. Dilated by 3 they are a single network, and by 7 they leave 16
+pores, closed on all sides. Persistent homology follows the same sets and counts the pieces,
+the tunnels and the cavities apart, in more time.
+
+The radii are lengths, in any order; in a section one voxel thick the curves are those of its
+plane. `minkowski_curves(image, thresholds)` gives the same four curves for the excursion sets
+of a grey-level image. The measure `parallel_sets` of configuration files writes the smallest
+Euler characteristic per unit volume, where the phase is the most connected, with its radius,
+and the radii between which it is negative. These radii settle as the voxels are refined; the
+smallest value does not, and is compared between images of one voxel size
+([theory notes](theory.md) §441).
 
 ### The orientation of fibres
 

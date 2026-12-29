@@ -114,6 +114,7 @@ morphogen.analysis: opening_profile
 morphogen.analysis: openings_through
 morphogen.analysis: order_descriptors
 morphogen.analysis: orientation_average
+morphogen.analysis: parallel_sets
 morphogen.analysis: particle_sizes
 morphogen.analysis: percolation_anisotropy
 morphogen.analysis: percolation_exponent
@@ -373,6 +374,7 @@ morphogen.analysis.random_sets.erosion(image, element, size, *, phase=1, directi
 morphogen.analysis.random_sets.minkowski_curves(image, thresholds, *, periodic=None)
 morphogen.analysis.random_sets.morphological_covariance(image, *, max_lag=None, periodic=None, operation='erosion')
 morphogen.analysis.random_sets.opening(image, element, size, *, phase=1, direction=(1, 0, 0), periodic=None)
+morphogen.analysis.random_sets.parallel_sets(image, phase=1, radii=None, *, periodic=None)
 morphogen.analysis.scattering.PORODS
 morphogen.analysis.scattering.Scattering(q, intensity, counts, volume_fraction, invariant, contrast, specific_surface, porod_range, spectrum=None, spacing=(1.0, 1.0, 1.0), shape=(1, 1, 1))
 morphogen.analysis.scattering.Scattering.T

@@ -758,6 +758,13 @@ global envelope test
   al. 2017; `morphology.identification.envelope_test`; [the tutorial from images to
   models](tutorial_images.md), §3; [theory notes](theory.md), §232).
 
+parallel sets, Euler curve
+  A phase eroded and dilated by balls of growing radius, and the Euler characteristic of
+  these sets (pieces − tunnels + cavities) as a function of the radius: at which sizes the
+  phase splits, connects and closes (Arns et al. 2004; `analysis.parallel_sets`;
+  [measures](measures.md#the-curves-of-a-phase-eroded-and-dilated); [theory
+  notes](theory.md), §441).
+
 Jeulin's checks of the Boolean hypothesis
   Properties that the Choquet capacity of a Boolean model must have, checked on an image
   without simulations: the Steiner polynomials of convex grains, Miles' formulas for

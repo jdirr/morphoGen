@@ -107,6 +107,7 @@ from morphogen.analysis.random_sets import (
     minkowski_curves,
     morphological_covariance,
     opening,
+    parallel_sets,
 )
 from morphogen.analysis.scattering import Scattering, scattering
 from morphogen.analysis.stereology import (
@@ -235,6 +236,7 @@ __all__ = [
     "openings_through",
     "order_descriptors",
     "orientation_average",
+    "parallel_sets",
     "particle_sizes",
     "percolation_anisotropy",
     "percolation_exponent",
