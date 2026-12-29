@@ -42694,8 +42694,22 @@ stiffness of the flexibility of its centre line.
 **Why.** The Minkowski functionals of a phase (§39) are four numbers. Those of the phase
 eroded and dilated by balls, its *parallel sets*, are four curves of the radius. The curve of
 the Euler characteristic tells at which sizes the pieces of the phase separate, its tunnels
-open and its cavities close; its value on the phase itself does not. Arns, Knackstedt & Mecke
-(2004) tell structures apart by these four curves and match a model to an image with them.
+open and its cavities close; its value on the phase itself does not.
+
+**In the literature.** Arns, Knackstedt & Mecke (2004) match a model to an image by these curves.
+They draw the last three against the fraction of the eroded or dilated phase, not against the
+radius, so that the scale does not count. Their candidates are cut from Gaussian fields in several
+ways, with the fraction and the two-point function of the image. In two examples the error of the
+right one is 43 to 92 times smaller than that of the next, on the surface, on the curvature and on
+the Euler characteristic alike. The lengths of the chords could not choose between two of the
+candidates of the first example.
+
+Vogel, Weller & Schlüter (2010) open the pores of soils by balls instead of eroding them. An
+opening leaves the wide pores as they are and removes the narrow ones; an erosion thins them all.
+The functionals of what is left describe the pores wider than each diameter. They come from two
+calls here: the voxels whose local thickness (`local_thickness`) exceeds a diameter are those that
+wider balls keep, and `minkowski_curves` of this map gives the four functionals of each of these
+sets.
 
 **The sets.** `d` is the signed distance of §312, below zero in the phase. The phase dilated by
 a ball of radius `r` is `{d ≤ r}`; eroded by a ball of radius `ρ`, it is `{d < −ρ}`, found on
@@ -42774,7 +42788,8 @@ refined. From 64³ to 256³ voxels of the same structures (hard spheres, Boolean
 Gaussian excursion, a Voronoi mosaic), they move by 0.6 voxel of the coarser grid at most.
 The smallest value does not settle: the thin edges of the digital sets break into crumbs and
 holes, more of them on finer voxels, and it grows by 8 to 150 %. Compare it between images of
-one voxel size only.
+one voxel size only. (Vogel et al. 2010 compare images of one soil on voxels of several sizes, and
+do not trust the measures of objects smaller than 5 voxels.)
 
 **Checked** (`tests/test_random_sets.py`, `tests/test_kernels.py`):
 
@@ -43037,7 +43052,14 @@ keeps 0.06 % of the volume instead of 10 %. What the erosions and the openings s
 beyond 4 voxels is lost. A filter gives it back. Once each voxel has taken the majority of the 27
 around it, itself included, the four curves recognize 98.7 % of the noisy volumes (87.3 % before),
 the Euler curve alone 95.2 % (72.2 %). Their errors on the conductivity fall from 11.3 to 5.4 %,
-and from 15.3 to 7.9 %.
+and from 15.3 to 7.9 %. Arns, Knackstedt & Mecke (2004) likewise remove the isolated voxels of their
+tomograms before they count.
+
+**One curve or four.** Alone, the curves of the surface, of the mean curvature and of the Euler
+characteristic recognize 96.8, 97.7 and 95.2 % of the volumes, nearly as many as the four together
+(98.8 %). Arns, Knackstedt & Mecke (2004) found the same on models cut from Gaussian fields, and
+concluded that micrographs can serve. On the sections, the curves of the surface and of the Euler
+characteristic recognize 94.5 and 93.8 %.
 
 **The cluster functions.** Of all the two-point functions from which Jiao et al. (2009)
 reconstructed textures, the cluster function gave the most faithful copies, and they rank it above
@@ -46227,8 +46249,9 @@ See [specification.md](specification.md#14-references). In addition:
   viscoplasticity of polycrystals to porosity and pore-to-crystal size ratio. *Acta Mater.* 301,
   121507 (not read). Data: Zenodo, doi:10.5281/zenodo.15131640.
 * Arns, C. H., Knackstedt, M. A., Mecke, K. R. (2004). Characterisation of irregular spatial
-  structures by parallel sets and integral geometric measures. *Colloids Surf. A* 241, 351–372
-  (read in its abstract only).
+  structures by parallel sets and integral geometric measures. *Colloids Surf. A* 241, 351–372.
+* Vogel, H.-J., Weller, U., Schlüter, S. (2010). Quantification of soil structure based on
+  Minkowski functions. *Comput. Geosci.* 36, 1236–1245.
 * Felzenszwalb, P. F., Huttenlocher, D. P. (2012). Distance transforms of sampled functions.
   *Theory of Computing* 8, 415–428.
 * Myllymäki, M., Mrkvička, T. (2024). GET: Global envelopes in R. *J. Stat. Softw.* 111(3), 1–40.

@@ -314,7 +314,20 @@ the tunnels and the cavities apart, in more time.
 
 The radii are lengths, in any order; in a section one voxel thick the curves are those of its
 plane. `minkowski_curves(image, thresholds)` gives the same four curves for the excursion sets
-of a grey-level image. The measure `parallel_sets` of configuration files writes the smallest
+of a grey-level image. Of the local thickness of a phase, they are the functionals of what is wider
+than each threshold, as Vogel et al. (2010) describe the pores of soils:
+
+```python
+import numpy as np
+
+from morphogen.analysis import local_thickness, minkowski_curves
+
+width = mg.VoxelImage(local_thickness(image, phase=0), spacing=image.spacing, periodic=True)
+wide = minkowski_curves(width, np.arange(0.5, 12.0))
+print(wide["volume_fraction"][[1, 4, 7]])  # 0.75, 0.73, 0.67 in pores wider than 1.5, 4.5, 7.5
+```
+
+The measure `parallel_sets` of configuration files writes the smallest
 Euler characteristic per unit volume, where the phase is the most connected, with its radius,
 and the radii between which it is negative. These radii settle as the voxels are refined; the
 smallest value does not, and is compared between images of one voxel size
