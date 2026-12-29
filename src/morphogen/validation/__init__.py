@@ -18,6 +18,10 @@ with them.
 * :mod:`morphogen.validation.welded_sheets`: steel strips crossed by a laser weld, their
   measured fields and force (Harte 2020), from which come the laws of the plate and of the zone
   softened by the heat (:func:`~morphogen.validation.welded_sheets.identified`);
+* :mod:`morphogen.validation.corrugated_sheets`: steel sheets with a corrugated track hardened by
+  laser (Wang 2022), their force curves and strain maps, read off the figures of the thesis and
+  shipped, against finite elements
+  (:func:`~morphogen.validation.corrugated_sheets.pulled`);
 * :mod:`morphogen.validation.composite_paths`: the 9,957 random loading paths of an
   elasto-plastic fibre composite of Wu et al. (2020), fetched at run time
   (:func:`~morphogen.validation.composite_paths.fetch_composite_paths`), the measure of the

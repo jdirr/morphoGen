@@ -525,7 +525,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-L17 | Phases and hardness of a low-alloy steel heated and cooled many times, along any temperature history; their comparison with the hardness measured on welded walls | S | Done |
 | FR-L18 | Melt pools of laser tracks on a plate, in conduction and with a keyhole (its depth, the reflections in it), for alloys with sourced properties or one's own, fitted on measured tracks; the lack of fusion of overlapping tracks: the criterion of the hatch and the layer, the fraction left unmelted and its voxel image | S | Done |
 | FR-L19 | The flow law and the anisotropy of a rolled sheet (Ludwik, Voce, Swift; von Mises, Hill 1948, Yld2000-2d) identified from measured fields and the force; checked on the public simulated tests of notched sheets of Marek (2026), whose laws are known | S | Done |
-| FR-L20 | The laws of the laser tracks and of the metal beside them from one tension test of a treated sheet; the test simulated beforehand (finite elements, grid and noise of a camera, strain windows) to tell which patterns allow it. Four strips of a steel plate, with and without a laser weld (Harte 2020): the law of the plate found beside the weld and alone, that of the softened zone, and the strength along a strip without any law | S | Done |
+| FR-L20 | The laws of the laser tracks and of the metal beside them from one tension test of a treated sheet; the test simulated beforehand (finite elements, grid and noise of a camera, strain windows) to tell which patterns allow it. Four strips of a steel plate, with and without a laser weld (Harte 2020): the law of the plate found beside the weld and alone, that of the softened zone, and the strength along a strip without any law. Six sheets with a straight or corrugated track of martensite (Wang 2022): their strain maps and their force curves against finite elements with several tracks | S | Done |
 
 ### 4.8 Lattice structures of struts
 
@@ -928,6 +928,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.196 | 2026-12-28 | Piezoelectric patches on circuits in the interface (the tool *Piezoelectric patches on a circuit*), with `patched_beam`, `piezoelectric_ceramic` and the capacitance of a patch between held ends, which tunes an inductance (`patch_capacitance(held="ends")`): FR-G140; theory notes §401 |
 | 2.217 | 2026-12-29 | The T-shaped specimen of a polyurethane adhesive read at the scale measured in its images (32.5 µm per pixel, not the 21 µm of the table of the paper), the taper of its thickness found with its law, and why Mooney and Rivlin's law is not found on it: `identify_fields(taper=True)`, `FieldIdentification.balance_error`, `FieldTest.check`, `FieldTest.strains` (FR-H138; theory notes §404, §406) |
 | 2.218 | 2026-12-29 | The laws of a real steel strip crossed by a laser weld, from its published fields (`validation.welded_sheets`), and the strength along a strip without any law (`laser.strength_profile`) (FR-L20; theory notes §435) |
+| 2.223 | 2026-12-29 | Sheets with a corrugated laser track, their force curves and strain maps read off a thesis, against finite elements with its laws and with other tracks (`validation.corrugated_sheets`, `examples/corrugated_sheets.py`) (FR-L20; theory notes §440) |
 
 ## 14. References
 

@@ -403,6 +403,33 @@ reads the published fields of four strips, and finds their laws:
 
 Look at `fit.table()` before trusting a law: it gives the strain that each phase reached.
 
+**Tracks along the pull: the corrugated sheets of Wang (2022)** ([theory](theory.md), §440;
+`examples/corrugated_sheets.py`). `morphogen.validation.corrugated_sheets` holds the force curves of
+the six samples of chapter 5 of the thesis and the strain maps of three of them, read off its
+figures, and computes both:
+
+```python
+from morphogen.validation import corrugated_sheets as sheets
+
+test = sheets.pulled(4, offsets=(0.2, 0.4, 0.6))  # the sample 4: H 1.5 mm, P 15 mm
+fit = test.fit(sheets.strain_maps(4), 3)  # its picture at a mean strain of 0.09
+print(fit.error, fit.contrast, fit.measured / fit.computed)  # 0.006, 0.98 and 1.17
+```
+
+* the laws and the track of the thesis give the strain maps to about 0.5 % of strain, up to a mean
+  strain of 6 %;
+* the force is 1.15 to 1.22 times the computed one at 4.5 % of strain, on all six samples. The
+  transition zone beside the track, taken whole for martensite, closes a fifth to two fifths of
+  this gap, and no strength of the track closes it on all the samples;
+* a factor of 1.19 common to the two metals does, and leaves the maps as they were: the section of
+  the treated specimens or the scale of their force could be its cause. A steel 1.3 times harder
+  beside the track does almost as well on the force and less well on the maps. The figures do not
+  tell more.
+
+On these sheets the tests thus carry some 15 to 20 % more than computed, while the patterns keep
+their order, but for two that carry the same (the samples 3 and 5): trust the comparison of patterns
+more than their level.
+
 Where the treated zones lie across the pull, `strength_profile` needs no law at all: each section
 carries the whole force, and the nominal stress at which a band of the strip reaches a strain
 is its local strength.
