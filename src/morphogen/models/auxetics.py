@@ -32,7 +32,6 @@ density.
   orthogonal slots (Shen et al. 2014), and the spherical shells with holes of the
   bucklicrystals (Babaee et al. 2013).
 
-The re-entrant foams (Lakes 1987) are :class:`morphogen.models.reentrant_foam.ReentrantFoam`.
 The closed forms are derived in the theory notes (``docs/theory.md``, §192 and §193).
 """
 

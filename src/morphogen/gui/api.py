@@ -2218,9 +2218,9 @@ def _particles_export(micro, request: dict, shape: int, folder: Path) -> Path:
 
 def _run_videos(sim: Path, folder: Path, key: str, request: dict) -> list[dict]:
     """The videos of a run from the frames that its tool kept without writing them
-    (``<name>.frames.npz``, :meth:`~morphogen.gui.tools.ToolContext.video`), at their
-    speed and mode unless the request gives them; for a run whose tool kept none, the
-    video of a field along its steps (kind "field")."""
+    (``<name>.frames.npz``, :meth:`~morphogen.gui.tools.Context.video`), at their speed and
+    mode unless the request gives them; for a run whose tool kept none, the video of a field
+    along its steps (kind "field")."""
     kept = sorted(Path(sim).glob("*.frames.npz"))
     if not kept:
         names = field_names(sim) if len(path_steps(sim)) > 1 else []

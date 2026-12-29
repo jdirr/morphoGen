@@ -2,8 +2,11 @@
 number of models they give (and the README and the draft of the paper), that of the page of
 models, which has a row for every model of the registry; no work listed twice in the
 references of the theory notes; the descriptions of the attributes left whole in the API
-reference, and the objects that they name linked."""
+reference, and the objects that they name linked; the full names of the references in the
+docstrings, those of objects that exist."""
 
+import inspect
+import pkgutil
 import re
 import runpy
 import subprocess
@@ -257,17 +260,68 @@ def test_the_site_joins_the_names_that_the_end_of_a_line_cuts():
         assert _conf()["_summary"](documented) == " ".join(joined.split())
 
 
-def test_no_name_of_a_reference_of_the_package_is_left_cut():
-    """Sphinx tells nothing of a name cut by the end of a line: it makes a space of it, finds no
-    such object and prints it without a link."""
-    cut = []
+@cache
+def _package_references() -> list[tuple[str, str]]:
+    """The references to Python objects in the docstrings of the package, as the site reads them:
+    each after its file, and the name that it gives."""
+    references = []
     for path in sorted((ROOT / "src" / "morphogen").rglob("*.py")):
         # the comments that document an attribute go on, on the next line, after "#:"
         text = re.sub(r"\n *#: ?", "\n", path.read_text(encoding="utf-8"))
         for reference in REFERENCE.finditer(_conf()["join_references"](text)):
-            if re.search(r"\s", reference.group(1).rpartition("<")[2]):
-                cut.append(f"{path.relative_to(ROOT)}: {reference.group()}")
+            name = reference.group(1).rpartition("<")[2].rstrip(">").lstrip("~")
+            references.append((f"{path.relative_to(ROOT)}: {reference.group()}", name))
+    return references
+
+
+def test_no_name_of_a_reference_of_the_package_is_left_cut():
+    """Sphinx tells nothing of a name cut by the end of a line: it makes a space of it, finds no
+    such object and prints it without a link."""
+    cut = [reference for reference, name in _package_references() if re.search(r"\s", name)]
     assert not cut, cut
+
+
+def _names_an_object(name: str) -> bool:
+    """Whether a full name is that of an object, or of an attribute that the instances of a class
+    have and the class itself has not: a field without a default, or ``self.name`` in its
+    methods."""
+    try:
+        pkgutil.resolve_name(name)
+    except ValueError:  # not written as a name
+        return False
+    except AttributeError as missing:
+        owner, attribute = missing.obj, missing.name
+        if not inspect.isclass(owner):
+            return False
+        if attribute in getattr(owner, "__dataclass_fields__", ()):
+            return True
+        classes = (c for c in owner.__mro__ if c.__module__.startswith("morphogen."))
+        return any(re.search(rf"\bself\.{attribute}\b", inspect.getsource(c)) for c in classes)
+    return True
+
+
+def test_a_name_of_nothing_is_told_from_that_of_an_attribute_of_instances():
+    materials = "morphogen.homogenization.materials"
+    for name in (
+        materials,
+        f"{materials}.Material.young",
+        "morphogen.homogenization.Material",  # through a package that exports it
+        "morphogen.homogenization.harmonic.HarmonicResponse.tensors",  # a field without a default
+        "morphogen.iga.geometry.Multipatch.lattice",  # set by __init__
+    ):
+        assert _names_an_object(name), name
+    for name in ("Nothing", "nothing.Material", "Material.nothing", " Material"):
+        assert not _names_an_object(f"{materials}.{name}"), name
+
+
+def test_every_full_name_of_a_reference_of_the_package_is_that_of_an_object():
+    """Sphinx tells nothing either of a name of nothing, and prints it without a link."""
+    lost = [
+        reference
+        for reference, name in _package_references()
+        if name.startswith("morphogen.") and not _names_an_object(name)
+    ]
+    assert not lost, f"references to nothing: {lost}"
 
 
 def test_the_site_links_a_name_to_the_module_that_defines_its_object():

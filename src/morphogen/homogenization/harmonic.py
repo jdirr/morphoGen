@@ -462,8 +462,10 @@ def effective_index(image: VoxelImage | TetMesh, indices: dict, wavelengths=1.0,
     ``frequencies`` are the ``wavelengths``): the complex permittivity tensors, the
     refractive indices along the axes and the absorption coefficients ``4 pi k /
     lambda``. Valid while the wavelengths are much longer than the microstructure;
-    resonances of its size (photonic bands) are those of :mod:`morphogen.homogenization.
-    waves`. A conforming mesh of a periodic cell: its finite elements."""
+    resonances of its size (photonic bands) are those of
+    :mod:`morphogen.homogenization.photonic` (three-dimensional crystals) and
+    :mod:`morphogen.homogenization.bloch` (media invariant along an axis). A conforming mesh
+    of a periodic cell: its finite elements."""
     lengths = _frequencies(wavelengths, "wavelengths")
     if isinstance(image, TetMesh):
         return _mesh_index(image, indices, lengths, tol, maxiter, solver)
