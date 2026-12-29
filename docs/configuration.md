@@ -357,8 +357,9 @@ homogenization:        # apparent properties of every realization
                        # y), of which the loads are the factors; sizes ([1]): the cell so many
                        # times as large; criterion: mean (the stress over the crack, the
                        # default) | point (everywhere on it); plane: strain | stress; lines (8):
-                       # those that the finite elements compute; turn (30): their largest angle
-                       # to the normal of the tension, degrees; length: the longest crack.
+                       # those that the finite elements compute (up to three times as many if
+                       # their estimates are close); turn (30): their largest angle to the
+                       # normal of the tension, degrees; length: the longest crack.
                        # Results: load_y, length_y (the first size); and
                        # <name>_<k>_crack_onset_periodic.csv (one row per stress and size: the
                        # load, inf where nothing pulls on the pores, the length of the crack,

@@ -42677,8 +42677,8 @@ enough for most maps, more are needed where the period is short against that dis
 bands along a growth of one pixel, 256 pixels wide.
 
 A map that does not repeat is crossed once. What a specimen measures there is the mean energy
-supplied along its resistance curve, repeated without end: the largest need still for a soft machine,
-the mean for a stiff one.
+supplied along its resistance curve, repeated without end: the largest need still for a soft
+machine, the mean for a stiff one.
 
 **The step.** The needs computed are too low, by 3.2, 1.6, 0.8 and 0.4 % at steps of 1/16, 1/32,
 1/64 and 1/128 of a pixel: an error of the first order. The steps $h$ and $2h$ are both run, and the
@@ -43019,8 +43019,8 @@ cylindrical pores (`examples/crack_onset.py pores`):
 
 | Radius of the pores (µm) | 1000 | 100 | 10 | 1 | 0.1 |
 | --- | --- | --- | --- | --- | --- |
-| First crack (MPa) | 17.3 | 25.8 | 40.0 | 49.9 | 63.4 |
-| Its length over the radius | 0.03 | 0.33 | 2.0 | 12.9 | 13.9 |
+| First crack (MPa) | 17.3 | 25.8 | 40.0 | 49.9 | 62.9 |
+| Its length over the radius | 0.03 | 0.33 | 2.0 | 12.9 | 14.0 |
 
 Large pores crack where the stress peaks. Fine ones share a crack that breaks several ligaments at
 once, and the strength tends to that of the section left by the pores on the weakest line. In the
@@ -43042,9 +43042,10 @@ each pore too, where the stress is close to zero, and its load has no limit as t
 mean tends to the strength over the section that is left. The searches in cells therefore take the
 mean unless told otherwise.
 
-**Which line?** From up to 24 places where the tension peaks, in 13 directions, a cell has some 300
-lines; each costs a solution. Around large pores the most stressed place decides. For fine ones the
-straight lines from the most stressed places ask for up to 30 % more than the weakest line. All the
+**Which line?** From up to 48 places where the tension peaks, in 13 directions, a cell has some 600
+lines; each costs a solution. Around large pores the most stressed place decides. Around fine ones
+the straight lines from the two most stressed places ask for more than the weakest line: up to 1.5
+times its load for pores of 10 µm in radius, 1.7 times for 1 µm, four times for 0.1 µm. All the
 lines are therefore ranked first, by the state of the uncracked cell (`fracture.onset_lines`): the
 traction on the line, and the energy of a crack in the medium homogenized,
 
@@ -43058,10 +43059,11 @@ and $E_n$ the modulus of the cell across the line (a third at least of its modul
 load: pores may cut the cell into strips that bear this load and have next to no stiffness across
 them). It is within a factor of two or three, enough to choose. The finite elements then compute the
 straight lines from the two most stressed places and the first ones of the ranking, eight in all,
-and turn the best. Against all the lines of fourteen cells (1 to 17 pores, 8 to 38 % of them,
-tensions and shears, five sizes), the load found is that of the weakest line, or less, to within 0.6
-% in 69 cases of 70, and 3.5 % above it in the last. Three times as many lines change nothing for
-pores of 10 µm and more, and gain 2 and 6 % in two cells of seven for finer ones.
+the next ones too while their estimates are within 10 % of the least load found, and turn the best.
+Against the 300 lines from 24 places of each of fourteen cells (1 to 17 pores, 8 to 38 % of them,
+tensions and shears, five sizes), the load found is that of the weakest line, or less, to within
+0.4 % in 68 cases of 70, and 1.3 and 3.6 % above it in the two others. Three times as many lines
+find nothing weaker, but for 0.5 % in one case.
 
 **Against tests, without any fit.** The strength and the toughness are those measured on smooth and
 cracked specimens (`examples/crack_onset.py`). Notches in PMMA, critical intensity in MPa

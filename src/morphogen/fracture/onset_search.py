@@ -51,6 +51,11 @@ log = logging.getLogger("morphogen")
 RESOLVED = 10
 #: The angle between two of the lines that are ranked from the same place, in degrees
 TURN = 5.0
+#: The places from which lines are ranked, for each line that the finite elements compute
+PLACES = 6
+#: The next lines of the ranking are computed too, up to three times as many as asked, while their
+#: estimates are within this factor of the least load found
+NEAR = 1.1
 #: The least sine of the angle between a crack and the edge where it starts: below it (15 degrees)
 #: the tension that would open the crack is the one across a free edge, zero but for the errors of
 #: the finite elements
@@ -182,23 +187,25 @@ class CrackOnsetProblem:
     least load of the coupled criterion over the places where it may start, and its direction.
 
     ``mesh``, ``materials``, the unit load and ``plane``: as for :func:`body_path`. The places: the
-    first :func:`hot_spots`, three times as many as the ``lines``, or the ``starts`` given (pairs
-    ``(point, direction)``, the most dangerous first). The lines from each of them, turned by up to
-    ``turn`` degrees to both sides (0: normal to the largest tension), are ranked by an estimate of
-    their loads (:class:`~morphogen.fracture.onset_lines.CrackLines`). The finite elements then
-    compute ``lines`` of them: straight from the two most stressed places, and the first ones of the
-    ranking; and turn the best of them until its load is the least. ``length``: the longest crack,
-    through the pores that it meets (default: a period of a cell, a quarter of the smaller side of
-    the rectangle of a specimen).
+    first :func:`hot_spots`, six times as many as the ``lines`` (:data:`PLACES`), or the ``starts``
+    given (pairs ``(point, direction)``, the most dangerous first). The lines from each of them,
+    turned by up to ``turn`` degrees to both sides (0: normal to the largest tension), are ranked by
+    an estimate of their loads (:class:`~morphogen.fracture.onset_lines.CrackLines`). The finite
+    elements then compute ``lines`` of them: straight from the two most stressed places, and the
+    first ones of the ranking; the next ones too, up to three times as many in all, while their
+    estimates are within 10 % of the least load found (:data:`NEAR`); and they turn the best one
+    until its load is the least. ``length``: the longest crack, through the pores that it meets
+    (default: a period of a cell, a quarter of the smaller side of the rectangle of a specimen).
 
     The paths (:attr:`paths`) are of the elastic body alone: once computed they serve all the
     strengths, the toughnesses and the sizes (:meth:`first`, :meth:`size_effect`). Around large
     pores the most stressed place breaks first. Pores finer than the length ``E' toughness /
     strength^2`` share a crack that cuts through several ligaments: the line counts more than its
-    first point, and the lines from the most stressed places may ask for 30 % more than the weakest
-    one. In fourteen cells of 1 to 17 pores (8 to 38 % of them, tensions and shears, radii from 17
-    times that length to a 600th of it), the load found was that of the weakest of their 300 lines,
-    or less, to 0.6 % in 69 cases of 70, and 3.5 % above it in the last."""
+    first point, and the straight lines from the most stressed places may ask for several times the
+    load of the weakest one. In fourteen cells of 1 to 17 pores (8 to 38 % of them, tensions and
+    shears, radii from 17 times that length to a 600th of it), the load found was that of the
+    weakest of 300 lines, or less, to 0.4 % in 68 cases of 70, and 1.3 and 3.6 % above it in the two
+    others; three times as many ``lines`` found nothing weaker, but for 0.5 % in one case."""
 
     def __init__(self, mesh: TriMesh, materials, *, stress=None, strain=None, forces=None,
                  supports=None, plane: str = "strain", starts: Iterable | None = None,
@@ -222,7 +229,7 @@ class CrackOnsetProblem:
             raise ValueError("forces: the supports do not hold the body, or its pores cut it in "
                              "two")  # fmt: skip
         if starts is None:
-            starts = _places(state, 3 * self.count) if self.held else []
+            starts = _places(state, PLACES * self.count) if self.held else []
         #: The places where the first crack may appear and its directions there (none: nothing
         #: pulls on the edges of the body)
         self.starts = [(np.asarray(at, dtype=float), np.asarray(way, dtype=float))
@@ -311,11 +318,17 @@ class CrackOnsetProblem:
                     return True
             return False
 
+        def load(key):
+            return found[key][0].load
+
         for start in range(min(2, self.count, len(self.starts))):  # the most stressed places
             add(start, 0.0)
         guess, own = self.ranked.loads(strength, toughness, size, stress), {}
         for start, degrees in sorted(guess, key=guess.get):  # the first ones of the ranking
-            if len(found) >= self.count or not math.isfinite(guess[start, degrees]):
+            estimate, most = guess[start, degrees], NEAR * min(map(load, found), default=math.inf)
+            if not math.isfinite(estimate) or len(found) >= 3 * self.count:
+                break
+            if len(found) >= self.count and estimate > most:
                 break
             mine = own.setdefault(start, [])  # (two at most from a place, and not side by side)
             if len(mine) < 2 and all(abs(a - degrees) > 1.5 * TURN for a in mine):
@@ -323,10 +336,6 @@ class CrackOnsetProblem:
                     mine.append(degrees)
         if not found:
             raise ValueError("no path into the body from its hot spots")
-
-        def load(key):
-            return found[key][0].load
-
         for _ in range(3 if len(self.angles) > 1 else 0):  # turned as long as it breaks sooner
             best = min(found, key=load)
             if not any([add(best[0], best[1] + a) for a in (-TURN, TURN)]):
@@ -412,9 +421,9 @@ def crack_onset_options(options) -> dict:
     ``sizes`` of the cell, in units of its own (default ``[1]``); the ``criterion``, how the stress
     over the crack is compared with the strength, by its ``mean`` (default) or at every ``point`` of
     it; ``plane``, ``strain`` (default) or ``stress``; the number of ``lines`` that the finite
-    elements compute (default 8), the largest angle ``turn`` between them and the normal to the
-    tension where they start (default 30 degrees) and the longest ``length`` of a crack, as
-    :class:`CrackOnsetProblem` takes them."""
+    elements compute (default 8, and more if their estimates are close), the largest angle ``turn``
+    between them and the normal to the tension where they start (default 30 degrees) and the longest
+    ``length`` of a crack, as :class:`CrackOnsetProblem` takes them."""
     if not isinstance(options, Mapping):
         raise TypeError("crack_onset: a mapping of options (strength, toughness...)")
     unknown = sorted(set(options) - set(OPTIONS))

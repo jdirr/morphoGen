@@ -2350,7 +2350,9 @@ morphogen.fracture.onset_search.FirstCrack.angle
 morphogen.fracture.onset_search.FirstCrack.load
 morphogen.fracture.onset_search.FirstCrack.to_dict(self)
 morphogen.fracture.onset_search.LEAN
+morphogen.fracture.onset_search.NEAR
 morphogen.fracture.onset_search.OPTIONS
+morphogen.fracture.onset_search.PLACES
 morphogen.fracture.onset_search.RESOLVED
 morphogen.fracture.onset_search.TURN
 morphogen.fracture.onset_search.crack_onset_options(options)
