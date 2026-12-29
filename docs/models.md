@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 144 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 145 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -169,6 +169,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `auxetic_lattice` | Auxetic lattices with the parameter of their mechanism: re-entrant honeycombs (the angle of their ribs; the flexure, hinging and stretching of Masters and Evans), double arrowheads, four-, six- and three-pointed stars joined at their re-entrant vertices, the missing rib lattice, the chiral lattices of rings and tangent ligaments (tetra-, hexa- and trichiral, anti-tetra- and anti-trichiral; the wrap of the ligaments on the turning nodes), and in space the re-entrant lattice of bow-ties in two planes, the double arrowhead and a chiral cubic lattice; the kinematic Poisson's ratios of their mechanisms, the closed forms of their moduli, their frames of beams ([below](#auxetic-structures), [theory notes](theory.md) §192) |
 | `rotating_units` | Rigid squares, rectangles, rhombi or triangles joined at their vertices by hinges, along their opening angle: their kinematic Poisson's ratios (-1 for squares and triangles), the moduli of their hinges, their frames of rigid units and necks ([below](#auxetic-structures), [theory notes](theory.md) §193) |
 | `perforated_auxetic` | Sheets cut by orthogonal slits or perforated by alternating ellipses or peanuts, at a porosity and an elongation, and cubes cut by orthogonal slots; their exact porosity and their limit of thin ligaments, the rotating squares ([below](#auxetic-structures), [theory notes](theory.md) §193) |
+| `pixelated_cell` | Cells of square pixels: a quadrant of `n × n` pixels, solid or void, and its mirror images; the quadrants that make a cell in one piece are listed completely (37 of 3 × 3 pixels, 1,663 of 4 × 4, 292,908 of 5 × 5) and their moduli computed all at once ([below](#pixelated-cells), [theory notes](theory.md) §420) |
 | `kirigami` | Sheets cut by a pattern written in one line, the line notation of kirigami (KiriSMILES, Hanakata 2026): slits, polyline cuts and cracks, holes and solids (polygons, ellipses, strips), free or on the lattice of a motif, as a prism of the material (the slits as slots of the kerf of the tool, `cut_width`); its exact share of material and its implicit function; the checks, meshes, plates, shells and cut files of the sheet in [kirigami.md](kirigami.md) ([below](#auxetic-structures), [theory notes](theory.md) §213 to §217) |
 | `archimedean_kirigami` | Kirigami of the eleven Archimedean tilings (Avanzini & Mizzi 2026): at each vertex, slits along its edges turned by the same angle, the two slits of each edge parallel with a ligament between them; the cell of the paper's Table 1 set by the edge, the width of the cuts, the ligament and the neck at the free end of each slit; the exact porosity, the lengths of the slits, the slenderness of the ligaments and the conditions of the paper; the cell as a prism of the material, the finite sheet with its cut files, and its moduli by finite elements ([kirigami.md](kirigami.md) §9, [theory notes](theory.md) §228) |
 
@@ -2465,6 +2466,40 @@ thin from 0.16 to 0.04 of their spacing, toward the -1 of the rotating squares; 
 -0.50 for the slotted cube in every direction. `examples/auxetics.py` draws the Poisson's ratio
 of each family along the parameter of its mechanism, closed forms against frames and finite
 elements.
+
+### Pixelated cells
+
+`pixelated_cell` is a cell of square pixels: a quadrant of `n × n` pixels, solid or void, and its
+mirror images across its sides ([theory notes](theory.md) §420). The quadrant is written row by
+row from the top, `"1000/1111/0001/0001"`. Few bits, a cell that prints without support, and a list
+that can be complete: `morphogen.design.pixel_quadrants` gives every cell in one piece whose
+pixels do not meet at corners alone, once each (37 of 3 × 3 pixels, 1,663 of 4 × 4, 292,908 of 5 × 5).
+Many of them are auxetic.
+
+`pixel_moduli` computes their moduli all together, so that a whole design space is ranked in
+seconds, here for the force that a cube of each cell passes on under a striker:
+
+```python
+import morphogen as mg
+from morphogen.design import format_quadrant, pixel_quadrants
+from morphogen.dynamics import Striker, drop_screen
+from morphogen.homogenization import pixel_moduli
+
+quadrants = pixel_quadrants(4)  # the 1,663 cells
+moduli = pixel_moduli(quadrants, 0.45, plane="strain")  # over the modulus of the solid
+stiffness = 50e6 * moduli["E2"] * 0.05  # N/m: cubes of 50 mm, a solid of 50 MPa
+drops = drop_screen(stiffness, Striker(mass=2.0, speed=1.0), [(0.6, 2e-3)])
+best = drops["peak_force"].argmin()
+print(format_quadrant(quadrants[best]), drops["peak_force"][best])  # N
+
+cell = mg.model_from_config(
+    {"type": "pixelated_cell", "quadrant": format_quadrant(quadrants[best]), "pixel": 1.0}
+)
+micro = cell.generate(cell.cell_domain(), seed=1)
+```
+
+The moduli are those of small strains. They tell where to look; the few cells that remain go
+through [a model of the drop](dynamics.md#drop-tests).
 
 ## Templates
 

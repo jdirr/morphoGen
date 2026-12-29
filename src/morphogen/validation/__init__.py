@@ -26,6 +26,10 @@ with them.
   measured on the curves of their record
   (:func:`~morphogen.validation.polyamide_lattices.pa12_tests`), shipped, and fetched and
   measured again;
+* :mod:`morphogen.validation.drop_tower`: a weight dropped on a printed lattice at three speeds
+  (Zhai et al. 2026): the relaxation of its polymer, the peaks of the force read on the
+  published curves, and the impacts on a frame of the lattice
+  (:func:`~morphogen.validation.drop_tower.impact`);
 * :mod:`morphogen.validation.digital_rocks`: the digital rock physics benchmark of Andrä
   et al. (2013), fetched at run time (:func:`fetch_digital_rocks`): the Fontainebleau
   sandstone, the sphere pack and the properties that its codes computed (``REFERENCES``);

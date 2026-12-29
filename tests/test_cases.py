@@ -4,7 +4,7 @@ docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_wing_box.md,
 docs/case_alsi_foam.md, docs/case_electrodes.md, docs/case_ded_walls.md,
 docs/case_waam_walls.md, docs/case_pa12_lattices.md,
 docs/case_learned_paths.md, docs/case_printed_polycarbonate.md,
-docs/case_printed_concrete.md) stay correct:
+docs/case_printed_concrete.md, docs/case_drop_tower.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes, and
 come to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one. The
@@ -44,6 +44,7 @@ PA12_LATTICES = DOCS / "case_pa12_lattices.md"
 LEARNED_PATHS = DOCS / "case_learned_paths.md"
 PRINTED_PC = DOCS / "case_printed_polycarbonate.md"
 PRINTED_CONCRETE = DOCS / "case_printed_concrete.md"
+DROP_TOWER = DOCS / "case_drop_tower.md"
 #: The electrodes of the test of the case of the electrodes: a calendered and an uncalendered
 #: one of each material, those of its sections on the anisotropy and the resolution
 FOUR = ["1-UNCAL", "1-CAL", "6-UNCAL", "6-CAL"]
@@ -131,6 +132,11 @@ PAGES = {
     PRINTED_CONCRETE: {
         '"pixels": 40, "width": 0.0625': '"pixels": 20, "width": 0.125',
         "for strip in (0.05, 0.2):": "for strip in (0.2,):",
+    },
+    DROP_TOWER: {
+        '{"elements": 2}': '{"elements": 1}',
+        "STEPS = 30": "STEPS = 12",
+        "{10.5: 6e-3, 34.0: 6e-3, 103.0: 6e-3}": "{10.5: 4e-3, 34.0: 4e-3, 103.0: 2e-3}",
     },
 }
 #: The foam's section on its anisotropy, which reads the raw scans (12 GB, fetched only with
@@ -473,6 +479,23 @@ def test_printed_concrete_case_snippets(tmp_path, monkeypatch):
     assert ns["four"] == pytest.approx(1.13, abs=0.01)
     for name in ("predictions", "interfaces"):
         assert (tmp_path / f"printed_concrete_{name}.png").is_file(), name
+
+
+def test_drop_tower_case_snippets(tmp_path, monkeypatch):
+    """The striker on the printed lattice: the peaks a little above the tests at every speed, their
+    growth with the speed that of the tests and not that of the stiffness alone, the errors
+    within twice the validation uncertainty, most of it that of the thickness of the ribs."""
+    ns = _run(DROP_TOWER, tmp_path, monkeypatch)
+    tests = np.array([test["peak"] for test in ns["dt"].TESTS.values()])
+    peaks = np.array([drop.peak_force for drop in ns["drops"].values()])
+    quick = np.array([drop.peak_force for drop in ns["quick"].values()])
+    assert np.all((peaks / tests > 1.1) & (peaks / tests < 1.35))
+    assert peaks[2] / peaks[0] == pytest.approx(tests[2] / tests[0], rel=0.1)
+    assert quick[2] / quick[0] > 1.4 * tests[2] / tests[0]
+    thin, thick = (np.array(list(ns["other"][t].values())) for t in (0.30, 0.40))
+    assert np.all(thin < tests) and np.all(thick > 1.5 * tests)
+    assert abs(peaks[2] - tests[2]) < 2 * ns["uncertainty"]
+    assert (tmp_path / "drop_tower_impacts.png").is_file()
 
 
 def test_wing_box_case_snippets(tmp_path, monkeypatch):

@@ -6,11 +6,12 @@ at the rates of crashes, shocks and drops with
 finite element solver (AGPL-3.0; run as a separate program, installed from its
 releases by `morphogen radioss install`, see [Installation](installation.md#optional-components)): its voxels as stabilized 8-node bricks or a
 conforming mesh of its level set as tetrahedra, its phases elastic, von Mises
-elastoplastic (the linear, Voce and Norton hardenings of morphoGen tabulated in LAW36)
+elastoplastic (the linear, Voce and Norton hardenings of morphoGen tabulated in LAW36),
+viscoelastic (the neo-Hookean LAW42 and a Prony series)
 or Johnson–Cook (LAW2, softened by the temperature that its plastic work raises: the
 `flow_stress` of morphoGen's behaviours), with failure by element deletion, the self contact of its
 folding struts and closing cells (TYPE24), its faces held and driven after a smooth
-start, or the whole thrown against a rigid wall; its nominal stress–strain curves at
+start, or the whole thrown against a rigid wall, or a rigid striker dropped on it; its nominal stress–strain curves at
 both faces (their gap telling a quasi-static test from a dynamic one), energies, peak
 and plateau stresses, densification strain, absorbed energy per volume and mass, and
 its fields over time (`morphogen radioss export|run|read`, the tab Explicit
@@ -47,7 +48,8 @@ values = dynamics.summary(test.result)  # peak and plateau stresses (MPa), densi
 
 The loadings are `compression`, `tension` and `shear` (the lower face held, the upper
 one driven at the nominal strain rate after a smooth start, laterally `fixed` or
-`free`) and `impact` (the morphology thrown at a `velocity` against a rigid wall), with
+`free`), `impact` (the morphology thrown at a `velocity` against a rigid wall) and `drop`
+(a rigid striker of a `mass` that meets it at a `velocity`, [below](#drop-tests)), with
 the self contact of the outer surface by default. The values are in the consistent unit
 system of `units` (`dynamics.UnitSystem`: Mg, mm, s by default, i.e. MPa, Mg/mm³, mm/s, N,
 mJ; `length_scale` converts the lengths of the morphology). The time step of an explicit
@@ -66,11 +68,83 @@ morphogen radioss read crush --frames-vtu       # curves.csv, energies.csv, fram
 
 The inputs follow the fields of the Radioss Reference Guide for the input version 2022
 (`/BEGIN`, `/NODE`, `/BRICK`, `/TETRA4`, `/TETRA10`, `/PART`, `/PROP/SOLID`, `/MAT/LAW1`,
-`/MAT/LAW2`, `/MAT/LAW36`, `/FUNCT`, `/GRNOD`, `/BCS`, `/IMPVEL`, `/INIVEL`, `/RWALL`,
+`/MAT/LAW2`, `/MAT/LAW36`, `/MAT/LAW42`, `/VISC/PRONY`, `/FUNCT`, `/GRNOD`, `/BCS`, `/IMPVEL`, `/INIVEL`, `/RWALL`, `/CLOAD`,
 `/SURF/PART/EXT`, `/INTER/TYPE24`, `/TH/NODE`, `/TH/PART`, `/TH/RWALL`; `/RUN`, `/TFILE`,
 `/ANIM`, `/DT/NODA/CST`); the forces of the faces come from the reactions of their nodes
 in the time history (`th_to_csv`) or in the animations (`anim_to_vtk`), the forces on a
 rigid wall from the change of the momentum.
+
+## Drop tests
+
+A rigid striker of a given mass falls on a specimen. What force does the specimen pass on, for how
+long, and how much of the energy does it keep? morphoGen answers at three levels of cost
+([theory notes](theory.md) §418 and §419).
+
+**At once**, from the stiffness of the specimen and the relaxation of its solid:
+
+```python
+from morphogen.dynamics import Striker, drop_estimate, drop_screen
+
+striker = Striker(mass=2.0, speed=1.5, gravity=9.81)  # kg, m/s, m/s2
+relaxation = [(0.6, 2e-3), (0.2, 5e-2)]  # shares of the instantaneous modulus, times (s)
+drop = drop_estimate(40e3, striker, relaxation)  # a specimen of 40 kN/m
+print(drop.summary())  # peak force, impulse, largest stroke, time in contact, rebound...
+many = drop_screen([10e3, 20e3, 40e3], striker, relaxation)  # a design space at once
+print(many["peak_force"])
+```
+
+This is exact for a linear specimen of one viscoelastic solid, in small strains. It knows
+nothing of large strains, contact or buckling: on a lattice of slender ribs it was twice too high
+([case study](case_drop_tower.md)).
+
+**On a model of the specimen**, `drop_test` moves the striker with the path of a solver: finite
+elements in small or finite strains, a body whose walls touch, or a frame of struts that turn and
+buckle while their solid relaxes.
+
+```python
+import numpy as np
+
+from morphogen.dynamics import drop_test
+from morphogen.lattices.buckling import StrutFrame
+from morphogen.lattices.nonlinear import NonlinearFrame
+
+# two inclined struts (mm, MPa) under a striker of 20 g at 1 m/s (Mg, mm/s)
+nodes = np.array([[-20.0, 0.0, 0.0], [0.0, 0.0, 10.0], [20.0, 0.0, 0.0]])
+struts = StrutFrame(nodes, np.array([[0, 1], [1, 2]]), 1.0, 1000.0, 0.3, 1.0)
+frame = NonlinearFrame(struts, 4)
+feet, top = [0, 2], 1
+held = {frame.dof(n, c): 0.0 for n in feet for c in range(6)}
+held.update({frame.dof(top, c): 0.0 for c in (0, 1, 3, 4, 5)})
+impact = drop_test(
+    frame,
+    Striker(mass=2e-5, speed=1000.0),
+    fixed=held,
+    driven={frame.dof(top, 2): -1.0},
+    relaxation=[(0.5, 1e-3)],
+)
+print(impact.peak_force, impact.restitution)  # N, the speed after over the speed before
+```
+
+**With OpenRadioss**, the loading `drop` puts a moving rigid wall with the mass and the speed of the
+striker on the morphology, whose own mass then counts:
+
+```bash
+morphogen radioss export lattice.json --materials polymer.yaml --voxels 48 \
+    --loading drop --mass 2.5e-4 --velocity 2000 --gravity 9810 -o drop    # Mg, mm/s, mm/s2
+```
+
+A phase whose material has a `viscoelasticity` (the shares and times of its shear modulus) is
+written as a neo-Hookean solid with a Prony series. These inputs follow the reference guide of the
+solver and are read back in the tests, but no run of OpenRadioss has confirmed them yet: check
+the first one that you make against `drop_estimate`.
+
+The command line gives the estimate alone, in SI units or any consistent ones:
+
+```bash
+morphogen drop --stiffness 40000 --mass 2 --fall 0.115 --relaxation 0.6:0.002 0.2:0.05
+```
+
+In the interface, the tools *Drop test at once* and *Dynamic test (OpenRadioss)* do the same.
 
 ## Layered armour: closed forms of impacts
 

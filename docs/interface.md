@@ -295,16 +295,18 @@ The workspace is saved to a folder and opened again in another session (**Save�
   of a morphology in its volume (the oxidized layer around impermeable phases), and
   hygromorph multilayers bending and twisting as moisture enters them, their layers
   homogenized from morphologies of the workspace;
-* **Explicit dynamics**: the crushing, tension, shear or impact of a morphology run by
-  OpenRadioss (its voxels or a conforming mesh; its phases elastic, von Mises
-  elastoplastic or Johnson–Cook, with failure; the self contact of its outer surface;
+* **Explicit dynamics**: the crushing, tension, shear or impact of a morphology, or the drop
+  of a striker on it, run by OpenRadioss (its voxels or a conforming mesh; its phases elastic,
+  viscoelastic, von Mises elastoplastic or Johnson–Cook, with failure; the self contact of its outer surface;
   engineering units: MPa, kg/m³, m/s, 1/s, ms), its nominal stress–strain curves at both
   faces, energies, peak and plateau stresses, densification strain and absorbed energy,
   its fields over time in 3D step by step (a video on demand); without OpenRadioss here,
   its inputs and the
   scripts to run them elsewhere; the results of a run made elsewhere read back; the
   installation found, or a release installed from GitHub. Its curves go to Comparisons
-  with the loading paths (E33 and S33 for a compression along z);
+  with the loading paths (E33 and S33 for a compression along z). *Drop test at once*
+  estimates the force that a specimen passes on under a striker from its stiffness and the
+  relaxation of its solid, without OpenRadioss;
 * **Export**: the files of an item of the workspace with an archive of them all: of a
    morphology, its geometry, sections, voxel images of its level set and phases (up to
    2048 voxels per edge, memory permitting), its surface (STL) and conforming mesh (for

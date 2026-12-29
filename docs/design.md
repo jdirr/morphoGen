@@ -15,6 +15,8 @@ microstructures like the others: they are meshed, homogenized and exported.
   polarized blocks after Coulais et al. (2016), with their exact counts.
 * Periodic pin-jointed frameworks: random dilution and perturbation, rigidity
   (mechanisms, states of self-stress, floppy macroscopic strains).
+* Cells of pixels, listed completely: every quadrant of up to 5 × 5 pixels whose mirror images
+  make a cell in one piece ([pixelated cells](models.md#pixelated-cells)).
 * Simulated annealing, genetic algorithm, and the inverse design of automaton rules
   that reproduce the morphology of an image (`morphogen fit-rule`, below).
 
