@@ -202,7 +202,7 @@ class CrackOnsetProblem:
         self.ranked = CrackLines(state, self.starts, self.angles, reach)
         #: The scale of the sizes of the first elements
         self.scale = float(self.mesh.size.min()) if length is None else self.length
-        #: The paths computed: by the number of their start and their angle from its direction
+        #: The paths computed, by the number of their start and their angle from its direction
         #: (in degrees), each with the size of its first elements
         self.paths: dict = {}
 

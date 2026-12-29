@@ -44,7 +44,8 @@ from morphogen.mesh.triangles import (
 
 #: The plane problems of the finite elements
 PLANES = ("strain", "stress")
-#: The elements along the path, from the size at its start: their size over their distance to it
+#: The size of the elements along the path over their distance to its start, once above that of
+#: the first ones
 GROWTH = 0.2
 #: What the elements around the tip of a crack miss of the energy that it released, in units of
 #: the energy release rate times the square root of their mean area: 0.186 +- 0.033 for the

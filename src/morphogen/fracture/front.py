@@ -103,7 +103,7 @@ log = logging.getLogger("morphogen")
 #: The advance of a point of the front at each step, in pixels, at most (shorter in a map of weak
 #: contrast: :meth:`CrackFrontProblem.solve`)
 STEP = 1.0 / 32.0
-#: The directions of growth on a map: along its first axis or its second, and backwards
+#: The directions of growth on a map, along its first axis or its second, and backwards
 GROWTHS = ("x", "-x", "y", "-y")
 #: The toughness of a void, over the largest of the map (the front crosses it for nothing)
 VOID = 1e-6

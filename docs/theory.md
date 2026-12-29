@@ -46240,8 +46240,7 @@ See [specification.md](specification.md#14-references). In addition:
   failure. *Phys. Rev. Lett.* 111, 054301.
 * Bonamy, D. (2017). Dynamics of cracks in disordered materials. *C. R. Physique* 18, 297–313.
 * Cochet-Terrasson, J., Cohen, G., Gaubert, S., McGettrick, M., Quadrat, J.-P. (1998). Numerical
-  computation of spectral elements in max-plus algebra. *Proc. IFAC Conf. on System Structure and
-  Control*, Nantes.
+  computation of spectral elements in max-plus algebra. *IFAC Proc. Vol.* 31, 667–674.
 * Cornetti, P., Pugno, N., Carpinteri, A., Taylor, D. (2006). Finite fracture mechanics: a coupled
   stress and energy failure criterion. *Eng. Fract. Mech.* 73, 2021–2033.
 * Démery, V., Lecomte, V., Rosso, A. (2014). The effect of disorder geometry on the critical force in

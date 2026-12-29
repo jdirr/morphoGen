@@ -62,8 +62,8 @@ from scipy import integrate, interpolate
 
 from morphogen.fracture.bending import notch_exponent
 
-#: How the stress over the length of the crack is compared with the strength: at every point of
-#: it, or by its mean
+#: How the stress over the length of the crack is compared with the strength, at every point of
+#: it or by its mean
 STRESSES = ("point", "mean")
 
 
