@@ -63,17 +63,27 @@ def connectivity_density(image, phase: int = 1) -> float:
     return betti_numbers(image, phase).b1 / volume
 
 
+def _section_axes(shape, periodic: bool) -> tuple[int, ...]:
+    """The axes normal to the plane sections that an image of ``shape`` voxels holds: the
+    three of them, but for an image one voxel thick in a box, itself a section, its own (the
+    others would be strips one voxel wide)."""
+    thin = tuple(a for a, n in enumerate(shape) if n == 1)
+    return thin if len(thin) == 1 and not periodic else (0, 1, 2)
+
+
 def section_euler_density(image, phase: int = 1, *, periodic=None) -> float:
     """Euler characteristic per unit area of the plane sections of ``phase`` normal to the
     three axes (4-connected in the planes: pixels - pairs of neighbours + 2 x 2 blocks),
-    averaged over the axes. Periodic images are counted on the tori of the sections."""
+    averaged over the axes. Periodic images are counted on the tori of the sections; an image
+    one voxel thick in a box is one section, that of its plane."""
     x = indicator(image, phase)
     shape = np.asarray(x.shape)
     h = _spacing(image)
-    if not _periodic(image, periodic):
+    periodic = _periodic(image, periodic)
+    if not periodic:
         x = np.pad(x, 1)
     densities = []
-    for a in range(3):
+    for a in _section_axes(shape, periodic):
         b, c = (ax for ax in range(3) if ax != a)
         xb = np.roll(x, -1, axis=b)
         xc = np.roll(x, -1, axis=c)

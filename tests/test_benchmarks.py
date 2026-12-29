@@ -317,8 +317,9 @@ def test_the_reference_of_the_cubic_array_obeys_rayleigh():
 
 def test_the_results_files_of_the_repository_hold():
     """Each results file of benchmarks/results reads, and those of morphoGen's finite
-    elements and of Code_Aster on the same meshes pass every check."""
-    files = sorted(RESULTS.glob("*/*.yaml"))
+    elements and of Code_Aster on the same meshes pass every check (the scores of the
+    descriptors: test_benchmark_descriptors.py)."""
+    files = [p for p in sorted(RESULTS.glob("*/*.yaml")) if p.parent.name != "descriptors"]
     assert files
     for path in files:
         doc = bm.read_results(path)

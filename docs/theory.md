@@ -15,7 +15,7 @@ them by these numbers (§75); by theme:
 | Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour, [§343](#343-layouts-of-trusses-plastic-design-on-ground-structures-its-members-added-latticeslayout) Layouts of trusses: plastic design on ground structures, [§346](#346-tolerances-of-printed-lattices-latticestolerances) Tolerances of printed lattices, [§349](#349-fillets-at-the-nodes-of-strut-lattices-modelsfillets-modelslattice) Fillets at the nodes of strut lattices, [§350](#350-large-rotations-of-strut-frames-buckling-and-what-follows-it-latticesnonlinear) Large rotations of strut frames, [§362](#362-deposited-walls-as-built-printingdeposited_walls) Deposited walls as built, [§371](#371-parts-and-channels-as-built-by-powder-bed-fusion-printingasbuilt) Parts and channels as built by powder bed fusion, [§379](#379-lattices-of-sintered-polyamide-the-loss-from-the-bulk-to-the-cell-validationpolyamide_lattices) Lattices of sintered polyamide: the loss from the bulk to the cell, [§387](#387-printed-lattices-against-their-design-by-tomography-validationprinted_lattices) Printed lattices against their design, by tomography, [§402](#402-the-stereom-of-sea-urchins-displaced-nodal-networks-in-layers-modelsstereom-validationsea_urchin) The stereom of sea urchins: displaced nodal networks in layers, [§411](#411-strut-lattices-of-three-cell-sizes-and-the-fluorite-truncated-cube-isotruss-and-weairephelan-cells-modelslattice) Strut lattices of three cell sizes, and the fluorite, truncated cube, isotruss and Weaire–Phelan cells, [§420](#420-cells-of-pixels-their-complete-list-and-their-moduli-all-at-once-designpixels-homogenizationpixels-modelspixelated) Cells of pixels: their complete list, and their moduli all at once |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs, [§254](#254-reactiondiffusion-systems-of-random-media-automatakinetics-modelsautomata) Reaction–diffusion systems of random media, [§269](#269-lattice-gases-of-random-media-automatalattice_gas-modelslattice_gas) Lattice gases of random media, [§270](#270-walgraefs-model-the-weibull-law-and-flooding-trees-automatakinetics-distributions-analysisflooding) Walgraef's model, the Weibull law and flooding trees, [§280](#280-variants-of-the-aggregation-scatterers-and-the-coating-of-a-substrate-by-a-lattice-gas-automatalattice_gas-modelslattice_gas) Variants of the aggregation, scatterers and the coating of a substrate by a lattice gas, [§322](#322-cells-of-a-target-conductivity-anisotropic-conductors-optimizationtopology) Cells of a target conductivity: anisotropic conductors, [§323](#323-designs-of-units-particles-fibres-and-grains-kept-or-removed-whole-optimizationunits) Designs of units: particles, fibres and grains kept or removed whole, [§342](#342-binary-designs-by-sequential-integer-linear-programs-tobs-optimizationtobs) Binary designs by sequential integer linear programs: TOBS, [§345](#345-shape-sensitivities-on-conforming-meshes-optimizationshape) Shape sensitivities on conforming meshes, [§390](#390-a-mixture-that-coarsens-against-published-simulations-validationcoarsening-modelsspinodal) A mixture that coarsens, against published simulations, [§407](#407-cells-grown-by-reaction-and-diffusion-against-a-database-validationreaction_cells) Cells grown by reaction and diffusion, against a database, [§415](#415-a-cell-thickened-and-thinned-about-its-skeleton-and-its-laws-of-the-density-optimizationfamily-analysisthinning) Graded cells and their laws of the density, [§416](#416-parts-designed-for-the-conduction-of-heat-and-a-bound-that-no-structure-passes-optimizationheat) Parts designed for the conduction of heat, and a bound, [§417](#417-how-well-heat-crosses-from-one-cell-to-another-optimizationjoints) How well heat crosses from one cell to another |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements, [§344](#344-sharp-edges-and-named-faces-of-combinations-trees-of-smooth-leaves-modelstrees-meshconforming-meshsurface) Sharp edges and named faces of combinations, [§348](#348-meshes-of-two-phases-without-mmg-isosurface-stuffing-meshstuffing) Meshes of two phases without MMG: isosurface stuffing, [§386](#386-an-aluminium-foam-and-its-printed-copies-crushed-validationfoam_crush-meshsurface-homogenizationfft_nonlinear) An aluminium foam and its printed copies crushed, [§409](#409-the-struts-of-a-scanned-foam-and-the-foam-compressed-analysisstrut_network-validationfoam_scans) The struts of a scanned foam, and the foam compressed |
-| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process, [§232](#232-from-images-to-models-the-imaging-the-global-envelope-test-spheres-from-their-sections-and-public-benchmarks-morphologyidentification-validationdigital_rocks-validationmechanical_mnist-validationheather) From images to models, [§238](#238-checks-of-the-boolean-hypothesis-on-the-capacities-of-an-image-morphologyboolean_checks) Checks of the Boolean hypothesis on the capacities of an image, [§242](#242-synthetic-images-of-structures-optics-partial-volumes-the-deformed-geometry-and-beads-imagingoptics-imagingrender-imagingdeformations) Synthetic images of structures, [§243](#243-series-for-digital-volume-correlation-and-their-ground-truth-imagingseries) Series for digital volume correlation and their ground truth, [§244](#244-the-texture-of-images-and-the-noise-floor-of-the-correlation-of-subsets-imagingautocorrelation-imagingregistration) The texture of images and the noise floor of the correlation of subsets, [§245](#245-digital-volume-correlation-subsets-on-a-grid-their-compatible-field-strains-and-series-imagingcorrelation) Digital volume correlation, [§246](#246-the-volumes-of-the-dvc-challenge-20-computed-again-validationdvc_challenge) The volumes of the DVC Challenge 2.0 computed again, [§301](#301-virtual-x-ray-tomography-attenuation-projections-photon-counts-and-reconstruction-imagingtomography) Virtual X-ray tomography, [§360](#360-walls-straightened-out-of-their-scans-and-the-cracks-found-in-them-analysiswall_scans-analysiscrack_maps) Walls straightened out of their scans, and the cracks found in them, [§372](#372-laser-commands-point-by-point-ioxypt) Laser commands point by point, [§373](#373-printed-beads-their-section-their-gaps-and-their-cells-modelsbeads-kernelsbeads) Printed beads: their section, their gaps and their cells, [§374](#374-infill-patterns-families-of-lines-that-follow-the-height-modelsinfills-printingtoolpaths) Infill patterns, [§375](#375-bars-printed-with-gaps-and-infill-patterns-against-tests-validationprinted_bars) Bars printed with gaps, and infill patterns, against tests, [§383](#383-synthetic-scans-of-plies-the-first-link-of-a-fibre-morphologyfibre_tracking-validationfibre_scans) Synthetic scans of plies: the first link of a fibre, [§441](#441-the-curves-of-a-phase-eroded-and-dilated-counted-in-one-pass-analysisrandom_sets-kernelsfiltrations-kernelsdistances) The curves of a phase eroded and dilated, counted in one pass, [§442](#442-the-euler-curve-in-the-identification-of-a-model-and-in-its-test-morphologyidentification) The Euler curve in the identification of a model and in its test |
+| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process, [§232](#232-from-images-to-models-the-imaging-the-global-envelope-test-spheres-from-their-sections-and-public-benchmarks-morphologyidentification-validationdigital_rocks-validationmechanical_mnist-validationheather) From images to models, [§238](#238-checks-of-the-boolean-hypothesis-on-the-capacities-of-an-image-morphologyboolean_checks) Checks of the Boolean hypothesis on the capacities of an image, [§242](#242-synthetic-images-of-structures-optics-partial-volumes-the-deformed-geometry-and-beads-imagingoptics-imagingrender-imagingdeformations) Synthetic images of structures, [§243](#243-series-for-digital-volume-correlation-and-their-ground-truth-imagingseries) Series for digital volume correlation and their ground truth, [§244](#244-the-texture-of-images-and-the-noise-floor-of-the-correlation-of-subsets-imagingautocorrelation-imagingregistration) The texture of images and the noise floor of the correlation of subsets, [§245](#245-digital-volume-correlation-subsets-on-a-grid-their-compatible-field-strains-and-series-imagingcorrelation) Digital volume correlation, [§246](#246-the-volumes-of-the-dvc-challenge-20-computed-again-validationdvc_challenge) The volumes of the DVC Challenge 2.0 computed again, [§301](#301-virtual-x-ray-tomography-attenuation-projections-photon-counts-and-reconstruction-imagingtomography) Virtual X-ray tomography, [§360](#360-walls-straightened-out-of-their-scans-and-the-cracks-found-in-them-analysiswall_scans-analysiscrack_maps) Walls straightened out of their scans, and the cracks found in them, [§372](#372-laser-commands-point-by-point-ioxypt) Laser commands point by point, [§373](#373-printed-beads-their-section-their-gaps-and-their-cells-modelsbeads-kernelsbeads) Printed beads: their section, their gaps and their cells, [§374](#374-infill-patterns-families-of-lines-that-follow-the-height-modelsinfills-printingtoolpaths) Infill patterns, [§375](#375-bars-printed-with-gaps-and-infill-patterns-against-tests-validationprinted_bars) Bars printed with gaps, and infill patterns, against tests, [§383](#383-synthetic-scans-of-plies-the-first-link-of-a-fibre-morphologyfibre_tracking-validationfibre_scans) Synthetic scans of plies: the first link of a fibre, [§441](#441-the-curves-of-a-phase-eroded-and-dilated-counted-in-one-pass-analysisrandom_sets-kernelsfiltrations-kernelsdistances) The curves of a phase eroded and dilated, counted in one pass, [§442](#442-the-euler-curve-in-the-identification-of-a-model-and-in-its-test-morphologyidentification) The Euler curve in the identification of a model and in its test, [§443](#443-a-benchmark-of-the-descriptors-of-images-benchmarksstructures-benchmarksdescriptors-kernelsbenchmark_images) A benchmark of the descriptors of images |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
 | Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction, [§207](#207-the-periodic-element-of-a-cell-of-any-shape-its-couplings-and-its-meshes-homogenizationperiodic_element-meshperiodic) The periodic element of a cell of any shape, its couplings and its meshes, [§335](#335-mean-field-estimates-against-tfelmaterial-validationtfel_mean_field) Mean-field estimates against TFEL/Material, [§338](#338-limit-analysis-of-periodic-cells-the-static-and-kinematic-bounds-of-their-domains-of-strength-homogenizationlimit_analysis) Limit analysis of periodic cells, [§339](#339-plates-the-domain-of-strength-of-their-resultants-homogenizationlimit_analysis) Plates: the domain of strength of their resultants, [§340](#340-frames-of-struts-their-limit-analysis-homogenizationlimit_analysis) Frames of struts: their limit analysis, [§412](#412-the-largest-stress-over-all-the-macroscopic-loadings-homogenizationworst_stress) The largest stress over all the macroscopic loadings |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves, [§398](#398-bloch-waves-of-a-cell-under-load-in-finite-strains-homogenizationloaded_waves) Bloch waves of a cell under load, in finite strains, [§399](#399-waves-through-a-finite-number-of-cells-transmission-and-the-balance-of-the-power-homogenizationrows-homogenizationcondensed) Waves through a finite number of cells, [§400](#400-the-dynamic-density-of-cells-with-resonators-homogenizationdynamic_density) The dynamic density of cells with resonators, [§401](#401-piezoelectric-patches-wired-to-a-circuit-homogenizationshunts) Piezoelectric patches wired to a circuit, [§408](#408-the-permeability-of-two-sandstones-and-the-faces-of-an-image-validationdigital_rocks) The permeability of two sandstones, and the faces of an image, [§414](#414-rows-of-loaded-cells-and-a-beam-whose-resonators-soften-under-compression-homogenizationloaded_waves-validationprecompressed_beam) Rows of loaded cells, and a beam whose resonators soften under compression |
@@ -48,7 +48,17 @@ capacity is $T(B) = 1 - \exp(-\theta\,\mathbb{E}|K \oplus \check B|)$ (Matheron 
 * **Integral range** of the indicator:
   $A_3 = \frac{1}{p q}\int_{\mathbb{R}^3} (C(h) - p^2)\,dh = \frac{q}{p}\int_0^{2R_{max}} 4\pi h^2 \left(e^{\theta \mathbb{E}[K(h)]} - 1\right) dh$.
   When $p \to 0$, $A_3$ tends to the grain volume (tested).
-* **Random radii.** Expectations over the radius distribution use quantile quadrature.
+* **Random radii.** Expectations over the radius distribution use quantile quadrature. The
+  covariogram and the integral range of spheres take a rule that goes further into the tail of
+  an unbounded law (96 nodes, Gauss–Legendre in $-\ln P(R > x)$ up to the largest radius
+  drawn): there, few spheres carry much of $\mathbb{E}[R^3]$ and most of $\mathbb{E}[R^6]$. The
+  integral over $h$ is taken by Gauss–Legendre between the diameters of these nodes.
+  With 96 equally probable radii, as up to 1.6.0, the integral range of lognormal radii of a
+  coefficient of variation of 0.2, 1/3 and 0.6 was 2, 13 and 64 % too small, and $C(0)$ below
+  $p$ by 0.4, 1.5 and 9 % of $p q$ (at $p = 0.3$). Now $C(h)$ is that of the closed form within
+  0.002 % of $p q$, and the integral range within 0.4 %. Cylinders, Poisson fibres and aggregates
+  of random sizes keep the quantiles: at a coefficient of variation of 0.6 their $C(0)$ misses $p$
+  by 5, 3 and 13 % of $p q$, at 0.2 by 0.4, 0.2 and 1.2 %.
 * **Spheres:** $\mathbb{E}[V] = \frac43\pi\mathbb{E}[R^3]$ and $\mathbb{E}[S] = 4\pi \mathbb{E}[R^2]$.
 * **Cylinders** of radius $r$ and length $\ell$:
   * flat caps: $V = \pi r^2 \ell$ and $S = 2\pi r \ell + 2\pi r^2$;
@@ -254,6 +264,15 @@ lines is $P_L = S_V/2$.
   angle of the Voronoi cells of $\pm d/|d|$ on the unit sphere (3 axes: $w = 1/3$; 13
   directions: axes 0.0916, face diagonals 0.0740, body diagonals 0.0704 for cubic
   voxels).
+* **An image one voxel thick** stands for one of two things:
+  * In a box, it is a plane section, such as a micrograph. It holds the lines of its plane
+    alone. Their mean, each direction weighted by its sector of the circle, gives
+    $S_V = 2\langle P_L\rangle = \frac{4}{\pi} L_A$ of an isotropic medium (Saltykov), with
+    $L_A$ the length of the boundaries per unit area. Up to 1.6.0 the directions across the
+    thickness counted for zero, and $S_V$ was a third of this on cubic voxels.
+  * Periodic, it repeats along its thickness, like the cell of parallel fibres. Its boundaries
+    are walls, and $S_V = L_A$. The 13 directions are kept there. They fall short of $L_A$ by
+    2 % on cubic voxels, and by up to 11 % on voxels much thicker than their sides.
 * Biases, both tested:
   * the quadrature is exact for isotropic structures and has up to 7 % error for
     planes aligned with the grid;
@@ -4252,7 +4271,9 @@ covariance. For a Gaussian field of mean `m`, standard deviation `s` and correla
 genus). `minkowski` gives their densities `V_V`, `S_V`, `M_V` and `χ_V`; `M_V = 2π χ_A`
 (Crofton), `χ_A` the Euler characteristic per unit area of the plane sections normal to
 the three axes, counted like `χ` in 3D (pixels − pairs of 4-neighbours + 2 × 2 blocks;
-exact on average for isotropic structures, the mean of three planes otherwise).
+exact on average for isotropic structures, the mean of three planes otherwise). An image one
+voxel thick in a box is one section, that of its plane. No section gives `χ_V`: for such an
+image it stays the Euler characteristic of the voxels over their volume.
 `minkowski_curves` gives the four densities of the excursion sets `{Z > u}` of a
 grey-level image, and `parallel_sets` those of a phase eroded and dilated by balls, all
 their levels counted in one pass (§441). Closed forms: Miles' formulae for Boolean models
@@ -12972,14 +12993,25 @@ Euler curve (§441).
 
 Each candidate is fitted to `p` and `S_V` by the closed forms of its model (a method of
 moments, Serra 1982 ch. XIII; Jeulin 2021): Boolean spheres of radius `R`, `S_V = θ q 4π
-R²` and `−log q = θ 4π R³/3`, so `R = 3q(−log q)/S_V`; with random radii, `−log Q(B_r) +
-log q = θ (4π/3) E[(R + r)³ − R³]`, a cubic in `r` fitted to the capacity of balls,
-whose coefficients give `θ` and `E[R]`, `E[R²]` (a lognormal law of them; in a section the
-discs of the plane, `θ (π² r E[R²] + 2π r² E[R])`, a quadratic); hard spheres, `S_V =
+R²` and `−log q = θ 4π R³/3`, so `R = 3q(−log q)/S_V`; hard spheres, `S_V =
 3p/R`; the excursion of a Gaussian field of covariance `exp(−h²/2l²)` above `u =
 Φ⁻¹(1 − p)`, `S_V = (2/π) e^{−u²/2}/l` (§5); Poisson fibres, `S_V = 2q(−log q)/R` (§2); a
 mosaic of Poisson–Voronoi cells, each of the phase with the probability `p`, `S_V = 2pq c
 θ^{1/3}` (its faces between cells of the two phases, `c` of Meijering, §4).
+
+**Radii of a lognormal law.** Boolean spheres of random radii have one parameter more, which `p`
+and `S_V` do not give. The mean and the coefficient of variation of the radii are those whose
+covariance
+
+$$C(h) = 1 - 2q + q^2 \exp\big(\theta\,\mathbb{E}\,|B_R \cap (B_R + h)|\big), \qquad
+\theta = \frac{-\ln q}{\frac{4\pi}{3}\,\mathbb{E}[R^3]},$$
+
+is the nearest to that of the image, by least squares over the lags where its correlation is
+above 0.1. In a section the covariance is the same. The pairs of voxels sample it without bias.
+The capacities of balls, from which the law was read up to 1.6.0, are biased on voxels by as much
+as the spread of the radii changes them, and the law was seldom found. The candidate is left out
+when the coefficient of variation is 0.2 or less, which images of one radius give too (§442), or
+above 1.
 
 The fitted models are simulated in the box of the image — a slab as thick as the section
 is wide for a section, of which the plane at mid-thickness is sampled on its pixels —
@@ -12995,7 +13027,8 @@ surfaces and that of the Euler curves, the area between them over the area under
 the image, at most 1 (§442). The model of the smallest score reproduces best what it was
 not fitted to — the shape of the covariance, the contact distributions, the Euler curve —
 and is proposed with its parameters, ready to generate realizations of any size; the same
-seeds serve every model (common random numbers).
+seeds serve every model (common random numbers). The lognormal law of radii is the exception: it
+was fitted to the covariance.
 
 Checked (`tests/test_model_identification.py`), on images of 64³ voxels of realizations
 of a cube of 12, two realizations per candidate: Boolean spheres (radius 1, fraction
@@ -13006,7 +13039,10 @@ the correlation length 0.818; from one section of 256² pixels of Boolean sphere
 0.3), Boolean spheres again, of radius 1.077 (its section has a fraction of 0.36), in 5 s;
 the fitted candidates hold the fraction (and the specific surface of the closed forms) of
 the image. The volume of §107, segmented: hard spheres of radius 1.31 and fraction 0.22
-(made of spheres of 1.2 at 0.2, blurred), Boolean spheres second.
+(made of spheres of 1.2 at 0.2, blurred), Boolean spheres second. Lognormal radii of mean 0.6 and
+standard deviation 0.24, at a fraction of 0.3: the lognormal candidate first, from a volume of 64³
+voxels and from a section of 256² pixels; from the covariance of the model itself, its mean radius
+and its coefficient of variation given back. For spheres of one radius, no law of radii.
 
 ## 107. Images as microstructures: segmentation and the model `image` (`morphology.segmentation`, `models.image`)
 
@@ -44440,8 +44476,22 @@ prints the three tables, the maps read both ways.
 **Why.** The Minkowski functionals of a phase (§39) are four numbers. Those of the phase
 eroded and dilated by balls, its *parallel sets*, are four curves of the radius. The curve of
 the Euler characteristic tells at which sizes the pieces of the phase separate, its tunnels
-open and its cavities close; its value on the phase itself does not. Arns, Knackstedt & Mecke
-(2004) tell structures apart by these four curves and match a model to an image with them.
+open and its cavities close; its value on the phase itself does not.
+
+**In the literature.** Arns, Knackstedt & Mecke (2004) match a model to an image by these curves.
+They draw the last three against the fraction of the eroded or dilated phase, not against the
+radius, so that the scale does not count. Their candidates are cut from Gaussian fields in several
+ways, with the fraction and the two-point function of the image. In two examples the error of the
+right one is 43 to 92 times smaller than that of the next, on the surface, on the curvature and on
+the Euler characteristic alike. The lengths of the chords could not choose between two of the
+candidates of the first example.
+
+Vogel, Weller & Schlüter (2010) open the pores of soils by balls instead of eroding them. An
+opening leaves the wide pores as they are and removes the narrow ones; an erosion thins them all.
+The functionals of what is left describe the pores wider than each diameter. They come from two
+calls here: the voxels whose local thickness (`local_thickness`) exceeds a diameter are those that
+wider balls keep, and `minkowski_curves` of this map gives the four functionals of each of these
+sets.
 
 **The sets.** `d` is the signed distance of §312, below zero in the phase. The phase dilated by
 a ball of radius `r` is `{d ≤ r}`; eroded by a ball of radius `ρ`, it is `{d < −ρ}`, found on
@@ -44482,8 +44532,8 @@ the nearest voxel of a set is found one axis after the other: read on each line 
 first, then, along the next ones, as the lower envelope of the parabolas of the voxels of the
 line, built in one sweep (Felzenszwalb & Huttenlocher 2012). Around a periodic axis the
 parabolas are repeated over half a period on each side. The image was padded by half a box on
-every side before, eight times its voxels. The signed distance, persistent homology and the
-capacities of balls use these maps.
+every side before, eight times its voxels. The signed distance, persistent homology, the
+capacities of balls, the granulometry and the local thickness use these maps.
 
 The times on 96³ voxels (hard spheres of radius 5 voxels at 0.25), in milliseconds, on one
 thread:
@@ -44520,7 +44570,8 @@ refined. From 64³ to 256³ voxels of the same structures (hard spheres, Boolean
 Gaussian excursion, a Voronoi mosaic), they move by 0.6 voxel of the coarser grid at most.
 The smallest value does not settle: the thin edges of the digital sets break into crumbs and
 holes, more of them on finer voxels, and it grows by 8 to 150 %. Compare it between images of
-one voxel size only.
+one voxel size only. (Vogel et al. 2010 compare images of one soil on voxels of several sizes, and
+do not trust the measures of objects smaller than 5 voxels.)
 
 **Checked** (`tests/test_random_sets.py`, `tests/test_kernels.py`):
 
@@ -44557,57 +44608,83 @@ the covariance. (`euler_density`, the number alone, can still be asked for.) Whe
 images have the same value, as when nothing is left of the phase, none of them is extreme:
 equal values now share their mean rank, as in the GET package (Myllymäki & Mrkvička 2024).
 
-**Like with like.** Poisson fibres and isotropic Poisson mosaics have no periodic realization.
-They are simulated in boxes, whose faces cut the phase and change its Euler characteristic.
-On cubes of twelve radii, the faces move the curve by two to seven standard deviations of the
-realizations. A periodic image is therefore measured as a box when it is compared with these
-two models. It was not in 1.6.0, for the single number.
+**Like with like.** Poisson fibres and isotropic Poisson mosaics have no periodic realization, nor
+have spheres as wide as the box, which a wide law of radii can draw. They are simulated in boxes,
+whose faces cut the phase and change its Euler characteristic. On cubes of twelve radii, the
+faces move the curve by two to seven standard deviations of the realizations. A periodic image is
+therefore measured as a box when it is compared with these models. It was not in 1.6.0, for the
+single number.
 
 **On known structures.** Each of eight models of known parameters gave six volumes of 48³ voxels
 (a cube of 12 for spheres of radius 1) and six sections of 128² pixels (a square of 24). The
 seven candidates were fitted to each image and calibrated as `identify` does, then ranked by
 pairs of realizations. The weight of the curve was chosen on a first set of volumes. The
 table is that of second sets, independent of the first ones. It gives the share of the
-rankings that put the right family first:
+rankings that put the right family first (for a Boolean image, either Boolean candidate):
 
-| Image of | Volumes, 1.6.0 | Volumes, the curve | Sections, 1.6.0 | Sections, the curve |
+| Image of | Volumes, 1.6.0 | Volumes, now | Sections, 1.6.0 | Sections, now |
 |---|---|---|---|---|
-| Boolean spheres at 0.3 | 69 % | 99 % | 45 % | 80 % |
+| Boolean spheres at 0.3 | 69 % | 99 % | 45 % | 82 % |
 | Boolean spheres at 0.6 | 44 % | 97 % | 72 % | 99 % |
+| Boolean spheres of lognormal radii at 0.3 | 61 % | 87 % | 46 % | 84 % |
 | Hard spheres at 0.25 | 100 % | 100 % | 58 % | 80 % |
-| Gaussian excursion at 0.35 | 86 % | 94 % | 62 % | 60 % |
+| Gaussian excursion at 0.35 | 86 % | 94 % | 62 % | 59 % |
 | Poisson fibres at 0.3 | 64 % | 100 % | 49 % | 80 % |
 | Voronoi mosaic at 0.4 | 34 % | 64 % | 38 % | 50 % |
-| Poisson mosaic at 0.4 | 27 % | 47 % | 21 % | 52 % |
-| Boolean spheres of lognormal radii at 0.3 | 61 % | 1 % | 46 % | 32 % |
-| Mean | 61 % | 75 % | 49 % | 67 % |
+| Poisson mosaic at 0.4 | 27 % | 45 % | 21 % | 50 % |
+| Mean | 61 % | 86 % | 49 % | 73 % |
 
-The first sets give 57 and 79 % on volumes, 45 and 65 % on sections. The last structure is
-the exception. Its own candidate, `boolean_spheres_lognormal`, cannot be fitted to these
-images, with the curve or without: in the volumes, only two of the twelve radii of its
-capacity can be used, where the fit needs three. Every model left is wrong, and the curve
-prefers the hard spheres to the Boolean spheres of one radius. Were the true law among the
-candidates, it would come first in 76 % of the rankings of the volumes, against 63 % with the
-single number.
+The first sets give 57 and 88 % on volumes, 45 and 71 % on sections.
+
+**The law of the radii.** The gain has two sources: the curve, and the new fit of the lognormal
+candidate (§106), which 1.6.0 could not fit to a single image of its own model. With the curve
+alone, the means are 75 % on volumes and 67 % on sections, but 1 and 32 % for the spheres of
+lognormal radii (a mean of 0.6, a standard deviation of 0.2). Every model left is wrong there, and
+the curve prefers the hard spheres to the Boolean spheres of one radius. With the fit, their own
+candidate comes first in 87 % of the rankings of the volumes and in 69 % of those of the sections.
+The shares of the other structures change by less than 3 %. The model of one radius stays first for
+the spheres of one radius, in 89 to 99 % of the rankings of the volumes and 74 to 97 % of those of
+the sections.
+
+On 576 images of known laws (volumes of 48³ to 96³ voxels of a cube of 12, sections of 128² to 256²
+pixels of a square of 24, fractions of 0.1 to 0.6), the fit finds the coefficient of variation, mean
+and standard deviation over the images:
+
+| Coefficient of variation of the radii | In volumes | In sections |
+|---|---|---|
+| 0 (one radius) | 0.04 ± 0.05 | 0.07 ± 0.09 |
+| 0.33 | 0.34 ± 0.05 | 0.32 ± 0.09 |
+| 0.42 | 0.42 ± 0.07 | |
+| 0.60 | 0.59 ± 0.09 | 0.62 ± 0.13 |
+
+The mean radius, averaged over the images of a law, is within 2.4 % of the true one.
+
+**One radius or a law of radii.** An image of spheres of one radius gives a coefficient above zero
+by chance. On 2100 such images (volumes of 64³ voxels, sections of 160² pixels, fractions of 0.1 to
+0.6, 4 to 1750 spheres), it is above 0.2 for 3 % of the volumes and 14 % of the sections, 12 and
+22 % in the worst case. This hardly falls as the number of spheres grows. The candidate is therefore
+kept above 0.2 only. A true coefficient of 1/3 passes this limit in 99 % of the volumes and 81 % of
+the sections, one of 0.2 in 40 %. Narrower laws are not told from one radius, whose model then
+stands for them.
 
 **The number of realizations.** In the same volumes, the share of the models rejected at 5 %:
 
 | Functions, realizations | The model that made the image | Its family, fitted | The other families |
 |---|---|---|---|
-| 1.6.0 (the number), 39 | 4 % | 2 % | 38 % |
-| With the curve, 39 | 5 % | 2 % | 47 % |
-| 1.6.0 (the number), 99 | 8 % | 2 % | 63 % |
-| With the curve, 99 | 6 % | 7 % | 86 % |
-| The curve alone, 39 | 3 % | 6 % | 91 % |
-| The curve alone, 99 | 4 % | 12 % | 93 % |
+| With the number, as in 1.6.0, 39 | 4 % | 2 % | 38 % |
+| With the curve, 39 | 5 % | 2 % | 45 % |
+| With the number, as in 1.6.0, 99 | 8 % | 2 % | 65 % |
+| With the curve, 99 | 6 % | 6 % | 86 % |
+| The curve alone, 39 | 3 % | 6 % | 90 % |
+| The curve alone, 99 | 4 % | 10 % | 94 % |
 
-On the sections, the test with the curve rejects 23 % of the other families with 39
-realizations (the number 13 %) and 66 % with 99 (42 %). (A share of 5 % has a standard error
-of 3 % on 48 images.)
+On the sections, the test with the curve rejects 17 % of the other families with 39
+realizations (with the number 8 %) and 50 % with 99 (41 %); the curve alone, 64 and 75 %. (A share
+of 5 % has a standard error of 3 % on 48 images.)
 
 The level is exact for a model given beforehand, not for one fitted to the image (Myllymäki
-& Mrkvička 2024). Here the right family, once fitted, is rejected too often by the curve
-alone with 99 realizations: 5 volumes of 42 and 7 sections of 48.
+& Mrkvička 2024). Here the curve alone with 99 realizations rejects the right family, once fitted,
+for 5 volumes of 48 and 1 section of 47: 6 % together, no more than chance allows.
 
 The curve is what rejects most of the wrong models, and with 39 realizations the combination
 holds it back. Each of the `F` functions has a most extreme image among the `s + 1`, so that
@@ -44632,6 +44709,8 @@ voxels:
 | The heather, 256 × 512 | Gaussian 0.06, Boolean discs fourth 0.13 | Gaussian 0.25, Voronoi 0.30, Boolean discs 0.48 | the discs rejected (0.025) |
 | The sphere pack, its grains | Poisson fibres 0.13, Boolean spheres 0.14 | Voronoi 0.81, Boolean spheres 0.89 | the first three rejected, by the curve alone too (0.025) |
 | The Fontainebleau sandstone, its pores | Poisson fibres 0.14, Poisson mosaic 0.14 | Poisson mosaic 0.61, Voronoi 0.65 | the mosaic not rejected (0.10; 0.07 with 99); the fibres rejected (0.05) |
+
+The lognormal candidate finds a law of radii on the sandstone alone, and comes sixth (1.14).
 
 The sandstone shows what the curve adds, and what it does not see:
 
@@ -44661,11 +44740,148 @@ give back more than it takes on periodic images. On one thread, in seconds:
 * the curve among the measures of an image, that of `parallel_sets`, with the Euler density of
   the image at zero; its part of the score, the area between two curves over that under the
   first, at most 1;
-* a periodic image measured as a box against Poisson fibres, and as it is against Boolean
-  spheres;
+* a periodic image measured as a box against Poisson fibres and against spheres as wide as the
+  box, and as it is against Boolean spheres;
+* the lognormal law of radii given back from the covariance of the model, and its candidate first
+  on a volume and on a section; no law found for spheres of one radius;
 * the mean ranks of equal values, on a case by hand;
 * the known structures of §106, each found first; the Boolean image of §232 against its own
   model and others (slow).
+
+## 443. A benchmark of the descriptors of images (`benchmarks.structures`, `benchmarks.descriptors`, `kernels.benchmark_images`)
+
+**Why.** Images of different volume fractions or surfaces can be told apart by these two numbers,
+which every descriptor contains or follows. A comparison of descriptors on such images says little
+of what each one adds. The benchmark `descriptors` ([its page](benchmarks.md#descriptors-of-random-structures))
+gives all its images the same fraction and the same surface, and asks two things of the
+descriptor: which of twelve structures the image is, and how well the volume conducts.
+
+**Half solid, for the pairs.** The complement of a set of fraction $p$ and covariance
+$C(h) = P(x \in A, x + h \in A)$ has the covariance $1 - 2p + C(h)$, which is $C(h)$ at
+$p = 1/2$ (Babinet's principle in scattering; Debye et al. 1957). Eight of the structures are
+four and their negatives. A descriptor that depends on the covariance alone has the same law
+for both of a pair, and recognizes at most
+
+$$\frac{4 + 8 \cdot \frac12}{12} = \frac23$$
+
+of the images in the mean, with any classifier. Distinct structures of one covariance are known
+beyond this symmetry (Gommes et al. 2012).
+
+**The structures.** The solid is the half of the voxels where a field is the lowest: the
+distance to spheres (less their radius) or to segments, a Gaussian field, its absolute value.
+The threshold is a rank, so that the volume fraction is the one wanted, drawn at random within
+$10^{-4}$ of 1/2. In the mosaics, cells or fallen balls, the colours are drawn again until they fill
+half of the image within the same $10^{-4}$. The sizes follow from the surface $S_V$ wanted at half
+of solid, whose inverse is written $\ell$:
+
+| Structure | The size for a surface $1/\ell$ |
+|---|---|
+| Spheres which overlap, radii $r(1 \pm s)$ | $r = \frac32 \ln 2\ \ell\ (1 + s^2/3)/(1 + s^2)$ |
+| Hard spheres, and balls fallen one over the other | $r = \frac32\, \ell\ (1 + s^2/3)/(1 + s^2)$ |
+| Rods of radius $r$, of $a$ diameters between their round ends | $r = 3 \ln 2\ \ell\ (1 + a)/(2 + 3a)$ |
+| Gaussian field of mean square wave number $\langle k^2 \rangle$, cut at its median | $\langle k^2 \rangle = 3\pi^2 / (4 \ell^2)$ |
+| Sheets $\lvert Y \rvert < 0.6745$ of the same field | $\langle k^2 \rangle = 3\pi^2 e^{0.455} / (16 \ell^2)$ |
+| Cells of $\lambda$ random points per unit volume | $\lambda^{-1/3} = 1.455\, \ell$ |
+
+A digital image has 2 % less surface than its shapes, by the intercepts along 13 directions. The
+factors of the mosaics were lowered by 1 and 6 % after trial images. Each draw varies its sizes by
+up to 6 %, and only the draws within 2 % of the surface are kept, one in four or five.
+
+**The same images everywhere.** The images are drawn, not stored. The points and the radii are
+whole numbers of 1/1024 of a voxel; the hard spheres move by whole steps until none overlaps
+another; the uniform, normal and Poisson laws are computed from the raw stream of PCG64, which
+NumPy keeps from version to version. A voxel depends on the comparison of integers, of square
+roots of integers, or of real numbers whose gaps are millions of times their rounding. The table
+of the package holds the draw kept for each image and the sum of its voxels (SHA-256), checked
+each time.
+
+**The conductivities.** The solid conducts 1, the pores 1/100. The conductivity of a volume is
+the mean of its three axes, by the FFT solver on the periodic voxels (§12; residual $10^{-3}$, an
+error of about $10^{-5}$). The volumes go from 0.056 to 0.393, nearly from one bound of Hashin
+and Shtrikman to the other, 0.038 and 0.407: at one volume fraction and one specific surface, the
+shape alone makes a factor of seven. The structures go from 0.071 in the mean (hard spheres) to
+0.389 (the pores between them). Within one, the standard deviation is 0.5 to 13 % of the mean.
+
+**The reading.** Every descriptor is read in the same way, from a fit on four fifths of the
+images applied to the last fifth, five times over. A number $x$ becomes
+$\Phi^{-1}\big((R + \frac12)/(n + 1)\big)$, scaled to a unit variance, where $R$ counts the values
+below $x$ among the $n$ training images, and for one half those equal to it: units, logarithms and
+any other increasing function change nothing. The
+structure is found by a linear discriminant, the covariance within the classes shrunk
+towards a multiple of the identity by the rule of Ledoit & Wolf (2004), which has no setting
+and bears more numbers than images. The logarithm $y$ of the conductivity follows from a kernel
+ridge regression,
+
+$$y(x) = \bar y + \sum_i c_i\, e^{-d^2(x, x_i)/2w^2}, \qquad c = G\,(y - \bar y), \qquad
+G = (K + \rho n I)^{-1},$$
+
+$d^2$ the mean over the numbers of the squares of their differences, $K$ the values of the
+kernel between the training images. The width $w$ (1/2 to 4) and the ridge $\rho$ ($10^{-6}$ to 10)
+are those that predict best each training fold from the three others, in closed form: the
+errors on a fold $f$ left out, $\bar y$ kept, are $G_{ff}^{-1} c_f$.
+
+Two other readings of the conductivity were tried and dropped. The ranks bend the relation between
+two quantities: from the conductivity itself, a linear regression is wrong by 21 %, the kernel by
+3 %. A prediction of each structure from the others, itself and its negative left out, has eight
+families to learn from, too few: most of the error came from one, the hard spheres, the least
+conducting of all.
+
+**What noise does.** The scores are on [the page](benchmarks.md#the-scores-received). A
+hundredth of the voxels wrong multiplies the lineal path $L(r)$ by $0.99^{r+1}$, the same factor in
+all the images (within 0.2 % up to 12 voxels), which the ranks do not see. A ball of radius 5
+voxels covers 485 of them, five of them wrong: eroded by 5 voxels, the solid of the noisy images
+keeps 0.06 % of the volume instead of 10 %. What the erosions and the openings say of the sizes
+beyond 4 voxels is lost. A filter gives it back. Once each voxel has taken the majority of the 27
+around it, itself included, the four curves recognize 98.7 % of the noisy volumes (87.3 % before),
+the Euler curve alone 95.2 % (72.2 %). Their errors on the conductivity fall from 11.3 to 5.4 %,
+and from 15.3 to 7.9 %. Arns, Knackstedt & Mecke (2004) likewise remove the isolated voxels of their
+tomograms before they count.
+
+**One curve or four.** Alone, the curves of the surface, of the mean curvature and of the Euler
+characteristic recognize 96.8, 97.7 and 95.2 % of the volumes, nearly as many as the four together
+(98.8 %). Arns, Knackstedt & Mecke (2004) found the same on models cut from Gaussian fields, and
+concluded that micrographs can serve. On the sections, the curves of the surface and of the Euler
+characteristic recognize 94.5 and 93.8 %.
+
+**The cluster functions.** Of all the two-point functions from which Jiao et al. (2009)
+reconstructed textures, the cluster function gave the most faithful copies, and they rank it above
+the lineal path. The phases of their examples are in many pieces: the stones of a concrete,
+galaxies, hard spheres. The cluster function is the part of the covariance whose two points lie in
+the same piece. In the volumes of this benchmark, half solid, most phases are in one piece, and the
+two functions are the same: they differ by 0.1 for the hard spheres and for the pores on each side
+of the sheets, by less than 0.005 in the mean for all the others. The cluster functions therefore
+recognize 79 % of the volumes, fewer than the lineal path (94 %), but 89 % of the sections, where
+few phases are in one piece.
+
+**Other readers.** A random forest of 300 trees and a support vector machine with a Gaussian kernel,
+its two settings chosen within the training folds, read the same tables. They recognize 0.2 to 4 %
+fewer images than the discriminant in the mean, at most 9.5 % apart on one descriptor, and put the
+descriptors in nearly the same order. The rank correlations are 0.95 and 0.91 on the volumes, 0.91
+and 0.93 on the noisy ones, 0.86 and 0.78 on the sections, where nine of the thirteen descriptors
+stand between 89 and 98 %. A forest puts the errors on the conductivity in the same order as the
+kernel regression too (0.93 and 0.95).
+
+**What was set beforehand.** The surfaces, the ranges of the parameters and the share of the noise
+were set on trial images, so that the structures come close to one another. The descriptors of
+morphoGen follow the scale of the structures: erosions, dilations and openings by balls of up to
+10 or 12 voxels, about $\ell$, lags of up to 24. They were not tuned on the scores.
+
+**Checked** (`tests/test_benchmark_descriptors.py`, `benchmarks/generate_descriptors.py --check`):
+
+* the distances to balls and rods around the box against NumPy; the hard spheres, which come apart
+  and stay apart;
+* the random numbers against fixed values;
+* the 1200 images drawn again: their sums, their volume fractions, their surfaces; the same images
+  from NumPy 1.26, SciPy 1.12 and Numba 0.60, the oldest versions accepted, as from NumPy 2.5,
+  SciPy 1.18 and Numba 0.68;
+* the covariance of a structure and of its negative, equal but for their volume fractions;
+* the regression against plain fits, each fold left out in turn; the discriminant against
+  scikit-learn's covariance of Ledoit and Wolf on the fourteen descriptors (the same structure for
+  every volume);
+* a descriptor that names the structure recognizes all the images; constants and random numbers,
+  one in twelve; units and logarithms change nothing; the answers of a fold do not enter what is
+  found for it;
+* the recognition of the Minkowski densities, in the results file and measured again.
 
 ## References
 
@@ -47914,10 +48130,17 @@ See [specification.md](specification.md#14-references). In addition:
 * Weißgraeber, P., Leguillon, D., Becker, W. (2016). A review of finite fracture mechanics: crack
   initiation at singular and non-singular stress raisers. *Arch. Appl. Mech.* 86, 375–401.
 * Arns, C. H., Knackstedt, M. A., Mecke, K. R. (2004). Characterisation of irregular spatial
-  structures by parallel sets and integral geometric measures. *Colloids Surf. A* 241, 351–372
-  (read in its abstract only).
+  structures by parallel sets and integral geometric measures. *Colloids Surf. A* 241, 351–372.
+* Vogel, H.-J., Weller, U., Schlüter, S. (2010). Quantification of soil structure based on
+  Minkowski functions. *Comput. Geosci.* 36, 1236–1245.
 * Felzenszwalb, P. F., Huttenlocher, D. P. (2012). Distance transforms of sampled functions.
   *Theory of Computing* 8, 415–428.
 * Myllymäki, M., Mrkvička, T. (2024). GET: Global envelopes in R. *J. Stat. Softw.* 111(3), 1–40.
 * Neher, R. A., Mecke, K., Wagner, H. (2008). Topological estimation of percolation thresholds.
   *J. Stat. Mech.* 2008, P01011.
+* Gommes, C. J., Jiao, Y., Torquato, S. (2012). Microstructural degeneracy associated with a
+  two-point correlation function and its information content. *Phys. Rev. E* 85, 051140.
+* Jiao, Y., Stillinger, F. H., Torquato, S. (2009). A superior descriptor of random textures and its
+  predictive capacity. *Proc. Natl. Acad. Sci. U.S.A.* 106, 17634–17639.
+* Ledoit, O., Wolf, M. (2004). A well-conditioned estimator for large-dimensional covariance
+  matrices. *J. Multivar. Anal.* 88, 365–411.

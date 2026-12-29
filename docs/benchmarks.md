@@ -10,6 +10,10 @@ quantities to report have their definitions, units and tolerances; the reference
 have their uncertainties; a results file holds the values, a command checks it, and the
 files received are kept in the repository and summed up on this page.
 
+A fourth benchmark compares the **descriptors** of images, any list of numbers measured
+on a microstructure: how much they say of its structure and of its conductivity. It has
+its own section [below](#descriptors-of-random-structures).
+
 :::{container} strip
 ![a simple cubic array of spheres](_static/benchmarks/spheres_simple_cubic.png)
 ![a random packing of 50 spheres](_static/benchmarks/spheres_random.png)
@@ -317,6 +321,168 @@ is examined and published here, with the references revised if they are at fault
 | spheres | `spheres/morphogen_fft.yaml` | morphoGen | morphoGen, FFT solver | 19 | 0 | 0 |
 % results: end
 
+## Descriptors of random structures
+
+A *descriptor* is any list of numbers computed from an image: a few densities, a
+correlation function, a curve, the features of a neural network. The benchmark
+`descriptors` measures how much such numbers say of a structure **beyond its volume
+fraction and its specific surface**, which are the same in all its images.
+
+![a section of each of the twelve structures, the solid in black](_static/benchmarks/descriptors_structures.png)
+
+*The twelve structures (sections of 128² pixels, the solid in black).*
+
+### The images
+
+Twelve random structures, isotropic and periodic, give 50 images each. Every image is half
+solid (within 0.01 %) and has the specific surface of its case (within 2 %):
+
+| Case | Images | Specific surface |
+|---|---|---|
+| `volumes` | 600 volumes of 64³ voxels | 0.1 per voxel |
+| `noisy` | the same volumes, 1 % of the voxels of each phase turned into the other at random | the same before the noise |
+| `sections` | 600 plane sections of 128² pixels, of other volumes | 0.125 per voxel in these volumes |
+
+Each image also draws a parameter that varies its structure within its kind, so that the
+kinds come close to one another: the shortest rods are nearly spheres.
+
+| Structure | What it is | What varies |
+|---|---|---|
+| `spheres`, `spheres_negative` | spheres of random centres, which overlap (the Boolean model), and the pores between them | the spread of the radii, up to 80 % of their mean |
+| `packing`, `packing_negative` | hard spheres, as in a fluid, and the pores between them | the spread of the radii, up to 50 % of their mean |
+| `rods`, `rods_negative` | rods with round ends, which overlap, and the pores between them | the length, 1.5 to 5.5 diameters |
+| `sheets`, `sheets_negative` | sheets around the zeros of a Gaussian field, and the pores between them | the spectrum of the field |
+| `gaussian` | a Gaussian field cut at its median | the spectrum of the field |
+| `waves` | the same with waves of nearly one length, as in spinodal decomposition (Cahn 1965) | the spread of the wave numbers, 2 to 27 % |
+| `cells` | the cells of a Voronoi mosaic, solid or not at random | the regularity of the points |
+| `leaves` | balls fallen one over the other (dead leaves), solid or not at random | the spread of the radii, up to 80 % of their mean |
+
+A structure and its negative have the same covariance, since both phases fill half of the
+image. A descriptor drawn from the covariance alone, or from the scattered intensity, its
+Fourier transform, therefore recognizes at most two thirds of the images: the four structures
+without a negative, and half of the eight others.
+
+The images are not stored: `morphogen` draws each one from its seed and checks its sum, so that
+everyone has the same.
+
+### The two scores
+
+* `recognition`: the share of the images whose structure is found from the numbers. Chance
+  gives 8.3 %.
+* `conductivity_error` (volumes only): the solid conducts a hundred times more than the
+  pores, and the effective conductivity $k$, computed on the voxels, is predicted from the
+  numbers. The score is the root mean square of $\ln(k_{\text{predicted}}/k)$, in %. It is 46 %
+  without any number, and 7 % from the name of the structure alone. For a noisy volume, $k$ is
+  that of the volume without noise.
+
+Both are fitted on four fifths of the images and applied to the last fifth, five times over.
+All descriptors are read by the same statistics, without a setting to choose, so that the
+scores compare the descriptors and not the learning machines. Each number is replaced by its
+rank among the training images, as a quantile of the normal law: units and logarithms do not
+matter. A linear discriminant then finds the structure, and a kernel regression the
+conductivity ([theory notes](theory.md) §443).
+
+### Scoring a descriptor
+
+```bash
+morphogen benchmark inputs descriptors -o descriptors/   # the images, the protocol
+# ... write your numbers in a file per case, one line per image, in their order ...
+morphogen benchmark score volumes=my_volumes.csv sections=my_sections.csv -o mine.yaml
+morphogen benchmark compare benchmarks/results/descriptors/*.yaml mine.yaml
+```
+
+`inputs` writes the images of a case in one file (`volumes.npy`: 600 × 64 × 64 × 64 of 0 and
+1; `--image-format raw` for the bytes alone, `--case sections` for one case) and their list,
+`images.csv`. `score` reads a text file or an `.npy` table, for one case or several;
+`--structures` shows what each structure is mistaken for. The same from Python, without files:
+
+```python
+import numpy as np
+
+from morphogen.analysis import parallel_sets
+from morphogen.benchmarks import descriptors, structures
+
+# the Euler characteristic of the solid eroded and dilated by 0 to 3 voxels
+numbers = [
+    parallel_sets(im, 1, [-3, -2, -1, 0, 1, 2, 3])["euler_density"]
+    for im in structures.images("sections")
+]
+print(descriptors.score("sections", numbers))
+```
+
+Settings (sizes, filters) may be chosen on these images, as long as they are the same for
+all of them and said in the file. A descriptor learnt on images must have been learnt on
+others. To send a result, complete the first lines of `mine.yaml` and send it as
+[above](#taking-part), with the tables of the numbers.
+
+### The scores received
+
+![the two scores of each descriptor](_static/benchmarks/descriptors_scores.png)
+
+The recognition in the three cases, then the error on the conductivity $k$, in %. The best
+recognition comes first, in the mean over the cases. `numbers` says how many the descriptor has, in
+a volume and in a section where they differ. The time, in ms, is that of one volume on one core;
+the curves are measured together, in the time of them all, and so are the two descriptors of
+persistent homology.
+
+% descriptors: begin
+| descriptor | numbers | volumes | noisy | sections | $k$, volumes | $k$, noisy | ms |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `persistence_images` | 150/100 | 99.2 | 94.8 | 94.7 | 5.7 | 7.5 | 510 |
+| `minkowski_curves` | 164/123 | 98.8 | 87.3 | 96.7 | 6.3 | 11.3 | 42 |
+| `lineal_path` | 48 | 93.8 | 94.8 | 91.7 | 8.9 | 9.3 | 26 |
+| `granulometry` | 46 | 97.5 | 81.3 | 97.7 | 6.9 | 15.6 | 620 |
+| `betti_curves` | 123/82 | 98.5 | 81.7 | 94.3 | 7.4 | 12.7 | 510 |
+| `surface_curve` | 41 | 96.8 | 82.5 | 94.5 | 7.4 | 12.1 | 42 |
+| `curvature_curve` | 41 | 97.7 | 83.5 |  | 6.3 | 12.7 | 42 |
+| `volume_curve` | 41 | 95.3 | 73.0 | 96.0 | 7.1 | 11.2 | 42 |
+| `euler_curve` | 41 | 95.2 | 72.2 | 93.8 | 9.4 | 15.3 | 42 |
+| `cluster_function` | 48 | 79.0 | 80.3 | 89.2 | 20.3 | 21.0 | 110 |
+| `covariance` | 24 | 61.5 | 62.0 | 58.5 | 43.8 | 43.7 | 6.3 |
+| `minkowski` | 4/3 | 65.2 | 49.5 | 46.0 | 10.1 | 14.0 | 37 |
+| `betti_numbers` | 3 | 59.5 | 36.0 | 56.2 | 16.1 | 35.2 | 9.2 |
+| `fraction_surface` | 2 | 8.2 | 7.5 | 9.5 | 46.4 | 46.5 | 37 |
+
+| descriptor | code | what it is |
+|---|---|---|
+| `persistence_images` | morphoGen | the persistence images of the solid eroded and dilated by up to 10 voxels |
+| `minkowski_curves` | morphoGen | the volume, the surface, the mean curvature and the Euler characteristic of the solid eroded and dilated by up to 10 voxels (three in a section) |
+| `lineal_path` | morphoGen | the lineal-path functions of the two phases, lags of 1 to 24 voxels |
+| `granulometry` | morphoGen | the openings of the two phases by balls of 1 to 12 voxels |
+| `betti_curves` | morphoGen | the Betti numbers of the solid eroded and dilated by up to 10 voxels, by persistent homology |
+| `surface_curve` | morphoGen | the surface of the solid eroded and dilated by up to 10 voxels |
+| `curvature_curve` | morphoGen | the mean curvature of the solid eroded and dilated by up to 10 voxels |
+| `volume_curve` | morphoGen | the volume of the solid eroded and dilated by up to 10 voxels (the distribution of the distances to the interface) |
+| `euler_curve` | morphoGen | the Euler characteristic of the solid eroded and dilated by up to 10 voxels |
+| `cluster_function` | morphoGen | the two-point cluster functions of the two phases, lags of 1 to 24 voxels |
+| `covariance` | morphoGen | the covariance (two-point probability function), lags of 1 to 24 voxels |
+| `minkowski` | morphoGen | the four Minkowski densities: volume, surface, mean curvature, Euler characteristic (three in a section) |
+| `betti_numbers` | morphoGen | the three Betti numbers: pieces, tunnels, cavities |
+| `fraction_surface` | morphoGen | the volume fraction and the specific surface |
+% descriptors: end
+
+A recognition has a standard error of 0.4 to 2 %, so that the best ones are equal on the volumes.
+What these scores say:
+
+* **The fraction and the surface** recognize nothing, as they must. They do not give the
+  conductivity either, which goes from 0.056 to 0.39 in these volumes.
+* **The covariance** stays below two thirds, and predicts the conductivity hardly better than
+  no number at all. A structure and its negative share it, and one of the two can conduct five
+  times more than the other. The cluster functions add to it only where a phase is in several
+  pieces, such as the hard spheres.
+* **A curve says more than a number.** The four Minkowski densities recognize 65 % of the
+  volumes, the three Betti numbers 60 %. Followed while the solid is eroded and dilated, the
+  same measures recognize 95 to 99 %.
+* **Noise separates the best ones.** With one voxel in a hundred wrong, the lineal path and
+  the persistence images still recognize 95 %. The granulometry and the curves of the eroded and
+  dilated solid fall to 72 to 87 %, since an erosion opens a hole around each wrong voxel.
+  Clean the image first: once each voxel has taken the majority of the 27 around it, the four
+  Minkowski curves recognize 99 % of the noisy volumes.
+* **The conductivity** follows from the persistence images within 6 %, better than from the
+  name of the structure (7 %), and from the lineal path within 9 %, with noise or without.
+
+All these images are isotropic, half solid and of one scale: elsewhere the order may change.
+
 ## Public datasets to check morphoGen against
 
 Other groups publish datasets of microstructures and of their responses, and other codes
@@ -396,7 +562,7 @@ literature (December 2026). What each checks, and what came of it:
 | Diggle (1981) | a Boolean model of discs fitted to the mosaic of the heather | `validation.heather` (the data of spatstat.data, read without R) and `examples/heather.py`: the Boolean discs of the identification, 2.03 per m² of mean radius 32 cm on Diggle's digitization, against his 2.1 to 2.2 per m² and 31 cm; not rejected there with 39 realizations, rejected with 99 and on a finer digitization (Ripley 1988 argued against them too) |
 | Yeong & Torquato (1998), parts I and II | stochastic reconstruction, a volume from a section | the reconstruction from a section corrected: its third axis took the targets of an uncorrelated medium |
 | Chiu et al. (2013) | the closed forms of Poisson hyperplanes and mosaics, Boolean models, Voronoi tessellations, fibres, stereology | all agree; the book's mean length of the typical Poisson–Delaunay edge in space is that of the edges of the typical tetrahedron |
-| Jeulin (2021) | the mosaic model and the Poisson mosaic, Boolean models, their tests and their identification, Poisson fibres, Gaussian excursions, dead leaves | the closed forms agree once the conventions are mapped; the lognormal law of radii fitted to a section corrected (its variance came out zero: one radius was assumed); the transparent dead leaves credited to Galerne & Gousseau (2012), as the book does. The book's tests of a Boolean model (§6.8: Steiner polynomials, infinite divisibility, no negative correlation, Miles' formulas) are implemented without p-values (`morphology.boolean_checks`, [theory notes](theory.md) §238): 40 Boolean realizations pass; hard spheres, the sphere pack and the pores of the Fontainebleau sandstone fail |
+| Jeulin (2021) | the mosaic model and the Poisson mosaic, Boolean models, their tests and their identification, Poisson fibres, Gaussian excursions, dead leaves | the closed forms agree once the conventions are mapped; the lognormal law of radii fitted to a section corrected (its variance came out zero: one radius was assumed), and since then fitted to the covariance ([theory notes](theory.md) §106); the transparent dead leaves credited to Galerne & Gousseau (2012), as the book does. The book's tests of a Boolean model (§6.8: Steiner polynomials, infinite divisibility, no negative correlation, Miles' formulas) are implemented without p-values (`morphology.boolean_checks`, [theory notes](theory.md) §238): 40 Boolean realizations pass; hard spheres, the sphere pack and the pores of the Fontainebleau sandstone fail |
 | Jeulin (2021), *Morphological Models of Random Structures*, ch. 7 and 8 | STIT and Cauwe tessellations, zones of influence of L^p and geodesic distances, Johnson–Mehl germs, superpositions of tessellations, their mosaics | `stit_tessellation`, `cauwe_tessellation`, `geodesic_voronoi`, `superposed_tessellation` (`examples/random_tessellations.py`): Theorem 7.5 of Cauwe within 0.01 over 80 realizations (0.557 against 0.552, where Poisson planes give 0.472), its chord law within 0.02; Theorem 7.1 within 0.002 for Poisson–Voronoi cells and 0.006 for the maximum norm; Theorem 7.2 on the lattice within its standard error; STITs superposed as Poisson planes of the summed densities within 0.01. (7.40) names its result T(K) where it is Q(K), the opening law of Cauwe on p. 252 is 1 − G(r), "Eq. (11.2)" stands for (7.5) (§257, §258) |
 | Nagel & Weiss (2008), *Image Anal. Stereol.* 27, 29–37, and its corrigendum (2015) | the mean values of spatial STIT tessellations: nodes, edges, faces and cells per unit volume, the arrangement on the boundary of the typical cell | the cells of `stit_tessellation` measured on the exact polyhedra (555 cells): 5.88 nodes (6), 13.80 neighbours (14) and 23.53 nodes on the boundary (24) per cell, 4.000 cells per node (4), the mean face area within 5 %; the nodes counted include the crossings of the traces of the two sides of a face, which the paper's definition (vertices of the polytopes) leaves out; the planar typical edge as the corrigendum has it |
 | Jeulin (2021), *Morphological Models of Random Structures*, ch. 9, 10, 11 (§11.5), 13 and 15 | the Boolean, dead leaves, sequential alternate and dilution random functions, and the random tessellations of random functions | their laws, bivariate laws, laws over balls, summits, moments and the levels of the number of grains, against realizations within 0.006 to 0.01; the probability of two points in one cell against a direct quadrature (2e-3) and simulations, the unreached fraction within 0.005 on 32 realizations; exercises 9.15.1 and §13.8 corrected, Theorem 15.4 a lower bound only (0.114 simulated, 0.081 printed), the specific surface of §15.9.5 half the printed value, Theorem 15.5 missing its exponential (`examples/random_functions.py`) |
@@ -424,6 +590,8 @@ literature (December 2026). What each checks, and what came of it:
 | Stoyan & Stoyan (1985) | the pair correlation function of Matérn's second hard-core process | `HardcoreSpheres.pair_correlation`; realizations within 0.02 of it (II; 0.035 for Matérn I) in shells beyond the hard core |
 | Miles (1972); Schneider & Weil (2008) | the moments of the typical Poisson polyhedron (volume, surface, mean breadth, faces, vertices) | the exact sampling of the typical cell above its lowest vertex reproduces them within their standard errors |
 | Arns et al. (2001, 2002, 2004, 2005), Adler et al. (1990), Thovert et al. (2001) | the formation factor, permeability and moduli of Fontainebleau sandstones against their porosity; Gaussian and grain models of them | their values extrapolated to the continuum in `validation.digital_rocks.arns` (33.9, 23.9 and 25.8 GPa at a porosity of 0.147), against 29.4 to 32.5, 24.15 and 26.41 GPa for the benchmark's image on voxels of 7.5 µm ([theory notes](theory.md) §232) |
+| Arns, Knackstedt & Mecke (2004) | a model matched to an image by the Minkowski functionals of the phase eroded and dilated | the same curves in `parallel_sets`, in one pass, and that of the Euler characteristic in the identification of models; as in the paper, those of the surface and of the curvature tell the structures of the [benchmark of descriptors](#descriptors-of-random-structures) apart as well as it does ([theory notes](theory.md) §441, §443) |
+| Vogel, Weller & Schlüter (2010) | the Minkowski functionals of the pores of soils opened by balls of growing diameter | the same functions from `minkowski_curves` of the local thickness ([measures](measures.md#the-curves-of-a-phase-eroded-and-dilated)); their warning on objects smaller than 5 voxels quoted ([theory notes](theory.md) §441) |
 | Coker, Torquato & Dunsmuir (1996) | the Exxon tomogram of a Fontainebleau sandstone (7.5 µm) and the measurements of its specimen | `validation.digital_rocks.SPECIMEN`: a porosity of 0.1484, a formation factor of 37.7 and a permeability of 1.3 µm² (Schwartz et al. 1994); the image of the benchmark is probably a square cut from that tomogram |
 | Lindquist, Venkatarangan, Dunsmuir & Wong (2000) | the pore and throat sizes of Fontainebleau sandstones along the medial axis of their pores (images of 5.7 µm of four blocks, those of Arns et al.) | reference values in `validation.digital_rocks.LINDQUIST`, not compared: morphoGen extracts no pore network, and the images are not the benchmark's tomogram (near a porosity of 0.147: a coordination number of about 3.55, channels of 157 µm, throats of 22 µm); its Table 7, labelled ln, holds the log10 of volumes in mm³ |
 | Soden, Hinton & Kaddour (1998), *Compos. Sci. Technol.* 58, 1011–1022 and 1225–1254 | the laminae, lay-ups and loads of the World-Wide Failure Exercise | its four laminae in the catalog of plies (Table 1), its six laminates and fourteen cases in `laminates.wwfe`; cases 7 and 10 loaded at σy : σx = 1 : 0, as the text and the later paper have them, where Table 11 prints 0/1 |

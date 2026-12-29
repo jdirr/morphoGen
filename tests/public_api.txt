@@ -977,6 +977,7 @@ morphogen.benchmarks: benchmark
 morphogen.benchmarks: benchmarks
 morphogen.benchmarks: check
 morphogen.benchmarks: compare
+morphogen.benchmarks: descriptors
 morphogen.benchmarks: document
 morphogen.benchmarks: format_rows
 morphogen.benchmarks: microstructure
@@ -984,6 +985,7 @@ morphogen.benchmarks: protocol
 morphogen.benchmarks: read_results
 morphogen.benchmarks: references
 morphogen.benchmarks: solve
+morphogen.benchmarks: structures
 morphogen.benchmarks: summary
 morphogen.benchmarks: template
 morphogen.benchmarks: template_text
@@ -1010,6 +1012,26 @@ morphogen.benchmarks.definitions.benchmark(name)
 morphogen.benchmarks.definitions.microstructure(name, case)
 morphogen.benchmarks.definitions.octet_struts()
 morphogen.benchmarks.definitions.sphere_radius(fraction, count=1)
+morphogen.benchmarks.descriptors.CHANCE
+morphogen.benchmarks.descriptors.DESCRIPTORS
+morphogen.benchmarks.descriptors.VERSION
+morphogen.benchmarks.descriptors.by_structure(case, numbers)
+morphogen.benchmarks.descriptors.describe()
+morphogen.benchmarks.descriptors.is_results(path)
+morphogen.benchmarks.descriptors.measure(im, names=None)
+morphogen.benchmarks.descriptors.normal_scores(train, test)
+morphogen.benchmarks.descriptors.predict(case, numbers)
+morphogen.benchmarks.descriptors.protocol()
+morphogen.benchmarks.descriptors.ranking(documents)
+morphogen.benchmarks.descriptors.read_numbers(path)
+morphogen.benchmarks.descriptors.read_results(source)
+morphogen.benchmarks.descriptors.recognize(case, numbers)
+morphogen.benchmarks.descriptors.score(case, numbers)
+morphogen.benchmarks.descriptors.solve(names=None, *, cases=('volumes', 'noisy', 'sections'), processes=1, progress=None)
+morphogen.benchmarks.descriptors.standard_error(recognition, count=600)
+morphogen.benchmarks.descriptors.tables(case, names=None, *, processes=1, progress=None)
+morphogen.benchmarks.descriptors.write_inputs(directory, *, cases=None, formats=('npy',))
+morphogen.benchmarks.descriptors.write_results(path, document)
 morphogen.benchmarks.inputs.IMAGE_FORMATS
 morphogen.benchmarks.inputs.MESH_FORMATS
 morphogen.benchmarks.inputs.protocol(name)
@@ -1038,6 +1060,26 @@ morphogen.benchmarks.solve.stiffness_quantities(tensor, names)
 morphogen.benchmarks.solve.stress_quantities(response, phase=1)
 morphogen.benchmarks.solve.von_mises(stress)
 morphogen.benchmarks.solve.weighted_percentile(values, weights, q)
+morphogen.benchmarks.structures.CASES
+morphogen.benchmarks.structures.COUNT
+morphogen.benchmarks.structures.EDGE
+morphogen.benchmarks.structures.Entry(case, number, structure, index, attempt, sum, parameter, conductivity)
+morphogen.benchmarks.structures.Entry.fold
+morphogen.benchmarks.structures.FOLDS
+morphogen.benchmarks.structures.FRACTION_TOLERANCE
+morphogen.benchmarks.structures.NOISE
+morphogen.benchmarks.structures.PARAMETERS
+morphogen.benchmarks.structures.STRUCTURES
+morphogen.benchmarks.structures.SURFACE
+morphogen.benchmarks.structures.TOLERANCE
+morphogen.benchmarks.structures.checksum(voxels)
+morphogen.benchmarks.structures.draw(case, structure, index, attempt=0, *, parameter=None)
+morphogen.benchmarks.structures.entries(case)
+morphogen.benchmarks.structures.image(case, number)
+morphogen.benchmarks.structures.images(case)
+morphogen.benchmarks.structures.search(case, structure, index, *, attempts=100000)
+morphogen.benchmarks.structures.surface(voxels)
+morphogen.benchmarks.structures.with_noise(voxels, *key)
 morphogen.config.AMITEX_OPTIONS
 morphogen.config.BITMAP_FORMATS
 morphogen.config.CODE_ASTER_OPTIONS

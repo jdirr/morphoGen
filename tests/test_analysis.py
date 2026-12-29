@@ -34,6 +34,12 @@ def test_crofton_weights():
     w = crofton_weights(DIRECTIONS_13)
     # symmetric weights: axes, face diagonals and body diagonals
     assert np.ptp(w[:3]) < 1e-12 and np.ptp(w[3:9]) < 1e-12 and np.ptp(w[9:]) < 1e-12
+    # directions of one plane: their sectors of the circle, here on pixels of 1 x 2
+    plane = [(1, 0, 0), (0, 1, 0), (1, 1, 0), (1, -1, 0)]
+    a = math.atan(2.0) / math.pi
+    np.testing.assert_allclose(crofton_weights(plane), 0.25, rtol=1e-12)
+    np.testing.assert_allclose(crofton_weights(plane, (1, 2, 1)), [a, 0.5 - a, 0.25, 0.25])
+    assert crofton_weights([(0, 0, 1)]).tolist() == [1.0]
 
 
 def test_specific_surface_of_planes_and_spheres():
@@ -58,6 +64,32 @@ def test_specific_surface_of_planes_and_spheres():
     assert s == pytest.approx(4 * math.pi * (r * 0.1) ** 2 / (n * 0.1) ** 3, rel=0.01)
     with pytest.raises(ValueError):
         analysis.specific_surface(_image(np.zeros((4, 4, 4), np.float32)))
+
+
+def test_surface_of_images_one_voxel_thick():
+    """A disc in an image one voxel thick along each axis, of square and of elongated pixels.
+    In a box it is a section of an isotropic medium: ``S_V = 4 L_A / π`` and ``M_V = 2 π χ_A``.
+    Periodic, it repeats along its thickness, a cylinder: ``S_V = L_A``. (1.6.0 gave 0.42
+    ``L_A`` in a box, as the lines across the thickness counted for nothing.)"""
+    side, radius = 32.0, 12.0
+    length = 2.0 * math.pi * radius / side**2
+    for pixel in ((0.1, 0.1), (0.1, 0.16)):
+        x, y = (h * (np.arange(round(side / h)) + 0.5) - 0.5 * side for h in pixel)
+        disc = (np.hypot(x[:, None], y[None, :]) <= radius).astype(np.uint8)
+        for axis in range(3):
+            image = _image(np.expand_dims(disc, axis), np.insert(pixel, axis, 0.3))
+            measured = analysis.minkowski(image)
+            assert measured.specific_surface == pytest.approx(4.0 / math.pi * length, rel=0.01)
+            assert measured.mean_curvature == pytest.approx(2.0 * math.pi / side**2, rel=1e-12)
+            assert analysis.boundary_density(image) == measured.specific_surface
+            assert analysis.specific_surface(image, 0) == measured.specific_surface
+            cubes = _image(image.data, 0.1, periodic=True)
+            wall = analysis.specific_surface(cubes)
+            assert pixel[1] > 0.1 or wall == pytest.approx(length, rel=0.025)
+    # a line of voxels: twice the crossings per unit length; one voxel: no line at all
+    line = _image(np.reshape([0, 0, 1, 1, 1, 0, 1, 0], (1, 8, 1)), 0.5)
+    assert analysis.specific_surface(line) == pytest.approx(2.0 * 4 / (7 * 0.5), rel=1e-14)
+    assert analysis.specific_surface(_image(np.ones((1, 1, 1), np.uint8))) == 0.0
 
 
 def test_covariance_estimators():

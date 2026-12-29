@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 from dataclasses import dataclass
 from typing import ClassVar
@@ -10,7 +11,7 @@ import numpy as np
 
 from morphogen import theory
 from morphogen._utils import check_fraction, check_positive, exactly_one
-from morphogen.distributions import Constant, Distribution
+from morphogen.distributions import _GAUSS, Constant, Distribution, _tail_quadrature
 from morphogen.domain import Domain
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Model, param, register
@@ -132,8 +133,10 @@ class BooleanSpheres(Model):
             raise ValueError('element: "ball", "segment" or "pair"')
         return -np.expm1(-theta * volume)
 
-    def _mean_covariogram(self, h):
-        nodes, weights = self.radius.quadrature(96)
+    def _mean_covariogram(self, h, rule=None):
+        """``E|B_R ∩ (B_R + h)|`` by a ``rule`` over the radii that reaches the widest of an
+        unbounded law: a few spheres carry much of the volume, more of the integral range."""
+        nodes, weights = _tail_quadrature(self.radius) if rule is None else rule
         h = np.asarray(h, dtype=float)
         return np.sum(weights * theory.sphere_covariogram(h[..., None], nodes), axis=-1)
 
@@ -145,15 +148,21 @@ class BooleanSpheres(Model):
         return 1.0 - 2.0 * q + big_q
 
     def integral_range(self) -> float:
-        """A3 = int (C(h) - p^2) dh / (p (1 - p)) of the indicator of the union."""
+        """A3 = int (C(h) - p^2) dh / (p (1 - p)) of the indicator of the union: by
+        Gauss–Legendre between the diameters of the rule over the radii, where the mean
+        covariogram is a polynomial (between 96 of them for a law of more sizes)."""
         theta = self.theta
         q = math.exp(-theta * self.mean_grain_volume)
-        p = 1.0 - q
-
-        def f(h):
-            return q * q * math.expm1(theta * float(self._mean_covariogram(h)))
-
-        return theory.radial_integral(f, 2.0 * self.radius.upper()) / (p * q)
+        rule = _tail_quadrature(self.radius)
+        ends = 2.0 * np.unique(rule[0])
+        ends = ends[:: -math.ceil(len(ends) / 96)][::-1]  # (the largest always)
+        x, w = _GAUSS
+        total = 0.0
+        for a, b in itertools.pairwise((0.0, *ends)):
+            h = a + 0.5 * (b - a) * (1.0 + x)
+            excess = q * q * np.expm1(theta * self._mean_covariogram(h, rule))  # C(h) - p^2
+            total += 0.5 * (b - a) * float(np.dot(w, 4.0 * math.pi * h * h * excess))
+        return total / (q * (1.0 - q))
 
 
 @register

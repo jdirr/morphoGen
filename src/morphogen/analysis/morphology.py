@@ -201,7 +201,10 @@ class Minkowski:
 
 def minkowski(image, phase: int = 1, *, periodic=None) -> Minkowski:
     """The Minkowski densities of a phase of an image: its volume fraction, specific surface,
-    density of Euler characteristic and density of mean curvature."""
+    density of Euler characteristic and density of mean curvature. Of an image one voxel thick
+    in a box, the first two and the last are those of an isotropic medium from its section
+    (``S_V = 4 L_A / π``, ``M_V = 2 π χ_A``); no section gives the Euler characteristic of a
+    volume, and ``euler_density`` stays that of the image, pieces - holes, over its volume."""
     from morphogen.analysis.surface import specific_surface
     from morphogen.analysis.topology import mean_curvature_density
 

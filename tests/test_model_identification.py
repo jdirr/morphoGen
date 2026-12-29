@@ -220,33 +220,61 @@ def test_poisson_mosaic_candidate():
     assert result.best.total < 0.5 * result.candidates[1].total, result.table()
 
 
-def test_lognormal_spheres_from_their_capacities():
-    """Boolean spheres of a lognormal law of radii fitted to the exact capacity of the balls
-    of their volume (a cubic in the radius of the ball) and of their sections (discs: a
-    quadratic, the third moment of the radii from the fraction): the law given back. (In a
-    section, one radius had been assumed: the law was always refused.)"""
+def test_lognormal_spheres_from_their_covariance():
+    """The mean and the coefficient of variation of a lognormal law of radii given back from
+    the exact covariance of the spheres, that of a volume and that of a section, at the lags
+    of voxels of unequal sides; no law from spheres of one radius, of radii that differ by
+    less than an image tells (0.2) or by more than their mean."""
+    from morphogen.distributions import LogNormal
     from morphogen.morphology.identification import Descriptors
 
-    mean, sd, p = 1.0, 0.5, 0.3
-    s2 = math.log1p((sd / mean) ** 2)
-    m = [math.exp(k * (math.log(mean) - s2 / 2) + k * k * s2 / 2) for k in (1, 2, 3)]
-    q = 1.0 - p
-    theta = -math.log(q) / (4.0 / 3.0 * math.pi * m[2])
-    r = np.linspace(0.0, 1.5, 12)
-    volume = 1.0 - q * np.exp(-4.0 / 3.0 * math.pi * theta * (3 * m[1] * r + 3 * m[0] * r**2
-                                                              + r**3))  # fmt: skip
-    section = 1.0 - q * np.exp(-(math.pi**2 * theta * m[1] * r
-                                 + 2.0 * math.pi * theta * m[0] * r**2))  # fmt: skip
-    common = dict(periodic=True, spacing=(0.05, 0.05, 0.05), volume_fraction=p,
-                  specific_surface=1.0, euler_density=0.0, lags=np.zeros(2),
-                  covariance=np.zeros(2), radii=r, lengths=np.zeros(2),
-                  segment=np.zeros(2))  # fmt: skip
-    for planar, ball in ((False, volume), (True, section)):
-        shape = (800, 800, 1) if planar else (800, 800, 800)
-        law = fit("boolean_spheres_lognormal",
-                  Descriptors(planar=planar, shape=shape, ball=ball, **common)).radius  # fmt: skip
-        assert law.mean_value == pytest.approx(mean, rel=1e-6), planar
-        assert law.std_value == pytest.approx(sd, rel=1e-6), planar
+    def found(mean, cv, p, planar):
+        radius = LogNormal(mean, cv * mean) if cv else mean
+        model = mg.models.BooleanSpheres(radius=radius, volume_fraction=p)
+        spacing, axes, none = (0.1, 0.15, 0.1 if planar else 0.2), 2 if planar else 3, np.zeros(2)
+        lags = np.arange(41)
+        fitted = fit("boolean_spheres_lognormal", Descriptors(
+            planar=planar, periodic=True, shape=(160, 160, 1 if planar else 160), spacing=spacing,
+            volume_fraction=p, specific_surface=model.theory()["specific_surface"],
+            euler_density=0.0, lags=0.1 * lags,
+            covariance=np.mean([model.covariance(lags * h) for h in spacing[:axes]], axis=0),
+            radii=none, ball=none, lengths=none, segment=none))  # fmt: skip
+        if fitted is None:
+            return None
+        return fitted.radius.mean(), fitted.radius.std() / fitted.radius.mean(), fitted.theta
+
+    for planar in (False, True):
+        for mean, cv, p in ((1.0, 0.5, 0.3), (0.4, 0.25, 0.6), (2.0, 0.9, 0.1)):
+            theta = mg.models.BooleanSpheres(LogNormal(mean, cv * mean), volume_fraction=p).theta
+            assert found(mean, cv, p, planar) == pytest.approx((mean, cv, theta), rel=1e-3)
+        for cv in (0.0, 0.15, 1.3):
+            assert found(1.0, cv, 0.3, planar) is None
+
+
+def test_identification_of_lognormal_spheres():
+    """From an image of Boolean spheres whose radii have a coefficient of variation of 0.4,
+    a volume and a section: their own model first, before that of one radius and the others,
+    with its two moments; from spheres of one radius, no law of radii. (Two images; how often
+    it comes first over many is in the theory notes, §442.)"""
+    from morphogen.distributions import LogNormal
+
+    truth = mg.models.BooleanSpheres(radius=LogNormal(0.6, 0.24), volume_fraction=0.3)
+    volume = truth.generate(mg.Domain.cube(12.0), seed=0).voxelize(64)
+    micro = truth.generate(mg.Domain.cube(25.6), seed=1)
+    section = micro.voxelize(grid=mg.Grid(micro.domain, (256, 256, 1)))
+    section = mg.VoxelImage(section.data, spacing=(0.1, 0.1, 0.1), periodic=True)
+    for image, mean, cv in ((volume, 0.05, 0.05), (section, 0.12, 0.12)):
+        result = identify(image)
+        assert result.best.name == "boolean_spheres_lognormal", result.table()
+        assert result.best.total < 0.8 * result.candidates[1].total, result.table()
+        radius = result.best.model.radius
+        assert radius.mean() == pytest.approx(0.6, rel=mean)
+        assert radius.std() / radius.mean() == pytest.approx(0.4, abs=cv)
+    one = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3)
+    image = one.generate(mg.Domain.cube(12.0), seed=11).voxelize(48)
+    out = identify(image, candidates=("boolean_spheres_lognormal", "boolean_spheres"))
+    assert [c.name for c in out.candidates] == ["boolean_spheres", "boolean_spheres_lognormal"]
+    assert out.candidates[1].model is None and "no law of radii found" in out.table()
 
 
 def test_the_euler_curve_among_the_measures():
@@ -277,9 +305,11 @@ def test_the_euler_curve_among_the_measures():
 
 
 def test_a_periodic_image_against_a_model_of_boxes():
-    """Poisson fibres have no periodic realization, and the faces of a box change the Euler
-    characteristic of what they cut: a periodic image is then counted as a box too."""
+    """Poisson fibres have no periodic realization, spheres as wide as the box neither (the
+    widest of a wide law of radii), and the faces of a box change the Euler characteristic
+    of what they cut: a periodic image is then counted as a box too."""
     from morphogen.analysis import euler_characteristic
+    from morphogen.distributions import LogNormal
     from morphogen.morphology.identification import envelope_test
 
     image = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3).generate(
@@ -289,7 +319,9 @@ def test_a_periodic_image_against_a_model_of_boxes():
     assert torus != box
     fibers = mg.models.PoissonFibers(radius=0.5, volume_fraction=0.3)
     spheres = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3)
-    for model, expected in ((fibers, box), (spheres, torus)):
+    wide = mg.models.BooleanSpheres(radius=LogNormal(0.5, 0.3), volume_fraction=0.3)
+    assert 2.0 * wide.radius.upper() > 8.0
+    for model, expected in ((fibers, box), (wide, box), (spheres, torus)):
         test = envelope_test(image, model, simulations=9, functions=("euler", "euler_density"))
         assert test.observed[test.parts["euler_density"]].tolist() == [expected]
         assert test.observed[test.parts["euler"]][8] == expected
