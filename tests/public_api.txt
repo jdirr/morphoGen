@@ -2450,7 +2450,9 @@ morphogen.homogenization: PeriodicElement
 morphogen.homogenization: PeriodicSolution
 morphogen.homogenization: PhaseStatistics
 morphogen.homogenization: PiezoCell
+morphogen.homogenization: PlaneCell
 morphogen.homogenization: PlaneElasticProblem
+morphogen.homogenization: PlaneSpecimen
 morphogen.homogenization: PlaneThermalProblem
 morphogen.homogenization: Plasticity
 morphogen.homogenization: PlateBuckling
@@ -3721,6 +3723,29 @@ morphogen.homogenization.plane.PlaneElasticProblem(mesh, materials, bc='periodic
 morphogen.homogenization.plane.PlaneThermalProblem(mesh, materials, bc='periodic', *, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12, physics=None)
 morphogen.homogenization.plane_flow.plane_permeability(mesh, materials=None, *, pores=None, viscosity=1.0, fields=False)
 morphogen.homogenization.plane_flow.pore_phases(mesh, materials=None, pores=None)
+morphogen.homogenization.plane_specimens.GRIPS
+morphogen.homogenization.plane_specimens.HALVINGS
+morphogen.homogenization.plane_specimens.ITERATIONS
+morphogen.homogenization.plane_specimens.PlaneCell(mesh, stiffness, *, plane='stress', thickness=None)
+morphogen.homogenization.plane_specimens.PlaneCell.displacement(self, points, strain)
+morphogen.homogenization.plane_specimens.PlaneCell.fraction
+morphogen.homogenization.plane_specimens.PlaneCell.moduli(self)
+morphogen.homogenization.plane_specimens.PlaneCell.poisson(self, across, along, *, pull=1)
+morphogen.homogenization.plane_specimens.PlaneSpecimen(mesh, stiffness, *, pull=1, plane='stress', thickness=None)
+morphogen.homogenization.plane_specimens.PlaneSpecimen.elongate(self, elongations, *, large=False, grips='clamped')
+morphogen.homogenization.plane_specimens.PlaneSpecimen.length
+morphogen.homogenization.plane_specimens.SpecimenResponse(specimen, elongations, forces, displacements, large)
+morphogen.homogenization.plane_specimens.SpecimenResponse.displacement(self, points)
+morphogen.homogenization.plane_specimens.SpecimenResponse.extension(self, marks)
+morphogen.homogenization.plane_specimens.SpecimenResponse.largest_strain(self, part=0.99)
+morphogen.homogenization.plane_specimens.SpecimenResponse.poisson(self, across, along)
+morphogen.homogenization.plane_specimens.SpecimenResponse.stiffness
+morphogen.homogenization.plane_specimens.SpecimenResponse.strain(self, index=-1)
+morphogen.homogenization.plane_specimens.SpecimenResponse.stress(self, index=-1)
+morphogen.homogenization.plane_specimens.TOLERANCE
+morphogen.homogenization.plane_specimens.element_stiffness(mesh, materials, plane='stress')
+morphogen.homogenization.plane_specimens.integration_points(mesh)
+morphogen.homogenization.plane_specimens.plane_stiffness(stiffness, plane='stress')
 morphogen.homogenization.plate_buckling.HELD
 morphogen.homogenization.plate_buckling.PlateBuckling(wavevectors, distance, factors, labels, resultants, strains=None, temperature=0.0, content=0.0, strain=nan)
 morphogen.homogenization.plate_buckling.PlateBuckling.corners(self)
@@ -7427,7 +7452,7 @@ morphogen.models.automata.ReactionDiffusionModel.generate(self, domain, seed=Non
 morphogen.models.automata.ReactionDiffusionModel.rates(self)
 morphogen.models.automata.ReactionDiffusionModel.system(self)
 morphogen.models.automata.ReactionDiffusionModel.theory(self, domain=None)
-morphogen.models.auxetics.AuxeticLattice(cell='re_entrant', rib_length=1.0, angle=None, length_ratio=None, thickness=0.1, node_radius=None, ring_thickness=None, wrap=0.0, axis=2)
+morphogen.models.auxetics.AuxeticLattice(cell='re_entrant', rib_length=1.0, angle=None, length_ratio=None, thickness=0.1, node_radius=None, ring_thickness=None, wrap=0.0, axis=2, corner_radius=0.0)
 morphogen.models.auxetics.AuxeticLattice.first_order_fraction(self)
 morphogen.models.auxetics.AuxeticLattice.free_length
 morphogen.models.auxetics.AuxeticLattice.generate(self, domain, seed=None)
@@ -9497,6 +9522,14 @@ morphogen.models.restricted_functions.RestrictedFunction.same_function_probabili
 morphogen.models.restricted_functions.RestrictedFunction.theory(self, domain=None)
 morphogen.models.restricted_functions.RestrictedRandomFunction(domain, centers, radii, waves, phases, *, modes, mean, amplitude, combination, thresholds, floor, scale=1.0, **kwargs)
 morphogen.models.restricted_functions.RestrictedRandomFunction.values_at(self, points)
+morphogen.models.ribs.Corner(node, first, second, angle, widths, lengths, edges)
+morphogen.models.ribs.Corner.disc(self, radius)
+morphogen.models.ribs.FLAT
+morphogen.models.ribs.corners(graph)
+morphogen.models.ribs.fillet_area(angle, radius)
+morphogen.models.ribs.fillets(graph, radius)
+morphogen.models.ribs.lattice_ribs(model, lower, upper, *, pull=1)
+morphogen.models.ribs.rib_piece(ribs, thickness, *, lower, upper, pull=1, corner_radius=0.0, depth=None)
 morphogen.models.sandwich.FABRICS
 morphogen.models.sandwich.FELT_GIRDLE
 morphogen.models.sandwich.FIBRE_LENGTH
@@ -11275,6 +11308,8 @@ morphogen.printing: DepositedWall
 morphogen.printing: Evidence
 morphogen.printing: FaceRelief
 morphogen.printing: Finding
+morphogen.printing: LinedWalls
+morphogen.printing: Lining
 morphogen.printing: Printability
 morphogen.printing: Process
 morphogen.printing: Toolpath
@@ -11330,6 +11365,18 @@ morphogen.printing.deposited_walls.FaceRelief(rms, along, up, exponent=1.0, ripp
 morphogen.printing.deposited_walls.FaceRelief.covariance(self, x, z)
 morphogen.printing.deposited_walls.FaceRelief.field(self, shape, spacing, rng)
 morphogen.printing.deposited_walls.section_moduli(thickness, middle=None)
+morphogen.printing.lined_walls.LinedWalls(mesh, lining, *, pull=1)
+morphogen.printing.lined_walls.LinedWalls.fibre_strain(self, response, index=-1)
+morphogen.printing.lined_walls.LinedWalls.kinking(self, response, index=-1)
+morphogen.printing.lined_walls.LinedWalls.length(self)
+morphogen.printing.lined_walls.LinedWalls.stiffness(self, filament, matrix)
+morphogen.printing.lined_walls.LinedWalls.volume(self, thickness=None)
+morphogen.printing.lined_walls.Lining(width, offset=0.0, strips=1, share=1.0)
+morphogen.printing.lined_walls.Lining.cover(self, distance, blur=0.0)
+morphogen.printing.lined_walls.Lining.reach
+morphogen.printing.lined_walls.Lining.wall_moduli(self, thickness, along, matrix)
+morphogen.printing.lined_walls.turned(stiffness, direction)
+morphogen.printing.lined_walls.wall_frames(mesh, points, *, pull=1)
 morphogen.printing.literature.ANGLES
 morphogen.printing.literature.CONFIDENCE
 morphogen.printing.literature.Comparison(process, criterion, value, unit, verdict, evidence)
@@ -12858,6 +12905,47 @@ morphogen.validation.precompressed_beam.resonances(precompressions, *, mass=None
 morphogen.validation.precompressed_beam.resonator_cell(*, spacing=1.0, thickness=None)
 morphogen.validation.precompressed_beam.resonator_stiffness(precompression, *, bending=None)
 morphogen.validation.precompressed_beam.transfer_matrix(omega, stiffness, *, mass=None, width=None)
+morphogen.validation.printed_auxetics.APEXES
+morphogen.validation.printed_auxetics.BowTie(mesh, centre, period, marks)
+morphogen.validation.printed_auxetics.BowTie.interval_ratio(self, response, marks=None, interval=(0.1, 0.25))
+morphogen.validation.printed_auxetics.BowTie.period_ratio_at(self, response, strain, marks)
+morphogen.validation.printed_auxetics.BowTie.ratio(self, body, marks=None)
+morphogen.validation.printed_auxetics.BowTie.ratio_at(self, response, strain, marks=None)
+morphogen.validation.printed_auxetics.COMPARED
+morphogen.validation.printed_auxetics.CORNER_RADIUS
+morphogen.validation.printed_auxetics.CellTest(width, angle, reinforcement, load, stiffness, ratio)
+morphogen.validation.printed_auxetics.CellTest.cell
+morphogen.validation.printed_auxetics.ComparedTest(width, angle, rows, reinforcement, gain, ratio)
+morphogen.validation.printed_auxetics.ComparedTest.cell
+morphogen.validation.printed_auxetics.DATA_SHEETS
+morphogen.validation.printed_auxetics.FREE_STEM
+morphogen.validation.printed_auxetics.GLASS_FRACTION
+morphogen.validation.printed_auxetics.GLASS_POISSON
+morphogen.validation.printed_auxetics.INTERVAL
+morphogen.validation.printed_auxetics.LINING
+morphogen.validation.printed_auxetics.Marks(upper, lower, above, below)
+morphogen.validation.printed_auxetics.Marks.inset(self, across, along, apexes)
+morphogen.validation.printed_auxetics.Marks.shifted(self, vector)
+morphogen.validation.printed_auxetics.Marks.strains(self, displacement)
+morphogen.validation.printed_auxetics.PHOTOGRAPHS
+morphogen.validation.printed_auxetics.POISSON
+morphogen.validation.printed_auxetics.Photograph(width, angle, rows, figure, marks, readings=())
+morphogen.validation.printed_auxetics.Photograph.cell
+morphogen.validation.printed_auxetics.Photograph.insets
+morphogen.validation.printed_auxetics.REPEATS
+morphogen.validation.printed_auxetics.Reading(across, along, error, period=None, period_error=0.0)
+morphogen.validation.printed_auxetics.Reading.period_ratio
+morphogen.validation.printed_auxetics.Reading.ratio
+morphogen.validation.printed_auxetics.SHEET
+morphogen.validation.printed_auxetics.SINGLE_CELLS
+morphogen.validation.printed_auxetics.SOURCE
+morphogen.validation.printed_auxetics.THREE
+morphogen.validation.printed_auxetics.WALL
+morphogen.validation.printed_auxetics.bow_tie(width, angle, *, corner_radius=1.0, wall=4.0)
+morphogen.validation.printed_auxetics.glass_filament(young=21000.0, matrix=350.0)
+morphogen.validation.printed_auxetics.mark_insets()
+morphogen.validation.printed_auxetics.periodic_cell(width, angle, *, size=None, corner_radius=1.0, wall=4.0)
+morphogen.validation.printed_auxetics.specimen(width, angle, *, rows=1, columns=1, size=None, corner_radius=1.0, wall=4.0, free=6.3)
 morphogen.validation.printed_bars.Coupon(test, number, axis, side, raster, gap, width, thickness, weight, force, travel=None, strain=None, strain_force=None)
 morphogen.validation.printed_bars.Coupon.modulus(self, window=None)
 morphogen.validation.printed_bars.Coupon.orientation

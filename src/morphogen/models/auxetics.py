@@ -48,6 +48,7 @@ import numpy as np
 from morphogen.domain import Domain
 from morphogen.models import shapes as S
 from morphogen.models.base import Model, param, register
+from morphogen.models.ribs import corners, fillet_area, fillets
 from morphogen.seeding import SeedLike, make_rng
 
 # ----------------------------------------------------------------------------------------
@@ -678,6 +679,12 @@ class AuxeticLattice(_Cellular, Model):
     planes xz and yz) and ``chiral_3d`` (spherical nodes on a cubic lattice, the ligaments
     along x offset along y, those along y along z, those along z along x).
 
+    The ribs of the plane have round ends, so that their outer corners are round (half the
+    thickness) and their inner ones sharp; ``corner_radius`` rounds the inner corners of the
+    cells of straight ribs by circular fillets (:mod:`morphogen.models.ribs`). In cells of
+    thick, short ribs a small radius changes the moduli and the Poisson's ratio by much; the
+    closed forms and the frame of beams leave it out.
+
     The lattice is anchored at the lower corner of the domain; a periodic domain holds
     whole cells (:meth:`cell_domain`). The theory gives the periods, the fraction of thin
     ribs to first order, the kinematic Poisson's ratios of the mechanism and the closed
@@ -734,6 +741,12 @@ class AuxeticLattice(_Cellular, Model):
         "mechanism: free length L - 2 r wrap",
     )
     axis: int = param(2, doc="Axis of the prisms of a cell of the plane: 0, 1 or 2", kind="int")
+    corner_radius: float = param(
+        0.0,
+        doc="Cells of the plane of straight ribs: radius of the fillets of their inner corners "
+        "(0: sharp; the outer corners have the radius of the round ends, half the thickness)",
+        unit="length",
+    )
 
     # -- parameters --------------------------------------------------------------------
 
@@ -791,6 +804,12 @@ class AuxeticLattice(_Cellular, Model):
             raise ValueError("angle: not a parameter of the chiral cells (their mechanism: wrap)")
         if self.thickness >= 0.5 * self.rib_length:
             raise ValueError("thickness: below half the rib length")
+        if not self.corner_radius >= 0.0:
+            raise ValueError("corner_radius: at least 0")
+        if self.corner_radius > 0.0:
+            if self.cell in CHIRAL or self.cell in CELLS_3D:
+                raise ValueError("corner_radius: cells of the plane of straight ribs only")
+            fillets(self._cell().graph, self.corner_radius)
 
     @property
     def theta(self) -> float:
@@ -847,6 +866,8 @@ class AuxeticLattice(_Cellular, Model):
             if role != S.ARM
         ]
         shapes += cell.extra
+        if self.corner_radius > 0.0:
+            shapes += fillets(graph, self.corner_radius)
         summary = {"cells": self.expected_count(domain)}
         summary.update({f"period_{k + 1}": float(p) for k, p in enumerate(cell.period)})
         return self._structure(domain, shapes, graph, False, seed_info, summary)
@@ -863,8 +884,8 @@ class AuxeticLattice(_Cellular, Model):
 
     def first_order_fraction(self) -> float:
         """The fraction of the solid to first order in the thickness: the length of the
-        ribs times their thickness per unit area (plus the rings), or the volume of the
-        thin struts (and spherical nodes) per unit volume."""
+        ribs times their thickness per unit area (plus the rings and the fillets), or the
+        volume of the thin struts (and spherical nodes) per unit volume."""
         cell = self._cell()
         length = cell.graph.material_length()
         size = float(np.prod(cell.period))
@@ -875,6 +896,9 @@ class AuxeticLattice(_Cellular, Model):
                 ring = self.thickness if self.ring_thickness is None else self.ring_thickness
                 nodes = len(cell.extra)
                 solid += nodes * 2.0 * math.pi * self.radius * ring
+            if self.corner_radius > 0.0:
+                solid += float(sum(fillet_area(c.angle, self.corner_radius)
+                                   for c in corners(cell.graph)))  # fmt: skip
             return solid / size
         solid = length * math.pi * t * t / 4.0
         if self.cell == "chiral_3d":

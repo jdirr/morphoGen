@@ -2406,6 +2406,10 @@ finite density (FFT, finite elements on conforming meshes).
   `anti_trichiral` (rings of `node_radius` and ligaments tangent to them, `wrap` the turn of
   the nodes that winds the ligaments), and in space `re_entrant_3d`, `double_arrowhead_3d`
   and `chiral_3d` (`thickness` the diameter of the struts).
+  `corner_radius` rounds the inner corners of the plane cells made of straight ribs, as a drawing
+  gives them ([theory notes](theory.md) §427). `morphogen.models.ribs` cuts specimens of them:
+  `lattice_ribs` keeps the whole ribs between two grips, `rib_piece` makes the part
+  ([how to pull it](properties.md#specimens-between-two-grips)).
 * `rotating_units`: `squares`, `rectangles` (`aspect`), `rhombi` (`rhombus_angle`) and
   `triangles` of side `size`, turned alternately from their closed tiling by half the
   `opening`, joined by hinges of `hinge_width`.

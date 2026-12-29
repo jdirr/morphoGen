@@ -42994,6 +42994,161 @@ thickness is not published. With a standard uncertainty of 0.025 mm on it, assum
 prove its level either. What they do support is the growth of the peak: 4.7 times from the slowest
 impact to the fastest, 5.1 in the tests, 7.9 for a specimen of constant stiffness.
 
+## 427. The rounded corners of straight ribs, and finite pieces of their lattices (`models.ribs`)
+
+The ribs of a plane lattice are capsules (§192): where two meet, the outer side of the corner is
+round and the inner side sharp. A drawing gives the inner side a radius $R$, `corner_radius` in
+`auxetic_lattice`.
+
+**The fillet.** Two neighbouring ribs of a node $N$, of thicknesses $t_1$ and $t_2$, leave it along
+the unit vectors $u_1$ and $u_2$ at the angle $\varphi < \pi$. The disc of radius $R$ tangent to
+both has its centre at
+
+$$C = N + a\,u_1 + b\,u_2, \qquad a = \frac{R + t_2/2}{\sin\varphi}, \qquad
+b = \frac{R + t_1/2}{\sin\varphi},$$
+
+and touches the sides at the distances $a + b\cos\varphi$ and $b + a\cos\varphi$ from the node
+along the axes. The kite $N$, foot, $C$, foot, less the disc, fills the corner up to the exact arc:
+one solid and one void of the table of shapes, without a grid. It adds the area
+
+$$R^2\left(\cot\frac{\varphi}{2} - \frac{\pi - \varphi}{2}\right),$$
+
+whatever the thicknesses, which `first_order_fraction` counts. A disc that would cut a rib, or two
+fillets that would meet on a rib, are refused: the radius is then too large for the cell.
+
+**Pieces.** A specimen is not a rectangle cut out of a lattice: its sides are whole ribs, and only
+the grips cut some. `lattice_ribs` keeps the ribs whose two ends lie between the sides of a window
+and cuts those that cross the grips; `rib_piece` makes a structure of them, whose box ends at the
+grips.
+
+**Checks** (`tests/test_ribs.py`): the area added in four cells of ribs, by a million random points;
+the arc on the bisector of each corner, to $10^{-6}$ of the rib; the area of the meshed pieces of one
+cell and of five rows against the buffers of shapely, to $10^{-4}$.
+
+## 428. Finite specimens of plane cells, and the ratio between marks (`homogenization.plane_specimens`)
+
+A sheet of cells in a testing machine is a few cells between two grips, and a camera reads its
+Poisson's ratio between a few marks. `PlaneSpecimen` computes that; `PlaneCell` computes the same
+marks in the infinite lattice.
+
+**The specimen.** Triangles of three or six nodes in plane stress, with a stiffness for each element
+or for each of its integration points. The nodes of the two sides of the box across the pull are the
+grips, clamped or sliding. The displacements are small, or large:
+
+$$E = \tfrac12\left(H + H^T + H^T H\right), \qquad S = C : E, \qquad
+\int S : \delta E \,\mathrm{d}A = 0, \qquad H = \nabla u,$$
+
+the total Lagrangian form with the law of Saint Venant and Kirchhoff, by Newton's method with steps
+halved when they fail. It follows the turning of the walls exactly and keeps the material linear:
+right as long as the strain within the walls stays small, which `largest_strain` tells.
+
+**The ratio between marks** is minus the relative change of the length between two marks across, over
+that between two marks along. In a bow-tie cell, marks at the corners and at the apexes measure
+
+$$\nu_{\text{marks}} = -\frac{\delta_x / B}{\delta_y / a}, \qquad
+\nu_{21} = -\frac{\delta_x / B}{\delta_p / p}, \qquad
+\frac{\nu_{21}}{\nu_{\text{marks}}} = \frac{p}{a}\,\frac{\delta_y}{\delta_p},$$
+
+with $B$ the width of the cell, $a$ the distance between its apexes, $p$ the period of the lattice
+along the pull, $\delta_y$ and $\delta_p$ their elongations. The rest of the period lies along the
+walls of the next row, which stretch less than the ligaments bend: in the three cells of §430, whose
+$p/a$ is 3.2, 3.1 and 2.7, the apexes take 74, 92 and 98 % of the elongation, and the homogenized
+ratio is 2.35, 2.83 and 2.65 times that between the marks. Neither is an error; a ratio needs its
+marks to be compared.
+
+The marks also need a precise place, because the corners turn: along a side wall the displacement
+across changes fast.
+
+**Checks** (`tests/test_plane_specimens.py`): a uniform tension, small and large, against its closed
+form (the force $\lambda E e A$ and the stretch across $\sqrt{1 - 2\nu e}$, with
+$e = (\lambda^2 - 1)/2$); the force of the grips against the derivative of the energy, to $10^{-3}$;
+the periodic moduli against `PlaneElasticProblem` in plane strain with the material of the same
+stiffness in the plane, to $10^{-6}$; the ratio between marks a period apart against the homogenized
+one, to $10^{-9}$; slender cells against the beams of Masters and Evans, the gap falling with the
+thickness.
+
+## 429. Walls lined with continuous fibres (`printing.lined_walls`)
+
+Printers of continuous fibres lay a filament along the contours of a part, in some of its layers. In
+a sheet of cells it follows each side of each wall.
+
+**The strips.** At a point of the sheet, $s$ is the distance to the nearest surface of a wall. The
+strips cover $o \le s \le o + n w$: the offset $o$ is what the printer lays first along the surface
+in plain polymer, $w$ the width of a strip, $n$ their number. The fibres run at right angles to the
+line from the point to its foot on the surface, also around the corners. The layers stretch
+together, so that the stiffness of the sheet is their mean, with a share $f$ of lined layers:
+
+$$C = (1 - f)\,C_m + f\left[c\,Q(\theta) + (1 - c)\,C_m\right],$$
+
+$C_m$ the polymer in plane stress, $Q(\theta)$ the filament turned to the direction of the fibres,
+$c$ the part of the neighbourhood of an integration point that lies in the strips.
+
+**A straight wall** of thickness $t$ lined on its two sides has one modulus for stretching and
+another for bending:
+
+$$E_s = E_m + f\,(E_f - E_m)\,\frac{2nw}{t}, \qquad
+E_b = E_m + f\,(E_f - E_m)\,\frac{(t/2 - o)^3 - (t/2 - o - nw)^3}{(t/2)^3}.$$
+
+Cells of thin walls bend: they follow $E_b$, which falls fast with the offset. A strip of a quarter
+of the thickness holds 7/8 of the bending stiffness at the surface, and 1/8 beside the middle.
+
+**Compression.** Fibres held by a soft polymer kink when the stress along them reaches the shear
+modulus of the composite (Rosen 1965; Budiansky & Fleck 1993 for the lower strength of fibres that
+are not quite straight). In large displacements the inner side of the bends reaches it, the
+equations are no longer elliptic there, and Newton's method stops. `LinedWalls.kinking` gives the
+compressive stress along the fibres over the shear modulus: beyond 1, the elastic computation means
+little.
+
+**Checks** (`tests/test_lined_walls.py`): three linings of a straight wall, stretched against $E_s$
+(0.3 %) and bent by the exact displacements of a beam against the energy of $E_b$ (0.6 %); the length
+and the volume of the strips; the stiffness of a slender cell, which tends to $E_b / E_m$ times that
+of the plain cell as its walls get thinner (gaps of 25, 12 and 6.5 % for walls of 0.1, 0.05 and 0.025
+of the ribs, fibres three times as stiff as the polymer; with ten times, 93, 44 and 23 %: the shear
+of the soft polymer slackens the fibres of thick walls); the stress along the fibres of a wall pushed
+uniformly.
+
+## 430. Printed bow-tie cells against their tests (`validation.printed_auxetics`)
+
+Giorleo et al. (2026) printed nine bow-tie cells in nylon, with short or continuous glass fibres,
+alone or in five rows, and measured their stiffness and their Poisson's ratio with a camera. The
+module holds their tables, their drawing (§427), the marks and the displacements that morphoGen read
+on their photographs, and the specimens (§428). The
+[case study](case_printed_auxetics.md) compares them.
+
+**The readings.** Four marks at the corners of a cell and two at its apexes, on six specimens, four
+of them also at half and at the end of the test. Their places, 0.9 ± 0.5 mm inside the axes of the
+walls across, 1.3 ± 0.5 mm along, and 1.3 ± 0.5 mm outside the apexes, are an input of the model with
+its scatter, since a millimetre changes the ratio of the smallest cells by a third or more.
+
+**Results.**
+
+| Cells | Mean error on the ratio | Validation uncertainty | Within twice this uncertainty |
+|---|---|---|---|
+| 20 mm wide | +0.083 | 0.041 | 3 of 6 |
+| 30 mm | +0.017 | 0.021 | 5 of 6 |
+| 40 mm | +0.010 | 0.013 | 6 of 6 |
+
+* The ratios of the cells of 30 and 40 mm follow from the drawing without a fitted number. Those of the
+  cells of 20 mm do not: on the photographs, where marks and strain are known, the cell with ligaments
+  at 60° widens 1.5 times more than the model. With marks on the axes of the walls and small
+  strains, all nine shapes would seem to agree, with a mean gap of 0.010; the photographs show that
+  this agreement is partly an accident.
+* In five rows, the ratio between the marks of a cell and that over a period differ by a factor of 2.3 to
+  2.9. The plain rows of 30 and 40 mm in the tables have the first, the reinforced ones the second. A
+  change of reference length would explain why fibres seem to double the ratio; the article does not
+  say it, and its raw data would settle it.
+* The filament, 21 GPa, on the path that the article shows (its axis 0.93 mm from the surface, in half
+  of the layers), gives cells 1.16 times as stiff as measured, with a scatter of 1.14 between the nine;
+  paths wide enough for the volume of filament of the article, 1.6 times.
+
+**Not modelled**: the plasticity of nylon, which strains of 13 % in the walls of the cell of 20 mm
+call for, the buckling of the ligaments out of the plane and the strength of the cells.
+
+**Checks** (`tests/test_printed_auxetics.py`, `tests/test_cases.py`): the ratios and stiffnesses of
+three cells against a code with nothing in common, on the outline closed by shapely and meshed by
+Triangle (0.002 on the ratio, 2 % on the stiffness); the dimensions of the drawing; the central cell
+of five rows against the infinite lattice; the numbers of the case study.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -46156,3 +46311,8 @@ See [specification.md](specification.md#14-references). In addition:
 * Zhai, X., Mao, X., Arruda, E. M. (2026). Optimization of slenderness ratio and visco-elastic
   material properties in a 2D hybrid auxetic lattice for enhanced impact mitigation. *Int. J. Solids
   Struct.* 324, 113659. doi:10.1016/j.ijsolstr.2025.113659.
+* Giorleo, L., Fiorentino, A., Pandini, S. (2026). Mechanical response of fused filament
+  fabrication-printed auxetic metamaterials reinforced with short and continuous glass fibers.
+  *Mater. Sci. Addit. Manuf.*, doi:10.36922/MSAM026440109.
+* Rosen, B. W. (1965). Mechanics of composite strengthening. In *Fiber Composite Materials*,
+  American Society for Metals, Metals Park, Ohio, 37–75 (not read).

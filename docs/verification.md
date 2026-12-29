@@ -273,6 +273,12 @@ The case studies that compare are written so that each step can be checked:
   computations. The peak forces are 26, 26 and 15 % too high, 1.3, 1.0 and 0.6 times the validation
   uncertainty, most of which is that of the thickness of the ribs, assumed. Their growth with the
   speed, which the buckling of the ribs governs, is within 10 % of the tests.
+* [Printed bow-tie cells](case_printed_auxetics.md): the Poisson's ratio of the nine auxetic cells
+  of Giorleo et al. (2026) from their drawing, without a fitted number, between marks placed as on
+  the photographs. 11 of the 12 series of cells of 30 and 40 mm lie within twice their validation
+  uncertainty, 3 of the 6 of 20 mm, which widen 1.5 times more than the model on the photograph
+  that shows it best. The stiffness with continuous fibres is 16 % too high on average, for a path
+  of the filament read on a picture of the article.
 * [A closed-cell aluminium foam](case_alsi_foam.md): the stiffness of the cores of three
   plates of an AlSi10Mg foam computed from their scans, between platens as tested, against
   their compression tests and the paper's own computations (Schlüter et al. 2026). The

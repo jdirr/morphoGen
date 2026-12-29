@@ -9,7 +9,9 @@ Two solvers, chosen by the representation of the sample:
 * extended finite elements on a regular grid cut by the level set of the morphology
   (:mod:`morphogen.homogenization.xfem`), with periodic conditions: no mesher, no stairs;
 * finite elements of the plane on triangular meshes of the structures invariant across it
-  (:mod:`morphogen.homogenization.plane`), with kinematic, periodic or static conditions;
+  (:mod:`morphogen.homogenization.plane`), with kinematic, periodic or static conditions, or
+  between two grips in plane stress, in small or large displacements, with the Poisson's
+  ratio between marks (:mod:`morphogen.homogenization.plane_specimens`);
 * the periodic element (:class:`PeriodicElement`): the mesh of one cell of any shape (a
   box, a parallelogram of an oblique lattice, whole grains), its nodes linked by the
   periods of its lattice (:mod:`morphogen.mesh.periodic`), the macroscopic gradients or
@@ -217,6 +219,7 @@ from morphogen.homogenization.photonic import electromagnetic_band_structure
 from morphogen.homogenization.pixels import pixel_moduli
 from morphogen.homogenization.plane import PlaneElasticProblem, PlaneThermalProblem
 from morphogen.homogenization.plane_flow import plane_permeability
+from morphogen.homogenization.plane_specimens import PlaneCell, PlaneSpecimen
 from morphogen.homogenization.plate_buckling import (
     PlateBuckling,
     homogenized_buckling,
@@ -303,7 +306,9 @@ __all__ = [
     "PeriodicSolution",
     "PhaseStatistics",
     "PiezoCell",
+    "PlaneCell",
     "PlaneElasticProblem",
+    "PlaneSpecimen",
     "PlaneThermalProblem",
     "Plasticity",
     "PlateBuckling",

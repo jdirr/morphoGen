@@ -4,7 +4,7 @@ docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_wing_box.md,
 docs/case_alsi_foam.md, docs/case_electrodes.md, docs/case_ded_walls.md,
 docs/case_waam_walls.md, docs/case_pa12_lattices.md,
 docs/case_learned_paths.md, docs/case_printed_polycarbonate.md,
-docs/case_printed_concrete.md, docs/case_drop_tower.md) stay correct:
+docs/case_printed_concrete.md, docs/case_drop_tower.md, docs/case_printed_auxetics.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes, and
 come to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one. The
@@ -45,6 +45,7 @@ LEARNED_PATHS = DOCS / "case_learned_paths.md"
 PRINTED_PC = DOCS / "case_printed_polycarbonate.md"
 PRINTED_CONCRETE = DOCS / "case_printed_concrete.md"
 DROP_TOWER = DOCS / "case_drop_tower.md"
+PRINTED_AUXETICS = DOCS / "case_printed_auxetics.md"
 #: The electrodes of the test of the case of the electrodes: a calendered and an uncalendered
 #: one of each material, those of its sections on the anisotropy and the resolution
 FOUR = ["1-UNCAL", "1-CAL", "6-UNCAL", "6-CAL"]
@@ -137,6 +138,11 @@ PAGES = {
         '{"elements": 2}': '{"elements": 1}',
         "STEPS = 30": "STEPS = 12",
         "{10.5: 6e-3, 34.0: 6e-3, 103.0: 6e-3}": "{10.5: 4e-3, 34.0: 4e-3, 103.0: 2e-3}",
+    },
+    PRINTED_AUXETICS: {
+        "SIZE = 0.8  # mm": "SIZE = 2.0  # mm",
+        "np.linspace(0.01, 8.01, 9)": "np.linspace(0.01, 8.01, 6)",
+        "np.linspace(0.01, 4.01, 6)": "np.linspace(0.01, 4.01, 4)",
     },
 }
 #: The foam's section on its anisotropy, which reads the raw scans (12 GB, fetched only with
@@ -496,6 +502,32 @@ def test_drop_tower_case_snippets(tmp_path, monkeypatch):
     assert np.all(thin < tests) and np.all(thick > 1.5 * tests)
     assert abs(peaks[2] - tests[2]) < 2 * ns["uncertainty"]
     assert (tmp_path / "drop_tower_impacts.png").is_file()
+
+
+def test_printed_auxetics_case_snippets(tmp_path, monkeypatch):
+    """The printed bow-tie cells: the ratios of the cells of 30 and 40 mm follow from the drawing
+    and the marks, those of 20 mm are too small; in five rows the plain cells have the ratio between
+    marks and the reinforced ones that over a period; the filament lies where it is shown."""
+    ns = _run(PRINTED_AUXETICS, tmp_path, monkeypatch)
+    ratios = ns["ratios"]
+    held = {w: sum(c.consistent() for (cell, _), c in ratios.items() if cell[0] == w)
+            for w in (20.0, 30.0, 40.0)}  # fmt: skip
+    assert held[30.0] + held[40.0] >= 10 and held[20.0] <= 4
+    small = [c.error for (cell, _), c in ratios.items() if cell[0] == 20.0]
+    assert min(small) > 0.04
+    rows = ns["rows"]
+    for cell, between, period in (((30.0, 70.0), -0.10, -0.21), ((40.0, 80.0), -0.04, -0.09)):
+        assert rows[cell, "plain"] == pytest.approx((between, period), abs=0.01)
+    assert ns["moduli"].std(ddof=1) < 0.12 * ns["moduli"].mean()
+    over = {
+        name: np.mean([ns["stiffness"][name, c] / ns["tests"][c, "continuous"].stiffness[0]
+                       for c in ns["CELLS"]])
+        for name in ("as shown", "wide")
+    }  # fmt: skip
+    assert over["as shown"] == pytest.approx(1.17, abs=0.05)
+    assert over["wide"] > 1.5
+    for name in ("ratios", "rows"):
+        assert (tmp_path / f"printed_auxetics_{name}.png").is_file(), name
 
 
 def test_wing_box_case_snippets(tmp_path, monkeypatch):

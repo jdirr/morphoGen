@@ -164,6 +164,43 @@ columnar grains of seeds of the plane in their plane, `plane: true` the section 
 structure at `mesh.z`, and `homogenization.plane` chooses the hypothesis;
 `morphogen homogenize` takes `--plane` and `--z`.
 
+### Specimens between two grips
+
+A tested sheet is a few cells between two grips, and a camera reads its Poisson's ratio between a few
+marks. `PlaneSpecimen` pulls the sheet in plane stress, in small or large displacements, and gives the
+ratio between the same marks; `PlaneCell` gives it in the infinite lattice, with the homogenized
+moduli ([theory notes](theory.md) §428):
+
+```python
+import numpy as np
+
+import morphogen as mg
+from morphogen.homogenization import Material, PlaneCell, PlaneSpecimen
+from morphogen.mesh.triangles import section_mesh
+from morphogen.models.ribs import lattice_ribs, rib_piece
+
+lattice = mg.models.AuxeticLattice(
+    rib_length=1.0, angle=-30.0, length_ratio=2.0, thickness=0.2, corner_radius=0.05
+)
+centre = np.array([0.75, 0.25]) * lattice.period  # of a cell
+window = {"lower": centre - [0.87, 1.5], "upper": centre + [0.87, 1.5]}
+part = rib_piece(lattice_ribs(lattice, **window), 0.2, corner_radius=0.05, **window)
+mesh = section_mesh(part, size=0.1, phases="solid", order=2)
+polymer = Material(young=2000.0, poisson=0.35)
+pulled = PlaneSpecimen(mesh, polymer).elongate([0.1, 0.2, 0.3], large=True)
+corners = centre + np.array([[-0.866, 1.0], [0.866, 1.0]])
+apexes = centre + np.array([[0.0, -0.5], [0.0, 0.5]])
+print(pulled.forces, pulled.poisson(corners, apexes), pulled.largest_strain())
+
+cell = section_mesh(lattice.generate(lattice.cell_domain(1)), size=0.1, phases="solid", order=2)
+infinite = PlaneCell(cell, polymer)
+print(infinite.poisson(corners, apexes))  # between the marks
+print(infinite.moduli()["nu21"])  # homogenized
+```
+
+The two last ratios differ by the lengths that they refer to: say which one a number is. The
+[printed bow-tie cells](case_printed_auxetics.md) show what the places of the marks change.
+
 ## Periodic plates
 
 A plate periodic in its plane — a sandwich panel over a honeycomb core, a laminate, a plate

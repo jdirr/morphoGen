@@ -259,7 +259,9 @@
 ``auxetic_lattice``          Auxetic lattices with the parameter of their mechanism: re-entrant
                              honeycombs, double arrowheads, stars, missing ribs, chiral lattices
                              of rings and ligaments (tetra-, hexa-, trichiral, anti-chiral), and
-                             re-entrant, arrowhead and chiral lattices of space
+                             re-entrant, arrowhead and chiral lattices of space; the radius of
+                             the corners of straight ribs, and finite pieces between two grips
+                             (:mod:`~morphogen.models.ribs`)
 ``rotating_units``           Rigid squares, rectangles, rhombi or triangles joined at their
                              vertices by hinges, counter-rotating as they open
 ``perforated_auxetic``       Sheets cut by orthogonal slits or perforated by alternating
