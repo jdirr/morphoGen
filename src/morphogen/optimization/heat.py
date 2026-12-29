@@ -558,11 +558,17 @@ class HeatDesign:
 
     # -- drawings ----------------------------------------------------------------------------
 
-    def draw(self, cell_size: float, voxels: int) -> np.ndarray:
+    def draw(self, cell_size: float, voxels: int, *, binary: bool = False) -> np.ndarray:
         """The cells drawn at the size ``cell_size``, ``voxels`` along each edge, in the box of
         a grid: the solid fraction of each voxel (see the module). The densities and the
         widths are interpolated between the elements, so that the walls run on from one cell
-        to the next."""
+        to the next. A wall thinner than a voxel is a voxel filled in part; ``binary`` leaves
+        solid the voxels filled by half at least and the others void: such a wall is then lost
+        or thickened."""
+        cover = self._cover(cell_size, voxels)
+        return (cover >= 0.5 - 1e-9).astype(float) if binary else cover
+
+    def _cover(self, cell_size: float, voxels: int) -> np.ndarray:
         from scipy.ndimage import map_coordinates
 
         part, o = self.part, self.optimization
@@ -640,22 +646,23 @@ class HeatDesign:
         t = place - k
         return np.where(inside, (1.0 - t) * table[(k, *index)] + t * table[(k + 1, *index)], 0.0)
 
-    def drawing(self, cell_size: float, voxels: int = 16):
+    def drawing(self, cell_size: float, voxels: int = 16, *, binary: bool = False):
         """The cells drawn (:meth:`draw`) as an image of the box of the grid."""
         from morphogen.image import VoxelImage
 
-        cover = self.draw(cell_size, voxels)
+        cover = self.draw(cell_size, voxels, binary=binary)
         h = float(cell_size) / int(voxels)
         spacing = (h, h, self.part.size[2] if self.part.dims == 2 else h)
         return VoxelImage(cover.astype(np.float32), spacing, self.part.origin, name="solid")
 
-    def resolve(self, cell_size: float, voxels: int = 16) -> dict:
+    def resolve(self, cell_size: float, voxels: int = 16, *, binary: bool = False) -> dict:
         """The part solved with its cells drawn (:meth:`draw`), one element per voxel: its
         ``compliance``, largest rise and volume fraction, beside those of the homogenized
         design; also kept in ``resolved``. The voxels covered in part have the mean of the
-        conductivities."""
+        conductivities, which keeps walls thinner than a voxel: with ``binary`` there are none,
+        and the ``volume_fraction`` of the drawing tells what the voxels gained or lost."""
         part, o = self.part, self.optimization
-        cover = self.draw(cell_size, voxels)
+        cover = self.draw(cell_size, voxels, binary=binary)
         places = [np.minimum((np.arange(n) * m) // n, m - 1)
                   for n, m in zip(cover.shape, part.shape, strict=True)]  # fmt: skip
         fine = GridPart(part.size, cover.shape, part.conditions, origin=part.origin,
@@ -665,6 +672,7 @@ class HeatDesign:
         out = {
             "cell_size": float(cell_size),
             "voxels": int(voxels),
+            "binary": bool(binary),
             "compliance": state.compliance,
             "ratio": state.compliance / self.compliance,
             "max_rise": float(state.rise.max()),

@@ -4,4 +4,5 @@ guide](../docs/design.md), [theory notes](../docs/theory.md) §416): a box or a 
 with graded cells, cells turned along the flux, or walls of independent thicknesses. Each design
 can be set against a certified lower bound that no structure of its volume passes
 (`conduction_bound`), and its cells drawn at their size and solved. On the plate of Hu, Tang & Liu
-(2027), walls come within 9 % of the bound, homogenized or drawn.
+(2027), walls of 5 % of the cell at least come within 18 % of the bound, homogenized or drawn, and
+within 9 % in theory if they may be as thin as one likes.

@@ -17,7 +17,8 @@ Example (a plate heated uniformly, cooled by the middle of one side)::
       filter_radius: 6.0            # a length of the part
       iterations: 300
       bound: true                   # the lower bound of every structure, certified
-      resolve: {cell_size: 4.0, voxels: 16}   # the cells drawn at a size, and solved
+      resolve: {cell_size: 4.0, voxels: 16}   # the cells drawn at a size, and solved (binary:
+                                    # true, no voxel filled in part)
     outputs:
       directory: out/heat_sink
       name: plate
@@ -198,7 +199,7 @@ def load_heat_config(source, *, base_dir=None) -> HeatDesignConfig:
     resolve = [resolve] if isinstance(resolve, dict) else list(resolve)
     for k, one in enumerate(resolve):
         _check_keys(f"heat_design.resolve[{k}]", _mapping("heat_design.resolve", one),
-                    {"cell_size", "voxels"}, {"cell_size"})  # fmt: skip
+                    {"cell_size", "voxels", "binary"}, {"cell_size"})  # fmt: skip
     if resolve and "grid" not in part:
         raise ConfigError("heat_design.resolve: the cells of a box are drawn, not those of a mesh")
     out = dict(data.get("outputs") or {})
@@ -261,7 +262,7 @@ def run_heat_design(cfg: HeatDesignConfig, callback=None) -> tuple[HeatDesign, P
         for k, one in enumerate(cfg.resolve):
             design.resolve(**one)
             if cfg.drawing:
-                image = design.drawing(one["cell_size"], one.get("voxels", 16))
+                image = design.drawing(**one)
                 label = f"{cfg.name}_cells" + (f"_{k + 1}" if len(cfg.resolve) > 1 else "")
                 for fmt in cfg.drawing:
                     io.save_image(image, outdir / f"{label}.{fmt}")

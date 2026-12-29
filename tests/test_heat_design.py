@@ -185,11 +185,26 @@ def test_a_design_drawn_at_its_size_conducts_as_it_says():
     got = graded.resolve(1.0 / 16, 16)
     assert got["volume_fraction"] == pytest.approx(graded.volume_fraction, rel=0.02)
     assert got["ratio"] == pytest.approx(1.0, abs=0.1)
+    black = graded.resolve(1.0 / 16, 32, binary=True)
+    assert black["binary"] and black["ratio"] == pytest.approx(1.0, abs=0.1)
+    assert set(np.unique(graded.draw(1.0 / 16, 32, binary=True))) == {0.0, 1.0}
     solid = HeatOptimization(part, 0.4, iterations=40).run()
     assert solid.resolve(1.0 / 24, 1)["ratio"] == pytest.approx(1.0, rel=1e-6)
     turned = HeatOptimization(part, 0.4, cell="aligned", family=_family(), iterations=1).run()
     with pytest.raises(ValueError, match="graded"):
         turned.draw(1.0 / 16, 16)
+
+
+def test_walls_thinner_than_a_voxel_are_lost_in_black_and_white():
+    """Free walls end thinner than any voxel: kept as voxels filled in part, lost in black and
+    white, and the part conducts worse; walls of two voxels at least stay."""
+    part = _plate(24)
+    free = HeatOptimization(part, 0.4, cell="walls", widths=(0.0, 1.0), layout=False).run()
+    assert np.mean(free.grading < 1 / 32) > 0.1
+    assert free.resolve(1.0 / 24, 16)["ratio"] == pytest.approx(1.0, abs=0.08)
+    assert free.resolve(1.0 / 24, 16, binary=True)["ratio"] > 1.2
+    thick = HeatOptimization(part, 0.4, cell="walls", widths=(0.125, 1.0)).run()
+    assert thick.resolve(1.0 / 24, 16, binary=True)["ratio"] == pytest.approx(1.0, abs=0.1)
 
 
 def test_what_an_optimization_refuses():

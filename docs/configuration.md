@@ -676,7 +676,8 @@ heat_design:
   filter_radius: 7.5         # a length of the part (3 elements by default)
   iterations: 300
   bound: {tolerance: 2.0e-3, iterations: 100}   # true by default; false: none
-  resolve: {cell_size: 5.0, voxels: 16}   # or a list: the cells drawn, and the part solved
+  resolve: {cell_size: 5.0, voxels: 16}   # or a list: the cells drawn, and the part solved;
+                             # binary: true makes every voxel solid or void
 outputs:
   directory: out/heat_sink
   name: plate

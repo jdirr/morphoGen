@@ -390,8 +390,11 @@ print(design.resolve(cell_size=4.0, voxels=16))  # the cells drawn, and the part
 
 Which cells to choose:
 
-* `walls` need no family and were the best that can be drawn on the benchmark, 9 % above the
-  bound without a least thickness, 18 % with walls of 5 % of the cell everywhere;
+* `walls` need no family and were the best that can be drawn on the benchmark: 18 % above the
+  bound with walls of 5 % of the cell at least (`widths=(0.05, 1)`, the default). Set the least
+  thickness to what can be made: without one the design is 9 % above the bound, but half of its
+  walls are too thin to exist, and it loses that lead without them. `resolve(..., binary=True)`, on
+  two voxels at least across the thinnest wall, shows it;
 * `graded` keeps a cell chosen for other reasons (its stiffness, its printing);
 * `solid` for a part without cells; its result improves with the mesh, as its branches get finer;
 * `aligned` turns each cell along the flux. It tells what turning can bring, but the cells do not

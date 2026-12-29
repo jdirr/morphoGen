@@ -10903,13 +10903,13 @@ morphogen.optimization.heat.GENTLE
 morphogen.optimization.heat.HeatDesign(optimization, layout, grading, density, frames, state, relaxed_compliance, history=<factory>, iterations=0, converged=False, time_s=0.0, bound=None, resolved=<factory>)
 morphogen.optimization.heat.HeatDesign.certify(self, **options)
 morphogen.optimization.heat.HeatDesign.compliance
-morphogen.optimization.heat.HeatDesign.draw(self, cell_size, voxels)
-morphogen.optimization.heat.HeatDesign.drawing(self, cell_size, voxels=16)
+morphogen.optimization.heat.HeatDesign.draw(self, cell_size, voxels, *, binary=False)
+morphogen.optimization.heat.HeatDesign.drawing(self, cell_size, voxels=16, *, binary=False)
 morphogen.optimization.heat.HeatDesign.excess
 morphogen.optimization.heat.HeatDesign.fields(self)
 morphogen.optimization.heat.HeatDesign.max_rise
 morphogen.optimization.heat.HeatDesign.part
-morphogen.optimization.heat.HeatDesign.resolve(self, cell_size, voxels=16)
+morphogen.optimization.heat.HeatDesign.resolve(self, cell_size, voxels=16, *, binary=False)
 morphogen.optimization.heat.HeatDesign.summary(self)
 morphogen.optimization.heat.HeatDesign.temperature
 morphogen.optimization.heat.HeatDesign.volume_fraction

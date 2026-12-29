@@ -11,7 +11,9 @@
    other, each with a frame or without, at the same density.
 
 Usage: python examples/heat_conducting_cells.py [law | plate | joints] [cells of the plate ...]
-       (everything by default, about two minutes on one core)
+       [binary]
+       (everything by default, about two minutes on one core; `binary` also solves the drawings
+       in black and white, on 32 to 48 voxels per cell, half a minute to a minute each)
 """
 
 import json
@@ -34,6 +36,8 @@ VOLUME, VOID = 0.275, 1e-3
 parts = [a for a in sys.argv[1:] if a in ("law", "plate", "joints")] or ["law", "plate", "joints"]
 KINDS = ("solid", "uniform", "graded", "aligned", "walls", "free walls", "bound")
 kinds = [a.replace("_", " ") for a in sys.argv[1:] if a.replace("_", " ") in KINDS] or KINDS
+#: The voxels of a cell drawn in black and white: two at least across the thinnest walls
+BINARY = {"uniform": 48, "graded": 48, "walls": 40, "free walls": 32}
 out = Path("out/heat_conducting_cells")
 out.mkdir(parents=True, exist_ok=True)
 
@@ -95,6 +99,9 @@ if "plate" in parts:
         if cell not in ("solid", "aligned"):
             drawn = design.resolve(4.0, 16)
             row.update(drawn=drawn["compliance"], drawn_volume=drawn["volume_fraction"])
+            if "binary" in sys.argv:
+                black = design.resolve(4.0, BINARY[kind], binary=True)
+                row.update(black=black["compliance"], black_volume=black["volume_fraction"])
         rows.append(row)
     show("The plate (paper: solid 438.6, one uniform cell 557.7, one graded 382.5, two 331.0)",
          rows)  # fmt: skip

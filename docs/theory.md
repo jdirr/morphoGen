@@ -42715,27 +42715,36 @@ the bound is that much too small.
 $5 \times 10^{-4}$ W/mm³, cooled over 20 mm in the middle of one side, 27.5 % of a material of
 1 W/(mm K). Its half is computed as in the paper, on 100 × 50 elements with a filter radius of three
 elements (`examples/heat_conducting_cells.py`). The compliances are in W K; "drawn" is the plate
-solved again with its cells of 4 mm drawn on 16 × 16 voxels, "full scale" the value that the paper
-gives for its own drawing:
+solved again with its cells of 4 mm drawn on 16 × 16 voxels, those that a wall covers in part
+conducting in proportion; "black and white" is a finer drawing whose voxels are all solid or void, on
+the voxels per cell in brackets; "full scale" is the value that the paper gives for its own drawing:
 
-| Cells | Compliance | Above the bound | Drawn | Paper | Paper, full scale |
-|---|---|---|---|---|---|
-| Lower bound of every structure | 276.7 | | | | |
-| Walls from 0 to 1 of the cell, no layout | 302.1 | 9 % | 302.5 | | |
-| One family, turned along the flux | 313.1 | 13 % | not drawable | | |
-| Walls of 5 % at least, with a layout | 327.4 | 18 % | 323.5 | | |
-| One family, axes fixed | 330.8 | 20 % | 333.7 | 382.5 | 341.0 |
-| Two families | | | | 331.0 | 300.1 |
-| Solid | 414.6 | 50 % | | 438.6 | 404.0 |
-| One uniform cell, density 0.5 | 649.5 | 135 % | 663.1 | 557.7 | 509.5 |
+| Cells | Compliance | Above the bound | Drawn | Black and white | Paper | Paper, full scale |
+|---|---|---|---|---|---|---|
+| Lower bound of every structure | 276.7 | | | | | |
+| Walls from 0 to 1 of the cell, no layout | 302.1 | 9 % | 302.5 | 319.5 (48), 347.3 (32) | | |
+| One family, turned along the flux | 313.1 | 13 % | not drawable | | | |
+| Walls of 5 % at least, with a layout | 327.4 | 18 % | 323.5 | 329.5 (40) | | |
+| One family, axes fixed | 330.8 | 20 % | 333.7 | 338.7 (48) | 382.5 | 341.0 |
+| Two families | | | | | 331.0 | 300.1 |
+| Solid | 414.6 | 50 % | | | 438.6 | 404.0 |
+| One uniform cell, density 0.5 | 649.5 | 135 % | 663.1 | 693.4 (48) | 557.7 | 509.5 |
 
-* The simplest cells, walls whose thicknesses vary along each axis, are within 10 % of what is
-  possible, homogenized or drawn.
-* Homogenized, one family of a well chosen cell equals the paper's two. Drawn, it does not: 333.7,
-  against 300.1 at full scale for the two families, which the walls match. The paper's full scale is 8
-  to 11 % below its homogenized values where the drawings here stay within 3 % of theirs. It gives
-  neither the volume nor the voxels of its drawings, so that the reason is open and the two columns
-  may not compare.
+* Of the cells that can be drawn, the simplest do best: walls whose thicknesses vary along each
+  axis. How close they come depends on the thinnest wall allowed. As thin as one likes, they are 9 % above the bound; of 1, 2,
+  5, 6.25 and 12.5 % of the cell at least, 11, 13, 18, 21 and 29 % (306.9, 311.9, 327.4, 334.2 and
+  355.9).
+* The 302.5 drawn is not the compliance of a part that could be made. Half of the free walls are
+  thinner than 1/16 of the cell. They hold 3 % of the material, but collect the heat of the void,
+  which conducts 1000 times less: without them, and not optimized again, the plate is at 538. The
+  drawing keeps them as voxels filled in part. In black and white it is at 566 on 16 voxels per cell,
+  347.3 on 32 and 319.5 on 48. `resolve(..., binary=True)` makes this test; walls of 5 % at least pass
+  it on 40 voxels, two for the thinnest wall.
+* Homogenized, one family of a well chosen cell equals the paper's two. Drawn, neither it nor the
+  walls of 5 % do: 333.7 and 323.5, against 300.1 at full scale for the two families. The paper's
+  full scale is 8 to 11 % below its homogenized values where the drawings here stay within 3 % of
+  theirs. It gives neither the volume nor the voxels of its drawings, so that the reason is open and
+  the two columns may not compare.
 * The solid design depends on the mesh: 368.0 on elements and a filter half as large. Finer branches
   always help it. The bound does not move (278.8).
 * The uniform cell is worse than the paper's because it was not designed with the plate, whereas
