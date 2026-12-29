@@ -21,7 +21,7 @@ them by these numbers (§75); by theme:
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves, [§398](#398-bloch-waves-of-a-cell-under-load-in-finite-strains-homogenizationloaded_waves) Bloch waves of a cell under load, in finite strains, [§399](#399-waves-through-a-finite-number-of-cells-transmission-and-the-balance-of-the-power-homogenizationrows-homogenizationcondensed) Waves through a finite number of cells, [§400](#400-the-dynamic-density-of-cells-with-resonators-homogenizationdynamic_density) The dynamic density of cells with resonators, [§401](#401-piezoelectric-patches-wired-to-a-circuit-homogenizationshunts) Piezoelectric patches wired to a circuit, [§408](#408-the-permeability-of-two-sandstones-and-the-faces-of-an-image-validationdigital_rocks) The permeability of two sandstones, and the faces of an image, [§414](#414-rows-of-loaded-cells-and-a-beam-whose-resonators-soften-under-compression-homogenizationloaded_waves-validationprecompressed_beam) Rows of loaded cells, and a beam whose resonators soften under compression |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification, [§334](#334-porous-plasticity-of-a-hill-matrix-homogenizationporous) Porous plasticity of a Hill matrix, [§353](#353-yield-of-textured-polycrystals-and-the-size-of-the-grains-along-the-slip-directions-homogenizationpolycrystal_yield-homogenizationcrystal-validationambench_anisotropy) Yield of textured polycrystals, and the size of the grains along the slip directions, [§354](#354-polycrystals-measured-in-three-dimensions-and-the-printed-legs-of-am-bench-iodream3d-validationambench_volumes) Polycrystals measured in three dimensions, and the printed legs of AM Bench, [§355](#355-the-grains-of-a-metal-printed-by-laser-grown-behind-its-melt-pool-modelslaser_grains-kernelssolidification-validationambench_grains) The grains of a metal printed by laser, grown behind its melt pool, [§356](#356-the-stiffness-of-a-sintered-polyamide-and-of-its-flat-pores-validationambench_polyamide) The stiffness of a sintered polyamide and of its flat pores, [§376](#376-thermoplastic-polymers-a-viscoelastic-viscoplastic-law-homogenizationthermoplastics) Thermoplastic polymers: a viscoelastic, viscoplastic law, [§377](#377-thermoplastic-polymers-temperature-softening-under-cycles-and-self-heating-homogenizationthermoplastics) Thermoplastic polymers: temperature, softening and self-heating, [§378](#378-the-parameters-of-a-law-given-its-tests-bayesian-calibration-behavioursposterior) Bayesian calibration, [§380](#380-learned-laws-against-the-published-paths-of-a-fibre-composite-validationcomposite_paths) Learned laws against the published paths of a fibre composite, [§382](#382-the-strains-of-the-grains-of-a-titanium-alloy-validationgrain_strains) The strains of the grains of a titanium alloy, [§385](#385-the-texture-of-a-steel-sheet-stretched-along-five-paths-validationsteel_texture-iopopla) The texture of a steel sheet stretched along five paths, [§393](#393-slip-by-dislocations-densities-that-harden-a-velocity-that-depends-on-the-temperature-homogenizationdislocations) Slip by dislocations, and its temperature, [§395](#395-ferrite-and-austenite-in-the-pools-of-a-printed-steel-modelslaser_grains-kernelssolidification-validationtwo_phase_steel) Ferrite and austenite in the pools of a printed steel, [§396](#396-a-specimen-a-few-grains-across-pulled-to-its-fracture-validationambench_microtensile) A specimen a few grains across, pulled to its fracture, [§403](#403-grains-grown-from-the-melting-history-of-a-layer-iomelting-modelslaser_grains-kernelssolidification) Grains grown from the melting history of a layer, [§404](#404-the-laws-of-sheets-from-their-measured-fields-and-the-force-the-virtual-fields-method-behavioursvirtual_fields-laseridentification-validationnotched_sheets) The laws of sheets from their measured fields and the force, [§406](#406-a-real-test-the-t-shaped-specimen-of-a-polyurethane-adhesive-validationpolyurethane) The T-shaped specimen of a polyurethane adhesive, [§410](#410-porous-ice-in-creep-from-the-image-of-its-crystals-validationporous_ice) Porous ice in creep, from the image of its crystals, [§418](#418-a-striker-of-finite-mass-dropped-on-a-specimen-dynamicsdrop) A striker of finite mass dropped on a specimen, [§419](#419-a-striker-on-a-model-in-large-strains-and-frames-that-relax-dynamicsdrop-latticesnonlinear) A striker on a model in large strains, and frames that relax, [§421](#421-the-drop-of-a-weight-on-a-printed-lattice-against-tests-validationdrop_tower) The drop of a weight on a printed lattice, against tests |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
-| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz, [§352](#352-fatigue-from-the-pores-of-a-scan-and-the-benchmark-amb2025-03-homogenizationpore_fatigue-validationambench_fatigue) Fatigue from the pores of a scan, and the benchmark AMB2025-03, [§361](#361-the-stiffness-of-a-cracked-wall-its-cracks-through-it-or-inside-analysiscrack_maps) The stiffness of a cracked wall, its cracks through it or inside, [§388](#388-fatigue-indicator-parameters-of-crystal-plasticity-and-their-extreme-values-homogenizationfatigue_indicators) Fatigue indicator parameters of crystal plasticity and their extreme values, [§389](#389-the-random-fatigue-limit-and-the-fatigue-of-printed-316l-against-its-diameter-homogenizationrandom_fatigue_limit-validationdiameter_fatigue) The random fatigue limit, and the fatigue of printed 316L against its diameter, [§397](#397-the-least-energy-of-a-crack-through-a-microstructure-fracturecrack_energy) The least energy of a crack through a microstructure |
+| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz, [§352](#352-fatigue-from-the-pores-of-a-scan-and-the-benchmark-amb2025-03-homogenizationpore_fatigue-validationambench_fatigue) Fatigue from the pores of a scan, and the benchmark AMB2025-03, [§361](#361-the-stiffness-of-a-cracked-wall-its-cracks-through-it-or-inside-analysiscrack_maps) The stiffness of a cracked wall, its cracks through it or inside, [§388](#388-fatigue-indicator-parameters-of-crystal-plasticity-and-their-extreme-values-homogenizationfatigue_indicators) Fatigue indicator parameters of crystal plasticity and their extreme values, [§389](#389-the-random-fatigue-limit-and-the-fatigue-of-printed-316l-against-its-diameter-homogenizationrandom_fatigue_limit-validationdiameter_fatigue) The random fatigue limit, and the fatigue of printed 316L against its diameter, [§397](#397-the-least-energy-of-a-crack-through-a-microstructure-fracturecrack_energy) The least energy of a crack through a microstructure, [§426](#426-the-arc-length-for-solids-in-three-dimensions-fracturecontrol-contact) The arc length for solids in three dimensions |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS, [§364](#364-toolpaths-of-deposition-automationml-and-spirals-cut-into-turns-ioautomationml-iogcode) Toolpaths of deposition: AutomationML, and spirals cut into turns |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume, [§363](#363-heat-of-deposition-a-plate-under-its-toolpath-the-thermocouples-on-it-a-wall-that-grows-laserdeposition_heat) Heat of deposition: a plate under its toolpath, the thermocouples on it, a wall that grows, [§365](#365-the-heat-of-a-part-that-grows-bead-by-bead-laserdeposition) The heat of a part that grows bead by bead, [§366](#366-phases-and-hardness-over-many-thermal-cycles-and-the-walls-that-test-them-lasermulticycle-validationwaam_walls) Phases and hardness over many thermal cycles, [§367](#367-the-shape-of-a-deposited-wall-measured-on-its-scan-analysiswalls) The shape of a deposited wall, measured on its scan, [§370](#370-melt-pools-with-a-keyhole-and-lack-of-fusion-lasermeltpool) Melt pools with a keyhole, and lack of fusion, [§405](#405-the-laws-of-a-laser-track-and-of-the-metal-beside-it-from-one-test-laseridentification) The laws of a track and of the metal beside it, from one test, [§435](#435-the-laws-of-a-steel-strip-crossed-by-a-laser-weld-measured-validationwelded_sheets-laseridentification) The laws of a steel strip crossed by a laser weld, measured |
@@ -30,6 +30,7 @@ them by these numbers (§75); by theme:
 | Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture, [§391](#391-the-stress-of-each-grain-of-a-part-whose-grains-are-not-meshed-homogenizationlocalization-structuresgrains) The stress of each grain of a part whose grains are not meshed, [§392](#392-grains-inside-a-part-meshed-and-computed-one-by-one-meshgrains-structuresresolved) Grains inside a part, meshed and computed one by one, [§394](#394-parts-shared-between-the-processes-of-a-cluster-feti-on-subdomains-of-whole-grains-structuresdomains) Parts shared between the processes of a cluster |
 | Composite laminates and pressure vessels | [§229](#229-composite-laminates-plies-the-classical-lamination-theory-transverse-shear-and-the-failure-of-plies-laminatesplies-laminatesclt-laminatesfailure-modelscomposite_laminate) Composite laminates, [§230](#230-the-choice-of-plies-and-of-their-stacking-by-a-genetic-algorithm-laminatesoptimize) The choice of plies and of their stacking, [§231](#231-filament-wound-pressure-vessels-netting-geodesic-isotensoid-domes-and-the-burst-of-the-wall-laminatesvessels) Filament-wound pressure vessels, [§237](#237-the-world-wide-failure-exercise-its-laminae-laminates-and-cases-and-the-envelopes-of-failure-laminateswwfe) The World-Wide Failure Exercise, [§331](#331-plies-as-solid-like-shells-and-the-interfaces-that-open-between-them-laminatesdelamination) Plies as solid-like shells and the interfaces that open between them, [§332](#332-the-tests-of-delamination-against-their-closed-forms-and-against-the-experiments-laminatesdelamination-validationdelamination) The tests of delamination against their closed forms and against the experiments, [§341](#341-stacking-sequences-by-integer-programming-laminatesoptimize) Stacking sequences by integer programming, [§368](#368-the-stiffness-of-laminates-whose-plies-are-cracked-and-delaminated-laminatescracking-validationply_cracking) The stiffness of laminates whose plies are cracked and delaminated, [§369](#369-the-growth-of-the-cracks-of-a-ply-under-load-and-cycles-laminatescracking-validationply_cracking) The growth of the cracks of a ply under load and cycles |
 | Panels and shells | [§233](#233-panels-whose-stiffness-varies-over-them-the-state-before-buckling-buckling-and-vibrations-shellsfields-shellspanel) Panels whose stiffness varies over them: the state before buckling, buckling and vibrations, [§234](#234-panels-in-large-deflections-and-the-arc-length-method-shellspanel-shellscontinuation) Panels in large deflections, and the arc-length method, [§235](#235-layered-shells-in-three-dimensions-of-variable-kinematics-shellssolid-shellssurfaces-shellsmaterials) Layered shells in three dimensions, of variable kinematics, [§236](#236-curved-shells-and-the-cases-of-oliveri-and-weaver-shellssurfaces-shellscases) Curved shells and the cases of Oliveri and Weaver |
+| Soft sheets that snap | [§422](#422-a-soft-sheet-with-holes-loaded-in-stages-through-its-snaps-snappingsheet-snappingloading) A soft sheet with holes, loaded in stages through its snaps, [§423](#423-the-edges-of-a-hole-that-press-on-each-other-snappingkernels) The edges of a hole that press on each other, [§424](#424-what-a-path-says-folds-snaps-loop-regime-snappingreading) What a path says: folds, snaps, loop, regime, [§425](#425-the-confined-biholar-sheet-snappingbiholar-validationconfined_biholar) The confined biholar sheet |
 
 ## 1. Boolean models
 
@@ -43069,6 +43070,269 @@ thickness is not published. With a standard uncertainty of 0.025 mm on it, assum
 prove its level either. What they do support is the growth of the peak: 4.7 times from the slowest
 impact to the fastest, 5.1 in the tests, 7.9 for a specimen of constant stiffness.
 
+## 422. A soft sheet with holes, loaded in stages through its snaps (`snapping.sheet`, `snapping.loading`)
+
+A rubber sheet with holes buckles in its plane when it is pressed, and may then snap: its
+equilibrium turns back, and a machine that imposes its displacement sees the force jump. Such a
+specimen is finite, held by plates and clamps, and loaded in stages: neither the periodic cell of
+§351 nor the plates of §233 describe it.
+
+**The rubber** is neo-Hookean, of shear modulus $\mu$. With $I = F_{iJ}F_{iJ}$ and $J = \det F$ in the
+plane, its energy per unit area and thickness is
+
+$$\psi = \tfrac{\mu}{2}\,(I + J^{-2} - 3) \quad\text{(thin sheet)}, \qquad
+\psi = \tfrac{\mu}{2}\,\big(J_3^{-2/3}(I + \lambda^2) - 3\big) + \tfrac{K}{2}(J_3 - 1)^2
+\quad\text{(thick slab)}, \quad J_3 = \lambda J.$$
+
+The first is exactly incompressible: the stretch across the thickness is $1/J$. In the second,
+$\lambda = 1$ in plane strain; in *generalized* plane strain the faces of the slab stay plane and
+carry no resultant, and $\lambda$, the same everywhere, is one more unknown.
+
+**The elements** are six-node triangles, curved along the circles of the holes. A nearly
+incompressible solid locks on them unless each is cut in three at its centroid: on such a mesh the
+pairs of quadratic displacements and discontinuous linear pressures are stable (Arnold and Qin 1992;
+Scott and Vogelius 1985). The four nodes inside each triangle talk to no other triangle and are
+eliminated before the factorization, which makes it three times faster. The negative pivots of
+the two steps add up to the number of negative eigenvalues of the whole matrix (Haynsworth).
+
+**Controls and stages.** A control is one displacement $q$ that moves degrees of freedom together:
+a glued plate, a pair of clamps that close. In a stage one control is driven, and the others are
+held or left free under a dead force. The unknowns are the free displacements $u$ and $q$, and with
+$e$ the unit vector on $q$, equilibrium under the force $F$ of the driven control is
+
+$$r(u, q) = F\,e, \qquad K\,t = e .$$
+
+The flexibility $t$ contains $1/t_q = \mathrm{d}F/\mathrm{d}q$, the slope of the curve. The path is
+followed by the arc length of §234 with $F$ for load factor. Neither a maximum of the force nor a
+turn of the displacement stops it.
+
+**Two machines, one factorization.** A state is stable under an imposed force when $K$ has no
+negative eigenvalue, and under an imposed displacement when the matrix without $q$ has none. Since
+$\mathrm{d}F/\mathrm{d}q$ is the Schur complement of the latter in $K$, their numbers differ by one
+exactly when the slope is negative:
+
+$$n_-^{\,q\ \mathrm{held}} = n_-(K) - [\,\mathrm{d}F/\mathrm{d}q < 0\,].$$
+
+**A path that checks itself.** Between two states the work of the force is the change of the
+energy, $\int F\,\mathrm{d}q = \Delta U$. The integral is taken on the cubic curves that the exact
+tangents $\mathrm{d}q/\mathrm{d}s$ and $\mathrm{d}F/\mathrm{d}s$ draw, and compared with the energies
+of the two states. Where they differ by more than $10^{-4}$ of the range of the energy, a state is
+added half-way, in the plane normal to the path. This corrects two faults of an arc length whose
+steps are too long:
+
+* a sharp nose passed in one step. On a coarse sheet squeezed by 15 %, the fold read on the curve
+  was at 1.1640 mm. One state added puts it at 1.1759 mm; steps half as long, at 1.1756;
+* a step that lands on another branch, or goes back along the one it came from. The two energies
+  then never agree, however many states are added: the step is made again from the last good
+  state, four times shorter.
+
+**Snaps.** `Loading.drive` moves a control as a machine does. At a fold it goes down the potential
+energy, by Newton's method on a stiffness shifted until it is positive definite, to the state where
+the sheet comes to rest, and records the energy released. No dynamics is needed as long as
+the sheet comes to rest in the nearest basin.
+
+*Checks* (`tests/test_snapping.py`). The forces are the derivatives of the energy and the tangent
+that of the forces, for the three states across the thickness, with contact and a rod. A block
+between sliding plates presses back with $\mu(\lambda - \lambda^{-2})$, or $\mu(\lambda -
+\lambda^{-3})$ when it is held across its thickness. On the same mesh and with the same law, the force
+on the confined sheet of §425 is that of CalculiX 2.21 to $2\times10^{-7}$ in scaled stress all along
+its path (0.1 % of its range). The energies released by `drive` are those read on the path within
+3 %.
+
+## 423. The edges of a hole that press on each other (`snapping.kernels`)
+
+Pressed far enough, the holes close, and their edges carry a load. Each ring of edges may touch
+itself; two rings never meet, since the ligament between them would have to vanish.
+
+**The law.** Two places of a ring at the distance $d < s$ press on each other with the energy per
+unit length $\varphi(d)$, of stiffness $k$ below the skin $s$ and reached smoothly over $s/2$. The
+curve is made of the straight segments between the nodes. With $\mathcal S$ the segments that a place
+$x$ sees and $\mathcal V$ the corners between two such segments,
+
+$$U_c = \frac12 \int \Big[\sum_{S \in \mathcal S} \varphi(d(x, S))
+- \sum_{V \in \mathcal V} \varphi(d(x, V))\Big]\,\mathrm{d}s .$$
+
+A place next to a corner is close to two segments at once, and the second sum takes away the one
+counted twice. A straight edge thus presses the same however it is cut, and nothing jumps when a
+place slides from a segment to the next. The half shares the energy between the two sides, which play
+the same part.
+
+**What a place does not see.** On its own ring a place is always close to its neighbours. It does
+not see its own segment, the two beside it, nor any place closer than four skins along the ring at
+rest. A closed hole ends in two creases, and the edges close up to that distance from their
+tips.
+
+**Where the contact is integrated.** Two polygons start to cross where a corner of one goes through a
+side of the other. The rule of Gauss and Lobatto with four points has the corners among its points,
+and always resists. With Gauss's two points, which lie inside the segments, a sharp crease of the
+sheet of §425 slipped through at a vertical strain of 0.33 (segments of 0.5 mm, skin of 0.05 mm). A
+state whose edges cross is refused, as an inverted triangle is, and the step is shortened.
+
+**Rods.** A rigid rod presses on the edges by the same law. Its two displacements are unknowns,
+driven, held or free.
+
+**A sheet whose holes close.** The thin sheet of §425, squeezed by 10 % then pressed
+(scaled stress $S$ in $10^{-3}$; the sum of the forces of contact in N per mm of thickness, for a
+load of 0.34 N/mm at 0.35):
+
+| Vertical strain | 0.25 | 0.27 | 0.29 | 0.31 | 0.33 | 0.35 |
+|---|---|---|---|---|---|---|
+| $S$ | 3.12 | 3.32 | 3.60 | 3.93 | 4.33 | 4.81 |
+| Contact | 0 | 0.003 | 0.018 | 0.053 | 0.109 | 0.257 |
+| $S$ without contact | 3.12 | 3.30 | 3.45 | 3.60 | 3.73 | 3.86 |
+| Edges that cross without contact | 0 | 4 | 8 | 8 | 14 | 26 |
+
+With contact none cross. With elements of 0.7 mm instead of 1, the stress at 0.34 is 4.45 instead of
+4.52. Each crease closes by small snaps, of 0.003 mJ/mm at most up to there, whose strains depend on
+the mesh: the law has no length of its own but the skin.
+
+*Checks* (`tests/test_snapping.py`). Two flat arms closed on each other carry the energy and the
+force of the closed form over their length, cut in 5, 13 or 40 segments. A block with an elliptic
+hole is pressed until this closes: its edges carry more than 30 % of the load, never cross, and make
+the block stiffer; without contact they cross.
+
+## 424. What a path says: folds, snaps, loop, regime (`snapping.reading`)
+
+`read_path` takes any path $(q(s), F(s))$ and gives what a test would see. The curves are cubic
+between the states, with their exact tangents.
+
+* **Folds**: where $\mathrm{d}q/\mathrm{d}s = 0$; **extrema**: where $\mathrm{d}F/\mathrm{d}s = 0$.
+* **Regime**: *monotonic* (neither), *snap-through* (extrema of the force only: hysteresis under a
+  dead load, none under an imposed displacement), *snap-back* (folds).
+* **Snaps**: moved up, a machine that imposes $q$ leaves the path at the first fold and finds it again
+  at the same $q$ further along; moved down, it leaves it at the last fold. The energy released is
+  the difference of $U$ under an imposed displacement, of $U - Fq$ under an imposed force.
+* **Loop**: a cycle dissipates the sum of the energies of its snaps, which is also the area between
+  the two ways. It is read from the static path alone.
+* **Narrow loops**: just past the limit the folds are $10^{-4}$ mm apart, no state may lie between
+  them, and the energy released is below the error of an interpolated energy. The differences of $U$
+  are thus the work $\int F\,\mathrm{d}q$ along the same curves, the area that they enclose. And as
+  the number of negative eigenvalues changes by one at a fold, two branches that share one are never
+  both called stable.
+* **Rest states**: the stable crossings of $F = 0$.
+
+A path only holds the states connected to its start. `compare_orders` loads the same controls in two
+orders and tells whether the sheet ends in the same state. When it does not, another branch exists,
+that following the first would never find.
+
+*Checks* (`tests/test_snapping.py`). A cell of force $x^3 - 3x^2 + 2.2x$ behind a spring has its folds, snaps and loop in
+closed form, found to $10^{-5}$ on 60 states; a loop of $3.75\times10^{-7}$ with no state between its folds is
+found within 5 %. Under a dead load each snap releases 0.48,
+half of the 0.96 of the area between the two plateaus.
+
+## 425. The confined biholar sheet (`snapping.biholar`, `validation.confined_biholar`)
+
+Florijn, Coulais and van Hecke (2014, 2016) drilled a slab of silicone rubber with 5 × 5 holes of
+9.5 and 7.5 mm in turn, 10 mm apart. Clamps squeeze its sides by a strain $\varepsilon_x$, then a
+plate presses it by $\varepsilon_y$. The two sizes of holes let the sheet choose between two patterns: the
+squeeze flattens the large holes one way, the press the other. The squeeze alone selects the
+response:
+
+| Regime | Response to the press | Squeeze, tests |
+|---|---|---|
+| (i) | the stress grows | below 0.143 |
+| (ii) | it falls on a stretch | 0.143–0.163 |
+| (iii) | the path turns back: two snaps, a loop | 0.163–0.180 |
+| (iv) | it grows again: the pattern of the squeeze stays | above 0.180 |
+
+The scaled stress is $S = 6t'F/(E d\,(L + 2t')^2)$, with $t'$ the ligament, $d$ the thickness and $L$ the
+distance between the clamps. The polarization $\Omega = \pm(1 - p_2/p_1)\cos 2\varphi$ of the central
+hole tells which pattern won.
+
+**The limits.** `transitions` finds by Brent's method the squeezes where the lowest
+$\mathrm{d}F/\mathrm{d}s$ and the lowest $\mathrm{d}q/\mathrm{d}s$ vanish:
+
+| | (i)–(ii) | (ii)–(iii) | Strain where the stress starts to fall |
+|---|---|---|---|
+| Florijn et al. (2016) | 0.143 | 0.163 | 0.019 |
+| Generalized plane strain, elements of 1 mm | 0.129 | 0.146 | 0.017 |
+| the same, elements of 0.7 mm | 0.128 | 0.145 | 0.017 |
+| Plane strain | 0.125 | 0.142 | 0.010 |
+| Plane stress | 0.120 | 0.139 | 0.017 |
+
+The spacing of the two limits is that of the tests (0.017 against 0.020), but both come
+0.014 to 0.025 of squeeze too early.
+
+**Where the shift comes from.** The slab is 35 mm thick, between a thin sheet and an endless
+one: its faces are free, its middle is held. Computed in three dimensions with CalculiX (15-node
+wedges, half of the thickness, the same law and clamps), it is monotonic at $\varepsilon_x = 0.14$, falls
+at 0.155, and at 0.17 its steps stop converging at a strain of 0.0226, as the stress starts to drop:
+read as the snap, these are the regimes of the tests each time. The plane models
+give (ii), (iii) and (iii) there. Their shift is thus that of the plane models. Moved by the
+shift of the first limit, the four tests fall in their four regimes:
+
+| Squeeze of the test | 0 | 0.158 | 0.178 | 0.218 |
+|---|---|---|---|---|
+| Regime, test | (i) | (ii) | (iii) | (iv) |
+| Squeeze computed (generalized plane strain) | 0 | 0.144 | 0.164 | 0.204 |
+| Regime, computed | (i) | (ii) | (iii) | (iv) |
+
+**The trends** with the ligament $t$ and the difference of diameters $\chi$ (in pitches), first limit:
+
+| $\chi$ | $t$ | $\varepsilon_x$ published | computed | $\varepsilon_y$ published | computed |
+|---|---|---|---|---|---|
+| 0.2 | 0.05 | 0.040 | 0.038 | 0.006 | 0.005 |
+| 0.2 | 0.10 | 0.085 | 0.081 | 0.013 | 0.011 |
+| 0.2 | 0.15 | 0.143 | 0.129 | 0.019 | 0.017 |
+| 0.3 | 0.15 | 0.113 | 0.104 | 0.035 | 0.032 |
+| 0.5 | 0.15 | 0.083 | 0.075 | 0.070 | 0.067 |
+
+(The published values are read on the figures of the article, to about 0.003 in $\varepsilon_x$.) The shift
+grows with the thickness of the ligaments, from 0.002 to 0.014.
+
+**The thin sheet of Dal and Göktepe (2027)**: pitch 10.1 mm, squeezed by rods without friction, its
+plates free meanwhile. The energy of the squeeze at 0.158 is 0.596 mJ per mm of thickness, for 0.614
+in the article. The plates come closer by 0.0075 of strain during the squeeze: the pattern is
+auxetic. The vertical strain is counted from there.
+
+**Design.** `design_loop` looks for the holes and the squeeze that dissipate a given energy per cycle,
+and keeps the candidate whose loop changes least when the ligaments are 0.05 mm off, as they come out
+of a mould. For thin sheets with a pitch of 10 mm, the squeeze that gives 20 and 100 µJ per mm of
+thickness, and the largest change of this energy:
+
+| $t$ | $\chi$ | Holes (mm) | Squeeze, 20 µJ/mm | Change | Squeeze, 100 µJ/mm | Change |
+|---|---|---|---|---|---|---|
+| 0.10 | 0.2 | 10 and 8 | 0.107 | 107 % | 0.125 | lost |
+| 0.10 | 0.3 | 10.5 and 7.5 | 0.104 | 147 % | | |
+| 0.125 | 0.2 | 9.75 and 7.75 | 0.127 | 103 % | | |
+| 0.125 | 0.3 | 10.25 and 7.25 | 0.119 | **84 %** | 0.131 | **42 %** |
+| 0.15 | 0.2 | 9.5 and 7.5 | 0.149 | 140 % | | |
+| 0.15 | 0.3 | 10 and 7 | 0.138 | 116 % | 0.148 | 52 % |
+| 0.20 | 0.3 | 9.5 and 6.5 | | | 0.190 | lost |
+
+No holes make a small loop robust. The loop grows fast from zero at the second limit, and 0.05 mm of
+ligament moves this limit. A larger loop, further from it, is half as sensitive. Too far, the press no
+longer turns the pattern of one of the altered sheets, and the loop is lost: with thinner ligaments
+at $t = 0.10$, with thicker ones at 0.20. The energy of a real sheet is best set on the sheet itself,
+by its squeeze.
+
+Near the limit between (iii) and (iv), parts of the sheet snap alone, with small loops, and the path
+may wander through many such states. The search therefore reads the polarization at the end of the
+press, not the size of the loop, to tell which side it is on.
+
+*Checks* (`tests/test_snapping.py`, `tests/test_confined_biholar.py`,
+`examples/confined_biholar.py`).
+
+## 426. The arc length for solids in three dimensions (`fracture.control`, `contact`)
+
+`CohesiveProblem` and `ContactProblem` followed a snap-back by the energy that a crack dissipates
+(§329). An arch, a dome or a sheet of rubber dissipates nothing when it snaps. `ArcLengthControl`
+prescribes the length of the step instead, over all the degrees of freedom, those that the load
+moves included:
+
+$$(u - u_0)\cdot(u - u_0) = \ell^2 .$$
+
+The load factor is an unknown, solved with the displacements on the bordered system of the
+dissipation control. The predictor follows the tangent of the path, in the sense of the last step.
+A moving obstacle adds to $\partial r/\partial\lambda$ the change of the forces of contact with its
+motion, taken by differences. Nothing moves before an obstacle touches the solid: the load is then
+stepped until something does. Viscosity and durations are refused, for want of a time.
+
+*Checks* (`tests/test_arc_length_solids.py`). A shallow arch (span 40, rise 5, thickness 1 mm, 10-node
+tetrahedra) pressed at its crown passes its two folds; the work of the load is the energy stored,
+6.46522 mJ, to $10^{-7}$. Pressed by a plate that moves down, it snaps in the same way, the work of
+the plate within 0.04 % of the energy stored.
+
 ## 427. The rounded corners of straight ribs, and finite pieces of their lattices (`models.ribs`)
 
 The ribs of a plane lattice are capsules (§192): where two meet, the outer side of the corner is
@@ -46738,3 +47002,15 @@ See [specification.md](specification.md#14-references). In addition:
 * Li, T., Xu, J., Wang, X., Li, J., Wan, Q., Huang, X., Chen, X. (2027). Shape-memory topology programming of semi-closed
   interpenetrating phase composites for enhanced volumetric energy absorption. *J. Mater. Res.
   Technol.* 46, 1725–1753. doi:10.1016/j.jmrt.2026.12.194.
+* Arnold, D. N., Qin, J. (1992). Quadratic velocity/linear pressure Stokes elements. In: *Advances in
+  Computer Methods for Partial Differential Equations VII*, IMACS, 28–34.
+* Dal, S. F., Göktepe, S. (2027). Snap-back instability of programmable mechanical metamaterials. *Mech.
+  Mater.* 225, 105926. doi:10.1016/j.mechmat.2026.105926.
+* Florijn, B., Coulais, C., van Hecke, M. (2014). Programmable mechanical metamaterials. *Phys. Rev.
+  Lett.* 113, 175503.
+* Florijn, B., Coulais, C., van Hecke, M. (2016). Programmable mechanical metamaterials: the role of
+  geometry. *Soft Matter* 12, 8736–8743.
+* Haynsworth, E. V. (1968). Determination of the inertia of a partitioned Hermitian matrix. *Linear
+  Algebra Appl.* 1, 73–81.
+* Scott, L. R., Vogelius, M. (1985). Norm estimates for a maximal right inverse of the divergence
+  operator in spaces of piecewise polynomials. *ESAIM Math. Model. Numer. Anal.* 19, 111–143.

@@ -27,7 +27,7 @@ by theme). A test keeps this table in step with that map.
 | Computation | `homogenization`, `fracture`, `contact`, `beams`, `continua`, `micromorphic`, `coupling` | apparent properties and the solvers behind them, loading paths, waves, plates, fracture, contact, beams, generalized continua, couplings |
 | Materials and behaviours | `library`, `behaviours`, `learning` | the materials of the phases by name, their constitutive behaviours assembled from bricks and identified on tests, behaviours learned from data, on the material points of the computation |
 | Studies | `config`, `pipeline`, `parallel`, `rve`, `results`, `benchmarks`, `validation`, `architecture`, `doctor` | configuration files, runs of realizations (processes, job arrays, MPI), statistics of volume elements, databases of results, the benchmarks open to other codes, simulations compared with experiments, the map of the program and the programs and packages it finds |
-| Applications | `optimization`, `structures`, `lattices`, `printing`, `laser`, `kirigami`, `laminates`, `shells`, `dynamics` | complete studies of one application: the optimization of cells and parts, parts from CAD files, lattice structures of struts, additive manufacturing, laser-treated sheets, kirigami sheets, composite laminates and pressure vessels, panels and shells of variable stiffness, explicit dynamics |
+| Applications | `optimization`, `structures`, `lattices`, `printing`, `laser`, `kirigami`, `snapping`, `laminates`, `shells`, `dynamics` | complete studies of one application: the optimization of cells and parts, parts from CAD files, lattice structures of struts, additive manufacturing, laser-treated sheets, kirigami sheets, soft sheets that snap, composite laminates and pressure vessels, panels and shells of variable stiffness, explicit dynamics |
 | Front ends | `cli`, `gui` | the command line and the interface in the browser, which call the functions that a script calls |
 
 A study goes through stages, and the command line lists its commands by stage
@@ -37,7 +37,7 @@ A study goes through stages, and the command line lists its commands by stage
 * **Create a microstructure** (list and describe the models, generate realizations, grow, design and optimize them): `models`, `template`, `run`, `view`, `alloy`, `fit-rule`, `optimize`, `hops`; in the interface, *Create*
 * **Characterize it** (measure images and realizations, find the model of an image, textures, percolation, the stiffness of frames): `analyze`, `identify`, `texture`, `percolation`, `frame-stiffness`; in the interface, *Characterize*
 * **Give the materials their behaviours** (the library of materials, behaviours of bricks and their identification on tests, Z-mat and MFront, behaviours learned from data): `materials`, `behaviour`, `zmat`, `mfront`, `learn`; in the interface, *Materials & behaviours*
-* **Simulate** (apparent properties, the periodic element of cells of any shape, properties in every direction, waves, compression and indentation, parts from CAD files, lattice structures of struts, printability, laser-treated sheets, kirigami sheets, dynamics): `homogenize`, `periodic`, `directional`, `bands`, `row`, `dynamic-density`, `compress`, `indent`, `structure`, `lattice`, `printability`, `laser`, `kirigami`, `drop`, `radioss`; in the interface, *Simulate*
+* **Simulate** (apparent properties, the periodic element of cells of any shape, properties in every direction, waves, compression and indentation, parts from CAD files, lattice structures of struts, printability, laser-treated sheets, kirigami sheets, confined sheets with holes that snap, dynamics): `homogenize`, `periodic`, `directional`, `bands`, `row`, `dynamic-density`, `compress`, `indent`, `structure`, `lattice`, `printability`, `laser`, `kirigami`, `biholar`, `drop`, `radioss`; in the interface, *Simulate*
 * **Export and compare** (convert images, meshes and geometries, run other programs on them, CAD files, the benchmarks that compare codes, the analysis of parts checked on published references): `export`, `amitex`, `calculix`, `code-aster`, `opensg`, `openfoam`, `cad`, `benchmark`, `verify`; in the interface, *Export & compare*
 * **Run studies and gather their results** (split runs and job arrays, their status and merge, RVE scaling laws, databases of results and Ashby charts): `submit`, `status`, `merge`, `fit`, `db`, `ashby`
 * **Interfaces and settings** (the interface in the browser or in a window, the versions and settings, the programs and packages found, the map of the program): `gui`, `desktop`, `info`, `doctor`, `map`
@@ -263,6 +263,11 @@ src/morphogen/
     tools/            the tools of the tabs: run(params, ctx), registered by @tool
   laser/              sheets architectured by localized laser treatment (laser.md)
   kirigami/           cut sheets written in one line: notation, checks, meshes, plates, shells (kirigami.md)
+  snapping/           soft sheets with holes that buckle, touch and snap (snapping.md)
+    sheet.py          the rubber sheet: quadratic elements, the edges that touch, rigid rods
+    loading.py        loading in stages: imposed displacements and their snaps, the arc length
+    reading.py        the folds, the snaps, the energy of a loop, the regime of a path
+    biholar.py        the confined biholar sheet: its regimes and its design
   laminates/          plies, laminates, their failure and stacking, pressure vessels (laminates.md)
   shells/             panels and shells of variable stiffness by Ritz's method (shells.md)
     fields.py         stiffness fields of plates: graded architectures, laminates of steered plies

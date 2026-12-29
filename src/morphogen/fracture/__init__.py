@@ -62,7 +62,7 @@ from morphogen.fracture.cohesive import (
     traction,
     turon_strength,
 )
-from morphogen.fracture.control import DissipationControl, dissipated
+from morphogen.fracture.control import ArcLengthControl, DissipationControl, dissipated
 from morphogen.fracture.crack_energy import (
     CrackEnergy,
     CrackEnergyProblem,
@@ -153,6 +153,7 @@ __all__ = [
     "SOFTENING",
     "XFEM",
     "Advance",
+    "ArcLengthControl",
     "BendingFracture",
     "BendingSpecimen",
     "Bilinear",

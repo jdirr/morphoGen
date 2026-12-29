@@ -33,6 +33,9 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from scipy.linalg import LinAlgError, lu_factor, lu_solve
+from scipy.sparse import issparse
+
+from morphogen._sparse import SymmetricFactors
 
 __all__ = ["ContinuationPath", "arc_length", "newton"]
 
@@ -52,14 +55,20 @@ class ContinuationPath:
     reason: str = ""
 
 
-def _solve(k: np.ndarray, *rhs: np.ndarray) -> tuple[np.ndarray, ...] | None:
+def _solve(k, *rhs: np.ndarray) -> tuple[np.ndarray, ...] | None:
     """The solutions of ``k x = b`` for each ``b`` (one LU factorization), or None if
     ``k`` is singular or the solutions are not finite."""
     try:
-        lu = lu_factor(k, check_finite=False)
-    except (LinAlgError, ValueError):
+        if hasattr(k, "solve"):  # an operator that solves
+            out = tuple(k.solve(b) for b in rhs)
+        elif issparse(k):
+            factors = SymmetricFactors(k)
+            out = tuple(factors.solve(b) for b in rhs)
+        else:
+            lu = lu_factor(k, check_finite=False)
+            out = tuple(lu_solve(lu, b, check_finite=False) for b in rhs)
+    except (LinAlgError, ValueError, RuntimeError):
         return None
-    out = tuple(lu_solve(lu, b, check_finite=False) for b in rhs)
     if not all(np.all(np.isfinite(o)) for o in out):
         return None
     return out
@@ -99,7 +108,9 @@ def arc_length(system: Callable, x0, factor0: float = 0.0, *, increment: float,
     ``factor0`` (see the module).
 
     ``system(x, λ)`` returns ``(r, K, q)``: the residual (zero at equilibrium), its
-    tangent ``∂r/∂x`` (a dense square array) and ``q = -∂r/∂λ`` (the reference loads).
+    tangent ``∂r/∂x`` (a dense square array, a symmetric sparse matrix, or an object whose
+    ``solve(b)`` returns the solution of ``K x = b``) and ``q = -∂r/∂λ`` (the reference
+    loads).
     ``increment``: the factor of the first step (its sign the direction of the path; the
     first arc length is ``|increment| |t|``). ``until``: stop at this factor (the step
     that passes it is solved again at it, if Newton's method converges there); ``stop(x,
