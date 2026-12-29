@@ -573,9 +573,12 @@ def test_the_first_crack_of_a_plate_with_a_hole():
     problem = CrackOnsetProblem(mesh, SOLID, stress=pull, count=1, length=12.0)
     exact = hole_path(1.0, MODULUS, cracks=1)
     for size in (100.0, 10.0, 1.0, 0.1):
-        found = problem.first(1.0, 1 / MODULUS, size=size)
+        point = problem.first(1.0, 1 / MODULUS, size=size, stress="point")
         want = exact.scaled(size).onset(1.0, 1 / MODULUS)
-        assert found.load == pytest.approx(want.load, rel=0.01)
+        assert point.load == pytest.approx(want.load, rel=0.01)
+        found = problem.first(1.0, 1 / MODULUS, size=size)
+        want = exact.scaled(size).onset(1.0, 1 / MODULUS, stress="mean")
+        assert found.load == pytest.approx(want.load, rel=0.01) and found.load < point.load
         assert abs(math.sin(math.radians(found.angle))) < 0.05
         assert found.size == size and abs(found.path.start[0]) == pytest.approx(size, rel=1e-3)
     assert len(problem.paths) <= 4  # (normal to the tension, and turned about it)
@@ -587,24 +590,28 @@ def test_the_first_crack_of_a_plate_with_a_hole():
 def test_the_strength_of_a_porous_cell_grows_as_its_pores_shrink():
     """A cell with pores of several sizes: its first crack appears at the peak of the stress when
     the pores are large, at a load that the energy asks for when they are small; never below the
-    peak, never above the strength of the solid over the section that is left. The search, whose
-    crack is turned to the least load, is as good as a finer one."""
+    peak, never above the strength of the solid over the section that is left, which the load
+    tends to when the pores are fine. The search, whose crack is turned to the least load, is as
+    good as a finer one."""
     centres = [(0.2, 0.25), (0.62, 0.3), (0.35, 0.68), (0.8, 0.75)]
     mesh = holes(centres, [0.16, 0.1, 0.12, 0.15], size=0.08)
     materials = {0: SOLID, 1: Material(void=True)}
     problem = CrackOnsetProblem(mesh, materials, stress=(0.0, 1.0, 0.0), count=3)
     peak = hot_spots(mesh, materials, stress=(0.0, 1.0, 0.0), count=1)[2][0]
     found = problem.size_effect([1000.0, 100.0, 10.0, 1.0, 0.1], 1.0, 1 / MODULUS)
+    finest = problem.size_effect([1e-3, 1e-5], 1.0, 1 / MODULUS)
+    left = finest[-1].path.crossed[-1].sum() / 1e-5  # (of the period, from pore to pore)
+    assert [f.load for f in finest] == pytest.approx([left, left], rel=0.01)
     loads = [f.load for f in found]
     assert np.all(np.diff(loads) > 0)
     assert loads[0] == pytest.approx(1 / peak, rel=0.05) and loads[0] > 0.97 / peak
-    assert loads[-1] < 1.0
+    assert loads[-1] < 1.01 * left < 0.8
     assert found[0].onset.ruled_by == "strength" and all(f.onset.resolved for f in found[1:])
     assert not any(f.onset.closed for f in found)
     assert all(found[2].load <= other.load for other in found[2].others)
     turned = [problem.path(0, a) for a in range(-15, 16, 5)]
-    turned = [p.scaled(10.0).onset(1.0, 1 / MODULUS).load for p in turned if p is not None]
-    assert found[2].load <= min(turned) * 1.005
+    turned = [p.scaled(10.0).onset(1.0, 1 / MODULUS, stress="mean") for p in turned if p]
+    assert found[2].load <= min(t.load for t in turned) * 1.005
 
 
 def test_a_plate_of_its_own_starts():

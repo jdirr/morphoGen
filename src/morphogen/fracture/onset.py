@@ -13,7 +13,12 @@ its own, ``l``, at once, and must meet both conditions (Leguillon 2002):
 
 The first gives a load that increases with ``l``, the second one that decreases at first: the
 least load that satisfies both, over the lengths, is that of the onset, and its length is a
-result, of the order of ``E' toughness / strength^2``, not a parameter. A corner so sharp that it
+result, of the order of ``E' toughness / strength^2``, not a parameter. The two statements of the
+condition on the stress are some 15 % apart at most at a notch or a hole; the first is the closer
+to the tests of V-notches, the second to those of plates with a hole. The first was written for a
+stress that decreases away from a notch. Where a crack runs through several pores it asks for the
+strength in the shadow of each one too, and its load has no limit when the pores are fine; that of
+the second tends to the strength over the section that is left. A corner so sharp that it
 is a crack needs the toughness only, a flat edge the strength only; a hole much larger than that
 length breaks when the stress at its edge reaches the strength, one much smaller does not weaken
 the body: the criterion holds from one end to the other without any more parameter, and tells the

@@ -680,10 +680,11 @@ class CrackFrontProblem:
         """The path of a front, straight at first, under a load that rises slowly, by steps of
         ``step`` pixel (rounded to one over an even number): through the map once, or when it
         repeats until the growth does (twice for most maps). The scalars are extrapolated from the
-        steps ``step`` and ``2 step``: within some 0.3 % for obstacles of ten pixels, 1 % for bands
-        of two, at the default step (:data:`STEP`, or shorter when the advance of a point by a step
-        would change its energy release rate by more than half the standard deviation of the
-        toughness). Memory: 8 bytes by step (``2 nx n / step`` of them)."""
+        steps ``step`` and ``2 step``: for obstacles of ten pixels or more some 0.3 % away at the
+        default step, 0.7 % at the most, and 0.1 and 0.25 % at 1/128; 1 % for bands of two pixels.
+        The default is :data:`STEP`, or shorter when the advance of a point by a step would change
+        its energy release rate by more than half the standard deviation of the toughness. Memory:
+        8 bytes by step (``2 nx n / step`` of them)."""
         sub = self._sub(step)
         needed, order, periods = self._path(sub)
         coarse, *_ = self._path(sub // 2, periods)

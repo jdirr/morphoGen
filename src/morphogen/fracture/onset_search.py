@@ -201,10 +201,13 @@ class CrackOnsetProblem:
             known = self.paths[key] = (path, size)
         return known[0]
 
-    def first(self, strength, toughness, *, size: float = 1.0, stress: str = "point"):
+    def first(self, strength, toughness, *, size: float = 1.0, stress: str = "mean"):
         """The first crack (:class:`FirstCrack`) of the body ``size`` times as large. ``strength``
         and ``toughness``: those of the phases, numbers or maps; ``stress``: how the stress is
-        compared with the strength (:data:`~morphogen.fracture.onset.STRESSES`)."""
+        compared with the strength (:data:`~morphogen.fracture.onset.STRESSES`), by its mean over
+        the crack unless told otherwise: the closer to the tests around holes, and the only one of
+        the two whose load has a limit when the pores are fine, the strength over the section that
+        is left (``"point"`` is the closer at sharp notches)."""
         _positive(size=size)
         least = _least_length(self.materials, self.unit["plane"], strength, toughness)
 
@@ -238,18 +241,18 @@ class CrackOnsetProblem:
             best.sort(key=lambda r: r[0].load)
         return FirstCrack(best[0][0], best[0][1], others, float(size))
 
-    def size_effect(self, sizes, strength, toughness, *, stress: str = "point") -> list:
+    def size_effect(self, sizes, strength, toughness, *, stress: str = "mean") -> list:
         """The first cracks of the bodies ``sizes`` times as large."""
         return [self.first(strength, toughness, size=float(c), stress=stress)
                 for c in np.atleast_1d(np.asarray(sizes, dtype=float))]  # fmt: skip
 
 
-def first_crack(mesh: TriMesh, materials, strength, toughness, *, criterion: str = "point",
+def first_crack(mesh: TriMesh, materials, strength, toughness, *, criterion: str = "mean",
                 **options) -> FirstCrack:  # fmt: skip
     """The first crack of a body under a load that grows: that of a :class:`CrackOnsetProblem`,
     of which it takes the ``options``. ``strength`` and ``toughness``: those of the phases,
-    numbers or maps; ``criterion``: how the stress is compared with the strength
-    (:data:`~morphogen.fracture.onset.STRESSES`)."""
+    numbers or maps; ``criterion``: how the stress is compared with the strength, by its ``mean``
+    over the crack or at every ``point`` of it (:meth:`CrackOnsetProblem.first`)."""
     problem = CrackOnsetProblem(mesh, materials, **options)
     return problem.first(strength, toughness, stress=criterion)
 
@@ -288,10 +291,10 @@ def crack_onset_options(options) -> dict:
     energy by unit area in the same units, a stress times a length); the unit macroscopic
     ``stresses``, by their names (``[xx, yy, xy]``; default ``x`` and ``y``, the two tensions); the
     ``sizes`` of the cell, in units of its own (default ``[1]``); the ``criterion``, how the stress
-    over the crack is compared with the strength, ``point`` (default) or ``mean``; ``plane``,
-    ``strain`` (default) or ``stress``; the number of ``places`` tried (default 4), the angle
-    ``turn`` by which the best crack is turned (default 15 degrees) and its longest ``length``, as
-    :class:`CrackOnsetProblem` takes them."""
+    over the crack is compared with the strength, by its ``mean`` (default) or at every ``point`` of
+    it; ``plane``, ``strain`` (default) or ``stress``; the number of ``places`` tried (default 4),
+    the angle ``turn`` by which the best crack is turned (default 15 degrees) and its longest
+    ``length``, as :class:`CrackOnsetProblem` takes them."""
     if not isinstance(options, Mapping):
         raise TypeError("crack_onset: a mapping of options (strength, toughness...)")
     unknown = sorted(set(options) - set(OPTIONS))
@@ -321,7 +324,7 @@ def crack_onset_options(options) -> dict:
     if sizes.ndim != 1 or not len(sizes) or not np.all(np.isfinite(sizes) & (sizes > 0)):
         raise ValueError("crack_onset.sizes: positive numbers, in units of the cell")
     out["sizes"] = sizes.tolist()
-    for name, choices, default in (("criterion", STRESSES, "point"), ("plane", PLANES, "strain")):
+    for name, choices, default in (("criterion", STRESSES, "mean"), ("plane", PLANES, "strain")):
         out[name] = options.get(name, default)
         if out[name] not in choices:
             raise ValueError(f"crack_onset.{name}: one of {choices}, got {out[name]!r}")
