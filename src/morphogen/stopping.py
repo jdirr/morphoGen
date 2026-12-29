@@ -36,6 +36,12 @@ def stoppable(event: threading.Event) -> Iterator[threading.Event]:
         _local.event = previous
 
 
+def current() -> threading.Event | None:
+    """The stop of the computations of this thread, to run under it the threads that it starts
+    (``with stoppable(event)`` in each)."""
+    return getattr(_local, "event", None)
+
+
 def requested() -> bool:
     """Whether the computation of this thread was asked to stop."""
     event = getattr(_local, "event", None)

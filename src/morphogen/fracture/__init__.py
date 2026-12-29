@@ -29,7 +29,10 @@ bending by the phase-field cohesive zone model, with the closed forms of notched
 the displacements prescribed on sets of their nodes, step after step, which give the forces
 and moments that each set carries (:mod:`morphogen.fracture.section`); and the effective crack
 energy of voxel images, the least energy of a crack through their periodic cell in every
-direction, by maximum flow, with bounds (:mod:`morphogen.fracture.crack_energy`)."""
+direction, by maximum flow, with bounds (:mod:`morphogen.fracture.crack_energy`); the fronts
+of the cracks held in a plane, which tough places hold back: the toughness of the plane in each
+direction, its resistance curve and the jumps of the growth (:mod:`morphogen.fracture.front`),
+and the width of the specimens that measure it (:mod:`morphogen.fracture.front_size`)."""
 
 from morphogen.fracture.bending import (
     BendingFracture,
@@ -83,6 +86,18 @@ from morphogen.fracture.ductile import (
     transfer_displacement,
     transfer_state,
 )
+from morphogen.fracture.front import (
+    CrackFront,
+    CrackFrontProblem,
+    FrontMotion,
+    PlaneToughness,
+    SpecimenGrowth,
+    body_kernel,
+    front_toughness,
+    plate_kernel,
+    wide_front_toughness,
+)
+from morphogen.fracture.front_size import ToughnessSize, specimen_stiffness, toughness_size
 from morphogen.fracture.lefm import (
     XFEM,
     Crack,
@@ -166,6 +181,8 @@ __all__ = [
     "Crack",
     "CrackEnergy",
     "CrackEnergyProblem",
+    "CrackFront",
+    "CrackFrontProblem",
     "CrackSolution",
     "Disorder",
     "DissipationControl",
@@ -175,19 +192,23 @@ __all__ = [
     "FractureCell",
     "FractureRose",
     "FrontGrowth",
+    "FrontMotion",
     "Interfaces",
     "KinkedCrack",
     "KinkedGrowth",
     "PhaseField",
     "PhaseFieldProblem",
     "PhaseFieldResult",
+    "PlaneToughness",
     "PointBulk",
     "Propagation",
     "SectionFracture",
     "SectionSolid",
     "SectionSpecimen",
+    "SpecimenGrowth",
     "SurfaceCrack",
     "Toughness",
+    "ToughnessSize",
     "Trapezoidal",
     "XuNeedleman",
     "YangThouless",
@@ -195,6 +216,7 @@ __all__ = [
     "affine_motion",
     "beam_stiffness",
     "bending_fracture",
+    "body_kernel",
     "choose_advance",
     "cohesive_zone_length",
     "conforming_work_of",
@@ -212,6 +234,7 @@ __all__ = [
     "energy_release_rate",
     "face_forces",
     "fracture_rose",
+    "front_toughness",
     "graph_cut_energy",
     "insert_interfaces",
     "inside_elements",
@@ -232,6 +255,7 @@ __all__ = [
     "phase_field_fracture",
     "phase_mesh",
     "phases_at",
+    "plate_kernel",
     "propagate",
     "propagate_ductile",
     "propagate_front",
@@ -243,11 +267,14 @@ __all__ = [
     "sent_factor",
     "snap_front",
     "solve_crack",
+    "specimen_stiffness",
     "through_voids",
+    "toughness_size",
     "traction",
     "transfer_displacement",
     "transfer_state",
     "turon_strength",
+    "wide_front_toughness",
     "with_grains",
     "with_phases",
     "without_voids",

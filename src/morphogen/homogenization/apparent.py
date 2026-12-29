@@ -111,9 +111,10 @@ MAGNETIC = ("magnetization_curve", "magnetostriction", "field_stiffening")
 #: The micromagnetics of a voxel image (:mod:`morphogen.homogenization.micromagnetics`):
 #: the hysteresis loop of the domains of its ferromagnetic phases
 MICROMAGNETIC = ("hysteresis", "reversal_curves")
-#: The effective crack energy of a voxel image (:mod:`morphogen.fracture.crack_energy`): the
-#: least energy of a crack through its cell in each direction
-CRACK = ("crack_energy",)
+#: The cracks of a voxel image: the least energy of one through its cell in each direction
+#: (:mod:`morphogen.fracture.crack_energy`), and the fronts of those held in its planes
+#: (:mod:`morphogen.fracture.front`)
+CRACK = ("crack_energy", "crack_front")
 #: The properties of the flow of a fluid through the pores (the void phases) of a voxel
 #: image: ``hydraulic_permeability``, the tensor of Darcy's law
 #: (:mod:`morphogen.homogenization.flow`), and ``acoustic``, the parameters of the
@@ -593,6 +594,7 @@ def homogenize(
     panel: dict | None = None,
     micromagnetics: dict | None = None,
     crack_energy: dict | None = None,
+    crack_front: dict | None = None,
 ) -> dict[str, Apparent | Response | PathResult | dict]:
     """Apparent properties of ``sample`` for every pair (property, boundary condition).
 
@@ -705,7 +707,10 @@ def homogenize(
     its bounds (:mod:`morphogen.fracture.crack_energy`), from the toughness given in the
     options ``crack_energy`` (:func:`~morphogen.fracture.crack_energy.crack_energy_options`;
     the voids of the ``materials`` have none); anisotropic toughnesses turn with the
-    ``grains``.
+    ``grains``. ``crack_front`` (a voxel image, ``periodic``): the toughness of its planes for
+    the cracks held in them, whose fronts the tough places hold back
+    (:mod:`morphogen.fracture.front`), with the options ``crack_front``
+    (:func:`~morphogen.fracture.front.crack_front_options`).
 
     ``fracture`` (voxel images; a :class:`~morphogen.fracture.phasefield.PhaseField`, or
     a mapping of its parameters with the options ``staggered_tol``, ``max_staggered`` and
@@ -980,6 +985,14 @@ def homogenize(
             checkpoint()
             out[f"crack_energy.{bc}"] = run_crack_energy(
                 sample, crack_energy, voids=[p for p, m in materials.items() if m.void],
+                grains=grains, orientations=orientations,
+            )  # fmt: skip
+        if "crack_front" in props and bc == "periodic":
+            from morphogen.fracture.front import run_crack_front
+
+            checkpoint()
+            out[f"crack_front.{bc}"] = run_crack_front(
+                sample, crack_front, voids=[p for p, m in materials.items() if m.void],
                 grains=grains, orientations=orientations,
             )  # fmt: skip
         if "magnetization_curve" in props and bc == "periodic":
