@@ -25,9 +25,9 @@ holes = Biholar(pitch=10.0, large=9.5, small=7.5, rows=5, columns=5)  # mm
 sheet = ConfinedBiholar(holes, Rubber(0.22, plane="generalized"))  # E in MPa, thick
 
 answer = sheet.compress(squeeze=0.155, to=0.045)  # lateral strain, then the vertical one
-answer.regime                   # "iii"
-answer.strain, answer.stress    # the curve, folds included
-answer.reading.loop             # the energy of a cycle (mJ, for a thickness of 1 mm)
+answer.regime  # "iii"
+answer.strain, answer.stress  # the curve, folds included
+answer.reading.loop  # the energy of a cycle (mJ, for a thickness of 1 mm)
 print(answer.reading.report())  # folds, snaps, loop, states of rest
 ```
 
@@ -60,7 +60,7 @@ to the edge. `plates="free"` lets the two plates follow the sheet during the squ
 from morphogen.snapping import transitions
 
 limits = transitions(sheet, low=0.10, high=0.165)
-limits.falls, limits.turns, limits.strain   # 0.131, 0.147, 0.017
+limits.falls, limits.turns, limits.strain  # 0.131, 0.147, 0.017
 ```
 
 For the slab of Florijn et al., 35 mm thick, the tests give 0.143 and 0.163. **The plane models put
@@ -72,7 +72,7 @@ with the clamps of the authors (limits at 0.129 and 0.146) and the comparison:
 ```python
 from morphogen.validation.confined_biholar import compare
 
-print(compare().report())   # a few minutes
+print(compare().report())  # a few minutes
 ```
 
 ## Holes that close
@@ -89,8 +89,8 @@ from morphogen.snapping import Touch
 deep = ConfinedBiholar(holes, Rubber(0.22, plane="stress"), touch=Touch(skin=0.05))
 state = deep.squeezed(0.10)
 path = deep.loading.drive(state, "press", 0.33 * deep.travel, steps=12, jump=True)
-deep.sheet.contact_force(path.last.u)   # the force through the edges that touch (N)
-deep.sheet.crossings(path.last.u)       # 0: no edge goes through another
+deep.sheet.contact_force(path.last.u)  # the force through the edges that touch (N)
+deep.sheet.crossings(path.last.u)  # 0: no edge goes through another
 ```
 
 The contact has no friction, and is that of a hole with itself. A closed hole ends in two creases,
@@ -107,8 +107,8 @@ from morphogen.snapping import compare_orders
 
 moves = {"squeeze": sheet.push(0.20), "press": 0.03 * sheet.travel}
 orders = compare_orders(sheet.loading, moves)
-orders.one        # False: the sheet remembers which came first
-released = sheet.decompress(0.20)   # that branch, followed as the press is released
+orders.one  # False: the sheet remembers which came first
+released = sheet.decompress(0.20)  # that branch, followed as the press is released
 ```
 
 ## Any sheet, any path
@@ -133,7 +133,7 @@ loading = Loading(block, {"press": press}, fixed=held)
 
 path = loading.follow(loading.start(), "press", within=(-0.1, 2.0), step=0.1)
 read_path(path).regime
-block.write("block.vtu", path.last.u)      # for ParaView
+block.write("block.vtu", path.last.u)  # for ParaView
 ```
 
 * `drive` moves a control as a machine does. At a fold it stops, or snaps with `jump=True` and records
@@ -150,10 +150,15 @@ displacement.
 ```python
 from morphogen.snapping import design_loop
 
-design = design_loop(0.1, [Biholar.of(0.125, 0.3), Biholar.of(0.15, 0.3)],
-                     Rubber(0.22, plane="stress"), bracket=(0.07, 0.20), to=0.08)
-design.biholar, design.squeeze   # holes of 10.25 and 7.25 mm, squeezed by 0.131
-design.loop, design.error        # 0.1 mJ, changed by 42 % at most
+design = design_loop(
+    0.1,
+    [Biholar.of(0.125, 0.3), Biholar.of(0.15, 0.3)],
+    Rubber(0.22, plane="stress"),
+    bracket=(0.07, 0.20),
+    to=0.08,
+)
+design.biholar, design.squeeze  # holes of 10.25 and 7.25 mm, squeezed by 0.131
+design.loop, design.error  # 0.1 mJ, changed by 42 % at most
 ```
 
 The squeeze gives the energy; the holes are those whose loop changes least when the ligaments are
