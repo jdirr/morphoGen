@@ -119,6 +119,8 @@ morphogen.analysis: percolation_anisotropy
 morphogen.analysis: percolation_exponent
 morphogen.analysis: percolation_scaling
 morphogen.analysis: percolation_threshold
+morphogen.analysis: periodic_distance
+morphogen.analysis: periodic_skeleton
 morphogen.analysis: persistence
 morphogen.analysis: phase_fractions
 morphogen.analysis: pore_size_function
@@ -412,6 +414,8 @@ morphogen.analysis.surface.crofton_weights(directions, spacing=(1.0, 1.0, 1.0))
 morphogen.analysis.surface.interface_density(data, spacing, *, periodic, directions=13)
 morphogen.analysis.surface.specific_surface(image, phase=1, *, directions=13, periodic=None)
 morphogen.analysis.surface.transitions(data, d, periodic)
+morphogen.analysis.thinning.periodic_distance(mask)
+morphogen.analysis.thinning.periodic_skeleton(mask, depth=None)
 morphogen.analysis.topology.Betti(b0, b1, b2, euler)
 morphogen.analysis.topology.betti_numbers(image, phase=1)
 morphogen.analysis.topology.connectivity_density(image, phase=1)
@@ -10793,12 +10797,20 @@ morphogen.optimization: METHODS
 morphogen.optimization: MMA
 morphogen.optimization: OBJECTIVES
 morphogen.optimization: CellDesign
+morphogen.optimization: CellFamily
+morphogen.optimization: CellJoint
 morphogen.optimization: CellOptimization
+morphogen.optimization: ConductionBound
 morphogen.optimization: Coverage
 morphogen.optimization: DensityFilter
+morphogen.optimization: DensityLaw
 morphogen.optimization: FractureDesign
+morphogen.optimization: GridPart
+morphogen.optimization: HeatDesign
+morphogen.optimization: HeatOptimization
 morphogen.optimization: IntensityDesign
 morphogen.optimization: IntensityOptimization
+morphogen.optimization: MeshPart
 morphogen.optimization: MorphingDesign
 morphogen.optimization: MorphingOptimization
 morphogen.optimization: MorphingTarget
@@ -10807,6 +10819,9 @@ morphogen.optimization: Symmetry
 morphogen.optimization: UnitDesign
 morphogen.optimization: UnitOptimization
 morphogen.optimization: UnitSet
+morphogen.optimization: cell_frame
+morphogen.optimization: cell_joint
+morphogen.optimization: conduction_bound
 morphogen.optimization: conductivity_bounds
 morphogen.optimization: count_hinges
 morphogen.optimization: cvar
@@ -10814,11 +10829,16 @@ morphogen.optimization: fibre_chains
 morphogen.optimization: hat_filter
 morphogen.optimization: heaviside
 morphogen.optimization: initial_density
+morphogen.optimization: load_heat_config
 morphogen.optimization: load_optimization_config
+morphogen.optimization: model_law
 morphogen.optimization: optimize_fracture
+morphogen.optimization: run_heat_design
 morphogen.optimization: run_optimization
+morphogen.optimization: sample_law
 morphogen.optimization: tensor_properties
 morphogen.optimization: unit_coverage
+morphogen.optimization: wall_conductivity
 morphogen.optimization.cell.ELASTIC_CASES
 morphogen.optimization.cell.PeriodicCell(shape, spacing=(1.0, 1.0, 1.0), *, physics='elastic', material=None, cases=None, tol=1e-07, maxiter=None)
 morphogen.optimization.cell.PeriodicCell.derivative(self, energies, i, j)
@@ -10826,6 +10846,36 @@ morphogen.optimization.cell.PeriodicCell.n_cases
 morphogen.optimization.cell.PeriodicCell.pairs(self)
 morphogen.optimization.cell.PeriodicCell.solve(self, scale)
 morphogen.optimization.cell.THERMAL_CASES
+morphogen.optimization.family.CellFamily(solid, *, voxel_size=1.0, width=2.0, skeleton=True, held=None, name='cell')
+morphogen.optimization.family.CellFamily.densities(self, count=9)
+morphogen.optimization.family.CellFamily.density
+morphogen.optimization.family.CellFamily.framed(self, width=1, kind='faces')
+morphogen.optimization.family.CellFamily.from_design(cls, design, *, refinement=2, **options)
+morphogen.optimization.family.CellFamily.from_microstructure(cls, micro, voxels=64, *, phase=1, **options)
+morphogen.optimization.family.CellFamily.image(self, density)
+morphogen.optimization.family.CellFamily.law(self, densities=None, **options)
+morphogen.optimization.family.CellFamily.member(self, density)
+morphogen.optimization.family.CellFamily.microstructure(self, density, domain=None)
+morphogen.optimization.family.CellFamily.min_density
+morphogen.optimization.family.CellFamily.offset(self, density)
+morphogen.optimization.family.CellFamily.planar
+morphogen.optimization.family.DensityLaw(densities, conductivity=None, stiffness=None, solid_conductivity=None, void=0.0, planar=False, name='cell', _curves=<factory>)
+morphogen.optimization.family.DensityLaw.check(self)
+morphogen.optimization.family.DensityLaw.conductivity_at(self, density, *, slope=False)
+morphogen.optimization.family.DensityLaw.from_dict(cls, data)
+morphogen.optimization.family.DensityLaw.leave_one_out(self, key='conductivity')
+morphogen.optimization.family.DensityLaw.load(cls, path)
+morphogen.optimization.family.DensityLaw.material(self, density, *, rotation=None, solid_density=None)
+morphogen.optimization.family.DensityLaw.max_density
+morphogen.optimization.family.DensityLaw.min_density
+morphogen.optimization.family.DensityLaw.save(self, path)
+morphogen.optimization.family.DensityLaw.stiffness_at(self, density, *, slope=False)
+morphogen.optimization.family.DensityLaw.to_dict(self)
+morphogen.optimization.family.FRAMES
+morphogen.optimization.family.PHYSICS
+morphogen.optimization.family.cell_frame(shape, width=1, kind='faces')
+morphogen.optimization.family.model_law(model, densities, *, voxels=48, parameter='volume_fraction', cell_size=1.0, seed=0, phase=1, supersampling=1, **options)
+morphogen.optimization.family.sample_law(cells, densities, *, physics=('thermal',), material=None, void=0.0, tol=1e-05, name='cell')
 morphogen.optimization.filters.DensityFilter(shape, radius)
 morphogen.optimization.filters.DensityFilter.transpose(self, g)
 morphogen.optimization.filters.SYMMETRIES
@@ -10846,6 +10896,68 @@ morphogen.optimization.fracture.cvar(values, alpha=0.5, *, worst='low')
 morphogen.optimization.fracture.load_fracture_config(source, *, base_dir=None)
 morphogen.optimization.fracture.optimize_fracture(shape=(48, 48), *, width=1.0, solid=None, disorder=None, objective='work', direction=0.0, volume_fraction=0.35, batch=4, alpha=0.5, iterations=200, move=0.012, filter_radius=2.5, gray=0.04, beta_start=1.0, beta_factor=1.5, beta_max=128.0, gate=0.005, beta_patience=8, beta_interval=20, strain=0.02, steps=20, sweeps=2, local_volume=None, initial=None, dip=0.5, smooth_gradient=True, temperature=0.05, seed=None, jobs=1, checkpoint=None, checkpoint_every=10, resume=False, callback=None)
 morphogen.optimization.fracture.run_fracture_design(cfg, callback=None)
+morphogen.optimization.heat.CELLS
+morphogen.optimization.heat.ConductionBound(value, relaxed, density, iterations=0)
+morphogen.optimization.heat.ConductionBound.gap
+morphogen.optimization.heat.GENTLE
+morphogen.optimization.heat.HeatDesign(optimization, layout, grading, density, frames, state, relaxed_compliance, history=<factory>, iterations=0, converged=False, time_s=0.0, bound=None, resolved=<factory>)
+morphogen.optimization.heat.HeatDesign.certify(self, **options)
+morphogen.optimization.heat.HeatDesign.compliance
+morphogen.optimization.heat.HeatDesign.draw(self, cell_size, voxels)
+morphogen.optimization.heat.HeatDesign.drawing(self, cell_size, voxels=16)
+morphogen.optimization.heat.HeatDesign.excess
+morphogen.optimization.heat.HeatDesign.fields(self)
+morphogen.optimization.heat.HeatDesign.max_rise
+morphogen.optimization.heat.HeatDesign.part
+morphogen.optimization.heat.HeatDesign.resolve(self, cell_size, voxels=16)
+morphogen.optimization.heat.HeatDesign.summary(self)
+morphogen.optimization.heat.HeatDesign.temperature
+morphogen.optimization.heat.HeatDesign.volume_fraction
+morphogen.optimization.heat.HeatOptimization(part, volume_fraction, *, cell='solid', conductivity=1.0, void=0.001, family=None, density=None, widths=(0.05, 1.0), layout=None, penalty=3.0, filter_radius=None, projection=64.0, iterations=300, tolerance=0.0001, move=0.2, law_samples=9)
+morphogen.optimization.heat.HeatOptimization.cells(self, grading, frames=None)
+morphogen.optimization.heat.HeatOptimization.n_grading
+morphogen.optimization.heat.HeatOptimization.run(self, callback=None)
+morphogen.optimization.heat.HeatOptimization.settings(self)
+morphogen.optimization.heat.SHADES
+morphogen.optimization.heat.SHARPEN
+morphogen.optimization.heat.conduction_bound(part, volume_fraction, *, conductivity=1.0, void=0.001, tolerance=0.002, iterations=100)
+morphogen.optimization.heat.wall_conductivity(widths, high=1.0, low=0.0, *, slope=False)
+morphogen.optimization.heat_parts.GridPart(size, shape, conditions, *, mask=None, origin=(0.0, 0.0, 0.0))
+morphogen.optimization.heat_parts.GridPart.gram(self, rise)
+morphogen.optimization.heat_parts.GridPart.image(self, values, name='density')
+morphogen.optimization.heat_parts.GridPart.mean_gradient(self, rise)
+morphogen.optimization.heat_parts.GridPart.refined(self, factor)
+morphogen.optimization.heat_parts.HeatPart()
+morphogen.optimization.heat_parts.HeatPart.filter(self, radius)
+morphogen.optimization.heat_parts.HeatPart.gram(self, rise)
+morphogen.optimization.heat_parts.HeatPart.matrix(self, conductivity)
+morphogen.optimization.heat_parts.HeatPart.mean_gradient(self, rise)
+morphogen.optimization.heat_parts.HeatPart.n_elements
+morphogen.optimization.heat_parts.HeatPart.n_nodes
+morphogen.optimization.heat_parts.HeatPart.simplicial
+morphogen.optimization.heat_parts.HeatPart.solve(self, conductivity, *, tol=1e-08, start=None)
+morphogen.optimization.heat_parts.HeatPart.volume
+morphogen.optimization.heat_parts.HeatState(part, conductivity, rise)
+morphogen.optimization.heat_parts.HeatState.temperature
+morphogen.optimization.heat_parts.MeshPart(mesh, conditions)
+morphogen.optimization.heat_parts.PLANAR_DIRECT
+morphogen.optimization.heat_parts.SimplexPart(nodes, elements, gradients, volumes, *, load, exchange, held, sink=0.0, thickness=1.0, owner=None)
+morphogen.optimization.heat_parts.SimplexPart.dual(self, rise, low, high, volume)
+morphogen.optimization.heat_parts.SimplexPart.gram(self, rise)
+morphogen.optimization.heat_parts.SimplexPart.mean_gradient(self, rise)
+morphogen.optimization.heat_parts.SimplexPart.simplicial
+morphogen.optimization.heat_run.CHECKS
+morphogen.optimization.heat_run.DESIGN
+morphogen.optimization.heat_run.FAMILY
+morphogen.optimization.heat_run.HeatDesignConfig(part, design, family, bound, resolve, directory, name, image, drawing, base, source)
+morphogen.optimization.heat_run.HeatDesignConfig.build_family(self)
+morphogen.optimization.heat_run.HeatDesignConfig.build_part(self)
+morphogen.optimization.heat_run.IMAGE_FORMATS
+morphogen.optimization.heat_run.PART
+morphogen.optimization.heat_run.SOURCES
+morphogen.optimization.heat_run.build_heat_design(cfg)
+morphogen.optimization.heat_run.load_heat_config(source, *, base_dir=None)
+morphogen.optimization.heat_run.run_heat_design(cfg, callback=None)
 morphogen.optimization.intensity.CHECKING
 morphogen.optimization.intensity.INTENSITY_INITIAL
 morphogen.optimization.intensity.IntensityDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, retention=<factory>, base=None, domain=None, seed=0, training=<factory>, validation=<factory>)
@@ -10869,6 +10981,11 @@ morphogen.optimization.intensity.IntensityOptimization.settings(self)
 morphogen.optimization.intensity.RISKS
 morphogen.optimization.intensity.TRAINING
 morphogen.optimization.intensity.statistics(found)
+morphogen.optimization.joints.CellJoint(axis, cells, length, conductivities, stack, series, resistance, contact, connected)
+morphogen.optimization.joints.CellJoint.efficiency
+morphogen.optimization.joints.CellJoint.equivalent_length
+morphogen.optimization.joints.CellJoint.summary(self)
+morphogen.optimization.joints.cell_joint(first, second, axis=0, *, cells=2, conductivity=1.0, void=0.001, voxel_size=1.0, tol=1e-06)
 morphogen.optimization.mma.MMA(n, m, xmin, xmax, *, move=0.5, asyinit=0.5, asyincr=1.2, asydecr=0.7, c=1000.0)
 morphogen.optimization.mma.MMA.reset(self, fresh=None)
 morphogen.optimization.mma.MMA.update(self, x, f0, df0, fval, dfdx)
@@ -10914,7 +11031,7 @@ morphogen.optimization.topology.CellDesign.planar
 morphogen.optimization.topology.CellDesign.properties(self, tensor=None)
 morphogen.optimization.topology.CellDesign.refined_properties(self, factor=2, *, tol=1e-06)
 morphogen.optimization.topology.CellDesign.to_microstructure(self, domain=None, *, smoothing=0.0)
-morphogen.optimization.topology.CellOptimization(shape, volume_fraction, *, objective='bulk_modulus', material=None, voxel_size=1.0, method='mma', penalty=3.0, filter_radius=1.5, projection=0.0, symmetry='cubic', stiffness_floor=0.001, iterations=200, tolerance=None, move=0.2, target=None, min_stiffness=0.05, evolution_rate=0.02, initial='centered_void', solver_tol=0.0001, target_error='absolute', max_conductivity=None, flip_limit=0.02, relaxation=0.02, window=5)
+morphogen.optimization.topology.CellOptimization(shape, volume_fraction, *, objective='bulk_modulus', material=None, voxel_size=1.0, method='mma', penalty=3.0, filter_radius=1.5, projection=0.0, symmetry='cubic', stiffness_floor=0.001, iterations=200, tolerance=None, move=0.2, target=None, min_stiffness=0.05, evolution_rate=0.02, initial='centered_void', solver_tol=0.0001, target_error='absolute', max_conductivity=None, flip_limit=0.02, relaxation=0.02, window=5, held_solid=None, held_void=None)
 morphogen.optimization.topology.CellOptimization.extra_constraints(self)
 morphogen.optimization.topology.CellOptimization.initial_design(self, rng)
 morphogen.optimization.topology.CellOptimization.objective_value(self, tensor, cell, energies, iteration)

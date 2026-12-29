@@ -180,7 +180,8 @@ src/morphogen/
     ...               one module per family of models (see models.md)
   automata/           cellular automata, reaction-diffusion, growth; on lattices and tilings
   design/             tile assemblies, constraint solvers, rigidity of frameworks, search
-  optimization/       topology optimization of periodic cells (MMA); active structures
+  optimization/       topology optimization of periodic cells (MMA); graded cells, parts for heat;
+                      active structures
   iga/                isogeometric analysis of NURBS patches; shape optimization
   mesh/               meshes
     tetra.py          TetMesh: 4-node or 10-node tetrahedra of a box

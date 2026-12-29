@@ -1367,6 +1367,8 @@ class UnitOptimization(CellOptimization):
     flipping alone exact; ``flip_limit`` 0.05 by default (two units at least: an
     exchange), ``relaxation``, ``window`` and ``tolerance`` as for cells."""
 
+    _holds = False  # whole units, no voxels held
+
     def __init__(
         self,
         units,

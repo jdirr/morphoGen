@@ -125,6 +125,7 @@ from morphogen.analysis.surface import (
     interface_density,
     specific_surface,
 )
+from morphogen.analysis.thinning import periodic_distance, periodic_skeleton
 from morphogen.analysis.topology import (
     Betti,
     betti_numbers,
@@ -240,6 +241,8 @@ __all__ = [
     "percolation_exponent",
     "percolation_scaling",
     "percolation_threshold",
+    "periodic_distance",
+    "periodic_skeleton",
     "persistence",
     "phase_fractions",
     "pore_size_function",

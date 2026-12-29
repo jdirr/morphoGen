@@ -646,6 +646,49 @@ outputs:
 Results: `fracture_design.json` (settings, summary, certification and motifs),
 `history.csv` and `rose.csv`.
 
+The parts designed for the conduction of heat
+([design.md](design.md#parts-designed-for-the-conduction-of-heat)) are run by `morphogen optimize`
+from a section `heat_design`:
+
+```yaml
+heat_design:
+  size: [200, 200, 1]        # a box and its elements (nz = 1: a planar part), or
+  grid: [80, 80, 1]
+  # part: bracket.step       # a CAD file, or {box: ..., holes: [...]} as in morphogen structure
+  # mesh: 2.0                # the size of its tetrahedra (and unit, file_unit)
+  conductivity: 1.0          # of the material
+  void: 1.0e-3               # the conductivity of the void over it
+  volume_fraction: 0.275     # required
+  conditions:                # required: those of a section structure.thermal, steady, their
+    - {type: source, value: 5.0e-4}      # sinks all at one temperature
+    - {type: temperature, value: 0, plane: {x: min}, box: [[0, 90, 0], [0, 110, 1]]}
+  cell: graded               # solid | uniform | graded | aligned | walls
+  family:                    # of uniform (with its density), graded and aligned cells, one of
+    design: {grid: [48, 48, 1], volume_fraction: 0.5, objective: conductivity}   # a cell to
+                             # optimize (a section optimization), model (of the registry),
+                             # start (a realization, .json) or law (a DensityLaw saved)
+    refinement: 2            # of a design; voxels: 64 for a model or a start
+    width: 2.0               # of the skeleton kept, in voxels (skeleton: false: none)
+    frame: {width: 1, kind: faces}   # optional: faces | edges, held in every cell
+    samples: 9               # densities homogenized for its law
+  # widths: [0.05, 1.0]      # of walls: the least and the largest, fractions of the cell
+  layout: true               # may an element be void? (always for solid and uniform)
+  filter_radius: 7.5         # a length of the part (3 elements by default)
+  iterations: 300
+  bound: {tolerance: 2.0e-3, iterations: 100}   # true by default; false: none
+  resolve: {cell_size: 5.0, voxels: 16}   # or a list: the cells drawn, and the part solved
+outputs:
+  directory: out/heat_sink
+  name: plate
+  image: [vti]               # density, grading or widths, flux and temperature
+  drawing: [vti]             # the cells drawn
+```
+
+Results: `heat_design.json` (settings, compliance, bound, largest rise of temperature, the
+drawings solved, the law of the cells), `history.csv` and the images; `<name>.vtu` for a part of
+a CAD file, whose cells cannot be drawn. The `optimization` of a cell takes no voxels held: they are
+in the Python interface (`held_solid`, `held_void` of `CellOptimization`).
+
 Laser-architectured sheets have their own configuration files (`morphogen laser`,
 [laser.md](laser.md)): a `laser_sheet` section (the material, a preset or a mapping
 `preset` + changes; the `treatment` and its `alloying`; the `configuration`, single or
@@ -783,7 +826,7 @@ learning:
 | `morphogen template [NAME] [-o FILE]` | example configurations |
 | `morphogen info` | versions, threads, models, the GPU (or why none is usable) |
 | `morphogen doctor [NAME ...] [--quick] [--json]` | the programs (MMG, CalculiX, ParaView, Code_Aster, OpenSG, OpenFOAM, OpenRadioss, MPI, AMITEX_FFTP, MFront, Blender, ffmpeg) and the Python packages (the extras, MGIS, FEniCSx, mpi4py, h5py) that morphoGen uses when they are installed: each one found or missing, where, its version, an environment variable that names nothing, how to install it; `NAME`: only these, with the exit status 1 when one is missing; `--quick`: without running the programs or importing the packages ([installation](installation.md#check-the-installation)) |
-| `morphogen optimize CONFIG [-o DIR] [--seed S]` | topology optimization of a periodic cell |
+| `morphogen optimize CONFIG [-o DIR] [--seed S]` | topology optimization of a periodic cell (`optimization`), a cell designed for its fracture (`fracture_design`), a part designed for the conduction of heat (`heat_design`) |
 | `morphogen laser CONFIG [-o DIR] [--seed S] [--evaluations N] [--no-optimization] [--json]` | laser-architectured sheet: the treatment of its pattern, its tensile test, the reference patterns and the optimization of the laser path |
 | `morphogen lattice CONFIG [-o DIR] [--iterations N] [--no-optimization] [--json]` | lattice structure of struts (a section `lattice`): its frame of beams with stiffened joints, solved whole or cell by cell, the optimization of its radii and the stiffness of its periodic cell ([lattice structures](lattices.md)) |
 | `morphogen alloy ALLOY [--config DIR] [--homogenize] [--shape N] [--seed S] [--json FILE]` | the scales of an alloy described by a tool of alloy design (`.json`, `.yaml`: its phases, fractions, radii and elastic constants; `morphogen.interop.alloys`): the configuration of each scale for `morphogen run`, and their effective elasticity by FFT beside the modulus predicted |

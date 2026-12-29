@@ -26,13 +26,37 @@
   time;
 * :mod:`morphogen.optimization.fracture`: the cells of the plane designed for their fracture,
   stochastic fracture topology optimization (Berkovich & Buehler 2026): the conditional value
-  at risk of their work over realizations of a disordered solid and random directions.
+  at risk of their work over realizations of a disordered solid and random directions;
+* :mod:`morphogen.optimization.family`: the families of a cell, thickened and thinned about its
+  skeleton, their conductivity and stiffness as laws of the density, and frames;
+* :mod:`morphogen.optimization.joints`: how well heat crosses from one cell to another;
+* :mod:`morphogen.optimization.heat`: parts designed for the conduction of heat, of solid or of
+  graded cells, and the certified lower bound of the compliance of every structure of their
+  volume; :mod:`morphogen.optimization.heat_parts`, their finite elements (grids, CAD files);
+  :mod:`morphogen.optimization.heat_run`, their configuration files (``morphogen optimize``).
 """
 
 from morphogen.optimization.cell import PeriodicCell
+from morphogen.optimization.family import (
+    CellFamily,
+    DensityLaw,
+    cell_frame,
+    model_law,
+    sample_law,
+)
 from morphogen.optimization.filters import DensityFilter, Symmetry, heaviside
 from morphogen.optimization.fracture import FractureDesign, cvar, optimize_fracture
+from morphogen.optimization.heat import (
+    ConductionBound,
+    HeatDesign,
+    HeatOptimization,
+    conduction_bound,
+    wall_conductivity,
+)
+from morphogen.optimization.heat_parts import GridPart, MeshPart
+from morphogen.optimization.heat_run import load_heat_config, run_heat_design
 from morphogen.optimization.intensity import IntensityDesign, IntensityOptimization
+from morphogen.optimization.joints import CellJoint, cell_joint
 from morphogen.optimization.mma import MMA
 from morphogen.optimization.morphing import (
     MorphingDesign,
@@ -65,12 +89,20 @@ __all__ = [
     "MMA",
     "OBJECTIVES",
     "CellDesign",
+    "CellFamily",
+    "CellJoint",
     "CellOptimization",
+    "ConductionBound",
     "Coverage",
     "DensityFilter",
+    "DensityLaw",
     "FractureDesign",
+    "GridPart",
+    "HeatDesign",
+    "HeatOptimization",
     "IntensityDesign",
     "IntensityOptimization",
+    "MeshPart",
     "MorphingDesign",
     "MorphingOptimization",
     "MorphingTarget",
@@ -79,6 +111,9 @@ __all__ = [
     "UnitDesign",
     "UnitOptimization",
     "UnitSet",
+    "cell_frame",
+    "cell_joint",
+    "conduction_bound",
     "conductivity_bounds",
     "count_hinges",
     "cvar",
@@ -86,9 +121,14 @@ __all__ = [
     "hat_filter",
     "heaviside",
     "initial_density",
+    "load_heat_config",
     "load_optimization_config",
+    "model_law",
     "optimize_fracture",
+    "run_heat_design",
     "run_optimization",
+    "sample_law",
     "tensor_properties",
     "unit_coverage",
+    "wall_conductivity",
 ]

@@ -70,6 +70,14 @@ def test_all_templates_are_valid(tmp_path):
             with pytest.raises(ConfigError, match="morphogen optimize"):
                 load_config(data)
             continue
+        if "heat_design" in data:
+            from morphogen.optimization.heat_run import build_heat_design, load_heat_config
+
+            sink = build_heat_design(load_heat_config(data, base_dir=tmp_path))
+            assert sink.part.n_elements > 0, name
+            with pytest.raises(ConfigError, match="morphogen optimize"):
+                load_config(data)
+            continue
         cfg = load_config(data, base_dir=tmp_path)
         assert cfg.model.name in mg.list_models(), name
 

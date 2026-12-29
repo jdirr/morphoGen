@@ -357,6 +357,65 @@ direction by 22 to 63 %, and its work depends the least on the direction (D 0.08
 stiffness and its strength, which the objective ignores, are 12 to 29 % lower
 ([theory.md](theory.md) §153).
 
+## Parts designed for the conduction of heat
+
+`morphogen.optimization.HeatOptimization` places a given volume of a conductor in a part, a box or a
+CAD file, so that its heat leaves with the least rise of temperature. The part may be solid or
+filled with graded cells, and the result comes with a certified bound: the compliance below which no
+structure of the same volume can go ([theory notes](theory.md) §415–417).
+
+```python
+from morphogen.optimization import CellFamily, CellOptimization, GridPart, HeatOptimization
+
+# any periodic cell, thickened and thinned about its skeleton
+cell = CellOptimization((48, 48, 1), 0.5, objective="target_conductivity",
+                        target=[0.4342, 0.1791], symmetry="orthotropic",
+                        filter_radius=2, projection=32).run()  # fmt: skip
+family = CellFamily.from_design(cell)
+law = family.law(9, physics=("thermal", "elastic"))  # law.conductivity_at(0.3), law.save(...)
+
+part = GridPart(
+    (200, 100, 1),
+    (100, 50, 1),
+    [
+        {"type": "source", "value": 5e-4},
+        {"type": "temperature", "value": 0, "plane": {"x": "min"}, "box": [[0, 0, 0], [0, 10, 1]]},
+    ],
+)
+design = HeatOptimization(part, 0.275, cell="graded", family=family).run()
+design.certify()
+print(design.compliance, design.excess)  # 331, 20 % above the bound
+print(design.resolve(cell_size=4.0, voxels=16))  # the cells drawn, and the part solved
+```
+
+Which cells to choose:
+
+* `walls` need no family and were the best that can be drawn on the benchmark, 9 % above the
+  bound without a least thickness, 18 % with walls of 5 % of the cell everywhere;
+* `graded` keeps a cell chosen for other reasons (its stiffness, its printing);
+* `solid` for a part without cells; its result improves with the mesh, as its branches get finer;
+* `aligned` turns each cell along the flux. It tells what turning can bring, but the cells do not
+  join and cannot be drawn.
+
+**Cells that must meet.** Members of one family always join. Two cells designed apart may not touch
+at all: `cell_joint(first, second, axis)` gives the resistance of their joint and its efficiency.
+The remedy is to design each around the same frame:
+
+```python
+from morphogen.optimization import cell_frame, cell_joint
+
+frame = cell_frame((48, 48, 1), 1)
+a, b = (CellOptimization((48, 48, 1), 0.4, objective="target_conductivity", target=target,
+                         symmetry="orthotropic", filter_radius=2, projection=32,
+                         held_solid=frame).run().binary
+        for target in ([0.33, 0.12], [0.23, 0.23]))  # fmt: skip
+print(cell_joint(a, b, "x").efficiency)  # 0.97; 0.02 without the frame
+```
+
+`held_solid` and `held_void` work with every method of `CellOptimization`, and count in the volume
+fraction. From a configuration file: `morphogen template optimize_heat_sink -o sink.yaml`, then
+`morphogen optimize sink.yaml` ([configuration.md](configuration.md)).
+
 ## Inverse design of active structures
 
 `morphogen.optimization.MorphingOptimization` places two materials that expand
