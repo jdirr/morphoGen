@@ -210,7 +210,7 @@ SMALLER_THERMAL = {
 SMALLER_IMAGES = {
     "VOXELS = 96  # along the edge of the scan": "VOXELS = 64",
     "MICROGRAPH = 1000  # pixels along each side": "MICROGRAPH = 700",
-    "for candidate in found.candidates[:3]:": "for candidate in found.candidates[:2]:",
+    '"boolean_spheres", "gaussian_excursion"):': '"boolean_spheres"):',
 }
 PAGES = {
     IMAGES: SMALLER_IMAGES,

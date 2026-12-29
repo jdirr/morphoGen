@@ -251,14 +251,14 @@ print(particles.count, particles.moments(1))  # 70 particles of equivalent radiu
 Which model is this? `identification.identify` fits each candidate to the fraction and
 the specific surface of the image by its closed forms, simulates it in the box of the
 image on voxels of its size, calibrates its length so that its simulated images have the
-specific surface of the image, and scores how well they reproduce the rest: the shape of
-the covariance and the contact distributions of balls and segments, which were not
-fitted:
+specific surface of the image, and scores how well they reproduce the rest, which was not
+fitted: the shape of the covariance, the contact distributions of balls and segments, and
+the Euler characteristic of the phase eroded and dilated by balls (its Euler curve):
 
 ```python
 found = identification.identify(phases)
 print(found.table())
-# hardcore_spheres  0.0449 ...   boolean_spheres  0.0595 ...   gaussian_excursion  0.1598 ...
+# hardcore_spheres  0.1842 ...   boolean_spheres  0.2751 ...   gaussian_excursion  0.5927 ...
 best = found.best.model
 print(best.to_config())  # hard spheres of radius 1.31 at a fraction of 0.22
 ```
@@ -302,6 +302,7 @@ fig.savefig("morphology_identification.png", dpi=110)
 * The theory notes: random sets probed by structuring elements and Miles' formulae (§39),
   the implicit geometry of every model (§75), the measures of the implicit geometry
   (§104), the exact functionals of unions of balls and of their sections (§105), the
-  identification of a model from an image (§106) and the models of images (§107).
+  identification of a model from an image (§106), the models of images (§107), and the
+  curves of a phase eroded and dilated, used to identify its model (§441, §442).
 * The pages [Measures](measures.md) and [Geometry](geometry.md) of the user guide, and the
   modules `morphogen.morphology` and `morphogen.analysis` of the [API reference](api.md).

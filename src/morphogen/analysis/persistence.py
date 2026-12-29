@@ -46,11 +46,11 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
-from scipy import ndimage
 from scipy.special import erf
 
 from morphogen.analysis.basic import as_array, indicator
 from morphogen.image import VoxelImage
+from morphogen.kernels.distances import distance_map
 
 #: The features of each dimension of the diagrams
 FEATURES = ("components", "tunnels", "cavities")
@@ -107,13 +107,7 @@ def signed_distance(image, phase: int = 1, *, periodic=None, spacing=None) -> np
         raise ValueError(f"phase {phase} is absent from the image or fills it: no distance")
     flags = _flags(image, periodic, x.shape[2] == 1)
     h = _spacing(image, spacing, ndim)
-    # wrapped by half the box along the periodic axes: the nearest voxel then lies within
-    widths = [(math.ceil(n / 2),) * 2 if p else (0, 0) for n, p in zip(x.shape, flags, strict=True)]
-    big = np.pad(x, widths, mode="wrap")
-    inside = ndimage.distance_transform_edt(big, sampling=h)
-    outside = ndimage.distance_transform_edt(~big, sampling=h)
-    core = tuple(slice(w[0], w[0] + n) for w, n in zip(widths, x.shape, strict=True))
-    d = np.where(x, -inside[core], outside[core])
+    d = np.where(x, -distance_map(~x, h, flags), distance_map(x, h, flags))
     return d[:, :, 0] if ndim == 2 else d
 
 

@@ -2,8 +2,10 @@
 
 import numpy as np
 import pytest
+from scipy import ndimage
 
 import morphogen as mg
+from morphogen.kernels.distances import distance_map
 from morphogen.kernels.rsa import random_sequential_addition
 from morphogen.kernels.union import UnionAccelerator
 from morphogen.primitives import Segments, Spheres, with_periodic_images
@@ -97,6 +99,27 @@ def test_periodic_images_reproduce_the_torus(rng):
         foot = s.start[None] + u[..., None] * ab[None]
         inside |= np.any(np.linalg.norm(pts[:, None] - foot, axis=2) <= s.radii[None], axis=1)
     assert np.array_equal(acc.inside(pts), inside)
+
+
+@pytest.mark.parametrize("periodic", [False, True, (True, False, True)])
+@pytest.mark.parametrize("shape", [(11, 10, 9), (12, 1, 7), (1, 1, 8), (2, 2, 2)])
+def test_distance_maps_are_those_of_the_tiled_box(rng, shape, periodic):
+    """Against SciPy's transform of the box between copies of itself along its periodic
+    axes: equal for cubic voxels (roots of whole numbers), to rounding for the others."""
+    flags = np.broadcast_to(periodic, 3)
+    width = [(n, n) if f else (0, 0) for n, f in zip(shape, flags, strict=True)]
+    middle = tuple(slice(a, a + n) for (a, _), n in zip(width, shape, strict=True))
+    for spacing in ((1.0, 1.0, 1.0), (0.5, 0.7, 1.3)):
+        for fraction in (0.05, 0.3, 0.8):
+            inside = rng.random(shape) < fraction
+            inside.flat[rng.integers(inside.size)] = True
+            tiled = ndimage.distance_transform_edt(~np.pad(inside, width, mode="wrap"),
+                                                   sampling=spacing)[middle]  # fmt: skip
+            found = distance_map(inside, spacing, periodic)
+            if spacing[0] == spacing[1]:
+                assert np.array_equal(found, tiled)
+            np.testing.assert_allclose(found, tiled, rtol=1e-14)
+    assert np.isinf(distance_map(np.zeros(shape, dtype=bool), 1.0, periodic)).all()
 
 
 def test_rsa_kernel_places_non_overlapping_spheres(rng):

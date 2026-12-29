@@ -7,10 +7,12 @@ the transposed element). A random closed set is characterized by its Choquet cap
 ``T(K) = P(K hits A) = 1 - Q(K)``, ``Q(K) = P(K inside A^c)``, which for an ergodic set is
 the volume fraction of ``A (+) K'`` in one realization. Pairs of points give the
 covariance (``T({0, h}) = 2 p - C(h)``), segments the lineal path of the complement,
-balls the spherical contact distribution. A grey-level image ``Z`` (a random function) is
-probed by its erosion by pairs of points: the morphological covariance
-``E[min(Z(x), Z(x + h))]``; the Minkowski functionals of its excursion sets ``{Z > u}``
-are curves of the level ``u``.
+balls the spherical contact distribution. The Minkowski functionals of the erosions and
+dilations of ``A`` by balls, its parallel sets, are curves of their radius. A grey-level
+image ``Z`` (a random function) is probed by its erosion by pairs of points: the
+morphological covariance ``E[min(Z(x), Z(x + h))]``; the Minkowski functionals of its
+excursion sets ``{Z > u}`` are curves of the level ``u``. Either family of curves is
+counted in one pass over the image, whatever the number of radii or levels.
 
 Periodic images are probed on the torus; other images by minus sampling: only the
 positions where the element lies inside the box are counted.
@@ -18,6 +20,7 @@ positions where the element lies inside the box are counted.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -26,6 +29,7 @@ from scipy import ndimage
 from morphogen.analysis.basic import as_array, indicator
 from morphogen.analysis.covariance import AxisFunction
 from morphogen.image import VoxelImage
+from morphogen.kernels.distances import distance_map
 
 ELEMENTS = ("ball", "segment", "pair", "cube")
 
@@ -106,20 +110,13 @@ def _ball(mask, spacing, periodic, radii) -> np.ndarray:
         return np.zeros(len(radii))
     if not comp.any():
         return np.ones(len(radii))
-    rmax = float(np.max(radii))
+    dist = distance_map(mask, spacing, periodic)
     if periodic:
-        # wrapped across the faces, a section (one voxel thick) in its plane only
-        pad = min(int(np.ceil(rmax / spacing.min())) + 1, max(mask.shape))
-        width = [(pad, pad) if n > 1 else (0, 0) for n in mask.shape]
-        big = np.pad(comp, width, mode="wrap")
-        dist = ndimage.distance_transform_edt(big, sampling=spacing)
-        dist = dist[tuple(slice(a, a + n) for (a, _), n in zip(width, mask.shape, strict=True))]
         d = np.sort(dist[comp])
         p = float(mask.mean())
         hits = np.searchsorted(d, np.asarray(radii) * (1.0 + 1e-12), side="right")
         return p + hits / mask.size
     # minus sampling: the balls that lie in the box (their centre at r from the faces)
-    dist = ndimage.distance_transform_edt(comp, sampling=spacing)
     margins = [  # a section (one voxel thick): no frame across its plane
         np.minimum(np.arange(n), np.arange(n)[::-1]) * h if n > 1 else np.full(1, np.inf)
         for n, h in zip(mask.shape, spacing, strict=True)
@@ -339,23 +336,141 @@ def morphological_covariance(
     return MorphologicalCovariance(lags, values, float(z.mean()))
 
 
+# -- the Minkowski functionals of a family of sets --------------------------------------
+
+
+def _beyond(level: np.ndarray, count: int, d) -> np.ndarray:
+    """The voxels ``x`` of the sets ``{level <= l}`` in a box whose neighbour ``x + d`` lies
+    outside of it, one number for each ``l``: those of the faces of the box on the side of
+    ``d``, each face without the voxels of the ones before."""
+    found = np.zeros(count + 1, dtype=np.int64)
+    rest = [slice(None)] * 3
+    for axis, c in enumerate(d):
+        if c:
+            face = list(rest)
+            face[axis] = -1 if c > 0 else 0
+            found += np.bincount(level[tuple(face)].ravel(), minlength=count + 1)
+            rest[axis] = slice(0, -1) if c > 0 else slice(1, None)
+    return np.cumsum(found[:count])
+
+
+def _functionals(level: np.ndarray, count: int, spacing, periodic: bool, *,
+                 section: bool = False) -> dict[str, np.ndarray]:  # fmt: skip
+    """The densities of the four Minkowski functionals of the sets of voxels ``{level <= l}``,
+    ``l`` from 0 to ``count - 1``, their cells counted in one pass
+    (:mod:`morphogen.kernels.filtrations`): at each level, those of
+    :func:`~morphogen.analysis.morphology.minkowski`. ``section``: of an image one voxel thick
+    along z, those of its plane (see :func:`parallel_sets`)."""
+    from morphogen.analysis.surface import DIRECTIONS_13, crofton_weights
+    from morphogen.kernels.filtrations import CUBES, PAIRS, SQUARES, VOXELS, count_cells
+
+    shape, h = level.shape, np.asarray(spacing, dtype=float)
+    cells = count_cells(level, count, bool(periodic))
+    voxels, cubes = cells[VOXELS], cells[CUBES]
+    pairs, squares = cells[PAIRS:SQUARES], cells[SQUARES:CUBES]
+
+    def crossings(k):  # per unit length of the lines along the direction k (None: no line)
+        d = DIRECTIONS_13[k]
+        total, ends = level.size, 2 * voxels
+        if not periodic:
+            total = math.prod(max(n - abs(c), 0) for n, c in zip(shape, d, strict=True))
+            if not total:
+                return None
+            ends = ends - _beyond(level, count, d) - _beyond(level, count, [-c for c in d])
+        step = float(np.linalg.norm(np.asarray(d) * h))
+        return (ends - 2 * pairs[k]) / (total * step)
+
+    def flat(a):  # the Euler characteristic per unit area of the sections normal to a
+        b, c = (axis for axis in range(3) if axis != a)
+        area = shape[a] * shape[b] * h[b] * shape[c] * h[c]
+        return (voxels - pairs[b] - pairs[c] + squares[a]) / area
+
+    if section:
+        lines = [v for v in map(crossings, (0, 1, 3, 4)) if v is not None]
+        lines = lines or [np.zeros(count)]  # a single voxel: no line crosses its boundary
+        surface = 4.0 / math.pi * (0.5 * math.pi * np.mean(lines, axis=0))
+        euler = flat(2)
+        curvature = 2.0 * math.pi * euler
+    else:
+        weights = crofton_weights(DIRECTIONS_13, h)
+        surface = np.zeros(count)
+        for k, w in enumerate(weights):
+            along = crossings(k)
+            if along is not None:
+                surface += w * along
+        surface *= 2.0
+        euler = voxels - pairs[:3].sum(axis=0) + squares.sum(axis=0) - cubes
+        euler = euler / float(np.prod(np.asarray(shape) * h))
+        curvature = 2.0 * math.pi * np.mean([flat(a) for a in range(3)], axis=0)
+    return {
+        "volume_fraction": voxels / level.size,
+        "specific_surface": surface,
+        "mean_curvature": curvature,
+        "euler_density": euler,
+    }
+
+
 def minkowski_curves(image, thresholds, *, periodic=None) -> dict[str, np.ndarray]:
     """Densities of the four Minkowski functionals of the excursion sets ``{Z > u}`` of a
     grey-level image for the levels ``thresholds``: the volume fraction, the specific
     surface, the integral of mean curvature and the Euler characteristic per unit
-    volume."""
-    from morphogen.analysis.morphology import minkowski
-
+    volume, those of :func:`~morphogen.analysis.morphology.minkowski` at each level. The
+    image is read once, whatever the number of levels."""
     z = np.asarray(as_array(image))
-    per = _periodic(image, periodic)
-    spacing = tuple(_spacing(image))
+    if z.ndim != 3:
+        raise ValueError("a grey-level image of three dimensions")
     levels = np.atleast_1d(np.asarray(thresholds, dtype=float))
-    out = {
-        k: np.empty(len(levels))
-        for k in ("volume_fraction", "specific_surface", "mean_curvature", "euler_density")
-    }
-    for i, u in enumerate(levels):
-        m = minkowski(VoxelImage((z > u).astype(np.uint8), spacing=spacing, periodic=per), 1)
-        for k in out:
-            out[k][i] = getattr(m, k)
-    return {"thresholds": levels, **out}
+    order = np.argsort(-levels, kind="stable")  # from the smallest set to the largest
+    entry = np.empty(z.shape, dtype=np.int32)
+    for k in range(len(z)):  # the first level below the value of each voxel
+        entry[k] = np.searchsorted(-levels[order], -z[k].astype(float), side="right")
+    curves = _functionals(entry, len(levels), _spacing(image), _periodic(image, periodic))
+    back = np.empty_like(order)
+    back[order] = np.arange(len(order))
+    return {"thresholds": levels, **{k: v[back] for k, v in curves.items()}}
+
+
+def parallel_sets(image, phase: int = 1, radii=None, *, periodic=None) -> dict[str, np.ndarray]:
+    """Densities of the four Minkowski functionals of the parallel sets of ``phase``, as
+    functions of the radius ``r`` (Arns, Knackstedt & Mecke 2004): the phase dilated by a ball
+    of radius ``r`` above zero, eroded by a ball of radius ``-r`` below, the phase itself at
+    zero (:func:`dilation` and :func:`erosion` by digital balls, through
+    :func:`~morphogen.analysis.persistence.signed_distance`: the faces of a box that is not
+    periodic do not erode the phase).
+
+    ``radii`` (length units, in any order) defaults to steps of one voxel from the first
+    erosion that leaves nothing to the first dilation that fills the box. The result has the
+    keys of :func:`minkowski_curves`, ``radii`` in place of ``thresholds``, and the values of
+    :func:`~morphogen.analysis.morphology.minkowski` on each set; the image is read once,
+    whatever the number of radii. Of a section (an image one voxel thick along z), they are
+    those of its plane: the area fraction, ``S_V = 4 L_A / pi`` and ``M_V = 2 pi chi_A``
+    (isotropic media), and the Euler characteristic ``chi_A`` per unit area.
+    """
+    from morphogen.analysis.persistence import signed_distance
+
+    mask = np.asarray(indicator(image, phase))
+    if mask.ndim != 3:
+        raise ValueError("an image of three dimensions (a section: one voxel thick along z)")
+    if mask.dtype.kind == "f":  # partial volumes, cut as by signed_distance
+        mask = mask >= 0.5
+    section = mask.shape[2] == 1
+    per, spacing = _periodic(image, periodic), _spacing(image)
+    if mask.any() and not mask.all():
+        d = signed_distance(mask, periodic=per, spacing=spacing)
+    else:  # no boundary: nothing, or the whole box, at every radius
+        d = np.full(mask.shape, -np.inf if mask.any() else np.inf)
+    if radii is None:
+        step = float(spacing[: 2 if section else 3].min())
+        ends = [v / step * (1.0 - 1e-12) if np.isfinite(v) else 0.0 for v in (d.min(), d.max())]
+        radii = step * np.arange(math.floor(ends[0]), math.ceil(ends[1]) + 1)
+    radii = np.atleast_1d(np.asarray(radii, dtype=float))
+    # a voxel at the distance d is in the set of radius r when d <= r (dilation), d < r
+    # (erosion: farther than -r from the other phases), equal to one part in 10^12
+    bounds = radii * (1.0 + 1e-12)
+    bounds = np.where(radii < 0.0, np.nextafter(bounds, -np.inf), bounds)
+    order = np.argsort(bounds, kind="stable")
+    entry = np.searchsorted(bounds[order], d.ravel()).astype(np.int32).reshape(d.shape)
+    curves = _functionals(entry, len(radii), spacing, per, section=section)
+    back = np.empty_like(order)
+    back[order] = np.arange(len(order))
+    return {"radii": radii, **{k: v[back] for k, v in curves.items()}}
