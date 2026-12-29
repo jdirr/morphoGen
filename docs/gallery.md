@@ -2032,6 +2032,30 @@ morphogen run geodesic_voronoi.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-microcracks
+
+```{image} _static/gallery/microcracks.png
+:alt: microcracks
+:loading: lazy
+```
+
+**`microcracks`** — The marks of the microcracks of a fast crack in PMMA: each opens when a front comes near its germ, and grows until it meets the others; the crack as a whole goes faster than each of them (Guerra et al. 2012).
+
+```bash
+morphogen template microcracks -o microcracks.yaml
+morphogen run microcracks.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/microcracks.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-superposed-tessellation
 
 ```{image} _static/gallery/superposed_tessellation.png
@@ -5690,6 +5714,66 @@ morphogen run homogenization_crack_energy.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/homogenization_crack_energy.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-homogenization-crack-front
+
+```{image} _static/gallery/homogenization_crack_front.png
+:alt: homogenization_crack_front
+:loading: lazy
+```
+
+```{image} _static/gallery/homogenization_crack_front_result.png
+:alt: the result of homogenization_crack_front
+:loading: lazy
+```
+
+**`homogenization_crack_front`** — The toughness of a solid with balls twice as tough as their matrix, by the front of its crack: held by the balls, bowing out between them, and the width of the specimens that measure it.
+
+```bash
+morphogen template homogenization_crack_front -o homogenization_crack_front.yaml
+morphogen run homogenization_crack_front.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/homogenization_crack_front.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-homogenization-crack-onset
+
+```{image} _static/gallery/homogenization_crack_onset.png
+:alt: homogenization_crack_onset
+:loading: lazy
+```
+
+```{image} _static/gallery/homogenization_crack_onset_result.png
+:alt: the result of homogenization_crack_onset
+:loading: lazy
+```
+
+**`homogenization_crack_onset`** — The stress under which the first crack appears in a porous glass, by the strength and the energy together: the finer the pores, the stronger the glass.
+
+*Needs the mesher MMG (extra `mesh`).*
+
+```bash
+morphogen template homogenization_crack_onset -o homogenization_crack_onset.yaml
+morphogen run homogenization_crack_onset.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/homogenization_crack_onset.yaml
 :language: yaml
 ```
 

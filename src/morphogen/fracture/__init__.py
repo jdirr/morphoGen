@@ -29,7 +29,14 @@ bending by the phase-field cohesive zone model, with the closed forms of notched
 the displacements prescribed on sets of their nodes, step after step, which give the forces
 and moments that each set carries (:mod:`morphogen.fracture.section`); and the effective crack
 energy of voxel images, the least energy of a crack through their periodic cell in every
-direction, by maximum flow, with bounds (:mod:`morphogen.fracture.crack_energy`)."""
+direction, by maximum flow, with bounds (:mod:`morphogen.fracture.crack_energy`); the fronts
+of the cracks held in a plane, which tough places hold back: the toughness of the plane in each
+direction, its resistance curve and the jumps of the growth (:mod:`morphogen.fracture.front`),
+and the width of the specimens that measure it (:mod:`morphogen.fracture.front_size`); the onset
+of a crack at a notch, a hole or a corner by the coupled criterion of strength and energy
+(:mod:`morphogen.fracture.onset`), on any body meshed in its plane
+(:mod:`morphogen.fracture.onset_body`), and the first crack of porous cells
+(:mod:`morphogen.fracture.onset_search`)."""
 
 from morphogen.fracture.bending import (
     BendingFracture,
@@ -83,6 +90,18 @@ from morphogen.fracture.ductile import (
     transfer_displacement,
     transfer_state,
 )
+from morphogen.fracture.front import (
+    CrackFront,
+    CrackFrontProblem,
+    FrontMotion,
+    PlaneToughness,
+    SpecimenGrowth,
+    body_kernel,
+    front_toughness,
+    plate_kernel,
+    wide_front_toughness,
+)
+from morphogen.fracture.front_size import ToughnessSize, specimen_stiffness, toughness_size
 from morphogen.fracture.lefm import (
     XFEM,
     Crack,
@@ -119,6 +138,21 @@ from morphogen.fracture.mixed import (
     propagate_kinked,
     solve_crack,
     through_voids,
+)
+from morphogen.fracture.onset import (
+    CrackPath,
+    Onset,
+    hole_path,
+    notch_factor,
+    notch_onset,
+    notch_path,
+)
+from morphogen.fracture.onset_body import body_path
+from morphogen.fracture.onset_search import (
+    CrackOnsetProblem,
+    FirstCrack,
+    first_crack,
+    hot_spots,
 )
 from morphogen.fracture.periodic import CohesiveCell, interface_law, open_cell
 from morphogen.fracture.pfczm import (
@@ -167,28 +201,38 @@ __all__ = [
     "Crack",
     "CrackEnergy",
     "CrackEnergyProblem",
+    "CrackFront",
+    "CrackFrontProblem",
+    "CrackOnsetProblem",
+    "CrackPath",
     "CrackSolution",
     "Disorder",
     "DissipationControl",
     "DuctileGrowth",
     "Exponential",
     "FinitePhaseFieldProblem",
+    "FirstCrack",
     "FractureCell",
     "FractureRose",
     "FrontGrowth",
+    "FrontMotion",
     "Interfaces",
     "KinkedCrack",
     "KinkedGrowth",
+    "Onset",
     "PhaseField",
     "PhaseFieldProblem",
     "PhaseFieldResult",
+    "PlaneToughness",
     "PointBulk",
     "Propagation",
     "SectionFracture",
     "SectionSolid",
     "SectionSpecimen",
+    "SpecimenGrowth",
     "SurfaceCrack",
     "Toughness",
+    "ToughnessSize",
     "Trapezoidal",
     "XuNeedleman",
     "YangThouless",
@@ -196,6 +240,8 @@ __all__ = [
     "affine_motion",
     "beam_stiffness",
     "bending_fracture",
+    "body_kernel",
+    "body_path",
     "choose_advance",
     "cohesive_zone_length",
     "conforming_work_of",
@@ -212,8 +258,12 @@ __all__ = [
     "effective_crack_energy",
     "energy_release_rate",
     "face_forces",
+    "first_crack",
     "fracture_rose",
+    "front_toughness",
     "graph_cut_energy",
+    "hole_path",
+    "hot_spots",
     "insert_interfaces",
     "inside_elements",
     "interface_law",
@@ -227,12 +277,16 @@ __all__ = [
     "material_nodes",
     "net_section_force",
     "notch_exponent",
+    "notch_factor",
+    "notch_onset",
+    "notch_path",
     "open_cell",
     "open_crack",
     "path_gradient",
     "phase_field_fracture",
     "phase_mesh",
     "phases_at",
+    "plate_kernel",
     "propagate",
     "propagate_ductile",
     "propagate_front",
@@ -244,11 +298,14 @@ __all__ = [
     "sent_factor",
     "snap_front",
     "solve_crack",
+    "specimen_stiffness",
     "through_voids",
+    "toughness_size",
     "traction",
     "transfer_displacement",
     "transfer_state",
     "turon_strength",
+    "wide_front_toughness",
     "with_grains",
     "with_phases",
     "without_voids",

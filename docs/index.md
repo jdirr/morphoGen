@@ -101,7 +101,8 @@ learned from the responses.
 **[Break](fracture.md)**
 
 The phase field of fracture on voxel images, cohesive zones, cracks of any surface and
-front, ductile growth; contact, self-contact and friction; high-cycle fatigue.
+front, the toughness of composites and the onset of cracks, ductile growth; contact,
+self-contact and friction; high-cycle fatigue.
 ::::
 
 ::::{container} card

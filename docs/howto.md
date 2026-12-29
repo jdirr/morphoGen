@@ -190,6 +190,25 @@ print(round(poles.at([0, 0, 1]), 1))  # the cube component of the map: 5.7 times
 The grains of a printed part computed by ExaCA are read as a volume, with their
 orientations: [measures](measures.md#grain-structures-computed-by-exaca).
 
+### ... draw the marks of microcracks, or grains that a front sets off?
+
+Ahead of a fast crack in PMMA, a microcrack opens when a front, that of the crack or of another
+microcrack, comes within some distance of its germ. The option `trigger` of `geodesic_voronoi`
+draws the cells of such germs, from a law of distances if it is one:
+
+```python
+from morphogen.models import GeodesicVoronoi
+from morphogen.models.triggered import front_speed
+
+marks = GeodesicVoronoi(  # 27.5 microcracks per mm2, set off at 32 micrometres
+    metric="lp", intensity=27.5e-6, trigger=32.0, front="x", phase_fractions=[1.0], dimension=2
+)
+broken_face = marks.generate(mg.Domain((1000, 1000, 10), periodic=False, unit="um"), seed=1)
+regions = broken_face.labels((200, 200, 1)).data  # each voxel in its mark, 0: the first front
+print(regions.max() + 1, broken_face.attributes["front_speed"])  # faster than each microcrack
+print(front_speed(27.5e-6, 32.0, dimension=2))  # that of a wide crack: 1.18
+```
+
 ### ... get a surface for a printer or a CAD tool?
 
 The zero level of the implicit function of a phase, closed on the faces of the box:
@@ -664,6 +683,51 @@ print({normal: (c.lower, c.upper) for normal, c in cracks.items()})
 ```
 
 In a configuration, the property `crack_energy` ([Fracture](fracture.md#effective-crack-energy)).
+
+### ... find what drives a crack through a plane, and how wide its specimens must be?
+
+A crack held in a plane needs more than the mean toughness of the plane: its front is stopped by
+the tough places. The planes of an image, then strips of several widths cut in them:
+
+```python
+from morphogen.fracture import CrackFrontProblem, front_toughness, toughness_size
+
+tough = {0: 1.0, 1: 2.0}  # the spheres twice as tough
+fronts = front_toughness(micro.voxelize(shape=24), tough, ["z"], planes=4)
+for way, front in fronts.items():  # zx: a crack normal to z that grows along x
+    print(way, front.average, front.mean.mean())  # under a dead load, and what it spends
+wide = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3).generate(
+    mg.Domain((32.0, 32.0, 8.0), periodic=True), seed=1
+)
+image3 = wide.voxelize(shape=(128, 128, 32))
+planes = [CrackFrontProblem.from_image(image3, tough, index=i) for i in (0, 16)]
+specimens = toughness_size(planes, [1, 2, 4, 8], stiffness=(0.0, 1.0))  # a dead load, a beam
+print(specimens.limit, specimens.size(0.1, stiffness=1.0))  # wide; the width of one, to 10 %
+```
+
+### ... find the load at which a notch, a hole or a pore cracks?
+
+From the strength and the toughness together (the coupled criterion): the crack appears over a
+length of its own.
+
+```python
+from morphogen.fracture import CrackOnsetProblem, hole_path, notch_onset
+from morphogen.mesh import plane_mesh
+
+modulus = 70e3 / (1 - 0.22**2)  # a glass, in MPa and micrometres: 100 MPa and 8 J/m2
+print(notch_onset(90.0, 100.0, 8.0, modulus).load)  # the intensity of the field of the notch
+print(hole_path(50.0, modulus).onset(100.0, 8.0, stress="mean"))  # a hole of 0.1 mm in a plate
+pores = mg.get_model("long_fibers")(radius=1.0, volume_fraction=0.2, min_gap=0.2)
+porous = pores.generate(mg.Domain((8.0, 8.0, 4.0), periodic=True), seed=1)
+silica = {0: Material(young=70e3, poisson=0.22), 1: Material(void=True)}
+holes = plane_mesh(porous, size=0.8, order=2)
+problem = CrackOnsetProblem(holes, silica, stress=(0.0, 1.0, 0.0), lines=2)  # (default 8 lines)
+for size, crack in zip((1.0, 100.0), problem.size_effect((1.0, 100.0), 100.0, 8.0)):
+    print(size, crack.load, crack.onset.length)  # pores of 1 and 100 micrometres
+```
+
+In a configuration, the properties `crack_front` and `crack_onset`
+([Fracture](fracture.md#a-crack-front-held-by-tough-places)).
 
 ## Studies
 

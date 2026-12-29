@@ -1,0 +1,40 @@
+# The toughness of a brittle solid with tough balls, by the front of its crack. A crack that
+# stays in a plane of the cell is stopped by the balls that it meets, bows out between them and
+# passes once it is driven hard enough; its front is that of a crack in a uniform elastic solid
+# (Rice 1985; theory notes §436). In a soft loading machine it goes through once the energy
+# release rate reaches what the hardest place of its way asks for: the toughness, 1.6 times
+# that of the matrix here, where a crack free to go round the balls spends 1.07 (crack_energy,
+# §397) and the mean over a plane is 1.30. The run writes, for each plane and direction of
+# growth, the toughness, the mean and what a specimen of the given stiffness measures
+# (<name>_0000_crack_front_periodic.csv); the toughness that specimens of three widths cut in
+# these planes measure, their scatter and the law of their size (..._specimens.csv, §437);
+# and in results.csv the toughness by direction (toughness_zx: a crack normal to z that grows
+# along x), its limit for wide specimens (limit_zx) and the width from which one specimen is
+# within `error` of it (width_zx). An rve section with rve.properties [crack_front.toughness]
+# gives the size of the cell that the calculation needs.
+model:
+  type: hardcore_spheres
+  radius: 0.5                 # lengths in diameters of the balls
+  volume_fraction: 0.3
+domain:
+  size: 6.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 48                   # eight voxels across a ball
+homogenization:
+  method: fft
+  properties: [crack_front, crack_energy]   # (the toughness alone counts: no moduli to give)
+  crack_front:
+    toughness: {0: 1.0, 1: 2.0}   # relative to the matrix; `interfaces` as for crack_energy
+    normals: [x, z]               # of the planes, where the crack grows along both axes
+    planes: 6                     # by normal, evenly spaced
+    stiffness: 1.0                # of the specimen in its machine, relative (0: a dead load)
+    strips: [1, 2, 4]             # cut in a plane: one, two or four specimens side by side
+    error: 0.05                   # that of the width of the specimens
+  crack_energy:
+    toughness: {0: 1.0, 1: 2.0}
+    tolerance: 0.01
+outputs:
+  directory: out/homogenization_crack_front
+  name: balls

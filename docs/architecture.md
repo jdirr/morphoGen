@@ -229,7 +229,8 @@ src/morphogen/
     packed_beds.py    flow through packed beds: permeability, channelling, extraction
     bounds.py         bounds of effective properties
     ...               one module per further physics: waves, plates, flow, acoustics...
-  fracture/           cohesive zones, cracks in 3D, phase field, debonding, sections in bending
+  fracture/           cohesive zones, cracks in 3D, phase field, debonding, sections in bending,
+                      the toughness of composites (least energy, fronts), the onset of cracks
   contact/            contact, self-contact and friction of the surfaces of a mesh
   beams/              beams of deformable sections in contact and friction
   continua/           generalized continua: elements, plasticity, homogenization, couplings

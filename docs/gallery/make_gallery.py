@@ -89,7 +89,10 @@ SOLID = {"strand": SURFACE_VOXELS, "wire_rope": 512}
 #: ``fracture`` (the damage at the end of the path on the phases, beside the curve),
 #: ``plane`` (the grains of a mesh of the plane and a field of a result on its triangles),
 #: ``flow`` (the speeds of the flows across and along the fibres of a mesh of the plane),
-#: ``hysteresis`` (the domains of a section near the coercive field, beside the loop)
+#: ``hysteresis`` (the domains of a section near the coercive field, beside the loop),
+#: ``fronts`` (the front of a crack across the ``layer`` of the voxels normal to z, beside what
+#: it needs on its way), ``onset`` (the first cracks of a cell for the ``sizes`` of its pores,
+#: beside the load of each size)
 RESULTS = {
     "strand": {"kind": "strand"},
     "homogenization_viscoplastic": {
@@ -176,6 +179,8 @@ RESULTS = {
         "crack": "xy0",
         "title": "a crack normal to x",
     },
+    "homogenization_crack_front": {"kind": "fronts", "layer": 36},
+    "homogenization_crack_onset": {"kind": "onset", "sizes": (1.0, 10.0, 100.0)},
 }
 #: Pixels of the figures of the results, their ink (legible on light and dark pages) and
 #: the colours of their curves
@@ -428,6 +433,9 @@ FAMILIES = [
             ("geodesic_voronoi", "Zones of influence for a geodesic distance: grains grown "
              "five times slower in Boolean spheres than in their matrix, their boundaries "
              "bent around the spheres."),
+            ("microcracks", "The marks of the microcracks of a fast crack in PMMA: each opens "
+             "when a front comes near its germ, and grows until it meets the others; the "
+             "crack as a whole goes faster than each of them (Guerra et al. 2012)."),
             ("superposed_tessellation", "Two independent STIT tessellations superposed: their "
              "cells intersected, each class of a phase drawn independently; no STIT any more, "
              "its cells still Poisson polyhedra."),
@@ -951,6 +959,12 @@ FAMILIES = [
             ("homogenization_crack_energy", "The effective crack energy of a ply across its "
              "fibres: the least energy of a crack through a periodic section for each normal, "
              "with bounds, round tough fibres along their weak interfaces."),
+            ("homogenization_crack_front", "The toughness of a solid with balls twice as tough "
+             "as their matrix, by the front of its crack: held by the balls, bowing out between "
+             "them, and the width of the specimens that measure it."),
+            ("homogenization_crack_onset", "The stress under which the first crack appears in a "
+             "porous glass, by the strength and the energy together: the finer the pores, the "
+             "stronger the glass."),
             ("homogenization_poroelastic", "The poroelastic law of a porous solid: drained "
              "stiffness, tensor and modulus of Biot, undrained response with water in the "
              "pores."),
@@ -2115,6 +2129,108 @@ def _cracks(left, right, name: str, outdir: Path, options: dict) -> None:
     right.set_title("energy, by the normal", color=INK, fontsize=13)
 
 
+def _fronts(left, right, name: str, outdir: Path, options: dict) -> None:
+    """The front of a crack held in the layer ``options["layer"]`` of the voxels of a template,
+    normal to z, that grows along x (left: fronts at equal distances on the phases, that which
+    holds the longest in bold), and the energy release rate that it needs on its way (right),
+    with the toughness of the plane, its mean, and the least energy of a crack free to leave
+    it."""
+    import csv
+
+    from morphogen.config import load_config
+    from morphogen.fracture import CrackFrontProblem
+
+    cfg = load_config(config(name))
+    image = realization(name).voxelize(**cfg.voxels.kwargs())
+    toughness = cfg.homogenization.crack_front["toughness"]
+    problem = CrackFrontProblem.from_image(image, toughness, normal="z", growth="x",
+                                           index=options["layer"])  # fmt: skip
+    path = problem.solve()
+    long, wide = (n * h for n, h in zip(problem.shape, problem.spacing, strict=True))
+    phases = image.data[:, :, options["layer"]]
+    left.imshow(np.where(phases.T > 0, 0.72, 0.93), origin="lower", extent=(0, long, 0, wide),
+                cmap="gray", vmin=0, vmax=1, interpolation="nearest")  # fmt: skip
+    z = (np.arange(problem.shape[1]) + 0.5) * problem.spacing[1]
+    steps = np.linspace(path.steady, len(path.order), 25).astype(int)[:-1]
+    for step, width, colour in [*((s, 1.0, CURVES[0]) for s in steps),
+                                (path.critical, 2.6, CURVES[2])]:  # fmt: skip
+        front = path.front(step)
+        for turn in range(path.periods + 1):  # (the growth repeats at each period)
+            left.plot(front - turn * long, z, lw=width, color=colour)
+    left.set_xlim(0, long)
+    left.set_ylim(0, wide)
+    left.set_xticks([])
+    left.set_yticks([])
+    for side in left.spines.values():
+        side.set_color(INK)
+    left.set_title("the front held by the balls", color=INK, fontsize=13)
+    # the largest needs in intervals of the last period, extrapolated as the toughness
+    needs = [np.array([part.max() for part in np.array_split(g[-(len(g) // path.periods) :], 60)])
+             for g in (path.needed, path.coarse)]  # fmt: skip
+    at = (np.arange(60) + 0.5) * long / 60
+    right.plot(at, 2.0 * needs[0] - needs[1], lw=2.0, color=CURVES[0])
+    stem = config(name)["outputs"]["name"]
+    with next(outdir.glob(f"{stem}_*_crack_energy_periodic.csv")).open(encoding="utf-8") as f:
+        least = next(float(r["energy"]) for r in csv.DictReader(f) if r["name"] == "z")
+    levels = (("toughness", path.toughness, CURVES[2]), ("mean", path.mean, INK),
+              ("round\nthe balls", least, INK))  # fmt: skip
+    for label, level, colour in levels:
+        right.plot([0, long], [level, level], "--", lw=1.4, color=colour)
+        right.text(1.03 * long, level, label, color=colour, fontsize=11, va="center")
+    right.set_xlim(0, 1.5 * long)
+    right.set_xticks(np.arange(0, long + 1, 2))
+    _axes(right, "position (diameters)", "energy release rate")
+
+
+def _onset(left, right, name: str, outdir: Path, options: dict) -> None:
+    """The first cracks of the porous cell of a template under a tension along y (left: for the
+    ``options["sizes"]`` of the cell, on its pores), and the stresses under which they appear
+    against the radius of the pores (right), with that at which the peak of the stress alone
+    reaches the strength."""
+    import csv
+
+    spec = config(name)
+    micro, radius = realization(name), float(spec["model"]["radius"])
+    with next(outdir.glob(f"{spec['outputs']['name']}_*_onset_periodic.csv")).open(
+            encoding="utf-8") as f:  # fmt: skip
+        rows = [{k: float(r[k]) for k in ("size", "load", "length", "strength_load", "x", "y",
+                                          "angle")} for r in csv.DictReader(f)]  # fmt: skip
+    rows.sort(key=lambda r: r["size"])
+    side = np.asarray(micro.domain.lengths[:2], dtype=float)
+    pores = micro.voxelize((600, 600, 1)).data[:, :, 0] > 0
+    rgb = np.where(pores.T[..., None], 0.93, 0.72) * np.ones(4)
+    rgb[..., 3] = pores.T  # (over the cracks, which go on beyond the pores)
+    left.set_facecolor("0.72")
+    left.imshow(rgb, origin="lower", extent=(0, side[0], 0, side[1]), zorder=3)
+    shown = [r for r in rows if r["size"] in options["sizes"]]
+    for k, row in enumerate(shown):
+        c, turn = row["size"], np.radians(row["angle"])
+        ends = np.array([[0.0, 0.0], [np.cos(turn), np.sin(turn)]]) * row["length"] / c
+        ends = ends + np.array([row["x"], row["y"]]) / c
+        for i, j in itertools.product((-1, 0, 1), repeat=2):
+            x, y = (ends + side * (i, j)).T
+            left.plot(x, y, lw=6.5 - 2.0 * k, color=CURVES[(0, 2, 3)[k]], solid_capstyle="butt",
+                      label=f"{c * radius:g} µm" if i == j == 0 else None)  # fmt: skip
+    left.set_xlim(0, side[0])
+    left.set_ylim(0, side[1])
+    left.set_xticks([])
+    left.set_yticks([])
+    for edge in left.spines.values():
+        edge.set_color(INK)
+    left.set_title("the first cracks", color=INK, fontsize=13)
+    sizes = radius * np.array([r["size"] for r in rows])
+    right.semilogx(sizes, [r["load"] for r in rows], "-", lw=2.2, color=INK)
+    for row in rows:
+        k = [r["size"] for r in shown].index(row["size"]) if row in shown else None
+        colour = INK if k is None else CURVES[(0, 2, 3)[k]]
+        right.plot(radius * row["size"], row["load"], "o", ms=8, color=colour)
+    peak = min(r["strength_load"] for r in rows)
+    right.axhline(peak, ls="--", lw=1.4, color=INK)
+    right.text(sizes[0], peak, "the peak of the stress", color=INK, fontsize=11, va="top")
+    right.set_ylim(0.0, 1.1 * max(r["load"] for r in rows))
+    _axes(right, "radius of the pores (µm)", "first crack (MPa)")
+
+
 def _strand(left, right, name: str, outdir: Path) -> None:
     """The mechanics of the cell of a strand (``strand_mechanics``): the bending moment
     against the curvature under tension (left: the way there and the cycle, with the slopes
@@ -2204,6 +2320,10 @@ def result_image(name: str, outdir: Path, canvas=RESULT_CANVAS) -> np.ndarray:
     elif options["kind"] == "cracks":
         left = fig.add_subplot(1, 2, 1)
         _cracks(left, fig.add_subplot(1, 2, 2, projection="polar"), name, outdir, options)
+    elif options["kind"] in ("fronts", "onset"):
+        left, right = fig.subplots(1, 2, width_ratios=(1.0, 1.15))
+        draw = {"fronts": _fronts, "onset": _onset}[options["kind"]]
+        draw(left, right, name, outdir, options)
     elif options["kind"] == "strand":
         left, right = fig.subplots(1, 2, width_ratios=(1.4, 1.0))
         _strand(left, right, name, outdir)

@@ -434,6 +434,28 @@ The case studies that compare are written so that each step can be checked:
   Pores packed as in the paper, with the gaps seen on its figure, give 0.880 ± 0.009, 0.556 ±
   0.021, 0.406 ± 0.012 and 0.302 ± 0.006 at 5, 25, 40 and 50 %, for one cell each at 0.871, 0.535,
   0.412 and 0.305.
+* The front of a crack held by the tough places of its plane (`morphogen.fracture.front` and
+  `front_size`, [theory notes](theory.md) §436 and §437): layers, bands and waves of toughness in
+  closed form; the front relaxed under a constant load, which passes at 1.006 times the toughness
+  found and stops at 0.994; the excess of a wide front in a medium of weak disorder, 0.42 ± 0.03
+  times the variance for 0.44 (Démery, Lecomte & Rosso 2014); the exponent of the roughness, 0.39 ±
+  0.06 for 0.390 (Rosso & Krauth 2002). Against the peeling of glass plates across four strips
+  (Patinet et al. 2013), the kernel of plates errs by 17 % on average, for 37 % with that of a thick
+  body: the three weaker strips within 16 %, the toughest one a third too low, beyond the first
+  order.
+* The onset of a crack by strength and energy together (`morphogen.fracture.onset`, [theory
+  notes](theory.md) §439), nothing fitted: the critical intensities of notches in PMMA within 2 % of
+  Leguillon's (2002); 38 tests of notches in seven materials, gathered by Tanné et al. (2018), at
+  −2 % on average, 7 % in absolute value and 24 % at the most; plates of PMMA and of polystyrene
+  with a hole of 0.5 to 4 mm (Sapora et al. 2018) broken 6 to 11 % too early and within 6 %. The
+  finite elements against the closed forms within 0.5 %; the first crack of fourteen porous cells
+  against all their lines, some 300 each, at five sizes: the weakest one to 0.6 % in 69 cases of 70.
+* Germs set off by a front (`morphogen.models.triggered`, [theory notes](theory.md) §438): the
+  conics of the boundaries, the speeds of regular arrays and the limit of square fronts
+  (Hammersley's process) in closed form. The acceleration of the cracks of PMMA by their
+  microcracks, up to a factor of two, is that reconstructed by Guerra et al. (2012) within 5 %, all
+  the germs being set off at the mean distance measured; their law of the distances, drawn at
+  random, gives up to 14 % too much.
 * [The grains of printed IN625, grown from the scan](theory.md) (§355): the melt pool of single
   tracks measured by NIST, and no other data, give the columns and the `<100>` texture of the two
   scans of AMB2022-04, but grains a third to twice too wide and about twice too tall. One density

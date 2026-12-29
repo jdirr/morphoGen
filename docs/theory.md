@@ -11,7 +11,7 @@ them by these numbers (§75); by theme:
 
 | Theme | Sections |
 |---|---|
-| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton, [§247](#247-packings-of-the-intact-grains-of-the-dead-leaves-modelsdead_leaves_packing) Packings of the intact grains of the dead leaves, [§248](#248-dead-leaves-of-rank-m-modelsdeadleaves-rank) Dead leaves of rank m, [§249](#249-sequential-cox-boolean-models-and-conditional-dead-leaves-modelssequential) Sequential Cox Boolean models and conditional dead leaves, [§250](#250-boolean-models-on-poisson-varieties-modelsvarieties) Boolean models on Poisson varieties, [§251](#251-boolean-models-of-several-components-modelsmulti_boolean) Boolean models of several components, [§252](#252-random-trees-modelsrandom_tree) Random trees, [§253](#253-boolean-models-of-polyhedra-the-poisson-boolean-model-and-random-parallelepipeds-modelspolyhedra) Boolean models of polyhedra, [§255](#255-matérns-hard-core-processes-modelshardcore) Matérn's hard-core processes, [§256](#256-stit-tessellations-cells-divided-until-time-1-poisson-polyhedra-not-face-to-face-modelsstit-kernelsstit) STIT tessellations, [§257](#257-cauwe-tessellations-poisson-planes-doubled-by-parallel-planes-modelscauwe) Cauwe tessellations, [§258](#258-zones-of-influence-of-other-distances-lp-metrics-geodesic-tessellations-johnsonmehl-germs-modelsgeodesic-kernelsgeodesic) Zones of influence of other distances, [§259](#259-superpositions-of-random-tessellations-modelssuperposition) Superpositions of random tessellations, [§260](#260-random-functions-of-primary-functions-boolean-dead-leaves-alternate-and-dilution-modelsrandom_functions-kernelsprimary) Random functions of primary functions, [§261](#261-random-tessellations-of-random-functions-modelsfunction_tessellation-kernelsprimaryinfluence) Random tessellations of random functions, [§262](#262-the-flowers-of-the-tessellations-of-random-functions-their-eroded-classes-and-their-two-scales-modelsfunction_tessellation-kernelsflowers) Flowers, eroded classes and two scales of the tessellations of random functions, [§263](#263-three-phase-media-by-a-boolean-random-function-of-flat-primary-functions-modelsthree_phase_boolean) Three-phase media by a Boolean random function, [§264](#264-images-in-transmission-of-thick-slices-a-dilution-random-function-of-chords-modelsthick_slice) Images in transmission of thick slices, [§265](#265-rough-surfaces-shot-peening-and-electro-discharge-texturing-examplesrough_surfacespy) Rough surfaces: shot peening and electro-discharge texturing, [§266](#266-multivariate-random-functions-and-hybrid-tokens-modelsmultivariate_functions) Multivariate random functions and hybrid tokens, [§267](#267-multiscale-sequential-and-restricted-random-functions-modelscox_functions-modelsmarkov_jump-modelsrestricted_functions-modelsrandom_functions) Multiscale, sequential and restricted random functions, [§268](#268-gibbs-determinantal-and-cox-germs-kernelspoint_processes-modelsgerm_grain) Gibbs, determinantal and Cox germs, [§271](#271-laguerre-cells-of-the-lp-metrics-and-crystals-growing-at-the-speeds-of-their-births-modelsgeodesic) Laguerre cells of the L^p metrics and crystals growing at the speeds of their births, [§272](#272-the-opening-size-distributions-of-poisson-polyhedra-and-of-cauwe-cells-modelspoisson_mosaic-modelscauwe) The opening size distributions of Poisson polyhedra and of Cauwe cells, [§273](#273-stit-tessellations-started-from-a-tessellation-modified-stits-and-the-trees-of-their-divisions-modelsstit) STITs started from a tessellation, modified STITs and their trees, [§274](#274-hierarchical-mosaics-modelshierarchical_mosaic) Hierarchical mosaics, [§275](#275-concrete-of-poisson-polyhedra-modelsconcrete) Concrete of Poisson polyhedra, [§276](#276-three-phases-of-truncated-gaussian-fields-modelsgaussian-theorybivariate_normal_box) Three phases of truncated Gaussian fields, [§277](#277-boolean-models-in-the-cells-of-a-tessellation-of-aggregates-of-randomized-polyhedra-and-of-several-components-on-varieties-modelshierarchical_boolean-modelsaggregates-modelspolyhedra-modelsmulti_boolean) Boolean models in the cells of a tessellation, of aggregates, of randomized polyhedra and of several components on varieties, [§278](#278-dead-leaves-of-rank-m-in-a-finite-fall-cox-dead-leaves-and-the-components-of-the-multi-component-sequential-cox-model-modelsdeadleaves-modelssequential) Dead leaves of rank m in a finite fall, Cox dead leaves and the components of the sequential Cox model, [§279](#279-other-gibbs-and-determinantal-germs-of-spheres-voronoi-and-laguerre-cells-kernelspoint_processes-modelsgerm_grain-modelstessellation) Other Gibbs and determinantal germs, [§281](#281-mosaic-random-functions-and-sums-of-poisson-mosaics-jeulin-2021-ch-8) Mosaic random functions and sums of Poisson mosaics, [§282](#282-multivariate-random-functions-of-own-supports-and-multivariate-alternate-functions-jeulin-2021-11621164-135) Multivariate random functions of own supports and multivariate alternate functions, [§283](#283-sequential-cox-boolean-random-functions-and-the-sequential-cox-mosaic-random-function-jeulin-2021-123) Sequential Cox Boolean random functions and the sequential Cox mosaic, [§284](#284-coupled-sequential-alternate-random-functions-jeulin-2021-1322) Coupled sequential alternate random functions, [§285](#285-rough-sheets-indentations-of-zero-volume-and-the-roughness-transfer-of-rolling-modelssheets) Rough sheets: indentations and the roughness transfer of rolling, [§286](#286-mixtures-of-particles-in-thick-slices-and-grains-turned-by-a-fisher-law-modelsthick_slice) Mixtures of particles in thick slices, [§287](#287-two-scale-tessellations-of-random-functions-the-probability-of-a-set-in-one-class-and-the-watershed-classes-modelsfunction_tessellation) Two-scale tessellations of random functions: P(K) and watershed classes, [§288](#288-the-covariance-of-the-poisson-cluster-random-set-modelsaggregates) The covariance of the Poisson cluster random set, [§289](#289-stits-started-from-the-cells-of-a-tessellation-leóns-boundary-rule-modelsstit) STITs started from the cells of a tessellation, León's boundary rule, [§290](#290-geodesic-laguerre-cells-and-a-less-anisotropic-lattice-distance-modelsgeodesic) Geodesic Laguerre cells and a less anisotropic lattice distance, [§291](#291-concrete-packed-by-sequential-absorption-modelsconcrete-modelsparticles) Concrete packed by sequential absorption, [§292](#292-iterated-dead-leaves-the-classes-of-a-tessellation-as-the-grains-of-the-next-modelsiterated_leaves-kernelsvoxel_leaves) Iterated dead leaves, [§293](#293-composite-dead-leaves-the-boundaries-of-a-dead-leaves-tessellation-dilated-by-a-ball-modelscomposite_leaves) Composite dead leaves, [§294](#294-colour-dead-leaves-whose-intensities-vary-in-time-modelscolour_leaves) Colour dead leaves whose intensities vary in time, [§295](#295-boolean-aggregates-of-boxes-modelsbox_aggregates) Boolean aggregates of boxes, [§296](#296-the-third-order-of-the-hierarchical-boolean-model-modelshierarchical_boolean) The third order of the hierarchical Boolean model, [§347](#347-packings-of-non-convex-implicit-particles-modelsimplicit_particles) Packings of non-convex implicit particles, [§384](#384-fibres-of-kidney-shaped-section-and-a-carbon-fibre-ply-from-its-constituents-modelskidney_fibers-validationcarbon_ply) Fibres of kidney-shaped section, and a carbon-fibre ply from its constituents |
+| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton, [§247](#247-packings-of-the-intact-grains-of-the-dead-leaves-modelsdead_leaves_packing) Packings of the intact grains of the dead leaves, [§248](#248-dead-leaves-of-rank-m-modelsdeadleaves-rank) Dead leaves of rank m, [§249](#249-sequential-cox-boolean-models-and-conditional-dead-leaves-modelssequential) Sequential Cox Boolean models and conditional dead leaves, [§250](#250-boolean-models-on-poisson-varieties-modelsvarieties) Boolean models on Poisson varieties, [§251](#251-boolean-models-of-several-components-modelsmulti_boolean) Boolean models of several components, [§252](#252-random-trees-modelsrandom_tree) Random trees, [§253](#253-boolean-models-of-polyhedra-the-poisson-boolean-model-and-random-parallelepipeds-modelspolyhedra) Boolean models of polyhedra, [§255](#255-matérns-hard-core-processes-modelshardcore) Matérn's hard-core processes, [§256](#256-stit-tessellations-cells-divided-until-time-1-poisson-polyhedra-not-face-to-face-modelsstit-kernelsstit) STIT tessellations, [§257](#257-cauwe-tessellations-poisson-planes-doubled-by-parallel-planes-modelscauwe) Cauwe tessellations, [§258](#258-zones-of-influence-of-other-distances-lp-metrics-geodesic-tessellations-johnsonmehl-germs-modelsgeodesic-kernelsgeodesic) Zones of influence of other distances, [§259](#259-superpositions-of-random-tessellations-modelssuperposition) Superpositions of random tessellations, [§260](#260-random-functions-of-primary-functions-boolean-dead-leaves-alternate-and-dilution-modelsrandom_functions-kernelsprimary) Random functions of primary functions, [§261](#261-random-tessellations-of-random-functions-modelsfunction_tessellation-kernelsprimaryinfluence) Random tessellations of random functions, [§262](#262-the-flowers-of-the-tessellations-of-random-functions-their-eroded-classes-and-their-two-scales-modelsfunction_tessellation-kernelsflowers) Flowers, eroded classes and two scales of the tessellations of random functions, [§263](#263-three-phase-media-by-a-boolean-random-function-of-flat-primary-functions-modelsthree_phase_boolean) Three-phase media by a Boolean random function, [§264](#264-images-in-transmission-of-thick-slices-a-dilution-random-function-of-chords-modelsthick_slice) Images in transmission of thick slices, [§265](#265-rough-surfaces-shot-peening-and-electro-discharge-texturing-examplesrough_surfacespy) Rough surfaces: shot peening and electro-discharge texturing, [§266](#266-multivariate-random-functions-and-hybrid-tokens-modelsmultivariate_functions) Multivariate random functions and hybrid tokens, [§267](#267-multiscale-sequential-and-restricted-random-functions-modelscox_functions-modelsmarkov_jump-modelsrestricted_functions-modelsrandom_functions) Multiscale, sequential and restricted random functions, [§268](#268-gibbs-determinantal-and-cox-germs-kernelspoint_processes-modelsgerm_grain) Gibbs, determinantal and Cox germs, [§271](#271-laguerre-cells-of-the-lp-metrics-and-crystals-growing-at-the-speeds-of-their-births-modelsgeodesic) Laguerre cells of the L^p metrics and crystals growing at the speeds of their births, [§272](#272-the-opening-size-distributions-of-poisson-polyhedra-and-of-cauwe-cells-modelspoisson_mosaic-modelscauwe) The opening size distributions of Poisson polyhedra and of Cauwe cells, [§273](#273-stit-tessellations-started-from-a-tessellation-modified-stits-and-the-trees-of-their-divisions-modelsstit) STITs started from a tessellation, modified STITs and their trees, [§274](#274-hierarchical-mosaics-modelshierarchical_mosaic) Hierarchical mosaics, [§275](#275-concrete-of-poisson-polyhedra-modelsconcrete) Concrete of Poisson polyhedra, [§276](#276-three-phases-of-truncated-gaussian-fields-modelsgaussian-theorybivariate_normal_box) Three phases of truncated Gaussian fields, [§277](#277-boolean-models-in-the-cells-of-a-tessellation-of-aggregates-of-randomized-polyhedra-and-of-several-components-on-varieties-modelshierarchical_boolean-modelsaggregates-modelspolyhedra-modelsmulti_boolean) Boolean models in the cells of a tessellation, of aggregates, of randomized polyhedra and of several components on varieties, [§278](#278-dead-leaves-of-rank-m-in-a-finite-fall-cox-dead-leaves-and-the-components-of-the-multi-component-sequential-cox-model-modelsdeadleaves-modelssequential) Dead leaves of rank m in a finite fall, Cox dead leaves and the components of the sequential Cox model, [§279](#279-other-gibbs-and-determinantal-germs-of-spheres-voronoi-and-laguerre-cells-kernelspoint_processes-modelsgerm_grain-modelstessellation) Other Gibbs and determinantal germs, [§281](#281-mosaic-random-functions-and-sums-of-poisson-mosaics-jeulin-2021-ch-8) Mosaic random functions and sums of Poisson mosaics, [§282](#282-multivariate-random-functions-of-own-supports-and-multivariate-alternate-functions-jeulin-2021-11621164-135) Multivariate random functions of own supports and multivariate alternate functions, [§283](#283-sequential-cox-boolean-random-functions-and-the-sequential-cox-mosaic-random-function-jeulin-2021-123) Sequential Cox Boolean random functions and the sequential Cox mosaic, [§284](#284-coupled-sequential-alternate-random-functions-jeulin-2021-1322) Coupled sequential alternate random functions, [§285](#285-rough-sheets-indentations-of-zero-volume-and-the-roughness-transfer-of-rolling-modelssheets) Rough sheets: indentations and the roughness transfer of rolling, [§286](#286-mixtures-of-particles-in-thick-slices-and-grains-turned-by-a-fisher-law-modelsthick_slice) Mixtures of particles in thick slices, [§287](#287-two-scale-tessellations-of-random-functions-the-probability-of-a-set-in-one-class-and-the-watershed-classes-modelsfunction_tessellation) Two-scale tessellations of random functions: P(K) and watershed classes, [§288](#288-the-covariance-of-the-poisson-cluster-random-set-modelsaggregates) The covariance of the Poisson cluster random set, [§289](#289-stits-started-from-the-cells-of-a-tessellation-leóns-boundary-rule-modelsstit) STITs started from the cells of a tessellation, León's boundary rule, [§290](#290-geodesic-laguerre-cells-and-a-less-anisotropic-lattice-distance-modelsgeodesic) Geodesic Laguerre cells and a less anisotropic lattice distance, [§291](#291-concrete-packed-by-sequential-absorption-modelsconcrete-modelsparticles) Concrete packed by sequential absorption, [§292](#292-iterated-dead-leaves-the-classes-of-a-tessellation-as-the-grains-of-the-next-modelsiterated_leaves-kernelsvoxel_leaves) Iterated dead leaves, [§293](#293-composite-dead-leaves-the-boundaries-of-a-dead-leaves-tessellation-dilated-by-a-ball-modelscomposite_leaves) Composite dead leaves, [§294](#294-colour-dead-leaves-whose-intensities-vary-in-time-modelscolour_leaves) Colour dead leaves whose intensities vary in time, [§295](#295-boolean-aggregates-of-boxes-modelsbox_aggregates) Boolean aggregates of boxes, [§296](#296-the-third-order-of-the-hierarchical-boolean-model-modelshierarchical_boolean) The third order of the hierarchical Boolean model, [§347](#347-packings-of-non-convex-implicit-particles-modelsimplicit_particles) Packings of non-convex implicit particles, [§384](#384-fibres-of-kidney-shaped-section-and-a-carbon-fibre-ply-from-its-constituents-modelskidney_fibers-validationcarbon_ply) Fibres of kidney-shaped section, and a carbon-fibre ply from its constituents, [§438](#438-germs-set-off-by-a-front-that-comes-near-them-modelstriggered) Germs set off by a front that comes near them |
 | Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour, [§343](#343-layouts-of-trusses-plastic-design-on-ground-structures-its-members-added-latticeslayout) Layouts of trusses: plastic design on ground structures, [§346](#346-tolerances-of-printed-lattices-latticestolerances) Tolerances of printed lattices, [§349](#349-fillets-at-the-nodes-of-strut-lattices-modelsfillets-modelslattice) Fillets at the nodes of strut lattices, [§350](#350-large-rotations-of-strut-frames-buckling-and-what-follows-it-latticesnonlinear) Large rotations of strut frames, [§362](#362-deposited-walls-as-built-printingdeposited_walls) Deposited walls as built, [§371](#371-parts-and-channels-as-built-by-powder-bed-fusion-printingasbuilt) Parts and channels as built by powder bed fusion, [§379](#379-lattices-of-sintered-polyamide-the-loss-from-the-bulk-to-the-cell-validationpolyamide_lattices) Lattices of sintered polyamide: the loss from the bulk to the cell, [§387](#387-printed-lattices-against-their-design-by-tomography-validationprinted_lattices) Printed lattices against their design, by tomography, [§402](#402-the-stereom-of-sea-urchins-displaced-nodal-networks-in-layers-modelsstereom-validationsea_urchin) The stereom of sea urchins: displaced nodal networks in layers, [§411](#411-strut-lattices-of-three-cell-sizes-and-the-fluorite-truncated-cube-isotruss-and-weairephelan-cells-modelslattice) Strut lattices of three cell sizes, and the fluorite, truncated cube, isotruss and Weaire–Phelan cells, [§420](#420-cells-of-pixels-their-complete-list-and-their-moduli-all-at-once-designpixels-homogenizationpixels-modelspixelated) Cells of pixels: their complete list, and their moduli all at once |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs, [§254](#254-reactiondiffusion-systems-of-random-media-automatakinetics-modelsautomata) Reaction–diffusion systems of random media, [§269](#269-lattice-gases-of-random-media-automatalattice_gas-modelslattice_gas) Lattice gases of random media, [§270](#270-walgraefs-model-the-weibull-law-and-flooding-trees-automatakinetics-distributions-analysisflooding) Walgraef's model, the Weibull law and flooding trees, [§280](#280-variants-of-the-aggregation-scatterers-and-the-coating-of-a-substrate-by-a-lattice-gas-automatalattice_gas-modelslattice_gas) Variants of the aggregation, scatterers and the coating of a substrate by a lattice gas, [§322](#322-cells-of-a-target-conductivity-anisotropic-conductors-optimizationtopology) Cells of a target conductivity: anisotropic conductors, [§323](#323-designs-of-units-particles-fibres-and-grains-kept-or-removed-whole-optimizationunits) Designs of units: particles, fibres and grains kept or removed whole, [§342](#342-binary-designs-by-sequential-integer-linear-programs-tobs-optimizationtobs) Binary designs by sequential integer linear programs: TOBS, [§345](#345-shape-sensitivities-on-conforming-meshes-optimizationshape) Shape sensitivities on conforming meshes, [§390](#390-a-mixture-that-coarsens-against-published-simulations-validationcoarsening-modelsspinodal) A mixture that coarsens, against published simulations, [§407](#407-cells-grown-by-reaction-and-diffusion-against-a-database-validationreaction_cells) Cells grown by reaction and diffusion, against a database, [§415](#415-a-cell-thickened-and-thinned-about-its-skeleton-and-its-laws-of-the-density-optimizationfamily-analysisthinning) Graded cells and their laws of the density, [§416](#416-parts-designed-for-the-conduction-of-heat-and-a-bound-that-no-structure-passes-optimizationheat) Parts designed for the conduction of heat, and a bound, [§417](#417-how-well-heat-crosses-from-one-cell-to-another-optimizationjoints) How well heat crosses from one cell to another |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements, [§344](#344-sharp-edges-and-named-faces-of-combinations-trees-of-smooth-leaves-modelstrees-meshconforming-meshsurface) Sharp edges and named faces of combinations, [§348](#348-meshes-of-two-phases-without-mmg-isosurface-stuffing-meshstuffing) Meshes of two phases without MMG: isosurface stuffing, [§386](#386-an-aluminium-foam-and-its-printed-copies-crushed-validationfoam_crush-meshsurface-homogenizationfft_nonlinear) An aluminium foam and its printed copies crushed, [§409](#409-the-struts-of-a-scanned-foam-and-the-foam-compressed-analysisstrut_network-validationfoam_scans) The struts of a scanned foam, and the foam compressed |
@@ -21,7 +21,7 @@ them by these numbers (§75); by theme:
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves, [§398](#398-bloch-waves-of-a-cell-under-load-in-finite-strains-homogenizationloaded_waves) Bloch waves of a cell under load, in finite strains, [§399](#399-waves-through-a-finite-number-of-cells-transmission-and-the-balance-of-the-power-homogenizationrows-homogenizationcondensed) Waves through a finite number of cells, [§400](#400-the-dynamic-density-of-cells-with-resonators-homogenizationdynamic_density) The dynamic density of cells with resonators, [§401](#401-piezoelectric-patches-wired-to-a-circuit-homogenizationshunts) Piezoelectric patches wired to a circuit, [§408](#408-the-permeability-of-two-sandstones-and-the-faces-of-an-image-validationdigital_rocks) The permeability of two sandstones, and the faces of an image, [§414](#414-rows-of-loaded-cells-and-a-beam-whose-resonators-soften-under-compression-homogenizationloaded_waves-validationprecompressed_beam) Rows of loaded cells, and a beam whose resonators soften under compression |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification, [§334](#334-porous-plasticity-of-a-hill-matrix-homogenizationporous) Porous plasticity of a Hill matrix, [§353](#353-yield-of-textured-polycrystals-and-the-size-of-the-grains-along-the-slip-directions-homogenizationpolycrystal_yield-homogenizationcrystal-validationambench_anisotropy) Yield of textured polycrystals, and the size of the grains along the slip directions, [§354](#354-polycrystals-measured-in-three-dimensions-and-the-printed-legs-of-am-bench-iodream3d-validationambench_volumes) Polycrystals measured in three dimensions, and the printed legs of AM Bench, [§355](#355-the-grains-of-a-metal-printed-by-laser-grown-behind-its-melt-pool-modelslaser_grains-kernelssolidification-validationambench_grains) The grains of a metal printed by laser, grown behind its melt pool, [§356](#356-the-stiffness-of-a-sintered-polyamide-and-of-its-flat-pores-validationambench_polyamide) The stiffness of a sintered polyamide and of its flat pores, [§376](#376-thermoplastic-polymers-a-viscoelastic-viscoplastic-law-homogenizationthermoplastics) Thermoplastic polymers: a viscoelastic, viscoplastic law, [§377](#377-thermoplastic-polymers-temperature-softening-under-cycles-and-self-heating-homogenizationthermoplastics) Thermoplastic polymers: temperature, softening and self-heating, [§378](#378-the-parameters-of-a-law-given-its-tests-bayesian-calibration-behavioursposterior) Bayesian calibration, [§380](#380-learned-laws-against-the-published-paths-of-a-fibre-composite-validationcomposite_paths) Learned laws against the published paths of a fibre composite, [§382](#382-the-strains-of-the-grains-of-a-titanium-alloy-validationgrain_strains) The strains of the grains of a titanium alloy, [§385](#385-the-texture-of-a-steel-sheet-stretched-along-five-paths-validationsteel_texture-iopopla) The texture of a steel sheet stretched along five paths, [§393](#393-slip-by-dislocations-densities-that-harden-a-velocity-that-depends-on-the-temperature-homogenizationdislocations) Slip by dislocations, and its temperature, [§395](#395-ferrite-and-austenite-in-the-pools-of-a-printed-steel-modelslaser_grains-kernelssolidification-validationtwo_phase_steel) Ferrite and austenite in the pools of a printed steel, [§396](#396-a-specimen-a-few-grains-across-pulled-to-its-fracture-validationambench_microtensile) A specimen a few grains across, pulled to its fracture, [§403](#403-grains-grown-from-the-melting-history-of-a-layer-iomelting-modelslaser_grains-kernelssolidification) Grains grown from the melting history of a layer, [§404](#404-the-laws-of-sheets-from-their-measured-fields-and-the-force-the-virtual-fields-method-behavioursvirtual_fields-laseridentification-validationnotched_sheets) The laws of sheets from their measured fields and the force, [§406](#406-a-real-test-the-t-shaped-specimen-of-a-polyurethane-adhesive-validationpolyurethane) The T-shaped specimen of a polyurethane adhesive, [§410](#410-porous-ice-in-creep-from-the-image-of-its-crystals-validationporous_ice) Porous ice in creep, from the image of its crystals, [§418](#418-a-striker-of-finite-mass-dropped-on-a-specimen-dynamicsdrop) A striker of finite mass dropped on a specimen, [§419](#419-a-striker-on-a-model-in-large-strains-and-frames-that-relax-dynamicsdrop-latticesnonlinear) A striker on a model in large strains, and frames that relax, [§421](#421-the-drop-of-a-weight-on-a-printed-lattice-against-tests-validationdrop_tower) The drop of a weight on a printed lattice, against tests |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
-| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz, [§352](#352-fatigue-from-the-pores-of-a-scan-and-the-benchmark-amb2025-03-homogenizationpore_fatigue-validationambench_fatigue) Fatigue from the pores of a scan, and the benchmark AMB2025-03, [§361](#361-the-stiffness-of-a-cracked-wall-its-cracks-through-it-or-inside-analysiscrack_maps) The stiffness of a cracked wall, its cracks through it or inside, [§388](#388-fatigue-indicator-parameters-of-crystal-plasticity-and-their-extreme-values-homogenizationfatigue_indicators) Fatigue indicator parameters of crystal plasticity and their extreme values, [§389](#389-the-random-fatigue-limit-and-the-fatigue-of-printed-316l-against-its-diameter-homogenizationrandom_fatigue_limit-validationdiameter_fatigue) The random fatigue limit, and the fatigue of printed 316L against its diameter, [§397](#397-the-least-energy-of-a-crack-through-a-microstructure-fracturecrack_energy) The least energy of a crack through a microstructure, [§426](#426-the-arc-length-for-solids-in-three-dimensions-fracturecontrol-contact) The arc length for solids in three dimensions |
+| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path, [§313](#313-sn-curves-fitted-to-fatigue-tests-whose-run-outs-are-kept-homogenizationsn_curves) S–N curves fitted to fatigue tests whose run-outs are kept, [§314](#314-multiaxial-criteria-in-finite-life-homogenizationfatiguefinitelife) Multiaxial criteria in finite life, [§315](#315-the-criteria-against-multiaxial-tests-of-two-open-records-validationmultiaxial_fatigue) The criteria against multiaxial tests of two open records, [§316](#316-strainlife-coffin-manson-and-basquins-curve-and-three-criteria-of-a-critical-plane-homogenizationstrain_life) Strain–life: Coffin, Manson and Basquin's curve and three criteria of a critical plane, [§317](#317-strainlife-against-the-tensiontorsion-tests-of-chen-et-al-2024-validationmultiaxial_fatiguestrain_life_ratios) Strain–life against the tension–torsion tests of Chen et al. (2024), [§318](#318-coupons-of-an-additively-manufactured-alloy-against-the-struts-of-its-lattices-validationam_coupons) Coupons of an additively manufactured alloy against the struts of its lattices, [§319](#319-the-criteria-in-finite-life-on-a-steel-built-by-laser-powder-bed-fusion-validationmultiaxial_fatigue) The criteria in finite life on a steel built by laser powder bed fusion, [§320](#320-critical-distances-the-stresses-of-fatigue-read-near-a-stress-raiser-homogenizationcritical_distance) Critical distances: the stresses of fatigue read near a stress raiser, [§321](#321-critical-distances-against-the-notched-specimens-of-cost-ca23109-validationnotched_fatigue) Critical distances against the notched specimens of COST CA23109, [§329](#329-paths-controlled-by-the-energy-they-dissipate-fracturecontrol) Paths controlled by the energy they dissipate, [§330](#330-the-cohesive-laws-of-xu-and-needleman-of-van-den-bosch-et-al-and-the-trapezoid-fracturecohesive) The cohesive laws of Xu and Needleman, of van den Bosch et al., and the trapezoid, [§333](#333-the-control-the-laws-and-the-shell-against-their-papers-fracturecontrol-fracturecohesive-laminatesdelamination) The control, the laws and the shell against their papers, [§336](#336-the-laws-of-yang-and-thouless-and-of-camacho-and-ortiz-fracturecohesive) The laws of Yang and Thouless and of Camacho and Ortiz, [§352](#352-fatigue-from-the-pores-of-a-scan-and-the-benchmark-amb2025-03-homogenizationpore_fatigue-validationambench_fatigue) Fatigue from the pores of a scan, and the benchmark AMB2025-03, [§361](#361-the-stiffness-of-a-cracked-wall-its-cracks-through-it-or-inside-analysiscrack_maps) The stiffness of a cracked wall, its cracks through it or inside, [§388](#388-fatigue-indicator-parameters-of-crystal-plasticity-and-their-extreme-values-homogenizationfatigue_indicators) Fatigue indicator parameters of crystal plasticity and their extreme values, [§389](#389-the-random-fatigue-limit-and-the-fatigue-of-printed-316l-against-its-diameter-homogenizationrandom_fatigue_limit-validationdiameter_fatigue) The random fatigue limit, and the fatigue of printed 316L against its diameter, [§397](#397-the-least-energy-of-a-crack-through-a-microstructure-fracturecrack_energy) The least energy of a crack through a microstructure, [§426](#426-the-arc-length-for-solids-in-three-dimensions-fracturecontrol-contact) The arc length for solids in three dimensions, [§436](#436-a-crack-front-held-by-tough-places-fracturefront) A crack front held by tough places, [§437](#437-the-size-of-the-specimens-that-measure-a-toughness-fracturefront_size) The size of the specimens that measure a toughness, [§439](#439-the-onset-of-a-crack-strength-and-energy-together-fractureonset) The onset of a crack: strength and energy together |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS, [§364](#364-toolpaths-of-deposition-automationml-and-spirals-cut-into-turns-ioautomationml-iogcode) Toolpaths of deposition: AutomationML, and spirals cut into turns |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume, [§363](#363-heat-of-deposition-a-plate-under-its-toolpath-the-thermocouples-on-it-a-wall-that-grows-laserdeposition_heat) Heat of deposition: a plate under its toolpath, the thermocouples on it, a wall that grows, [§365](#365-the-heat-of-a-part-that-grows-bead-by-bead-laserdeposition) The heat of a part that grows bead by bead, [§366](#366-phases-and-hardness-over-many-thermal-cycles-and-the-walls-that-test-them-lasermulticycle-validationwaam_walls) Phases and hardness over many thermal cycles, [§367](#367-the-shape-of-a-deposited-wall-measured-on-its-scan-analysiswalls) The shape of a deposited wall, measured on its scan, [§370](#370-melt-pools-with-a-keyhole-and-lack-of-fusion-lasermeltpool) Melt pools with a keyhole, and lack of fusion, [§405](#405-the-laws-of-a-laser-track-and-of-the-metal-beside-it-from-one-test-laseridentification) The laws of a track and of the metal beside it, from one test, [§435](#435-the-laws-of-a-steel-strip-crossed-by-a-laser-weld-measured-validationwelded_sheets-laseridentification) The laws of a steel strip crossed by a laser weld, measured |
@@ -43819,6 +43819,464 @@ those that a thesis prints.
 profile of a strip of three known metals; the laws of the plate and of the weld above on the files
 of the record (`MORPHOGEN_WELDED_SHEETS`, their folder). `examples/welded_sheets.py` prints it all.
 
+## 436. A crack front held by tough places (`fracture.front`)
+
+**The question.** The least energy of a crack (§397) is what the crack has spent once it is through
+a microstructure. What must a load supply to drive it there? More, when the crack stays in a plane
+(a glued joint, the interface of a film, the layers of a print, a cleavage plane, a section of a
+brittle solid with tough particles) and when its front meets tough places. They stop it, the front
+bows out between them, and passes once it is driven hard enough. Bonamy (2017) reviews what follows
+in disordered solids: a toughness above the mean, a growth by jumps, a resistance that depends on
+the specimen. `CrackFrontProblem` computes it on a plane of a microstructure, or on a pattern.
+
+**The front.** The front $x = a(z)$ of a crack in mode I grows in a plane of toughness
+$\gamma(x, z)$ in a homogeneous elastic solid. To the first order in its slope (Rice 1985), the
+energy release rate along it is
+
+$$G(z) = \bar G\,[1 + J(z)], \qquad
+J(z) = \frac{1}{\pi}\,\mathrm{PV}\!\int \frac{a(z') - a(z)}{(z' - z)^2}\,dz', \qquad
+J_k = -|k|\,a_k,$$
+
+with $\bar G$ that of the straight front at the mean position, set by the load and the specimen. The
+points that lead receive less, those that lag behind more, and the front advances where $G(z)$
+reaches $\gamma(a(z), z)$. The mean of $G(z)$ along the front is $\bar G$ whatever its shape, at
+every order. Two patterns follow in closed form. Bands along the growth share the front, whose shape
+is $a_k = -\gamma_k/(\bar G |k|)$, and $\bar G = \langle\gamma\rangle$. Layers across it are each
+broken by the whole front, and $\bar G = \max\gamma$. All others lie between.
+
+**The path.** The load rises slowly. The point that needs the least, $g = \min_z \gamma/(1 + J)$,
+advances by a fraction of a pixel, $J$ follows, and so on (`solve`). The curve of $g$ against the
+mean position $\bar a$ does not depend on the machine and holds the answer for all of them. In a
+specimen whose energy release rate falls by $G'$ per unit of growth when its grips are held,
+$\bar G = G_0(t) - G'\bar a$: the front rests at the running maxima of $g + G'\bar a$, and jumps
+from each to the next (`growth`).
+
+* A soft machine ($G' = 0$, a dead load) must supply the largest $g$: the *toughness* of the plane
+  for this direction of growth, the threshold of depinning of the front.
+* A very stiff one follows $g$, whose mean is $\langle\gamma\rangle$, what the front spends. The two
+  are equal exactly when the crack length is that of the compliance:
+  $\sum g\,\Delta(\bar a + \tfrac12\langle aJ\rangle) = \sum \langle\gamma\,\Delta a\rangle$.
+* Between them, the energy supplied that the fracture does not spend is lost in the jumps.
+
+**When to stop.** A front never passes another that is ahead of it under a load at least as large
+(Middleton 1992). In a map that repeats along the growth, no front on the way needs more than the
+one that needs the most, this one comes back at each period, and from it on the path is periodic. A
+straight front meets it within one period and twice the distance by which it lags behind its mean:
+`peak` stops there, `solve` once two periods end with the same front, most often two in all.
+
+**The step.** The needs computed are too low, by 3.2, 1.6, 0.8 and 0.4 % at steps of 1/16, 1/32,
+1/64 and 1/128 of a pixel: an error of the first order. The steps $h$ and $2h$ are both run, and the
+results extrapolated. For the seven patterns below at four contrasts, the toughness is then within
+0.3 % (root mean square) of its value at 1/512, 0.7 % at the worst, for the default step, 1/32, and
+within 0.1 and 0.25 % for 1/128. A map of 512 × 512 pixels takes a few seconds.
+
+**The pattern counts, not only the fraction.** The toughness over its mean, for 30 % of a material
+1.25 to 3 times as tough (`examples/crack_front.py`, a period of 96 × 96 pixels):
+
+| Pattern | 1.25 | 1.5 | 2 | 3 |
+| --- | --- | --- | --- | --- |
+| Bands along the growth | 1.00 | 1.00 | 1.00 | 1.00 |
+| Discs, staggered | 1.03 | 1.06 | 1.11 | 1.17 |
+| Discs in rows | 1.08 | 1.14 | 1.25 | 1.41 |
+| Triangles, the base first | 1.11 | 1.19 | 1.33 | 1.51 |
+| Triangles, the point first | 1.11 | 1.21 | 1.37 | 1.59 |
+| Chevrons at 45° | 1.09 | 1.17 | 1.33 | 1.58 |
+| Bands across the growth | 1.16 | 1.30 | 1.54 | 1.87 |
+
+One row of discs needs the mean of its widest line, whether the front bends or not: all its points
+are about to advance there. Discs in staggered rows leave the front nowhere to rest on so many at
+once. The toughness is not the same in both directions of growth, as the triangles show (`backwards`
+in the property of the homogenization).
+
+**A crack free to leave its plane.** Balls twice as tough as their matrix, 30 %: the least energy of
+a crack is 1.06 to 1.08 times that of the matrix (it goes round them), the mean toughness of the
+planes 1.30, and a front held in a plane needs 1.56 to 1.63. The first is a lower bound, without any
+pinning; the last an upper estimate, without any detour. The crack of a real solid is between them,
+the nearer to the last the weaker the contrast.
+
+**Plates.** Where the arms of the specimen are not thick against the spacing of the obstacles, the
+front is stiffer (Legrand et al. 2011, as Patinet et al. 2013 give it):
+$J_k = -|k|\,[1 + 3/(1 + 13\,|kh|^{4/3})]\,a_k$, from $-|k|$ for thick arms ($h$, the thickness of
+each) to $-4|k|$ for thin ones (`plate_kernel`). Check: Patinet et al. (2013) peel glass plates of
+0.7 mm across a strip where they adhere less or more, and deduce the energy of the strip from the
+shape of the front. Its value (J/m²) by their finite elements, by the thick body and the thin plate
+that they publish, and by this kernel (cracks of 20 and 30 mm):
+
+| Strip | finite elements | thick body | thin plate | `plate_kernel` |
+| --- | --- | --- | --- | --- |
+| Weak, in a plate 38 mm wide | 0.35 | 0.46 | 0.32 | 0.38, 0.39 |
+| Tough, 40 mm | 1.57 | 1.13 | 1.52 | 1.38, 1.35 |
+| Tough, 49 mm | 1.86 | 1.16 | 1.75 | 1.66, 1.57 |
+| Very tough, 29.5 mm | 4.63 | 2.23 | 4.09 | 3.17, 3.06 |
+
+The errors are 17 % on average instead of 37 % for the thick body. They are the largest for the last
+strip, several times as tough as what surrounds it, far beyond the first order. The formula supposes
+a crack much longer than the arms are thick; `CrackFrontProblem(kernel=...)` takes any other
+function of $k$.
+
+**In time.** `drive` integrates $\dot a = M\,[G(z) - \gamma]$ where it is positive (a crack does not
+heal), under $\bar G = G_0 + \dot G t - G'\bar a$: the model of Bonamy (2017, eqs. 15 and 16; Barés
+et al. 2013), whose mean speed is $\dot G/G'$. The growth is jerky, pulses between rests, under a
+slow load, for a strong contrast, a short front and a large $G'$; the opposites smooth it. (The text
+of the review, p. 307, says a smaller $G'$; its equations give a larger one.) With
+$\langle\gamma\rangle = M = 1$ and a pixel for the unit of length, under a noise of 25 % on 64 × 64
+pixels and $G' = 0.0026$, the front creeps slower than a tenth of its mean speed for 85, 20 and 0 %
+of the time at load rates of $10^{-5}$, $10^{-4}$ and $10^{-3}$, and the highest load is 1.12, 1.13
+and 1.29, for 1.10 at no rate at all.
+
+**The second order.** With $f = a - \bar a$ and $A$ the operator $|k|$ (Leblond et al. 2012; Vasoya
+et al. 2013),
+
+$$G/\bar G = 1 - Af + \tfrac14 (Af)^2 + \tfrac12\left[A(f\,Af) + f f'' + \tfrac12 f'^2\right],$$
+
+`release(front, order=2)`, tells whether the first holds. Against experiments, the first order gives
+the amplitude of the front up to contrasts of some 0.3, the second up to 0.7 (Vasoya et al. 2016).
+The toughness is far less sensitive than the shape: a front all of whose points are about to advance
+needs the mean of the toughness that it meets, at any order. Fronts relaxed under a constant load
+pass or stop within 1 % of the same toughness at both orders, when their amplitudes differ by 3 to
+8 %.
+
+*Checks* (`tests/test_crack_front.py`). Layers, bands, and a wave of toughness along the growth in a
+thick body and in a plate, in closed form; a front too stiff to bow out, which needs the mean of the
+toughest line, and one whose points ignore each other, which needs the mean over the points of the
+toughest pixel ahead of each (an upper bound for any front); the balance of the energy above; the
+paths against six periods; the relaxation of a front by explicit steps under a constant load, which
+passes at 1.006 times the toughness and stops at 0.994; the growth against its definition for five
+stiffnesses; the exponent of the roughness, 0.39 (Rosso & Krauth 2002), within 0.06.
+
+*Limits.* One elastic solid: the phases differ by their toughness alone. A crack in mode I, which
+stays in its plane, with a front of small slope. A tough place that the front leaves behind
+unbroken, an island that bridges the crack, is out of its reach: for strong contrasts the toughness
+computed is that of a front that breaks everything. No plasticity, and no wave: a slow crack.
+
+## 437. The size of the specimens that measure a toughness (`fracture.front_size`)
+
+**The question.** A cell large enough for a stiffness is not large enough for a toughness: the front
+waits at the places that need the most, so that specimens cut out of the same plane differ from one
+another, and their mean from the toughness of a wide one (Patinet, Vandembroucq & Roux 2013). How
+wide must a specimen be, and does its shape matter?
+
+**The test counts.** A soft machine measures the largest resistance on the way of the crack, a stiff
+one its mean (§436), and the narrower the specimen, the further apart these are. The energy release
+rate of a specimen falls by $G'$ per unit of growth at a fixed opening of its grips. In specimens of
+one shape $G'$ is inversely proportional to their size, so that the *relative stiffness*
+$s = G'W/\langle\gamma\rangle$ is a property of the shape: $4W/a$ for a double cantilever beam whose
+arms have the length $a$, some 1.9 to 2.8 for a compact tension specimen half as thick as wide.
+`specimen_stiffness` gives it from the compliance of the specimen and that of the machine:
+$G'/G = 2C'/(C + C_m) - C''/C'$.
+
+**The size effect.** Planes of discs, 30 % of them, are cut into strips $W$ wide whose fronts meet
+their free faces at a right angle. Toughness over $\langle\gamma\rangle$, with the standard
+deviation between strips of planes of 32 diameters, for discs twice as tough
+(`examples/crack_front.py specimens`):
+
+| Width (diameters) | $s = 0$ (soft) | $s = 0.3$ | $s = 1$ | $s = 3$ |
+| --- | --- | --- | --- | --- |
+| 2 | 1.506 ± 0.048 | 1.154 ± 0.050 | 1.046 ± 0.043 | 1.017 ± 0.040 |
+| 4 | 1.421 ± 0.065 | 1.159 ± 0.044 | 1.063 ± 0.036 | 1.024 ± 0.033 |
+| 8 | 1.314 ± 0.059 | 1.147 ± 0.021 | 1.078 ± 0.019 | 1.037 ± 0.020 |
+| 16 | 1.228 ± 0.031 | 1.131 ± 0.013 | 1.085 ± 0.012 | 1.051 ± 0.012 |
+| 32 | 1.199 ± 0.019 | 1.125 ± 0.013 | 1.090 ± 0.013 | 1.065 ± 0.012 |
+
+The narrowest specimens overestimate the toughness by 37 % under a dead weight and underestimate it
+by 7 % under stiff grips. Both tend to one limit, 1.097 ± 0.004:
+
+$$T(W, s) = T_\infty + A(s)\,W^{-(1-\zeta)}, \qquad 1 - \zeta = 0.61.$$
+
+The exponent is that of the pinned elastic lines: a front $W$ long is rough over a height
+$\sim W^{\zeta}$, $\zeta = 0.39$ (Rosso & Krauth 2002), and the threshold of depinning approaches
+its limit as $W^{\zeta-1}$. The unloading of the specimen over that height, $G' W^{\zeta}$, follows
+the same power, whence one limit for all the shapes. On planes of 64 diameters, one limit and this
+exponent fit the four stiffnesses together from 8 or 16 diameters on (reduced $\chi^2$ of 1.09, 0.71
+and 0.55 for discs 1.5, 2 and 3 times as tough); the exponents 0.5, 0.75 and 1 fit worse. Near
+$s \approx 0.7$, $A(s) = 0$: a specimen of that shape measures the toughness of a wide one, whatever
+its width.
+
+**The scatter** has the same powers: a variance as $W^{-1.22}$ for a soft machine; the others
+average the resistance over the growth $X$, each length $\sim W^\zeta$ of which counts for one: as
+$W^{-0.83}/X$.
+
+**How wide.** `toughness_size` cuts the planes into strips of several widths, measures them with a
+few stiffnesses and fits both laws. The error of the mean of $n$ specimens is the bias
+$|A(s)| W^{-0.61}$ plus twice its standard error; `size(error, stiffness, specimens)` inverts it.
+For 5 %, with one specimen (with three), in diameters of the discs (planes of 32 diameters, six of
+them):
+
+| Discs | $s = 0$ | $s = 0.3$ | $s = 1$ | $s = 3$ | no size effect at $s$ = |
+| --- | --- | --- | --- | --- | --- |
+| 1.5 times as tough | 71 (56) | 6.2 (4.1) | 4.1 (2.5) | 8.9 (6.4) | 0.62 |
+| 2 times | 146 (114) | 22 (14) | 8.4 (4.3) | 25 (18) | 0.73 |
+| 3 times | 224 (176) | 70 (40) | 22 (8.5) | 53 (33) | 0.82 |
+
+The shape of the specimen is worth more than its size: a double cantilever beam four times as long
+as it is wide ($s = 1$) needs a width of eight diameters where a dead load needs 150.
+
+**A closed form for the limit.** In a random medium of weak contrast (Démery, Lecomte & Rosso 2014),
+$T_\infty = \langle\gamma\rangle\,(1 + v^2)$, $v$ the coefficient of variation of the toughness of
+the plane, when it has no preferred direction; $v^2 \ell_z/\ell_x$ replaces $v^2$ for a medium whose
+lengths along the front and along the growth are in the ratio $\ell_z/\ell_x$
+(`wide_front_toughness`). The excess computed is 0.95, 0.78 and 0.62 times $v^2$ for discs 1.5, 2
+and 3 times as tough: right for a weak contrast, too high for a strong one.
+
+*Checks* (`tests/test_crack_front.py`). The fit on exact data, whatever is added to its narrowest
+specimens; soft specimens from above and stiff ones from below, to one limit; an excess in closed
+form, $2\ln 2/\pi = 0.44$ times the variance for a toughness drawn at random every unit of growth on
+independent rails, found 0.42 ± 0.03 once extrapolated to a wide front; $G'/G$ of a beam, $4/a$
+under fixed grips and $-2/a$ under a dead load, and of a compact specimen; `size` against the errors
+that it bounds.
+
+*Limits.* The strips are those of the planes given, which must be a few times wider than the
+specimens: `limit_error` tells what they leave unknown. The laws are those of a random plane: in a
+periodic one the size effect ends with the period. The first widths, of a few obstacles, are beside
+them and left out of the fit until it holds. The limits of §436 apply.
+
+## 438. Germs set off by a front that comes near them (`models.triggered`)
+
+**The question.** A fast crack in a glassy polymer does not advance alone: microcracks open ahead of
+it, on flaws that its stress field reaches, grow in every direction and join (Guerra et al. 2012).
+Each leaves on the fracture surface a mark whose border is a conic. A columnar front that meets
+nuclei growing ahead of it in the liquid draws the same geometry. In the model of cells grown from
+germs (`geodesic_voronoi`), the births are given: all at once, by a law of delays, or thinned by the
+growth of the others. Here the front itself sets the germs off (`trigger`, `front`).
+
+**The rule.** A plane front advances along an axis; a germ $j$ opens when a front comes within its
+reach $d_j$, the plane one or that of another germ; its own front then goes in every direction at
+the speed of all the others, and stops where it meets one of them. With times counted in lengths of
+growth, and the plane front at $x = 0$ at the time 0,
+
+$$t_j = \min\Bigl(\max(x_j - d_j, 0),\
+\min_k\,[t_k + \max(|\mathbf x_j - \mathbf x_k| - d_j, 0)]\Bigr),$$
+
+shortest paths between germs, or first-passage percolation, solved by Dijkstra's algorithm
+(`FrontGerms.from_plane`). The cell of a point is that of the least
+$t_k + |\mathbf x - \mathbf x_k|$.
+
+**The marks are conics** that have a germ as a focus and whose apex lies at half its reach towards
+the front that set it off: a parabola $y^2 = d^2 + 2dX$ against the plane front, a hyperbola
+$|\mathbf x - \mathbf x_i| - |\mathbf x - \mathbf x_j| = |\mathbf x_i - \mathbf x_j| - d_j$ against
+that of another germ. At a density of 45 mm⁻² most marks are hyperbolas: 86 % of the length of the
+borders of a fractograph of 1 mm² (`examples/microcracks.py`).
+
+**The speed of the front.** Every germ gives the front a head start equal to its reach, so that the
+front as a whole goes faster than any of those that it is made of. In a periodic box it settles in a
+regime that repeats at each period $L$, an *advance* $\lambda$ later:
+
+$$t_j = \min_{k,m}\ t_k - m\lambda + \max(|\mathbf x_j - \mathbf x_k + mL\,\mathbf e| - d_j, 0),$$
+
+a $(\min,+)$ eigenproblem: $\lambda$ is the least mean, over the closed chains of germs that go
+round the period, of the length left to grow between them, and the speed is $L/\lambda$. Howard's
+policy iteration (Cochet-Terrasson et al. 1998) solves it exactly: each germ keeps one parent; the
+best cycle of these parents gives $\lambda$, the chains that lead to it the births; a germ takes a
+better parent if there is one, until there is none (`FrontGerms.steady`; 13 824 germs of a box in
+space take three seconds). A periodic microstructure is drawn in this regime, without any plane
+front.
+
+**Regular arrays.** One germ per period $L$ gives $v = L/(L - d)$. For two germs in quincunx in a
+strip $2W$ wide the best chain goes straight or in zigzag,
+$\lambda = \min(L - d,\ \sqrt{L^2 + W^2} - 2d)$ for the period $L$ along the growth.
+
+**Germs at random.** For $\theta$ germs of one reach $d$ per unit volume in dimension $D$, the speed
+depends on $c = \theta d^D$ alone. With few germs, a chain gains the reach of each of its germs and
+loses by its detours, a step of $u$ along the axis and $w$ across it being longer than $u$ by
+$w^2/2u$. The best steps are, in mean spacings, of the order of $c^{-(D-1)/D(D+1)}$ along the axis
+and $c^{1/D(D+1)}$ across it, and the excess $v - 1$ grows as $c^{2/(D+1)}$, a much larger gain than
+the share $c$ of the space that the reaches fill. The factor found is 1.65 in the plane and in
+space. (In the plane, with fronts that are squares, the problem is Hammersley's process, whose limit
+is known, $v = 1/(1 - \sqrt{2c})$: Hammersley 1972, Aldous & Diaconis 1995.) At the other end, germs
+nearer to each other than their reach percolate and the speed is infinite: at $c = 1.436$ in the
+plane (Mertens & Moore 2012), $c = 0.653$ in space (Lorenz & Ziff 2001). `front_speed` joins the two
+limits:
+
+| $c$ (plane) | periodic boxes | `front_speed` | $c$ (space) | periodic boxes | `front_speed` |
+| --- | --- | --- | --- | --- | --- |
+| 0.001 | 1.016 | 1.017 | 0.001 | 1.056 | 1.056 |
+| 0.01 | 1.082 | 1.082 | 0.01 | 1.207 | 1.208 |
+| 0.1 | 1.528 | 1.522 | 0.03 | 1.428 | 1.431 |
+| 0.35 | 3.28 | 3.28 | 0.1 | 2.23 | 2.19 |
+| 0.7 | 10.5 | 10.6 | 0.25 | 5.12 | 5.13 |
+| 0.9 | 25.3 | 24.8 | 0.35 | 10.0 | 10.0 |
+
+its excess over 1 within some 3 % up to two thirds of the density of the percolation. A box of a few
+mean spacings scatters about these values: at $c = 0.1$ in the plane, by 10, 6, 3.5 and 1.6 % for
+sides of 5, 10, 20 and 40 spacings.
+
+**Fast cracks in PMMA** (`examples/microcracks.py`). Guerra et al. (2012) count the marks of cracks
+faster and faster, measure the distance $d$ at which their nuclei open, 12.5 to 50 µm, and
+reconstruct the ratio of the speed of the crack to that of its microcracks:
+
+| Marks per mm² | 11.8 | 24.3 | 27.5 | 36.1 | 45 | 52.5 | 64.6 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Their reconstruction | 1.03 | 1.15 | 1.17 | 1.40 | 1.67 | 1.77 | 1.97 |
+| Every germ at the mean distance | 1.04 | 1.14 | 1.19 | 1.35 | 1.60 | 1.71 | 1.87 |
+| Their law of the distances | 1.05 | 1.19 | 1.25 | 1.46 | 1.82 | 1.99 | 2.25 |
+
+One distance for all follows them within 5 %. Distances drawn independently of the places give up to
+14 % more: where the nuclei are dense, the real distances are shorter.
+
+**A box that is not periodic** is crossed by a plane front that leaves its lower face; the zone that
+no germ takes from it is one more cell. Germs outside count too. They are drawn in a margin: across
+the axis $\max(1.5,\ y(X/\ell)^{2/3})$ mean spacings $\ell$, $X$ the length of the box, since the
+chains that matter wander as $X^{2/3}$, and beyond the upper face 1.5 spacings and the reach. About
+one voxel in a thousand would change germ with a wider one.
+
+*Checks* (`tests/test_triggered_germs.py`). The births and the cells against all the germs, for
+fronts that are squares, circles and cubes in the plane and in space; the equations of the conics;
+the closed forms of regular arrays; the steady regime against a front that marches germ by germ over
+many periods, to $10^{-12}$; the eigenproblem against all the germs; the limit of square fronts; the
+dilute law; the speeds of the table; the infinite speed at the percolation; the measured
+acceleration above.
+
+*Limits.* All the fronts have one speed, and a germ that they have set off opens at once. The reach
+is a distance, the same in every direction: the stress field of a real crack is stronger at some
+angles. The germs of a fracture surface lie in its plane: their marks have no height.
+
+## 439. The onset of a crack: strength and energy together (`fracture.onset`)
+
+**The question.** At which load does a brittle body crack from a notch, a hole or a pore? The stress
+at the root of a sharp corner is infinite: the strength alone gives a load of zero. The energy
+released by a crack that is infinitely short is zero: the energy alone gives an infinite load. At
+the edge of a round hole the strength alone breaks a plate at a third of the stress that it holds
+without it, whatever the size of the hole; tests find that the smaller it is, the less it weakens.
+
+**The criterion** (Leguillon 2002; Weißgraeber, Leguillon & Becker 2016). A crack of a finite length
+$l$ appears at once, under the least load $F$ for which some $l$ meets two conditions. The stress
+was the strength over the whole of it, and its appearance releases what its surface costs:
+
+$$F\,\sigma(x) \ge \sigma_c \quad (0 \le x \le l), \qquad
+F^2\,W(l) \ge \int_0^l G_c\,dx,$$
+
+with $\sigma$ the normal stress on its line before it appears and $W$ the energy that it releases,
+both under a unit load. The first asks for a load that grows with $l$, the second for one that
+decreases: they meet at a length of the order of $E'G_c/\sigma_c^2$, a result and not a parameter. A
+second statement of the first condition takes the mean of the stress over the crack (Cornetti et al.
+2006): $F\int_0^l\sigma\,dx \ge \int_0^l\sigma_c\,dx$ (`stress="point"` or `"mean"`). After the
+onset the crack goes on if it releases more than the toughness (`Onset.excess`), and stops where it
+no longer does (`arrest`); `peak` is the highest load of the whole growth.
+
+**A sharp notch, in closed form.** Ahead of the root of a V-notch of opening $\omega$,
+$\sigma = k\,x^{\lambda-1}$ (Williams 1952). A crack of length $l$ on the bisector has the intensity
+$K = \psi\,k\,l^{\lambda - 1/2}$. The two wedges of angle $a = \pi - \omega/2$ on its sides make a
+Wiener–Hopf problem in the Mellin transforms, whence $\psi$ exactly:
+
+$$\psi = \frac{\sqrt2\,\Gamma(\lambda)}{\Gamma(\lambda + \tfrac12)\,M(\lambda)}, \qquad
+\ln M(s) = \frac{s}{\pi}\int_0^\infty \frac{\ln m(t)}{s^2+t^2}\,dt, \qquad
+m(t) = \frac{2(\sinh^2 at - t^2\sin^2 a)}{(\sinh 2at + t\sin 2a)\tanh \pi t},$$
+
+from $\sqrt{2\pi}$ for a crack to $1.1215\sqrt\pi$ for a straight edge, the constant of Koiter. Then
+$W = \psi^2k^2l^{2\lambda}/(2\lambda E')$, and the criterion gives (`notch_onset`)
+
+$$l_0 = \frac{2\lambda}{\psi^2}\,\frac{E'G_c}{\sigma_c^2}, \qquad
+k_c = \sigma_c^{2\lambda-1}\left(\frac{2\lambda E'G_c}{\psi^2}\right)^{1-\lambda},$$
+
+the toughness alone for a crack ($\lambda = 1/2$), the strength alone for a flat edge
+($\lambda = 1$). With the mean of the stress, $l_0$ is multiplied by $\lambda^{-2}$ and $k_c$ by
+$\lambda^{2\lambda-1}$.
+
+**A circular hole.** One or two cracks at the edge of a hole in a wide plate: the integral equation
+of their dislocations beside a free hole gives their energies to any accuracy (`hole_path`). A hole
+much larger than $E'G_c/\sigma_c^2$ breaks the plate at a third of its strength, one much smaller
+does not weaken it.
+
+**Any body, all the lengths from one solution** (`body_path`). The mesh is refined about the line
+and cut along it. Let $S$ be the stiffness of the body condensed on the openings of the nodes of the
+line, the inverse of their compliance in the mesh whose line is open from end to end, and $t$ the
+forces that hold it closed. With the Cholesky factor $S = LL^T$ and $Ly = t$, the crack that opens
+the first $m$ nodes releases
+
+$$W_m = \tfrac12\,t_m^T S_{mm}^{-1} t_m = \tfrac12\sum_{i\le m} y_i^2,$$
+
+since the leading block of $L$ is the factor of the leading block of $S$. One factorization gives
+the cracks of all the lengths, in both modes, and $t$ the stress before they appear. The elements
+around the tip miss an energy $c\,G\sqrt A$, $A$ their mean area, with $c = 0.186 \pm 0.033$ for
+cracks at a straight edge, whose energy is known; it is added. The energies are then within some
+0.5 %.
+
+**Porous cells** (`CrackOnsetProblem`, property `crack_onset`). A periodic cell is cut anew about
+the line, which goes on through the pores that it meets. The paths are those of the elastic body:
+once computed they give the onset for any strength, toughness and size of the cell. A glass of
+100 MPa and 8 J/m² ($E'G_c/\sigma_c^2$ = 59 µm) with 20 % of cylindrical pores
+(`examples/crack_onset.py pores`):
+
+| Radius of the pores (µm) | 1000 | 100 | 10 | 1 | 0.1 |
+| --- | --- | --- | --- | --- | --- |
+| First crack (MPa) | 17.3 | 25.8 | 40.0 | 49.9 | 63.4 |
+| Its length over the radius | 0.03 | 0.33 | 2.0 | 12.9 | 13.9 |
+
+Large pores crack where the stress peaks. Fine ones share a crack that breaks several ligaments at
+once, and the strength tends to that of the section left by the pores on the weakest line. In the
+last column that line comes back to its own pore: it cuts the cell through and any energy is
+available.
+
+**Point or mean.** At a notch and at a hole the two statements of the condition on the stress are at
+most some 15 % apart. On 38 notches of seven materials (gathered by Tanné et al. 2018) the first is
+the closer to the tests, on plates with a hole (Sapora et al. 2018) the second:
+
+| Error of the load, mean (absolute) | at every point | by the mean |
+| --- | --- | --- |
+| V-notches, seven materials | −2 % (7 %) | −8 % (9 %) |
+| Holes of 0.5 to 4 mm, PMMA | +5 % (5 %) | −8 % (8 %) |
+| Holes of 0.5 to 4 mm, polystyrene | +15 % (15 %) | +1 % (5 %) |
+
+They part where a crack runs through several pores. The first asks for the strength in the shadow of
+each pore too, where the stress is close to zero, and its load has no limit as the pores shrink. The
+mean tends to the strength over the section that is left. The searches in cells therefore take the
+mean unless told otherwise.
+
+**Which line?** From the 24 places where the tension peaks, in 13 directions, a cell has some 300
+lines; each costs a solution. Around large pores the most stressed place decides. For fine ones the
+straight lines from the most stressed places ask for up to 30 % more than the weakest line. All the
+lines are therefore ranked first, by the state of the uncracked cell (`fracture.onset_lines`): the
+traction on the line, and the energy of a crack in the medium homogenized,
+
+$$W \approx \frac{\pi}{4}\,\frac{(p\,t)^2}{E_n}\left[c(l + D) - c(D)\right]
+\left(1 + \frac{p}{10\,g}\right), \qquad
+c(x) = \frac{x^2}{p^2}\left(1 + 0.55\,\frac{x^2}{p^2} + 0.75\,\frac{x^8}{p^8}\right),$$
+
+$D$ the extent of the first pore behind the start, $p$ the period along the line, $g$ the least
+ligament between the crack (with the pores that it met) and its images, $t$ the macroscopic traction
+and $E_n$ the modulus of the cell across the line. It is within a factor of two or three, enough to
+choose. The finite elements then compute the straight lines from the two most stressed places and
+the first ones of the ranking, eight in all, and turn the best. Against all the lines of fourteen
+cells (1 to 17 pores, 8 to 38 % of them, tensions and shears, five sizes), the load found is that of
+the weakest line, or less, to within 0.6 % in 69 cases of 70, and 3.5 % above it in the last. Three
+times as many lines change nothing for pores of 10 µm and more, and gain 2 and 6 % in two cells of
+seven for finer ones.
+
+**Against tests, without any fit.** The strength and the toughness are those measured on smooth and
+cracked specimens (`examples/crack_onset.py`). Notches in PMMA, critical intensity in MPa
+m$^{1-\lambda}$:
+
+| Opening | 0° | 45° | 60° | 90° | 120° |
+| --- | --- | --- | --- | --- | --- |
+| Computed, in closed form | 0.41 | 0.44 | 0.48 | 0.72 | 1.74 |
+| Leguillon (2002), by finite elements | 0.40 | 0.43 | 0.47 | 0.72 | 1.72 |
+| Measured (gathered by Leguillon) | 0.41 | 0.44 | 0.57 | 0.89 | 1.91 |
+
+Plates 40 mm wide with a central hole (Sapora et al. 2018; means of three tests), by the mean of the
+stress and the finite elements of the whole plate:
+
+| Diameter of the hole (mm) | 0.5 | 1 | 2 | 4 |
+| --- | --- | --- | --- | --- |
+| PMMA, computed (MPa) | 49.5 | 40.7 | 33.5 | 28.6 |
+| measured | 55.5 | 43.1 | 36.5 | 30.5 |
+| Polystyrene, computed | 25.7 | 22.8 | 19.1 | 15.5 |
+| measured | 27.3 | 21.7 | 18.1 | 15.8 |
+
+The peak of the stress alone gives 23 and 10 MPa for all of them.
+
+*Checks* (`tests/test_crack_onset.py`). $\psi$ at both ends; the finite elements of notches of 60 to
+120° against the closed form, the energies within 0.5 % and the stress within 0.1 %; the cracks at
+the edge of a hole against the exact ones, within 0.3 %; a crack through two pores against a
+solution for each length, to $10^{-6}$; the energies of a cell against its stiffness once cracked,
+for one phase and two, to $10^{-7}$; the same cell cut elsewhere; a body twice as large and twice as
+tough; paths that bend, that graze a pore, that start in a thin ligament; the search against every
+line; the tests above.
+
+*Limits.* A plane problem: a corner in space has a crack whose front is still to be found. Straight
+cracks, whose lips are free (`Onset.closed` tells when they would press). In a periodic cell every
+cell cracks alike, which a solid with fine pores need not do. The first crack is not always the end
+of the body: compare `arrest` and `peak`. No plasticity at the notch, and a load that grows slowly.
+
 ## 440. Corrugated laser tracks, their strain maps and their force (`validation.corrugated_sheets`)
 
 **The question.** §435 has a real treated sheet, but its weld lies across the pull and stays
@@ -47138,3 +47596,52 @@ See [specification.md](specification.md#14-references). In addition:
   Algebra Appl.* 1, 73–81.
 * Scott, L. R., Vogelius, M. (1985). Norm estimates for a maximal right inverse of the divergence
   operator in spaces of piecewise polynomials. *ESAIM Math. Model. Numer. Anal.* 19, 111–143.
+* Aldous, D., Diaconis, P. (1995). Hammersley's interacting particle process and longest increasing
+  subsequences. *Probab. Theory Relat. Fields* 103, 199–213.
+* Barés, J., Barbier, L., Bonamy, D. (2013). Crackling versus continuumlike dynamics in brittle
+  failure. *Phys. Rev. Lett.* 111, 054301.
+* Bonamy, D. (2017). Dynamics of cracks in disordered materials. *C. R. Physique* 18, 297–313.
+* Cochet-Terrasson, J., Cohen, G., Gaubert, S., McGettrick, M., Quadrat, J.-P. (1998). Numerical
+  computation of spectral elements in max-plus algebra. *Proc. IFAC Conf. on System Structure and
+  Control*, Nantes.
+* Cornetti, P., Pugno, N., Carpinteri, A., Taylor, D. (2006). Finite fracture mechanics: a coupled
+  stress and energy failure criterion. *Eng. Fract. Mech.* 73, 2021–2033.
+* Démery, V., Lecomte, V., Rosso, A. (2014). The effect of disorder geometry on the critical force in
+  disordered elastic systems. *J. Stat. Mech.*, P03009.
+* Gao, H., Rice, J. R. (1989). A first-order perturbation analysis of crack trapping by arrays of
+  obstacles. *J. Appl. Mech.* 56, 828–836 (not read).
+* Guerra, C., Scheibert, J., Bonamy, D., Dalmas, D. (2012). Understanding fast macroscale fracture
+  from microcrack post mortem patterns. *Proc. Natl. Acad. Sci. U.S.A.* 109, 390–394.
+* Hammersley, J. M. (1972). A few seedlings of research. *Proc. Sixth Berkeley Symp. Math. Stat.
+  Probab.* 1, 345–394.
+* Leblond, J.-B., Patinet, S., Frelat, J., Lazarus, V. (2012). Second-order coplanar perturbation of a
+  semi-infinite crack in an infinite body. *Eng. Fract. Mech.* 90, 129–142.
+* Legrand, L., Patinet, S., Leblond, J.-B., Frelat, J., Lazarus, V., Vandembroucq, D. (2011). Coplanar
+  perturbation of a crack lying on the mid-plane of a plate. *Int. J. Fract.* 170, 67–82.
+* Leguillon, D. (2002). Strength or toughness? A criterion for crack onset at a notch. *Eur. J. Mech.
+  A/Solids* 21, 61–72.
+* Lorenz, C. D., Ziff, R. M. (2001). Precise determination of the critical percolation threshold for
+  the three-dimensional "Swiss cheese" model using a growth algorithm. *J. Chem. Phys.* 114,
+  3659–3661.
+* Middleton, A. A. (1992). Asymptotic uniqueness of the sliding state for charge-density waves.
+  *Phys. Rev. Lett.* 68, 670–673.
+* Patinet, S., Alzate, L., Barthel, E., Dalmas, D., Vandembroucq, D., Lazarus, V. (2013). Finite size
+  effects on crack front pinning at heterogeneous planar interfaces: experimental, finite elements and
+  perturbation approaches. *J. Mech. Phys. Solids* 61, 311–324.
+* Patinet, S., Vandembroucq, D., Roux, S. (2013). Quantitative prediction of effective toughness at
+  random heterogeneous interfaces. *Phys. Rev. Lett.* 110, 165507.
+* Rice, J. R. (1985). First-order variation in elastic fields due to variation in location of a planar
+  crack front. *J. Appl. Mech.* 52, 571–579.
+* Rosso, A., Krauth, W. (2002). Roughness at the depinning threshold for a long-range elastic string.
+  *Phys. Rev. E* 65, 025101.
+* Sapora, A., Torabi, A. R., Etesam, S., Cornetti, P. (2018). Finite fracture mechanics crack
+  initiation from a circular hole. *Fatigue Fract. Eng. Mater. Struct.* 41, 1627–1636.
+* Tanné, E., Li, T., Bourdin, B., Marigo, J.-J., Maurini, C. (2018). Crack nucleation in variational
+  phase-field models of brittle fracture. *J. Mech. Phys. Solids* 110, 80–99.
+* Vasoya, M., Leblond, J.-B., Ponson, L. (2013). A geometrically nonlinear analysis of coplanar crack
+  propagation in some heterogeneous medium. *Int. J. Solids Struct.* 50, 371–378.
+* Vasoya, M., Unni, A. B., Leblond, J.-B., Lazarus, V., Ponson, L. (2016). Finite size and geometrical
+  non-linear effects during crack pinning by heterogeneities: an analytical and experimental study.
+  *J. Mech. Phys. Solids* 89, 211–230.
+* Weißgraeber, P., Leguillon, D., Becker, W. (2016). A review of finite fracture mechanics: crack
+  initiation at singular and non-singular stress raisers. *Arch. Appl. Mech.* 86, 375–401.

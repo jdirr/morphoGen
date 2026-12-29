@@ -964,29 +964,46 @@ def _named_normals(normals) -> dict[str, np.ndarray]:
     return {v if isinstance(v, str) else f"n{i + 1}": _normal(v) for i, v in enumerate(normals)}
 
 
+def toughness_options(options, name: str, known) -> tuple:
+    """The ``toughness`` of the phases and of their ``interfaces``, as :class:`CrackEnergyProblem`
+    takes them, in the options of the property ``name``, checked, whose names are ``known``."""
+    if not isinstance(options, dict) or "toughness" not in options:
+        raise ValueError(f"{name}: a mapping of its options, at least the 'toughness' of the "
+                         "phases")  # fmt: skip
+    unknown = sorted(set(options) - set(known))
+    if unknown:
+        raise ValueError(f"{name}: unknown options {unknown}; use {list(known)}")
+    toughness = options["toughness"]
+    if isinstance(toughness, dict):
+        try:
+            toughness = {int(p): v for p, v in toughness.items()}
+        except (TypeError, ValueError):
+            raise ValueError(f"{name}.toughness: by phase (integers)") from None
+    values = toughness if isinstance(toughness, dict) else {0: toughness}
+    for phase, value in values.items():
+        _principal(value, phase)
+    interfaces = options.get("interfaces")
+    _interface_table(interfaces, tuple(values))
+    return toughness, interfaces
+
+
+def with_voids(image, toughness, voids):
+    """The ``toughness`` of the phases of an image, 0 for those of ``voids`` unless given."""
+    if not voids:
+        return toughness
+    if not isinstance(toughness, dict):
+        toughness = dict.fromkeys((int(p) for p in np.unique(image.data)), toughness)
+        toughness.update(dict.fromkeys(voids, 0.0))
+    return {**dict.fromkeys(voids, 0.0), **toughness}
+
+
 def crack_energy_options(options) -> dict:
     """The options of the property ``crack_energy`` of the homogenization, checked:
     ``toughness`` and ``interfaces`` as :class:`CrackEnergyProblem` takes them, the
     ``normals`` of the cracks (axes or vectors; default the three axes) and those at the
     ``angles`` (degrees) in the ``plane`` (default ``"xy"``) from its first axis, the
     ``tolerance`` of the bounds (relative, default 1e-3) and the ``max_iterations``."""
-    if not isinstance(options, dict) or "toughness" not in options:
-        raise ValueError("crack_energy: a mapping of its options, at least the 'toughness' of "
-                         "the phases")  # fmt: skip
-    unknown = sorted(set(options) - set(OPTIONS))
-    if unknown:
-        raise ValueError(f"crack_energy: unknown options {unknown}; use {list(OPTIONS)}")
-    toughness = options["toughness"]
-    if isinstance(toughness, dict):
-        try:
-            toughness = {int(p): v for p, v in toughness.items()}
-        except (TypeError, ValueError):
-            raise ValueError("crack_energy.toughness: by phase (integers)") from None
-    values = toughness if isinstance(toughness, dict) else {0: toughness}
-    for phase, value in values.items():
-        _principal(value, phase)
-    interfaces = options.get("interfaces")
-    _interface_table(interfaces, tuple(values))
+    toughness, interfaces = toughness_options(options, "crack_energy", OPTIONS)
     normals, angles = options.get("normals"), options.get("angles")
     if normals is None and angles is None:
         normals = ["x", "y", "z"]
@@ -1008,10 +1025,10 @@ def crack_energy_options(options) -> dict:
 
 
 def needs_grains(options) -> bool:
-    """Whether the property needs the labels and the orientations of the grains: the
-    toughness of a phase is anisotropic, or that of the grain boundaries is given."""
-    chosen = crack_energy_options(options)
-    toughness, interfaces = chosen["toughness"], chosen["interfaces"]
+    """Whether a property with these options (``crack_energy``, ``crack_front``) needs the labels
+    and the orientations of the grains: the toughness of a phase is anisotropic, or that of the
+    grain boundaries is given."""
+    toughness, interfaces = options["toughness"], options.get("interfaces")
     values = toughness.values() if isinstance(toughness, dict) else (toughness,)
     return (any(np.ptp(_principal(v, 0)[0]) > 0 for v in values)
             or (isinstance(interfaces, dict) and "grains" in interfaces))  # fmt: skip
@@ -1034,12 +1051,7 @@ def run_crack_energy(image, options, *, voids=(), grains=None, orientations=None
     if not isinstance(image, VoxelImage):
         raise ValueError("crack_energy: a voxel image (periodic conditions)")
     chosen = crack_energy_options(options)
-    toughness = chosen["toughness"]
-    if voids:
-        if not isinstance(toughness, dict):
-            toughness = dict.fromkeys((int(p) for p in np.unique(image.data)), toughness)
-            toughness.update(dict.fromkeys(voids, 0.0))
-        toughness = {**dict.fromkeys(voids, 0.0), **toughness}
+    toughness = with_voids(image, chosen["toughness"], voids)
     cracks = effective_crack_energy(
         image, toughness, chosen["normals"], interfaces=chosen["interfaces"], grains=grains,
         orientations=orientations, tol=chosen["tol"], maxiter=chosen["maxiter"],

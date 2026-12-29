@@ -249,7 +249,10 @@ homogenization:        # apparent properties of every realization
                # hysteresis, reversal_curves (fft: the magnetic domains, their loop and
                # their first-order reversal curves, homogenization.micromagnetics);
                # crack_energy (fft: the least energy of a crack through the cell in each
-               # direction, homogenization.crack_energy; materials not needed for it); flow
+               # direction, homogenization.crack_energy; materials not needed for it);
+               # crack_front (fft: the toughness of the planes of the cell for a crack held
+               # in them, homogenization.crack_front; no materials either); crack_onset (fe,
+               # mesh.plane: the load of the first crack, homogenization.crack_onset); flow
                # through the pores (fft, the voids, cubic voxels): hydraulic_permeability,
                # acoustic; hydraulic_permeability on the conforming meshes too (fe, the
                # pores meshed with the solid; auto on the meshes of the plane); plates
@@ -322,6 +325,40 @@ homogenization:        # apparent properties of every realization
                        # <name>_<k>_crack_energy_periodic.csv (one row per normal, the shares
                        # of the phases and of the interfaces) and, with fields: true, the
                        # cracks (.vti: crack_x...)
+  crack_front:         # crack_front (fft, periodic): the toughness of the planes of the image
+    {toughness: {0: 1.0, 1: 2.0}, normals: [x, z], planes: 6, stiffness: 1.0,
+     strips: [1, 2, 4], error: 0.05}
+                       # for cracks that stay in them, their fronts held by the tough places
+                       # (theory notes §436). toughness and interfaces as for crack_energy;
+                       # normals (default x, y, z): of the planes, the cracks growing along the
+                       # two other axes (backwards: true, both ways); planes (8): evenly spaced,
+                       # for each normal; stiffness: of the specimens in their machine, the fall
+                       # of the energy release rate over a growth of their width over the
+                       # toughness (0, a dead load; 4 W / a for a double cantilever beam); arm:
+                       # the thickness of their arms (default thick); step: the advance of a
+                       # point of the front, in pixels (default 1/32). strips (three numbers or
+                       # more): the specimens cut side by side in each plane, whence the
+                       # toughness of a wide one and the width of one that measures it to the
+                       # error (0.05) (theory notes §437). Results, for a crack normal to z that
+                       # grows along x: toughness_zx, least_zx (the weakest plane), measured_zx
+                       # (with a stiffness), limit_zx and width_zx (with strips),
+                       # toughness_zx_back...; toughness (their mean), mean (that of the
+                       # planes), anisotropy; <name>_<k>_crack_front_periodic.csv (one row per
+                       # plane) and ..._specimens.csv (one per width and stiffness)
+  crack_onset:         # crack_onset (fe, mesh.plane: true, periodic): the load under which the
+    {strength: 100.0, toughness: 8.0, stresses: {y: [0, 1, 0]}, sizes: [1, 10, 100]}
+                       # first crack of the section appears, by strength and energy together
+                       # (theory notes §439). strength (a stress) and toughness (that stress
+                       # times the unit of length of the domain): one value, or one per solid
+                       # phase; stresses: the macroscopic stresses [xx, yy, xy] by name (default
+                       # x and y), of which the loads are the factors; sizes ([1]): the cell so
+                       # many times as large; criterion: mean (the stress over the crack, the
+                       # default) | point (everywhere on it); plane: strain | stress; lines (8):
+                       # those that the finite elements compute; turn (30): their largest angle
+                       # to the normal of the tension, degrees; length: the longest crack.
+                       # Results: load_y, length_y (the first size); and
+                       # <name>_<k>_crack_onset_periodic.csv (one row per stress and size: the
+                       # load, the length of the crack, where it stops, its start, its angle)
   micromagnetics:      # hysteresis (fft, periodic): the hysteresis loop of the magnetic
     {amplitude: 6.0e+6, steps: 20, length_unit: 1.0e-9}   # domains of the phases whose
                        # material has a ferromagnet (the others not magnetic), along the

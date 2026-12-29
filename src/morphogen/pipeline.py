@@ -344,6 +344,50 @@ def _write_cracks(res: dict, image, path_stem: Path, tables=(), fields: bool = F
         log.info("the cracks: %s", target.name)
 
 
+def _write_fronts(res: dict, path_stem: Path, tables=()) -> None:
+    """The toughness of each plane for the cracks held in it, by rows (``.csv`` and the other
+    formats of the tables), and that of the specimens cut in the planes (``_specimens.csv``)."""
+    rows = []
+    for name, front in res.pop("planes").items():
+        for i, plane in enumerate(front.planes):
+            row = {"name": name, "normal": front.normal, "growth": front.growth}
+            row.update(plane=int(plane), toughness=float(front.toughness[i]),
+                       mean=float(front.mean[i]))  # fmt: skip
+            if front.measured.shape[1]:
+                row["measured"] = float(front.measured[i, 0])
+            rows.append(row)
+        log.info("the toughness of the planes normal to %s for the cracks that grow along %s: %.6g "
+                 "(%.6g to %.6g; mean toughness %.6g)", front.normal, front.growth, front.average,
+                 front.least, front.toughness.max(), front.mean.mean())  # fmt: skip
+    write_rows(path_stem.with_suffix(".csv"), rows)
+    for fmt in tables:
+        write_table(path_stem.with_suffix(f".{fmt}"), rows)
+    sizes = res.pop("specimens")
+    specimens = [{"name": name, **row} for name, size in sizes.items() for row in size.rows()]
+    if specimens:
+        write_rows(Path(f"{path_stem}_specimens.csv"), specimens)
+    for name, size in sizes.items():
+        log.info("%s: the toughness of a wide specimen %.6g (+- %.2g); one within the error is "
+                 "%.4g wide", name, size.limit, size.limit_error, res[f"width_{name}"])  # fmt: skip
+
+
+def _write_onsets(res: dict, path_stem: Path, tables=()) -> None:
+    """The first cracks of a cell, by rows (``.csv`` and the other formats of the tables): one
+    for each macroscopic stress and each size of the cell."""
+    rows = []
+    for name, cracks in res.pop("cracks").items():
+        rows += [{"stress": name, **crack.to_dict()} for crack in cracks]
+        for crack in cracks:
+            found = crack.onset
+            log.info("the first crack under the stress %s, the cell of size %g: load %.5g, length "
+                     "%.4g, from (%.4g, %.4g)%s", name, crack.size, found.load, found.length,
+                     *crack.path.start,
+                     "" if found.resolved else " (not resolved: beyond the path)")  # fmt: skip
+    write_rows(path_stem.with_suffix(".csv"), rows)
+    for fmt in tables:
+        write_table(path_stem.with_suffix(f".{fmt}"), rows)
+
+
 def _mesh_fractions(mesh: TetMesh | TriMesh, materials) -> dict[int, float]:
     """Volume fractions of the phases of a mesh; a phase left out of the mesh (the pores
     of porous media) takes the rest of the box."""
@@ -461,7 +505,11 @@ def _homogenize(
             if prop in MICROMAGNETIC:  # the loop, and its domains with the fields
                 _write_loop(res, sample, outdir / f"{stem}_{key.replace('.', '_')}",
                             tables, spec.fields)  # fmt: skip
-            if prop in CRACK:  # the energies of its normals, and their cracks with the fields
+            if prop == "crack_front":  # the toughness of its planes
+                _write_fronts(res, outdir / f"{stem}_{key.replace('.', '_')}", tables)
+            elif prop == "crack_onset":  # the first cracks of its cell
+                _write_onsets(res, outdir / f"{stem}_{key.replace('.', '_')}", tables)
+            elif prop in CRACK:  # the energies of its normals, and their cracks with the fields
                 _write_cracks(res, sample, outdir / f"{stem}_{key.replace('.', '_')}",
                               tables, spec.fields)  # fmt: skip
             if prop in COUPLED:  # the tensors of a coupled law, by name
@@ -819,10 +867,11 @@ def _oriented(micro: Microstructure, homog: HomogenizationSpec) -> bool:
     microstructure orients its grains (their labels are enough for the toughness of the grain
     boundaries)."""
     crystals, turned = any_oriented(homog.materials), getattr(micro, "orientations", None)
-    if homog.crack_energy is not None and not crystals and micro.has_labels:
+    cracks = [c for c in (homog.crack_energy, homog.crack_front) if c is not None]
+    if cracks and not crystals and micro.has_labels:
         from morphogen.fracture.crack_energy import needs_grains
 
-        return needs_grains(homog.crack_energy)
+        return any(needs_grains(options) for options in cracks)
     return crystals and turned is not None
 
 
