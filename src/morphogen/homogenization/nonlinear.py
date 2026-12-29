@@ -2456,7 +2456,7 @@ class _PathSolver:
                 rec["fields"][float(t_new)] = self._fields(*disc.host(sigma, grads, old), u)
             if monitor is not None:
                 reached = StepState(t_new, e.copy(), q.copy(), unknown, disc, grads, wts, sigma,
-                                    tangent, old, float(temp))  # fmt: skip
+                                    tangent, old, temperature=float(temp))  # fmt: skip
                 if monitor(reached):
                     break
         result = self._result(
