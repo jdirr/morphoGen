@@ -320,7 +320,15 @@ class CellOptimization:
     within ``tolerance`` (0.001 by default for TOBS, as in the scripts of the authors'
     repository, against 1e-4 in the listing of Picelli, Sivapuram & Xie 2021; 0.01 for the
     other methods, whose rules differ) of that of the ``window`` before, the constraints
-    met."""
+    met.
+
+    ``held_solid`` and ``held_void``: images of the voxels that stay solid or void whatever the
+    method, which the volume fraction counts (a frame that joins the cell to others,
+    :func:`~morphogen.optimization.family.cell_frame`; a channel to leave open). The symmetry
+    of the design must leave them as they are."""
+
+    #: Whether the design may hold voxels (those of units and of intensities may not)
+    _holds = True
 
     def __init__(
         self,
@@ -349,6 +357,8 @@ class CellOptimization:
         flip_limit: float = 0.02,
         relaxation: float = 0.02,
         window: int = 5,
+        held_solid=None,
+        held_void=None,
     ):
         self.shape = tuple(int(n) for n in shape)
         if len(self.shape) != 3 or min(self.shape) < 1:
@@ -397,6 +407,7 @@ class CellOptimization:
         self.objective = objective
         self.material = material or Material(young=1.0, poisson=0.3, conductivity=1.0)
         self.voxel_size = float(voxel_size)
+        self.held_solid, self.held_void = self._held(held_solid, held_void, symmetry)
         self.method = method
         self.penalty = float(penalty)
         self.filter_radius = float(filter_radius)
@@ -442,6 +453,47 @@ class CellOptimization:
         else:
             self.cases = self.normal
         self._scale = self._reference_scale()
+
+    def _held(self, solid, void, symmetry):
+        """The voxels held solid and those held void, checked (None: none)."""
+        out = []
+        for name, value in (("held_solid", solid), ("held_void", void)):
+            if value is None:
+                out.append(None)
+                continue
+            if not self._holds:
+                raise ValueError(f"{name}: for a design of voxels")
+            value = np.asarray(value)
+            if value.ndim == 2 and self.planar:
+                value = value[:, :, None]
+            if value.shape != self.shape:
+                raise ValueError(f"{name}: an image of the shape of the cell {self.shape}")
+            value = value > 0
+            if not np.array_equal(Symmetry(self.shape, symmetry)(value) > 0, value):
+                raise ValueError(f"{name}: voxels that the symmetry {symmetry!r} leaves in place")
+            out.append(value if value.any() else None)
+        solid, void = out
+        if solid is not None and void is not None and np.any(solid & void):
+            raise ValueError("held_solid, held_void: the same voxels held both ways")
+        least = 0.0 if solid is None else float(solid.mean())
+        most = 1.0 if void is None else 1.0 - float(void.mean())
+        if not least < self.volume_fraction < most:
+            raise ValueError(
+                f"volume_fraction: between that of the voxels held solid ({least:.4g}) and that "
+                f"of those not held void ({most:.4g})"
+            )
+        return solid, void
+
+    def _hold(self, density, solid: float = 1.0, void: float = 0.0):
+        """The densities with the voxels held at theirs."""
+        if self.held_solid is None and self.held_void is None:
+            return density
+        density = np.array(density, dtype=float)
+        if self.held_solid is not None:
+            density[self.held_solid] = solid
+        if self.held_void is not None:
+            density[self.held_void] = void
+        return density
 
     def _conductivity_ceiling(self, maxima) -> np.ndarray:
         """The largest conductivities along the axes (``max_conductivity``: two for a planar
@@ -559,6 +611,11 @@ class CellOptimization:
             **({"target": target} if target is not None else {}),
             **({"target_error": self.target_error} if target is not None else {}),
             **({"max_conductivity": maxima} if maxima is not None else {}),
+            **{
+                name: float(held.mean())  # the fraction of the voxels held
+                for name, held in (("held_solid", self.held_solid), ("held_void", self.held_void))
+                if held is not None
+            },
             **binary,
         }
 
@@ -689,10 +746,11 @@ class CellOptimization:
         hca = self.method == "hca"
         use_filter = not (beso or hca)
         beta = 1.0 if (self.projection > 0 and not (beso or hca)) else 0.0
-        x = sym(self.initial_design(rng))
+        x = self._hold(sym(self.initial_design(rng)))
+        free = self._hold(np.ones(self.shape), 0.0, 0.0)  # 0 where a voxel is held
         if beso:
             x = np.where(self.initial_design(rng) < self.volume_fraction, 1e-3, 1.0)
-            x = sym(x)
+            x = self._hold(sym(x), 1.0, 1e-3)
             current_volume = float(x.mean())
         n_cons = 1 + self.extra_constraints()
         mma = MMA(n, n_cons, 0.0, 1.0, move=self.move) if self.method == "mma" else None
@@ -721,13 +779,13 @@ class CellOptimization:
         value = np.nan
         for it in range(1, self.iterations + 1):
             xt = filt(x) if use_filter else x
-            density = heaviside(xt, beta) if beta > 0 else xt
+            density = self._hold(heaviside(xt, beta) if beta > 0 else xt)
             s = eps + (1.0 - eps) * density**p
             ds = (1.0 - eps) * p * np.maximum(density, 1e-12) ** (p - 1)
             before = cell.iterations
             tensor, energies = cell.solve(s)
             value, grad_s, extra = self.objective_value(tensor, cell, energies, it)
-            dproj = heaviside_derivative(xt, beta) if beta > 0 else np.ones(self.shape)
+            dproj = free * (heaviside_derivative(xt, beta) if beta > 0 else 1.0)
             g_x = to_design(grad_s, ds * dproj)
             g_v = to_design(np.full(self.shape, 1.0 / n), dproj)
             volume = float(density.mean())
@@ -751,7 +809,8 @@ class CellOptimization:
                 if alpha_old is not None:
                     alpha = 0.5 * (alpha + alpha_old)
                 alpha_old = alpha
-                x_new = sym(self._beso_threshold(sym(alpha), current_volume))
+                alpha = self._hold(sym(alpha), np.inf, -np.inf)
+                x_new = sym(self._beso_threshold(alpha, current_volume))
                 x_new = np.where(x_new >= 0.5, 1.0, 1e-3)
             else:
                 x_new = self._hca(x, -g_x, hood, sym)
@@ -782,7 +841,7 @@ class CellOptimization:
                 if mma is not None:
                     mma.reset()
         xt = filt(x) if use_filter else x
-        density = heaviside(xt, beta) if beta > 0 else xt
+        density = self._hold(heaviside(xt, beta) if beta > 0 else xt)
         binary = density > 0.5
         # the black-and-white design, with true voids and a tight tolerance
         bcell = PeriodicCell(
@@ -832,7 +891,7 @@ class CellOptimization:
         group."""
         start = self.initial_design(rng)
         solid = start >= (self.volume_fraction if isinstance(self.initial, str) else 0.5)
-        return (sym(solid.astype(float)) >= 0.5).astype(float)
+        return self._hold((sym(solid.astype(float)) >= 0.5).astype(float))
 
     def _tobs(self, rng, callback) -> CellDesign:
         """TOBS (:mod:`morphogen.optimization.tobs`): voxels solid or void at every
@@ -860,6 +919,8 @@ class CellOptimization:
         orbit = sym.orbits()
         size = np.bincount(orbit).astype(float)  # the voxels of each orbit
         first = np.unique(orbit, return_index=True)[1]  # a voxel of each
+        # the orbits that may flip: those held are not among the variables of the steps
+        loose = self._hold(np.ones(self.shape), 0.0, 0.0).ravel()[first] > 0
         eps = self.eps
         x = self._binary_start(rng, sym)
         flips = max(self.flip_limit * n, 2.0 * float(size.max()))  # an exchange at least
@@ -912,13 +973,14 @@ class CellOptimization:
             values = [volume, *(c + 1.0 for c, _ in extra)]  # the others: g / G - 1 <= 0
             limits = [self.volume_fraction] + [1.0] * len(extra)
             rows = [size / n] + [np.bincount(orbit, e.ravel(), len(size)) for e in estimates[1:]]
-            dx, _ = binary_step(
-                x.ravel()[first],
-                np.bincount(orbit, estimates[0].ravel(), len(size)),
-                np.array(rows),
+            dx = np.zeros(len(size))
+            dx[loose], _ = binary_step(
+                x.ravel()[first][loose],
+                np.bincount(orbit, estimates[0].ravel(), len(size))[loose],
+                np.array(rows)[:, loose],
                 relaxed_changes(values, limits, self.relaxation),
                 flips,
-                weights=size,
+                weights=size[loose],
             )
             added, removed = int(size[dx > 0].sum()), int(size[dx < 0].sum())
             hist["added"].append(added)
@@ -957,7 +1019,7 @@ class CellOptimization:
 
     def _volume_of(self, x, filt, beta) -> float:
         xt = filt(x)
-        return float((heaviside(xt, beta) if beta > 0 else xt).mean())
+        return float(self._hold(heaviside(xt, beta) if beta > 0 else xt).mean())
 
     def _oc(self, x, g_x, g_v, filt, beta, sym):
         """Optimality criteria with a bisection on the Lagrange multiplier."""
@@ -1002,6 +1064,7 @@ class CellOptimization:
                 np.maximum(1e-3, x - self.move),
                 np.minimum(1.0, x + self.move),
             )
+            x_new = self._hold(x_new, 1.0, 1e-3)
             if x_new.mean() > self.volume_fraction:
                 lo = mid
             else:

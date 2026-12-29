@@ -1007,6 +1007,10 @@ FAMILIES = [
              "directions, its solid of random strength and toughness (stochastic fracture "
              "topology optimization, Berkovich & Buehler 2026), then certified in twelve "
              "directions; 2 x 2 cells."),
+            ("optimize_heat_sink", "A plate heated all over and cooled by the middle of one "
+             "side (on the left), filled with walls whose thicknesses follow the flux of heat, "
+             "27.5 % of material; the run certifies the least compliance of any structure of "
+             "this volume and solves the plate with its cells drawn, as in the image."),
         ],
     ),
     (
@@ -1098,7 +1102,7 @@ def is_lattice(spec: dict) -> bool:
 
 def is_optimization(spec: dict) -> bool:
     return (
-        ("optimization" in spec or "fracture_design" in spec)
+        ("optimization" in spec or "fracture_design" in spec or "heat_design" in spec)
         and "model" not in spec
         and (not is_laser(spec))
         and (not is_structure(spec))
@@ -1108,6 +1112,10 @@ def is_optimization(spec: dict) -> bool:
 
 def is_fracture_design(spec: dict) -> bool:
     return "fracture_design" in spec
+
+
+def is_heat_design(spec: dict) -> bool:
+    return "heat_design" in spec
 
 
 def commands(name: str, spec: dict) -> list[str]:
@@ -1478,18 +1486,36 @@ def fracture_design_image(name: str, canvas=CANVAS) -> np.ndarray:
 
     cfg = load_fracture_config(TEMPLATES / f"{name}.yaml")
     design = optimize_fracture(seed=cfg.seed, jobs=cfg.jobs, **cfg.settings)
-    cells = np.tile(design.binary(), (2, 2))
+    return _plane_tile(np.tile(design.binary(), (2, 2)), canvas)
+
+
+def heat_design_image(name: str, canvas=CANVAS) -> np.ndarray:
+    """RGBA of a part designed for the conduction of heat: its cells drawn at their size (the
+    design run, without its bound)."""
+    from morphogen.optimization.heat_run import build_heat_design, load_heat_config
+
+    cfg = load_heat_config(TEMPLATES / f"{name}.yaml")
+    design = build_heat_design(cfg).run()
+    return _plane_tile(design.draw(**cfg.resolve[0])[:, :, 0], canvas)
+
+
+def _plane_tile(cells: np.ndarray, canvas=CANVAS) -> np.ndarray:
+    """RGBA of the solid fractions of the pixels of a plane, x to the right and y up."""
     width, height = canvas
     nx, ny = cells.shape
     side = min(width, height) - 16
     xi = np.minimum((np.arange(side) + 0.5) * nx / side, nx - 1).astype(int)
     yi = np.minimum((np.arange(side) + 0.5) * ny / side, ny - 1).astype(int)
-    view = cells[np.ix_(xi, yi[::-1])].T
+    view = cells[np.ix_(xi, yi[::-1])].T[..., None]
+    if cells.dtype.kind == "f" and nx > side:  # thin walls: the mean over each pixel
+        from PIL import Image
+
+        picture = Image.fromarray(cells[:, ::-1].T.astype(np.float32))
+        view = np.asarray(picture.resize((side, side), Image.Resampling.BOX))[..., None]
     out = np.zeros((height, width, 4), dtype=np.uint8)
     top, left = (height - side) // 2, (width - side) // 2
-    tile = np.where(view[..., None] > 0, np.array([52, 78, 120, 255]),
-                    np.array([236, 240, 245, 255]))  # fmt: skip
-    out[top : top + side, left : left + side] = tile.astype(np.uint8)
+    solid, void = np.array([52, 78, 120, 255]), np.array([236, 240, 245, 255])
+    out[top : top + side, left : left + side] = np.rint(view * solid + (1 - view) * void)
     return out
 
 
@@ -2207,6 +2233,9 @@ def render(name: str) -> tuple[int, float]:
         return size, time.perf_counter() - t0
     if is_fracture_design(config(name)):
         size = save_png(fracture_design_image(name), IMAGES / f"{name}.png")
+        return size, time.perf_counter() - t0
+    if is_heat_design(config(name)):
+        size = save_png(heat_design_image(name), IMAGES / f"{name}.png")
         return size, time.perf_counter() - t0
     if is_structure(config(name)):
         size = save_png(structure_image(name), IMAGES / f"{name}.png")

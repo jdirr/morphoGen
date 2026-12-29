@@ -13,7 +13,7 @@ them by these numbers (§75); by theme:
 |---|---|
 | Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton, [§247](#247-packings-of-the-intact-grains-of-the-dead-leaves-modelsdead_leaves_packing) Packings of the intact grains of the dead leaves, [§248](#248-dead-leaves-of-rank-m-modelsdeadleaves-rank) Dead leaves of rank m, [§249](#249-sequential-cox-boolean-models-and-conditional-dead-leaves-modelssequential) Sequential Cox Boolean models and conditional dead leaves, [§250](#250-boolean-models-on-poisson-varieties-modelsvarieties) Boolean models on Poisson varieties, [§251](#251-boolean-models-of-several-components-modelsmulti_boolean) Boolean models of several components, [§252](#252-random-trees-modelsrandom_tree) Random trees, [§253](#253-boolean-models-of-polyhedra-the-poisson-boolean-model-and-random-parallelepipeds-modelspolyhedra) Boolean models of polyhedra, [§255](#255-matérns-hard-core-processes-modelshardcore) Matérn's hard-core processes, [§256](#256-stit-tessellations-cells-divided-until-time-1-poisson-polyhedra-not-face-to-face-modelsstit-kernelsstit) STIT tessellations, [§257](#257-cauwe-tessellations-poisson-planes-doubled-by-parallel-planes-modelscauwe) Cauwe tessellations, [§258](#258-zones-of-influence-of-other-distances-lp-metrics-geodesic-tessellations-johnsonmehl-germs-modelsgeodesic-kernelsgeodesic) Zones of influence of other distances, [§259](#259-superpositions-of-random-tessellations-modelssuperposition) Superpositions of random tessellations, [§260](#260-random-functions-of-primary-functions-boolean-dead-leaves-alternate-and-dilution-modelsrandom_functions-kernelsprimary) Random functions of primary functions, [§261](#261-random-tessellations-of-random-functions-modelsfunction_tessellation-kernelsprimaryinfluence) Random tessellations of random functions, [§262](#262-the-flowers-of-the-tessellations-of-random-functions-their-eroded-classes-and-their-two-scales-modelsfunction_tessellation-kernelsflowers) Flowers, eroded classes and two scales of the tessellations of random functions, [§263](#263-three-phase-media-by-a-boolean-random-function-of-flat-primary-functions-modelsthree_phase_boolean) Three-phase media by a Boolean random function, [§264](#264-images-in-transmission-of-thick-slices-a-dilution-random-function-of-chords-modelsthick_slice) Images in transmission of thick slices, [§265](#265-rough-surfaces-shot-peening-and-electro-discharge-texturing-examplesrough_surfacespy) Rough surfaces: shot peening and electro-discharge texturing, [§266](#266-multivariate-random-functions-and-hybrid-tokens-modelsmultivariate_functions) Multivariate random functions and hybrid tokens, [§267](#267-multiscale-sequential-and-restricted-random-functions-modelscox_functions-modelsmarkov_jump-modelsrestricted_functions-modelsrandom_functions) Multiscale, sequential and restricted random functions, [§268](#268-gibbs-determinantal-and-cox-germs-kernelspoint_processes-modelsgerm_grain) Gibbs, determinantal and Cox germs, [§271](#271-laguerre-cells-of-the-lp-metrics-and-crystals-growing-at-the-speeds-of-their-births-modelsgeodesic) Laguerre cells of the L^p metrics and crystals growing at the speeds of their births, [§272](#272-the-opening-size-distributions-of-poisson-polyhedra-and-of-cauwe-cells-modelspoisson_mosaic-modelscauwe) The opening size distributions of Poisson polyhedra and of Cauwe cells, [§273](#273-stit-tessellations-started-from-a-tessellation-modified-stits-and-the-trees-of-their-divisions-modelsstit) STITs started from a tessellation, modified STITs and their trees, [§274](#274-hierarchical-mosaics-modelshierarchical_mosaic) Hierarchical mosaics, [§275](#275-concrete-of-poisson-polyhedra-modelsconcrete) Concrete of Poisson polyhedra, [§276](#276-three-phases-of-truncated-gaussian-fields-modelsgaussian-theorybivariate_normal_box) Three phases of truncated Gaussian fields, [§277](#277-boolean-models-in-the-cells-of-a-tessellation-of-aggregates-of-randomized-polyhedra-and-of-several-components-on-varieties-modelshierarchical_boolean-modelsaggregates-modelspolyhedra-modelsmulti_boolean) Boolean models in the cells of a tessellation, of aggregates, of randomized polyhedra and of several components on varieties, [§278](#278-dead-leaves-of-rank-m-in-a-finite-fall-cox-dead-leaves-and-the-components-of-the-multi-component-sequential-cox-model-modelsdeadleaves-modelssequential) Dead leaves of rank m in a finite fall, Cox dead leaves and the components of the sequential Cox model, [§279](#279-other-gibbs-and-determinantal-germs-of-spheres-voronoi-and-laguerre-cells-kernelspoint_processes-modelsgerm_grain-modelstessellation) Other Gibbs and determinantal germs, [§281](#281-mosaic-random-functions-and-sums-of-poisson-mosaics-jeulin-2021-ch-8) Mosaic random functions and sums of Poisson mosaics, [§282](#282-multivariate-random-functions-of-own-supports-and-multivariate-alternate-functions-jeulin-2021-11621164-135) Multivariate random functions of own supports and multivariate alternate functions, [§283](#283-sequential-cox-boolean-random-functions-and-the-sequential-cox-mosaic-random-function-jeulin-2021-123) Sequential Cox Boolean random functions and the sequential Cox mosaic, [§284](#284-coupled-sequential-alternate-random-functions-jeulin-2021-1322) Coupled sequential alternate random functions, [§285](#285-rough-sheets-indentations-of-zero-volume-and-the-roughness-transfer-of-rolling-modelssheets) Rough sheets: indentations and the roughness transfer of rolling, [§286](#286-mixtures-of-particles-in-thick-slices-and-grains-turned-by-a-fisher-law-modelsthick_slice) Mixtures of particles in thick slices, [§287](#287-two-scale-tessellations-of-random-functions-the-probability-of-a-set-in-one-class-and-the-watershed-classes-modelsfunction_tessellation) Two-scale tessellations of random functions: P(K) and watershed classes, [§288](#288-the-covariance-of-the-poisson-cluster-random-set-modelsaggregates) The covariance of the Poisson cluster random set, [§289](#289-stits-started-from-the-cells-of-a-tessellation-leóns-boundary-rule-modelsstit) STITs started from the cells of a tessellation, León's boundary rule, [§290](#290-geodesic-laguerre-cells-and-a-less-anisotropic-lattice-distance-modelsgeodesic) Geodesic Laguerre cells and a less anisotropic lattice distance, [§291](#291-concrete-packed-by-sequential-absorption-modelsconcrete-modelsparticles) Concrete packed by sequential absorption, [§292](#292-iterated-dead-leaves-the-classes-of-a-tessellation-as-the-grains-of-the-next-modelsiterated_leaves-kernelsvoxel_leaves) Iterated dead leaves, [§293](#293-composite-dead-leaves-the-boundaries-of-a-dead-leaves-tessellation-dilated-by-a-ball-modelscomposite_leaves) Composite dead leaves, [§294](#294-colour-dead-leaves-whose-intensities-vary-in-time-modelscolour_leaves) Colour dead leaves whose intensities vary in time, [§295](#295-boolean-aggregates-of-boxes-modelsbox_aggregates) Boolean aggregates of boxes, [§296](#296-the-third-order-of-the-hierarchical-boolean-model-modelshierarchical_boolean) The third order of the hierarchical Boolean model, [§347](#347-packings-of-non-convex-implicit-particles-modelsimplicit_particles) Packings of non-convex implicit particles, [§384](#384-fibres-of-kidney-shaped-section-and-a-carbon-fibre-ply-from-its-constituents-modelskidney_fibers-validationcarbon_ply) Fibres of kidney-shaped section, and a carbon-fibre ply from its constituents |
 | Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour, [§343](#343-layouts-of-trusses-plastic-design-on-ground-structures-its-members-added-latticeslayout) Layouts of trusses: plastic design on ground structures, [§346](#346-tolerances-of-printed-lattices-latticestolerances) Tolerances of printed lattices, [§349](#349-fillets-at-the-nodes-of-strut-lattices-modelsfillets-modelslattice) Fillets at the nodes of strut lattices, [§350](#350-large-rotations-of-strut-frames-buckling-and-what-follows-it-latticesnonlinear) Large rotations of strut frames, [§362](#362-deposited-walls-as-built-printingdeposited_walls) Deposited walls as built, [§371](#371-parts-and-channels-as-built-by-powder-bed-fusion-printingasbuilt) Parts and channels as built by powder bed fusion, [§379](#379-lattices-of-sintered-polyamide-the-loss-from-the-bulk-to-the-cell-validationpolyamide_lattices) Lattices of sintered polyamide: the loss from the bulk to the cell, [§387](#387-printed-lattices-against-their-design-by-tomography-validationprinted_lattices) Printed lattices against their design, by tomography, [§402](#402-the-stereom-of-sea-urchins-displaced-nodal-networks-in-layers-modelsstereom-validationsea_urchin) The stereom of sea urchins: displaced nodal networks in layers, [§411](#411-strut-lattices-of-three-cell-sizes-and-the-fluorite-truncated-cube-isotruss-and-weairephelan-cells-modelslattice) Strut lattices of three cell sizes, and the fluorite, truncated cube, isotruss and Weaire–Phelan cells |
-| Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs, [§254](#254-reactiondiffusion-systems-of-random-media-automatakinetics-modelsautomata) Reaction–diffusion systems of random media, [§269](#269-lattice-gases-of-random-media-automatalattice_gas-modelslattice_gas) Lattice gases of random media, [§270](#270-walgraefs-model-the-weibull-law-and-flooding-trees-automatakinetics-distributions-analysisflooding) Walgraef's model, the Weibull law and flooding trees, [§280](#280-variants-of-the-aggregation-scatterers-and-the-coating-of-a-substrate-by-a-lattice-gas-automatalattice_gas-modelslattice_gas) Variants of the aggregation, scatterers and the coating of a substrate by a lattice gas, [§322](#322-cells-of-a-target-conductivity-anisotropic-conductors-optimizationtopology) Cells of a target conductivity: anisotropic conductors, [§323](#323-designs-of-units-particles-fibres-and-grains-kept-or-removed-whole-optimizationunits) Designs of units: particles, fibres and grains kept or removed whole, [§342](#342-binary-designs-by-sequential-integer-linear-programs-tobs-optimizationtobs) Binary designs by sequential integer linear programs: TOBS, [§345](#345-shape-sensitivities-on-conforming-meshes-optimizationshape) Shape sensitivities on conforming meshes, [§390](#390-a-mixture-that-coarsens-against-published-simulations-validationcoarsening-modelsspinodal) A mixture that coarsens, against published simulations, [§407](#407-cells-grown-by-reaction-and-diffusion-against-a-database-validationreaction_cells) Cells grown by reaction and diffusion, against a database |
+| Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs, [§254](#254-reactiondiffusion-systems-of-random-media-automatakinetics-modelsautomata) Reaction–diffusion systems of random media, [§269](#269-lattice-gases-of-random-media-automatalattice_gas-modelslattice_gas) Lattice gases of random media, [§270](#270-walgraefs-model-the-weibull-law-and-flooding-trees-automatakinetics-distributions-analysisflooding) Walgraef's model, the Weibull law and flooding trees, [§280](#280-variants-of-the-aggregation-scatterers-and-the-coating-of-a-substrate-by-a-lattice-gas-automatalattice_gas-modelslattice_gas) Variants of the aggregation, scatterers and the coating of a substrate by a lattice gas, [§322](#322-cells-of-a-target-conductivity-anisotropic-conductors-optimizationtopology) Cells of a target conductivity: anisotropic conductors, [§323](#323-designs-of-units-particles-fibres-and-grains-kept-or-removed-whole-optimizationunits) Designs of units: particles, fibres and grains kept or removed whole, [§342](#342-binary-designs-by-sequential-integer-linear-programs-tobs-optimizationtobs) Binary designs by sequential integer linear programs: TOBS, [§345](#345-shape-sensitivities-on-conforming-meshes-optimizationshape) Shape sensitivities on conforming meshes, [§390](#390-a-mixture-that-coarsens-against-published-simulations-validationcoarsening-modelsspinodal) A mixture that coarsens, against published simulations, [§407](#407-cells-grown-by-reaction-and-diffusion-against-a-database-validationreaction_cells) Cells grown by reaction and diffusion, against a database, [§415](#415-a-cell-thickened-and-thinned-about-its-skeleton-and-its-laws-of-the-density-optimizationfamily-analysisthinning) Graded cells and their laws of the density, [§416](#416-parts-designed-for-the-conduction-of-heat-and-a-bound-that-no-structure-passes-optimizationheat) Parts designed for the conduction of heat, and a bound, [§417](#417-how-well-heat-crosses-from-one-cell-to-another-optimizationjoints) How well heat crosses from one cell to another |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements, [§344](#344-sharp-edges-and-named-faces-of-combinations-trees-of-smooth-leaves-modelstrees-meshconforming-meshsurface) Sharp edges and named faces of combinations, [§348](#348-meshes-of-two-phases-without-mmg-isosurface-stuffing-meshstuffing) Meshes of two phases without MMG: isosurface stuffing, [§386](#386-an-aluminium-foam-and-its-printed-copies-crushed-validationfoam_crush-meshsurface-homogenizationfft_nonlinear) An aluminium foam and its printed copies crushed, [§409](#409-the-struts-of-a-scanned-foam-and-the-foam-compressed-analysisstrut_network-validationfoam_scans) The struts of a scanned foam, and the foam compressed |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process, [§232](#232-from-images-to-models-the-imaging-the-global-envelope-test-spheres-from-their-sections-and-public-benchmarks-morphologyidentification-validationdigital_rocks-validationmechanical_mnist-validationheather) From images to models, [§238](#238-checks-of-the-boolean-hypothesis-on-the-capacities-of-an-image-morphologyboolean_checks) Checks of the Boolean hypothesis on the capacities of an image, [§242](#242-synthetic-images-of-structures-optics-partial-volumes-the-deformed-geometry-and-beads-imagingoptics-imagingrender-imagingdeformations) Synthetic images of structures, [§243](#243-series-for-digital-volume-correlation-and-their-ground-truth-imagingseries) Series for digital volume correlation and their ground truth, [§244](#244-the-texture-of-images-and-the-noise-floor-of-the-correlation-of-subsets-imagingautocorrelation-imagingregistration) The texture of images and the noise floor of the correlation of subsets, [§245](#245-digital-volume-correlation-subsets-on-a-grid-their-compatible-field-strains-and-series-imagingcorrelation) Digital volume correlation, [§246](#246-the-volumes-of-the-dvc-challenge-20-computed-again-validationdvc_challenge) The volumes of the DVC Challenge 2.0 computed again, [§301](#301-virtual-x-ray-tomography-attenuation-projections-photon-counts-and-reconstruction-imagingtomography) Virtual X-ray tomography, [§360](#360-walls-straightened-out-of-their-scans-and-the-cracks-found-in-them-analysiswall_scans-analysiscrack_maps) Walls straightened out of their scans, and the cracks found in them, [§372](#372-laser-commands-point-by-point-ioxypt) Laser commands point by point, [§373](#373-printed-beads-their-section-their-gaps-and-their-cells-modelsbeads-kernelsbeads) Printed beads: their section, their gaps and their cells, [§374](#374-infill-patterns-families-of-lines-that-follow-the-height-modelsinfills-printingtoolpaths) Infill patterns, [§375](#375-bars-printed-with-gaps-and-infill-patterns-against-tests-validationprinted_bars) Bars printed with gaps, and infill patterns, against tests, [§383](#383-synthetic-scans-of-plies-the-first-link-of-a-fibre-morphologyfibre_tracking-validationfibre_scans) Synthetic scans of plies: the first link of a fibre |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
@@ -42629,6 +42629,184 @@ alone, to $2 \times 10^{-3}$. Two rigid masses on springs $10^{9}$ times lighter
 $\sqrt{2K/m}$, next to three translations. The elastica has, under a small displacement, the
 stiffness of the flexibility of its centre line.
 
+## 415. A cell thickened and thinned about its skeleton, and its laws of the density (`optimization.family`, `analysis.thinning`)
+
+An optimized cell has one density. A part asks for more material here and less there, hence for a
+family of cells of every density, with their properties as functions of it.
+
+**The family.** Let $\varphi$ be the signed distance to the surface of the solid, periodic, positive
+inside. The members are $\{\varphi > t\}$, with $t$ found for the density asked and each voxel given
+the fraction of it that is solid. They are nested, which has two consequences:
+
+* two neighbours of different densities share the whole section of the thinner one, so that they
+  always join;
+* the conductivity and the stiffness increase with the density in the order of tensors: more
+  material nowhere conducts less.
+
+**The skeleton.** Thinned by offsets alone, a cell breaks at its thinnest wall. Every member therefore
+keeps the skeleton of the cell, `width` voxels thick. `periodic_skeleton` removes the voxels layer by
+layer, those next to the void first, as long as they are simple, that is as long as their removal
+changes neither the solid's components nor the void's (Bertrand & Malandain 1994; solid by faces and
+void by corners in space, over the faces of the period). What is left is a net of lines of the same
+topology. Islands, which no path of the solid joins to it, are left out of every member, and the
+thickness of the skeleton sets the least density.
+
+**The laws.** `CellFamily.law` homogenizes members at chosen densities and interpolates each entry by
+monotone cubics (Fritsch & Carlson 1980), with slopes for optimization. `DensityLaw.check` tests a law
+without a reference: each sample left out in turn, the increments of the tensors, the bounds of
+two-phase conductors. `sample_law` and `model_law` do the same for any function that gives cells, or
+for a model of the registry at several volume fractions.
+
+**Results.** A planar cell of 48 × 48 voxels at a density of 0.5, designed for the conductivities 0.434
+and 0.179, refined twice; the void conducts 1/1000 of the solid:
+
+| Density | 0.083 | 0.198 | 0.312 | 0.427 | 0.5 | 0.656 | 0.771 | 0.885 |
+|---|---|---|---|---|---|---|---|---|
+| $k_x$ | 0.033 | 0.144 | 0.265 | 0.381 | 0.428 | 0.532 | 0.626 | 0.790 |
+| $k_y$ | 0.052 | 0.064 | 0.078 | 0.103 | 0.177 | 0.424 | 0.600 | 0.778 |
+
+The cell stays in one piece down to 0.083. Without the skeleton it is cut across below about 0.4. Its
+anisotropy is not kept: thickened, its pores close and it becomes isotropic. The law is within
+5.2 % of a sample left out, and the samples are twice as close. The sheet gyroid (40³ voxels) goes
+from 0.067 at a density of 0.10 to 0.576 at 0.70.
+
+*Checks* (`tests/test_cell_families.py`). The harmonic mean of a laminate at the samples and its
+arithmetic mean at every density; the components, the Euler characteristic and the percolation of a
+gyroid and of its complement, the same after thinning; members nested, at the density asked to
+$10^{-6}$; two blocks joined by a neck, which the offsets cut and the skeleton keeps.
+
+## 416. Parts designed for the conduction of heat, and a bound that no structure passes (`optimization.heat`)
+
+A part receives heat that leaves at one temperature. Where should a given volume of a conductor go,
+and how good is the answer? The design minimizes the compliance $C = \int f\,\theta$, with $\theta$ the
+rise of the temperature above that of the sinks, so that the problem is its own adjoint.
+
+**The cells.** An element of the part is `solid` or void; or it holds a `uniform` cell; or a cell of a
+family (§415), `graded` with its axes those of the part, or `aligned`, its best direction along the
+flux, which minimizes the complementary energy $\int q \cdot K^{-1} q$ for a given flux (Pedersen 1989);
+or `walls` normal to the axes, of independent thicknesses $w_i$. For these,
+
+$$k_i = (1 - p_i)\,k_1 + \frac{p_i}{w_i/k_1 + (1 - w_i)/k_0}, \qquad p_i = \prod_{j \neq i}(1 - w_j),
+\qquad \rho = 1 - \prod_i (1 - w_i).$$
+
+A flux uniform in each tube along the axis $i$ is admissible, so $k_i$ is a lower bound: the cells
+conduct at least what the design counts on. The bound is at most 15 % low along the thickest walls,
+and up to 60 % low across thick walls that thin ones join. A layout, filtered, projected and
+penalized, lets an element be void below the least density of its cells. The method of moving
+asymptotes updates the layout and the grading. At the end the layout is made void or solid and the
+part solved again, and it is this compliance that is reported.
+
+**The bound.** No mixture of the two phases conducts better in any direction than their arithmetic
+mean $k(\rho) = k_0 + (k_1 - k_0)\rho$ (Wiener). The compliance is convex in $k$, so the minimum over
+the densities $\rho$ is below the compliance of every structure of the volume $V$, at any scale. A
+minimum found numerically is above the true one and proves nothing. The dual does: for any field
+$\theta$ that vanishes at the sinks,
+
+$$C \ge \min_{\rho} \Big[\, 2\!\int f\,\theta - \int k(\rho)\,|\nabla\theta|^2 - \int h\,\theta^2 \Big],$$
+
+and the least value over the densities is found exactly: the material goes where $|\nabla\theta|^2$ is
+largest until the volume is spent. On simplices the gradients of a linear field are uniform, so
+that the value holds for the continuous part, not only for its mesh. `conduction_bound` alternates
+the densities and the fields until the two sides are within 0.2 %, and returns the dual. The
+compliance of a design is computed on finite elements, which underestimate it, and the distance to
+the bound is that much too small.
+
+**The benchmark** is the first problem of Hu, Tang & Liu (2027): a plate of 200 × 200 mm heated by
+$5 \times 10^{-4}$ W/mm³, cooled over 20 mm in the middle of one side, 27.5 % of a material of
+1 W/(mm K). Its half is computed as in the paper, on 100 × 50 elements with a filter radius of three
+elements (`examples/heat_conducting_cells.py`). The compliances are in W K; "drawn" is the plate
+solved again with its cells of 4 mm drawn on 16 × 16 voxels, those that a wall covers in part
+conducting in proportion; "black and white" is a finer drawing whose voxels are all solid or void, on
+the voxels per cell in brackets; "full scale" is the value that the paper gives for its own drawing:
+
+| Cells | Compliance | Above the bound | Drawn | Black and white | Paper | Paper, full scale |
+|---|---|---|---|---|---|---|
+| Lower bound of every structure | 276.7 | | | | | |
+| Walls from 0 to 1 of the cell, no layout | 302.1 | 9 % | 302.5 | 319.5 (48), 347.3 (32) | | |
+| One family, turned along the flux | 313.1 | 13 % | not drawable | | | |
+| Walls of 5 % at least, with a layout | 327.4 | 18 % | 323.5 | 329.5 (40) | | |
+| One family, axes fixed | 330.8 | 20 % | 333.7 | 338.7 (48) | 382.5 | 341.0 |
+| Two families | | | | | 331.0 | 300.1 |
+| Solid | 414.6 | 50 % | | | 438.6 | 404.0 |
+| One uniform cell, density 0.5 | 649.5 | 135 % | 663.1 | 693.4 (48) | 557.7 | 509.5 |
+
+* Of the cells that can be drawn, the simplest do best: walls whose thicknesses vary along each
+  axis. How close they come depends on the thinnest wall allowed. As thin as one likes, they are 9 % above the bound; of 1, 2,
+  5, 6.25 and 12.5 % of the cell at least, 11, 13, 18, 21 and 29 % (306.9, 311.9, 327.4, 334.2 and
+  355.9).
+* The 302.5 drawn is not the compliance of a part that could be made. Half of the free walls are
+  thinner than 1/16 of the cell. They hold 3 % of the material, but collect the heat of the void,
+  which conducts 1000 times less: without them, and not optimized again, the plate is at 538. The
+  drawing keeps them as voxels filled in part. In black and white it is at 566 on 16 voxels per cell,
+  347.3 on 32 and 319.5 on 48. `resolve(..., binary=True)` makes this test; walls of 5 % at least pass
+  it on 40 voxels, two for the thinnest wall.
+* Homogenized, one family of a well chosen cell equals the paper's two. Drawn, neither it nor the
+  walls of 5 % do: 333.7 and 323.5, against 300.1 at full scale for the two families. The paper's
+  full scale is 8 to 11 % below its homogenized values where the drawings here stay within 3 % of
+  theirs. It gives neither the volume nor the voxels of its drawings, so that the reason is open and
+  the two columns may not compare.
+* The solid design depends on the mesh: 368.0 on elements and a filter half as large. Finer branches
+  always help it. The bound does not move (278.8).
+* The uniform cell is worse than the paper's because it was not designed with the plate, whereas
+  theirs was.
+* The paper's temperatures are not compared: its 18.8 K is below the mean rise of 30 K that its own
+  compliance implies.
+
+Turned cells do not join their neighbours: `draw` refuses them, and their compliance tells what
+turning could bring, not what a part would do. The compliance of graded cells is that of cells much
+smaller than the part; `resolve` tells what is left of it at a size.
+
+*Checks* (`tests/test_heat_design.py`). A bar heated in its volume and cooled by a fluid, exact at its
+nodes; the bound of a strip cooled at one end, $q^2 L^3 A/(4kv)$ for a section $A$ and a volume
+fraction $v$, from below and within 1 %; random structures above it; the bound still valid when stopped after two iterations; the walls
+against the FFT solver; the derivatives with respect to the layout, the density of a family and the
+thicknesses against finite differences; the drawn volumes within 2 %; a plate with a hole read from a
+STEP file.
+
+## 417. How well heat crosses from one cell to another (`optimization.joints`)
+
+A homogenized conductivity is that of a cell among copies of itself. Where two different cells meet,
+the flux passes only through the section that they share.
+
+**The resistance of a joint.** A periodic stack of $n$ cells A then $n$ cells B holds two joints. With
+$L$ the edge of a cell,
+
+$$\frac{2nL}{k_\text{stack}} = \frac{nL}{k_A} + \frac{nL}{k_B} + 2R .$$
+
+`cell_joint` gives $R$, the conductivity of the stack, the part of the section in contact, and
+whether the solid crosses. The efficiency compares one cell of each with and without its joints.
+
+**Cells with a frame.** Two cells that hold the same frame touch over the whole of it, whatever is
+inside. `CellFamily.framed` adds one to a family. Better, `CellOptimization` takes voxels held solid
+or void (`held_solid`, `held_void`), with any of its methods, so that the cell is designed around its
+frame and uses it.
+
+**Results** (planar cells, heat along x, two cells of each in turn, a void of 1/1000;
+`examples/heat_conducting_cells.py joints`):
+
+| Pair | Density | $k_A$ | $k_B$ | Stack | Efficiency |
+|---|---|---|---|---|---|
+| One family, two densities | 0.3, 0.5 | 0.252 | 0.428 | 0.313 | 0.97 |
+| One family, two densities | 0.3, 0.8 | 0.252 | 0.654 | 0.351 | 0.93 |
+| Two families | 0.35 | 0.304 | 0.208 | 0.010 | 0.02 |
+| The same with frames added | 0.35 | 0.275 | 0.210 | 0.198 | 0.71 |
+| Two optimized cells | 0.4 | 0.332 | 0.230 | 0.012 | 0.02 |
+| The same, designed around a frame | 0.4 | 0.330 | 0.230 | 0.267 | 0.97 |
+
+* Two cells designed apart can miss each other altogether: each conducts as asked, and together they
+  insulate. Homogenization alone does not show it.
+* A frame added afterwards joins them, but takes material from the cells and sends the flux around
+  corners. Designed in from the start, it costs less than 1 % of the conductivities and the joints lose
+  3 %.
+* Members of one family need no frame.
+
+*Checks* (`tests/test_joints.py`). No resistance between copies of a cell nor between layers normal to
+the flux; the same resistance for one or two cells of each; a bar that widens three times in one
+step, for which conformal mapping gives $R = \frac{W}{2\pi}\left[\left(\epsilon +
+\frac{1}{\epsilon}\right) \ln\frac{1 + \epsilon}{1 - \epsilon} - 2 \ln\frac{4\epsilon}{1 -
+\epsilon^2}\right] = 0.2387\,W$ with $\epsilon = 1/3$: 0.2355, 0.2374 and 0.2381 on 64, 128 and 256
+voxels. The voxels held stay so with each of the five methods.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -45776,3 +45954,9 @@ See [specification.md](specification.md#14-references). In addition:
 * Védrine, L., Hagenmuller, P., Gélébart, L., Montagnat, M., Löwe, H. (2025). Sensitivity of the
   viscoplasticity of polycrystals to porosity and pore-to-crystal size ratio. *Acta Mater.* 301,
   121507 (not read). Data: Zenodo, doi:10.5281/zenodo.15131640.
+* Hu, J., Tang, J., Liu, S. (2027). Concurrent multiscale topology optimization of heat-conduction
+  structures with multiple designable graded lattice materials. *Comput. Struct.* 335, 108598.
+  doi:10.1016/j.compstruc.2026.108598.
+* Bertrand, G., Malandain, G. (1994). A new characterization of three-dimensional simple points.
+  *Pattern Recognit. Lett.* 15, 169–175.
+* Pedersen, P. (1989). On optimal orientation of orthotropic materials. *Struct. Optim.* 1, 101–106.

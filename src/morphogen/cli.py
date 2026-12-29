@@ -2985,13 +2985,56 @@ def cmd_fracture_design(args) -> int:
     return 0
 
 
+def cmd_heat_design(args) -> int:
+    """The design of a part for the conduction of heat from a configuration file (a section
+    ``heat_design``)."""
+    from morphogen.optimization.heat_run import load_heat_config, run_heat_design
+
+    cfg = load_heat_config(args.config)
+    if args.output is not None:
+        cfg.directory = Path(args.output)
+    if args.seed is not None and cfg.family is not None:
+        cfg.family["seed"] = args.seed
+
+    def progress(iteration, density, compliance):
+        log.info(
+            "iteration %d: compliance %.6g, density %.4f", iteration, compliance,
+            float(density.mean()),
+        )  # fmt: skip
+
+    design, outdir = run_heat_design(cfg, callback=progress)
+    print(f"results written to {outdir}")
+    state = "converged" if design.converged else "not converged"
+    print(
+        f"{design.iterations} iterations ({state}), {design.time_s:.1f} s; cells: "
+        f"{design.optimization.cell}, volume fraction {design.volume_fraction:.4f}"
+    )
+    print(f"compliance: {design.compliance:.6g}; largest rise of temperature: "
+          f"{design.max_rise:.6g}")  # fmt: skip
+    if design.bound is not None:
+        print(
+            f"no structure of this volume goes below {design.bound.value:.6g} (certified): the "
+            f"design is {100 * design.excess:.1f} % above"
+        )
+    for row in design.resolved:
+        print(
+            f"cells of {row['cell_size']:g} drawn on {row['voxels']} voxels: compliance "
+            f"{row['compliance']:.6g} at a volume fraction of {row['volume_fraction']:.4f}"
+        )
+    return 0
+
+
 def cmd_optimize(args) -> int:
-    """Topology optimization of a periodic cell from a configuration file."""
+    """Topology optimization of a periodic cell, or the design of a part for the conduction of
+    heat, from a configuration file."""
     from morphogen.config import read_config_file
     from morphogen.optimization.run import load_optimization_config, run_optimization
 
-    if "fracture_design" in read_config_file(args.config):
+    data = read_config_file(args.config)
+    if "fracture_design" in data:
         return cmd_fracture_design(args)
+    if "heat_design" in data:
+        return cmd_heat_design(args)
     cfg = load_optimization_config(args.config)
     if args.output is not None:
         cfg.directory = Path(args.output)
@@ -6006,10 +6049,13 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser(
         "optimize",
         help="topology optimization of a periodic cell (inverse homogenization, FFT solver; "
-        "or the fracture design of a cell of the plane)",
+        "or the fracture design of a cell of the plane, or the design of a part for the "
+        "conduction of heat)",
     )
     p.add_argument(
-        "config", help="configuration file with an 'optimization' or 'fracture_design' section"
+        "config",
+        help="configuration file with an 'optimization', 'fracture_design' or 'heat_design' "
+        "section",
     )
     p.add_argument("-o", "--output", help="output directory (overrides outputs.directory)")
     p.add_argument("--seed", type=int, help="seed (random initial designs)")

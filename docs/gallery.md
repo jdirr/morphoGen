@@ -6102,6 +6102,30 @@ morphogen optimize optimize_fracture.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-optimize-heat-sink
+
+```{image} _static/gallery/optimize_heat_sink.png
+:alt: optimize_heat_sink
+:loading: lazy
+```
+
+**`optimize_heat_sink`** — A plate heated all over and cooled by the middle of one side (on the left), filled with walls whose thicknesses follow the flux of heat, 27.5 % of material; the run certifies the least compliance of any structure of this volume and solves the plate with its cells drawn, as in the image.
+
+```bash
+morphogen template optimize_heat_sink -o optimize_heat_sink.yaml
+morphogen optimize optimize_heat_sink.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/optimize_heat_sink.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Laser-architectured sheets
