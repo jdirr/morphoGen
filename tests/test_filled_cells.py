@@ -7,11 +7,14 @@ import numpy as np
 import pytest
 
 from helpers import box_mesh
+from morphogen.domain import Domain
 from morphogen.homogenization import Material, NonlinearFEProblem, simulate_point
 from morphogen.homogenization.behaviours import STATE_P, Plasticity
 from morphogen.homogenization.filling import FILLER, SOLID, DeformedCell, Start
 from morphogen.homogenization.laws import Hyperelasticity
+from morphogen.mesh.conforming import conforming_mesh
 from morphogen.mesh.tetra import TetMesh
+from morphogen.models import TPMS
 
 METAL = Material(young=1000.0, poisson=0.3, plasticity=Plasticity(10.0, hardening=50.0))
 SOFT = Material(hyperelasticity=Hyperelasticity("neo_hookean", {"mu": 1.0}, bulk=20.0))
@@ -58,6 +61,12 @@ def test_a_path_goes_on_from_the_deformed_mesh(order, integration):
     if order == 2:  # (the means over the volumes of each reference: alike if uniform)
         assert np.allclose(res.plastic, through.plastic[4:], atol=1e-7)
     assert np.allclose(res.cauchy, through.cauchy[4:], atol=1e-7 * scale)
+    for phase, found in res.phases.items():
+        assert np.allclose(found["cauchy"], through.phases[phase]["cauchy"][4:], atol=1e-6 * scale)
+    # held at the stress that it has, the cell stays as it is
+    names = {k: state.stress[i] for i, k in enumerate(names)}
+    rest = again.run({"times": [0, 1], "increments": 2, "stress": names, "strain": SHEARS})
+    assert np.abs(rest.strain).max() < 1e-7
 
 
 def crushed(mesh, strain=-0.12, bc="periodic", along="11"):
@@ -148,10 +157,11 @@ def test_a_cell_filled_with_its_own_solid_is_whole():
 
 def test_the_walls_that_cross_the_faces_come_back(caplog):
     """The image of a cell at rest is that of its solid, at the places that its period
-    gives it; elements gone through each other are told."""
+    gives it; elements gone through each other are told, and only they."""
     mesh = porous(order=2)
     state, _ = crushed(mesh, strain=-1e-4)
     image, steps = state.image(48)
+    assert state._painted(48)[1] == 0.0
     assert image.mean() == pytest.approx(5.0 / 9.0, abs=0.01) and image.shape == (48, 48, 19)
     x = (np.arange(48) + 0.5) * steps[0]
     hole = np.abs(x - 0.5) < 0.31
@@ -160,9 +170,28 @@ def test_the_walls_that_cross_the_faces_come_back(caplog):
     shifted, _ = state.image(48)
     assert np.mean(shifted != np.roll(image, round(0.4 / steps[0]), axis=0)) < 0.05
     state.displacement[:, 0] -= 0.4 + 0.5 * mesh.nodes[:, 0] * (mesh.nodes[:, 0] > 0.5)
-    with caplog.at_level(logging.WARNING):
+    caplog.clear()
+    with caplog.at_level(logging.WARNING, logger="morphogen"):
         state.level_set(32)
     assert "overlap" in caplog.text
+
+
+def test_holes_through_a_wall_are_told(caplog):
+    """The curved wall between the two pores of a Schwarz P sheet: sealed by small
+    elements, pierced by large ones."""
+    micro = TPMS(surface="schwarz_p", variant="sheet", cell_size=5.0, volume_fraction=0.25)
+    octant = micro.generate(Domain((2.5, 2.5, 2.5), periodic=False))
+    fine = {"size": 0.7, "hausdorff": 0.05, "order": 1}
+    mesh = conforming_mesh(octant, min_size=0.25, phases="solid", **fine)
+    state = DeformedCell()
+    path = {"times": [0, 1], "increments": 1, "strain": {"33": -0.01} | SHEARS}
+    NonlinearFEProblem(mesh, {1: METAL}, "mixed", kinematics="finite").run(path, monitor=state)
+    caplog.clear()
+    with caplog.at_level(logging.WARNING, logger="morphogen"):
+        both = state.filled(resolution=48, **fine)
+        assert not caplog.records and both.fraction == pytest.approx(state.fraction, rel=0.02)
+        state.filled(size=1.2, min_size=0.6, hausdorff=0.3, resolution=48, order=1)
+    assert "in 1 part(s) in the mesh and the pores in 2" in caplog.text
 
 
 def test_what_cannot_be_filled():

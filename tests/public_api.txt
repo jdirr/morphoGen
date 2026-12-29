@@ -3651,7 +3651,7 @@ morphogen.homogenization.paths.PathResult.strength(self, component=None, upto=No
 morphogen.homogenization.paths.PathResult.texture(self, time=None)
 morphogen.homogenization.paths.PathResult.value(self, name, time=None)
 morphogen.homogenization.paths.PathResult.work(self, upto=None)
-morphogen.homogenization.paths.Targets(path)
+morphogen.homogenization.paths.Targets(path, stress=None)
 morphogen.homogenization.paths.Targets.at(self, t)
 morphogen.homogenization.paths.Targets.enter(self, segment, strain, stress)
 morphogen.homogenization.periodic_element.EffectiveLaw(physics, plane, names, duals, factors, matrix, eigen, temperature=300.0, info=<factory>)

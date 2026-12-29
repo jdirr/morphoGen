@@ -146,7 +146,21 @@ print(press.stress[-1, 2])
 ```
 
 The curves of the path have the columns `contact_area`, `contact_pressure`,
-`contact_penetration` and `contact_dissipation`. In a configuration this is
+`contact_penetration` and `contact_dissipation`. The energy that a cell absorbs as it is
+crushed is read on the same curves:
+
+```python
+crushed = press.absorption()  # up to 20 % here: too short for a plateau or a densification
+print(crushed.absorbed, crushed.largest_efficiency, crushed.rising, crushed.plateau_stress)
+```
+
+The plateau stress is the mean between 20 and 40 % of compression, and the densification strain
+that of the largest efficiency, the energy over the stress. A path that stops while the
+efficiency still rises (`rising`) has none: its last point is the end of the path, not a
+property of the cell ([theory notes](theory.md), §434). `compression(...)` of part 1 has the same
+method, and `energy_absorption(strain, stress)` reads a measured curve.
+
+In a configuration this is
 `homogenization: {nonlinear: {contact: {friction: 0.3}}}`: the template
 `homogenization_contact` of the [gallery](gallery.md) crushes plates held apart by
 pillars that way.

@@ -2018,7 +2018,7 @@ class _PathSolver:
         n_pts = self.kind.size
         nc = 9 if finite else 6
         grads, wts, sigma, tangent, old, new = disc.arrays(n_pts, nc, beh.width)
-        targets = Targets(path)
+        targets = Targets(path, None if self.start is None else self.start.stress)
         controls = targets.controls
         unknown = np.flatnonzero(~controls)
         volume = self.box_volume
@@ -2230,11 +2230,18 @@ class _PathSolver:
             return np.concatenate([np.arange(n_q), n_q + unknown, n_q + 6 + np.arange(n_p)])
 
         moving = unknowns()
-        if self.start is not None:
-            state["fmax"], state["emax"] = self._start_scales(disc, grads, wts, sigma)
         rec = {"t": [], "e": [], "s": [], "T": [], "p": [], "groups": [], "fields": {}}
         rec.update({"cauchy": [], "log": [], "f": [], "crystals": {}})
-        self._record(rec, path.times[0], e, 0.0, None, None, None, None, n_groups, first=True)
+        if self.start is None:
+            self._record(rec, path.times[0], e, 0.0, None, None, None, None, n_groups, first=True)
+        else:  # (a cell that has been loaded already)
+            instant = 1e-9 * (path.times[1] - path.times[0])
+            state["fmax"], state["emax"] = self._at_start(disc, instant, grads, wts, sigma,
+                                                          tangent, old, new)  # fmt: skip
+            self._record(rec, path.times[0], e, 0.0,
+                         *disc.host(wts, sigma, grads, old[:, STATE_P]), n_groups)  # fmt: skip
+            if n_p:
+                pressures = disc.pressures(wts)
         self._record_porosity(rec, None, None, n_groups)
         self._record_crystals(rec, None, None)
         steps = _Steps(path, self.max_cuts)
@@ -2952,8 +2959,6 @@ class _PathSolver:
             if self.finite:
                 sums[:, 20] = 1.0
             full = np.zeros(9 if self.finite else 6)
-            if self.start is not None:  # (a cell that has been loaded already)
-                full = self._started(sums)
         elif self.finite:
             sums = fin.group_sums(self.point_group, n_groups, wts, sigma, grads, p, _ways()[0])
             full = np.einsum("i,ij->j", wts, sigma) / self.box_volume + self._extra_stress()
@@ -2971,28 +2976,23 @@ class _PathSolver:
         else:
             rec["s"].append(full)
 
-    def _start_scales(self, disc, grads, wts, sigma) -> tuple[float, float]:
-        """The scales of the residuals of a cell with a history, before its first step:
-        those of the stresses of an elastic strain of :data:`_STRAINED`. Its solid may be
-        free of stress to the round-off of its laws, with which no residual compares."""
+    def _at_start(self, disc, dt, grads, wts, sigma, tangent, old, new) -> tuple[float, float]:
+        """The stresses of a cell that has a history (``start``) before its first step
+        (``dt``: a time without effect on its laws), into ``sigma``; the first scales of
+        its residuals: those of the stresses of an elastic strain of :data:`_STRAINED`,
+        since its solid may be free of stress to the round-off of its laws, with which no
+        residual compares."""
         disc.measures(np.zeros(disc.n_q), np.zeros(6), grads, wts)
         moduli = np.abs(self.table.matrices[:, :3, :3]).max(axis=(1, 2))
         sigma[:] = 0.0
         sigma[:, [0, 4, 8]] = (_STRAINED * moduli[self.point_mat])[:, None]
         _, _, fscale = disc.forces(sigma, wts)
-        return float(fscale), float(disc.stress_scale(sigma, wts))
-
-    def _started(self, sums) -> np.ndarray:
-        """The first point of a path from the ``start`` of the problem: the volumes of the
-        groups and the integrals of their plastic strains into ``sums``, and the
-        macroscopic nominal stress."""
-        wts = np.repeat(np.abs(self.mesh.volumes()), self.kind.size // self.mesh.n_elements)
-        state = self.start.variables(self.behaviours.width)
-        for g in range(sums.shape[0]):
-            mine = self.point_group == g
-            sums[g, 13] = sums[g, 20] = wts[mine].sum()
-            sums[g, 12] = wts[mine] @ state[mine, STATE_P]
-        return voigt_to_tensor(self.start.stress, strain=False).ravel()
+        scales = float(fscale), float(disc.stress_scale(sigma, wts))
+        disc.measures(np.zeros(disc.n_q), np.zeros(6), grads, wts)
+        if disc.integrate(grads, 0.0, dt, old, new, sigma, tangent, 0, 1.0):
+            raise RuntimeError("start: the behaviours fail at the state of some points")
+        disc.forces(sigma, wts)
+        return scales
 
     def _result(self, rec, path, name, iterations, cuts, linear, n_q, n_macro, elapsed):
         groups = np.array(rec["groups"])  # steps x groups x 14 (21)
@@ -3562,8 +3562,8 @@ class NonlinearFEProblem(_PathSolver, FEElasticProblem):
 
     ``start``: the state of a deformed cell from which the points start
     (:class:`~morphogen.homogenization.filling.Start`): the mesh is its deformed
-    configuration, filled with a new material, and the strains of the path are those from
-    there (theory notes, §432).
+    configuration, filled with a new material, the strains of the path are those from
+    there, and its stresses start from those of the cell (theory notes, §432).
     """
 
     def __init__(

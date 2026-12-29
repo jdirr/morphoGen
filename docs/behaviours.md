@@ -83,6 +83,76 @@ print(curve.stress[:, 0], curve.phases[0]["plastic"])
 print(simulate_point(matrix, path).stress[-1])  # the matrix alone
 ```
 
+### Loading in stages
+
+A component may be a strain in one segment of the path and a stress in the next. `-` (`None` in
+a mapping, `null` in YAML) says that its values do not prescribe it at the end of a segment: its
+stress then goes to zero, or follows the values of its stress; `hold` keeps the value reached.
+Neither the strain nor the stress jumps where the control changes.
+
+```python
+let_go = LoadingPath.parse("t=0,20,120,130 n=10,10,5 E11=0,0.02,0.02,-")  # held, then released
+creep = LoadingPath.parse("t=0,20,1000 n=10,20 E11=0,0.02,- S11=-,-,hold")  # its stress held
+bar = simulate_point(matrix, let_go)
+print(bar.strain[-1, 0], bar.stress[-1, 0])  # the strain left, and no stress
+```
+
+Volume elements by finite elements and FFT, cells with contact and material points follow such
+paths, in small and finite strains; the input files of other solvers, the arc length, the
+transformation fields and the phase field ask for one control per component
+([theory notes](theory.md), §431).
+
+### A deformed cell, filled and loaded again
+
+Skeletons folded, crushed or shaped before their pores are filled: `DeformedCell` keeps the last
+state of a path in finite strains, and `filled` meshes the deformed solid with the new
+material in its pores. The filler starts free of stress; the solid goes on from its own history,
+its residual stresses and its hardening.
+
+```python
+from morphogen import Domain
+from morphogen.homogenization import DeformedCell, NonlinearFEProblem
+from morphogen.mesh.conforming import conforming_mesh
+from morphogen.models import TPMS
+
+sheet = TPMS(surface="schwarz_p", variant="sheet", cell_size=5.0, volume_fraction=0.25)
+octant = sheet.generate(Domain((2.5, 2.5, 2.5), periodic=False))  # its faces: planes of symmetry
+skeleton = conforming_mesh(octant, size=0.7, hausdorff=0.05, phases="solid", order=2)
+polymer = Material(young=1100.0, poisson=0.4, plasticity={"yield": 55.0, "hardening": 37.0})  # MPa
+silicone = Material(hyperelasticity={"model": "neo_hookean", "mu": 0.44, "bulk": 1180.0})
+options = {"kinematics": "finite", "integration": "bbar", "solver": "direct"}
+straight = {"23": 0.0, "31": 0.0, "12": 0.0}
+
+folded = DeformedCell()
+press = {"times": [0, 1, 1.1], "increments": [8, 2], "strain": {"33": [0, -0.35, None], **straight}}
+NonlinearFEProblem(skeleton, {1: polymer}, "mixed", **options).run(press, monitor=folded)
+both = folded.filled(size=0.7, hausdorff=0.05, min_size=0.2)  # phase 1: the solid, 0: the filler
+composite = NonlinearFEProblem(
+    both.mesh, {1: polymer, 0: silicone}, "mixed", start=both.start, **options
+)
+again = {
+    "times": [0, 0.1, 1.1],
+    "increments": [1, 8],
+    "strain": {"33": [0, None, -0.2], **straight},
+}
+result = composite.run(again)  # first let go, then pressed: its strains are those from here
+print(folded.strain[2], both.fraction, result.stress[-1, 2])
+print(result.phases[0]["volume_ratio"][-1])  # the filler: its volume, over the initial one
+```
+
+The new mesh has the interface of an image of the deformed solid (`resolution`, 64 voxels
+along the longest side by default): walls closer than two voxels are joined, and a warning tells
+of the holes that elements too large would leave through a wall. `filled(..., history=False)`
+gives the same shape with a solid at rest. See the [theory notes](theory.md), §432, and
+§433 for the bulk modulus of the filler, which decides of its pressure in closed pores.
+
+### The energy absorbed
+
+A path that crushes a cell has its `absorption()`: the plateau stress, the energy per unit volume,
+the efficiency and the densification strain, which is not given when the path stops before it
+([theory notes](theory.md), §434). `curve.value("plateau")`, `"densification"` and
+`"efficiency"` are the same numbers for the comparisons and the studies of volume elements.
+
 ## Flow stresses at high rates and temperatures
 
 Impacts, ballistics, crashes and fast forming soften a metal by the heat of its own plastic

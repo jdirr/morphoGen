@@ -28,7 +28,9 @@ of this transfer, which the first step of the new path relaxes.
 deformed elements. The level set of the new mesh is the distance to the faces of that
 image, smoothed over a voxel, at the level that gives the solid its own deformed volume.
 Walls closer to each other than about two voxels are joined, and the new material does not
-go between them; a hole smaller than that is closed."""
+go between them; a hole smaller than that is closed. Elements much larger than the
+thickness of a wall leave holes through it, by which the pores of its two sides join: a
+warning tells it."""
 
 from __future__ import annotations
 
@@ -50,8 +52,10 @@ _EIGHT = ((0, 4, 6, 7), (4, 1, 5, 8), (6, 5, 2, 9), (7, 8, 9, 3), (4, 5, 6, 8), 
           (5, 6, 8, 9), (6, 7, 8, 9))  # fmt: skip
 #: The width of the smoothing of the distances to the faces of the image, in voxels
 _SMOOTH = 0.7
-#: The share of the volume of the solid that its image may miss before it is told: the
-#: solid that overlaps itself, its walls gone through each other
+#: The share of the volume of the pores below which a part of them is not counted
+_PART = 0.01
+#: The share of the voxels of the solid that are in two of its elements above which it is
+#: told: the solid overlaps itself, its walls gone through each other
 _OVERLAP = 0.03
 
 
@@ -63,7 +67,7 @@ class Start:
     after the other) when the cell became the reference configuration; ``state``, its
     internal variables; ``carried``, whether it has a history at all (the points without
     one are at rest: a new material); ``stress``, the macroscopic Cauchy stress of the
-    cell at that time (6), the first point of the curves of the path."""
+    cell at that time (6), from which the stresses prescribed by the path start."""
 
     gradients: np.ndarray = field(repr=False)
     state: np.ndarray = field(repr=False)
@@ -153,10 +157,10 @@ def _pull(stress, tangent, base, carried):
 
 
 @njit(cache=True)
-def _paint(tets, steps, wrap, image):
+def _paint(tets, steps, wrap, image, inside):
     """The voxels whose centre is in one of the tetrahedra (n x 4 x 3, in the box whose
-    lower corner is the origin) marked in ``image``; through the faces of the box where
-    ``wrap``."""
+    lower corner is the origin) marked in ``image``, and ``inside`` the number of those
+    that have it strictly inside; through the faces of the box where ``wrap``."""
     shape = image.shape
     lo = np.empty(3, dtype=np.int64)
     hi = np.empty(3, dtype=np.int64)
@@ -194,8 +198,12 @@ def _paint(tets, steps, wrap, image):
                     u = m[0, 0] * x[0] + m[0, 1] * x[1] + m[0, 2] * x[2]
                     v = m[1, 0] * x[0] + m[1, 1] * x[1] + m[1, 2] * x[2]
                     w = m[2, 0] * x[0] + m[2, 1] * x[1] + m[2, 2] * x[2]
-                    if min(u, v, w) >= -1e-9 and u + v + w <= 1.0 + 1e-9:
-                        image[i % shape[0], j % shape[1], k % shape[2]] = True
+                    least = min(u, v, w, 1.0 - u - v - w)
+                    if least >= -1e-9:
+                        at = i % shape[0], j % shape[1], k % shape[2]
+                        image[at] = True
+                        if least > 1e-9:
+                            inside[at] += 1
 
 
 def _point_positions(nodes, elements, order: int) -> np.ndarray:
@@ -212,6 +220,29 @@ def _point_positions(nodes, elements, order: int) -> np.ndarray:
             [corner * (2.0 * corner - 1.0)] + [4.0 * corner[:, a] * corner[:, b] for a, b in pairs]
         )
     return np.einsum("qa,eai->eqi", shape, nodes[elements]).reshape(-1, 3)
+
+
+def _pores_of_image(solid) -> int:
+    """The number of parts of the pores of an image (voxels joined by their faces, not
+    through those of the box)."""
+    from scipy import ndimage
+
+    labels, _ = ndimage.label(~solid)
+    counts = np.bincount(labels.ravel())[1:]
+    return int(np.count_nonzero(counts > _PART * counts.sum()))
+
+
+def _pores_of_mesh(mesh) -> int:
+    """The number of parts of the new material in a mesh (elements joined by a node)."""
+    from morphogen.mesh.tetra import TetMesh
+
+    new = np.asarray(mesh.phase) != SOLID
+    nodes, elements = np.unique(np.asarray(mesh.elements)[new, :4], return_inverse=True)
+    part = TetMesh(np.asarray(mesh.nodes)[nodes], elements.reshape(-1, 4),
+                   np.zeros(int(new.sum()), dtype=np.int64), mesh.lower, mesh.upper)  # fmt: skip
+    labels, n = part.components()
+    volumes = np.bincount(labels, weights=np.abs(part.volumes()), minlength=n)
+    return int(np.count_nonzero(volumes > _PART * volumes.sum()))
 
 
 @dataclass
@@ -292,6 +323,12 @@ class DeformedCell:
         """The deformed solid as an image: the voxels whose centre is in a deformed element
         (booleans), ``resolution`` of them along the longest side of the box, and their
         sizes."""
+        solid, _, steps = self._painted(resolution)
+        return solid, steps
+
+    def _painted(self, resolution: int) -> tuple[np.ndarray, float, np.ndarray]:
+        """The image of the solid, the share of its voxels that are in two elements, and
+        the sizes of the voxels."""
         self._kept()
         if resolution < 8:
             raise ValueError("resolution: at least 8 voxels along the longest side")
@@ -303,8 +340,9 @@ class DeformedCell:
         if self.mesh.order == 2:
             elements = np.concatenate([elements[:, list(s)] for s in _EIGHT])
         out = np.zeros(tuple(shape), dtype=np.bool_)
-        _paint(x[elements], steps, self.bc == "periodic", out)
-        return out, steps
+        inside = np.zeros(tuple(shape), dtype=np.int64)
+        _paint(x[elements], steps, self.bc == "periodic", out, inside)
+        return out, float(np.count_nonzero(inside > 1) / max(np.count_nonzero(out), 1)), steps
 
     def level_set(self, resolution: int = 64) -> tuple[np.ndarray, np.ndarray]:
         """The function of the new mesh at the voxels of :meth:`image`, positive in the
@@ -312,16 +350,15 @@ class DeformedCell:
         from scipy import ndimage
         from scipy.optimize import brentq
 
-        solid, steps = self.image(resolution)
-        exact, seen = self.fraction, float(solid.mean())
-        if not 0.0 < seen < 1.0:
+        solid, twice, steps = self._painted(resolution)
+        exact = self.fraction
+        if solid.all() or not solid.any():
             raise ValueError("DeformedCell: no pore, or no solid, at this resolution")
-        if exact - seen > _OVERLAP * exact:
+        if twice > _OVERLAP:
             log.warning(
-                "deformed cell: its elements overlap over %.1f %% of the volume of the solid "
-                "(walls gone through each other: a path of a ContactCell stops them), or the "
-                "image is too coarse",
-                100.0 * (exact - seen) / exact,
+                "deformed cell: its elements overlap over %.1f %% of the volume of the solid: "
+                "walls gone through each other (the path of a ContactCell stops them)",
+                100.0 * twice,
             )
         width = 8
         wide = np.pad(solid, width, mode="wrap" if self.bc == "periodic" else "symmetric")
@@ -389,6 +426,15 @@ class DeformedCell:
         solid = np.asarray(mesh.phase) == SOLID
         volumes = np.abs(mesh.volumes())
         fraction = float(volumes[solid].sum() / volumes.sum())
+        apart, joined = _pores_of_image(self.image(resolution)[0]), _pores_of_mesh(mesh)
+        if joined < apart:
+            log.warning(
+                "filled cell: the new material is in %d part(s) in the mesh and the pores in "
+                "%d in the deformed cell: holes through its walls, which the elements are too "
+                "large for (a smaller size, or hausdorff=...)",
+                joined,
+                apart,
+            )
         start = None
         if history:
             old = self._deformed(np.asarray(self.mesh.nodes) + self.displacement)

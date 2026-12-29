@@ -310,13 +310,18 @@ class Targets:
     """The values prescribed along a path as its solution goes: those of the path
     (:meth:`LoadingPath.at`), and in a path in stages the segments whose controls change
     from the strain and the stress reached (:meth:`enter`, at the first step of each
-    segment; theory notes, §431)."""
+    segment; theory notes, §431). ``stress``: that of a cell loaded already (theory notes,
+    §432), from which the stresses prescribed go to their values at the end of the first
+    segment."""
 
-    def __init__(self, path: LoadingPath):
+    def __init__(self, path: LoadingPath, stress=None):
         self.path = path
         self.segment = 0
         self.controls = path.controlled(0)
+        self._fixed = not path.staged and stress is None  # (the values of the path itself)
         self._start = np.zeros(6)
+        if stress is not None:
+            self._start = np.where(self.controls, 0.0, np.asarray(stress, dtype=float))
         self._end = self._at_end(0)
 
     def _at_end(self, segment: int) -> np.ndarray:
@@ -327,7 +332,7 @@ class Targets:
     def enter(self, segment: int, strain, stress) -> bool:
         """Go to a segment from the macroscopic strain and stress reached; whether a
         component changes its control there."""
-        if segment == self.segment or not self.path.staged:
+        if segment == self.segment or self._fixed:
             self.segment = segment
             return False
         controls = self.path.controlled(segment)
@@ -341,7 +346,7 @@ class Targets:
     def at(self, t: float) -> tuple[np.ndarray, float]:
         """Values of the components and change of temperature at a time of the segment."""
         path = self.path
-        if not path.staged:
+        if self._fixed:
             return path.at(t)
         t0, t1 = path.times[self.segment], path.times[self.segment + 1]
         share = (t - t0) / (t1 - t0)
