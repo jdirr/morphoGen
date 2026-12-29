@@ -792,7 +792,7 @@ On a mesh, a nearly incompressible rubber (a Poisson's ratio of 0.49 or more) ta
 `integration="bbar"`: the volume change of each 10-node tetrahedron as its mean (`F`-bar),
 without which the elements lock ([theory notes](theory.md), §77); the voxels do so by
 default. Give a rubber that fills closed pores its own bulk modulus, 1 to 2 GPa: its pressure
-follows from it (§433).
+follows from it (§433). The rubber above has 5 MPa, for a short example, and the run warns of it.
 
 `fit_hyperelasticity` fits the energies to tension, compression and shear tests; the
 tutorial [a rubber, from its tests to its tearing](tutorial_rubber.md) goes from such

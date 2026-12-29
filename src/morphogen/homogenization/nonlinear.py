@@ -3018,7 +3018,10 @@ class _PathSolver:
                 phases[int(phase)]["volume_ratio"] = jac / safe[:, 0]
         if self.finite:
             ratios = {p: found["volume_ratio"] for p, found in phases.items()}
-            for line in squeezed(getattr(self, "materials", {}), ratios, rec["t"]):
+            told = squeezed(
+                getattr(self, "materials", {}), ratios, rec["t"], getattr(self, "breaks", False)
+            )
+            for line in told:
                 log.warning("%s", line)
         info = {
             "n_dofs": int(n_q + n_macro),

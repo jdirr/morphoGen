@@ -148,3 +148,15 @@ def test_a_phase_squeezed_is_told(caplog):
         pressed(*cell(rubber(1180.0), HARD))
         pressed(*cell(foam, HARD))
     assert not [r for r in caplog.records if "mean volume" in r.getMessage()]
+
+
+def test_the_opening_of_cracks_is_not_a_squeezed_phase():
+    """A phase that breaks gains volume by its cracks: only its loss is told."""
+    from morphogen.homogenization.fe import squeezed
+
+    open_, shut = {1: np.array([1.0, 1.6])}, {1: np.array([1.0, 0.9, 1.6])}
+    solid = {1: rubber(20.0)}
+    assert len(squeezed(solid, open_, [0.0, 1.0])) == 1
+    assert squeezed(solid, open_, [0.0, 1.0], breaks=True) == []
+    told = squeezed(solid, shut, [0.0, 1.0, 2.0], breaks=True)
+    assert len(told) == 1 and "-10.0 % at t = 1:" in told[0]

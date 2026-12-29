@@ -165,14 +165,16 @@ def nearly_incompressible(materials, phases, limit: float = NEARLY_INCOMPRESSIBL
 SQUEEZED = 0.02
 
 
-def squeezed(materials, volumes: dict, times) -> list[str]:
+def squeezed(materials, volumes: dict, times, breaks: bool = False) -> list[str]:
     """What to tell of the nearly incompressible phases that a path in finite strains has
     squeezed (theory notes, §433): one line for each solid of a Poisson's ratio of at least
     0.45 whose law is hyperelastic, or of at least :data:`NEARLY_INCOMPRESSIBLE`, that is
     not a foam and whose mean volume has changed by more than :data:`SQUEEZED`.
     ``volumes``: phase -> the ratio of its volume to the initial one at the ``times``. Such
     a phase is confined, and its pressure is its bulk modulus times this change: with a
-    modulus lowered for the ease of the solution it is that of a softer solid."""
+    modulus lowered for the ease of the solution it is that of a softer solid. Of a phase
+    that breaks (a law with damage, or all of them with ``breaks``) only a loss of volume
+    counts: its gain is the opening of its cracks."""
     out = []
     for phase, ratio in volumes.items():
         material = materials.get(int(phase))
@@ -184,6 +186,8 @@ def squeezed(materials, volumes: dict, times) -> list[str]:
         if float(poisson) < limit or getattr(law, "model", "") in ("hyperfoam", "blatz_ko"):
             continue
         change = np.asarray(ratio, dtype=float) - 1.0
+        if breaks or material.damage is not None:
+            change = np.minimum(change, 0.0)
         k = int(np.argmax(np.abs(change)))
         if abs(change[k]) <= SQUEEZED:
             continue
