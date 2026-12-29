@@ -1,12 +1,18 @@
 """The pages of the documentation: no line of their text that MyST reads as a comment; the
 number of models they give (and the README and the draft of the paper), that of the page of
 models, which has a row for every model of the registry; no work listed twice in the
-references of the theory notes."""
+references of the theory notes; the descriptions of the attributes left whole in the API
+reference."""
 
 import re
+import runpy
 import unicodedata
 from collections import Counter, defaultdict
+from functools import cache
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 from morphogen.models import list_models
 
@@ -20,6 +26,22 @@ COUNT = re.compile(r"\b(\d+)\s+models\b")
 MODEL_TABLE = "| Model | Description |"
 #: The year of an entry of the references, after its authors: "(1999)", "(2024a)"
 YEAR = re.compile(r"\((\d{4}[a-z]?)\)")
+#: The kinds of objects whose documentation napoleon reads as ``type: description``
+ATTRIBUTES = ("attribute", "data", "property")
+#: First lines with a colon that start with no type: some with a word alone, which a type can be
+SENTENCES = (
+    "The paths computed: by the number of their start and their angle from its direction",
+    "Subgrains: the method that gives their exact cells",
+    "``L_A``: the length of the boundary per unit area",
+    "None: no limit",
+    "The sides of the box, in a ratio of 2:1",
+)
+#: First lines that start with a type, and this type
+TYPED = {
+    "float: the largest load": "float",
+    "dict[str, float]: the largest load of each test": "dict[str, float]",
+    "numpy.ndarray | None: the loads (None: not computed)": "numpy.ndarray | None",
+}
 
 
 def test_no_line_of_text_starts_with_a_per_cent_sign():
@@ -136,3 +158,54 @@ def test_no_work_is_listed_twice_in_the_references_of_the_theory_notes():
         works[_work(entry)].append(f"docs/theory.md:{number}: {entry[:70]}")
     twice = [copies for copies in works.values() if len(copies) > 1]
     assert not twice, f"works listed twice in the references of the theory notes: {twice}"
+
+
+@cache
+def _docstring_handler():
+    """The function that docs/conf.py connects to the event of autodoc for each docstring. It
+    has to run before that of napoleon, connected with the default priority."""
+    connected, default = [], 500
+
+    def connect(event, handler, priority=default):
+        if event == "autodoc-process-docstring":
+            connected.append((priority, handler))
+
+    runpy.run_path(str(DOCS / "conf.py"))["setup"](SimpleNamespace(connect=connect))
+    [(priority, handler)] = connected
+    assert priority < default
+    return handler
+
+
+def _handled(kind: str, *lines: str) -> list[str]:
+    """The lines of the documentation of an object, as docs/conf.py hands them to napoleon."""
+    handed = list(lines)
+    _docstring_handler()(None, kind, "module.name", None, None, handed)
+    return handed
+
+
+def test_the_site_puts_an_empty_comment_before_a_sentence_with_a_colon():
+    for kind in ATTRIBUTES:
+        for first in SENTENCES:
+            assert _handled(kind, first, "on two lines") == ["..", "", first, "on two lines"]
+        for first in (*TYPED, "The paths computed"):
+            assert _handled(kind, first, "on two lines: yes") == [first, "on two lines: yes"]
+        assert _handled(kind) == []
+    assert _handled("function", SENTENCES[0]) == [SENTENCES[0]]
+
+
+def test_napoleon_cuts_the_description_of_an_attribute_after_a_type_alone():
+    """The text of an attribute as it goes into its page, through napoleon: whole, but for the
+    type that it starts with. An empty line before the text would not do: napoleon skips it."""
+    napoleon = pytest.importorskip("sphinx.ext.napoleon")
+    config = napoleon.Config(napoleon_google_docstring=False)
+
+    def page(kind, *lines):
+        lines = _handled(kind, *lines)
+        return napoleon.NumpyDocstring(lines, config, what=kind, name="module.name").lines()
+
+    for kind in ATTRIBUTES:
+        for first in SENTENCES:
+            assert page(kind, first, "on two lines") == ["..", "", first, "on two lines"]
+        for first, name in TYPED.items():
+            rest = first.removeprefix(f"{name}: ")
+            assert page(kind, first, "on two lines") == [rest, "on two lines", "", f":type: {name}"]

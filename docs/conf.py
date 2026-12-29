@@ -12,6 +12,7 @@ documents what it defines, so that each object is documented once.
 
 import importlib
 import inspect
+import re
 import runpy
 from pathlib import Path
 
@@ -153,6 +154,25 @@ def keep_undocumented(app, what, name, obj, skip, options):
     return None
 
 
+# a type and its colon at the start of a text: "float: ", "dict[str, float]: ",
+# "numpy.ndarray | None: "; a word alone is a type if it is a builtin one
+BUILTIN = "bool|int|float|complex|str|bytes|tuple|list|dict|set|frozenset"
+TYPE_FIRST = re.compile(rf"({BUILTIN}|[a-z]\w*(\.\w+)+)(\[[^:]*\]| \| [\w.]+)*: ")
+
+
+def keep_first_line(app, what, name, obj, options, lines):
+    """The documentation of a constant, an attribute or a property left whole when its first
+    line has a colon ("The paths computed: by the number of their start"), unless the line
+    starts with a type ("float: the largest load"). napoleon reads any such line as "type:
+    description", and prints what comes before the colon as the type. An empty comment put
+    before the text, which the pages do not show, keeps it whole (an empty line would not:
+    napoleon skips those)."""
+    if what in ("attribute", "data", "property"):
+        first = next(filter(None, lines), "")
+        if ":" in first and not TYPE_FIRST.match(first):
+            lines[:0] = ["..", ""]
+
+
 def show_unreleased(app, docname, source):
     """The changes since the last version (changes/, tools/changelog.py) in the page of the
     change log, in place of its comment."""
@@ -168,3 +188,5 @@ def setup(app):
     app.connect("builder-inited", write_api_pages)
     app.connect("source-read", show_unreleased)
     app.connect("autodoc-skip-member", keep_undocumented)
+    # before the handler of napoleon, which has the default priority, 500
+    app.connect("autodoc-process-docstring", keep_first_line, priority=400)
