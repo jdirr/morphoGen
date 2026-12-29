@@ -14334,15 +14334,17 @@ exactly — its nodes on it —, by 24 segments at least and at sizes graded fro
 $h(x) = \min(h_{\max}, \min_k (h_k + g\,|x - p_k|))$ over points $p_k$ of the circles and of the
 sides whose sizes $h_k$ are a third of their gaps to the nearest other circle (and to the
 sides that a circle does not cross), $h_{\max}/64$ at least: three elements across the
-narrowest gap. The points where the circles cross the sides of the box are those of their
-images on the opposite sides, the nodes of the upper sides the translates of those of the
-lower sides; `mmg2d` meshes the regions within these edges, which it keeps (`-nosurf`), and
-each triangle takes the phase of its centroid. The six-node elements have only their middle
-nodes to move onto the circles. Coated fibres and spheres, and hollow ones (the model
-`coating`, outside or inside), are rings: their concentric circles (`disc_layers`; the cuts
-of the members grown by the thickness of the coating, or shrunk by that of the shells), the
-band of each centroid giving its phase, and the coatings graded too — three elements across
-them. Plain discs that cross each other — the sections of a Boolean model of fibres along
+narrowest gap. The points where the circles cross the sides of the box, or touch them
+(within 2·10⁻⁶ of the length of the box), are nodes of both, and those of their images on
+the opposite sides, the nodes of the upper sides the translates of those of the lower sides;
+`mmg2d` meshes the regions within these edges, which it keeps (`-nosurf`), and each triangle
+takes the phase of its region between the circles. The six-node elements have only their
+middle nodes to move onto the circles, at the middles of the arcs. Coated fibres and
+spheres, and hollow ones (the model `coating`, outside or inside), are rings: their
+concentric circles (`disc_layers`; the cuts of the members grown by the thickness of the
+coating, or shrunk by that of the shells), the band of each region giving its phase, and the
+coatings graded too — three elements across them. Plain discs that cross each other — the
+sections of a Boolean model of fibres along
 $z$ or of spheres: a Boolean model of discs — are meshed by the boundary of their union. The
 circles of two discs at the distance $d$ cross at $c_i + a\,u \pm \sqrt{r_i^2 - a^2}\,u^\perp$,
 $u$ the unit vector from $c_i$ to $c_j$ and $a = (r_i^2 - r_j^2 + d^2)/2d$: the corners of the
@@ -14350,8 +14352,8 @@ union where they lie outside the other discs, nodes of both circles. The arcs be
 crossings of a circle with the others and with the sides are kept where their middles lie
 outside the other discs, a disc inside another is left out, and the gaps are graded between
 the circles that do not cross; the sizes at the corners of the union, where the fields are
-singular, are an eighth of what they would be (`CORNER_REFINEMENT`). Discs that touch,
-outside or inside, coatings that meet and oblique fibres are left to the level sets. Two fibres of radius 0.2 whose axes are 0.3 apart
+singular, are an eighth of what they would be (`CORNER_REFINEMENT`). Discs that touch each
+other, outside or inside, coatings that meet and oblique fibres are left to the level sets. Two fibres of radius 0.2 whose axes are 0.3 apart
 have the area of their union, two discs less their lens $2r^2\arccos(d/2r) -
 \tfrac{d}{2}\sqrt{4r^2 - d^2}$, within 4.3·10⁻⁶, 3.7·10⁻⁷ and 2.5·10⁻⁸ at the sizes 0.05,
 0.025 and 0.0125: the fourth power of the size, the corners of the union nodes (6.2·10⁻³,

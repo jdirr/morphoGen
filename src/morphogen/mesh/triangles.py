@@ -51,10 +51,14 @@ from __future__ import annotations
 import itertools
 import logging
 import tempfile
+import time
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 from morphogen.domain import Domain, Grid
@@ -1539,19 +1543,25 @@ def disc_layers(micro, z: float | None = None):
 
 
 def _crossings(c, r, lower, upper, tol):
-    """Where a circle crosses the sides of the rectangle: ``(axis, side, t)``, ``t`` along
-    the side; tangent circles do not cross."""
+    """Where a circle meets the sides of the rectangle: ``(axis, side, t, angle)``, ``t``
+    along the side, ``angle`` on the circle. A circle within ``tol`` of touching a side does
+    so at one point, the ``t`` of its centre: at the angle toward it, or, for a circle that
+    crosses the side by less than ``tol``, at the two angles where it does (the arc between
+    them is on the side)."""
     out = []
     for axis in (0, 1):
         other = 1 - axis
         for side, value in ((0, lower[axis]), (1, upper[axis])):
             d = value - c[axis]
-            if abs(d) >= r - tol:
+            if abs(d) > r + tol:
                 continue
-            half = np.sqrt(r * r - d * d)
+            touches = abs(d) >= r - tol
+            half = np.sqrt(max(r * r - d * d, 0.0))
             for t in (c[other] - half, c[other] + half):
                 if lower[other] - tol <= t <= upper[other] + tol:
-                    out.append((axis, side, float(np.clip(t, lower[other], upper[other]))))
+                    angle = float(np.arctan2(*(_point(axis, side, t, lower, upper) - c)[::-1]))
+                    at = np.clip(c[other] if touches else t, lower[other], upper[other])
+                    out.append((axis, side, float(at), angle))
     return out
 
 
@@ -1560,6 +1570,17 @@ def _point(axis: int, side: int, t: float, lower, upper) -> np.ndarray:
     p = np.empty(2)
     p[axis], p[1 - axis] = (lower, upper)[side][axis], t
     return p
+
+
+def _side_at(point, lower, upper, tol) -> tuple[int, int, float] | None:
+    """The side of the rectangle within ``tol`` of a point, ``(axis, side, t)``, ``t`` along
+    it; None for a point farther from them all."""
+    for axis, side in itertools.product((0, 1), (0, 1)):
+        other = 1 - axis
+        if (abs(point[axis] - (lower, upper)[side][axis]) <= tol
+                and lower[other] - tol <= point[other] <= upper[other] + tol):  # fmt: skip
+            return axis, side, float(np.clip(point[other], lower[other], upper[other]))
+    return None
 
 
 class _Union:
@@ -1682,12 +1703,13 @@ class _DiscSizes(_PointSizes):
     (and, for the points of a circle, to the sides it does not cross; for those of a side,
     to the circles that do not cross it), at most the share of a circle of
     :data:`CIRCLE_SEGMENTS`, at least ``floor``; two circles that cross each other (the
-    pairs ``crossing``) meet at a point of the boundary, not across a gap. At the corners of
-    a union of discs (``corners``), where the fields are singular, the sizes are a
+    pairs ``crossing``) meet at a point of the boundary, not across a gap; a circle within
+    ``touch`` of touching a side does not cross it. At the corners of a union of discs
+    (``corners``), where the fields are singular, the sizes are a
     :data:`CORNER_REFINEMENT`-th of what they would be."""
 
     def __init__(self, cs, rs, lower, upper, size, periodic, floor, crossing=frozenset(),
-                 corners=()):  # fmt: skip
+                 corners=(), touch=0.0):  # fmt: skip
         size = float(size)
         lengths = np.asarray(upper, dtype=float) - np.asarray(lower, dtype=float)
         spacing = size / 4.0
@@ -1704,7 +1726,7 @@ class _DiscSizes(_PointSizes):
                     gap = np.minimum(gap, np.abs(np.linalg.norm(p - cs[j], axis=1) - rs[j]))
             for axis in (0, 1):
                 for value in (lower[axis], upper[axis]):
-                    if abs(c[axis] - value) >= r:  # a side that the circle does not cross
+                    if abs(c[axis] - value) >= r - touch:  # a side that it does not cross
                         gap = np.minimum(gap, np.abs(p[:, axis] - value))
             points.append(p)
             h.append(np.minimum(gap / GAP_ELEMENTS, 2.0 * np.pi * r / CIRCLE_SEGMENTS))
@@ -1716,7 +1738,7 @@ class _DiscSizes(_PointSizes):
                 p = np.empty((n, 2))
                 p[:, axis], p[:, other] = value, t
                 gap = np.full(n, np.inf)
-                apart = np.abs(cs[:, axis] - value) >= rs  # the circles that do not cross it
+                apart = np.abs(cs[:, axis] - value) >= rs - touch  # those that do not cross it
                 for c, r in zip(cs[apart], rs[apart], strict=True):
                     gap = np.minimum(gap, np.abs(np.linalg.norm(p - c, axis=1) - r))
                 points.append(p)
@@ -1741,6 +1763,94 @@ def _marched(length: float, at, field: _PointSizes, least: int = 1) -> np.ndarra
     return cum * length / cum[-1]
 
 
+def _phases(mesh: TriMesh, points, edges, owner, within, beyond, rest: int) -> np.ndarray:
+    """The phase of each triangle of a mesh of discs, that of its region between the circles:
+    the bands ``within`` and ``beyond`` each circle, on the left and on the right of its
+    edges (``edges``: the pairs of ``points`` given to the mesher; ``owner``: the circle of
+    each, -1 on the sides), ``rest`` where there is no circle. A RuntimeError where one of
+    them is not an edge of the mesh, or where the circles do not close a region."""
+    n, m = mesh.n_nodes, mesh.n_elements
+    start, stop = (np.concatenate([mesh.elements[:, e[k]] for e in TRI6_EDGES]) for k in (0, 1))
+    code = start * n + stop  # (each edge counterclockwise about its triangle)
+    order = np.argsort(code)
+
+    def left_of(a, b):
+        """The triangles on the left of the edges from ``a`` to ``b``, -1 for none."""
+        k = np.searchsorted(code, a * n + b, sorter=order)
+        k = order[np.minimum(k, len(order) - 1)]
+        return np.where(code[k] == a * n + b, k % m, -1)
+
+    a, b = cKDTree(mesh.nodes).query(points)[1][edges].T
+    left, right, arc = left_of(a, b), left_of(b, a), owner >= 0
+    lost = np.where(arc, np.minimum(left, right), np.maximum(left, right)) < 0
+    if np.any(lost):
+        raise RuntimeError(f"mmg2d lost {np.count_nonzero(lost)} of the {len(edges)} edges")
+    a, b, left, right, owner = a[arc], b[arc], left[arc], right[arc], owner[arc]
+    across = left_of(stop, start)
+    across[np.isin(code, np.concatenate([a * n + b, b * n + a]))] = -1
+    joined = np.flatnonzero(across >= 0)
+    graph = coo_matrix((np.ones(len(joined)), (joined % m, across[joined])), shape=(m, m))
+    region = connected_components(graph, directed=False)[1]
+    phase = np.full(int(region.max()) + 1, rest, dtype=np.int64)
+    phase[region[left]], phase[region[right]] = within[owner], beyond[owner]
+    if np.any(phase[region[left]] != within[owner]) or np.any(
+            phase[region[right]] != beyond[owner]):  # fmt: skip
+        raise RuntimeError("the circles do not close the regions between them")
+    return phase[region]
+
+
+def _on_circles(mesh: TriMesh, points, edges, centres, radii) -> TriMesh:
+    """The six-node mesh of a mesh of discs whose middle nodes on the ``edges`` that it
+    holds (pairs of ``points``: chords of the circles of ``centres`` and ``radii``) are the
+    middles of their arcs, on the radii through the middles of the chords. Where a triangle
+    would fold (:data:`~morphogen.mesh.contours.MIN_JACOBIAN`: at the point of contact of a
+    circle and a side, tangent to each other), they give way as those of
+    :func:`~morphogen.mesh.curved.curved_triangles`, to which the ``metadata`` are alike."""
+    from morphogen.mesh.contours import MIN_JACOBIAN
+    from morphogen.mesh.curved import _ROUNDS, _give_way
+
+    t0 = time.perf_counter()
+    quad = mesh.quadratic()
+    x, n = quad.nodes, mesh.n_nodes
+    far, at = cKDTree(mesh.nodes).query(points)
+    at[far > mesh.tolerance] = -1  # (the points among phases left out)
+    ends = np.sort(at[edges], axis=1)
+    codes = mesh.edges() @ [n, 1]  # (the middle nodes in the order of the edges)
+    rank = np.minimum(np.searchsorted(codes, ends @ [n, 1]), len(codes) - 1)
+    held = (ends[:, 0] >= 0) & (codes[rank] == ends @ [n, 1])
+    if not np.any(held):
+        return quad
+    ends, centres, radii, middles = ends[held], centres[held], radii[held], n + rank[held]
+    out = x[middles] - centres
+    move, share = np.zeros_like(x), np.zeros(len(x))
+    move[middles] = (radii / np.linalg.norm(out, axis=1) - 1.0)[:, None] * out
+    chords = np.linalg.norm(x[ends[:, 1]] - x[ends[:, 0]], axis=1)
+    share[middles] = np.linalg.norm(move[middles], axis=1) / chords
+    bent = quad.elements[(share[quad.elements[:, 3:]] > 0.0).any(axis=1)]
+    gradients, mids = corner_gradients(x, bent), bent[:, 3:]
+    scale = np.ones(len(x))
+    for round_ in range(3 * _ROUNDS):
+        ratio = jacobian_ratios(gradients, scale[mids, None] * move[mids],
+                                np.vstack([TRI6_NODES, TRI_GAUSS])).min(axis=1)  # fmt: skip
+        if np.all(ratio >= MIN_JACOBIAN):
+            break
+        _give_way(scale, mids[ratio < MIN_JACOBIAN], share, round_)
+    else:  # pragma: no cover - straight edges hold
+        scale[:] = 0.0
+    curved = quad._with_nodes(x + scale[:, None] * move)
+    off = np.abs(np.linalg.norm(x[ends] - centres[:, None], axis=2) - radii[:, None])
+    off = ends[off > 1e-6 * float(mesh.metadata["size"])]  # (points of contact, near them)
+    corners = len(np.unique(ends))
+    curved.metadata["curved"] = {
+        "nodes": corners - len(np.unique(off)) + int(np.count_nonzero(scale[middles] == 1.0)),
+        "interface_nodes": corners + len(middles),
+        "max_deviation": float((scale * np.linalg.norm(move, axis=1)).max()),
+        "sampling": 0.0,
+        "time_s": round(time.perf_counter() - t0, 3),
+    }
+    return curved
+
+
 def disc_mesh(micro, discs=None, *, size: float, min_size: float | None = None,
               hausdorff: float | None = None, gradation: float = 2.0, z: float | None = None,
               phases="all", order: int = 1, curved: bool | None = None,
@@ -1753,14 +1863,16 @@ def disc_mesh(micro, discs=None, *, size: float, min_size: float | None = None,
     at sizes graded from the gaps between them (:data:`GAP_ELEMENTS` elements across the
     narrowest, and across the coatings; at least ``min_size``, by default a 64th of
     ``size``), the sides of a periodic box matching; ``mmg2d`` meshes the regions within
-    them, which keep their nodes. Plain discs that cross each other (a Boolean model of
-    discs) are meshed by the boundary of their union: their circles cut where they cross,
-    these corners nodes of both, the sizes graded toward them (:data:`CORNER_REFINEMENT`),
-    the arcs inside other discs and the discs inside others left out. Six-node elements
-    have their middle nodes on the circles
-    (:func:`~morphogen.mesh.curved.curved_triangles`), by default. None for discs that
-    touch, outside or inside, and for coated ones that meet (the level sets of their union
-    then)."""
+    them, which keep their nodes. A circle that touches a side of the box, or one of its
+    corners, within 2e-6 of the length of the box, shares the node of the point of contact
+    with it, a node of the opposite side too in a periodic box. Plain discs that cross each
+    other (a Boolean model of discs) are meshed by the boundary of their union: their
+    circles cut where they cross, these corners nodes of both, the sizes graded toward them
+    (:data:`CORNER_REFINEMENT`), the arcs inside other discs and the discs inside others
+    left out. Six-node elements have their middle nodes on the circles, at the middles of
+    their arcs, by default. None for discs that touch each other, outside or inside, for
+    coated ones that meet and, with a warning, where ``mmg2d`` fails in two orders of the
+    nodes (the contours or the level sets of their union then)."""
     from morphogen.mesh.conforming import mmg_executable
 
     domain = micro.domain
@@ -1789,6 +1901,9 @@ def disc_mesh(micro, discs=None, *, size: float, min_size: float | None = None,
     layers = np.asarray(layers, dtype=float).reshape(len(centres), -1)
     bands = np.asarray(bands, dtype=np.int64)
     tol = 1e-9 * float(lengths.max())
+    # the points nearer than this are one, those nearer to a side are on it (the points of
+    # contact of the circles, the corners of a union): a gap of 1e-6 of the box, and rounding
+    touch = 2e3 * tol
     # 1. the discs that reach the box, and their images across a periodic box
     if periodic and len(centres):
         shifts = np.array([(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)], dtype=float)
@@ -1817,22 +1932,29 @@ def disc_mesh(micro, discs=None, *, size: float, min_size: float | None = None,
     # the circles: the layers of the discs, but those of discs inside others
     which, layer = np.nonzero((dl > 0.0) & ~union.hidden[:, None])
     cs, rs = ds[which], dl[which, layer]
-    reach = np.flatnonzero(np.all((cs + rs[:, None] > lower + tol)
-                                  & (cs - rs[:, None] < upper - tol), axis=1))  # fmt: skip
+    reach = np.flatnonzero(np.all((cs + rs[:, None] > lower + touch)
+                                  & (cs - rs[:, None] < upper - touch), axis=1))  # fmt: skip
     floor = size / 64.0 if min_size is None else float(min_size)
     circle = {int(k): n for n, k in enumerate(which)}  # (one each where discs meet)
     crossing = {(circle[i], circle[j]) for i, j in union.crossing
                 if i in circle and j in circle}  # fmt: skip
-    corners = [p for key, p in union.points.items() if union.valid[key]]
-    field = _DiscSizes(cs, rs, lower, upper, size, periodic, floor, crossing, corners)
-    cuts = [[(a, s, t) for a, s, t in _crossings(cs[i], rs[i], lower, upper, tol)
-             if union.outside(_point(a, s, t, lower, upper), (which[i],))]
+    corners = {key: p for key, p in union.points.items() if union.valid[key]}
+    field = _DiscSizes(cs, rs, lower, upper, size, periodic, floor, crossing,
+                       list(corners.values()), touch)  # fmt: skip
+    # where the circles meet the sides, and whether outside the other discs; the corners of
+    # the union on the sides
+    cuts = [[(a, s, t, angle, union.outside(_point(a, s, t, lower, upper), (which[i],)))
+             for a, s, t, angle in _crossings(cs[i], rs[i], lower, upper, touch)]
             for i in reach]  # fmt: skip
+    on_side = {key: _side_at(p, lower, upper, touch) for key, p in corners.items()}
+    met = [(a, s, t) for found in cuts for a, s, t, _, outside in found if outside]
+    met += [place for place in on_side.values() if place is not None]
     # 2. the nodes of the sides: their corners, the crossings, the points graded between;
     #    those of the upper sides of a periodic box the translates of the lower ones
     xy: list[np.ndarray] = []
     edges: list[tuple[int, int]] = []
     refs: list[int] = []
+    owner: list[int] = []  # the circle of each edge, -1 on the sides
     side_nodes: dict[tuple[int, int], tuple[np.ndarray, list[int]]] = {}
     corner: dict[tuple[int, int], int] = {}
 
@@ -1845,11 +1967,10 @@ def disc_mesh(micro, discs=None, *, size: float, min_size: float | None = None,
     for axis in (0, 1):
         other = 1 - axis
         for side in (0, 1):
-            ts = [t for found in cuts for a, s, t in found
-                  if a == axis and (s == side or periodic)]  # fmt: skip
+            ts = [t for a, s, t in met if a == axis and (s == side or periodic)]
             ts = np.sort(np.asarray(ts, dtype=float))  # (those of both sides, merged)
-            ts = ts[np.concatenate([[True], np.diff(ts) > tol])] if len(ts) else ts
-            ts = ts[(ts > lower[other] + tol) & (ts < upper[other] - tol)]
+            ts = ts[np.diff(ts, prepend=-np.inf) > touch]
+            ts = ts[(ts > lower[other] + touch) & (ts < upper[other] - touch)]
             ts = np.concatenate([[lower[other]], ts, [upper[other]]])
             value = (lower, upper)[side][axis]
 
@@ -1875,11 +1996,20 @@ def disc_mesh(micro, discs=None, *, size: float, min_size: float | None = None,
             side_nodes[(axis, side)] = (np.asarray(chain), ids)
             edges += list(itertools.pairwise(ids))
             refs += [SIDE_REFS[(axis, side)]] * (len(ids) - 1)
+            owner += [-1] * (len(ids) - 1)
+
+    def side_node(axis: int, side: int, t: float) -> int:
+        chain, ids = side_nodes[(axis, side)]
+        return ids[int(np.argmin(np.abs(chain - t)))]
+
     # 3. the points where the circles of discs that meet cross each other: the corners of
-    #    their union, nodes where they are on its boundary within the box
+    #    their union, nodes where they are on its boundary, within the box or on its sides
     cusp: dict[tuple[int, int, int], int] = {}
-    for key, point in union.points.items():
-        if union.valid[key] and np.all(point > lower + tol) and np.all(point < upper - tol):
+    inner = len(xy)  # (the nodes from this one on are not on the sides)
+    for key, point in corners.items():
+        if on_side[key] is not None:
+            cusp[key] = side_node(*on_side[key])
+        elif np.all(point > lower) and np.all(point < upper):
             cusp[key] = len(xy)
             xy.append(point)
     # 4. the arcs of the circles inside the box and outside the other discs, between their
@@ -1887,18 +2017,14 @@ def disc_mesh(micro, discs=None, *, size: float, min_size: float | None = None,
     for i, found in zip(reach, cuts, strict=True):
         c, r = cs[i], rs[i]
         marks = []  # (angle, node): the nodes of the points on the boundary of the union
-        for axis, side, t in _crossings(c, r, lower, upper, tol):
-            chain, ids = side_nodes[(axis, side)]
-            k = int(np.argmin(np.abs(chain - t)))
-            on = (axis, side, t) in found and abs(chain[k] - t) <= 1e3 * tol
-            point = _point(axis, side, t, lower, upper)
-            marks.append((float(np.arctan2(*(point - c)[::-1])), ids[k] if on else None))
+        for axis, side, t, angle, outside in found:
+            marks.append((angle, side_node(axis, side, t) if outside else None))
         for key, point in union.of(which[i]):
             marks.append((float(np.arctan2(*(point - c)[::-1])), cusp.get(key)))
         marks.sort(key=lambda m: m[0])
         merged: list[tuple[float, int | None]] = []
         for angle, node in marks:  # a crossing at a corner, or of a side at a corner, once
-            if merged and angle - merged[-1][0] <= 1e3 * tol / r:
+            if merged and angle - merged[-1][0] <= touch / r:
                 merged[-1] = (merged[-1][0], merged[-1][1] if merged[-1][1] is not None
                               else node)  # fmt: skip
                 continue
@@ -1911,8 +2037,9 @@ def disc_mesh(micro, discs=None, *, size: float, min_size: float | None = None,
             spans = [(None, None, 0.0, 2.0 * np.pi)]
         for start, end, a0, a1 in spans:
             middle = c + r * np.array([np.cos(0.5 * (a0 + a1)), np.sin(0.5 * (a0 + a1))])
-            if np.any(middle <= lower + tol) or np.any(middle >= upper - tol):
-                continue  # an arc outside the box
+            slack = touch if max(start or 0, end or 0) < inner else 0.0
+            if np.any(middle <= lower + slack) or np.any(middle >= upper - slack):
+                continue  # an arc outside the box, or along a side
             if not union.outside(middle, (which[i],)):
                 continue  # an arc inside another disc
             if merged and (start is None or end is None):  # pragma: no cover - degenerate
@@ -1928,44 +2055,66 @@ def disc_mesh(micro, discs=None, *, size: float, min_size: float | None = None,
             if start is None:
                 xy.append(points[0])
             for p in points[1:-1]:
+                # (by a point of contact, a point that the mesh would take for one of the side)
+                if np.any(p <= lower + 10.0 * tol) or np.any(p >= upper - 10.0 * tol):
+                    continue
                 ids.append(len(xy))
                 xy.append(p)
             ids.append(end if end is not None else ids[0])
             edges += list(itertools.pairwise(ids))
             refs += [REF_CIRCLE] * (len(ids) - 1)
+            owner += [int(i)] * (len(ids) - 1)
     xy = np.asarray(xy)
     edges = np.asarray(edges, dtype=np.int64)
     refs = np.asarray(refs, dtype=np.int64)
+    owner = np.asarray(owner, dtype=np.int64)
     shortest = float(np.linalg.norm(xy[edges[:, 1]] - xy[edges[:, 0]], axis=1).min())
+    # the bands inside and outside of each circle, and that of a box that none divides
+    within = bands[(dl[which] < rs[:, None]).sum(axis=1)]
+    beyond = bands[(dl[which] <= rs[:, None]).sum(axis=1)]
+    d = np.linalg.norm(ds - 0.5 * (lower + upper), axis=1)
+    about = np.flatnonzero(d < do)[:1]  # (a disc about the middle of the box)
+    rest = bands[(dl[about] < d[about, None]).sum()] if len(about) else bands[-1]
     exe = mmg_executable(executable, "mmg2d")
-    with tempfile.TemporaryDirectory(dir=workdir) as tmp:
-        folder = Path(tmp)
-        medit.write_mesh(folder / "discs.mesh", xy, None, np.zeros((0, 3), dtype=np.int64),
-                         edges=edges, edge_refs=refs, required_vertices=np.arange(len(xy)),
-                         required_edges=np.arange(len(edges)))  # fmt: skip
-        args = [*_mmg_args(size, 0.5 * shortest, hausdorff, gradation), "-nr", "-nosurf"]
-        out = _run(exe, folder / "discs.mesh", None, folder / "out.mesh", args, timeout)
-    nodes, tri = out["Vertices"], out["Triangles"]
-    phase = np.full(len(tri), bands[-1], dtype=np.int64)
-    if len(do):  # the triangles inside a disc: the band of their centroids
-        centroids = cKDTree(nodes[tri].mean(axis=1))
-        close = centroids.sparse_distance_matrix(cKDTree(ds), float(do.max()),
-                                                 output_type="ndarray")  # fmt: skip
-        inside = close["v"] < do[close["j"]]
-        i, j, d = close["i"][inside], close["j"][inside], close["v"][inside]
-        phase[i] = bands[(dl[j] < d[:, None]).sum(axis=1)]
-    mesh = TriMesh(nodes, tri, phase, lower, upper, periodic,
-                   {"mesher": "exact discs (mmg2d)", "size": size, "discs": len(centres),
-                    "meeting": len(meeting), "z": z}, z=z,
-                   thickness=float(domain.lengths[2]))  # fmt: skip
+    args = [*_mmg_args(size, 0.5 * shortest, hausdorff, gradation), "-nr", "-nosurf"]
+    # mmg2d inserts the nodes in their order, and may fail, or lose an edge, where one lies
+    # very near an edge across a gap: once more in another order, else the contours of the
+    # section or its level sets
+    sequence = np.arange(len(xy))
+    for attempt in range(2):
+        with tempfile.TemporaryDirectory(dir=workdir) as tmp:
+            folder = Path(tmp)
+            place = np.empty_like(sequence)
+            place[sequence] = np.arange(len(sequence))
+            medit.write_mesh(folder / "discs.mesh", xy[sequence], None,
+                             np.zeros((0, 3), dtype=np.int64), edges=place[edges],
+                             edge_refs=refs, required_vertices=np.arange(len(xy)),
+                             required_edges=np.arange(len(edges)))  # fmt: skip
+            try:
+                out = _run(exe, folder / "discs.mesh", None, folder / "out.mesh", args, timeout)
+                mesh = TriMesh(out["Vertices"], out["Triangles"],
+                               np.zeros(len(out["Triangles"]), dtype=np.int64), lower,
+                               upper, periodic,
+                               {"mesher": "exact discs (mmg2d)", "size": size,
+                                "discs": len(centres), "meeting": len(meeting), "z": z}, z=z,
+                               thickness=float(domain.lengths[2]))  # fmt: skip
+                mesh.phase = _phases(mesh, xy, edges, owner, within, beyond, rest)
+                break
+            except RuntimeError as err:
+                if attempt:
+                    first = str(err).splitlines()[0].rstrip(":") if str(err) else "failed"
+                    warnings.warn(f"disc mesh: {first}; the section is left to its contours or "
+                                  "to the level sets", RuntimeWarning, stacklevel=2)  # fmt: skip
+                    return None
+                sequence = np.random.default_rng(0).permutation(len(xy))
     mesh = _kept(mesh, phases)
     if order == 1:
         return mesh
     if curved is False:
         return mesh.quadratic()
-    from morphogen.mesh.curved import curved_triangles
-
-    return curved_triangles(mesh, micro)
+    arcs = np.flatnonzero(owner >= 0)
+    arcs = arcs[(within != beyond)[owner[arcs]]]  # (those between phases)
+    return _on_circles(mesh, xy, edges[arcs], cs[owner[arcs]], rs[owner[arcs]])
 
 
 def lattice_map(micro) -> bool:
