@@ -102,9 +102,10 @@ def pores() -> None:
     print(f"a glass of {strength:g} MPa and {1e3 * toughness:g} J/m2 with 20 % of cylindrical "
           f"pores (E' Gc / strength^2 = {1e3 * length:.0f} micrometres)")  # fmt: skip
     print("  radius of the pores (micrometres)   first crack (MPa)   its length / radius")
-    for size in (1.0, 1e-1, 1e-2, 1e-3, 1e-4):  # the radius, in mm
-        found = problem.first(strength, toughness, size=size).onset
-        print(f"  {1e3 * size:33g}  {found.load:18.1f}  {found.length / size:20.3f}")
+    sizes = (1.0, 1e-1, 1e-2, 1e-3, 1e-4)  # the radius, in mm
+    for size, found in zip(sizes, problem.size_effect(sizes, strength, toughness), strict=True):
+        length = found.onset.length / size
+        print(f"  {1e3 * size:33g}  {found.load:18.1f}  {length:20.3f}")
 
 
 if __name__ == "__main__":

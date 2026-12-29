@@ -64,7 +64,7 @@ obstacles; the opposites smooth it (Bares, Barbier & Bonamy 2013).
 
 **Limits.** One elastic solid (the phases differ by their toughness alone), a crack that stays in
 its plane, and the first order in the slope of the front: accurate to contrasts of some 0.3 for
-the shape of the front (Vasoya, Lazarus & Ponson 2016), much further for the ``toughness``, which
+the shape of the front (Vasoya et al. 2016), much further for the ``toughness``, which
 the mean of ``G(z)`` rules (:meth:`~CrackFrontProblem.release` gives the second order of a
 half-plane crack, to judge). An obstacle that the front leaves behind unbroken, an island, is out
 of its reach. A crack free to leave its plane needs less: its least energy

@@ -2339,18 +2339,21 @@ morphogen.fracture.onset_body.PLANES
 morphogen.fracture.onset_body.SPREAD
 morphogen.fracture.onset_body.TIP
 morphogen.fracture.onset_body.body_path(mesh, materials, start, direction, *, stress=None, strain=None, forces=None, supports=None, plane='strain', length=None, smallest=None, growth=0.2)
-morphogen.fracture.onset_search.CrackOnsetProblem(mesh, materials, *, stress=None, strain=None, forces=None, supports=None, plane='strain', starts=None, count=4, turn=15.0, length=None)
-morphogen.fracture.onset_search.CrackOnsetProblem.first(self, strength, toughness, *, size=1.0, stress='point')
+morphogen.fracture.onset_lines.CrackLines(state, starts, angles, length=None)
+morphogen.fracture.onset_lines.CrackLines.loads(self, strength, toughness, size=1.0, stress='mean')
+morphogen.fracture.onset_search.CrackOnsetProblem(mesh, materials, *, stress=None, strain=None, forces=None, supports=None, plane='strain', starts=None, lines=8, turn=30.0, length=None)
+morphogen.fracture.onset_search.CrackOnsetProblem.first(self, strength, toughness, *, size=1.0, stress='mean')
 morphogen.fracture.onset_search.CrackOnsetProblem.path(self, start, degrees=0.0, smallest=None)
-morphogen.fracture.onset_search.CrackOnsetProblem.size_effect(self, sizes, strength, toughness, *, stress='point')
+morphogen.fracture.onset_search.CrackOnsetProblem.size_effect(self, sizes, strength, toughness, *, stress='mean')
 morphogen.fracture.onset_search.FirstCrack(onset, path, others=(), size=1.0)
 morphogen.fracture.onset_search.FirstCrack.angle
 morphogen.fracture.onset_search.FirstCrack.load
 morphogen.fracture.onset_search.FirstCrack.to_dict(self)
 morphogen.fracture.onset_search.OPTIONS
 morphogen.fracture.onset_search.RESOLVED
+morphogen.fracture.onset_search.TURN
 morphogen.fracture.onset_search.crack_onset_options(options)
-morphogen.fracture.onset_search.first_crack(mesh, materials, strength, toughness, *, criterion='point', **options)
+morphogen.fracture.onset_search.first_crack(mesh, materials, strength, toughness, *, criterion='mean', **options)
 morphogen.fracture.onset_search.hot_spots(mesh, materials, *, stress=None, strain=None, forces=None, supports=None, plane='strain', count=4, apart=None)
 morphogen.fracture.onset_search.onset_entry_names(options)
 morphogen.fracture.onset_search.run_crack_onset(mesh, materials, options)

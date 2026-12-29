@@ -34,7 +34,13 @@ from scipy.sparse.linalg import splu
 from morphogen.fracture.onset import CrackPath, _positive
 from morphogen.homogenization.materials import Material, material_table
 from morphogen.homogenization.plane import _gradients
-from morphogen.mesh.triangles import TriMesh
+from morphogen.mesh.triangles import (
+    TRI6_NODES,
+    TRI_GAUSS,
+    TriMesh,
+    corner_gradients,
+    jacobian_ratios,
+)
 
 #: The plane problems of the finite elements
 PLANES = ("strain", "stress")
@@ -365,6 +371,24 @@ class _Mesh:
         moved = free[self.edges].any(axis=1)
         self.middle[moved] = self.points[self.edges[moved]].mean(axis=1)
 
+    def unbend(self, least: float = 0.3, rounds: int = 8) -> None:
+        """Halves the curvature of the edges of the triangles that it would turn over (their area
+        elements below ``least`` times those of the straight triangle): thin ones, that a line
+        leaves between it and a pore that it grazes."""
+        straight = self.points[self.edges].mean(axis=1)
+        bend = self.middle - straight
+        bent = np.flatnonzero((np.abs(bend).max(axis=1) > 0)[self.index].any(axis=1))
+        gradients = corner_gradients(self.points, self.tri[bent])
+        points = np.vstack([TRI6_NODES, TRI_GAUSS])
+        for k in range(rounds):
+            ratio = jacobian_ratios(gradients, bend[self.index[bent]], points).min(axis=1)
+            if not np.any(ratio < least):
+                break
+            edges = np.unique(self.index[bent[ratio < least]])
+            edges = np.union1d(edges, self.partners()[edges])
+            bend[edges] *= 0.5 if k < rounds - 1 else 0.0
+        self.middle = straight + bend
+
     def sizes(self, chain: np.ndarray) -> np.ndarray:
         """The square root of the mean area of the triangles about each vertex of a chain."""
         p = self.points[self.tri]
@@ -409,14 +433,14 @@ class _Mesh:
         where = np.sort(self.tri[:, _EDGES], axis=2)
         where = where[..., 0] * n + where[..., 1]
         for chain in chains:
-            a, b = self.points[chain[0]], self.points[chain[-1]]
             side = np.zeros((2, 2 * len(chain) - 1), dtype=int)
             for k in range(len(chain) - 1):
                 u, v = chain[k], chain[k + 1]
+                a, d = self.points[u], self.points[v] - self.points[u]
                 for element, e in np.argwhere(where == min(u, v) * n + max(u, v)):
-                    centre = self.points[self.tri[element]].mean(axis=0)
-                    turn = (b - a)[0] * (centre - a)[1] - (b - a)[1] * (centre - a)[0]
-                    one = side[0 if turn > 0 else 1]
+                    centre = self.points[self.tri[element]].mean(axis=0) - a
+                    # (against this edge, not the whole chain, which bends to the vertices held)
+                    one = side[0 if d[0] * centre[1] - d[1] * centre[0] > 0 else 1]
                     corners = tri[element]
                     one[2 * k] = corners[origin[corners] == u][0]
                     one[2 * k + 1] = len(nodes) + index[element, e]
@@ -702,6 +726,7 @@ def body_path(mesh: TriMesh, materials, start, direction, *, stress=None, strain
         chains += segments
         owner += [p] * len(segments)
     work.relax(chains, ways[owner], size(work.points) < 0.25 * length)
+    work.unbend()
     opened, master, lips = work.opened(chains)
     body = _Body(opened, master, materials, plane, loads)
     return _path(body, lips, chains, np.array(owner), work, ways)
