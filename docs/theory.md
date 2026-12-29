@@ -47,7 +47,17 @@ capacity is $T(B) = 1 - \exp(-\theta\,\mathbb{E}|K \oplus \check B|)$ (Matheron 
 * **Integral range** of the indicator:
   $A_3 = \frac{1}{p q}\int_{\mathbb{R}^3} (C(h) - p^2)\,dh = \frac{q}{p}\int_0^{2R_{max}} 4\pi h^2 \left(e^{\theta \mathbb{E}[K(h)]} - 1\right) dh$.
   When $p \to 0$, $A_3$ tends to the grain volume (tested).
-* **Random radii.** Expectations over the radius distribution use quantile quadrature.
+* **Random radii.** Expectations over the radius distribution use quantile quadrature. The
+  covariogram and the integral range of spheres take a rule that goes further into the tail of
+  an unbounded law (96 nodes, Gauss–Legendre in $-\ln P(R > x)$ up to the largest radius
+  drawn): there, few spheres carry much of $\mathbb{E}[R^3]$ and most of $\mathbb{E}[R^6]$. The
+  integral over $h$ is taken by Gauss–Legendre between the diameters of these nodes.
+  With 96 equally probable radii, as up to 1.6.0, the integral range of lognormal radii of a
+  coefficient of variation of 0.2, 1/3 and 0.6 was 2, 13 and 64 % too small, and $C(0)$ below
+  $p$ by 0.4, 1.5 and 9 % of $p q$ (at $p = 0.3$). Now $C(h)$ is that of the closed form within
+  0.002 % of $p q$, and the integral range within 0.4 %. Cylinders, Poisson fibres and aggregates
+  of random sizes keep the quantiles: at a coefficient of variation of 0.6 their $C(0)$ misses $p$
+  by 5, 3 and 13 % of $p q$, at 0.2 by 0.4, 0.2 and 1.2 %.
 * **Spheres:** $\mathbb{E}[V] = \frac43\pi\mathbb{E}[R^3]$ and $\mathbb{E}[S] = 4\pi \mathbb{E}[R^2]$.
 * **Cylinders** of radius $r$ and length $\ell$:
   * flat caps: $V = \pi r^2 \ell$ and $S = 2\pi r \ell + 2\pi r^2$;

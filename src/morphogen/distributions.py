@@ -328,6 +328,28 @@ class Weibull(Distribution):
         return {"type": "weibull", "shape": self.shape_value, "scale": self.scale_value}
 
 
+_GAUSS = np.polynomial.legendre.leggauss(32)
+
+
+def _tail_quadrature(law: Distribution) -> tuple[np.ndarray, np.ndarray]:
+    """96 nodes and weights of ``E[f(X)]`` that reach the largest value drawn of an unbounded
+    law, for the functions that its tail dominates (the volume of a sphere, its square): by
+    Gauss–Legendre in ``t = -ln P(X > x)``, on three intervals. The quantiles of
+    :meth:`Distribution.quadrature` have equal probabilities and lose what lies beyond the
+    last of them; the rules of the bounded laws, which are Gauss's, are kept."""
+    if isinstance(law, RadiusOfVolume):
+        v, w = _tail_quadrature(law.volume)
+        return law._radius(v), w
+    if not hasattr(law, "_frozen"):
+        return law.quadrature(96)
+    x, w = _GAUSS
+    edges = np.array([0.0, 1.0, 5.0, -math.log1p(-TAIL_QUANTILE)])[:, None]
+    half = 0.5 * np.diff(edges, axis=0)
+    tail = np.exp(-(edges[:-1] + half * (1.0 + x)).ravel())
+    w = (half * w).ravel() * tail
+    return law._frozen.isf(tail), w / w.sum()
+
+
 def _real_moment(law: Distribution, a: float) -> float:
     """``E[X^a]`` for a real ``a``: in closed form for the laws whose moments take real
     orders, from the quadrature of the law otherwise."""
