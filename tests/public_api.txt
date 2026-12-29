@@ -10719,7 +10719,7 @@ morphogen.morphology.fibre_tracking.whole_centres(centroid, radius, slope, box, 
 morphogen.morphology.identification.CANDIDATES
 morphogen.morphology.identification.Candidate(name, model, predicted, score, note='')
 morphogen.morphology.identification.Candidate.total
-morphogen.morphology.identification.Descriptors(planar, periodic, shape, spacing, volume_fraction, specific_surface, euler_density, lags, covariance, radii, ball, lengths, segment)
+morphogen.morphology.identification.Descriptors(planar, periodic, shape, spacing, volume_fraction, specific_surface, euler_density, lags, covariance, radii, ball, lengths, segment, parallel_radii=<factory>, euler_curve=<factory>)
 morphogen.morphology.identification.Descriptors.as_dict(self)
 morphogen.morphology.identification.Descriptors.mean_chord
 morphogen.morphology.identification.EnvelopeTest(p_value, p_interval, observed, lower, upper, parts, simulations, alpha, outside=<factory>, p_values=<factory>)

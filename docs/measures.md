@@ -76,15 +76,15 @@ model is then identified among candidates — Boolean spheres (of one radius or 
 lognormal law of radii), hard spheres, a Gaussian excursion, Poisson fibres, a mosaic of
 Voronoi cells — each fitted to the fraction and the specific surface of the image by its
 closed forms, simulated on voxels of the size of the image, calibrated, and ranked by
-how well it reproduces the shape of the covariance and the contact distributions of the
-image (`morphology.identification`, §106): from a volume, or from one section
-(stereology). Three more links to the images of experiments (§232; the
+how well it reproduces the shape of the covariance, the contact distributions and the Euler
+curve of the image (`morphology.identification`, §106 and §442): from a volume, or from one
+section (stereology). Three more links to the images of experiments (§232; the
 [tutorial from images to models](tutorial_images.md)):
 - **The imaging:** the models are measured through the imaging and the segmentation of the
   image (`identify(..., imaging=...)`), so that the bias of a segmented scan is not fitted.
 - **The test:** the best model is tested against the image by a global envelope test
-  (`envelope_test`), not only ranked. Its Euler density tests how the phase is connected,
-  which two-point functions leave free.
+  (`envelope_test`), not only ranked. Its Euler curve, the Euler characteristic of the phase
+  eroded and dilated, tests how the phase is connected, which two-point functions leave free.
 - **Micrographs:** the spheres of a micrograph come from the sizes of their sections
   (`spheres_from_sections`).
 - **Jeulin's checks:** whether a phase can be a Boolean model at all, from its capacities

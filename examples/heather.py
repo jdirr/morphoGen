@@ -7,12 +7,13 @@ fetched from CRAN at run time, checked against their MD5 sum, and read without R
 (`morphogen.validation.heather`). This example identifies the model of the heather among the
 candidates of `morphogen.morphology.identification` on two of its digitizations, and tests
 the best ones by the global envelope test (covariance, capacities of discs and segments,
-Euler density, combined).
+Euler characteristic of the heather eroded and dilated, combined; 99 realizations, so that
+one of the four can reject a model alone).
 
 The candidates are models of space whose sections are measured as the image is: a section of
 Boolean spheres is a Boolean model of discs, of the radii of the sections.
 
-    python examples/heather.py [output folder]          # a minute or two
+    python examples/heather.py [output folder]          # some four minutes on one core
 """
 
 import json
@@ -43,7 +44,7 @@ for resolution in ("coarse", "medium"):
     for candidate in tested:
         if candidate.model is None or candidate.predicted is None:
             continue
-        test = ident.envelope_test(image, candidate.model, 1, simulations=39, seed=100)
+        test = ident.envelope_test(image, candidate.model, 1, simulations=99, seed=100)
         tests[candidate.name] = test.as_dict()
         each = ", ".join(f"{k} {v:.3f}" for k, v in test.p_values.items())
         print(f"  {candidate.name}: p = {test.p_value:.3f} (each function: {each})")

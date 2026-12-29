@@ -6,8 +6,10 @@ section) are those of mathematical morphology: its fraction ``p``; its specific 
 ``S_V`` (in a section, the length of the boundary per unit area ``L_A``, and ``S_V = 4 L_A /
 π`` for an isotropic medium, Saltykov); its covariance ``C(h)``; the Choquet capacities of
 balls (discs in a section) and of segments, ``T(K) = P(K ∩ A ≠ ∅)``; the density of its
-Euler characteristic. Each candidate is fitted by the closed forms of its model to the
-fraction and the specific surface (a method of moments, Serra 1982 ch. XIII; Jeulin 2021):
+Euler characteristic (pieces - tunnels + cavities) as the phase is eroded and dilated by
+balls, its Euler curve (:func:`~morphogen.analysis.random_sets.parallel_sets`). Each
+candidate is fitted by the closed forms of its model to the fraction and the specific
+surface (a method of moments, Serra 1982 ch. XIII; Jeulin 2021):
 
 * Boolean spheres of radius ``R``: ``p = 1 - q``, ``S_V = θ q 4 π R^2``, ``-log q = θ 4 π R^3 /
   3``, so ``R = 3 q (-log q) / S_V``; with random radii, the capacity of balls ``-log Q(B_r)
@@ -25,28 +27,40 @@ fraction and the specific surface (a method of moments, Serra 1982 ch. XIII; Jeu
 
 The fitted models are then simulated in the box of the image and measured as the image
 is, on voxels of its size (a section of a realization for a section): the bias of the
-discretization is that of the image itself. Their length parameter is first calibrated
-so that the specific surface of their images is that of the image; the score of a model
-sums the differences of the covariances (over ``p q``), of the capacities and of the
-specific surface and Euler density. The model of the smallest score reproduces best the
-measures it was not fitted to — the shape of the covariance, the capacities — and is
-proposed with its parameters, ready to generate realizations of any size.
+discretization is that of the image itself. (A model without periodic realizations is
+simulated in a box with faces, and a periodic image is then measured as such a box.)
+Their length parameter is first calibrated so that the specific surface of their images is
+that of the image; the score of a model sums the differences of the covariances (over
+``p q``), of the capacities, of the specific surface and of the Euler curves. The model of
+the smallest score reproduces best the measures it was not fitted to — the shape of the
+covariance, the capacities, the Euler curve — and is proposed with its parameters, ready to
+generate realizations of any size.
 
 A ranking does not say whether the best model is good enough. :func:`envelope_test` tests a
 model against the image: each function of the image (its covariance, its capacities of
-balls and segments, its Euler density) and those of ``s`` realizations of the model are
-ranked point by point, two-sided, and ordered by their extreme rank length (Myllymäki et
-al. 2017: the smallest pointwise ranks, compared lexicographically), which gives each of the
-``s + 1`` images a p-value for that function. The functions are combined in a second step
-(Mrkvička et al. 2017, as the GET package does by default): the images are ranked by these
-p-values, the smallest the most extreme, and ordered again by their extreme rank length; the
-p-value of the test is the share of the images at least as extreme as the image measured.
-The global envelope of level ``1 - alpha`` is that of the images left once the ``alpha (s +
-1)`` most extreme are set aside, the image measured among them when the model holds. The
-Euler density tests the connectivity of the phase, which the two-point functions do not fix
-(Arns et al. 2001): a model that reproduces the covariance and the capacities of a pack of
-grains can still connect its pores otherwise, and the combination gives that one number the
-weight of a whole function.
+balls and segments, its Euler curve) and those of ``s`` realizations of the model are
+ranked point by point, two-sided, equal values sharing their mean rank, and ordered by
+their extreme rank length (Myllymäki et al. 2017: the smallest pointwise ranks, compared
+lexicographically), which gives each of the ``s + 1`` images a p-value for that function.
+The functions are combined in a second step (Myllymäki & Mrkvička 2024 and their GET
+package, after Mrkvička et al. 2017): the images are ranked by these p-values, the smallest
+the most extreme, and ordered again by their extreme rank length; the p-value of the test is
+the share of the images at least as extreme as the image measured. The global envelope of
+level ``1 - alpha`` is that of the images left once the ``alpha (s + 1)`` most extreme are
+set aside, the image measured among them when the model holds.
+
+The Euler curve tests the connectivity of the phase, which the two-point functions do not
+fix (Arns et al. 2001): a model that reproduces the covariance and the capacities of a pack
+of grains can still connect its pores otherwise. At the radius zero it is the Euler
+characteristic of the phase itself; the erosions and the dilations tell at which sizes its
+pieces, tunnels and cavities open and close (Arns et al. 2004).
+
+The number of simulations bounds what one function can decide. Each of the ``F`` functions
+has a most extreme image, so that up to ``F`` images share the smallest p-value, ``1 / (s +
+1)``. A model that departs from the image by one function alone is always rejected only if
+``F / (s + 1)`` is at most ``alpha``: 79 simulations for the four functions at 5 %. With 39
+it is rejected about one time in two; one function chosen beforehand needs no more than 39
+(``functions=("euler",)``).
 
 A micrograph is a section: :func:`spheres_from_sections` recovers the number distribution of
 the radii of spherical particles from the sizes of their sections (Saltykov's unfolding,
@@ -66,7 +80,7 @@ from scipy import stats
 from morphogen import theory
 from morphogen.analysis.basic import indicator
 from morphogen.analysis.covariance import covariance as axis_covariance
-from morphogen.analysis.random_sets import choquet_capacity
+from morphogen.analysis.random_sets import choquet_capacity, parallel_sets
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 
@@ -81,7 +95,7 @@ CANDIDATES = (
     "poisson_mosaic",
 )
 #: The weights of the parts of the score
-WEIGHTS = {"covariance": 1.0, "ball": 1.0, "segment": 1.0, "surface": 1.0, "euler": 0.5}
+WEIGHTS = {"covariance": 1.0, "ball": 1.0, "segment": 1.0, "surface": 1.0, "euler": 1.0}
 
 
 # ----------------------------------------------------------------------------------
@@ -94,7 +108,8 @@ class Descriptors:
     ``L_A`` in a section), the density of its Euler characteristic (``χ_V``, or ``χ_A`` in a
     section), its covariance at ``lags`` (the mean over the axes of the image), the
     capacities of balls (discs in a section) of ``radii`` and of segments of ``lengths``
-    (the mean over the axes)."""
+    (the mean over the axes), and that density for the phase dilated by balls of the radii
+    ``parallel_radii``, eroded where they are below zero (``euler_curve``)."""
 
     planar: bool
     periodic: bool
@@ -109,6 +124,8 @@ class Descriptors:
     ball: np.ndarray
     lengths: np.ndarray
     segment: np.ndarray
+    parallel_radii: np.ndarray = field(default_factory=lambda: np.empty(0))
+    euler_curve: np.ndarray = field(default_factory=lambda: np.empty(0))
 
     @property
     def mean_chord(self) -> float:
@@ -127,6 +144,8 @@ class Descriptors:
             "ball": self.ball.tolist(),
             "lengths": self.lengths.tolist(),
             "segment": self.segment.tolist(),
+            "parallel_radii": self.parallel_radii.tolist(),
+            "euler_curve": self.euler_curve.tolist(),
         }
 
 
@@ -181,7 +200,8 @@ def describe(image, phase: int = 1, *, lags: int | None = None, sizes: int = 12)
     """The measures of ``phase`` in an image of phases (a volume, or a section one voxel thick
     along z): see :class:`Descriptors`. ``lags`` voxels of covariance (default a quarter of the
     smallest side) and ``sizes`` radii and lengths of the capacities (up to a quarter and a
-    half of the smallest side)."""
+    half of the smallest side); the radii of the Euler curve, by steps of one voxel, up to a
+    quarter of the smallest side on both sides of zero."""
     from morphogen.analysis.morphology import euler_characteristic
     from morphogen.analysis.surface import specific_surface
 
@@ -216,6 +236,8 @@ def describe(image, phase: int = 1, *, lags: int | None = None, sizes: int = 12)
         d = [0, 0, 0]
         d[a] = 1
         seg.append(choquet_capacity(image, "segment", lengths, phase=phase, direction=d).values)
+    reach = max(1, n_min // 4)
+    balls = step * np.arange(-reach, reach + 1)
     return Descriptors(
         planar=planar,
         periodic=bool(image.periodic),
@@ -230,6 +252,8 @@ def describe(image, phase: int = 1, *, lags: int | None = None, sizes: int = 12)
         ball=np.asarray(ball, dtype=float),
         lengths=lengths,
         segment=np.mean(seg, axis=0),
+        parallel_radii=balls,
+        euler_curve=parallel_sets(image, phase, balls)["euler_density"],
     )
 
 
@@ -419,7 +443,19 @@ def _mean_descriptors(images, desc: Descriptors) -> Descriptors:
         ball=mean("ball"),
         lengths=first.lengths,
         segment=mean("segment"),
+        parallel_radii=first.parallel_radii,
+        euler_curve=mean("euler_curve"),
     )
+
+
+def _measured_like(simulated: Descriptors, desc: Descriptors, image, phase: int) -> Descriptors:
+    """The measures ``desc`` of the image, or those of the image as a box with faces when the
+    simulated images are such boxes and the image is periodic: Poisson fibres and isotropic
+    planes have no periodic realization, and the faces of a box change the Euler
+    characteristic."""
+    if simulated.periodic or not desc.periodic:
+        return desc
+    return describe(VoxelImage(image.data, spacing=image.spacing, periodic=False), phase)
 
 
 def _correlation(d: Descriptors) -> np.ndarray:
@@ -441,8 +477,8 @@ def score(measured: Descriptors, predicted: Descriptors) -> dict[str, float]:
     - p^2) / p q`` and of the contact distributions of balls and segments ``1 - (1 - T) /
     q`` (each of the fraction of its own image, so that the fluctuation of the fraction of
     a realization does not count), the relative difference of the specific surfaces and
-    the difference of the Euler densities times the cube (the square in a section) of the
-    mean chord ``4 p / S_V``, at most 1."""
+    that of the Euler curves: the area between the two over the area under that of the
+    image, at most 1."""
     n = min(len(measured.covariance), len(predicted.covariance))
     pm, pp = measured.volume_fraction, predicted.volume_fraction
 
@@ -455,9 +491,9 @@ def score(measured: Descriptors, predicted: Descriptors) -> dict[str, float]:
         "segment": rms(_contact(measured.segment, pm), _contact(predicted.segment, pp)),
         "surface": abs(predicted.specific_surface / measured.specific_surface - 1.0),
     }
-    chord = measured.mean_chord
-    scale = chord**2 if measured.planar else chord**3
-    parts["euler"] = float(min(abs(measured.euler_density - predicted.euler_density) * scale, 1.0))
+    under = float(np.abs(measured.euler_curve).sum())  # (at equal steps of the radius)
+    between = float(np.abs(predicted.euler_curve - measured.euler_curve).sum())
+    parts["euler"] = min(between / under, 1.0) if under else float(between > 0.0)
     parts["total"] = float(sum(WEIGHTS[k] * v for k, v in parts.items()))
     return parts
 
@@ -492,7 +528,7 @@ class Identification:
     def table(self) -> str:
         """The ranking as a plain text table."""
         head = (f"{'model':28s} {'score':>8s} {'cov':>7s} {'ball':>7s} {'seg':>7s} {'S_V':>7s} "
-                f"{'chi_V':>7s}")  # fmt: skip
+                f"{'chi(r)':>7s}")  # fmt: skip
         lines = [head]
         for c in self.candidates:
             s = c.score
@@ -537,6 +573,7 @@ def identify(
     the image was made (their fraction calibrated too, the imaging biasing it); by default
     their exact voxels."""
     desc = describe(image, phase)
+    measured = {}  # the measures of the image, by the periodicity of the realizations
     out = Identification(desc)
     for name in candidates:
         model = fit(name, desc)
@@ -560,7 +597,9 @@ def identify(
         except (ValueError, RuntimeError) as exc:
             out.candidates.append(Candidate(name, model, None, {}, f"not simulated: {exc}"))
             continue
-        out.candidates.append(Candidate(name, model, sim, score(desc, sim)))
+        if sim.periodic not in measured:
+            measured[sim.periodic] = _measured_like(sim, desc, image, phase)
+        out.candidates.append(Candidate(name, model, sim, score(measured[sim.periodic], sim)))
     out.candidates.sort(key=lambda c: c.total)
     return out
 
@@ -568,7 +607,8 @@ def identify(
 # ----------------------------------------------------------------------------------
 # The test of a model against an image, and spheres from their sections
 
-#: The functions of an image that the envelope test compares
+#: The functions of an image that the envelope test compares (``euler_density``, the Euler
+#: characteristic of the phase itself, one number, can stand for the curve ``euler``)
 FUNCTIONS = ("covariance", "ball", "segment", "euler")
 
 
@@ -607,11 +647,13 @@ class EnvelopeTest:
 
 
 def _vector(desc: Descriptors, functions) -> tuple[np.ndarray, dict]:
-    """The functions of the descriptors concatenated (their values at 0 left out, all
-    equal to the fraction; the Euler density one value), and the slice of each."""
+    """The functions of the descriptors concatenated (the covariance and the capacities
+    without their values at 0, all equal to the fraction; the Euler density one value), and
+    the slice of each."""
     parts, chunks, start = {}, [], 0
     values = {"covariance": desc.covariance[1:], "ball": desc.ball[1:],
-              "segment": desc.segment[1:], "euler": [desc.euler_density]}  # fmt: skip
+              "segment": desc.segment[1:], "euler": desc.euler_curve,
+              "euler_density": [desc.euler_density]}  # fmt: skip
     for name in functions:
         if name not in values:
             raise ValueError(f"functions: among {', '.join(values)}, got {name!r}")
@@ -623,11 +665,10 @@ def _vector(desc: Descriptors, functions) -> tuple[np.ndarray, dict]:
 
 
 def _pointwise_ranks(t: np.ndarray) -> np.ndarray:
-    """The two-sided pointwise ranks of the rows of ``t`` at each column: ``min(1 +
-    #{smaller}, 1 + #{larger})``."""
-    smaller = (t[None, :, :] < t[:, None, :]).sum(axis=1)
-    larger = (t[None, :, :] > t[:, None, :]).sum(axis=1)
-    return np.minimum(1 + smaller, 1 + larger)
+    """The two-sided pointwise ranks of the rows of ``t`` at each column: ``min(r, n + 1 -
+    r)`` of their ranks ``r`` in increasing order, averaged over equal values."""
+    r = stats.rankdata(t, axis=0)
+    return np.minimum(r, len(t) + 1 - r)
 
 
 def _extremeness(ranks: np.ndarray) -> np.ndarray:
@@ -650,21 +691,24 @@ def envelope_test(image, model, phase: int = 1, *, simulations: int = 39, alpha:
     """The global envelope test of ``model`` against a phase of an image (see the module):
     ``simulations`` realizations of the model in the box of the image, on voxels of its
     size (a section of each for a section), measured as the image is; the functions
-    compared (``functions``: ``covariance``, ``ball``, ``segment``, ``euler``, the density
-    of the Euler characteristic), each by its extreme rank length, then combined; the
-    p-value of the image among them, and the envelope of level ``1 - alpha``.
-    ``imaging``: as for :func:`identify`, the realizations imaged and segmented as the
-    image was."""
+    compared (``functions``: ``covariance``, ``ball``, ``segment``, ``euler``, the Euler
+    characteristic of the phase eroded and dilated, or ``euler_density``, that of the phase
+    itself), each by its extreme rank length, then combined; the p-value of the image among
+    them, and the envelope of level ``1 - alpha``. With the four functions, 79 simulations
+    or more let one of them reject the model at 5 % (see the module). ``imaging``: as for
+    :func:`identify`, the realizations imaged and segmented as the image was."""
     s = int(simulations)
     if s < 9:
         raise ValueError("simulations: at least 9")
     desc = describe(image, phase)
-    observed, parts = _vector(desc, functions)
-    rows = [observed]
+    _, parts = _vector(desc, functions)
+    simulated = []
     for k in range(s):
         img = _imaged(_simulated(model, desc, seed + k, phase_of_model), imaging)
-        rows.append(_vector(_mean_descriptors([img], desc), functions)[0])
-    t = np.vstack(rows)
+        simulated.append(_mean_descriptors([img], desc))
+    measured = _measured_like(simulated[0], desc, image, phase)
+    t = np.vstack([_vector(d, functions)[0] for d in (measured, *simulated)])
+    observed = t[0]
     position, ranks, p_each = _combined(t, parts)
     n = s + 1
     p_value = float(np.count_nonzero(position <= position[0]) / n)
@@ -682,7 +726,7 @@ def envelope_test(image, model, phase: int = 1, *, simulations: int = 39, alpha:
 
 
 def _combined(t: np.ndarray, parts: dict):
-    """The combined test of several functions in two steps (Mrkvička et al. 2017): each
+    """The combined test of several functions in two steps (Myllymäki & Mrkvička 2024): each
     function ranks the rows by its extreme rank length, which gives each row a p-value
     for it; the rows are then ranked by these p-values, the smallest the most extreme,
     and ordered by the extreme rank length of those ranks. The position of each row in

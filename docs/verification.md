@@ -100,7 +100,8 @@ Three public datasets of other groups are fetched at run time and computed again
   sphere pack identified, and its formation factor set against the codes of the paper
   (`examples/images_to_models.py`, the [tutorial from images to models](tutorial_images.md)).
 - **Diggle's heather** (Diggle 1981): the Boolean model of discs of its mosaic found again,
-  against Diggle's fit (`examples/heather.py`).
+  against Diggle's fit, and rejected by the global envelope test, as Ripley (1988) had argued
+  (`examples/heather.py`).
 
 Models and methods were also checked against the literature: the papers of the kirigami of
 the Archimedean tilings, the closed forms of stochastic geometry (Chiu et al. 2013), the

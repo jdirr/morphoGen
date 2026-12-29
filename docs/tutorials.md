@@ -136,7 +136,7 @@ a tomography found among the candidates.
 
 :::{container} gallery-card
 ```{image} _static/tutorial/images_envelope.png
-:alt: the covariance of a scan within the band of the realizations of its model
+:alt: the covariance and the Euler curve of a scan, with the bands of the realizations of two models
 ```
 
 **[From tomographies and micrographs to stochastic models](tutorial_images.md)** — a scan

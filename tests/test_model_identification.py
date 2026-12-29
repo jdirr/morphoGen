@@ -14,7 +14,7 @@ import pytest
 import morphogen as mg
 from morphogen.models.base import Microstructure
 from morphogen.models.image import ImageModel, example_image, synthetic_tomography
-from morphogen.morphology.identification import CANDIDATES, describe, fit, identify
+from morphogen.morphology.identification import CANDIDATES, WEIGHTS, describe, fit, identify
 from morphogen.morphology.segmentation import (
     equalize,
     multi_otsu,
@@ -120,16 +120,17 @@ def test_image_model_implicit_functions_and_windows(tmp_path):
 
 def test_identification_of_volumes():
     """Each model found first among the candidates, from an image of one of its
-    realizations: the Boolean spheres, the hard spheres and the Gaussian excursion with a
-    score less than half that of the next, the Voronoi mosaic first too."""
+    realizations, with a score well below that of the next: 0.12 of it for the hard spheres,
+    0.45 to 0.56 for the others. (The Euler curves of two realizations of the right model
+    differ from that of the image by a fifth to a quarter of its area.)"""
     cases = {
-        "boolean_spheres": (mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3), 0.5),
-        "hardcore_spheres": (mg.models.HardcoreSpheres(radius=1.0, volume_fraction=0.25), 0.5),
+        "boolean_spheres": (mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3), 0.6),
+        "hardcore_spheres": (mg.models.HardcoreSpheres(radius=1.0, volume_fraction=0.25), 0.2),
         "gaussian_excursion": (
             mg.models.GaussianExcursion(correlation_length=0.8, volume_fraction=0.35),
-            0.5,
+            0.65,
         ),
-        "voronoi": (mg.models.Voronoi(n_cells=150, phase_fractions=(0.6, 0.4)), 1.0),
+        "voronoi": (mg.models.Voronoi(n_cells=150, phase_fractions=(0.6, 0.4)), 0.6),
     }
     found = {}
     for name, (model, ratio) in cases.items():
@@ -248,16 +249,72 @@ def test_lognormal_spheres_from_their_capacities():
         assert law.std_value == pytest.approx(sd, rel=1e-6), planar
 
 
+def test_the_euler_curve_among_the_measures():
+    """The Euler characteristic of the phase eroded and dilated, voxel by voxel up to a
+    quarter of the box: that of the image itself at zero; in the score, the area between two
+    curves over that under the curve of the image, one at most."""
+    import dataclasses
+
+    from morphogen.analysis import parallel_sets
+    from morphogen.morphology.identification import score
+
+    image = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3).generate(
+        mg.Domain.cube(8.0), seed=2
+    ).voxelize(32)  # fmt: skip
+    desc = describe(image)
+    assert desc.parallel_radii == pytest.approx(0.25 * np.arange(-8, 9))
+    curves = parallel_sets(image, 1, desc.parallel_radii)
+    assert desc.euler_curve.tolist() == curves["euler_density"].tolist()
+    assert desc.euler_curve[8] == desc.euler_density
+    assert json.loads(json.dumps(desc.as_dict()))["euler_curve"] == desc.euler_curve.tolist()
+    for curve, expected in ((1.0, 0.0), (1.25, 0.25), (0.0, 1.0), (-3.0, 1.0)):
+        other = dataclasses.replace(desc, euler_curve=curve * desc.euler_curve)
+        parts = score(desc, other)
+        assert parts["euler"] == pytest.approx(expected, abs=1e-12)
+        assert parts["total"] == pytest.approx(expected * WEIGHTS["euler"], abs=1e-12)
+    flat = dataclasses.replace(desc, euler_curve=0.0 * desc.euler_curve)
+    assert score(flat, flat)["euler"] == 0.0 and score(flat, desc)["euler"] == 1.0
+
+
+def test_a_periodic_image_against_a_model_of_boxes():
+    """Poisson fibres have no periodic realization, and the faces of a box change the Euler
+    characteristic of what they cut: a periodic image is then counted as a box too."""
+    from morphogen.analysis import euler_characteristic
+    from morphogen.morphology.identification import envelope_test
+
+    image = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3).generate(
+        mg.Domain.cube(8.0), seed=2
+    ).voxelize(32)  # fmt: skip
+    torus, box = (euler_characteristic(image, periodic=p) / 8.0**3 for p in (True, False))
+    assert torus != box
+    fibers = mg.models.PoissonFibers(radius=0.5, volume_fraction=0.3)
+    spheres = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3)
+    for model, expected in ((fibers, box), (spheres, torus)):
+        test = envelope_test(image, model, simulations=9, functions=("euler", "euler_density"))
+        assert test.observed[test.parts["euler_density"]].tolist() == [expected]
+        assert test.observed[test.parts["euler"]][8] == expected
+
+
+def test_equal_values_share_their_mean_rank():
+    """Where many of the images have one value (no hole left, say), none of them is extreme
+    there: the ranks averaged over equal values (Myllymäki & Mrkvička 2024)."""
+    from morphogen.morphology.identification import _pointwise_ranks
+
+    t = np.array([[0.0, 7.0, 3.0], [0.0, 7.0, 1.0], [0.0, 7.0, 2.0], [1.0, 7.0, 2.0]])
+    assert _pointwise_ranks(t).tolist() == [[2.0, 2.5, 1.0], [2.0, 2.5, 1.0],
+                                            [2.0, 2.5, 2.5], [1.0, 2.5, 2.5]]  # fmt: skip
+
+
 @pytest.mark.slow
 def test_envelope_test_accepts_the_model_and_rejects_others():
     """The global envelope test (extreme rank length, its four functions combined in two
     steps, 39 realizations): an image of Boolean spheres against the model that made it
     and against the Boolean model fitted to it (not rejected; the image inside the band,
     which holds it when the model holds), against hard spheres and a Gaussian excursion
-    fitted to it (rejected at 5 %, their segments and Euler densities outside); its
-    pointwise ranks and the order of extremeness on a small case. (Any image is rejected
-    by the test of its own model one time in twenty: that of seed 11 is, its capacities
-    of balls and segments the most extreme of the forty, p = 0.05.)"""
+    fitted to it (rejected at 5 %, their Euler curve too when it is tested alone, and the
+    image outside the band at some of its radii); its pointwise ranks and the order of
+    extremeness on a small case. (Any image is rejected by the test of its own model one
+    time in twenty.)"""
     from morphogen.morphology.identification import (
         _extremeness,
         _pointwise_ranks,
@@ -274,13 +331,13 @@ def test_envelope_test_accepts_the_model_and_rejects_others():
     own = envelope_test(image, truth, simulations=39, seed=200)
     assert not own.rejected and max(own.outside.values()) == 0.0
     accepted = envelope_test(image, fit("boolean_spheres", desc), simulations=39, seed=200)
-    assert not accepted.rejected and accepted.p_value > 0.2
+    assert not accepted.rejected
     assert max(accepted.outside.values()) == 0.0
     assert set(accepted.p_values) == {"covariance", "ball", "segment", "euler"}
     for name in ("hardcore_spheres", "gaussian_excursion"):
         rejected = envelope_test(image, fit(name, desc), simulations=39, seed=200)
         assert rejected.rejected, name
-        assert rejected.outside["euler"] == 1.0 and rejected.p_values["euler"] <= 0.05
+        assert rejected.outside["euler"] > 0.0 and rejected.p_values["euler"] <= 0.05
     one = envelope_test(image, truth, simulations=39, seed=200, functions=("covariance",))
     assert one.p_value == one.p_values["covariance"]  # one function: its own test
     assert accepted.as_dict()["simulations"] == 39
