@@ -34,6 +34,12 @@ the next (:meth:`CrackFront.growth`):
 * between them, the energy released that the fracture does not spend goes to the jumps
   (``loss``).
 
+In a map that repeats, the front that needs the most comes back at each period, and from it on the
+growth is steady (Middleton 1992): the path ends once the front is the same at both ends of a
+period. A map that does not repeat is crossed once, and its curve repeated in thought: a specimen
+measures the mean energy supplied along it, the largest ``g`` for a dead load, the mean for stiff
+grips.
+
 The steps make the energy release rates too low, by some half of their length in pixels (3 % at
 1/16; a load that holds the front of the steps holds that of the solid), a defect of the first
 order: :meth:`~CrackFrontProblem.solve` runs the steps ``h`` and ``2 h`` and extrapolates.

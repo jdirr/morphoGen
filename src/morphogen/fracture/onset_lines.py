@@ -18,11 +18,13 @@ cost of its finite elements:
       W = pi / 4 (p t)^2 / E [c(l + D) - c(D)] (1 + p / 10 g),
       c(x) = (x/p)^2 (1 + 0.55 (x/p)^2 + 0.75 (x/p)^8),
 
-  ``t`` the macroscopic traction on the line, ``E`` the modulus of the cell across it. A crack that
-  comes back to the image of its own pore (``g = 0``) releases as much as is asked: it cuts the cell
-  through. A crack shorter than a third of its pore releases what it would at a straight edge under
-  the traction that it finds. In a specimen there is no image, ``c(x) = (x/p)^2``, and ``t`` is the
-  mean traction about the crack, away from its pore.
+  ``t`` the macroscopic traction on the line, ``E`` the modulus of the cell across it (a third at
+  least of its modulus under its own load: the pores may cut the cell into strips that bear this
+  load and have next to no stiffness across them). A crack that comes back to the image of its own
+  pore (``g = 0``) releases as much as is asked: it cuts the cell through. A crack shorter than a
+  third of its pore releases what it would at a straight edge under the traction that it finds. In a
+  specimen there is no image, ``c(x) = (x/p)^2``, and ``t`` is the mean traction about the crack,
+  away from its pore.
 
 The numbers of ``c`` were fitted to the finite elements of 1248 lines in four cells of 9 to 16
 circular pores (20 %), whose energies are for most of them between a half and three times these. The

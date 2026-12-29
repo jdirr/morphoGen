@@ -513,10 +513,11 @@ dynamic, with their couplings:
   width of one that measures it to a given error. No elastic moduli either
   (`crack_front.toughness`, `crack_front.toughness_zx`;
   [Fracture](fracture.md#a-crack-front-held-by-tough-places)).
-* The load of the first crack of a porous or composite section (`crack_onset`, with the options
+* The load of the first crack of a section with pores (`crack_onset`, with the options
   `homogenization.crack_onset`; the finite elements of the meshes of the plane): the crack that
-  meets both the strength and the toughness of the solid, its length, its place and its angle, for
-  any macroscopic stresses and several sizes of the cell (`crack_onset.load_y`;
+  leaves the edge of a pore once it meets both the strength and the toughness of the solid, of one
+  phase or of several, its length, its place and its angle, for any macroscopic stresses and several
+  sizes of the cell (`crack_onset.load_y`;
   [Fracture](fracture.md#the-onset-of-a-crack-at-a-notch-a-hole-or-a-pore)).
 * Magnetoelastic coupling at finite strains (magnetorheological elastomers): the
   magnetostriction of a free rod along the field or of a thin film across it

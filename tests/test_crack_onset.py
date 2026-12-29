@@ -10,6 +10,7 @@ with a hole of Sapora et al. (2018).
 """
 
 import csv
+import json
 import math
 
 import numpy as np
@@ -990,8 +991,8 @@ def test_the_options_of_the_property(change, match):
 
 @needs_mmg2d
 def test_the_first_cracks_from_a_configuration(tmp_path):
-    """The run of a configuration writes the first cracks of each stress and size, and refuses the
-    property where it does not apply."""
+    """The run of a configuration writes the first cracks of each stress and size, none under a
+    pressure, and refuses the property where it does not apply."""
     config = {
         "model": {"type": "long_fibers", "radius": 1.0, "volume_fraction": 0.2,
                   "arrangement": "random", "min_gap": 0.3},
@@ -1002,7 +1003,8 @@ def test_the_first_cracks_from_a_configuration(tmp_path):
             "materials": {0: {"young": 7.0e4, "poisson": 0.2}, 1: "void"},
             "properties": ["crack_onset"],
             "crack_onset": {"strength": {0: 60.0}, "toughness": 0.01, "sizes": [1, 10],
-                            "stresses": {"y": [0, 1, 0], "shear": [0, 0, 1]}, "lines": 1},
+                            "stresses": {"y": [0, 1, 0], "shear": [0, 0, 1], "p": [-1, -1, 0]},
+                            "lines": 1},
         },
         "outputs": {"directory": str(tmp_path / "out"), "name": "cell"},
     }  # fmt: skip
@@ -1012,9 +1014,14 @@ def test_the_first_cracks_from_a_configuration(tmp_path):
     with open(tmp_path / "out" / "cell_0000_crack_onset_periodic.csv", newline="") as file:
         rows = list(csv.DictReader(file))
     assert [(r["stress"], float(r["size"])) for r in rows] == [
-        ("y", 1.0), ("y", 10.0), ("shear", 1.0), ("shear", 10.0)]  # fmt: skip
+        (name, size) for name in ("y", "shear", "p") for size in (1.0, 10.0)
+    ]
     loads = [float(r["load"]) for r in rows]
     assert 0 < loads[1] < loads[0] < 60 and 0 < loads[3] < loads[2] < 60
+    assert loads[4:] == [math.inf] * 2 and math.isnan(float(rows[4]["length"]))
+    record = json.loads((tmp_path / "out" / "records" / "cell_0000.json").read_text())
+    kept = json.dumps(record, allow_nan=False)  # (a strict JSON, where infinity has no number)
+    assert '"crack_onset.periodic.load_p": "inf"' in kept
     changes = (
         ({"properties": ["bulk_modulus"]}, None, "the options of the property 'crack_onset'"),
         ({"crack_onset": None}, None, "crack_onset: a mapping"),

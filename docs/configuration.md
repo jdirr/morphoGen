@@ -343,22 +343,26 @@ homogenization:        # apparent properties of every realization
                        # grows along x: toughness_zx, least_zx (the weakest plane), measured_zx
                        # (with a stiffness), limit_zx and width_zx (with strips),
                        # toughness_zx_back...; toughness (their mean), mean (that of the
-                       # planes), anisotropy; <name>_<k>_crack_front_periodic.csv (one row per
-                       # plane) and ..._specimens.csv (one per width and stiffness)
+                       # planes), anisotropy (the largest over the smallest: infinite where the
+                       # planes of a direction lie in voids);
+                       # <name>_<k>_crack_front_periodic.csv (one row per plane) and
+                       # ..._specimens.csv (one per width and stiffness)
   crack_onset:         # crack_onset (fe, mesh.plane: true, periodic): the load under which the
     {strength: 100.0, toughness: 8.0, stresses: {y: [0, 1, 0]}, sizes: [1, 10, 100]}
                        # first crack of the section appears, by strength and energy together
-                       # (theory notes §439). strength (a stress) and toughness (that stress
-                       # times the unit of length of the domain): one value, or one per solid
-                       # phase; stresses: the macroscopic stresses [xx, yy, xy] by name (default
-                       # x and y), of which the loads are the factors; sizes ([1]): the cell so
-                       # many times as large; criterion: mean (the stress over the crack, the
+                       # (theory notes §439). It leaves the edge of a pore: a cell without any
+                       # is refused. strength (a stress) and toughness (that stress times the
+                       # unit of length of the domain): one value, or one per solid phase;
+                       # stresses: the macroscopic stresses [xx, yy, xy] by name (default x and
+                       # y), of which the loads are the factors; sizes ([1]): the cell so many
+                       # times as large; criterion: mean (the stress over the crack, the
                        # default) | point (everywhere on it); plane: strain | stress; lines (8):
                        # those that the finite elements compute; turn (30): their largest angle
                        # to the normal of the tension, degrees; length: the longest crack.
                        # Results: load_y, length_y (the first size); and
                        # <name>_<k>_crack_onset_periodic.csv (one row per stress and size: the
-                       # load, the length of the crack, where it stops, its start, its angle)
+                       # load, inf where nothing pulls on the pores, the length of the crack,
+                       # where it stops, its start, its angle)
   micromagnetics:      # hysteresis (fft, periodic): the hysteresis loop of the magnetic
     {amplitude: 6.0e+6, steps: 20, length_unit: 1.0e-9}   # domains of the phases whose
                        # material has a ferromagnet (the others not magnetic), along the
