@@ -208,6 +208,12 @@ def test_what_cannot_be_filled():
     assert state.time == 0.5
     with pytest.raises(ValueError, match="sheared"):
         state.filled(0.1)
+    two = box_mesh((2, 2, 2), phase=lambda c: (c[:, 0] > 0.5).astype(int))
+    pair = DeformedCell()
+    whole = NonlinearFEProblem(two, {0: SOFT, 1: METAL}, "periodic", kinematics="finite")
+    whole.run({"times": [0, 1], "increments": 1, "strain": {"33": -0.01}}, monitor=pair)
+    with pytest.raises(ValueError, match="skeleton of one solid"):
+        pair.filled(0.2)
     warm = DeformedCell()
     cell.run({"times": [0, 1], "increments": 1, "strain": {"33": -0.01}, "temperature": 20.0},
              monitor=warm)  # fmt: skip

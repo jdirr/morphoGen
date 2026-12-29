@@ -290,8 +290,7 @@ class DeformedCell:
         self.strain = np.array(step.strain, dtype=float)
         self.displacement = np.array(disc.displacement(step.q, step.strain)).reshape(-1, 3)
         self.gradients, self.weights = step.grads.copy(), step.wts.copy()
-        self.state, self.kinds = step.state.copy(), np.array(problem.kind)
-        self.temperature = float(step.temperature)
+        self.state, self.temperature = step.state.copy(), float(step.temperature)
         full = np.einsum("i,ij->j", step.wts, step.sigma) / problem.box_volume
         full = full + problem._extra_stress()
         self.stress = np.asarray(fin.cauchy(full, fin.gradient_of(self.strain)), dtype=float)
@@ -330,6 +329,12 @@ class DeformedCell:
         """The image of the solid, the share of its voxels that are in two elements, and
         the sizes of the voxels."""
         self._kept()
+        phases = np.unique(self.mesh.phase)
+        if phases.size > 1:
+            raise ValueError(
+                f"DeformedCell: a skeleton of one solid can be filled, not of the phases "
+                f"{phases.tolist()}"
+            )
         if resolution < 8:
             raise ValueError("resolution: at least 8 voxels along the longest side")
         box = self.box

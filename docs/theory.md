@@ -42720,7 +42720,7 @@ new material does not go between them (walls in contact are joined). Elements mu
 the thickness of a wall leave holes in it, through which the pores of its two sides join, and
 the pressure of a filler with them: the numbers of parts of the pores in the image and in the
 mesh are compared, and a warning tells of the holes. A sheared cell is no longer a box and is
-refused, as are crystals (the lattices of their points), and a cell whose temperature has
+refused, as are a skeleton of several solids, crystals (the lattices of their points), and a cell whose temperature has
 changed: its laws take temperatures from their natural state, those of the filler from its own.
 
 **Use.**
