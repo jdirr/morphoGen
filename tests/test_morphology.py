@@ -5,6 +5,7 @@ import math
 
 import numpy as np
 import pytest
+from scipy import ndimage
 
 import morphogen as mg
 from morphogen.analysis import (
@@ -88,6 +89,24 @@ def test_euler_characteristic():
     assert euler_characteristic(img, 1) == 12
     mk = minkowski(img, 1)
     assert mk.euler_density == pytest.approx(12 / 48**3)
+
+
+def test_granulometry_around_a_periodic_box():
+    """The openings of a periodic image are those of the image repeated around it: a volume, a
+    section one voxel thick, voxels of three sizes, a phase that fills the box."""
+    rng = np.random.default_rng(11)
+    for shape, spacing in (((14, 11, 9), (1.0, 1.0, 1.0)), ((21, 18, 1), (1.0, 1.0, 1.0)),
+                           ((10, 12, 8), (1.0, 0.5, 2.0))):  # fmt: skip
+        field = ndimage.gaussian_filter(rng.normal(size=shape), 1.4, mode="wrap")
+        data = (field > np.quantile(field, 0.3)).astype(np.uint8)
+        found = granulometry(mg.VoxelImage(data, spacing=spacing, periodic=True), 1)
+        assert found.fractions[0] == 1.0 > found.fractions[-1] and len(found.radii) > 2
+        repeated = mg.VoxelImage(np.tile(data, (3, 3, 3)), spacing=spacing, periodic=False)
+        whole = granulometry(repeated, 1, found.radii).thickness
+        middle = tuple(slice(n, 2 * n) for n in shape)
+        assert np.array_equal(found.thickness, whole[middle])
+    full = granulometry(mg.VoxelImage(np.ones((5, 5, 5), dtype=np.uint8), periodic=True), 1)
+    assert full.fractions[0] == 1.0
 
 
 def test_granulometry_and_local_thickness():
