@@ -181,7 +181,10 @@ def write_xypt(
     title, metadata
         A title and values kept as attributes of the HDF5 file (text files hold only numbers).
 
-    Returns the files written.
+    Returns
+    -------
+    list[pathlib.Path]
+        The files written.
     """
     from morphogen._version import __version__
     from morphogen.printing.processes import length_unit
