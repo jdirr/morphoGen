@@ -713,6 +713,7 @@ def _video(ctx, result, to_mpa: float, to_ms: float) -> None:
     "OpenRadioss here, the inputs and the scripts to run them elsewhere.",
     FIELDS,
     order=1,
+    menu="OpenRadioss",
     groups=(
         ("Specimen", "source"),
         ("Materials", "materials"),
@@ -826,6 +827,7 @@ def _terms(text: str) -> list[tuple[float, float]]:
         Field("gravity", "float", 9.81, unit="m/s²", doc="0: the weight of the striker neglected"),
     ],
     order=4,
+    menu="Estimates",
 )  # fmt: skip
 def drop_estimate_tool(p: dict, ctx) -> dict:
     from morphogen.dynamics import Striker, drop_estimate
@@ -896,6 +898,7 @@ def drop_estimate_tool(p: dict, ctx) -> dict:
         ),
     ],
     order=2,
+    menu="OpenRadioss",
 )
 def radioss_results(p: dict, ctx) -> dict:
     from morphogen import dynamics
@@ -975,6 +978,7 @@ def radioss_results(p: dict, ctx) -> dict:
         ),
     ],
     order=3,
+    menu="OpenRadioss",
 )
 def radioss_install(p: dict, ctx) -> dict:
     from morphogen import dynamics
