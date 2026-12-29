@@ -10,6 +10,10 @@ quantities to report have their definitions, units and tolerances; the reference
 have their uncertainties; a results file holds the values, a command checks it, and the
 files received are kept in the repository and summed up on this page.
 
+A fourth benchmark compares the **descriptors** of images, any list of numbers measured
+on a microstructure: how much they say of its structure and of its conductivity. It has
+its own section [below](#descriptors-of-random-structures).
+
 :::{container} strip
 ![a simple cubic array of spheres](_static/benchmarks/spheres_simple_cubic.png)
 ![a random packing of 50 spheres](_static/benchmarks/spheres_random.png)
@@ -316,6 +320,168 @@ is examined and published here, with the references revised if they are at fault
 | spheres | `spheres/morphogen_fe.yaml` | morphoGen | morphoGen, finite elements | 19 | 0 | 0 |
 | spheres | `spheres/morphogen_fft.yaml` | morphoGen | morphoGen, FFT solver | 19 | 0 | 0 |
 % results: end
+
+## Descriptors of random structures
+
+A *descriptor* is any list of numbers computed from an image: a few densities, a
+correlation function, a curve, the features of a neural network. The benchmark
+`descriptors` measures how much such numbers say of a structure **beyond its volume
+fraction and its specific surface**, which are the same in all its images.
+
+![a section of each of the twelve structures, the solid in black](_static/benchmarks/descriptors_structures.png)
+
+*The twelve structures (sections of 128² pixels, the solid in black).*
+
+### The images
+
+Twelve random structures, isotropic and periodic, give 50 images each. Every image is half
+solid (within 0.01 %) and has the specific surface of its case (within 2 %):
+
+| Case | Images | Specific surface |
+|---|---|---|
+| `volumes` | 600 volumes of 64³ voxels | 0.1 per voxel |
+| `noisy` | the same volumes, 1 % of the voxels of each phase turned into the other at random | the same before the noise |
+| `sections` | 600 plane sections of 128² pixels, of other volumes | 0.125 per voxel in these volumes |
+
+Each image also draws a parameter that varies its structure within its kind, so that the
+kinds come close to one another: the shortest rods are nearly spheres.
+
+| Structure | What it is | What varies |
+|---|---|---|
+| `spheres`, `spheres_negative` | spheres of random centres, which overlap (the Boolean model), and the pores between them | the spread of the radii, up to 80 % of their mean |
+| `packing`, `packing_negative` | hard spheres, as in a fluid, and the pores between them | the spread of the radii, up to 50 % of their mean |
+| `rods`, `rods_negative` | rods with round ends, which overlap, and the pores between them | the length, 1.5 to 5.5 diameters |
+| `sheets`, `sheets_negative` | sheets around the zeros of a Gaussian field, and the pores between them | the spectrum of the field |
+| `gaussian` | a Gaussian field cut at its median | the spectrum of the field |
+| `waves` | the same with waves of nearly one length, as in spinodal decomposition (Cahn 1965) | the spread of the wave numbers, 2 to 27 % |
+| `cells` | the cells of a Voronoi mosaic, solid or not at random | the regularity of the points |
+| `leaves` | balls fallen one over the other (dead leaves), solid or not at random | the spread of the radii, up to 80 % of their mean |
+
+A structure and its negative have the same covariance, since both phases fill half of the
+image. A descriptor drawn from the covariance alone, or from the scattered intensity, its
+Fourier transform, therefore recognizes at most two thirds of the images: the four structures
+without a negative, and half of the eight others.
+
+The images are not stored: `morphogen` draws each one from its seed and checks its sum, so that
+everyone has the same.
+
+### The two scores
+
+* `recognition`: the share of the images whose structure is found from the numbers. Chance
+  gives 8.3 %.
+* `conductivity_error` (volumes only): the solid conducts a hundred times more than the
+  pores, and the effective conductivity $k$, computed on the voxels, is predicted from the
+  numbers. The score is the root mean square of $\ln(k_{\text{predicted}}/k)$, in %. It is 46 %
+  without any number, and 7 % from the name of the structure alone. For a noisy volume, $k$ is
+  that of the volume without noise.
+
+Both are fitted on four fifths of the images and applied to the last fifth, five times over.
+All descriptors are read by the same statistics, without a setting to choose, so that the
+scores compare the descriptors and not the learning machines. Each number is replaced by its
+rank among the training images, as a quantile of the normal law: units and logarithms do not
+matter. A linear discriminant then finds the structure, and a kernel regression the
+conductivity ([theory notes](theory.md) §443).
+
+### Scoring a descriptor
+
+```bash
+morphogen benchmark inputs descriptors -o descriptors/   # the images, the protocol
+# ... write your numbers in a file per case, one line per image, in their order ...
+morphogen benchmark score volumes=my_volumes.csv sections=my_sections.csv -o mine.yaml
+morphogen benchmark compare benchmarks/results/descriptors/*.yaml mine.yaml
+```
+
+`inputs` writes the images of a case in one file (`volumes.npy`: 600 × 64 × 64 × 64 of 0 and
+1; `--image-format raw` for the bytes alone, `--case sections` for one case) and their list,
+`images.csv`. `score` reads a text file or an `.npy` table, for one case or several;
+`--structures` shows what each structure is mistaken for. The same from Python, without files:
+
+```python
+import numpy as np
+
+from morphogen.analysis import parallel_sets
+from morphogen.benchmarks import descriptors, structures
+
+# the Euler characteristic of the solid eroded and dilated by 0 to 3 voxels
+numbers = [
+    parallel_sets(im, 1, [-3, -2, -1, 0, 1, 2, 3])["euler_density"]
+    for im in structures.images("sections")
+]
+print(descriptors.score("sections", numbers))
+```
+
+Settings (sizes, filters) may be chosen on these images, as long as they are the same for
+all of them and said in the file. A descriptor learnt on images must have been learnt on
+others. To send a result, complete the first lines of `mine.yaml` and send it as
+[above](#taking-part), with the tables of the numbers.
+
+### The scores received
+
+![the two scores of each descriptor](_static/benchmarks/descriptors_scores.png)
+
+The recognition in the three cases, then the error on the conductivity $k$, in %. The best
+recognition comes first, in the mean over the cases. `numbers` says how many the descriptor has, in
+a volume and in a section where they differ. The time, in ms, is that of one volume on one core;
+the curves are measured together, in the time of them all, and so are the two descriptors of
+persistent homology.
+
+% descriptors: begin
+| descriptor | numbers | volumes | noisy | sections | $k$, volumes | $k$, noisy | ms |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `persistence_images` | 150/100 | 99.2 | 94.8 | 94.7 | 5.7 | 7.5 | 510 |
+| `minkowski_curves` | 164/123 | 98.8 | 87.3 | 96.7 | 6.3 | 11.3 | 42 |
+| `lineal_path` | 48 | 93.8 | 94.8 | 91.7 | 8.9 | 9.3 | 26 |
+| `granulometry` | 46 | 97.5 | 81.3 | 97.7 | 6.9 | 15.6 | 620 |
+| `betti_curves` | 123/82 | 98.5 | 81.7 | 94.3 | 7.4 | 12.7 | 510 |
+| `surface_curve` | 41 | 96.8 | 82.5 | 94.5 | 7.4 | 12.1 | 42 |
+| `curvature_curve` | 41 | 97.7 | 83.5 |  | 6.3 | 12.7 | 42 |
+| `volume_curve` | 41 | 95.3 | 73.0 | 96.0 | 7.1 | 11.2 | 42 |
+| `euler_curve` | 41 | 95.2 | 72.2 | 93.8 | 9.4 | 15.3 | 42 |
+| `cluster_function` | 48 | 79.0 | 80.3 | 89.2 | 20.3 | 21.0 | 110 |
+| `covariance` | 24 | 61.5 | 62.0 | 58.5 | 43.8 | 43.7 | 6.3 |
+| `minkowski` | 4/3 | 65.2 | 49.5 | 46.0 | 10.1 | 14.0 | 37 |
+| `betti_numbers` | 3 | 59.5 | 36.0 | 56.2 | 16.1 | 35.2 | 9.2 |
+| `fraction_surface` | 2 | 8.2 | 7.5 | 9.5 | 46.4 | 46.5 | 37 |
+
+| descriptor | code | what it is |
+|---|---|---|
+| `persistence_images` | morphoGen | the persistence images of the solid eroded and dilated by up to 10 voxels |
+| `minkowski_curves` | morphoGen | the volume, the surface, the mean curvature and the Euler characteristic of the solid eroded and dilated by up to 10 voxels (three in a section) |
+| `lineal_path` | morphoGen | the lineal-path functions of the two phases, lags of 1 to 24 voxels |
+| `granulometry` | morphoGen | the openings of the two phases by balls of 1 to 12 voxels |
+| `betti_curves` | morphoGen | the Betti numbers of the solid eroded and dilated by up to 10 voxels, by persistent homology |
+| `surface_curve` | morphoGen | the surface of the solid eroded and dilated by up to 10 voxels |
+| `curvature_curve` | morphoGen | the mean curvature of the solid eroded and dilated by up to 10 voxels |
+| `volume_curve` | morphoGen | the volume of the solid eroded and dilated by up to 10 voxels (the distribution of the distances to the interface) |
+| `euler_curve` | morphoGen | the Euler characteristic of the solid eroded and dilated by up to 10 voxels |
+| `cluster_function` | morphoGen | the two-point cluster functions of the two phases, lags of 1 to 24 voxels |
+| `covariance` | morphoGen | the covariance (two-point probability function), lags of 1 to 24 voxels |
+| `minkowski` | morphoGen | the four Minkowski densities: volume, surface, mean curvature, Euler characteristic (three in a section) |
+| `betti_numbers` | morphoGen | the three Betti numbers: pieces, tunnels, cavities |
+| `fraction_surface` | morphoGen | the volume fraction and the specific surface |
+% descriptors: end
+
+A recognition has a standard error of 0.4 to 2 %, so that the best ones are equal on the volumes.
+What these scores say:
+
+* **The fraction and the surface** recognize nothing, as they must. They do not give the
+  conductivity either, which goes from 0.056 to 0.39 in these volumes.
+* **The covariance** stays below two thirds, and predicts the conductivity hardly better than
+  no number at all. A structure and its negative share it, and one of the two can conduct five
+  times more than the other. The cluster functions add to it only where a phase is in several
+  pieces, such as the hard spheres.
+* **A curve says more than a number.** The four Minkowski densities recognize 65 % of the
+  volumes, the three Betti numbers 60 %. Followed while the solid is eroded and dilated, the
+  same measures recognize 95 to 99 %.
+* **Noise separates the best ones.** With one voxel in a hundred wrong, the lineal path and
+  the persistence images still recognize 95 %. The granulometry and the curves of the eroded and
+  dilated solid fall to 72 to 87 %, since an erosion opens a hole around each wrong voxel.
+  Clean the image first: once each voxel has taken the majority of the 27 around it, the four
+  Minkowski curves recognize 99 % of the noisy volumes.
+* **The conductivity** follows from the persistence images within 6 %, better than from the
+  name of the structure (7 %), and from the lineal path within 9 %, with noise or without.
+
+All these images are isotropic, half solid and of one scale: elsewhere the order may change.
 
 ## Public datasets to check morphoGen against
 

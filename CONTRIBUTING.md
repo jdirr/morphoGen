@@ -58,7 +58,9 @@ against the references. Send the file by a pull request that adds it to
 `benchmarks/results/<benchmark>/`, named after the code (and the method, when a code
 sends several), or by an issue of the template *Benchmark results*. A result that
 disagrees with the references is examined and published on the page, and the references
-are revised if they are at fault.
+are revised if they are at fault. The benchmark `descriptors` scores the numbers you measure
+on its images: `morphogen benchmark score` writes the results file, to be sent with the tables
+of these numbers.
 
 ## Support
 

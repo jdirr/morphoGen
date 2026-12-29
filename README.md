@@ -92,7 +92,8 @@ morphogen gui                                            # the interface, in the
 * [Case studies](https://jdirr.github.io/morphoGen/cases.html): published work computed again, from
   a titanium implant to the permeability of packed beds.
 * [Benchmarks](https://jdirr.github.io/morphoGen/benchmarks.html): cases open to every code, with
-  their references, to compare yours with morphoGen and others.
+  their references, to compare yours with morphoGen and others, and images to compare descriptors
+  of microstructures.
 * [Recipes](https://jdirr.github.io/morphoGen/howto.html): short answers to common questions.
 * [User guide](https://jdirr.github.io/morphoGen/guide.html): one page for each step of a study.
 * [Gallery](https://jdirr.github.io/morphoGen/gallery.html): an example for each template.

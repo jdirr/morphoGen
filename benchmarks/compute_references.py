@@ -6,6 +6,7 @@ of other codes, from series of solutions of decreasing size.
     python benchmarks/compute_references.py openfoam   # OpenFOAM on voxels (flow)
     python benchmarks/compute_references.py literature # arrays and packings of the literature
     python benchmarks/compute_references.py write      # references, results files, report
+    python benchmarks/compute_references.py page       # the tables of docs/benchmarks.md
 
 ``run`` solves each case at the resolutions of :data:`SERIES` (``--only flow/random``...,
 ``--methods fe``...), each solution in a process of its own, and appends it to
@@ -29,6 +30,10 @@ fine discretization and writes:
   finest image), Code_Aster and OpenFOAM;
 * ``benchmarks/convergence.md``: the series, their extrapolations and the checks of the
   references against the other methods and codes.
+
+``page`` writes the tables of ``docs/benchmarks.md`` from the references and from the results
+files, those of the benchmark ``descriptors`` included (after ``morphogen benchmark solve
+descriptors -o benchmarks/results/descriptors``, or a results file received).
 
 The finite elements converge as a power of the size ``h`` of the elements, estimated from
 the three finest meshes (between 1 and 4; 2 when the differences change sign); the
@@ -755,7 +760,7 @@ def write() -> None:
     from morphogen.benchmarks.results import _references
 
     _references.cache_clear()
-    PAGE.write_text(update_page(PAGE.read_text(encoding="utf-8"), page_tables()), encoding="utf-8")
+    write_page()
     print(f"written: {REFERENCES}, {HERE / 'convergence.md'}, {HERE / 'results'}")
 
 
@@ -763,9 +768,17 @@ PAGE = ROOT / "docs" / "benchmarks.md"
 
 
 def page_tables() -> dict[str, str]:
-    """The tables of the page of the benchmarks: the references (``"references"``) and
-    the results files received (``"results"``), in Markdown."""
-    from morphogen.benchmarks import benchmarks, check, read_results, references, summary
+    """The tables of the page of the benchmarks: the references (``"references"``), the
+    results files received (``"results"``) and the scores of the descriptors
+    (``"descriptors"``), in Markdown."""
+    from morphogen.benchmarks import (
+        benchmarks,
+        check,
+        descriptors,
+        read_results,
+        references,
+        summary,
+    )
 
     refs = references()
     out = []
@@ -783,13 +796,32 @@ def page_tables() -> dict[str, str]:
     rows = ["| benchmark | file | code | method | pass | fail | missing |",
             "|---|---|---|---|---|---|---|"]  # fmt: skip
     for path in sorted((HERE / "results").glob("*/*.yaml")):
+        if path.parent.name == "descriptors":
+            continue
         doc = read_results(path)
         counts = summary(check(path))
         method = str(doc.get("method") or "").split(":")[0]
         rows.append(f"| {doc['benchmark']} | `{path.parent.name}/{path.name}` | "
                     f"{doc.get('code', '')} | {method} | {counts.get('pass', 0)} | "
                     f"{counts.get('fail', 0)} | {counts.get('missing', 0)} |")  # fmt: skip
-    return {"references": "\n".join(out).rstrip() + "\n", "results": "\n".join(rows) + "\n"}
+    scores = ["| descriptor | numbers | volumes | noisy | sections | $k$, volumes | $k$, noisy "
+              "| ms |", "|---|---|---:|---:|---:|---:|---:|---:|"]  # fmt: skip
+    meanings = ["| descriptor | code | what it is |", "|---|---|---|"]
+    for row in descriptors.ranking(sorted((HERE / "results" / "descriptors").glob("*.yaml"))):
+        name, _, what = row["descriptor"].partition(": ")
+        values = [row[k] for k in (*descriptors.CASES, "volumes, conductivity",
+                                   "noisy, conductivity")]  # fmt: skip
+        cells = ["" if v is None else f"{v:.1f}" for v in values]
+        spent = row["ms, volume"]  # with two digits
+        cells.append("" if spent is None else f"{float(f'{spent:.2g}'):g}")
+        label = f"`{name}`" if row["code"] == "morphoGen" else f"`{name}` ({row['code']})"
+        scores.append(f"| {label} | {row['numbers']} | {' | '.join(cells)} |")
+        meanings.append(f"| `{name}` | {row['code']} | {what} |")
+    return {
+        "references": "\n".join(out).rstrip() + "\n",
+        "results": "\n".join(rows) + "\n",
+        "descriptors": "\n".join([*scores, "", *meanings]) + "\n",
+    }
 
 
 def update_page(text: str, tables: dict[str, str]) -> str:
@@ -799,6 +831,11 @@ def update_page(text: str, tables: dict[str, str]) -> str:
         i, j = text.index(begin) + len(begin), text.index(end)
         text = text[:i] + table + text[j:]
     return text
+
+
+def write_page() -> None:
+    """The tables of the page (:func:`page_tables`), written in it."""
+    PAGE.write_text(update_page(PAGE.read_text(encoding="utf-8"), page_tables()), encoding="utf-8")
 
 
 def main() -> int:
@@ -811,6 +848,7 @@ def main() -> int:
     sub.add_parser("openfoam")
     sub.add_parser("literature")
     sub.add_parser("write")
+    sub.add_parser("page")
     p = sub.add_parser("one")
     for arg in ("name", "case", "method", "resolution"):
         p.add_argument(arg)
@@ -826,8 +864,10 @@ def main() -> int:
     elif args.action == "literature":
         literature()
         packings()
-    else:
+    elif args.action == "write":
         write()
+    else:
+        write_page()
     return 0
 
 

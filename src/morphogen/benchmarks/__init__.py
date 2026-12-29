@@ -1,7 +1,8 @@
-"""Benchmarks of the apparent properties of periodic cells, open to every code.
+"""Benchmarks open to every code: the apparent properties of periodic cells, and the
+descriptors of images.
 
-Three benchmarks, each a few cases given by their exact geometry, their materials and the
-quantities to report with their units (:mod:`morphogen.benchmarks.definitions`):
+Three benchmarks of properties, each a few cases given by their exact geometry, their materials
+and the quantities to report with their units (:mod:`morphogen.benchmarks.definitions`):
 
 * ``spheres``: the stiffness and the conductivity of glass spheres in an epoxy, a simple
   cubic array and a random packing of 50 spheres;
@@ -13,9 +14,15 @@ quantities to report with their units (:mod:`morphogen.benchmarks.definitions`):
 :func:`solve` computes them with morphoGen; :func:`write_inputs` writes the inputs of
 other codes (the exact geometry, images, meshes); :func:`template`, :func:`read_results`
 and :func:`check` hold, read and check results files against the references
-(:func:`references`). See the page ``docs/benchmarks.md``.
+(:func:`references`).
+
+A fourth one, ``descriptors``, scores any list of numbers measured on images by what it says of
+their structure and of their conductivity: its images are in
+:mod:`morphogen.benchmarks.structures`, its scores and its results files in
+:mod:`morphogen.benchmarks.descriptors`. See the page ``docs/benchmarks.md``.
 """
 
+from morphogen.benchmarks import descriptors, structures
 from morphogen.benchmarks.definitions import (
     NAMES,
     VERSION,
@@ -53,6 +60,7 @@ __all__ = [
     "benchmarks",
     "check",
     "compare",
+    "descriptors",
     "document",
     "format_rows",
     "microstructure",
@@ -60,6 +68,7 @@ __all__ = [
     "read_results",
     "references",
     "solve",
+    "structures",
     "summary",
     "template",
     "template_text",

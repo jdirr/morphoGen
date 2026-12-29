@@ -237,6 +237,8 @@ src/morphogen/
   learning/           behaviours learned from data: data, networks, training, trust, MFront sources
   rve/                statistics and scaling laws of RVE studies; window method; reports
   benchmarks/         the benchmarks open to other codes: definitions, inputs, results, checks
+    structures.py     the images of the benchmark of descriptors, drawn from their seeds
+    descriptors.py    the scores of a descriptor on them; the descriptors of morphoGen
   validation/         simulations compared with experiments (ASME V&V 20), and their data
   io/                 files: images, meshes, geometries, inputs and results of other codes
     export.py         export: one entry point, the format chosen by the suffix
@@ -618,7 +620,8 @@ ruff check src tests examples docs && ruff format --check src tests examples doc
 * **The documentation.** `test_tutorial.py`, `test_cases.py`, `test_howto.py` and
   `test_physics_guide.py` run the snippets of the pages, the tutorials and case studies
   at smaller sizes. `test_benchmarks.py` checks the definitions, references and results
-  files of the benchmarks. `test_gallery.py` checks that every template has its card.
+  files of the benchmarks, `test_benchmark_descriptors.py` the images and the scores of the
+  one of descriptors. `test_gallery.py` checks that every template has its card.
   `test_public_api.py` keeps the list of public names (`tests/public_api.txt`).
 * **Continuous integration** (`.github/workflows/ci.yml`) runs ruff, builds the
   documentation with its warnings as errors, and runs the tests against the built wheel

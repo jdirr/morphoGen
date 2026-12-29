@@ -210,6 +210,10 @@ model = mg.models.Reconstruction(reference=spheres, cell_size=1.0, method="gradi
   seeds, fractions of the phases; `morphogen.viz.figures.seed_figure` draws them; the tool
   *Grains and their seeds* of the interface; [theory notes](theory.md) §116, §117).
 
+The [benchmark of descriptors](benchmarks.md#descriptors-of-random-structures) compares fourteen
+descriptors made of these measures, on images of one volume fraction and one specific surface:
+how often each recognizes the structure, and how well it predicts the conductivity.
+
 ### Persistent homology
 
 `persistence(image, phase=1)` filters a phase by its signed distance: minus the distance to

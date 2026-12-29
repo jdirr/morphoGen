@@ -16,6 +16,7 @@
   "test_beam_sections.py": {"fast": 40},
   "test_beams.py": {"fast": 12},
   "test_behaviours.py": {"fast": 391, "slow": 55},
+  "test_benchmark_descriptors.py": {"fast": 20, "slow": 20},
   "test_benchmarks.py": {"fast": 7, "slow": 127},
   "test_bifurcation.py": {"fast": 45, "slow": 45},
   "test_bio.py": {"fast": 29},
