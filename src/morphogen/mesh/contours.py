@@ -58,6 +58,7 @@ from morphogen.mesh.triangles import (
     TRI6_NODES,
     TRI_GAUSS,
     TriMesh,
+    _flip_flat,
     _kept,
     _marched,
     _mmg_args,
@@ -1913,6 +1914,7 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
                                {"mesher": "exact contours (mmg2d)", "size": size,
                                 "bodies": len(outermost), "layers": len(unions), "z": z}, z=z,
                                thickness=float(domain.lengths[2]))  # fmt: skip
+                _flip_flat(mesh)
                 mesh.phase = _phases(mesh, xy, edges, *beside, rest)
                 break
             except RuntimeError as err:
