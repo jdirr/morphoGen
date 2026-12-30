@@ -12999,18 +12999,30 @@ mosaic of Poisson–Voronoi cells, each of the phase with the probability `p`, `
 θ^{1/3}` (its faces between cells of the two phases, `c` of Meijering, §4).
 
 **Radii of a lognormal law.** Boolean spheres of random radii have one parameter more, which `p`
-and `S_V` do not give. The mean and the coefficient of variation of the radii are those whose
-covariance
+and `S_V` do not give. Their covariance gives it, the same in a volume and in a section:
 
-$$C(h) = 1 - 2q + q^2 \exp\big(\theta\,\mathbb{E}\,|B_R \cap (B_R + h)|\big), \qquad
-\theta = \frac{-\ln q}{\frac{4\pi}{3}\,\mathbb{E}[R^3]},$$
+$$C(h) = 1 - 2q + q^2 e^{\theta K(h)}, \qquad K(h) = \mathbb{E}\,|B_R \cap (B_R + h)|, \qquad
+\theta = \frac{-\ln q}{\frac{4\pi}{3}\,\mathbb{E}[R^3]}.$$
 
-is the nearest to that of the image, by least squares over the lags where its correlation is
-above 0.1. In a section the covariance is the same. The pairs of voxels sample it without bias.
+A sphere of radius $R$ and its copy at a distance $h < 2R$ share a volume of
+$\frac{4\pi}{3}R^3 - \pi R^2 h + \frac{\pi}{12}h^3$, so that
+
+$$K''(h) = \frac{\pi}{2}\,h\,P(2R > h):$$
+
+the second derivative tells how many diameters exceed $h$. The mean and the coefficient of
+variation of the radii are therefore those whose second differences of the covariance, from voxel
+to voxel, are the nearest to those of the image, by least squares over all the lags but zero. The
+pairs of voxels sample the covariance without bias. Its errors at neighbouring lags come from the
+same spheres and are nearly equal (a correlation of 0.998 for radii of four to five voxels): they
+cancel in the differences. Voxels of the wrong phase, one in a hundred say, make the covariance
+jump at zero, and hardly change its differences beyond. Few spheres can leave two minima, so the
+fit starts from a wide law and from the best single radius, and keeps the better.
+
 The capacities of balls, from which the law was read up to 1.6.0, are biased on voxels by as much
 as the spread of the radii changes them, and the law was seldom found. The candidate is left out
-when the coefficient of variation is 0.2 or less, which images of one radius give too (§442), or
-above 1.
+when the coefficient of variation is 0.2 or less, too near one radius (§442), or above 1. It is
+left out too when the mean diameter found is under two voxels, or longer than the lags, which reach
+a quarter of the image: nothing there tells the law of the diameters.
 
 The fitted models are simulated in the box of the image — a slab as thick as the section
 is wide for a section, of which the plane at mid-thickness is sampled on its pixels —
@@ -13040,8 +13052,12 @@ the fitted candidates hold the fraction (and the specific surface of the closed 
 the image. The volume of §107, segmented: hard spheres of radius 1.31 and fraction 0.22
 (made of spheres of 1.2 at 0.2, blurred), Boolean spheres second. Lognormal radii of mean 0.6 and
 standard deviation 0.24, at a fraction of 0.3: the lognormal candidate first, from a volume of 64³
-voxels and from a section of 256² pixels; from the covariance of the model itself, its mean radius
-and its coefficient of variation given back. For spheres of one radius, no law of radii.
+voxels and from a section of 256² pixels. With a standard deviation of 0.2, both moments found in
+five volumes of 48³ voxels (the mean within 5 %, the coefficient of variation within 0.05) and five
+sections of 128² pixels (20 % and 0.12), and the candidate first. From the covariance of the model
+itself, its mean radius and its coefficient of variation given back, within 2 % and 0.03 when one
+voxel in a hundred has the wrong phase. For spheres of one radius, no law of radii, on sections, on
+small volumes and on spheres 1.6 voxels wide where other fits found one.
 
 ## 107. Images as microstructures: segmentation and the model `image` (`morphology.segmentation`, `models.image`)
 
@@ -27518,18 +27534,22 @@ of the identification are models of space measured on their sections: a section 
 spheres of radius `R` and intensity `θ` is a Boolean model of discs, `2Rθ` per unit area, of
 mean radius `πR/4`.
 - **Diggle's digitization:** heather 0.5006, `L_A` 1.87 m⁻¹, `χ_A` 0.26 m⁻². The Voronoi
-  mosaic, the Gaussian excursion and the Boolean discs come first (scores 0.28, 0.31 and
-  0.40). With 39 realizations none is rejected (p = 0.225, 0.125 and 0.075). With 99, the
-  Boolean discs are (0.030), and the other two are not (0.12 and 0.09). It is the Euler curve
-  that rejects the discs, 0.010 alone: eroded by 0.3 m, the heather has a `χ_A` of
-  0.42 m⁻², and the 99 realizations 0.62 to 0.93. It breaks into fewer pieces than any of
-  them, the fewer separate patches that Diggle had noted. The Boolean discs number 2.03 per
-  m², of mean radius 31.8 cm (standard deviation 9.0 cm), as in Diggle's fits.
+  mosaic and the Gaussian excursion come first (scores 0.28 and 0.31), then the Boolean discs,
+  those of spheres of lognormal radii (0.31) before those of spheres of one radius (0.40). With
+  39 realizations none is rejected (p = 0.225, 0.125, 0.075 and 0.075). With 99, both kinds of
+  discs are (0.030), and the other two are not (0.12 and 0.09). It is the Euler curve that
+  rejects the discs, 0.010 alone: eroded by 0.3 m, the heather has a `χ_A` of 0.42 m⁻², and the 99
+  realizations 0.62 to 0.93 for one radius, 0.48 to 0.70 for lognormal radii. It breaks into
+  fewer pieces than any of them, the fewer separate patches that Diggle had noted. The discs of
+  spheres of one radius number 2.03 per m², of mean radius 31.8 cm (standard deviation 9.0 cm).
+  With the law of radii found (a coefficient of variation of 0.27), they number 2.23 per m², of
+  mean radius 29.3 cm (11.6 cm): both near Diggle's fits.
 - **The digitization of 256 × 512:** the Gaussian excursion comes first (0.25), then the
-  Voronoi mosaic (0.30) and the Boolean discs (0.48). The test rejects the discs with 39
-  realizations (p = 0.025) and with 99 (0.030; their capacities of discs 0.040 alone, their
-  Euler curve 0.010), and neither of the first two (0.20 and 0.13 with 99). Its pixels of
-  3.9 cm resolve the edges of the patches that Diggle's cells of 10 cm round off.
+  Voronoi mosaic (0.30) and the Boolean discs, of lognormal radii (0.44) and of one radius
+  (0.48). The test rejects both kinds of discs with 39 realizations (p = 0.050 and 0.025; the first
+  0.100 with other realizations) and with 99 (0.030; their Euler curve 0.010 alone, their
+  capacities of discs 0.060 and 0.040), and neither of the first two (0.20 and 0.13 with 99). Its
+  pixels of 3.9 cm resolve the edges of the patches that Diggle's cells of 10 cm round off.
 
 **Mechanical MNIST** (Lejeune 2020). Blocks of 28 × 28 pixels whose moduli follow the grey
 levels of handwritten digits, `E = 1 + 99 b/255`, `ν = 0.3`, in plane strain, are pulled by
@@ -42833,59 +42853,100 @@ faces move the curve by two to seven standard deviations of the realizations. A 
 therefore measured as a box when it is compared with these models. It was not in 1.6.0, for the
 single number.
 
-**On known structures.** Each of eight models of known parameters gave six volumes of 48³ voxels
-(a cube of 12 for spheres of radius 1) and six sections of 128² pixels (a square of 24). The
-seven candidates were fitted to each image and calibrated as `identify` does, then ranked by
-pairs of realizations. The weight of the curve was chosen on a first set of volumes. The
-table is that of second sets, independent of the first ones. It gives the share of the
-rankings that put the right family first (for a Boolean image, either Boolean candidate):
+**On known structures.** Each of eight models of known parameters gave 64 volumes of 48³ voxels
+(a cube of 12 for spheres of radius 1) and 64 sections of 128² pixels (a square of 24).
+`identify` ranked the seven candidates on each image, by two realizations of seeds of its own.
+The weight of the curve was chosen on other volumes. The table gives the share of the images
+whose right family comes first (for a Boolean image, either Boolean candidate), with a standard
+error of 6 % at most:
 
 | Image of | Volumes, 1.6.0 | Volumes, now | Sections, 1.6.0 | Sections, now |
 |---|---|---|---|---|
-| Boolean spheres at 0.3 | 69 % | 99 % | 45 % | 82 % |
-| Boolean spheres at 0.6 | 44 % | 97 % | 72 % | 99 % |
-| Boolean spheres of lognormal radii at 0.3 | 61 % | 87 % | 46 % | 84 % |
-| Hard spheres at 0.25 | 100 % | 100 % | 58 % | 80 % |
-| Gaussian excursion at 0.35 | 86 % | 94 % | 62 % | 59 % |
-| Poisson fibres at 0.3 | 64 % | 100 % | 49 % | 80 % |
-| Voronoi mosaic at 0.4 | 34 % | 64 % | 38 % | 50 % |
-| Poisson mosaic at 0.4 | 27 % | 45 % | 21 % | 50 % |
-| Mean | 61 % | 86 % | 49 % | 73 % |
+| Boolean spheres at 0.3 | 97 % | 97 % | 80 % | 92 % |
+| Boolean spheres at 0.6 | 69 % | 94 % | 81 % | 98 % |
+| Boolean spheres of lognormal radii at 0.3 | 95 % | 100 % | 78 % | 88 % |
+| Hard spheres at 0.25 | 100 % | 100 % | 67 % | 91 % |
+| Gaussian excursion at 0.35 | 88 % | 94 % | 61 % | 72 % |
+| Poisson fibres at 0.3 | 80 % | 100 % | 31 % | 75 % |
+| Voronoi mosaic at 0.4 | 36 % | 66 % | 22 % | 41 % |
+| Poisson mosaic at 0.4 | 67 % | 84 % | 27 % | 69 % |
+| Mean | 79 % | 92 % | 56 % | 78 % |
 
-The first sets give 57 and 88 % on volumes, 45 and 71 % on sections.
+A first count, on six images of each structure ranked by pairs of realizations, gave lower
+shares: 61 and 86 % on volumes, 49 and 73 % on sections.
+
+**The seeds of the realizations.** Unless told otherwise, `identify` measures each model on two
+realizations, of the seeds 0 and 1, whatever the image: all the images share their luck. On the
+64 sections of Boolean spheres at 0.3, the right family comes first for 55 % with these seeds, for
+77, 89 and 92 % with three other pairs, for 92 % with pairs of their own (the table), and for 95 %
+with eight realizations each. On a small section ask for eight (`realizations=8`), which take five
+times as long. A seed does not fix a realization by itself: a change in the sixth digit of the
+intensity can change the number of spheres drawn, and with it every sphere. The solver of the law of
+radii (§106) therefore takes central differences, which give the same law to eight digits with SciPy
+1.12 and 1.18.
 
 **The law of the radii.** The gain has two sources: the curve, and the new fit of the lognormal
 candidate (§106), which 1.6.0 could not fit to a single image of its own model. With the curve
-alone, the means are 75 % on volumes and 67 % on sections, but 1 and 32 % for the spheres of
+alone, the means are 84 % on volumes and 71 % on sections, but 36 and 33 % for the spheres of
 lognormal radii (a mean of 0.6, a standard deviation of 0.2). Every model left is wrong there, and
-the curve prefers the hard spheres to the Boolean spheres of one radius. With the fit, their own
-candidate comes first in 87 % of the rankings of the volumes and in 69 % of those of the sections.
-The shares of the other structures change by less than 3 %. The model of one radius stays first for
-the spheres of one radius, in 89 to 99 % of the rankings of the volumes and 74 to 97 % of those of
-the sections.
+the curve often prefers the hard spheres to the Boolean spheres of one radius. With the fit, their
+own candidate comes first for all the volumes and 78 % of the sections. It comes first for one of
+the 256 images of spheres of one radius, and for 5 of the 640 images of the other structures,
+though a law of radii is found on 37 % of these.
 
-On 576 images of known laws (volumes of 48³ to 96³ voxels of a cube of 12, sections of 128² to 256²
-pixels of a square of 24, fractions of 0.1 to 0.6), the fit finds the coefficient of variation, mean
-and standard deviation over the images:
+On 1080 images of known laws (volumes of 48³ to 96³ voxels of a cube of 12, sections of 128² to
+256² pixels of a square of 24, fractions of 0.1 to 0.6, `E[R³] / E[R²] = 1`), the fit finds the
+coefficient of variation, mean and standard deviation over the images (three of them, above 1,
+left out):
 
 | Coefficient of variation of the radii | In volumes | In sections |
 |---|---|---|
-| 0 (one radius) | 0.04 ± 0.05 | 0.07 ± 0.09 |
-| 0.33 | 0.34 ± 0.05 | 0.32 ± 0.09 |
-| 0.42 | 0.42 ± 0.07 | |
-| 0.60 | 0.59 ± 0.09 | 0.62 ± 0.13 |
+| 0 (one radius) | 0.02 ± 0.02 | 0.04 ± 0.08 |
+| 0.20 | 0.20 ± 0.04 | 0.20 ± 0.09 |
+| 0.33 | 0.33 ± 0.05 | 0.34 ± 0.11 |
+| 0.42 | 0.41 ± 0.07 | 0.37 ± 0.13 |
+| 0.60 | 0.59 ± 0.12 | 0.57 ± 0.16 |
 
-The mean radius, averaged over the images of a law, is within 2.4 % of the true one.
+The mean radius, averaged over the images of a law, is within 1 % of the true one in volumes and
+5 % in sections.
 
 **One radius or a law of radii.** An image of spheres of one radius gives a coefficient above zero
-by chance. On 2100 such images (volumes of 64³ voxels, sections of 160² pixels, fractions of 0.1 to
-0.6, 4 to 1750 spheres), it is above 0.2 for 3 % of the volumes and 14 % of the sections, 12 and
-22 % in the worst case. This hardly falls as the number of spheres grows. The candidate is therefore
-kept above 0.2 only. A true coefficient of 1/3 passes this limit in 99 % of the volumes and 81 % of
-the sections, one of 0.2 in 40 %. Narrower laws are not told from one radius, whose model then
-stands for them.
+by chance, seldom above 0.2, where the candidate is kept. On 2700 images (volumes of 64³ voxels,
+sections of 160² pixels, fractions of 0.1 to 0.6), the share on which it is kept, by the width of
+the image in `E[R³] / E[R²]`, the radius when there is one:
 
-**The number of realizations.** In the same volumes, the share of the models rejected at 5 %:
+| Width of the image | 6 | 8 | 10 | 14 | 20 | 28 | 40 |
+|---|---|---|---|---|---|---|---|
+| Volumes, one radius | 6 % | 0 % | 0 % | 0 % | 0 % | | |
+| Volumes, a coefficient of 0.2 | 0 % | 45 % | 45 % | 35 % | 40 % | | |
+| Volumes, of 1/3 | 35 % | 92 % | 93 % | 100 % | 100 % | | |
+| Sections, one radius | | | 14 % | 7 % | 1 % | 0 % | 1 % |
+| Sections, a coefficient of 0.2 | | | 20 % | 45 % | 53 % | 45 % | 42 % |
+| Sections, of 1/3 | | | 50 % | 63 % | 82 % | 93 % | 97 % |
+
+A coefficient of 0.2 passes the limit about one time in two: narrower laws are not told from one
+radius, whose model then stands for them. The drop of the misfit from the best single radius to the
+law tells the two apart no better than the coefficient.
+
+The lags reach a quarter of the width: in a volume six radii wide, three quarters of the diameter.
+There the noise passes for a law of radii three times in ten, and that law came first for 9 % of
+180 such volumes. Hence the second condition of §106, that the lags reach the mean diameter found:
+with it, the lognormal candidate comes first for none of these volumes, nor for any of 360 volumes
+seven and eight radii wide. A section ten radii wide, of 5 to 44 discs, stays too small: the
+lognormal candidate comes first for 10 of 180.
+
+At the other end, the covariance of spheres of 0.6 or 0.8 voxels of radius reaches its limit within
+two voxels, and 38 of 120 images of one such radius gave a law. Hence the third condition, that the
+mean diameter found be two voxels at least: with it, none of 660 images of spheres of one radius of
+0.6 to 3 voxels gives one. A coefficient of 1/3 is found from a radius of 1.5 voxels on.
+
+**Wrong voxels.** With one voxel in a hundred of the wrong phase, no law is found on 120 images of
+spheres of one radius (volumes of 48³ voxels, sections of 128² pixels), and a coefficient of 1/3 is
+found 0.36 in volumes and 0.34 in sections. With three in a hundred, it is found 0.44 and 0.42, and
+8 % of the volumes and 15 % of the sections of one radius give a law: clean such images first.
+
+**The number of realizations.** On six volumes of each of these structures, the share of the models
+rejected at 5 %:
 
 | Functions, realizations | The model that made the image | Its family, fitted | The other families |
 |---|---|---|---|
@@ -42923,12 +42984,14 @@ voxels:
 | Image | First models in 1.6.0 (score) | First models now (score) | The test, 39 realizations |
 |---|---|---|---|
 | The scan of hard spheres, through its imaging | hard spheres 0.01, Boolean spheres 0.06 | hard spheres 0.07, Gaussian excursion 0.42 | hard spheres 0.975; Gaussian and Boolean rejected |
-| The heather, Diggle's 10 cm | Voronoi 0.08, Gaussian 0.08, Boolean discs 0.10 | Voronoi 0.28, Gaussian 0.31, Boolean discs 0.40 | none rejected; the discs rejected with 99 (0.030) |
-| The heather, 256 × 512 | Gaussian 0.06, Boolean discs fourth 0.13 | Gaussian 0.25, Voronoi 0.30, Boolean discs 0.48 | the discs rejected (0.025) |
+| The heather, Diggle's 10 cm | Voronoi 0.08, Gaussian 0.08, Boolean discs 0.10 | Voronoi 0.28, Gaussian 0.31, Boolean discs of lognormal radii 0.31, of one radius 0.40 | none rejected; both kinds of discs rejected with 99 (0.030) |
+| The heather, 256 × 512 | Gaussian 0.06, Boolean discs fourth 0.13 | Gaussian 0.25, Voronoi 0.30, Boolean discs of lognormal radii 0.44, of one radius 0.48 | both kinds of discs rejected (0.050 and 0.025) |
 | The sphere pack, its grains | Poisson fibres 0.13, Boolean spheres 0.14 | Voronoi 0.81, Boolean spheres 0.89 | the first three rejected, by the curve alone too (0.025) |
 | The Fontainebleau sandstone, its pores | Poisson fibres 0.14, Poisson mosaic 0.14 | Poisson mosaic 0.61, Voronoi 0.65 | the mosaic not rejected (0.10; 0.07 with 99); the fibres rejected (0.05) |
 
-The lognormal candidate finds a law of radii on the sandstone alone, and comes sixth (1.14).
+The lognormal candidate finds a law of radii on the heather, as Diggle did (§232), and none on the
+scan of hard spheres. The sphere pack and the sandstone were ranked with the first fit, by least
+squares on the covariance itself: none on the pack, and one on the sandstone that came sixth (1.14).
 
 The sandstone shows what the curve adds, and what it does not see:
 
@@ -42953,6 +43016,9 @@ give back more than it takes on periodic images. On one thread, in seconds:
 | `envelope_test` of Boolean spheres on it, 39 realizations | 5.6 | 3.8 |
 | `identify` on a section of 256² pixels | 4.5 | 4.9 |
 
+The law of the radii takes 0.1 to 0.2 s to fit. When one is found, there is one candidate more to
+simulate: 2.5 s on such a section.
+
 **Checked** (`tests/test_model_identification.py`):
 
 * the curve among the measures of an image, that of `parallel_sets`, with the Euler density of
@@ -42960,8 +43026,9 @@ give back more than it takes on periodic images. On one thread, in seconds:
   first, at most 1;
 * a periodic image measured as a box against Poisson fibres and against spheres as wide as the
   box, and as it is against Boolean spheres;
-* the lognormal law of radii given back from the covariance of the model, and its candidate first
-  on a volume and on a section; no law found for spheres of one radius;
+* the lognormal law of radii given back from the covariance of the model, with wrong voxels too, and
+  found on volumes and sections, its candidate first; no law found for spheres of one radius, on
+  sections and small volumes that gave one to the first fit or without the condition on the lags;
 * the mean ranks of equal values, on a case by hand;
 * the known structures of §106, each found first; the Boolean image of §232 against its own
   model and others (slow).

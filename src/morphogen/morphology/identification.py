@@ -14,9 +14,12 @@ surface (a method of moments, Serra 1982 ch. XIII; Jeulin 2021):
 * Boolean spheres of radius ``R``: ``p = 1 - q``, ``S_V = θ q 4 π R^2``, ``-log q = θ 4 π R^3 /
   3``, so ``R = 3 q (-log q) / S_V``;
 * Boolean spheres whose radii follow a lognormal law, of one parameter more: the mean and the
-  coefficient of variation of the radii are fitted by least squares to the covariance, ``C(h)
-  = 1 - 2 q + q^2 exp(θ E|B_R ∩ (B_R + h)|)``, down to a correlation of 0.1. The candidate is
-  left out when the coefficient found is 0.2 or less: images of one radius give as much;
+  coefficient of variation of the radii are fitted by least squares to the second differences
+  of the covariance, ``C(h) = 1 - 2 q + q^2 exp(θ K(h))``, ``K(h) = E|B_R ∩ (B_R + h)|``. The
+  second derivative ``K''(h) = (π / 2) h P(2 R > h)`` tells how many diameters exceed ``h``,
+  and the errors of neighbouring lags, nearly equal, cancel in the differences. The candidate
+  is left out when the coefficient found is 0.2 or less, too near one radius, or when the
+  mean diameter found is under two voxels or longer than the lags, a quarter of the image;
 * hard spheres (no overlap): ``S_V = 3 p / R``;
 * the excursion of a Gaussian field of covariance ``exp(-h^2 / 2 l^2)`` above ``u =
   Φ^{-1}(1 - p)``: ``S_V = (2 / π) e^{-u^2 / 2} / l``;
@@ -97,9 +100,9 @@ CANDIDATES = (
     "voronoi",
     "poisson_mosaic",
 )
-#: The coefficient of variation of the radii up to which an image does not tell a lognormal
-#: law from one radius: of the images of spheres of one radius, 3 % of the volumes and 14 % of
-#: the sections give more by chance (12 and 22 % at worst: theory §442)
+#: The coefficient of variation of the radii up to which a lognormal law is not told from one
+#: radius. Spheres of one radius give more by chance on 5 % of the sections and on no volume, in
+#: images at least ten radii wide (theory §442)
 _SPREAD = 0.2
 #: The weights of the parts of the score
 WEIGHTS = {"covariance": 1.0, "ball": 1.0, "segment": 1.0, "surface": 1.0, "euler": 1.0}
@@ -280,8 +283,9 @@ def _box(desc: Descriptors) -> tuple[np.ndarray, float]:
 def fit(name: str, desc: Descriptors):
     """The model ``name`` (one of :data:`CANDIDATES`) fitted to the fraction and the specific
     surface of the descriptors, the lognormal law of radii to their covariance (see the
-    module); None when it cannot be: a fraction out of its range, or no law of radii found
-    (a coefficient of variation of 0.2 or less, as one radius gives, or above 1)."""
+    module); None when it cannot be: a fraction out of its range, or no law of radii found (a
+    coefficient of variation of 0.2 or less or above 1, a mean diameter under two voxels or
+    longer than the lags of the covariance, or fewer than five lags)."""
     from morphogen.distributions import LogNormal
     from morphogen.models.boolean import BooleanSpheres
     from morphogen.models.fibers import PoissonFibers
@@ -297,14 +301,16 @@ def fit(name: str, desc: Descriptors):
     if name == "boolean_spheres":
         return BooleanSpheres(radius=3.0 * q * -math.log(q) / s, volume_fraction=p)
     if name == "boolean_spheres_lognormal":
-        # least squares on the covariance, down to a correlation of 0.1 (at least three
-        # lags), along each axis at the lags of its own spacing: the pairs of voxels sample
-        # it without bias (that of the capacities of balls of voxels and that of the surface
-        # are as large as the spread sought)
-        rho = _correlation(desc)
-        n = max(int(np.argmax(rho < 0.1)) or len(rho), 4)
-        k = np.arange(len(rho))[1:n]
-        spacing = desc.spacing[:2] if desc.planar else desc.spacing
+        # least squares on the second differences of the covariance, along each axis at the
+        # lags of its own spacing: the errors of neighbouring lags, nearly equal, cancel. From
+        # the first lag on: voxels of the wrong phase make the covariance jump at zero
+        lags = np.arange(1, len(desc.covariance))
+        measured = np.diff(desc.covariance[1:], 2)
+        size = float(np.linalg.norm(measured))
+        if len(lags) < 5 or size == 0.0:
+            return None  # (at least three second differences for the two moments)
+        steps, axes = np.unique(desc.spacing[:2] if desc.planar else desc.spacing,
+                                return_counts=True)  # fmt: skip
 
         def spheres(x):
             mean = math.exp(x[0])
@@ -312,14 +318,24 @@ def fit(name: str, desc: Descriptors):
 
         def misfit(x):
             model = spheres(x)
-            c = np.mean([model.covariance(k * step) for step in spacing], axis=0)
-            return (c - desc.covariance[1:n]) / (p * q)
+            c = np.average([model.covariance(lags * h) for h in steps], axis=0, weights=axes)
+            return (np.diff(c, 2) - measured) / size
 
-        one = math.log(3.0 * q * -math.log(q) / s)  # (the radius of boolean_spheres)
-        found = optimize.least_squares(
-            misfit, (one - 0.2, 0.3), bounds=((one - 5.0, 1e-3), (one + 2.0, 2.0)), x_scale=0.1
-        )
+        # two minima can be left when the spheres are few: started from the best single
+        # radius, near that of boolean_spheres, and from a wide law. Central differences give
+        # the same law to eight digits on every machine: a change in the sixth can change the
+        # number of spheres drawn, and with it a whole realization
+        one = math.log(3.0 * q * -math.log(q) / s)
+        single = min(one + np.linspace(-0.4, 0.4, 41), key=lambda m: np.sum(misfit((m, 1e-3)) ** 2))
+        bounds = (one - 5.0, 1e-3), (one + 2.0, 2.0)
+        found = min((optimize.least_squares(misfit, start, jac="3-point", bounds=bounds,
+                                            x_scale=0.1, max_nfev=50)
+                     for start in ((single, 0.05), (one - 0.2, 0.3))),
+                    key=lambda r: r.cost)  # fmt: skip
         if not _SPREAD < found.x[1] <= 1.0:
+            return None
+        # (nothing tells the law of diameters under two voxels or longer than the lags)
+        if not steps[0] <= math.exp(found.x[0]) <= 0.5 * lags[-1] * steps[-1]:
             return None
         return spheres(found.x)
     if name == "hardcore_spheres":

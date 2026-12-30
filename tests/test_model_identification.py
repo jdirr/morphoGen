@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import math
+import warnings
 
 import numpy as np
 import pytest
@@ -224,20 +225,28 @@ def test_lognormal_spheres_from_their_covariance():
     """The mean and the coefficient of variation of a lognormal law of radii given back from
     the exact covariance of the spheres, that of a volume and that of a section, at the lags
     of voxels of unequal sides; no law from spheres of one radius, of radii that differ by
-    less than an image tells (0.2) or by more than their mean."""
+    less than an image tells (0.2) or by more than their mean, nor from four lags, from lags
+    shorter than the mean diameter, or when that diameter is under two voxels. One voxel in a
+    hundred of the wrong phase moves the law little, and gives none to one radius."""
     from morphogen.distributions import LogNormal
     from morphogen.morphology.identification import Descriptors
 
-    def found(mean, cv, p, planar):
+    def found(mean, cv, p, planar, wrong=0.0, last=40):
         radius = LogNormal(mean, cv * mean) if cv else mean
         model = mg.models.BooleanSpheres(radius=radius, volume_fraction=p)
         spacing, axes, none = (0.1, 0.15, 0.1 if planar else 0.2), 2 if planar else 3, np.zeros(2)
-        lags = np.arange(41)
+        lags = np.arange(last + 1)
+        covariance = np.mean([model.covariance(lags * h) for h in spacing[:axes]], axis=0)
+        # two voxels in the phase: both right, one of them wrong or both
+        right = 1.0 - 2.0 * wrong
+        covariance = right**2 * covariance + 2.0 * wrong * right * p + wrong**2
+        covariance[0] = right * p + wrong
+        side = 4 * last
         fitted = fit("boolean_spheres_lognormal", Descriptors(
-            planar=planar, periodic=True, shape=(160, 160, 1 if planar else 160), spacing=spacing,
-            volume_fraction=p, specific_surface=model.theory()["specific_surface"],
-            euler_density=0.0, lags=0.1 * lags,
-            covariance=np.mean([model.covariance(lags * h) for h in spacing[:axes]], axis=0),
+            planar=planar, periodic=True, shape=(side, side, 1 if planar else side),
+            spacing=spacing, volume_fraction=covariance[0],
+            specific_surface=model.theory()["specific_surface"], euler_density=0.0,
+            lags=0.1 * lags, covariance=covariance,
             radii=none, ball=none, lengths=none, segment=none))  # fmt: skip
         if fitted is None:
             return None
@@ -249,6 +258,16 @@ def test_lognormal_spheres_from_their_covariance():
             assert found(mean, cv, p, planar) == pytest.approx((mean, cv, theta), rel=1e-3)
         for cv in (0.0, 0.15, 1.3):
             assert found(1.0, cv, 0.3, planar) is None
+        assert found(1.0, 0.0, 0.3, planar, wrong=0.01) is None
+        mean, cv, _ = found(1.0, 1 / 3, 0.3, planar, wrong=0.01)
+        assert mean == pytest.approx(1.0, rel=0.02) and cv == pytest.approx(1 / 3, abs=0.03)
+        # a mean diameter of two voxels (of 0.1, the smallest side) at least
+        assert found(0.11, 0.5, 0.3, planar)[:2] == pytest.approx((0.11, 0.5), rel=1e-3)
+        assert found(0.09, 0.5, 0.3, planar) is None
+    # five lags at least, and the longest one (0.2 a lag) as long as the mean diameter
+    for mean, enough, short in ((0.2, 5, 4), (1.0, 11, 9)):
+        assert found(mean, 0.5, 0.3, False, last=enough) is not None
+        assert found(mean, 0.5, 0.3, False, last=short) is None
 
 
 def test_identification_of_lognormal_spheres():
@@ -275,6 +294,44 @@ def test_identification_of_lognormal_spheres():
     out = identify(image, candidates=("boolean_spheres_lognormal", "boolean_spheres"))
     assert [c.name for c in out.candidates] == ["boolean_spheres", "boolean_spheres_lognormal"]
     assert out.candidates[1].model is None and "no law of radii found" in out.table()
+
+
+def test_a_law_of_radii_or_one_radius():
+    """Volumes of 48^3 voxels and sections of 128^2 pixels of Boolean spheres. Of lognormal
+    radii (0.6 on average, a standard deviation of 0.2): the two moments found in each, and
+    their own model first. Of one radius, on sections where least squares on the covariance
+    itself, not on its second differences, found a law and ranked it first, on volumes six
+    radii wide, whose lags do not reach the diameter, and on volumes of spheres 1.6 voxels
+    wide: none found. Nor from single voxels at random, without a warning."""
+    from morphogen.distributions import LogNormal
+
+    def section(model, seed):
+        micro = model.generate(mg.Domain.cube(24.0), seed=seed)
+        image = micro.voxelize(grid=mg.Grid(micro.domain, (128, 128, 1)))
+        return mg.VoxelImage(image.data, spacing=(0.1875,) * 3, periodic=True)
+
+    truth = mg.models.BooleanSpheres(radius=LogNormal(0.6, 0.2), volume_fraction=0.3)
+    for seed in range(1000, 1005):
+        volume = truth.generate(mg.Domain.cube(12.0), seed=seed).voxelize(48)
+        for image, mean, cv in ((volume, 0.05, 0.05), (section(truth, seed), 0.2, 0.12)):
+            radius = fit("boolean_spheres_lognormal", describe(image)).radius
+            assert radius.mean() == pytest.approx(0.6, rel=mean)
+            assert radius.std() / radius.mean() == pytest.approx(1 / 3, abs=cv)
+            if seed == 1004:  # (first with any realizations: of twenty pairs of seeds tried)
+                result = identify(image)
+                assert result.best.name == "boolean_spheres_lognormal", result.table()
+    one = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3)
+    for seed in (5010, 5062, 5077, 5086, 5100):
+        assert fit("boolean_spheres_lognormal", describe(section(one, seed))) is None
+    for seeds, side, n in (((1004, 1010, 1014), 6.0, 48), ((1013, 1014, 1015), 40.0, 32)):
+        for seed in seeds:
+            volume = one.generate(mg.Domain.cube(side), seed=seed).voxelize(n)
+            assert fit("boolean_spheres_lognormal", describe(volume)) is None
+    noise = np.random.default_rng(0).random((24, 24, 24)) < 0.01
+    found = describe(mg.VoxelImage(noise.astype(np.uint8), spacing=(1.0,) * 3, periodic=True))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert fit("boolean_spheres_lognormal", found) is None
 
 
 def test_the_euler_curve_among_the_measures():
