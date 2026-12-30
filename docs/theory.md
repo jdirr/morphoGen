@@ -14410,7 +14410,8 @@ crossings of a circle with the others and with the sides are kept where their mi
 outside the other discs, a disc inside another is left out, and the gaps are graded between
 the circles that do not cross; the sizes at the corners of the union, where the fields are
 singular, are an eighth of what they would be (`CORNER_REFINEMENT`). Discs that touch each
-other, outside or inside, coatings that meet and oblique fibres are left to the level sets. Two fibres of radius 0.2 whose axes are 0.3 apart
+other, outside or inside, coatings that meet and oblique fibres are left to their contours
+(below). Two fibres of radius 0.2 whose axes are 0.3 apart
 have the area of their union, two discs less their lens $2r^2\arccos(d/2r) -
 \tfrac{d}{2}\sqrt{4r^2 - d^2}$, within 4.3·10⁻⁶, 3.7·10⁻⁷ and 2.5·10⁻⁸ at the sizes 0.05,
 0.025 and 0.0125: the fourth power of the size, the corners of the union nodes (6.2·10⁻³,
@@ -14474,7 +14475,8 @@ moved onto the surface along the side by Newton's method; where it crosses the l
 grazing angle, whose steps overshoot, bracketed by the first change of sign from the
 chord's crossing outward, then refined within the bracket; near a corner of the box, the
 crossings of the two lines in turn along their edge as their points on the surface, which
-may come in the other order than along the chord), the pieces inside the box kept,
+may come in the other order than along the chord) or touch them (below), the pieces inside
+the box kept,
 their nodes on the surfaces at sizes graded from the gaps — the distances $d_b$ of the other
 bodies at the vertices of a contour, exact — and from their curvatures, $2\pi\rho/24$ for the
 radius $\rho$ of the circle through three vertices; the sides match, `mmg2d` meshes the
@@ -14714,7 +14716,8 @@ single flat triangle). Capsules that touch in space (the fibres of random walks,
 against each other) have sections apart unless the point of contact is in the plane: they
 are bodies of their own, the narrow gap between their sections graded as any, and only
 those whose point of contact is within a thousandth of their radius of the plane (or that
-touch along a line, parallel) leave the section to the level sets — two oblique capsules
+touch along a line, parallel), inside the box and in no third capsule, leave the section to
+the level sets — two oblique capsules
 that touch 0.02 below the plane, within its slab, their sections 0.0029 apart, within
 9·10⁻⁶ of the area of their two ellipses, relatively (1.4·10⁻⁵ for one alone, its contour
 in 24 arcs a circle at both sizes 0.05 and 0.025); random walks of fibres in contact, solid
@@ -14728,10 +14731,53 @@ lie on the faces of their cells, are meshed by their contours, every cell of
 0.05 and 0.0125 (within 10⁻⁸ through the middle of the cells, their struts there mostly cut
 along their axes) — the section of the octet cell through its middle, its diagonal strips,
 $4\sqrt{2}\,r - 8 r^2$ to round-off. `mmg2d` inserts the nodes in their order and may fail
-among many collinear ones, the straight sides of struts cut along their axes: it is run
-once more with the nodes in another order, then the section is left to the level sets, with
-a warning. Features too small for the finest grid and contours tangent to a side, two of
-their crossings within a hundredth of the least size, are left to the level sets.
+among many exactly in line, the straight sides of struts cut along their axes: it is run
+once more with the nodes in another order, those of the contours moved out of line by
+10⁻¹² of the box at most, then the section is left to the level sets, with a warning.
+Features too small for the finest grid are left to the level sets.
+
+**Contours that touch a side.** A contour within 2·10⁻⁶ of the length of the box of a side is
+on it, as the circles of discs: an oblique fibre or two coated ones tangent to it, the corner
+of a flat cap, the flank of a fibre parallel to it. The point of the surface nearest to the
+side, which the chords miss, is taken among the vertices as the bottom of a dip, and each run
+of the contour within that distance has one point on the side: its corner there, else where
+it crosses the line, else its point nearest to it or farthest across. That point is a node of
+the contour and of the side, and of the opposite side of a periodic box; the nodes of the
+contour beside it that are within the distance are left out, so that no neck joins a fibre to
+its image. A run straighter than a circle of twice the length of the box (a flank, a flat cap)
+lies on the side from where it comes within the distance of it to where it leaves it, or
+between its corners there: a node of the side at both ends, and what stays on the sides or
+beyond them bounds nothing in the box. A side that a contour touches is no gap to grade its
+sizes by (a nil one gave the whole of a flank the least size), except in the wedges beside the
+contact, within 15° of the side, down to the least size; nor is, at their common node, the
+body that touches the side from across a periodic box (edges of 10⁻⁶ there, of which `mmg2d`
+lost nodes). The triangles of no area that it may leave on the side are flipped, as among the
+discs. Two bodies that touch each other at a point of a side (a fibre and its image, two
+fibres whose axes are in the side) each touch the side or cross it there, and share its node,
+where those that touch inside the box leave the section to the level sets.
+
+Fifty-four sections were moved to 23 gaps from the contact, −10⁻⁴ to 10⁻⁴ of the box, in a
+periodic box and in one with free sides: oblique fibres, solid, coated and hollow, tangent to
+one side, to two, or at a corner of the box; coated and hollow fibres that meet, their cores
+or coatings on a side; discs removed that touch it; flanks, flat caps and their corners. Of
+the 2 484 meshes at the size 0.05, 963 could not be had before (910 of the sections were left
+to the level sets, 394 of them without a warning, and 46 had sides that did not match). All
+are, and the 1 296 at six of the gaps at the sizes 0.1 and 0.025, their sides matching; at the
+gaps of 10⁻⁶ at most, their areas are those of the sections moved off the sides within 10⁻⁶
+of the box (2.6·10⁻⁶ at the size 0.1), and with free sides those counted on grids of 3000²
+points within 4.2·10⁻⁵, the precision of the counts. The conductivity of nine of them, the
+fibres a thousand times as conducting as the matrix and the coatings ten times less, is within
+1.1·10⁻⁴ of that of the section moved off the sides, where the level sets were 1.0 % off for a
+hexagonal array of coated fibres whose cores touch a side and 0.14 % for a square one; a fibre
+whose flank lies on a side takes 1 854 triangles, for 115 762. A section of two such fibres,
+of radii 0.2 and 0.13, that touch at a point of a side conducts 1.8033 along it at every gap
+from −10⁻¹⁰ to 10⁻¹⁰, and 1.8064 or 1.7249 by the level sets, which join them or not at a gap
+of rounding. The flux from fibre to fibre through a contact tangent to a side is that of its
+first chords, 1.4·10⁻³ of the box long for a radius of a half, which leave more matrix than
+the circles: a square array of touching fibres of the same contrast conducts 246.005, 246.004
+and 246.001 at the sizes 0.1, 0.05 and 0.025 with a fibre on the corner of the box, its
+contacts across the sides, and 244.8, 243.9 and 243.5 with one in the middle of it (21 to 325
+by the level sets).
 
 **Flat caps.** A cylinder whose flat cap reaches the slab of the plane keeps that end (the
 ends clipped to the slab are round, which keeps the section): its distance is that of the

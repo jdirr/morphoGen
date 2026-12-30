@@ -27,15 +27,18 @@ surface to a cap, the nodes on the face of their edges.
 circles: the contours cut by the sides of the box and at their corners, nodes on them at
 sizes graded from the gaps between the bodies (their distances, exact), within a contour
 and between those of a body, from their curvatures and toward the sharp corners, the sides
-of a periodic box matching; their edges checked, ``mmg2d`` meshes the regions within them,
-which keep their nodes, each triangle the phase of its region between the contours, that on
-the side of their edges where it lies (its centroid may be between a chord and its arc,
-across a gap narrower than the bulge of the chord); six-node elements have their middle
-nodes on the surfaces, each edge on the capsule of its two ends.
+of a periodic box matching; those that touch a side share a node with it there, and those
+that run along it (the flanks and flat caps of fibres parallel to it) lie on it; their
+edges checked, ``mmg2d`` meshes the regions within them, which keep their nodes, each
+triangle the phase of its region between the contours, that on the side of their edges
+where it lies (its centroid may be between a chord and its arc, across a gap narrower than
+the bulge of the chord); six-node elements have their middle nodes on the surfaces, each
+edge on the capsule of its two ends.
 """
 
 from __future__ import annotations
 
+import bisect
 import functools
 import itertools
 import tempfile
@@ -432,11 +435,10 @@ def section_bodies(micro, z: float | None = None, *, lower=None, upper=None,
     the capsules that meet (their axes nearer than the sum of their radii) grouped, the
     images across a periodic box taken where they come within ``margin`` of the rectangle
     ``lower``, ``upper`` (by default the box's); None as :func:`section_capsules`, or for
-    capsules whose sections touch, whose bodies would meet at a point (:func:`_touching`:
-    those that touch in space have sections apart, bodies of their own, unless they touch
-    in the plane). ``offset``: the union is that
-    of a union grown by it (or shrunk), its radii grown, whose flat caps move with it
-    (:class:`Body`)."""
+    capsules whose sections touch in the rectangle, whose bodies would meet at a point
+    (:func:`_touching`: those that touch in space have sections apart, bodies of their own,
+    unless they touch in the plane). ``offset``: the union is that of a union grown by it (or
+    shrunk), its radii grown, whose flat caps move with it (:class:`Body`)."""
     capsules = _section_axes(micro, z, abs(float(offset)))
     if capsules is None:
         return None
@@ -478,9 +480,11 @@ def section_bodies(micro, z: float | None = None, *, lower=None, upper=None,
             meet, first, second = _segment_distances(start[i], end[i], start[j], end[j], True)
             gap = meet - radii[i] - radii[j]
             touch = np.flatnonzero(np.abs(gap) <= tol)
-            if len(touch) and _touching(start, end, radii, i[touch], j[touch], first[touch],
-                                        second[touch], z):  # fmt: skip
-                return None  # capsules whose sections touch
+            if len(touch):
+                capsules = Body(start, end, radii, z, flat if flat.any() else None, float(offset))
+                if _touching(capsules, i[touch], j[touch], first[touch], second[touch],
+                             lower, upper):  # fmt: skip
+                    return None  # capsules whose sections touch
             for u, v in pairs[gap < -tol].tolist():  # (those that touch apart: their bodies)
                 parent[root(u)] = root(v)
     groups: dict[int, list[int]] = {}
@@ -490,20 +494,36 @@ def section_bodies(micro, z: float | None = None, *, lower=None, upper=None,
                  float(offset)) for k in groups.values()]  # fmt: skip
 
 
-def _touching(start, end, radii, i, j, first, second, z: float) -> bool:
+def _touching(capsules: Body, i, j, first, second, lower, upper) -> bool:
     """Whether some pairs of capsules that touch (the nearest points of their axes ``first``
-    and ``second``) have sections that touch in the plane ``z``: along a line (their axes
-    parallel), or at a point within a thousandth of their least radius of the plane. Two
-    capsules that touch at a point farther from it have sections apart, a gap between them
-    that the plane holds."""
+    and ``second``) have sections that touch in the plane, within the rectangle ``lower``,
+    ``upper``: along a line (their axes parallel), or at a point within a thousandth of their
+    least radius of the plane. Two capsules that touch at a point farther from it have
+    sections apart, a gap between them that the plane holds; two that touch on a side of the
+    rectangle (a fibre and its image across a periodic box) each touch the side, where the
+    mesh has a node of both; and the point where two touch inside a third is on no contour
+    (the images along z of a fibre as wide as the box is high)."""
+    start, end, radii, z = capsules.start, capsules.end, capsules.radii, capsules.z
+    longest = float(np.max(upper - lower))
     d1, d2 = end[i] - start[i], end[j] - start[j]
     across = np.linalg.norm(np.cross(d1, d2), axis=1)
     lengths = np.linalg.norm(d1, axis=1) * np.linalg.norm(d2, axis=1)
-    if np.any(across <= 1e-9 * np.maximum(lengths, 1e-300)):
-        return True
+    parallel = across <= 1e-9 * np.maximum(lengths, 1e-300)
     apart = np.maximum(np.linalg.norm(second - first, axis=1), 1e-300)
     contact = first + (radii[i] / apart)[:, None] * (second - first)
-    return bool(np.any(np.abs(contact[:, 2] - z) <= 1e-3 * np.minimum(radii[i], radii[j])))
+    near = np.abs(contact[:, 2] - z) <= 1e-3 * np.minimum(radii[i], radii[j])
+    # the point of the plane on the line along which two parallel ones touch, or a line of it
+    along = d1 / np.maximum(np.linalg.norm(d1, axis=1), 1e-300)[:, None]
+    along[lengths == 0.0] = 0.0  # (a sphere)
+    lies = np.abs(along[:, 2:]) <= 1e-9
+    rise = (z - contact[:, 2:]) / np.where(lies, np.inf, along[:, 2:])
+    point = contact[:, :2] + np.where(parallel[:, None], rise, 0.0) * along[:, :2]
+    free = parallel[:, None] & lies & (np.abs(along[:, :2]) > 1e-9)
+    inside = np.minimum(point - lower, upper - point) > 2e-6 * longest
+    met = (parallel | near) & np.all(inside | free, axis=1)
+    if np.any(free[met]):
+        return True
+    return bool(np.any(met)) and bool(np.any(capsules.distance(point[met]) > -1e-9 * longest))
 
 
 @dataclass
@@ -1195,29 +1215,37 @@ def _curvature_radii(loop: np.ndarray) -> np.ndarray:
     return lengths / np.maximum(2.0 * area2, 1e-300)
 
 
-def _grazing(body: Body, loop: np.ndarray, corners: list[int], lower, upper, tol: float):
-    """A closed contour with the points of the surface beyond the lines of the sides that its
-    chords miss, and its corners' indices among its new vertices: between two vertices on the
-    same side of a line, nearer to it than their chord is long, the point of the surface (over
-    the chord, onto the capsule or the face of both) farthest across the line, where it is
-    across. A contour that grazes a side, its dip across the line shallower than the bulge
-    of its chord, crosses it twice between two vertices: with the point, its chords do too."""
+def _grazing(body: Body, loop: np.ndarray, corners: list[int], lower, upper, tol: float,
+             touch: float):  # fmt: skip
+    """A closed contour with the points of the surface beyond the lines of the sides, or within
+    ``touch`` of them, that its chords miss, and its corners' indices among its new vertices:
+    between two vertices on the same side of a line, nearer to it than their chord is long,
+    the point of the surface (over the chord, onto the capsule or the face of both) farthest
+    across the line, where it is across or within ``touch``. A contour that grazes a side, its
+    dip across the line shallower than the bulge of its chord, crosses it twice between two
+    vertices: with the point, its chords do too; one that touches the side does so there."""
     following = np.roll(loop, -1, axis=0)
     chord = np.linalg.norm(following - loop, axis=1)
-    pairs = []  # (edge, axis, value) of the chords near a line, not across it
+    pairs = []  # (edge, axis, value, side of the line, least) of the chords near a line
     for axis in (0, 1):
         for value in (lower[axis], upper[axis]):
             u, v = loop[:, axis] - value, following[:, axis] - value
-            near = ((u < 0.0) == (v < 0.0)) & (np.minimum(np.abs(u), np.abs(v)) < chord)
-            pairs += [(e, axis, value) for e in np.flatnonzero(near).tolist()]
+            on = (np.abs(u) < touch).astype(int) + (np.abs(v) < touch)
+            near = np.minimum(np.abs(u), np.abs(v)) < chord
+            far = np.where(np.abs(u) >= np.abs(v), u, v) >= 0.0
+            for e in np.flatnonzero(near & (((u < 0.0) == (v < 0.0)) | (on == 1))).tolist():
+                pairs.append((e, axis, value, 1.0 if far[e] else -1.0, touch))
+            # (both on the line: an arc between them that leaves it, to either side)
+            pairs += [(e, axis, value, sign, -touch) for e in np.flatnonzero(on == 2).tolist()
+                      for sign in (1.0, -1.0)]  # fmt: skip
     if not pairs:
         return loop, corners
     edge = np.array([p[0] for p in pairs])
     axis = np.array([p[1] for p in pairs])
-    value = np.array([p[2] for p in pairs], dtype=float)
+    value, sign, least = np.array([p[2:] for p in pairs], dtype=float).T
     rows = np.arange(len(pairs))
     start, run = loop[edge], following[edge] - loop[edge]
-    sign = np.where(start[rows, axis] >= value, 1.0, -1.0)  # (the side of the vertices)
+    ends = np.minimum(sign * (loop[edge, axis] - value), sign * (following[edge, axis] - value))
     if len(body.radii) == 1:
         own = np.zeros(len(pairs), dtype=int)
     else:
@@ -1242,7 +1270,7 @@ def _grazing(body: Body, loop: np.ndarray, corners: list[int], lower, upper, tol
     # 16th of it is clear of the line
     over = start[:, None] + s[None, :, None] * run[:, None]  # (the points of the chords)
     bulge = np.linalg.norm(p.reshape(len(pairs), len(s), 2) - over, axis=2).max(axis=1)
-    close = np.flatnonzero(d.min(axis=1) < bulge / 16.0)
+    close = np.flatnonzero(d.min(axis=1) < least + bulge / 16.0)
     if not len(close):
         return loop, corners
     k = d[close].argmin(axis=1)
@@ -1255,7 +1283,7 @@ def _grazing(body: Body, loop: np.ndarray, corners: list[int], lower, upper, tol
         hi, lo = np.where(left, f, hi), np.where(left, lo, c)
     depth, points = across(0.5 * (lo + hi), close)
     found: dict[int, tuple[float, np.ndarray]] = {}
-    for r in np.flatnonzero(depth < -tol).tolist():
+    for r in np.flatnonzero(depth < np.minimum(least, ends - tol)[close]).tolist():
         e = int(edge[close[r]])
         if e not in found or depth[r] < found[e][0]:
             found[e] = (float(depth[r]), points[r])
@@ -1405,66 +1433,168 @@ def _with_crossings(loop: np.ndarray, corners: list[int], crossings):
     return loop, shifted, shared
 
 
-def _line_crossings(body: Body, loop: np.ndarray, lower, upper, tol: float):
+def _line_crossings(body: Body, loop: np.ndarray, lower, upper, tol: float, touch: float = 0.0):
     """Where a contour crosses the lines of the sides of the rectangle, along it: ``(edge,
     fraction, axis, side, t)``, the edge of the contour and the fraction of it, ``t`` along
-    the line, on the surface: the root between the points of the line beside the ends of the
-    edge where the distance has their signs, else by Newton's method from the crossing of
-    the chord, bracketed where it overshoots; None where neither converges (a contour
-    tangent to a line)."""
+    the line, on the surface (:func:`_edge_crossing`); the edges with an end within ``touch``
+    of the line are left to :func:`_contacts`. None where a crossing is not found."""
     out = []
     following = np.roll(loop, -1, axis=0)
     for axis in (0, 1):
-        other = 1 - axis
         for side, value in ((0, lower[axis]), (1, upper[axis])):
             u, v = loop[:, axis] - value, following[:, axis] - value
-            for e in np.flatnonzero((u < 0.0) != (v < 0.0)).tolist():
-                fraction = float(u[e] / (u[e] - v[e]))
-                start = float(loop[e, other] + fraction * (following[e, other] - loop[e, other]))
-                # a vertex on the line (a corner on the side, where the distance along the
-                # line is not smooth): the crossing is that vertex
-                for at, end in ((0.0, loop[e]), (1.0, following[e])):
-                    if abs(float(end[axis]) - value) <= 1e3 * tol:
-                        out.append((e, at, axis, side, float(end[other])))
-                        break
-                else:
-                    end = None
-                if end is not None:
-                    continue
-                # the root between the points of the line beside the ends of the edge, where
-                # the distance has their signs: that of this edge (the nearest to the
-                # crossing of the chord may be that of the next, the other side of a dip)
-                low, high = sorted((float(loop[e, other]), float(following[e, other])))
-                p = np.empty((2, 2))
-                p[:, axis], p[:, other] = value, (low, high)
-                ends = body.distance(p)
-                if high > low and np.sign(ends[0]) * np.sign(ends[1]) < 0.0:
-                    t = _bracketed(body, axis, value, low, high, tol)
-                    if t is not None:
-                        out.append((e, fraction, axis, side, t))
-                        continue
-                t = start
-                p = np.empty((1, 2))
-                p[0, axis] = value
-                for _ in range(NEWTON_STEPS):
-                    p[0, other] = t
-                    d, g = body.distance(p, gradient=True)
-                    if abs(g[0, other]) < 1e-6:
-                        t = np.nan
-                        break
-                    t -= float(d[0] / g[0, other])
-                if np.isfinite(t):
-                    p[0, other] = t
-                if not np.isfinite(t) or abs(float(body.distance(p)[0])) > 1e3 * tol:
-                    # (a contour that crosses the line at a grazing angle: Newton's steps
-                    # overshoot) the root nearest to the start, bracketed
-                    span = float(np.linalg.norm(following[e] - loop[e]))
-                    t = _line_root(body, axis, value, start, span, tol)
-                    if t is None:
-                        return None
-                out.append((e, fraction, axis, side, t))
+            off = np.minimum(np.abs(u), np.abs(v)) >= touch
+            for e in np.flatnonzero(((u < 0.0) != (v < 0.0)) & off).tolist():
+                t = _edge_crossing(body, loop[e], following[e], axis, value, tol)
+                if t is None:
+                    return None
+                out.append((e, float(u[e] / (u[e] - v[e])), axis, side, t))
     out.sort(key=lambda c: (c[0], c[1]))
     return out
+
+
+def _edge_crossing(body: Body, first, second, axis: int, value: float, tol: float):
+    """Where the arc of a contour between two vertices on either side of the line ``axis =
+    value`` crosses it, its coordinate along the line: the root between the points of the line
+    beside the two where the distance has their signs, else by Newton's method from the
+    crossing of the chord, bracketed where it overshoots; None where neither converges."""
+    other = 1 - axis
+    u, v = float(first[axis]) - value, float(second[axis]) - value
+    for end, off in ((first, u), (second, v)):
+        if abs(off) <= 1e-3 * tol:  # (a vertex on the line)
+            return float(end[other])
+    start = float(first[other] + u / (u - v) * (second[other] - first[other]))
+    # the root between the points of the line beside the ends of the edge, where the distance
+    # has their signs: that of this edge (the nearest to the crossing of the chord may be that
+    # of the next, the other side of a dip)
+    low, high = sorted((float(first[other]), float(second[other])))
+    p = np.empty((2, 2))
+    p[:, axis], p[:, other] = value, (low, high)
+    ends = body.distance(p)
+    if high > low and np.sign(ends[0]) * np.sign(ends[1]) < 0.0:
+        t = _bracketed(body, axis, value, low, high, tol)
+        if t is not None:
+            return t
+    t = start
+    p = np.empty((1, 2))
+    p[0, axis] = value
+    for _ in range(NEWTON_STEPS):
+        p[0, other] = t
+        d, g = body.distance(p, gradient=True)
+        if abs(g[0, other]) < 1e-6:
+            t = np.nan
+            break
+        t -= float(d[0] / g[0, other])
+    if np.isfinite(t):
+        p[0, other] = t
+    if not np.isfinite(t) or abs(float(body.distance(p)[0])) > 1e3 * tol:
+        # (a contour that crosses the line at a grazing angle: Newton's steps overshoot) the
+        # root nearest to the start, bracketed
+        t = _line_root(body, axis, value, start, float(np.linalg.norm(second - first)), tol)
+    return t
+
+
+@dataclass
+class _Contact:
+    """A run of a contour within the tolerance of a side of the rectangle: the side ``line``
+    (``(axis, side)``), the ``vertices`` of the contour on it (none where it crosses it
+    there), and whether it ``lies`` along it."""
+
+    line: tuple[int, int]
+    vertices: list[int]
+    lies: bool
+
+
+def _contacts(body: Body, loop: np.ndarray, fixed, lower, upper, tol: float, touch: float):
+    """The runs of a contour within ``touch`` of the lines of the sides of the rectangle
+    (:class:`_Contact`), and their marks, ``(edge, along, axis, side, t, crossing)``: the edge
+    of the contour and how far along it, ``t`` along the line, whether the contour crosses the
+    line there or touches it. A run has one mark, the points of the side about it the
+    contour's own: its vertex among the ``fixed`` ones (a corner, a point of another contour),
+    else where it crosses the line, or its point farthest across it. But one along the side
+    (the flank or the flat cap of a fibre), straighter there than a circle of twice the
+    length of the rectangle, is on the side from where it comes within ``touch`` of it, or
+    from its first corner there, to where it leaves it, or to its last: a mark at both. A
+    contour that lies whole within ``touch`` of a line has none."""
+    n = len(loop)
+    longest = float((upper - lower).max())
+    # half the chords of that circle at the depths of 10 tol and of 2 touch
+    straight, long = (2.0 * np.sqrt(depth * longest) for depth in (10.0 * tol, 2.0 * touch))
+    marks: list[tuple[int, float, int, int, float, bool]] = []
+    contacts: list[_Contact] = []
+    for axis, side in itertools.product((0, 1), (0, 1)):
+        other, value = 1 - axis, float((lower, upper)[side][axis])
+        u = loop[:, axis] - value
+        on = np.abs(u) < touch
+        if on.all():
+            continue
+
+        def lies(path, axis=axis) -> bool:
+            """Whether a path from a mark to the end of its run is along the side."""
+            cum = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+            off = np.abs(path[:, axis] - path[0, axis]) > 10.0 * tol
+            if cum[-1] <= straight or cum[-1] > long or not off.any():
+                return bool(cum[-1] > straight)
+            k = int(np.argmax(off))
+            x = _within(body, path[k], path[k - 1], axis, float(path[0, axis]), 10.0 * tol)
+            return bool(cum[k - 1] + np.linalg.norm(x - path[k - 1]) > straight)
+
+        for first in np.flatnonzero(on & ~np.roll(on, 1)).tolist():
+            count = next(k for k in range(1, n) if not on[(first + k) % n])
+            run = ((first + np.arange(count)) % n).tolist()
+            before, after = (first - 1) % n, (run[-1] + 1) % n
+            enters = _within(body, loop[before], loop[run[0]], axis, value, touch)
+            leaves = _within(body, loop[after], loop[run[-1]], axis, value, touch)
+            # the points of the run, the edge of each and how far along it
+            path = [enters, *loop[run], leaves]
+            where = [(before, _along(loop, before, enters)), *((k, 0.0) for k in run),
+                     (run[-1], _along(loop, run[-1], leaves))]  # fmt: skip
+            held = [k for k, vertex in enumerate(run, 1) if vertex in fixed]
+            crossing = (u[before] < 0.0) != (u[after] < 0.0)
+            if not held and crossing:  # (the middle one: one, but for round-off)
+                edges = [k for k in (before, *run) if (u[k] < 0.0) != (u[(k + 1) % n] < 0.0)]
+                e = edges[len(edges) // 2]
+                t = _edge_crossing(body, loop[e], loop[(e + 1) % n], axis, value, tol)
+                if t is not None:
+                    x = _point(axis, side, t, lower, upper)
+                    held = [1 + (before, *run).index(e)]
+                    path.insert(held[0], x)
+                    where.insert(held[0], (e, _along(loop, e, x)))
+            if not held:
+                held = [1 + int(np.argmin((-1.0 if u[before] < 0.0 else 1.0) * u[run]))]
+            path = np.asarray(path)
+            i = 0 if lies(path[held[0] :: -1]) else held[0]
+            j = len(path) - 1 if lies(path[held[-1] :]) else held[-1]
+            across = bool(crossing) and i == j
+            for k in sorted({i, j}):
+                marks.append((*where[k], axis, side, float(path[k][other]), across))
+            contacts.append(_Contact((axis, side), [] if across else run, i < j))
+    return contacts, marks
+
+
+def _within(body: Body, outer, inner, axis: int, value: float, touch: float) -> np.ndarray:
+    """The point of the arc of a contour between two points of it, ``outer`` farther than
+    ``touch`` from the line ``axis = value`` and ``inner`` nearer, where it comes within
+    ``touch`` of it: between two of 65 points over their chord, onto the capsule or the face
+    of both, eight times."""
+    ends = np.array([outer, inner])
+    own = body.owners(ends)
+    face = body.faces(ends) if body.capped else np.array([-1, -1])
+    own, face = (np.full(65, k[0] if k[0] == k[1] else -1) for k in (own, face))
+    low, high = 0.0, 1.0
+    for _ in range(8):
+        t = np.linspace(low, high, 65)
+        x = body.onto(ends[0] + t[:, None] * (ends[1] - ends[0]), own, face)
+        near = np.abs(x[:, axis] - value) < touch
+        near[0], near[-1] = False, True  # (but for round-off)
+        k = int(np.argmax(near))
+        low, high = float(t[k - 1]), float(t[k])
+    return x[k]
+
+
+def _depths(points: np.ndarray, lower, upper) -> np.ndarray:
+    """How far points are inside a rectangle, from its nearest side (negative: outside)."""
+    return np.minimum(points - lower, upper - points).min(axis=1)
 
 
 def _halfway(path: np.ndarray) -> np.ndarray:
@@ -1541,11 +1671,14 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
     than the bulge of the chords —, toward the sharp corners
     (:data:`~morphogen.mesh.triangles.CORNER_REFINEMENT`), the sides of a periodic box
     matching; ``mmg2d`` meshes the regions within them, which keep their nodes, each triangle
-    the phase of its region. Six-node elements have their middle nodes on the surfaces, by
-    default. None for another structure, capsules whose sections touch, a feature of a body
-    (a gap, a corner) too small for the finest grid, a contour tangent to a side, or edges
-    that cross; and, with a warning, where ``mmg2d`` fails in two orders of the nodes, an
-    edge lost or contours that do not close their regions counting as failures."""
+    the phase of its region. A contour within 2e-6 of the length of the box of a side is on
+    it, as the circles of :func:`~morphogen.mesh.triangles.disc_mesh`: where it touches the
+    side it has a node of the side, of both opposite ones of a periodic box, and where it
+    runs along it (a flank, a flat cap) it lies on it. Six-node elements have their middle
+    nodes on the surfaces, by default. None for another structure, capsules whose sections
+    touch inside the box, a feature of a body (a gap, a corner) too small for the finest grid,
+    or edges that cross; and, with a warning, where ``mmg2d`` fails in two orders of the
+    nodes, an edge lost or contours that do not close their regions counting as failures."""
     from morphogen.mesh.conforming import mmg_executable
 
     domain = micro.domain
@@ -1564,6 +1697,7 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
         raise ValueError("matching periodic sides need a periodic structure")
     z = float(domain.lower[2] + 0.5 * domain.lengths[2]) if z is None else float(z)
     tol = 1e-9 * float(lengths.max())
+    touch = 2e3 * tol  # a contour within it of a side is on it, as the circles of disc_mesh
     margin = size * GAP_ELEMENTS
     layers = section_layers(micro)
     if layers is None:
@@ -1578,10 +1712,11 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
         bodies += found
         level += [k] * len(found)
     floor = size / 64.0 if min_size is None else float(min_size)
-    # 1. the contours of the bodies, their corners, the lines of the sides that they cross,
-    #    and the pieces of them inside the box between these marks: ("side", (axis, side,
-    #    t)) where they cross a side, ("corner", (key, point)) at a corner
-    loops: list[tuple[int, np.ndarray, list[int]]] = []
+    # 1. the contours of the bodies, their corners, the lines of the sides that they cross
+    #    or touch, and the pieces of them inside the box between these marks: ("side", (axis,
+    #    side, t)) where they cross a side, ("contact", (axis, side, t)) where they touch it
+    #    or an end of what lies on it, ("corner", (key, point)) at a corner
+    loops: list[tuple[int, np.ndarray, list[int], list[_Contact]]] = []
     pieces: list[tuple[int, np.ndarray, tuple | None, tuple | None, float, bool]] = []
     crosses: list[set] = [set() for _ in bodies]
     sharp: list[np.ndarray] = []
@@ -1596,7 +1731,7 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
             if perimeter < 3.0 * floor:  # within the least size: a hole or the tip of a cap
                 left_out.setdefault(b, []).append(loop)
                 continue
-            loop, corners = _grazing(body, loop, corners, lower, upper, tol)
+            loop, corners = _grazing(body, loop, corners, lower, upper, tol, touch)
             traced_all.append((b, loop, list(corners), list(angles), perimeter))
     # the contours of bodies of different layers that cross (a union removed that cuts the
     # first): their arcs across the other's surface that the chords miss among their
@@ -1628,20 +1763,19 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
         body = bodies[b]
         loop, corners, shared = _with_crossings(loop, corners, met.pop(0))
         sharp += [loop[k] for k in shared]
-        loops.append((b, loop, corners))
         turned = _body_on_right(body, loop)
-        found = _line_crossings(body, loop, lower, upper, tol)
+        found = _line_crossings(body, loop, lower, upper, tol, touch)
         if found is None:
             return None
-        for line in {(axis, side) for *_, axis, side, _ in found}:
-            ts = np.sort([t for *_, axis, side, t in found if (axis, side) == line])
-            if len(ts) > 1 and float(np.diff(ts).min()) < 1e-2 * floor:
-                return None  # a contour tangent to a side, within a hundredth of the least size
+        contacts, touched = _contacts(body, loop, {*corners, *shared}, lower, upper, tol, touch)
+        loops.append((b, loop, corners, contacts))
         sharp += [loop[k] for k, angle in zip(corners, angles, strict=True)
                   if angle > CORNER_ANGLE]  # fmt: skip
         for *_, axis, side, t in found:
             if lower[1 - axis] - tol <= t <= upper[1 - axis] + tol:
                 crosses[b].add((axis, side))
+        # (a point of contact beyond the box too: across a periodic one, that of an image)
+        crosses[b].update(contact.line for contact in contacts)
         # the crossings in turn along their edges as their points on the surface (those of
         # the chord, near a corner of the box, may come in the other order)
         marks = []
@@ -1649,19 +1783,21 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
             x = _point(axis, side, t, lower, upper)
             along = _along(loop, e, x)
             marks.append((e, min(max(along, 0.0), 1.0), ("side", (axis, side, t)), x, along))
-        # (a corner where the contour crosses a side: the crossing, a node of the side; or
-        # another contour: their crossing, a node of both)
-        crossed = [m[3] for m in marks]
+        for e, along, axis, side, t, across in touched:
+            marks.append((e, min(max(along, 0.0), 1.0),
+                          ("side" if across else "contact", (axis, side, t)),
+                          _point(axis, side, t, lower, upper), along))  # fmt: skip
+        # (a corner on a side is one of its marks, or lies between two; one on another
+        # contour is their crossing, a node of both)
+        off = np.minimum(np.abs(loop - lower), np.abs(loop - upper)).min(axis=1) >= touch
         marks += [(k, 0.0, ("corner", ((len(loops), k), loop[k])), loop[k], 0.0)
                   for k in corners
-                  if all(np.linalg.norm(loop[k] - x) > 1e3 * tol
-                         for x in (*crossed, *(loop[m] for m in shared)))]  # fmt: skip
+                  if off[k] and all(np.linalg.norm(loop[k] - loop[m]) > 1e3 * tol
+                                    for m in shared)]  # fmt: skip
         marks += [(k, 0.0, ("corner", (("met", key), loop[k])), loop[k], 0.0)
-                  for k, key in shared.items()
-                  if all(np.linalg.norm(loop[k] - x) > 1e3 * tol for x in crossed)]  # fmt: skip
+                  for k, key in shared.items() if off[k]]  # fmt: skip
         if not marks:
-            middle = 0.5 * (loop.min(axis=0) + loop.max(axis=0))
-            if np.all(middle > lower) and np.all(middle < upper):
+            if _depths(loop, lower, upper).max() > touch:
                 pieces.append((b, np.vstack([loop, loop[:1]]), None, None, perimeter, turned))
             continue
         marks.sort(key=lambda m: (m[0], m[4]))
@@ -1672,10 +1808,8 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
                 stop += n
             inner = [i % n for i in range(int(np.floor(start)) + 1, int(np.ceil(stop)))]
             path = np.vstack([m0[3], loop[inner], m1[3]])
-            if np.linalg.norm(np.diff(path, axis=0), axis=1).sum() <= 1e3 * tol:
-                continue
-            middle = _halfway(path)
-            if np.all(middle > lower + tol) and np.all(middle < upper - tol):
+            # (one that stays on the sides, or beyond them, bounds nothing in the box)
+            if _depths(np.vstack([path, _halfway(path)]), lower, upper).max() > touch:
                 pieces.append((b, path, m0[2], m1[2], perimeter, turned))
     side_phases = functools.partial(_side_phases, bodies=bodies, level=level, bands=bands,
                                     left_out=left_out, tol=tol)  # fmt: skip
@@ -1685,8 +1819,8 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
         within, beyond = side_phases(middles, np.array([b for b, *_ in pieces]))
         pieces = [piece for piece, kept in zip(pieces, within != beyond, strict=True) if kept]
     # 2. the sizes: along the contours, from the gaps to the other bodies and to the sides
-    #    that they do not cross, and from their curvatures; along the sides, from the gaps
-    #    to the bodies that do not cross them
+    #    that they do not cross or touch, and from their curvatures; along the sides, from
+    #    the gaps to the bodies that do not cross or touch them
     spacing = size / 4.0
     centres = np.array([0.5 * (body.bounds[0] + body.bounds[1]) for body in bodies])
     extents = np.array([0.5 * float(np.linalg.norm(body.bounds[1] - body.bounds[0]))
@@ -1694,18 +1828,22 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
     tree = cKDTree(centres) if len(bodies) else None
     reach = float(extents.max()) + margin if len(bodies) else 0.0
     points, h = [], []
-    for b, loop, corners in loops:
+    for b, loop, corners, contacts in loops:
         gap = np.full(len(loop), np.inf)
         for o in tree.query_ball_point(centres[b], extents[b] + reach):
             # (inside the body of another layer: across a coating; not a body that it
             # crosses, whose contour it meets at a corner, no gap)
             if o != b and (b, o) not in met_bodies:
                 gap = np.minimum(gap, np.abs(bodies[o].distance(loop)))
-        same = [other for c, other, _ in loops if c == b and other is not loop]
+        same = [other for c, other, *_ in loops if c == b and other is not loop]
         if same:  # the other contours of the body (its vertices: within a cell)
             gap = np.minimum(gap, cKDTree(np.concatenate(same)).query(loop)[0])
         gap = np.minimum(gap, _self_gaps(loop))
-        normal = None
+        # (what touches a side touches there the body that touches it across a periodic box:
+        # no gap, whose sizes would fall to nil at their common node)
+        held = [k for contact in contacts for k in contact.vertices]
+        gap[held] = np.where(gap[held] <= 2.0 * touch, np.inf, gap[held])
+        normal, wedge = None, np.full(len(loop), np.inf)
         for axis in (0, 1):
             for side, value in ((0, lower[axis]), (1, upper[axis])):
                 across = np.abs(loop[:, axis] - value)
@@ -1713,19 +1851,29 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
                     gap = np.minimum(gap, across)
                     continue
                 # a side that the contour crosses: its gap where the contour runs along it
-                # (within GRAZING degrees), the thin wedges and lenses of a grazing crossing
+                # (within GRAZING degrees), the thin wedges and lenses of a grazing crossing,
+                # and those about what of it lies on the side, no gap itself
                 if normal is None:
                     normal = bodies[b].distance(loop, gradient=True)[1]
                     normal /= np.maximum(np.linalg.norm(normal, axis=1), 1e-300)[:, None]
                 along = np.abs(normal[:, axis]) > np.cos(np.radians(GRAZING))
-                gap = np.minimum(gap, np.where(along, across, np.inf))
+                across = np.where(along, across, np.inf)
+                on = [contact for contact in contacts if contact.line == (axis, side)]
+                for contact in on:
+                    if contact.lies:
+                        across[contact.vertices] = np.inf
+                if on:
+                    wedge = np.minimum(wedge, across)
+                else:
+                    gap = np.minimum(gap, across)
         radii = _curvature_radii(loop)
         for k in corners:  # (a corner is no curvature: graded below if sharp)
             radii[[k - 1, k, (k + 1) % len(loop)]] = np.inf
-        sized = np.clip(np.minimum(gap / GAP_ELEMENTS, 2.0 * np.pi * radii / CIRCLE_SEGMENTS),
-                        floor, size)  # fmt: skip
+        sized = np.clip(np.minimum(np.minimum(gap, wedge) / GAP_ELEMENTS,
+                                   2.0 * np.pi * radii / CIRCLE_SEGMENTS), floor, size)  # fmt: skip
         # below the least size where a gap is narrower than the bulge of its chords: those of
-        # the size sqrt(2 rho gap) bulge by a quarter of it
+        # the size sqrt(2 rho gap) bulge by a quarter of it (but not to a side that the
+        # contour touches, straight and on it at the point of contact)
         points.append(loop)
         bent = np.isfinite(radii)
         bulge = np.full(len(loop), np.inf)
@@ -1748,8 +1896,9 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
             h.append(np.clip(gap / GAP_ELEMENTS, floor, size))
     field = _PointSizes(np.concatenate(points), np.concatenate(h), lower, upper, size, periodic)
     field.refine(sharp, CORNER_REFINEMENT, floor)  # (the fields are singular at sharp corners)
-    # 3. the nodes of the sides: their corners, the crossings, the points graded between;
-    #    those of the upper sides of a periodic box the translates of the lower ones
+    # 3. the nodes of the sides: their corners, the crossings, the points of contact, the
+    #    points graded between; those of the upper sides of a periodic box the translates of
+    #    the lower ones
     xy: list[np.ndarray] = []
     edges: list[tuple[int, int]] = []
     refs: list[int] = []
@@ -1757,8 +1906,9 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
     right: list[bool] = []  # (whether it lies on its right)
     side_nodes: dict[tuple[int, int], tuple[np.ndarray, list[int]]] = {}
     corner: dict[tuple[int, int], int] = {}
-    cuts = [m[1] for piece in pieces for m in (piece[2], piece[3])
-            if m is not None and m[0] == "side"]  # fmt: skip
+    cuts = {kind: sorted({(m[1][0], m[1][2], m[1][1]) for piece in pieces for m in piece[2:4]
+                          if m is not None and m[0] == kind})
+            for kind in ("side", "contact")}  # fmt: skip
     corner_ids: dict[tuple[int, int], int] = {}
 
     def corner_node(i: int, j: int) -> int:
@@ -1770,11 +1920,16 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
     for axis in (0, 1):
         other = 1 - axis
         for side in (0, 1):
-            ts = [t for a, s, t in cuts if a == axis and (s == side or periodic)]
-            ts = np.sort(np.asarray(ts, dtype=float))
-            ts = ts[np.concatenate([[True], np.diff(ts) > tol])] if len(ts) else ts
-            ts = ts[(ts > lower[other] + tol) & (ts < upper[other] - tol)]
-            ts = np.concatenate([[lower[other]], ts, [upper[other]]])
+            ts = [float(lower[other]), float(upper[other])]
+            for a, t, at in cuts["side"]:  # (however near each other, one with its image)
+                if a == axis and (at == side or periodic) and ts[0] + touch < t < ts[-1] - touch:
+                    if len(ts) == 2 or t - ts[-2] > tol:
+                        ts.insert(-1, t)
+            for a, t, at in cuts["contact"]:  # (or a node within the tolerance)
+                if a == axis and (at == side or periodic) and ts[0] < t < ts[-1]:
+                    k = bisect.bisect(ts, t)
+                    if min(t - ts[k - 1], ts[k] - t) > touch:
+                        ts.insert(k, t)
             value = (lower, upper)[side][axis]
 
             def along(s, t0, axis=axis, other=other, value=value):
@@ -1809,29 +1964,18 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
             key, point = value
             if key not in corner_ids:
                 corner_ids[key] = len(xy)
-                for (axis, side), (chain, ids) in side_nodes.items():
-                    # (a corner on a side, where the contour crosses it: the node of the side)
-                    if abs(point[axis] - (lower, upper)[side][axis]) <= 1e3 * tol:
-                        k = int(np.argmin(np.abs(chain - point[1 - axis])))
-                        if abs(chain[k] - point[1 - axis]) <= 1e3 * tol:
-                            corner_ids[key] = ids[k]
-                            break
-                else:
-                    xy.append(point)
+                xy.append(point)
             return corner_ids[key]
         axis, side, t = value
         chain, ids = side_nodes[(axis, side)]
-        k = int(np.argmin(np.abs(chain - t)))
-        if abs(chain[k] - t) > 1e3 * tol:  # pragma: no cover - merged above
-            raise RuntimeError("contour mesh: a crossing off the nodes of its side")
-        return ids[k]
+        return ids[int(np.argmin(np.abs(chain - t)))]
 
     # (a piece that ends off its side, the contour leaving the box at a corner of it)
     for _, _, start, end, *_ in pieces:
-        for kind, value in (m for m in (start, end) if m is not None):
-            if kind == "side":
+        for kind, value in filter(None, (start, end)):
+            if kind != "corner":
                 chain = side_nodes[value[:2]][0]
-                if np.abs(chain - value[2]).min() > 1e3 * tol:
+                if np.abs(chain - value[2]).min() > 1.5 * touch:
                     return None
     # 4. the nodes of the pieces of the contours inside the box, graded, on the surfaces
     for b, path, start, end, perimeter, turned in pieces:
@@ -1864,6 +2008,11 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
                 face[0], face[-1] = face[1], face[-2]
             faces = np.where(face[k] == face[k + 1], face[k], -1)
         inner = bodies[b].onto(at(params), own, faces)
+        # (those within the tolerance of a side, next to a point of contact, left out; an arc
+        # from a side to itself keeps its point farthest from it: no chord along the side)
+        inner = inner[_depths(inner, lower, upper) > touch]
+        if not len(inner) and _depths(0.5 * (path[:1] + path[-1:]), lower, upper)[0] <= tol:
+            inner = path[[int(np.argmax(_depths(path, lower, upper)))]]
         ids = [node(start) if start is not None else len(xy)]
         if start is None:
             xy.append(path[0])
@@ -1893,16 +2042,17 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
     outermost = {b for b, *_ in pieces if level[b] == len(unions) - 1}
     exe = mmg_executable(executable, "mmg2d")
     args = [*_mmg_args(size, 0.5 * shortest, hausdorff, gradation), "-nr", "-nosurf"]
-    # mmg2d inserts the nodes in their order, which may fail among many collinear ones (the
-    # straight sides of struts cut along their axes), or lose an edge: once more in another
-    # order, else the level sets
-    sequence = np.arange(len(xy))
+    # mmg2d inserts the nodes in their order, which may lose an edge, or fail among those
+    # exactly in line (the flank of a fibre beside a side, the straight sides of struts cut
+    # along their axes): once more in another order, the nodes of the contours moved out of
+    # line, by a thousandth of the tolerance at most, else the level sets
+    sequence, given = np.arange(len(xy)), xy
     for attempt in range(2):
         with tempfile.TemporaryDirectory(dir=workdir) as tmp:
             folder = Path(tmp)
             place = np.empty_like(sequence)
             place[sequence] = np.arange(len(sequence))
-            medit.write_mesh(folder / "contours.mesh", xy[sequence], None,
+            medit.write_mesh(folder / "contours.mesh", given[sequence], None,
                              np.zeros((0, 3), dtype=np.int64), edges=place[edges],
                              edge_refs=refs, required_vertices=np.arange(len(xy)),
                              required_edges=np.arange(len(edges)))  # fmt: skip
@@ -1923,7 +2073,11 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
                     warnings.warn(f"contour mesh: {first}; the section is left to the level "
                                   "sets", RuntimeWarning, stacklevel=2)  # fmt: skip
                     return None
-                sequence = np.random.default_rng(0).permutation(len(xy))
+                rng = np.random.default_rng(0)
+                sequence = rng.permutation(len(xy))
+                inside = np.setdiff1d(edges[owner >= 0], edges[owner < 0])
+                given = xy.copy()
+                given[inside] += 1e-3 * tol * rng.uniform(-1.0, 1.0, (len(inside), 2))
     mesh = _kept(mesh, phases)
     if order == 1:
         return mesh
