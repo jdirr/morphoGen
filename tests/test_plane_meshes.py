@@ -11,6 +11,8 @@ and those given in place of the structure's, and the rings of coated and hollow 
 
 from __future__ import annotations
 
+import itertools
+import sys
 import warnings
 
 import numpy as np
@@ -25,6 +27,7 @@ from morphogen.homogenization.materials import isotropic_matrix, rotate_stiffnes
 from morphogen.homogenization.plane import PlaneElasticProblem, PlaneThermalProblem
 from morphogen.io import read_tri_mesh, save_mesh, write_periodic_pairs
 from morphogen.mesh.conforming import mmg_executable
+from morphogen.mesh.contours import contour_mesh
 from morphogen.mesh.curved import curved_triangles
 from morphogen.mesh.triangles import (
     TriMesh,
@@ -1206,36 +1209,44 @@ def test_phases_across_the_gaps_of_a_dense_bed():
 
 @needs_mmg2d
 def test_discs_where_mmg2d_fails(monkeypatch):
-    """The discs given to mmg2d again in another order of their nodes where it fails, or
-    loses an edge; where it does so twice, a warning, None, and plane_mesh meshes them by
-    their contours."""
+    """The discs given to mmg2d again in another order of their nodes where it fails, loses
+    an edge or leaves a triangle of no area that has none across its longest edge; where it
+    does so twice, a warning, None, and plane_mesh meshes them by their contours."""
     from morphogen.mesh import triangles
 
     micro, calls, run = _rods([[0.4, 0.5]], 0.2), [], triangles._run
     exact = np.pi * 0.04
 
-    def failing(times: int, lost: bool = False):
+    def failing(times: int, how: str = "fails"):
         def tried(*args):
             calls.append(args)
             if len(calls) > times:
                 return run(*args)
-            if lost:  # a mesh of the square that holds neither its nodes nor its circle
+            if how == "loses":  # a mesh of the square that holds neither its nodes nor its circle
                 nodes, elements, _, _ = background_triangulation((4, 4), (0.0, 0.0), (1.0, 1.0))
                 return {"Vertices": nodes, "Triangles": elements}
+            if how == "flat":  # one triangle more, on three nodes of a side
+                out = run(*args)
+                flat = np.flatnonzero(out["Vertices"][:, 1] == 0.0)[:3]
+                return {**out, "Triangles": np.vstack([out["Triangles"], flat])}
             raise RuntimeError("mmg2d_O3 failed (exit code 1):\n  -- MMG2D")
 
         calls.clear()
         monkeypatch.setattr(triangles, "_run", tried)
 
-    for lost in (False, True):
-        failing(1, lost)
+    reasons = {
+        "fails": r"mmg2d_O3 failed \(exit code 1\)",
+        "loses": r"mmg2d lost \d+ of the \d+ edges",
+        "flat": "mmg2d left a triangle of no area",
+    }
+    for how, reason in reasons.items():
+        failing(1, how)
         with warnings.catch_warnings():
             warnings.simplefilter("error")
             mesh = disc_mesh(micro, size=0.1, order=2)
         assert len(calls) == 2 and mesh.matching_sides()
         assert mesh.phase_fractions()[1] == pytest.approx(exact, rel=1e-5)
-        failing(2, lost)
-        reason = r"mmg2d lost \d+ of the \d+ edges" if lost else r"mmg2d_O3 failed \(exit code 1\)"
+        failing(2, how)
         with pytest.warns(RuntimeWarning, match=f"disc mesh: {reason}; the section is left to"):
             assert disc_mesh(micro, size=0.1) is None
         assert len(calls) == 2
@@ -1244,6 +1255,66 @@ def test_discs_where_mmg2d_fails(monkeypatch):
         mesh = plane_mesh(micro, size=0.1, order=2)
     assert mesh.metadata["mesher"] == "exact contours (mmg2d)"
     assert mesh.phase_fractions()[1] == pytest.approx(exact, rel=1e-5)
+
+
+def test_triangles_of_no_area_flipped():
+    """Three triangles on the nodes 0 to 3 of a line and the node 4 over it, two of them of no
+    area, one on the longest edge of the other: flipped, in whatever order they come, they
+    leave the fan from the node 4. A RuntimeError where none lies across that edge."""
+    from morphogen.mesh import triangles
+
+    nodes = np.array([[0.0, 0.0], [0.25, 0.0], [0.5, 0.0], [1.0, 0.0], [0.5, 1.0]])
+    for elements in itertools.permutations([(0, 1, 2), (0, 2, 3), (0, 3, 4)]):
+        mesh = TriMesh(nodes, elements, np.zeros(3, dtype=int), (0.0, 0.0), (1.0, 1.0))
+        assert len(triangles._flat(mesh)) == 2
+        triangles._flip_flat(mesh)
+        fan = mesh.elements[np.argsort(mesh.elements.sum(axis=1))]
+        assert np.sort(fan, axis=1).tolist() == [[0, 1, 4], [1, 2, 4], [2, 3, 4]]
+        # (counterclockwise still)
+        assert triangles._signed_areas(nodes, fan).tolist() == [0.125, 0.125, 0.25]
+    mesh = TriMesh(nodes, [(0, 1, 2)], np.zeros(1, dtype=int), (0.0, 0.0), (1.0, 1.0))
+    with pytest.raises(RuntimeError, match="mmg2d left a triangle of no area"):
+        triangles._flip_flat(mesh)
+
+
+@needs_mmg2d
+@pytest.mark.parametrize(("mesher", "gap"), [(disc_mesh, -1.5e-6), (contour_mesh, 0.1)])
+def test_a_triangle_of_no_area_left_by_mmg2d(mesher, gap, monkeypatch):
+    """A triangle of no area on three nodes of a side, as mmg2d leaves one at times, on fine
+    meshes, beneath the first chord of a circle that touches the side: made in its mesh by
+    flipping the edge from a node of the side, the nearest to that point that has two
+    triangles, to the node over it. The mesher flips it back: the triangles are those of
+    mmg2d, the sides match, their middle nodes too, and the disc keeps its area."""
+    module, given = sys.modules[mesher.__module__], []
+    run = module._run
+
+    def triangles(elements):
+        """The triangles, whatever the order of their corners and their own."""
+        return np.unique(np.sort(elements, axis=1), axis=0)
+
+    def flattened(*args):
+        out = run(*args)
+        x, tri = out["Vertices"], np.array(out["Triangles"])
+        given.append(triangles(tri))
+        low = np.flatnonzero(x[:, 1] == 0.0)
+        for node in low[np.argsort(np.abs(x[low, 0] - 0.5))]:
+            about = np.flatnonzero((tri == node).any(axis=1))
+            if len(about) == 2:
+                one, two = tri[about]
+                (a,), (b,) = np.setdiff1d(one, two), np.setdiff1d(two, one)
+                over = np.setdiff1d(np.intersect1d(one, two), node)
+                tri[about] = np.where(one == node, b, one), np.where(two == over, a, two)
+                assert np.all(x[tri[about[1]], 1] == 0.0)
+                return {**out, "Triangles": tri}
+        raise AssertionError("no such node")
+
+    monkeypatch.setattr(module, "_run", flattened)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        mesh = mesher(_rods([[0.5, 0.2 + gap]], 0.2), size=0.1, order=2)
+    assert len(given) == 1 and np.array_equal(triangles(mesh.elements[:, :3]), given[0])
+    assert mesh.matching_sides() and mesh.min_jacobian() >= 0.3
+    assert mesh.phase_fractions()[1] == pytest.approx(np.pi * 0.04, rel=1e-5)
 
 
 @needs_mmg2d

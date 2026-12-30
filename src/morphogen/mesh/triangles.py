@@ -1438,6 +1438,8 @@ CIRCLE_SEGMENTS = 24
 CORNER_REFINEMENT = 8
 #: The reference of the edges of the circles (in the files of mmg2d)
 REF_CIRCLE = 10
+#: The height of a triangle over its longest edge below which its three nodes are in line
+FLAT = 1e-9
 
 
 def disc_sections(micro, z: float | None = None):
@@ -1761,6 +1763,38 @@ def _marched(length: float, at, field: _PointSizes, least: int = 1) -> np.ndarra
     n = max(least, round(len(steps) - 1 + (length - float(steps[:-1].sum())) / steps[-1]))
     cum = np.concatenate([[0.0], np.cumsum(np.resize(steps, n))])
     return cum * length / cum[-1]
+
+
+def _flat(mesh: TriMesh) -> np.ndarray:
+    """The triangles of no area, their three nodes in line: lower than :data:`FLAT` times
+    their longest edge."""
+    p = mesh.nodes[mesh.elements[:, :3]]
+    longest2 = np.max([np.sum((p[:, i] - p[:, j]) ** 2, axis=1) for i, j in TRI6_EDGES], axis=0)
+    return np.flatnonzero(2.0 * mesh.areas() <= FLAT * longest2)
+
+
+def _flip_flat(mesh: TriMesh) -> None:
+    """Flips the triangles of no area out of a mesh of three-node triangles, those that
+    ``mmg2d`` may leave on three nodes of a side beneath the first chord of a contour that
+    touches it: the longest edge of each and the triangle across it give way to the edge from
+    the node on that edge to the opposite corner, two triangles again. A RuntimeError where
+    one is left."""
+    flat = _flat(mesh)
+    for _ in range(len(flat)):
+        for t in flat.tolist():
+            ends = mesh.nodes[mesh.elements[t]]
+            lengths = np.linalg.norm(np.roll(ends, -1, axis=0) - ends, axis=1)
+            a, b, middle = np.roll(mesh.elements[t], -int(np.argmax(lengths)))
+            across = np.flatnonzero(np.isin(mesh.elements, (a, b)).sum(axis=1) == 2)
+            across = np.setdiff1d(across, flat)
+            if len(across) == 1:  # (else after the one across it, flat too)
+                other = mesh.elements[across[0]].copy()
+                mesh.elements[t] = np.where(other == a, middle, other)
+                mesh.elements[across[0]] = np.where(other == b, middle, other)
+                break
+        flat = _flat(mesh)
+    if len(flat):
+        raise RuntimeError("mmg2d left a triangle of no area")
 
 
 def _phases(mesh: TriMesh, points, edges, left, right, rest: int) -> np.ndarray:
@@ -2101,6 +2135,7 @@ def disc_mesh(micro, discs=None, *, size: float, min_size: float | None = None,
                                {"mesher": "exact discs (mmg2d)", "size": size,
                                 "discs": len(centres), "meeting": len(meeting), "z": z}, z=z,
                                thickness=float(domain.lengths[2]))  # fmt: skip
+                _flip_flat(mesh)
                 mesh.phase = _phases(mesh, xy, edges, left, right, rest)
                 break
             except RuntimeError as err:

@@ -14338,7 +14338,9 @@ narrowest gap. The points where the circles cross the sides of the box, or touch
 (within 2·10⁻⁶ of the length of the box), are nodes of both, and those of their images on
 the opposite sides, the nodes of the upper sides the translates of those of the lower sides;
 `mmg2d` meshes the regions within these edges, which it keeps (`-nosurf`), and each triangle
-takes the phase of its region between the circles. The six-node elements have only their
+takes the phase of its region between the circles. A triangle of no area that it may leave on
+three nodes of a side, in the cusp at a point of contact, is flipped with the one across its
+longest edge. The six-node elements have only their
 middle nodes to move onto the circles, at the middles of the arcs. Coated fibres and
 spheres, and hollow ones (the model `coating`, outside or inside), are rings: their
 concentric circles (`disc_layers`; the cuts of the members grown by the thickness of the
