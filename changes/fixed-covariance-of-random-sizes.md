@@ -22,17 +22,18 @@ at a fraction `p` of 0.3:
 Normal laws of a deviation of 0.6 times the mean, cut at 3 times it, missed less: at the distance
 0, 1 % of `p (1 - p)` for `BooleanCylinders` (7 % with round caps) and 3 % for `BooleanAggregates`.
 
-Flat random functions of several components (`MultivariateFunction` with `primary: cylinder`) now
-take the exact probability that a height exceeds a level for the other bounded laws of heights too
-(uniform, LSW, power law). The phases that their theory gives were off by up to 0.04 (0.05 for a cut
-normal law), and a fraction asked at 0.30, which sets a threshold, by up to 0.007 (at a coverage of
-4): their realizations change as well. Flat functions of one component keep their rule for these
-laws, where a fraction asked at 0.30 may be off by 0.01.
+Flat random functions (`primary: cylinder`) now take the exact probability that a height exceeds a
+level, for the other bounded laws of heights too (uniform, LSW, power law). Realizations change
+there as well where a fraction asked sets a threshold: asked at 0.30, it was off by up to 0.01 for
+`CoupledAlternateFunction` and `SequentialCoxFunction` (by its closed form, which is an
+approximation), 0.007 for `BooleanFunction` and `MultivariateFunction` (at a coverage of 4), 0.005
+for `DeadLeavesFunction` and less than 0.002 for the others. The phases that the theory of
+`MultivariateFunction` gives were off by up to 0.04 (0.05 for a cut normal law).
 
 The closed forms are now within 0.1 % of `p (1 - p)`, 0.5 % for the covariances between two
 components of `MultivariateFunction`. The integral ranges are within 0.4 %, 6 % for a
-`DilutionFunction` as high as wide, to which sizes too large to be drawn contribute. Constant sizes
-keep their values, and so do the other bounded laws, flat functions of several components apart.
+`DilutionFunction` as high as wide, to which sizes too large to be drawn contribute. Constant and
+measured sizes keep their values, and so do the other bounded laws, flat random functions apart.
 Most covariances take a few milliseconds more, those of cylinders with round caps 0.3 s for 20
 distances instead of 0.12 s; the flat random functions that change are faster, 6 ms on lines instead
 of 2 s. `MultiBoolean` of two laws of 3000 measured sizes takes 0.5 GB of memory instead of 5.2.

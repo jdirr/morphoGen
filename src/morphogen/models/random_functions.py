@@ -66,6 +66,7 @@ from morphogen.distributions import (
     Distribution,
     _blocks,
     _has_tail,
+    _is_continuous,
     _level_quadrature,
     _size_quadrature,
     _step_quadrature,
@@ -234,7 +235,7 @@ def _mean_union(germs: str, h, r1, r2, w):
 def _mean_shares(primary: str, exponent: float, radius, height, z, strict: bool):
     """``E[m(R f^-1(z / H))] / E[m(R)]`` about points, ``H`` independent of ``R``: the mean share
     of a support where ``H f`` exceeds ``z`` (``>``; ``>=`` unless ``strict``)."""
-    if primary == "cylinder" and _has_tail(height):  # whole supports or nothing
+    if primary == "cylinder" and _is_continuous(height):  # whole supports or nothing
         return 1.0 - height.cdf(z)
     h, wh = _quadrature(height, 48)
     # the radius cancels out: one is enough for the heights that reach a tail
@@ -643,12 +644,6 @@ class _PrimaryModel(Model):
         height is the radius)."""
         return self.radius, self.height
 
-    def _exact_heights(self, law: Distribution) -> bool:
-        """Whether the sections take the exact probabilities of the ``law`` of the heights to
-        exceed the levels: those of flat functions, which are whole supports or nothing, for a
-        law with a tail (the others keep their rules)."""
-        return self.primary == "cylinder" and _has_tail(law)
-
     def _rules(self, laws=None, n: int = 48, levels=None):
         """Nodes and weights of the radius, and of the height (None: the height is the radius)
         of the primary functions (``laws``: those of the model by default), for their sections at
@@ -659,7 +654,7 @@ class _PrimaryModel(Model):
         # the sections of flat functions jump with the height: rules cut at the levels, or many
         # cells, the more when the height is the radius (the jumps are weighted by the supports)
         law, cells = (radius, (4096, 8192)) if height is None else (height, (2560, 64))
-        if levels == () or not self._exact_heights(law):
+        if levels == () or not _is_continuous(law):
             rule = _quadrature(law, 512)
         elif levels is None:
             rule = _quadrature(law, 512, cells)
@@ -687,7 +682,7 @@ class _PrimaryModel(Model):
     def _mean_section(self, z, strict: bool = True, laws=None) -> np.ndarray:
         """``E[m(r(z))]``: the mean measure of the sections at the levels ``z``."""
         radius, height = self._laws() if laws is None else laws
-        if self._exact_heights(radius if height is None else height):
+        if self.primary == "cylinder" and _is_continuous(radius if height is None else height):
             # whole supports, of the heights above z
             (x, w), _ = self._rules(laws, levels=())
             support = np.sum(w * measure(self.germs, x))
@@ -695,7 +690,7 @@ class _PrimaryModel(Model):
                 return support * (1.0 - height.cdf(z))
             (x, w), _ = self._rules(laws)  # in a cell, linear in the probability to exceed z
             p, k = (np.append(0.0, np.cumsum(v[::-1])) for v in (w, w * measure(self.germs, x)))
-            return support * np.interp(1.0 - radius.cdf(z), p, k / k[-1])
+            return support * np.interp(radius._sf(z), p, k / k[-1])
         R, H, w = self._nodes(laws)
         return _mean_over(lambda s: measure(self.germs, self._section(s[:, 0], R, H, strict)), z, w)
 

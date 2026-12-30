@@ -407,26 +407,6 @@ def _active_names(m: int, rule: str) -> dict[int, str]:
     return names
 
 
-class _Component:
-    """A function of one component as one of several: flat ones take the exact probabilities of
-    every continuous law of heights, bounded ones included, as the joint laws do."""
-
-    def _exact_heights(self, law: Distribution) -> bool:
-        return self.primary == "cylinder" and _is_continuous(law)
-
-
-class _BooleanComponent(_Component, BooleanFunction):
-    """A component of a supremum."""
-
-
-class _DeadLeavesComponent(_Component, DeadLeavesFunction):
-    """A component of functions that hide one another."""
-
-
-class _AlternateComponent(_Component, AlternateFunction):
-    """A component of deposits and pits."""
-
-
 @register
 @dataclass(frozen=True)
 class MultivariateFunction(Model):
@@ -572,12 +552,12 @@ class MultivariateFunction(Model):
         else:
             common["volume_fraction"] = float(self.volume_fractions[i])
         if self.combination == "sup":
-            return _BooleanComponent(intensity=intensity, **common)
+            return BooleanFunction(intensity=intensity, **common)
         if self.combination == "first":
-            return _DeadLeavesComponent(**common)
+            return DeadLeavesFunction(**common)
         if self.combination == "alternate":
-            return _AlternateComponent(deposit_fraction=self.deposit_fraction, top=self.top,
-                                       **common)  # fmt: skip
+            return AlternateFunction(deposit_fraction=self.deposit_fraction, top=self.top,
+                                     **common)  # fmt: skip
         return DilutionFunction(intensity=intensity, **common)
 
     @property
