@@ -253,7 +253,8 @@ The measures of configurations and of `morphogen analyze` follow the faces of th
   its walls, `π/4` of that of an isotropic volume.
 * Walls, parallel fibres or planar cells in a box are no section of an isotropic medium: take `π/4`
   of `S_V` and of `boundary_density`, and half of `M_V` for them. So it is for the planar lattices
-  of the templates `hat_lattice`, `penrose_lattice` and `scale_rich_network`.
+  of the templates `hat_lattice`, `penrose_lattice` and `scale_rich_network`, and for the marks of
+  `microcracks`.
 
 `describe`, `identify`, `envelope_test` and `parallel_sets` read an image one voxel thick along z
 as a section, whatever its faces ([theory notes](theory.md) §8, §39, §106, §441).

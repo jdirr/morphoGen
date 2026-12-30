@@ -28,4 +28,6 @@ outputs:
   name: marks
   geometry: [json]
   labels: [vti]
+# boundary_density reads a box one voxel thick as a section of an isotropic medium: the length
+# of the marks per unit area is pi/4 of the value
 analysis: [volume_fraction, cells]
