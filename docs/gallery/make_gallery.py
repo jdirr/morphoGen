@@ -2166,7 +2166,7 @@ def _fronts(left, right, name: str, outdir: Path, options: dict) -> None:
     left.set_title("the front held by the balls", color=INK, fontsize=13)
     # the largest needs in intervals of the last period, extrapolated as the toughness
     needs = [np.array([part.max() for part in np.array_split(g[-(len(g) // path.periods) :], 60)])
-             for g in (path.needed, path.coarse)]  # fmt: skip
+             for g in (path.needed, path.coarse[0])]  # fmt: skip
     at = (np.arange(60) + 0.5) * long / 60
     right.plot(at, 2.0 * needs[0] - needs[1], lw=2.0, color=CURVES[0])
     stem = config(name)["outputs"]["name"]

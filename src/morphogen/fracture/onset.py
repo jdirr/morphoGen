@@ -117,13 +117,15 @@ class CrackPath:
     appears. ``root``: the normal stress at the start of the path (infinite at a sharp corner),
     ``first``: the place among the ``phases`` of that where it starts. :attr:`x` and
     :attr:`stress`: that along the path; ``pores``: the lengths at which it meets a pore or the end
-    of the body. A path goes on beyond the pores that it meets: a crack of a length has broken all
-    the ligaments on its way. Where it follows an interface, its phase is the pair of those that it
-    separates, as weak and as brittle as the weaker of the two unless given its own numbers.
+    of the body; ``by_force``: whether its unit load is made of forces, not of stresses or strains.
+    A path goes on beyond the pores that it meets: a crack of a length has broken all the ligaments
+    on its way. Where it follows an interface, its phase is the pair of those that it separates
+    (``(0, 1)``), as weak and as brittle as the weaker of the two unless given its own numbers, by
+    this pair in any order or by its name (``"0-1"``).
 
     :meth:`onset` applies the criterion, for any strength and toughness; :meth:`scaled` is the
-    path of a geometrically similar body, so that one path tells the whole size effect
-    (:meth:`size_effect`)."""
+    path of a geometrically similar body under the same unit load, so that one path tells the whole
+    size effect (:meth:`size_effect`)."""
 
     length: np.ndarray
     released: np.ndarray
@@ -140,19 +142,11 @@ class CrackPath:
     openings: np.ndarray | None = None
     pores: tuple = ()
     first: int = 0
+    by_force: bool = False
 
     def _by_phase(self, value, name: str) -> np.ndarray:
         """A strength or a toughness, a number or a map of the phases, for each phase."""
-        if isinstance(value, Mapping):
-            sides = [(p,) if p in value or not isinstance(p, tuple) else p for p in self.phases]
-            missing = sorted({p for pair in sides for p in pair if p not in value})
-            if missing:
-                raise ValueError(f"{name}: none for phase(s) {missing}, which the path crosses")
-            value = [min(value[p] for p in pair) for pair in sides]
-        out = np.broadcast_to(np.asarray(value, dtype=float), (len(self.phases),))
-        if not np.all((out > 0) & np.isfinite(out)):
-            raise ValueError(f"{name}: positive numbers")
-        return out
+        return _by_phase(value, self.phases, name)
 
     def loads(self, strength, toughness, *, stress: str = "point"):
         """The least load of each condition for the cracks of each :attr:`length`: that at which
@@ -236,19 +230,24 @@ class CrackPath:
         return bool(np.nanmin(opening) < -0.02 * np.nanmax(np.abs(opening)))
 
     def scaled(self, factor: float) -> CrackPath:
-        """The path of the same body ``factor`` times as large, under the same stresses."""
+        """The path of the same body ``factor`` times as large under the same unit load: the same
+        stresses, or the same forces (by unit thickness), which make stresses ``factor`` times as
+        small."""
         c = float(factor)
         if not (math.isfinite(c) and c > 0):
             raise ValueError("factor: a positive number")
-        return replace(self, length=c * self.length, released=c * c * self.released,
-                       crossed=c * self.crossed, pull=c * self.pull,
-                       x=None if self.x is None else c * self.x,
+        s = 1 / c if self.by_force else 1.0  # (what becomes of the stresses)
+        return replace(self, length=c * self.length, released=(c * s) ** 2 * self.released,
+                       crossed=c * self.crossed, least=s * self.least, pull=c * s * self.pull,
+                       root=s * self.root, x=None if self.x is None else c * self.x,
+                       stress=None if self.stress is None else s * self.stress,
                        start=None if self.start is None else tuple(c * v for v in self.start),
-                       openings=None if self.openings is None else c * self.openings,
+                       openings=None if self.openings is None else c * s * self.openings,
                        pores=tuple(c * v for v in self.pores))  # fmt: skip
 
     def size_effect(self, factors, strength, toughness, *, stress: str = "point") -> list[Onset]:
-        """The onsets in the bodies ``factors`` times as large as that of the path."""
+        """The onsets in the bodies ``factors`` times as large as that of the path, under the same
+        unit load (:meth:`scaled`)."""
         return [self.scaled(c).onset(strength, toughness, stress=stress)
                 for c in np.atleast_1d(np.asarray(factors, dtype=float))]  # fmt: skip
 
@@ -258,6 +257,43 @@ def _single(length, released, least, pull, root, modulus, stress=None) -> CrackP
     crossed, least, pull = length[:, None, None], least[:, None], pull[:, None]
     return CrackPath(length, released, crossed, least, pull, root, modulus=modulus, x=length,
                      stress=stress)  # fmt: skip
+
+
+def _phase_map(value: Mapping, name: str) -> dict:
+    """A strength or a toughness by phase, its keys the phases and the sorted pairs of those that
+    the interfaces separate, given as ``(1, 0)`` or ``"0-1"``."""
+    out: dict = {}
+    for key, number in value.items():
+        parts = key.split("-") if isinstance(key, str) else key
+        try:
+            phases = tuple(sorted(int(p) for p in np.atleast_1d(parts)))
+        except (TypeError, ValueError):
+            phases = ()
+        if len(phases) not in (1, 2) or len(set(phases)) < len(phases):
+            raise ValueError(f"{name}: the phases, and the pairs of those that an interface "
+                             f"separates ('0-1'), got {key!r}")  # fmt: skip
+        phases = phases if len(phases) == 2 else phases[0]
+        if phases in out:
+            raise ValueError(f"{name}: {key!r} is given twice")
+        out[phases] = float(number)
+    return out
+
+
+def _by_phase(value, phases, name: str) -> np.ndarray:
+    """A strength or a toughness, a number or a map of the phases, for each of the ``phases`` that a
+    path crosses, or of the pairs of them whose interface it follows: those of the weaker of the two
+    unless the interface has its own."""
+    if isinstance(value, Mapping):
+        value = _phase_map(value, name)
+        sides = [(p,) if p in value or not isinstance(p, tuple) else p for p in phases]
+        missing = sorted({p for pair in sides for p in pair if p not in value})
+        if missing:
+            raise ValueError(f"{name}: none for phase(s) {missing}, which the path crosses")
+        value = [min(value[p] for p in pair) for pair in sides]
+    out = np.broadcast_to(np.asarray(value, dtype=float), (len(phases),))
+    if not np.all((out > 0) & np.isfinite(out)):
+        raise ValueError(f"{name}: positive numbers")
+    return out
 
 
 def _positive(**values) -> None:

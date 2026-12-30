@@ -364,6 +364,15 @@ def test_homogenize_the_plane():
         PlaneElasticProblem(porous, voids, "subc")
 
 
+def test_fractions_of_a_mesh_without_its_pores():
+    """A phase left out of a mesh leaves the others their shares of the box, as in 3D."""
+    mesh = _square(8, phase=lambda xy: (xy[:, 0] < 0.25).astype(np.int64))
+    assert mesh.phase_fractions() == pytest.approx({0: 0.75, 1: 0.25})
+    solid = mesh.phase == 0
+    porous = TriMesh(mesh.nodes, mesh.elements[solid], mesh.phase[solid], mesh.lower, mesh.upper)
+    assert porous.phase_fractions() == pytest.approx({0: 0.75})
+
+
 # -- the runs ------------------------------------------------------------------------------
 
 

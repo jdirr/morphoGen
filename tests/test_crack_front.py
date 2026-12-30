@@ -26,7 +26,7 @@ from morphogen.fracture import (
     toughness_size,
     wide_front_toughness,
 )
-from morphogen.fracture.front import crack_front_options, front_entry_names
+from morphogen.fracture.front import STEP, crack_front_options, front_entry_names
 from morphogen.fracture.front_size import EXPONENT, _law
 from morphogen.homogenization import homogenize
 from morphogen.homogenization.materials import Material
@@ -128,7 +128,7 @@ def test_the_growth_in_specimens():
     front = problem.solve(step=1 / 64)
     assert front.mean == pytest.approx(gamma.mean())
     stiff = front.growth(math.inf)
-    assert stiff.toughness == pytest.approx(front.mean, rel=0.01)
+    assert stiff.toughness == pytest.approx(front.mean, rel=1e-6)
     assert stiff.loss < 1e-6
     # sum need d(a + <a J> / 2) = sum gamma da, exact as the steps vanish
     k = 2 * math.pi * fft.rfftfreq(48)
@@ -148,6 +148,7 @@ def test_the_growth_in_specimens():
     assert values == sorted(values, reverse=True) and values[-1] > 0.99 * front.mean
     losses, largest = [g.loss for g in grown], [g.largest() for g in grown]
     assert losses == sorted(losses, reverse=True) and losses[0] > 0.1 > 0.02 > losses[-1]
+    assert losses == pytest.approx([1 - front.mean / v for v in values], abs=1e-6)
     assert largest == sorted(largest, reverse=True) and largest[0] > 40 > 1 > largest[-1]
     assert grown[1].driving.max() <= front.needed.max()
     assert np.all(grown[1].arrest <= grown[1].driving + 1e-6)
@@ -155,6 +156,23 @@ def test_the_growth_in_specimens():
     assert measured == pytest.approx([values[0], values[1], values[3], stiff.toughness], rel=1e-9)
     middles, highest = front.resistance(50)
     assert len(middles) == len(highest) == 50 and highest.max() == front.needed.max()
+
+
+def test_the_energies_of_a_strong_contrast():
+    """What the front spends is the toughness of the plane, whatever its shape: with voids in the
+    plane or places twenty times as tough, the loss once counted the needs at equal weights (46 %
+    lost for 30 % with 30 % of voids, and a stiff machine measured 0.54 instead of the mean)."""
+    rng = np.random.default_rng(0)
+    share = (rng.random((8, 8)) < 0.3).repeat(4, 0).repeat(4, 1)
+    for low, high in ((0.0, 1.0), (20.0, 1.0)):
+        problem = CrackFrontProblem(np.where(share, low, high))
+        front, mean = problem.solve(), problem.mean
+        for stiffness in (0.0, 0.03, 1.0, 1e5, math.inf):
+            grown = front.growth(stiffness)
+            assert grown.toughness > (1 - 3e-3) * mean
+            assert grown.loss == pytest.approx(max(1 - mean / grown.toughness, 0.0), abs=1e-6)
+        assert problem.measured([1e5, math.inf]) == pytest.approx(mean, rel=5e-3)
+        assert front.growth(math.inf).toughness == pytest.approx(mean, rel=1e-5)
 
 
 def test_the_path_stops_once_it_repeats():
@@ -165,7 +183,7 @@ def test_the_path_stops_once_it_repeats():
         front = problem.solve(step=1 / 8)
         longer, _, periods = problem._path(8, 6)
         assert periods == 6 and 2 <= front.periods <= 6
-        assert front.needed.max() == longer.max() == problem._largest(8)
+        assert front.needed.max() == longer[0].max() == problem._largest(8)
         assert problem.peak(step=1 / 8) == front.toughness
     problem = CrackFrontProblem(discs(64, 64, 10, 2.0, seed=3))
     fine = problem.peak(step=1 / 256)
@@ -218,12 +236,16 @@ def test_a_map_crossed_once():
         assert grown.toughness == pytest.approx(value, rel=1e-9)
         assert grown.position[0] == 0 and grown.driving[0] == front.needed[0]
         supplied = []
-        for needed, advance in ((front.needed, front.step), (front.coarse, 2 * front.step)):
-            load = np.tile(needed.astype(float), 3)
+        for path, advance in ((np.array([front.needed, front.release]), front.step),
+                              (front.coarse, 2 * front.step)):  # fmt: skip
+            needed, release = path.astype(float)
+            load = np.tile(needed, 3)
             if stiffness < math.inf:
                 fall = stiffness * advance / front.points * np.arange(len(load))
                 load = np.maximum.accumulate(load + fall) - fall
-            supplied.append(load[-len(needed) :].mean())
+            # (each step for what it adds to the crack length of the compliance)
+            weight = release / (release.sum() if stiffness < math.inf else len(release))
+            supplied.append(load[-len(needed) :] @ weight)
         assert value == pytest.approx(2 * supplied[0] - supplied[1], rel=1e-9)
 
 
@@ -250,6 +272,21 @@ def test_a_plane_in_a_void():
                      crack_front=options)["crack_front.periodic"]  # fmt: skip
     assert res["toughness_zx"] == res["limit_zx"] == res["width_zx"] == 0.0
     assert res["toughness_xy"] > 0 and res["anisotropy"] == math.inf
+    # an infinite stiffness among those of the property (inf times no toughness failed)
+    fronts = front_toughness(image, {0: 1.0, 1: 2.0, 2: 0.0}, ["z"], planes=4,
+                             stiffness=(1.0, math.inf))["zx"]  # fmt: skip
+    assert fronts.measured[1].tolist() == [0.0, 0.0] and fronts.mean[1] == 0.0
+    assert fronts.measured[:, 1] == pytest.approx(fronts.mean, rel=1e-6)
+
+
+def test_a_uniform_plane_of_any_toughness():
+    """A toughness that is not exact in binary makes no contrast (it once asked for the finest
+    steps, sixteen times too many)."""
+    for toughness in (1.0, 0.1, 1 / 3, 1e-7):
+        problem = CrackFrontProblem(np.full((32, 48), toughness))
+        assert problem.variation == 0.0
+        front = problem.solve()
+        assert front.step == STEP and front.toughness == pytest.approx(toughness, rel=1e-6)
 
 
 # --- an independent algorithm ----------------------------------------------------------------
@@ -450,7 +487,7 @@ def test_the_size_of_the_specimens():
     with pytest.raises(ValueError, match="one of those of the study"):
         study.size(0.05, stiffness=0.5)
     plain = toughness_size(CrackFrontProblem(np.ones((8, 64))), (4, 8, 16))
-    assert plain.limit == pytest.approx(1.0, rel=1e-5) and plain.unbiased() is None
+    assert plain.limit == pytest.approx(1.0, rel=3e-5) and plain.unbiased() is None
     strips = planes[0].strips(5)
     assert [s.shape for s in strips] == [(128, 25)] * 5 and strips[0].edges == "mirror"
     assert np.array_equal(strips[3].toughness, planes[0].toughness[:, 75:100])

@@ -15,7 +15,7 @@ those measured on smooth and on cracked specimens.
   from pores of a millimetre to a tenth of a micrometre: the finer the pores, the stronger, up to
   the strength of the glass over the section that they leave.
 
-    python examples/crack_onset.py                  # all of them: about a minute
+    python examples/crack_onset.py                  # all of them: about two minutes
     python examples/crack_onset.py notches plates   # those named
 """
 

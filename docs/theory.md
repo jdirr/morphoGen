@@ -43957,9 +43957,10 @@ from each to the next (`growth`).
 
 * A soft machine ($G' = 0$, a dead load) must supply the largest $g$: the *toughness* of the plane
   for this direction of growth, the threshold of depinning of the front.
-* A very stiff one follows $g$, whose mean is $\langle\gamma\rangle$, what the front spends. The two
-  are equal exactly when the crack length is that of the compliance:
-  $\sum g\,\Delta(\bar a + \tfrac12\langle aJ\rangle) = \sum \langle\gamma\,\Delta a\rangle$.
+* A very stiff one follows $g$ and measures $\langle\gamma\rangle$, all that the front spends:
+  $\sum g\,\Delta(\bar a + \tfrac12\langle aJ\rangle) = \sum \langle\gamma\,\Delta a\rangle$. The
+  energies supplied are counted along this crack length, the one that the compliance of the specimen
+  gives, to which a point adds $1 + J$ times the area that it opens.
 * Between them, the energy supplied that the fracture does not spend is lost in the jumps.
 
 **When to stop.** A front never passes another that is ahead of it under a load at least as large
@@ -44049,8 +44050,9 @@ pass or stop within 1 % of the same toughness at both orders, when their amplitu
 *Checks* (`tests/test_crack_front.py`). Layers, bands, and a wave of toughness along the growth in a
 thick body and in a plate, in closed form; a front too stiff to bow out, which needs the mean of the
 toughest line, and one whose points ignore each other, which needs the mean over the points of the
-toughest pixel ahead of each (an upper bound for any front); the balance of the energy above; the
-paths against six periods, those of short maps against more of them; the relaxation of a front by
+toughest pixel ahead of each (an upper bound for any front); the balance of the energy above, with
+voids and with a material twenty times as tough as the other too; the paths against six periods,
+those of short maps against more of them; the relaxation of a front by
 explicit steps under a constant load, which passes at 1.006 times the toughness and stops at 0.994;
 the growth against its definition for five stiffnesses; the exponent of the roughness, 0.39 (Rosso &
 Krauth 2002), within 0.06.
@@ -44098,8 +44100,8 @@ The exponent is that of the pinned elastic lines: a front $W$ long is rough over
 $\sim W^{\zeta}$, $\zeta = 0.39$ (Rosso & Krauth 2002), and the threshold of depinning approaches
 its limit as $W^{\zeta-1}$. The unloading of the specimen over that height, $G' W^{\zeta}$, follows
 the same power, whence one limit for all the shapes. On planes of 64 diameters, one limit and this
-exponent fit the four stiffnesses together from 8 or 16 diameters on (reduced $\chi^2$ of 1.09, 0.71
-and 0.55 for discs 1.5, 2 and 3 times as tough); the exponents 0.5, 0.75 and 1 fit worse. Near
+exponent fit the four stiffnesses together from 8 or 16 diameters on (reduced $\chi^2$ of 1.09, 0.76
+and 0.57 for discs 1.5, 2 and 3 times as tough); the exponents 0.5, 0.75 and 1 fit worse. Near
 $s \approx 0.7$, $A(s) = 0$: a specimen of that shape measures the toughness of a wide one, whatever
 its width.
 
@@ -44115,9 +44117,9 @@ them):
 
 | Discs | $s = 0$ | $s = 0.3$ | $s = 1$ | $s = 3$ | no size effect at $s$ = |
 | --- | --- | --- | --- | --- | --- |
-| 1.5 times as tough | 71 (56) | 6.2 (4.1) | 4.1 (2.5) | 8.9 (6.4) | 0.62 |
-| 2 times | 146 (114) | 22 (14) | 8.4 (4.3) | 25 (18) | 0.73 |
-| 3 times | 224 (176) | 70 (40) | 22 (8.5) | 53 (33) | 0.82 |
+| 1.5 times as tough | 71 (56) | 6.1 (4.1) | 4.1 (2.5) | 8.9 (6.4) | 0.62 |
+| 2 times | 146 (114) | 22 (14) | 8.4 (4.4) | 25 (18) | 0.73 |
+| 3 times | 224 (176) | 69 (39) | 22 (8.8) | 53 (33) | 0.81 |
 
 The shape of the specimen is worth more than its size: a double cantilever beam four times as long
 as it is wide ($s = 1$) needs a width of eight diameters where a dead load needs 150.
@@ -44313,13 +44315,13 @@ cylindrical pores (`examples/crack_onset.py pores`):
 
 | Radius of the pores (µm) | 1000 | 100 | 10 | 1 | 0.1 |
 | --- | --- | --- | --- | --- | --- |
-| First crack (MPa) | 17.3 | 25.8 | 40.0 | 49.9 | 62.9 |
-| Its length over the radius | 0.03 | 0.33 | 2.0 | 12.9 | 14.0 |
+| First crack (MPa) | 17.3 | 25.8 | 39.9 | 49.1 | 62.3 |
+| Its length over the radius | 0.03 | 0.33 | 2.0 | 13.0 | 14.8 |
 
 Large pores crack where the stress peaks. Fine ones share a crack that breaks several ligaments at
 once, and the strength tends to that of the section left by the pores on the weakest line. In the
-last column that line comes back to its own pore: it cuts the cell through and any energy is
-available.
+last column the crack crosses the cell but for less than a radius: this last ligament gives way as
+it narrows, which frees the energy that the crack costs, and breaks in turn.
 
 **Point or mean.** At a notch and at a hole the two statements of the condition on the stress are at
 most some 15 % apart. On 38 notches of seven materials (gathered by Tanné et al. 2018) the first is
@@ -44338,8 +44340,8 @@ mean unless told otherwise.
 
 **Which line?** From up to 48 places where the tension peaks, in 13 directions, a cell has some 600
 lines; each costs a solution. Around large pores the most stressed place decides. Around fine ones
-the straight lines from the two most stressed places ask for more than the weakest line: up to 1.5
-times its load for pores of 10 µm in radius, 1.7 times for 1 µm, four times for 0.1 µm. All the
+the straight lines from the two most stressed places ask for more than the weakest line: up to 1.8
+times its load for pores of 10 µm in radius, 2.6 times for 1 µm, six times for 0.1 µm. All the
 lines are therefore ranked first, by the state of the uncracked cell (`fracture.onset_lines`): the
 traction on the line, and the energy of a crack in the medium homogenized,
 
@@ -44351,13 +44353,34 @@ $D$ the extent of the first pore behind the start, $p$ the period along the line
 ligament between the crack (with the pores that it met) and its images, $t$ the macroscopic traction
 and $E_n$ the modulus of the cell across the line (a third at least of its modulus under its own
 load: pores may cut the cell into strips that bear this load and have next to no stiffness across
-them). It is within a factor of two or three, enough to choose. The finite elements then compute the
-straight lines from the two most stressed places and the first ones of the ranking, eight in all,
-the next ones too while their estimates are within 10 % of the least load found, and turn the best.
-Against the 300 lines from 24 places of each of fourteen cells (1 to 17 pores, 8 to 38 % of them,
-tensions and shears, five sizes), the load found is that of the weakest line, or less, to within
-0.4 % in 68 cases of 70, and 1.3 and 3.6 % above it in the two others. Three times as many lines
-find nothing weaker, but for 0.5 % in one case.
+them). It is within a factor of two or three, enough to choose. A crack short against its pore has
+the energy of one at a straight edge or, if this is more, of one across a strip as wide as the
+ligament before the next pore, under the force and the moment that it bears (Tada, Paris & Irwin
+2000).
+
+Two more places start lines. At a *sharp corner* of a pore or of a notch the stress has no limit:
+that of the elements depends on their size. From every corner the lines are ranked up to 60° to
+both sides of the normal to the tension, with $k\,x^{\lambda-1}$ near the root and the constant
+$\psi$ of the opening. And a straight *interface* that ends at a pore is followed from there, with
+the strength and the toughness that it may have of its own.
+
+The finite elements then compute the straight lines from the two most stressed places and the first
+ones of the ranking, eight in all, the next ones too while their estimates are within 20 % of the
+least load found. They turn the best one, and up to two others whose loads are within 5 % of the
+least: the best line of the first round is not always the best in the end. A crack that cuts through
+a ligament does not start where the stress peaks, but where the ligament is thin: between two pores
+a fifth of their radius apart, under an oblique tension, the lines from the peak may ask for 15 %
+more. The first lines of the ranking are therefore slid along the edges of their pores, and so are
+the best ones by the finite elements.
+
+How good is this search? In fourteen cells (1 to 17 round pores, 8 to 38 % of them, tensions and
+shears, five sizes), it was compared with 300 lines from 24 places of each cell, and with the first
+ones of the lines from every tenth of a radius along all the pores, turned. In 68 cases of 70 its
+load is within 0.5 % of the least one known, in the two others 0.9 and 1.9 % above it; it is up to
+29 % below the weakest of the 300 lines. In 25 bodies with sharp corners (square and polygonal
+pores, honeycombs, thin walls, V-notches; four sizes, both statements of the strength), it was
+compared with the cracks from every corner in every direction, 10° apart and then 5° about the
+weakest: at most 0.6 % above it, up to 11 % below.
 
 **Against tests, without any fit.** The strength and the toughness are those measured on smooth and
 cracked specimens (`examples/crack_onset.py`). Notches in PMMA, critical intensity in MPa
@@ -44386,11 +44409,15 @@ The peak of the stress alone gives 23 and 10 MPa for all of them.
 the edge of a hole against the exact ones, within 0.3 %; a crack through two pores against a
 solution for each length, to $10^{-6}$; the energies of a cell against its stiffness once cracked,
 for one phase and two, to $10^{-7}$; the same cell cut elsewhere; a body twice as large and twice as
-tough; paths that bend, that graze a pore, that start in a thin ligament; the search against every
-line; the tests above.
+tough; paths that bend, that graze a pore, that start in a thin ligament; a strip against its
+handbook; the search against every line, at a small sharp notch, in thin walls, along a weak
+interface and in a ligament where it is thin; the tests above.
 
 *Limits.* A plane problem: a corner in space has a crack whose front is still to be found. Straight
-cracks, whose lips are free (`Onset.closed` tells when they would press). In a periodic cell every
+cracks, whose lips are free (`Onset.closed` tells when they would press): of the interfaces, the
+straight ones that end at a pore are followed (a warning tells if none does), a curved one is
+crossed. They start at an edge, not inside the solid. The load found is an upper bound: a line that
+the search did not try may break a little sooner. In a periodic cell every
 cell cracks alike, which a solid with fine pores need not do. The first crack is not always the end
 of the body: compare `arrest` and `peak`. No plasticity at the notch, and a load that grows slowly.
 

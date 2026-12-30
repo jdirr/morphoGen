@@ -28,9 +28,10 @@ the next (:meth:`CrackFront.growth`):
 
 * a soft machine (``G' = 0``, a dead load) must supply the largest ``g``: the ``toughness`` of
   the plane for this direction of growth (the depinning threshold);
-* a very stiff one follows ``g``, whose mean is that of the toughness of the plane, ``<gamma>``:
-  what the front spends (exactly so when the crack length is that of the compliance, ``a + <a
-  J> / 2``: ``sum g d(a + <a J> / 2) = sum gamma da``);
+* a very stiff one follows ``g`` and measures the mean toughness of the plane, ``<gamma>``, all
+  that the front spends: ``sum g d(a + <a J> / 2) = sum gamma da``, the energies counted along the
+  crack length that the compliance gives, ``a + <a J> / 2`` (to which the advance of a point adds
+  ``1 + J`` times its area);
 * between them, the energy released that the fracture does not spend goes to the jumps
   (``loss``).
 
@@ -121,21 +122,22 @@ _CHUNK = 1 << 20
 
 
 @njit(cache=True, fastmath=True, nogil=True)
-def _march(weak, rows, turn, sub, periodic, q, inv, pos, state, need, order):
+def _march(weak, rows, turn, sub, periodic, q, inv, pos, state, need, release, order):
     """Advance the point of the front that needs the least, once for each element of ``need``
-    (its need) and ``order`` (the point). ``weak``: the inverse of the toughness of the pixels
-    (growth, front); ``rows``: the changes of ``q = 1 + J`` along the front when a point advances
-    by a step, a row by point, or (``turn``) that of the point 0 twice, which turns; ``pos``: the
-    steps made by each point, ``inv`` the inverse toughness ahead of it; ``state``: the next
-    point. Returns the number of advances: fewer when a point reaches the end of a map that does
-    not repeat. The largest ``q inv`` is found on the bits of single precision numbers, whose
-    order is that of integers (which the compiler vectorizes)."""
+    (its need), ``release`` (its ``q``) and ``order`` (the point). ``weak``: the inverse of the
+    toughness of the pixels (growth, front); ``rows``: the changes of ``q = 1 + J`` along the
+    front when a point advances by a step, a row by point, or (``turn``) that of the point 0
+    twice, which turns; ``pos``: the steps made by each point, ``inv`` the inverse toughness ahead
+    of it; ``state``: the next point. Returns the number of advances: fewer when a point reaches
+    the end of a map that does not repeat. The largest ``q inv`` is found on the bits of single
+    precision numbers, whose order is that of integers (which the compiler vectorizes)."""
     nx, n = weak.shape
     p = np.empty(n, dtype=np.float32)
     bits = p.view(np.int32)
     j = state[0]
     for count in range(len(need)):
         need[count] = 1.0 / (q[j] * inv[j])
+        release[count] = q[j]
         order[count] = j
         pos[j] += 1
         if pos[j] % sub == 0:
@@ -338,13 +340,17 @@ class CrackFront:
         The coefficient of variation of the toughness of the plane.
     needed, order
         The energy release rate that each step needs and the point of the front that makes it.
+    release
+        The energy release rate at this point over that of the straight front, ``1 + J``: a step
+        meets the toughness ``needed release``.
     step
         The advance of a point at each step (a length).
     spacing
         The sizes of the pixels along the growth and along the front.
     coarse
-        The needs along the path of a front that makes steps twice as long: the scalars of the
-        result are extrapolated from both (``toughness = 2 max(needed) - max(coarse)``).
+        ``needed`` and ``release`` (two rows) along the path of a front that makes steps twice as
+        long: the scalars of the result are extrapolated from both (``toughness = 2 max(needed) -
+        max(coarse[0])``).
     periods
         The number of periods of the map that the path crosses. The growth is steady over the last
         one, at whose two ends the front is the same: the others forget the straight front of the
@@ -355,6 +361,7 @@ class CrackFront:
     mean: float
     variation: float
     needed: np.ndarray = field(repr=False)
+    release: np.ndarray = field(repr=False)
     order: np.ndarray = field(repr=False)
     points: int
     step: float
@@ -400,7 +407,8 @@ class CrackFront:
         if not stiffness >= 0:
             raise ValueError("growth: a non-negative stiffness")
         advance = self.step / self.points
-        released, rests, *fine = self._released(self.needed, advance, stiffness)
+        path = np.stack([self.needed, self.release])
+        released, rests, *fine = self._released(path, advance, stiffness)
         *_, supplied, spent = self._released(self.coarse, 2.0 * advance, stiffness)
         supplied, spent = 2.0 * fine[0] - supplied, 2.0 * fine[1] - spent
         ends = np.r_[rests[1:], len(released)]
@@ -409,20 +417,20 @@ class CrackFront:
                       released[ends - 1], (ends - rests) * advance, self.width, supplied,
                       loss)  # fmt: skip
 
-    def _released(self, needed, advance: float, stiffness: float) -> tuple:
-        """Along a path: the energy release rate that the specimen supplies at each step, the steps
-        that leave a rest, and the means of the energies supplied and spent over the steady
-        growth, that of the last period repeated without end."""
-        g, last = needed.astype(float), len(needed) // self.periods
+    def _released(self, path, advance: float, stiffness: float) -> tuple:
+        """Along a path (its needs and its releases): the energy release rate that the specimen
+        supplies at each step, the steps that leave a rest, and the energies supplied and spent
+        per unit area over the steady growth, that of the last period repeated without end."""
+        (g, release), last = path.astype(float), path.shape[1] // self.periods
+        spent = float(g[-last:] @ release[-last:]) / last  # (the toughness that the steps meet)
         if math.isinf(stiffness):
-            mean = float(g[-last:].mean())
-            return g, np.arange(len(g)), mean, mean
+            return g, np.arange(len(g)), spent, spent
         fall = stiffness * advance * np.arange(len(g))
         load = np.maximum.accumulate(g + fall)
         rests = np.flatnonzero(np.r_[True, load[1:] > load[:-1]])
         before = load[-1] - stiffness * advance * last  # (what the period before has reached)
-        supplied = np.maximum(load[-last:], before) - fall[-last:]
-        return load - fall, rests, float(supplied.mean()), float(g[-last:].mean())
+        supplied, share = np.maximum(load[-last:], before) - fall[-last:], release[-last:]
+        return load - fall, rests, float(supplied @ share / share.sum()), spent
 
     def resistance(self, points: int = 200) -> tuple[np.ndarray, np.ndarray]:
         """The resistance curve in ``points`` intervals of the mean position: their middles, and
@@ -554,7 +562,8 @@ class CrackFrontProblem:
     @property
     def variation(self) -> float:
         """The coefficient of variation of the toughness of the plane."""
-        return float(self.toughness.std() / self.mean) if self.mean > 0 else 0.0
+        same = np.ptp(self.toughness) <= 1e-12 * self.mean  # (but for the rounding of its mean)
+        return 0.0 if same else float(self.toughness.std() / self.mean)
 
     def release(self, front, order: int = 1) -> np.ndarray:
         """The energy release rate along a ``front`` (the position of its points) over its mean:
@@ -594,10 +603,10 @@ class CrackFrontProblem:
         return np.maximum(self.toughness, VOID * self.toughness.max())
 
     def _steps(self, sub: int, size: int):
-        """The path of the front, straight at first, by steps of ``1 / sub`` pixel: their needs,
-        the points that make them and the steps made by each point so far, by parts of ``size``
-        steps at most that stop at the ends of the periods of the map. Without end in a map that
-        repeats, to its other side in one that does not."""
+        """The path of the front, straight at first, by steps of ``1 / sub`` pixel: their needs
+        and their releases, the points that make them and the steps made by each point so far, by
+        parts of ``size`` steps at most that stop at the ends of the periods of the map. Without
+        end in a map that repeats, to its other side in one that does not."""
         nx, n = self.shape
         gamma = self._gamma()
         void = not gamma.any()  # (crossed for nothing)
@@ -607,16 +616,17 @@ class CrackFrontProblem:
         state = np.array([int(np.argmax(inv))])
         period, done = nx * n * sub, 0
         size = min(size, period)
-        need, order = np.empty(size, dtype=np.float32), np.empty(size, dtype=np.int32)
+        need, release = np.empty((2, size), dtype=np.float32)
+        order = np.empty(size, dtype=np.int32)
         while self.periodic or done < period:
             checkpoint()
             left = min(size, period - done % period)
             made = _march(weak, rows, self._turn, sub, self.periodic, q, inv, pos, state,
-                          need[:left], order[:left])  # fmt: skip
+                          need[:left], release[:left], order[:left])  # fmt: skip
             done += made
             if void:
                 need[:made] = 0.0
-            yield need[:made], order[:made], pos
+            yield need[:made], release[:made], order[:made], pos
             if made < left:
                 break
 
@@ -627,7 +637,7 @@ class CrackFrontProblem:
         meets it within a period and the distance by which it lags behind its mean."""
         nx, n = self.shape
         period, done, largest, lag = nx * n * sub, 0, -math.inf, 0.0
-        for need, _, pos in self._steps(sub, max(period // 16, 1)):
+        for need, *_, pos in self._steps(sub, max(period // 16, 1)):
             done += len(need)
             largest = max(largest, float(need.max()))
             lag = max(lag, float(pos.mean() - pos.min()))
@@ -648,15 +658,15 @@ class CrackFrontProblem:
         return bool(same) or (crossed - 2) * ahead >= 2.0 * lag
 
     def _path(self, sub: int, periods: int = 2, more: bool = True) -> tuple:
-        """The needs and the points of the path: once through a map that does not repeat, or over
-        a number of ``periods`` of one that does, and ``more`` until the growth is steady. And the
-        number of periods."""
-        needs, orders, done, crossed, lag = [], [], 0, 1, 0.0
+        """The path (its needs and its releases, two rows) and its points: once through a map that
+        does not repeat, or over a number of ``periods`` of one that does, and ``more`` until the
+        growth is steady. And the number of periods."""
+        paths, orders, done, crossed, lag = [], [], 0, 1, 0.0
         period = self.shape[0] * self.shape[1] * sub
         ends = np.zeros(self.shape[1], dtype=np.int64)
         kind = np.uint16 if self.shape[1] <= 65535 else np.int32
-        for need, order, pos in self._steps(sub, min(max(period // 16, 1), _CHUNK)):
-            needs.append(need.copy())
+        for need, release, order, pos in self._steps(sub, min(max(period // 16, 1), _CHUNK)):
+            paths.append(np.stack([need, release]))
             orders.append(order.astype(kind))
             done += len(need)
             lag = max(lag, float(pos.mean() - pos.min()))
@@ -665,7 +675,7 @@ class CrackFrontProblem:
                 if crossed >= periods and (not more or self._settled(sub, pos, ends, crossed, lag)):
                     break
                 ends = pos.copy()
-        return np.concatenate(needs), np.concatenate(orders), crossed
+        return np.concatenate(paths, axis=1), np.concatenate(orders), crossed
 
     def _supplied(self, sub: int, stiffness: np.ndarray) -> np.ndarray:
         """The energy that specimens of these stiffnesses release per unit area of crack over the
@@ -676,8 +686,10 @@ class CrackFrontProblem:
         fall = stiffness * self.spacing[0] / (sub * n)
         out = np.zeros(len(fall))
         held = np.flatnonzero((fall > 0) & np.isfinite(fall))
-        # the running maxima of g + G' a, and their sum less that of G' a, over a period
-        highest, total, largest, spent = np.zeros(len(fall)), np.zeros(len(fall)), 0.0, 0.0
+        # the running maxima of g + G' a; over a period, the sums of what they leave without G' a,
+        # each step counted for its release, of these releases, and of the toughness met
+        highest, total = np.zeros(len(fall)), np.zeros(len(fall))
+        largest, share, spent = 0.0, 0.0, 0.0
         start, ends = highest.copy(), np.zeros(n, dtype=np.int64)
 
         def follow(need, steps):
@@ -689,11 +701,13 @@ class CrackFrontProblem:
                 highest[i] = load[-1]
                 yield i, load
 
-        for need, _, pos in self._steps(sub, size):
-            g, steps = need.astype(float), np.arange(done, done + len(need), dtype=float)
-            largest, spent = max(largest, float(g.max())), spent + float(g.sum())
+        for need, release, _, pos in self._steps(sub, size):
+            g, q = need.astype(float), release.astype(float)
+            steps = np.arange(done, done + len(need), dtype=float)
+            largest = max(largest, float(g.max()))
+            share, spent = share + float(q.sum()), spent + float(g @ q)
             for i, load in follow(g, steps):
-                total[i] += load.sum() - fall[i] * steps.sum()
+                total[i] += (load - fall[i] * steps) @ q
             done += len(need)
             lag = max(lag, float(pos.mean() - pos.min()))
             if self.periodic and done % period == 0:
@@ -702,19 +716,18 @@ class CrackFrontProblem:
                 if self._settled(sub, pos, ends, done // period, lag, alike):
                     break
                 start, ends = highest.copy(), pos.copy()
-                total[:], spent = 0.0, 0.0
-        length = period if self.periodic else done
+                total[:], share, spent = 0.0, 0.0, 0.0
         if not self.periodic and len(held):  # crossed once: the end of the curve before its start
             before, steps = highest - fall * done, 0
             highest[:] = 0.0
-            for need, *_ in self._steps(sub, size):
+            for need, release, *_ in self._steps(sub, size):
                 for i, load in follow(need, np.arange(steps, steps + len(need), dtype=float)):
-                    total[i] += np.maximum(before[i] - load, 0.0).sum()
+                    total[i] += np.maximum(before[i] - load, 0.0) @ release
                 steps += len(need)
                 if np.all(highest[held] >= before[held]):
                     break
-        out[held] = total[held] / length
-        out[fall == 0], out[np.isinf(fall)] = largest, spent / length
+        out[held] = total[held] / share
+        out[fall == 0], out[np.isinf(fall)] = largest, spent / (period if self.periodic else done)
         return out
 
     def solve(self, *, step: float | None = None) -> CrackFront:
@@ -726,15 +739,15 @@ class CrackFrontProblem:
         and ``2 step``: for obstacles of ten pixels or more some 0.3 % away at the default step (at
         the most 0.7 %), and 0.1 % at 1/128 (0.25 %); 1 % for bands of two pixels. The default is
         :data:`STEP`, or shorter when the advance of a point by a step would change its energy
-        release rate by more than half the standard deviation of the toughness. Memory: 8 bytes by
-        step (``2 nx n / step`` of them, for two periods)."""
+        release rate by more than half the standard deviation of the toughness. Memory: 14 bytes
+        by step (``2 nx n / step`` of them, for two periods)."""
         sub = self._sub(step)
-        needed, order, periods = self._path(sub)
+        path, order, periods = self._path(sub)
         coarse, _, others = self._path(sub // 2, periods)
         if others > periods:  # (steps twice as long may take a period more)
-            needed, order, periods = self._path(sub, others, more=False)
-        toughness = 2.0 * float(needed.max()) - float(coarse.max())
-        return CrackFront(toughness, self.mean, self.variation, needed, order, self.shape[1],
+            path, order, periods = self._path(sub, others, more=False)
+        toughness = 2.0 * float(path[0].max()) - float(coarse[0].max())
+        return CrackFront(toughness, self.mean, self.variation, *path, order, self.shape[1],
                           self.spacing[0] / sub, self.spacing, coarse, periods)  # fmt: skip
 
     def peak(self, *, step: float | None = None) -> float:
@@ -972,7 +985,8 @@ def front_toughness(image, toughness, normals=("x", "y", "z"), *, planes: int = 
 
     def solve(task):
         problem = sections.problem(*task, **options)
-        fall = stiffness * problem.mean / (problem.shape[1] * problem.spacing[1])
+        scale = problem.mean / (problem.shape[1] * problem.spacing[1])
+        fall = [s * scale if s < math.inf else s for s in stiffness]  # (0 for a plane in a void)
         return np.r_[problem.mean, problem.measured(np.r_[0.0, fall], step=step)]
 
     done, out = _each(solve, tasks), {}
