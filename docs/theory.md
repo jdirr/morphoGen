@@ -273,18 +273,21 @@ lines is $P_L = S_V/2$.
   angle of the Voronoi cells of $\pm d/|d|$ on the unit sphere (3 axes: $w = 1/3$; 13
   directions: axes 0.0916, face diagonals 0.0740, body diagonals 0.0704 for cubic
   voxels).
-* **An image one voxel thick** stands for one of two things:
-  * In a box, it is a plane section, such as a micrograph. It holds the lines of its plane
-    alone. Their mean, each direction weighted by its sector of the circle, gives
-    $S_V = 2\langle P_L\rangle = \frac{4}{\pi} L_A$ of an isotropic medium (Saltykov), with
-    $L_A$ the length of the boundaries per unit area. Up to 1.6.0 the directions across the
+* **An image one voxel thick** is read on the lines of its plane alone (4 of the 13
+  directions), each direction weighted by its sector of the circle. The length of its
+  boundaries per unit area is $L_A = \frac{\pi}{2}\langle P_L\rangle$. The image stands for one
+  of two things:
+  * In a box, it is a plane section, such as a micrograph, of an isotropic medium (Saltykov):
+    $S_V = 2\langle P_L\rangle = \frac{4}{\pi} L_A$. Up to 1.6.0 the directions across the
     thickness counted for zero, and $S_V$ was a third of this on cubic voxels.
   * Periodic, it repeats along its thickness, like the cell of parallel fibres. Its boundaries
-    are walls, and $S_V = L_A$. The 13 directions are kept there. They fall short of $L_A$ by
-    2 % on cubic voxels, and by up to 11 % on voxels much thicker than their sides.
+    are walls, and $S_V = L_A$. Up to 1.6.0 the 13 directions were kept there. They fell short
+    of $L_A$ by 2 % on cubic voxels, and by up to 11 % on voxels much thicker than their sides;
+    the 4 of the plane are unbiased (discs of random radii and centres: within 0.1 % on average
+    from a radius of 9 pixels, 1 % rms at 9 pixels).
 * Biases, both tested:
   * the quadrature is exact for isotropic structures and has up to 7 % error for
-    planes aligned with the grid;
+    planes aligned with the grid (5 % for walls along the pixels of a planar cell);
   * chords shorter than a voxel are missed, which biases the estimate low by roughly
     $h/\bar\ell$.
 
@@ -4281,8 +4284,12 @@ genus). `minkowski` gives their densities `V_V`, `S_V`, `M_V` and `χ_V`; `M_V =
 (Crofton), `χ_A` the Euler characteristic per unit area of the plane sections normal to
 the three axes, counted like `χ` in 3D (pixels − pairs of 4-neighbours + 2 × 2 blocks;
 exact on average for isotropic structures, the mean of three planes otherwise). An image one
-voxel thick in a box is one section, that of its plane. No section gives `χ_V`: for such an
-image it stays the Euler characteristic of the voxels over their volume.
+voxel thick is one section, that of its plane (§8). In a box, `M_V = 2π χ_A` is that of an
+isotropic medium; no section gives its `χ_V`, which stays the Euler characteristic of the
+voxels over their volume. A periodic one stands for a medium that does not vary along its
+thickness: a plane at the angle `θ` to its own cuts `χ_A |cos θ|`, half of `χ_A` on average, so
+that `M_V = π χ_A` (a cylinder of radius `R`, of mean curvature `1/2R`: `π` per unit length),
+and `χ_V = 0`.
 `minkowski_curves` gives the four densities of the excursion sets `{Z > u}` of a
 grey-level image, and `parallel_sets` those of a phase eroded and dilated by balls, all
 their levels counted in one pass (§441). Closed forms: Miles' formulae for Boolean models

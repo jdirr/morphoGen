@@ -362,7 +362,7 @@ def _functionals(level: np.ndarray, count: int, spacing, periodic: bool, *,
     :func:`~morphogen.analysis.morphology.minkowski`. ``section``: of an image one voxel thick
     along z, those of its plane (see :func:`parallel_sets`)."""
     from morphogen.analysis.surface import DIRECTIONS_13, _test_lines
-    from morphogen.analysis.topology import _section_axes
+    from morphogen.analysis.topology import _sections
     from morphogen.kernels.filtrations import CUBES, PAIRS, SQUARES, VOXELS, count_cells
 
     shape, h = level.shape, np.asarray(spacing, dtype=float)
@@ -393,14 +393,15 @@ def _functionals(level: np.ndarray, count: int, spacing, periodic: bool, *,
         euler = flat(2)
         curvature = 2.0 * math.pi * euler
     else:
+        lines, weights, ratio = _test_lines(shape, h, periodic)
         surface = np.zeros(count)
-        for d, w in zip(*_test_lines(shape, h, periodic), strict=True):
+        for d, w in zip(lines, weights, strict=True):
             surface += w * crossings(DIRECTIONS_13.index(d))
-        surface *= 2.0
+        surface *= ratio
         euler = voxels - pairs[:3].sum(axis=0) + squares.sum(axis=0) - cubes
         euler = euler / float(np.prod(np.asarray(shape) * h))
-        axes = _section_axes(shape, periodic)
-        curvature = 2.0 * math.pi * np.mean([flat(a) for a in axes], axis=0)
+        axes, ratio = _sections(shape, periodic)
+        curvature = ratio * np.mean([flat(a) for a in axes], axis=0)
     return {
         "volume_fraction": voxels / level.size,
         "specific_surface": surface,

@@ -26,4 +26,6 @@ outputs:
   name: network
   geometry: [json]
   image: [vti]
+# specific_surface reads a box one voxel thick as a section of an isotropic medium: the walls
+# of this network, extruded along z, have pi/4 of the value
 analysis: [volume_fraction, specific_surface, connectivity]
