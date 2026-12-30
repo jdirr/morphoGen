@@ -47,7 +47,7 @@ capacity is $T(B) = 1 - \exp(-\theta\,\mathbb{E}|K \oplus \check B|)$ (Matheron 
 * **Integral range** of the indicator:
   $A_3 = \frac{1}{p q}\int_{\mathbb{R}^3} (C(h) - p^2)\,dh = \frac{q}{p}\int_0^{2R_{max}} 4\pi h^2 \left(e^{\theta \mathbb{E}[K(h)]} - 1\right) dh$.
   When $p \to 0$, $A_3$ tends to the grain volume (tested).
-* **Random radii.** Expectations over the radius distribution use quantile quadrature. The
+* **Random radii.** Expectations over the radius distribution use the quadrature of the law. The
   covariogram and the integral range of spheres take a rule that goes further into the tail of
   an unbounded law (96 nodes, Gauss–Legendre in $-\ln P(R > x)$ up to the largest radius
   drawn): there, few spheres carry much of $\mathbb{E}[R^3]$ and most of $\mathbb{E}[R^6]$. The
@@ -56,8 +56,16 @@ capacity is $T(B) = 1 - \exp(-\theta\,\mathbb{E}|K \oplus \check B|)$ (Matheron 
   coefficient of variation of 0.2, 1/3 and 0.6 was 2, 13 and 64 % too small, and $C(0)$ below
   $p$ by 0.4, 1.5 and 9 % of $p q$ (at $p = 0.3$). Now $C(h)$ is that of the closed form within
   0.002 % of $p q$, and the integral range within 0.4 %. Cylinders, Poisson fibres and aggregates
-  of random sizes keep the quantiles: at a coefficient of variation of 0.6 their $C(0)$ misses $p$
-  by 5, 3 and 13 % of $p q$, at 0.2 by 0.4, 0.2 and 1.2 %.
+  of random sizes take such a rule too. With quantiles of equal probability, as up to 1.6.0, their
+  $C(0)$ missed $p$ by 5, 3 and 13 % of $p q$ at a coefficient of variation of 0.6, and by 0.4, 0.2
+  and 1.2 % at 0.2; it is now within 0.06 %. Aggregates of such grains, asked at a fraction of
+  0.10, came out at 0.117: their mean volume, which gives the intensity, was too small. For these
+  models a normal law cut at a largest size is a bounded law, and keeps its quantiles: with a
+  deviation of 0.6 times the mean and a cut at 3 times the mean or beyond, $C(0)$ still misses $p$
+  by 1 % of $p q$ (flat caps), 3 % (aggregates) and 7 % (round caps). The theory of transparent,
+  coloured and iterated dead leaves, packings of leaves, Poisson polyhedra of random intensities,
+  coated spheres, harmonic structures, osteons and roughness transfer keeps the quantiles too: at
+  0.6, the integral range of transparent leaves is 65 % too small, the coating of spheres 27 %.
 * **Spheres:** $\mathbb{E}[V] = \frac43\pi\mathbb{E}[R^3]$ and $\mathbb{E}[S] = 4\pi \mathbb{E}[R^2]$.
 * **Cylinders** of radius $r$ and length $\ell$:
   * flat caps: $V = \pi r^2 \ell$ and $S = 2\pi r \ell + 2\pi r^2$;
@@ -130,7 +138,7 @@ $h$ and $u$:
 * cylinders of radius $r$ and length $l$ (flat caps): $K(h) = (l - |h\cdot
   u|)_+\,\mathrm{lens}_r(|h \times u|)$ (Peyrega et al. 2009, eq. 15, their longitudinal
   covariogram of transversely isotropic wood fibres), the expectations over the lengths
-  and radii apart (32 quantiles of each);
+  and radii apart (32 nodes of each, up to the tail of an unbounded law, §1);
 * spherocylinders: $K(h) = \int \mathrm{lens}(|h \times u|; \rho(z), \rho(z - |h\cdot
   u|))\,dz$, the sections of the two grains at the height $z$ along their axes being
   disks of the radii of the profile, $r$ along the axis and $\sqrt{r^2 - z^2}$ over the
@@ -139,8 +147,9 @@ $h$ and $u$:
   \frac12\sqrt{(\rho_1 + \rho_2 - d)(d + \rho_1 - \rho_2)(d - \rho_1 + \rho_2)(d + \rho_1 +
   \rho_2)}$ (the smaller disk when it lies in the other), by Gauss–Legendre (24 nodes)
   over the six pieces between the ends of the axes and of the caps and the height where
-  the facing caps have equal sections, exact on the cylinders (6 quantiles of each size
-  when random).
+  the facing caps have equal sections, exact on the cylinders (6 nodes of each size when
+  random; for unbounded laws, the cylinders as above and what the caps add to them, in the
+  mean over 15 radii and 9 lengths).
 
 The mean over the axes depends on the angle $b$ only (`orientations.angle_weights`). Every
 law has a quadrature (`quadrature(n)`, weights summing to 1): Gauss–Legendre in $\cos t$

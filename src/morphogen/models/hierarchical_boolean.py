@@ -29,7 +29,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from morphogen import theory
-from morphogen.distributions import Constant, Distribution
+from morphogen.distributions import Constant, Distribution, _size_quadrature
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
@@ -225,7 +225,7 @@ class HierarchicalBoolean(Model):
     def _union(self, h) -> np.ndarray:
         """``E μ(A' ∪ A'_h) = 2 E V - E K(h)`` of the spheres."""
         h = np.abs(np.asarray(h, dtype=float))
-        x, w = self.radius.quadrature(256)
+        x, w = _size_quadrature(self.radius, 256)
         w = w / np.sum(w)
         k = np.sum(w * theory.sphere_covariogram(h[..., None], x), axis=-1)
         return 2.0 * self._grain_volume() - k
@@ -261,7 +261,7 @@ class HierarchicalBoolean(Model):
             e2 = np.cross(e1, np.eye(3)[np.argmin(np.abs(e1))])
         e2 = e2 / np.linalg.norm(e2)
         c = np.stack([pts @ e1, pts @ e2], axis=1)  # the centres in their plane
-        x, w = self.radius.quadrature(64)
+        x, w = _size_quadrature(self.radius, 64)
         x, w = np.asarray(x, dtype=float), np.asarray(w, dtype=float) / np.sum(w)
         pairs = [np.linalg.norm(h1), np.linalg.norm(h2), np.linalg.norm(h2 - h1)]
         total = 0.0
@@ -328,7 +328,7 @@ class HierarchicalBoolean(Model):
         return contrast**3 * s * (triple - q * float(np.sum(pairs)) + 2.0 * q**3)
 
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
-        x, w = self.intensity.quadrature(256)
+        x, w = _size_quadrature(self.intensity, 256)
         w = w / np.sum(w)
         q = float(self.laplace(self._grain_volume()))
         return {
@@ -338,7 +338,7 @@ class HierarchicalBoolean(Model):
         }
 
     def expected_count(self, domain: Domain) -> float:
-        x, w = self.intensity.quadrature(256)
+        x, w = _size_quadrature(self.intensity, 256)
         return self.occupancy * float(np.sum(w * x) / np.sum(w)) * domain.volume
 
     # -- realizations ------------------------------------------------------------------
