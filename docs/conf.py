@@ -73,10 +73,11 @@ html_css_files = ["gallery.css", "site.css"]
 html_js_files = ["site.js"]
 
 
-# a literal, within a paragraph, to leave as it is; or a reference to a Python object
+# a literal, within a paragraph, to leave as it is; or a reference to a Python object: its
+# role and its text
 REFERENCE = re.compile(
     r"``(?:(?!\n\n).)+?``(?!`)"
-    r"|:(?:py:)?(?:attr|class|const|data|exc|func|meth|mod|obj|type):`[^`]+`",
+    r"|:(?:py:)?(attr|class|const|data|exc|func|meth|mod|obj|type):`([^`]+)`",
     re.DOTALL,
 )
 
@@ -105,6 +106,56 @@ def _summary(obj) -> str:
     return summary[:-1] if summary.endswith("::") else summary
 
 
+def _full_name(scope, name: str) -> str | None:
+    """The full name of what a short name (``solve``, ``Material.from_config``) names in a
+    module or in a class, None if it names nothing there. A function or a class that the
+    module imports tells where it comes from (``link_where_defined``). A property or a field
+    that a class inherits does not: the name of a member starts with the class that defines
+    it."""
+    *path, last = name.split(".")
+    for part in path:
+        scope = getattr(scope, part, None)
+    if inspect.ismodule(scope) and hasattr(scope, last):
+        found = getattr(scope, last)
+        return found.__name__ if inspect.ismodule(found) else f"{scope.__name__}.{last}"
+    for cls in getattr(scope, "__mro__", ()):
+        if (
+            last in vars(cls)
+            or last in inspect.get_annotations(cls)  # a field without a default
+            or last in getattr(cls, "__static_attributes__", ())  # set by a method (Python 3.13)
+        ):
+            return f"{cls.__module__}.{cls.__qualname__}.{last}"
+    return None
+
+
+def full_names(text: str, obj) -> str:
+    """The summary of an object with the short names of its references in full, for the page
+    of a package. A short name holds in the class that the summary describes, else in its
+    module. On the page of the package, Sphinx looks it up in the package: it finds nothing,
+    with no warning, or another object of that name. The name of a function, a class or a
+    constant is looked up in the module first: the class may have a member of that name. The
+    text that the page displays, and the names found in neither, stay as they are."""
+    module = inspect.getmodule(obj)
+
+    def in_full(match):
+        role, content = match.groups()
+        if role is None:  # a literal
+            return match.group()
+        title, _, name = content.removesuffix(">").rpartition("<")
+        name = name.lstrip("~.").removesuffix("()")
+        first, second = (obj, module) if role in ("attr", "meth") else (module, obj)
+        full = _full_name(first, name) or _full_name(second, name)
+        if full is None or name.startswith("morphogen."):
+            return match.group()
+        if not title:  # what Sphinx displays of a name alone
+            title = name.rpartition(".")[2] if content.startswith("~") else name
+            if role in ("func", "meth") or content.endswith("()"):
+                title += "()"
+        return f":{role}:`{title.rstrip()} <{full}>`"
+
+    return REFERENCE.sub(in_full, text)
+
+
 def _title(name: str) -> str:
     return f"{name}\n{'=' * len(name)}\n"
 
@@ -119,7 +170,7 @@ def _package_page(name: str, children: list[str]) -> str:
             continue  # the modules (below) and the data
         home = obj.__module__
         if home != name and is_public_module(home):
-            summary = _summary(obj)
+            summary = full_names(_summary(obj), obj)
             target = f"{home}.{obj.__qualname__}"
             links.append(f"* :py:obj:`{attr} <{target}>`" + (f" — {summary}" if summary else ""))
         else:  # defined here, or in a module left out: documented on this page
