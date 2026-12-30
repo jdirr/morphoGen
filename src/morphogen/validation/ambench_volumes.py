@@ -60,9 +60,10 @@ VOLUMES = {
         (242.35, 139.73, 104.44),
     ),
 }
+#: The DOI of the record of the answers of AMB2025-02
+TENSION_DOI = "10.18434/mds2-3735"
 #: The answers of AMB2025-02 (IN718 along Z), mean and standard deviation of eight specimens:
 #: Young's modulus (GPa), 0.2 % yield and tensile strengths (MPa), strain at the strength
-TENSION_DOI = "10.18434/mds2-3735"
 TENSION = {"modulus": (123.6, 5.9), "yield": (690.7, 3.1), "strength": (951.6, 9.2),
            "strain": (0.247, 0.020)}  # fmt: skip
 CURVES = _NIST + "mds2-3735/answers-raw%20tensile%20data.zip"

@@ -195,6 +195,7 @@ def _weaire_phelan() -> list:
             if np.all((0.5 * (p + q) > -1e-9) & (0.5 * (p + q) < 1.0 + 1e-9))]  # fmt: skip
 
 
+#: The unit cells of struts known by a name (:func:`unit_cell_struts`).
 CELLS = (
     "cubic", "bcc", "fcc", "octet", "kelvin", "diamond", "pyrochlore", "octahedral",
     "rhombic_dodecahedron", "fluorite", "truncated_cube", "isotruss", "weaire_phelan",

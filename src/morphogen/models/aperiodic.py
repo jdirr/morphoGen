@@ -512,11 +512,12 @@ def _hex(x: float, y: float) -> tuple[float, float]:
     return x + 0.5 * y, _H * y
 
 
+#: The vertices of the hat on the triangular lattice of its kites (:func:`_hex`).
+_HAT_LATTICE = ((0, 0), (-1, -1), (0, -2), (2, -2), (2, -1), (4, -2), (5, -1), (4, 0), (3, 0),
+                (2, 2), (0, 3), (0, 2), (-1, 2))  # fmt: skip
 #: The hat of Smith, Myers, Kaplan and Goodman-Strauss (2024): eight kites of the
 #: [3.4.6.4] Laves tiling, its thirteen sides of lengths 1 and √3 (one of length 2, two
 #: collinear kite edges), its vertices counterclockwise, in the units of its short sides.
-_HAT_LATTICE = ((0, 0), (-1, -1), (0, -2), (2, -2), (2, -1), (4, -2), (5, -1), (4, 0), (3, 0),
-                (2, 2), (0, 3), (0, 2), (-1, 2))  # fmt: skip
 HAT = np.array([_hex(*v) for v in _HAT_LATTICE])
 #: The hat with the middle of its side of length 2 (fourteen vertices): the tilings of hats
 #: are then edge to edge.

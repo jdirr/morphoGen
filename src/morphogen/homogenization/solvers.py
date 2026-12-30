@@ -43,6 +43,7 @@ from morphogen.stopping import checkpoint
 
 log = logging.getLogger("morphogen")
 
+#: The number of unknowns up to which ``auto`` is ``direct`` (``amg`` above)
 DIRECT_LIMIT = 6_000
 #: The sparse LU keeps the pivot of the diagonal, which the ordering of the unknowns has
 #: chosen for the least fill, unless it is below this share of the largest entry of its

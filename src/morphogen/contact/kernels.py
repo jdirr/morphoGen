@@ -44,6 +44,7 @@ FACING = -0.25
 FACING_OWN = 0.6
 #: The state of a slave point (the last: the share of its weight that presses)
 S_LAMBDA, S_FACE, S_XI, S_ETA, S_TX, S_TY, S_TZ, S_WORK, S_GAP, S_PRESSURE, S_SHARE = range(11)
+#: The number of values of the state of a slave point
 STATE = 11
 #: The kinds of rigid obstacles
 PLANE, SPHERE, CYLINDER, CONE = 0, 1, 2, 3

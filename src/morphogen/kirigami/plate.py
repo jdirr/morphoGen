@@ -47,7 +47,9 @@ from scipy.sparse.linalg import eigsh, splu
 
 log = logging.getLogger(__name__)
 
+#: The loading modes (see the module)
 MODES = ("clamped", "roller", "biaxial")
+#: The laws of the stretching of a membrane: St Venant-Kirchhoff, compressible neo-Hookean
 LAWS = ("svk", "neo-hookean")
 
 # Dunavant's rule of degree 4 on the triangle: barycentric points and weights (sum 1)

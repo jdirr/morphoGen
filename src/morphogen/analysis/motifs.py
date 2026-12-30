@@ -41,6 +41,7 @@ from scipy import ndimage
 
 from morphogen.seeding import SeedLike, make_rng
 
+#: The canonical cells of :func:`motif_cell`.
 MOTIFS = (
     "hexagon",
     "squashed_honeycomb",

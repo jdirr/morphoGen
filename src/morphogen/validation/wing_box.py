@@ -82,8 +82,9 @@ WING_BOX = {
 }
 #: The PDF of the report on NASA's Technical Reports Server (it redirects to a copy)
 REPORT_URL = "https://ntrs.nasa.gov/api/citations/20040200977/downloads/20040200977.pdf"
-#: Its size in bytes and its SHA-256 sum
+#: The size of the PDF of the report, in bytes
 REPORT_SIZE = 10254467
+#: The SHA-256 sum of the PDF of the report
 REPORT_SHA256 = "0d48c10b2639cdea9427c4cefc250c390802e181d574e79cc7f3845d05b52469"
 
 #: IM7/VR56-19 (psi): the moduli of Table 3-1 and of the coupons (Tables 2-1 to 2-3), the

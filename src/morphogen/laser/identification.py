@@ -74,8 +74,10 @@ FLOW_NAMES = {
     "voce": ("sigma0", "Q", "b"),
     "swift": ("sigma0", "K", "n"),
 }
-#: The parameters of the criteria, by their number of coefficients
+#: The parameters of the criterion of Hill (1948): the Lankford coefficients
 HILL_NAMES = ("r0", "r45", "r90")
+#: The parameters of the criterion Yld2000-2d: the yield stresses over that along the rolling
+#: direction, the Lankford coefficients and the biaxial ratio
 YLD_NAMES = ("s45", "s90", "sb", "r0", "r45", "r90", "rb")
 
 

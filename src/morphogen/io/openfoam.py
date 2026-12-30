@@ -1304,6 +1304,7 @@ def _solver_log(directory: Path, kind: str) -> str | None:
 #: The share of the iterations of a periodic flow over which its pressure gradient and
 #: flow rate must not change to count as converged (at least :data:`STATIONARY_LAST`)
 STATIONARY_SHARE = 0.05
+#: The least number of iterations that :data:`STATIONARY_SHARE` stands for
 STATIONARY_LAST = 20
 
 
