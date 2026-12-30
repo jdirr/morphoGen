@@ -42753,6 +42753,46 @@ needs the mean of the toughness that it meets, at any order. Fronts relaxed unde
 pass or stop within 1 % of the same toughness at both orders, when their amplitudes differ by 3 to
 8 %.
 
+**Against the closed forms of Gao & Rice (1989).** They write the first order for $K$,
+$K(z) = \bar K\,(1 + J/2)$, and stop the front where it is $K_c$: the equations above for the map of
+$K_c$, its heights halved, hence the same solver. On rows of rectangles two and three times as tough
+($K_c$), it finds their load of deep ones, the mean of $K_c$ along the front, within 0.05 %, and
+that of shallow ones, which break once the front reaches their rear, within 1 % (rectangles ten
+pixels deep at least). Rows of discs half as wide as their spacing need 1.50 and 2.50 times the
+$K_c$ of the rest, as published, when theirs is twice and four times as high; their four arrays of
+discs, 1.46, 1.76, 1.88 and 1.29 times for 1.55, 1.71, 1.87 and 1.30 (the first, relaxed by
+explicit steps too, stays 6 % lower). The two forms agree for weak contrasts. That of $G$ is the
+right one where the front breaks all the obstacles of a row at once, since the mean of $G(z)$ is
+$\bar G$ at every order: with twice the $K_c$ over half of the front, the load is
+$\bar K = \sqrt{2.5} = 1.58$, where the form of $K$ says 1.5.
+
+**How tough the tough places can be.** A real front that cannot break a place closes up behind it and
+leaves it as an island. The front $a(z)$ of this section, of small slope, breaks everything.
+`tests/any_front.py` follows fronts of any shape, by finite perturbations (Rice 1989; Bower & Ortiz
+1990): at each small advance, both $K$ and the kernel through which the points of the front hold one
+another change. The toughnesses are energies here, the squares of the ratios of $K_c$.
+
+* *Up to 3 times as tough as the rest*, both fronts need the same: within 0.1 % for discs in one
+  row, whatever their size, 0.5 % for the discs of the table of patterns, 2 % for its triangles.
+* *At 6 times*, the first order is a little high: by 2.7 % for discs ten diameters apart, 2 % for
+  three, 1 % for two. Bower & Ortiz (1991) publish 2.34 for discs 5.8 times as tough, 3.3 diameters
+  apart; the front of any shape needs 2.38, the first order 2.43.
+* *Beyond*, the front goes round the discs, under a load that no longer depends on their toughness:
+
+| Diameter of the discs over their spacing | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 |
+| --- | --- | --- | --- | --- | --- |
+| Load that takes the front round them ($\bar G$) | 1.5 | 2.2 | 3.0 | 4.2 | 5.7 |
+| published (Bower & Ortiz 1991; the last, Fares 1989) | | 2.0 | 2.8 | | 5.5 |
+| Discs that it leaves behind are tougher than | 7.3 | 8.2 | 9.6 | 11 | 13 |
+| published | | 7.8 | 8.1 | | 12 |
+
+The first order goes on rising instead, as $1 + w(c - 1)$ for a row of discs of toughness $c$ and of
+diameter $w$ times their spacing. The toughness of a real plane rises again too, but later, once the
+islands hold the crack behind its front: from $c = 12.5$ for $w = 0.2$, and as $2.4\,w^2 c$ from
+$c = 50$ for discs in a square array that stay bonded to the rest (Bower & Ortiz 1991, eq. 3.7),
+less than the first order as long as $w < 0.42$. `front_toughness`, and with it the property
+`crack_front`, warns from a contrast of 8 (`ROUND`).
+
 *Checks* (`tests/test_crack_front.py`). Layers, bands, and a wave of toughness along the growth in a
 thick body and in a plate, in closed form; a front too stiff to bow out, which needs the mean of the
 toughest line, and one whose points ignore each other, which needs the mean over the points of the
@@ -42761,12 +42801,15 @@ voids and with a material twenty times as tough as the other too; the paths agai
 those of short maps against more of them; the relaxation of a front by
 explicit steps under a constant load, which passes at 1.006 times the toughness and stops at 0.994;
 the growth against its definition for five stiffnesses; the exponent of the roughness, 0.39 (Rosso &
-Krauth 2002), within 0.06.
+Krauth 2002), within 0.06; the rectangles of Gao & Rice; rows of discs, 3 and 6 times as tough and
+unbreakable, and four of the patterns above against the front of any shape, itself checked on waves
+against the second order and by the mean of its energy release rate.
 
 *Limits.* One elastic solid: the phases differ by their toughness alone. A crack in mode I, which
 stays in its plane, with a front of small slope. A tough place that the front leaves behind
-unbroken, an island that bridges the crack, is out of its reach: for strong contrasts the toughness
-computed is that of a front that breaks everything. No plasticity, and no wave: a slow crack.
+unbroken, an island that bridges the crack, is out of its reach: from a contrast of some 8 on
+(energies), the toughness computed is that of a front that breaks everything, a rough estimate, too
+high where the tough places are sparse. No plasticity, and no wave: a slow crack.
 
 ## 437. The size of the specimens that measure a toughness (`fracture.front_size`)
 
@@ -43098,6 +43141,23 @@ m$^{1-\lambda}$:
 | Leguillon (2002), by finite elements | 0.40 | 0.43 | 0.47 | 0.72 | 1.72 |
 | Measured (gathered by Leguillon) | 0.41 | 0.44 | 0.57 | 0.89 | 1.91 |
 
+The last three are the means of 44 beams that Dunn, Suwito & Cunningham (1997) broke in bending,
+with notches of four depths. From the finite elements of these beams (`body_path`), the loads of the
+tests give their critical intensities within 0.7 %. The closed form is 9 to 19 % lower. One reason is
+that the root of a real notch is not sharp: its radius is below 25 µm there, about this at 60° and
+much less at 90 and 120°, and the crack that appears is as short, 9 to 20 µm. Computed loads over
+measured ones, means of the four depths (the stress at every point; its mean gives 2 to 12 % less):
+
+| Radius of the root | 60° | 90° | 120° |
+| --- | --- | --- | --- |
+| 0 | 0.84 | 0.82 | 0.92 |
+| 12.7 µm | 0.92 | 0.88 | 0.95 |
+| 25.4 µm | 0.98 | 0.92 | 0.98 |
+
+A root as round as the crack is long thus raises the load by 6 % (120°) to 17 % (60°): mesh it. The
+rest is within what is known of this PMMA, its toughness to 12 % and its strength to 16 % (standard
+deviations).
+
 Plates 40 mm wide with a central hole (Sapora et al. 2018; means of three tests), by the mean of the
 stress and the finite elements of the whole plate:
 
@@ -43110,6 +43170,21 @@ stress and the finite elements of the whole plate:
 
 The peak of the stress alone gives 23 and 10 MPa for all of them.
 
+**The criterion is no better than the toughness given to it.** Li & Zhang (2006) broke plates of
+another PMMA, 30 mm wide, and find every criterion of two parameters too low. So is this one with
+their data, a strength of 72 MPa and a toughness of 290 J/m² (1.0 MPa m$^{1/2}$). Loads in MPa (the
+stress at every point; its mean gives 5 to 13 % less):
+
+| Diameter of the hole (mm) | 0.6 | 1.2 | 2 | 3 |
+| --- | --- | --- | --- | --- |
+| Computed with 1.0 MPa m$^{1/2}$ | 37 | 31 | 29 | 27 |
+| with 1.96, the PMMA of the table above | 54 | 44 | 38 | 34 |
+| Measured (means of 4 or 5 tests, read on their figure) | 55 | 50 | 43 | 35 |
+
+A third too low with one published toughness of PMMA, 1 to 12 % with another. Theirs was measured on
+a crack in growth, not on one that starts at once. The smaller the hole, the more the toughness
+counts: take it from specimens of the material itself, whose cracks start as they will in the part.
+
 *Checks* (`tests/test_crack_onset.py`). $\psi$ at both ends; the finite elements of notches of 60 to
 120° against the closed form, the energies within 0.5 % and the stress within 0.1 %; the cracks at
 the edge of a hole against the exact ones, within 0.3 %; a crack through two pores against a
@@ -43117,7 +43192,9 @@ solution for each length, to $10^{-6}$; the energies of a cell against its stiff
 for one phase and two, to $10^{-7}$; the same cell cut elsewhere; a body twice as large and twice as
 tough; paths that bend, that graze a pore, that start in a thin ligament; a strip against its
 handbook; the search against every line, at a small sharp notch, in thin walls, along a weak
-interface and in a ligament where it is thin; the tests above.
+interface and in a ligament where it is thin; the tests above, the beams of Dunn et al. with a sharp
+root and a round one; the stress and the $K$ at the edge of a hole against the loads that Li & Zhang
+(2006, table 1) draw from them, within 0.015 of the strength.
 
 *Limits.* A plane problem: a corner in space has a crack whose front is still to be found. Straight
 cracks, whose lips are free (`Onset.closed` tells when they would press): of the interfaces, the
@@ -46279,14 +46356,22 @@ See [specification.md](specification.md#14-references). In addition:
 * Barés, J., Barbier, L., Bonamy, D. (2013). Crackling versus continuumlike dynamics in brittle
   failure. *Phys. Rev. Lett.* 111, 054301.
 * Bonamy, D. (2017). Dynamics of cracks in disordered materials. *C. R. Physique* 18, 297–313.
+* Bower, A. F., Ortiz, M. (1990). Solution of three-dimensional crack problems by a finite
+  perturbation method. *J. Mech. Phys. Solids* 38, 443–480 (not read).
+* Bower, A. F., Ortiz, M. (1991). A three-dimensional analysis of crack trapping and bridging by tough
+  particles. *J. Mech. Phys. Solids* 39, 815–858.
 * Cochet-Terrasson, J., Cohen, G., Gaubert, S., McGettrick, M., Quadrat, J.-P. (1998). Numerical
   computation of spectral elements in max-plus algebra. *IFAC Proc. Vol.* 31, 667–674.
 * Cornetti, P., Pugno, N., Carpinteri, A., Taylor, D. (2006). Finite fracture mechanics: a coupled
   stress and energy failure criterion. *Eng. Fract. Mech.* 73, 2021–2033.
 * Démery, V., Lecomte, V., Rosso, A. (2014). The effect of disorder geometry on the critical force in
   disordered elastic systems. *J. Stat. Mech.*, P03009.
+* Dunn, M. L., Suwito, W., Cunningham, S. (1997). Fracture initiation at sharp notches: correlation
+  using critical stress intensities. *Int. J. Solids Struct.* 34, 3873–3883.
+* Fares, N. (1989). Crack fronts trapped by arrays of obstacles: numerical solutions based on surface
+  integral representation. *J. Appl. Mech.* 56, 837–843 (not read).
 * Gao, H., Rice, J. R. (1989). A first-order perturbation analysis of crack trapping by arrays of
-  obstacles. *J. Appl. Mech.* 56, 828–836 (not read).
+  obstacles. *J. Appl. Mech.* 56, 828–836.
 * Guerra, C., Scheibert, J., Bonamy, D., Dalmas, D. (2012). Understanding fast macroscale fracture
   from microcrack post mortem patterns. *Proc. Natl. Acad. Sci. U.S.A.* 109, 390–394.
 * Hammersley, J. M. (1972). A few seedlings of research. *Proc. Sixth Berkeley Symp. Math. Stat.
@@ -46297,6 +46382,8 @@ See [specification.md](specification.md#14-references). In addition:
   perturbation of a crack lying on the mid-plane of a plate. *Int. J. Fract.* 170, 67–82.
 * Leguillon, D. (2002). Strength or toughness? A criterion for crack onset at a notch. *Eur. J. Mech.
   A/Solids* 21, 61–72.
+* Li, J., Zhang, X. B. (2006). A criterion study for non-singular stress concentrations in brittle or
+  quasi-brittle materials. *Eng. Fract. Mech.* 73, 505–523.
 * Lorenz, C. D., Ziff, R. M. (2001). Precise determination of the critical percolation threshold for
   the three-dimensional "Swiss cheese" model using a growth algorithm. *J. Chem. Phys.* 114,
   3659–3661.
@@ -46309,6 +46396,8 @@ See [specification.md](specification.md#14-references). In addition:
   random heterogeneous interfaces. *Phys. Rev. Lett.* 110, 165507.
 * Rice, J. R. (1985). First-order variation in elastic fields due to variation in location of a planar
   crack front. *J. Appl. Mech.* 52, 571–579.
+* Rice, J. R. (1989). Weight function theory for three-dimensional elastic crack analysis. In
+  *Fracture Mechanics: Perspectives and Directions*, ASTM STP 1020, 29–57 (not read).
 * Rosso, A., Krauth, W. (2002). Roughness at the depinning threshold for a long-range elastic string.
   *Phys. Rev. E* 65, 025101.
 * Sapora, A., Torabi, A. R., Etesam, S., Cornetti, P. (2018). Finite fracture mechanics crack

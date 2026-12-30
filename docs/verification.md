@@ -417,12 +417,20 @@ The case studies that compare are written so that each step can be checked:
   0.06 for 0.390 (Rosso & Krauth 2002). Against the peeling of glass plates across four strips
   (Patinet et al. 2013), the kernel of plates errs by 17 % on average, for 37 % with that of a thick
   body: the three weaker strips within 16 %, the toughest one a third too low, beyond the first
-  order.
+  order. The rectangular obstacles of Gao & Rice (1989) in closed form, deep ones within 0.05 % and
+  shallow ones within 1 %. How tough an obstacle may be, by fronts of any shape (`tests/any_front.py`,
+  finite perturbations): the same toughness within 0.1 % for a row of discs three times as tough as
+  the rest, 1 to 3 % less at six times; from some eight times on (thirteen for close discs) the front
+  goes round them, at loads 2 to 4 % above those published by Fares (1989) and Bower & Ortiz (1991).
 * The onset of a crack by strength and energy together (`morphogen.fracture.onset`, [theory
   notes](theory.md) §439), nothing fitted: the critical intensities of notches in PMMA within 2 % of
   Leguillon's (2002); 38 tests of notches in seven materials, gathered by Tanné et al. (2018), at
   −2 % on average, 7 % in absolute value and 24 % at the most; plates of PMMA and of polystyrene
-  with a hole of 0.5 to 4 mm (Sapora et al. 2018) broken 6 to 11 % too early and within 6 %. The
+  with a hole of 0.5 to 4 mm (Sapora et al. 2018) broken 6 to 11 % too early and within 6 %; 44
+  notched beams of PMMA in bending (Dunn et al. 1997), 14 % too low with a sharp root, 4 % with a
+  root of the largest radius that they give. Not predicted with the data of their authors: the plates
+  with a hole of Li & Zhang (2006), 21 to 37 % too low (1 to 12 % with the toughness of another
+  PMMA). The
   finite elements against the closed forms within 0.5 %; the first crack of fourteen porous cells
   at five sizes, against some 300 lines of each and lines from everywhere along the pores: within
   0.5 % of the least load known in 68 cases of 70, 0.9 and 1.9 % above it in the others; that of

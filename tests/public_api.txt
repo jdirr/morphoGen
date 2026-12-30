@@ -2231,6 +2231,7 @@ morphogen.fracture.front.PlaneToughness(normal, growth, planes, toughness, mean,
 morphogen.fracture.front.PlaneToughness.average
 morphogen.fracture.front.PlaneToughness.least
 morphogen.fracture.front.PlaneToughness.to_dict(self)
+morphogen.fracture.front.ROUND
 morphogen.fracture.front.STEP
 morphogen.fracture.front.SpecimenGrowth(stiffness, position, driving, arrest, jumps, width, toughness, loss)
 morphogen.fracture.front.SpecimenGrowth.largest(self)

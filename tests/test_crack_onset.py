@@ -5,13 +5,15 @@ Exact references: the cracks at a straight edge (Koiter) and in a cracked body, 
 Kirsch, the singular field of a notch (Williams); independent computations: the finite elements
 of the exact field against the closed form of the notch, the homogenization of the cracked cell
 against the energies of its path; and measurements: the critical intensities of notched
-specimens gathered by Leguillon (2002) and Tanne et al. (2018), the failure loads of the plates
-with a hole of Sapora et al. (2018).
+specimens gathered by Leguillon (2002) and Tanne et al. (2018), the failure loads of the notched
+beams of Dunn et al. (1997) and of the plates with a hole of Sapora et al. (2018) and of Li &
+Zhang (2006).
 """
 
 import csv
 import json
 import math
+from itertools import pairwise
 from types import SimpleNamespace
 
 import numpy as np
@@ -72,6 +74,15 @@ NOTCHED = {
                                  140: 8.86, 160: 28.62, 180: 104.85}),
     "PMMA": (1.03, 124, {60: 1.39, 90: 2.05, 120: 3.87}),
 }  # fmt: skip
+#: The notched beams of PMMA of Dunn et al. (1997) in three-point bending, by their depths (mm) and
+#: openings: the nominal stress at failure (MPa) and the critical intensity, MPa m^(1 - lambda)
+BENT = {
+    1.78: {60: (17.29, 0.580), 90: (19.52, 0.882), 120: (25.05, 2.047)},
+    3.56: {60: (12.95, 0.606), 90: (13.95, 0.857), 120: (18.67, 1.988)},
+    5.33: {60: (8.78, 0.531), 90: (11.48, 0.900), 120: (14.41, 1.935)},
+    7.11: {60: (7.35, 0.576), 90: (8.97, 0.907), 120: (9.55, 1.660)},
+}
+SPAN, HIGH = 76.2, 17.8  # of these beams
 
 
 def _has_mmg2d() -> bool:
@@ -125,6 +136,47 @@ def notched(lower, upper, cells, void, scale=1.0):
     corners, box = corners.reshape(-1, 3), (scale * mesh.lower, scale * mesh.upper)
     phase = np.zeros(len(corners), dtype=int)
     return TriMesh(scale * mesh.nodes[used], corners, phase, *box, False).quadratic()
+
+
+def beam(depth, opening, radius=0.0, turn=15.0, growth=1.5, half=42.0):
+    """A beam of :data:`BENT` with a V-notch in the middle of its lower side: six-node triangles
+    along rays from the root of the notch, or from the circle of the ``radius`` that rounds it, to
+    the sides, ``turn`` degrees apart; nodes at the root, the supports and the load."""
+    slope, tip, centre = math.radians(opening) / 2, 1j * depth, 1j * (depth - radius)
+    mouth = (depth + radius * (1 / math.sin(slope) - 1)) * math.tan(slope)
+    sides, ends = [mouth, SPAN / 2, half, half + 1j * HIGH, 1j * HIGH], [complex(mouth)]
+    for a, b in pairwise(sides):
+        first, last = np.angle(a - tip), np.angle(b - tip)
+        count = 1 + math.ceil(math.degrees(last - first) / turn)
+        way, normal = np.exp(1j * np.linspace(first, last, count)[1:]), np.conj(b - a)
+        ends += list(tip + way * (normal * (a - tip)).imag / (normal * way).imag)
+    ends = np.array(ends + [-np.conj(p) for p in ends[-2::-1]])
+    seen = np.unwrap(np.angle(ends - tip))
+    seen = slope + (seen - seen[0]) / (seen[-1] - seen[0]) * (math.pi - 2 * slope)
+    root = centre + radius * np.exp(1j * seen)
+    far, start = np.abs(ends - root), 0.35 * (radius or 1e-3)
+    rings, m = 1 + math.ceil(math.log(far.max() / start) / math.log(growth)), len(ends)
+    share = np.concatenate([[0 * far], np.geomspace(start + 0 * far, far, rings)]) / far
+    points = (root + share * (ends - root)).ravel()
+    a = (np.arange(rings)[:, None] * m + np.arange(m - 1)).ravel()
+    b, c, d = a + m, a + m + 1, a + 1
+    short = np.abs(points[a] - points[c]) < np.abs(points[b] - points[d])  # (the diagonals)
+    tri = np.concatenate([np.where(short, [a, b, c], [a, b, d]).T,
+                          np.where(short, [a, c, d], [b, c, d]).T])  # fmt: skip
+    if radius == 0:
+        tri[tri < m] = 0
+        tri = tri[[len(set(t)) == 3 for t in tri.tolist()]]
+    used, tri = np.unique(tri, return_inverse=True)
+    nodes, tri = np.column_stack([points[used].real, points[used].imag]), tri.reshape(-1, 3)
+    phase = np.zeros(len(tri), dtype=int)
+    mesh = TriMesh(nodes, tri, phase, (-half, 0.0), (half, HIGH), False).quadratic()
+    if radius:  # (the middles of the edges of the circle)
+        off = mesh.nodes - [0.0, centre.imag]
+        out = np.hypot(*off.T)
+        near = np.abs(out - radius) < 0.06 * radius
+        near &= off[:, 1] > radius * math.sin(slope) * (1 - 1e-9)
+        mesh.nodes[near] += off[near] * (radius / out[near] - 1)[:, None]
+    return mesh
 
 
 def pierced(cells, void, band=None):
@@ -302,7 +354,66 @@ def test_the_plates_with_a_hole_that_broke():
     assert np.mean(peaks) < -0.3
 
 
+def test_the_plates_of_li_and_zhang():
+    """Plates of PMMA with a hole of 0.6 to 3 mm (Li & Zhang 2006): the loads of their table 1, by
+    the stress and by ``K`` at the distance that makes the two criteria of a straight edge agree;
+    and a limit of the coupled criterion, 21 to 37 % too low with the toughness that they measured
+    on a crack in growth (1 MPa m^1/2), 1 to 12 % with that of the plates above (1.96)."""
+    modulus, energy, strength = 3000.0 / (1 - 0.36**2), 0.29, 72.0  # MPa, N/mm
+    toughness = math.sqrt(modulus * energy)
+    at = modulus * energy / (math.pi * (EDGE * strength) ** 2)
+    assert at == pytest.approx(0.04875, rel=0.002)
+    table = {0.05: (0.91, 0.93), 0.1: (0.75, 0.82), 0.6: (0.44, 0.46), 1.2: (0.39, 0.40),
+             2.0: (0.37, 0.37), 3.0: (0.36, 0.36)}  # fmt: skip
+    measured = {0.6: 55.1, 1.2: 50.0, 2.0: 42.5, 3.0: 34.7}  # the means of their tests, MPa
+    low = {1.0: [], 1.96: []}
+    for diameter, (by_k, by_stress) in table.items():
+        path = hole_path(diameter / 2, modulus)
+        k = np.interp(at, path.length, np.sqrt(modulus * np.gradient(path.released, path.length)))
+        assert toughness / k / strength == pytest.approx(by_k, abs=0.015)
+        assert 1 / np.interp(at, path.x, path.stress) == pytest.approx(by_stress, abs=0.015)
+        if diameter in measured:
+            for k_ic, errors in low.items():
+                load = path.onset(strength, 1e3 * k_ic**2 / modulus).load
+                errors.append(load / measured[diameter] - 1)
+    assert -0.38 < min(low[1.0]) and max(low[1.0]) < -0.2
+    assert -0.13 < min(low[1.96]) and max(low[1.96]) < 0
+
+
 # --- the finite elements ------------------------------------------------------------------
+
+
+def test_the_beams_of_dunn():
+    """Twelve kinds of notched beams of PMMA in bending. The energies of their short cracks give the
+    intensities that Dunn et al. (1997) computed at their loads; the coupled criterion, without any
+    fit, the loads: too low by a seventh for a sharp notch, by 4 % once its tip has the radius that
+    they give as the largest (25.4 micrometres, more than the length of the first crack)."""
+    modulus, strength, toughness = 2300.0 / (1 - 0.36**2), 124.0, 1.02 * math.sqrt(1000)
+    solid, nominal = Material(young=2300.0, poisson=0.36), 1.5 * SPAN / HIGH**2
+    ratios = {0.0: [], 0.0254: []}
+    for depth, tests in BENT.items():
+        for opening, (measured, critical) in tests.items():
+            for radius, out in ratios.items():
+                path = body_path(beam(depth, opening, radius), solid, (0.0, depth), (0.0, 1.0),
+                                 forces=[((0.0, HIGH), (0.0, -1.0))], length=1.0, smallest=1e-3,
+                                 supports=[((-SPAN / 2, 0.0), "xy"),
+                                           ((SPAN / 2, 0.0), "y")])  # fmt: skip
+                crack = path.onset(strength, toughness**2 / modulus)
+                out.append(crack.load * nominal / measured)
+                assert crack.resolved and 0.008 < crack.length < 0.022
+                if radius == 0:
+                    power = notch_exponent(opening)
+                    near = (path.length > 3e-3) & (path.length < 0.03)
+                    length = path.length[near]
+                    k = np.sqrt(2 * power * modulus * path.released[near])
+                    k /= notch_factor(opening) * length**power
+                    k = np.polyfit(length, k, 1)[1] * measured / nominal  # (to no length)
+                    assert k == pytest.approx(critical * 1000 ** (1 - power), rel=0.01)
+    sharp, rounded = np.array(ratios[0.0]), np.array(ratios[0.0254])
+    assert np.all(rounded > sharp)
+    assert sharp.mean() == pytest.approx(0.86, abs=0.02)
+    assert rounded.mean() == pytest.approx(0.96, abs=0.02)
+    assert np.abs(rounded - 1).mean() < 0.08 and np.abs(rounded - 1).max() < 0.13
 
 
 def test_the_crack_at_a_straight_edge():

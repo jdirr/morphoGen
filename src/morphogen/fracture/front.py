@@ -73,8 +73,12 @@ obstacles; the opposites smooth it (Bares, Barbier & Bonamy 2013).
 its plane, and the first order in the slope of the front: accurate to contrasts of some 0.3 for
 the shape of the front (Vasoya et al. 2016), much further for the ``toughness``, which
 the mean of ``G(z)`` rules (:meth:`~CrackFrontProblem.release` gives the second order of a
-half-plane crack, to judge). An obstacle that the front leaves behind unbroken, an island, is out
-of its reach. A crack free to leave its plane needs less: its least energy
+half-plane crack, to judge). Fronts of any shape need the same to 1 % for discs three times as
+tough as the rest, to 2 % for triangles, and 1 to 3 % less for discs six times as tough: these are
+energies, the squares of the ratios of ``K``. From some 8 times on (:data:`ROUND`) a front goes
+round the tough places and leaves them behind, unbroken islands that are out of the reach of this
+one: the ``toughness``, that of a front that breaks everything, is then a rough estimate, too high
+where the tough places are sparse. A crack free to leave its plane needs less: its least energy
 (:mod:`morphogen.fracture.crack_energy`) is a lower bound without any pinning, and the front held in
 the plane an upper estimate.
 
@@ -114,6 +118,9 @@ STEP = 1.0 / 32.0
 GROWTHS = ("x", "-x", "y", "-y")
 #: The toughness of a void, over the largest of the map (the front crosses it for nothing)
 VOID = 1e-6
+#: From how many times the toughness of the rest a front goes round the tough places instead of
+#: breaking them: some 7 for discs ten diameters apart, 8 for five and 13 for two (theory.md §436)
+ROUND = 8.0
 #: The advances of a path computed between two checkpoints
 _CHUNK = 1 << 20
 
@@ -953,6 +960,22 @@ class PlaneToughness:
         }
 
 
+def _contrast(solid, normals) -> float:
+    """The largest toughness of the voxels of an image, for the cracks of the ``normals``, over the
+    median one of those that are not void: how tough the tough places are, few among the rest."""
+    from morphogen.fracture.crack_energy import _normal
+
+    out, voxels = 1.0, np.bincount(solid.mat.ravel(), minlength=len(solid.semi))
+    for normal in normals:
+        gamma = np.where(voxels > 0, solid._along(_normal(normal)), 0.0)
+        order = np.argsort(gamma)
+        below = np.cumsum(np.where(gamma > 0, voxels, 0)[order])
+        if below[-1] > 0:
+            median = gamma[order[np.searchsorted(below, 0.5 * below[-1])]]
+            out = max(out, float(gamma.max() / median))
+    return out
+
+
 def front_toughness(image, toughness, normals=("x", "y", "z"), *, planes: int = 8,
                     backwards: bool = False, stiffness=(), step: float | None = None,
                     interfaces=None, grains=None, orientations=None,
@@ -965,7 +988,8 @@ def front_toughness(image, toughness, normals=("x", "y", "z"), *, planes: int = 
     ``toughness``, ``interfaces``, ``grains``, ``orientations`` and the ``options`` as
     :meth:`CrackFrontProblem.from_image` takes them; ``stiffness``: the relative ones ``G' W /
     <gamma>``, ``W`` the width of the image, of specimens whose measure is wanted too
-    (:meth:`CrackFrontProblem.measured`; :mod:`morphogen.fracture.front_size`)."""
+    (:meth:`CrackFrontProblem.measured`; :mod:`morphogen.fracture.front_size`). A warning tells
+    when places are too tough for the front to break them (:data:`ROUND`)."""
     if int(planes) < 1:
         raise ValueError(f"planes: one at least, got {planes}")
     sections = _Sections(image, toughness, interfaces, grains, orientations)
@@ -982,6 +1006,12 @@ def front_toughness(image, toughness, normals=("x", "y", "z"), *, planes: int = 
                 name = f"{normal}{along}" + ("_back" if way else "")
                 cases.append((name, normal, way + along, chosen))
                 tasks += [(normal, way + along, i) for i in chosen]
+    contrast = _contrast(sections.solid, normals)
+    if contrast > ROUND:
+        log.warning("crack front: places %.3g times as tough as the rest: from some %g times on, a "
+                    "front goes round them and leaves them behind; the toughness found, that of a "
+                    "front that breaks them all, is a rough estimate, too high where they are "
+                    "sparse", contrast, ROUND)  # fmt: skip
 
     def solve(task):
         problem = sections.problem(*task, **options)

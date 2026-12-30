@@ -3,10 +3,12 @@ the size of the specimens that measure it (morphogen.fracture.front_size; theory
 
 Exact references: homogeneous planes, layers across the path, bands along it (the mean toughness
 and the shape of the front), the mean of the energy release rate along any front, a single wave to
-the second order, the balance of the energy, the growth of a straight front in time. An independent
-algorithm: the relaxation of the front under a constant load, and a bisection on this load.
-Published: the closed form of Demery, Lecomte & Rosso (2014) for weak disorder, the roughness
-exponent of Rosso & Krauth (2002), the glass plates of Patinet et al. (2013).
+the second order, the balance of the energy, the growth of a straight front in time, obstacles with
+straight edges (Gao & Rice 1989). Independent algorithms: the relaxation of the front under a
+constant load, and a bisection on this load; fronts of any shape (any_front.py). Published: the
+closed form of Demery, Lecomte & Rosso (2014) for weak disorder, the roughness exponent of Rosso &
+Krauth (2002), the glass plates of Patinet et al. (2013), the rows of discs of Fares (1989) and of
+Bower & Ortiz (1991).
 """
 
 import csv
@@ -14,8 +16,9 @@ import math
 
 import numpy as np
 import pytest
-from scipy import fft
+from scipy import fft, integrate, optimize
 
+from any_front import AnyFront, crossing
 from morphogen.config import ConfigError, load_config
 from morphogen.fracture import (
     CrackFrontProblem,
@@ -26,7 +29,7 @@ from morphogen.fracture import (
     toughness_size,
     wide_front_toughness,
 )
-from morphogen.fracture.front import STEP, crack_front_options, front_entry_names
+from morphogen.fracture.front import ROUND, STEP, crack_front_options, front_entry_names
 from morphogen.fracture.front_size import EXPONENT, _law
 from morphogen.homogenization import homogenize
 from morphogen.homogenization.materials import Material
@@ -329,6 +332,122 @@ def test_the_second_order_barely_moves_the_toughness():
 # --- wide fronts -------------------------------------------------------------------------------
 
 
+# --- how tough the tough places can be ----------------------------------------------------
+
+
+@pytest.mark.parametrize(("ratio", "gap"), [(2.0, 0.5), (3.0, 0.5), (2.0, 0.75)])
+def test_the_obstacles_of_gao_and_rice(ratio, gap):
+    """Rectangles tougher than the rest, in closed form (Gao & Rice 1989, eqs. 6 to 9 and 15), the
+    first order written for K, whose changes are half those of G: here the map of K_c, and half the
+    heights. Deep ones are crossed under the mean of K_c along the front, shallow ones break once
+    the front has reached their rear."""
+    n = 384
+    half, limit = n // 2, 1 + (1 - gap) * (ratio - 1)
+    between = np.abs(np.arange(n) + 0.5 - half) / half < gap
+
+    def reach(load):
+        """How far the front has gone along the sides of the rectangles, over half their period."""
+        mu = math.pi * (ratio - load) / (2 * (ratio - 1))
+        s = math.sin(math.pi * gap / 2) / math.sin(mu)
+
+        def part(p):
+            bend = math.cos(p) / math.sqrt(1 - (s * math.sin(p)) ** 2)
+            return bend * math.log(math.sin(p + mu) / math.sin(p - mu))
+
+        whole = integrate.quad(part, mu, math.pi / 2, limit=200)[0]
+        return 4 / math.pi**2 * (ratio - 1) / load * s * whole
+
+    def peak(depth):
+        tough = np.where(between, 1.0, np.full((depth + half, n), ratio))
+        tough[:2] = tough[2 + depth :] = 1.0
+        return CrackFrontProblem(tough, spacing=(0.5, 1.0), periodic=False).peak()
+
+    assert peak(n) == pytest.approx(limit, rel=1e-3)
+    depth = round(0.6 * half * reach(limit - 1e-6))
+    load = optimize.brentq(lambda v: reach(v) - depth / half, 1 + 1e-6, limit - 1e-6)
+    assert load < 0.97 * limit
+    assert peak(depth) == pytest.approx(load, rel=0.012)
+
+
+def test_a_front_of_any_shape():
+    """The reference itself: a wave, whose energy release rate leaves the second order as the cube
+    of its slope, and the mean of this rate along the front, that of the straight one."""
+    for slope in (0.2, 0.4, 1.2):
+        front = AnyFront(64)
+        for step in range(1, 17):
+            goal = step / 16 * slope / (2 * math.pi) * np.cos(2 * math.pi * front.p.imag)
+            front.advance((goal - front.p.real) * front.normals(front.p)[0].real)
+        assert front.balance() == pytest.approx(1.0, abs=1e-3)
+        if slope < 1:
+            at = 2 * math.pi * front.p.imag
+            second = 1 - slope * np.cos(at) + 0.25 * slope**2 * np.cos(2 * at)
+            assert front.k**2 == pytest.approx(second, abs=0.3 * slope**3)
+
+
+def on_a_map(inside, contrast, n=160):
+    """The front of the first order on a period of the plane whose tough places are ``inside``."""
+    x = (np.arange(n) + 0.5) / n
+    return CrackFrontProblem(np.where(inside(x[:, None] + 1j * x), contrast, 1.0))
+
+
+def row(width):
+    """Discs in a row, ``width`` times their spacing in diameter (whole pixels of a map of 160)."""
+    return lambda p: (p.real - 0.75 * width) ** 2 + (p.imag % 1.0 - 0.5) ** 2 < width**2 / 4
+
+
+@pytest.mark.parametrize(("width", "ratio", "published"), [(0.3, 1.77, 1.281), (0.3, 2.4, 1.53)])
+def test_discs_that_the_front_breaks(width, ratio, published):
+    """Discs whose K_c is ``ratio`` times that of the rest: the load (K) that a front of any shape
+    needs, against Bower & Ortiz (1991; the first, of a front that goes through all the discs at
+    once, exact), and the first order, 2.5 % too high at most (G) for discs six times as tough."""
+    needed = crossing(row(width), ratio**2, 1.5 * width)[0][:, 1].max()
+    assert math.sqrt(needed) == pytest.approx(published, rel=0.01)
+    line = 1 + width * (ratio**2 - 1)  # the mean of G along the widest line of the discs
+    assert on_a_map(row(width), ratio**2).peak() == pytest.approx(line, rel=0.01)
+    assert -0.01 < line / needed - 1 < 0.03
+
+
+@pytest.mark.parametrize(("width", "published"), [(0.2, 1.43), (0.3, 1.68), (0.5, 2.35)])
+def test_discs_that_the_front_goes_round(width, published):
+    """Unbreakable discs do not stop a front of any shape: the load (K) of Bower & Ortiz (1991) and,
+    for the last, of Fares (1989). The first order, which breaks them all, reaches it for discs 7 to
+    11 times as tough as the rest and has no limit."""
+    needed = crossing(row(width), 1e4, 1.5 * width)[0][:, 1].max()
+    assert math.sqrt(needed) == pytest.approx(published, rel=0.05)
+    contrast = 1 + (needed - 1) / width
+    assert 0.8 * ROUND < contrast < 1.4 * ROUND
+    assert on_a_map(row(width), contrast).peak() == pytest.approx(needed, rel=0.01)
+    assert on_a_map(row(width), 4 * contrast).peak() > 2.5 * needed
+
+
+def pattern(name, p):
+    """30 % of tough places in a period of 1: discs in rows or staggered, isosceles triangles."""
+    x, z = p.real % 1.0, p.imag % 1.0
+    if name == "rows":
+        return (x - 0.5) ** 2 + (z - 0.5) ** 2 < 0.3 / math.pi
+    if name == "staggered":
+        near = (x - 0.25) ** 2 + (z - 0.25) ** 2, (x - 0.75) ** 2 + (z - 0.75) ** 2
+        return np.minimum(*near) < 0.15 / math.pi
+    side = math.sqrt(0.6)
+    ahead = 0.5 + (x - 0.5) / side * (1 if name == "point first" else -1)
+    return (ahead > 0) & (ahead < 1) & (np.abs(z - 0.5) < 0.5 * side * ahead)
+
+
+@pytest.mark.parametrize(("name", "error"), [
+    ("rows", 0.01), ("staggered", 0.01), ("point first", 0.01), ("base first", 0.035),
+])  # fmt: skip
+def test_the_patterns_by_a_front_of_any_shape(name, error):
+    """Three times as tough as the rest, they need the same of the front of the first order and of
+    one of any shape, over the mean toughness of the plane."""
+
+    def inside(p):
+        return pattern(name, p)
+
+    path, _ = crossing(inside, 3.0, 1.0, n=48, blur=0.3, start=0.02)
+    first = on_a_map(inside, 3.0, n=128)
+    assert path[:, 1].max() / 1.6 == pytest.approx(first.peak() / first.mean, rel=error)
+
+
 @pytest.mark.slow
 def test_weak_disorder():
     """The closed form of Demery et al. (2014) for independent rails, the toughness interpolated
@@ -529,6 +648,22 @@ def test_the_planes_of_an_image():
     assert problem.peak() == front.toughness[1] and problem.growth == "-z"
     open_ended = CrackFrontProblem.from_image(balls(periodic=False), 1.0)
     assert not open_ended.periodic and open_ended.edges == "mirror"
+
+
+def test_places_too_tough_for_a_front(caplog):
+    """It goes round them: a warning; not where they are the rest itself, in a solid with voids or
+    with weak interfaces."""
+    image = balls()
+    for tough, options, told in (({0: 1.0, 1: 7.0}, {}, 0), ({0: 1.0, 1: 20.0}, {}, 1),
+                                 ({0: 1.0, 1: 0.0}, {}, 0),
+                                 ({0: 1.0, 1: 1.0}, {"interfaces": 0.05}, 0),
+                                 ({0: 1.0, 1: (1.0, 1.0, 20.0)}, {}, 1)):  # fmt: skip
+        caplog.clear()
+        front_toughness(image, tough, ("z",), planes=1, **options)
+        assert sum("goes round" in r.getMessage() for r in caplog.records) == told
+    caplog.clear()  # (tough for the cracks normal to z alone)
+    front_toughness(image, {0: 1.0, 1: (1.0, 1.0, 20.0)}, ("x",), planes=1)
+    assert not caplog.records
 
 
 def test_cleavage_and_interfaces():

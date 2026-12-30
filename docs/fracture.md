@@ -141,7 +141,11 @@ In a configuration, the property `crack_front` and its options (`homogenization.
 [Configuration](configuration.md)) do both on the planes of each realization, for the representative
 volume too (`rve.properties: [crack_front.toughness]`); the template `homogenization_crack_front` is
 a solid with tough balls. A crack free to go round them spends less: the crack energy above is the
-lower bound, the front held in its plane the upper estimate.
+lower bound, the front held in its plane the upper estimate. The front breaks everything that it
+meets. Up to six times the toughness of the rest, this is what fronts of any shape do too, within
+3 %. From some eight times on, a real front goes round the tough places in its plane and leaves them
+behind, and the toughness computed is only a rough estimate: a warning tells
+([theory notes](theory.md), §436).
 
 ## The onset of a crack at a notch, a hole or a pore
 
@@ -164,6 +168,9 @@ for radius in (0.1, 1.0, 10.0):  # mm: the smaller, the less it weakens the plat
 
 `body_path` finds the same by finite elements in any body meshed in its plane, a specimen with its
 forces and supports or a periodic cell, for cracks of every length along a line from one solution.
+Mesh the root of a notch as round as it is: a radius as large as the crack is long, some 10 to 20 µm
+in a PMMA, raises the load by 6 to 17 %. And measure the toughness on the material itself, by cracks
+that start as they will in the part: the load of a notch or of a small hole follows it.
 `CrackOnsetProblem` looks for the first crack of a cell. It starts at the edge of a pore (a cell
 without any is refused), where the tension peaks, at a sharp corner or at the end of an interface,
 and goes through as many pores as the weakest line meets:
