@@ -969,6 +969,13 @@ def cmd_compress(args) -> int:
     if args.fields:
         fields = str(res.problem.write(args.fields, res.result))
     tangent = res.tangent()
+    absorbed = res.absorption()
+    if absorbed.densification_strain is not None:
+        reached = f"densification at a compression of {absorbed.densification_strain:.4g}"
+    else:
+        reached = "the densification is not reached"
+    if absorbed.plateau_stress is not None:
+        reached = f"plateau stress {absorbed.plateau_stress:.6g} (20-40 %), {reached}"
     values = {
         "height": res.height,
         "section": res.section,
@@ -983,6 +990,7 @@ def cmd_compress(args) -> int:
         "friction": float(res.friction[-1]),
         "steps": len(res.strain) - 1,
         "iterations": int(np.sum(res.result.iterations)),
+        "absorption": absorbed.values(),
         "fields": fields,
     }
     lines = [
@@ -991,6 +999,7 @@ def cmd_compress(args) -> int:
         f"apparent modulus {res.modulus:.6g} at the first step, {tangent[-1]:.6g} at the last",
         f"in contact: {res.area[-1, 0]:.6g} and {res.area[-1, 1]:.6g} with the platens, "
         f"{res.self_area[-1]:.6g} of the sample with itself",
+        f"energy absorbed per unit volume {absorbed.absorbed:.6g}, {reached}",
     ]
     stem = Path(args.sample).stem
     return _contact_report(args, mesh, values, res.rows(), f"{stem}_compression.csv", lines)
@@ -2985,13 +2994,56 @@ def cmd_fracture_design(args) -> int:
     return 0
 
 
+def cmd_heat_design(args) -> int:
+    """The design of a part for the conduction of heat from a configuration file (a section
+    ``heat_design``)."""
+    from morphogen.optimization.heat_run import load_heat_config, run_heat_design
+
+    cfg = load_heat_config(args.config)
+    if args.output is not None:
+        cfg.directory = Path(args.output)
+    if args.seed is not None and cfg.family is not None:
+        cfg.family["seed"] = args.seed
+
+    def progress(iteration, density, compliance):
+        log.info(
+            "iteration %d: compliance %.6g, density %.4f", iteration, compliance,
+            float(density.mean()),
+        )  # fmt: skip
+
+    design, outdir = run_heat_design(cfg, callback=progress)
+    print(f"results written to {outdir}")
+    state = "converged" if design.converged else "not converged"
+    print(
+        f"{design.iterations} iterations ({state}), {design.time_s:.1f} s; cells: "
+        f"{design.optimization.cell}, volume fraction {design.volume_fraction:.4f}"
+    )
+    print(f"compliance: {design.compliance:.6g}; largest rise of temperature: "
+          f"{design.max_rise:.6g}")  # fmt: skip
+    if design.bound is not None:
+        print(
+            f"no structure of this volume goes below {design.bound.value:.6g} (certified): the "
+            f"design is {100 * design.excess:.1f} % above"
+        )
+    for row in design.resolved:
+        print(
+            f"cells of {row['cell_size']:g} drawn on {row['voxels']} voxels: compliance "
+            f"{row['compliance']:.6g} at a volume fraction of {row['volume_fraction']:.4f}"
+        )
+    return 0
+
+
 def cmd_optimize(args) -> int:
-    """Topology optimization of a periodic cell from a configuration file."""
+    """Topology optimization of a periodic cell, or the design of a part for the conduction of
+    heat, from a configuration file."""
     from morphogen.config import read_config_file
     from morphogen.optimization.run import load_optimization_config, run_optimization
 
-    if "fracture_design" in read_config_file(args.config):
+    data = read_config_file(args.config)
+    if "fracture_design" in data:
         return cmd_fracture_design(args)
+    if "heat_design" in data:
+        return cmd_heat_design(args)
     cfg = load_optimization_config(args.config)
     if args.output is not None:
         cfg.directory = Path(args.output)
@@ -3133,6 +3185,49 @@ def cmd_lattice(args) -> int:
         )
     elif h is not None:
         print(f"periodic cell: {h['error']}")
+    return 0
+
+
+def cmd_biholar(args) -> int:
+    """The confined biholar sheet: squeezed from its sides, then pressed: its curve, its
+    regime, its snaps and the energy of a cycle."""
+    from morphogen.snapping import Biholar, ConfinedBiholar, Rubber
+
+    geometry = Biholar.of(args.ligament, args.difference, args.pitch, rows=args.rows,
+                          columns=args.columns, below=args.ends, above=args.ends)  # fmt: skip
+    rubber = Rubber(args.young, plane=args.plane, thickness=args.thickness)
+    sheet = ConfinedBiholar(geometry, rubber, hold=args.hold, plates=args.plates, h=args.size)
+    summary, rows = [], []
+    for squeeze in args.squeeze:
+        run = sheet.decompress if args.decompress else sheet.compress
+        res = run(squeeze, args.strain)
+        reading = res.reading
+        summary.append({
+            "squeeze": squeeze, "regime": res.regime, "loop": res.loop, "loop_mJ": reading.loop,
+            "folds": [[(q - res.path.q[0]) / sheet.travel + float(res.strain[0]),
+                       float(sheet.stress(f))] for q, f in reading.folds],
+            "stress_fall": res.fall, "polarization": [float(res.polarization[0]),
+                                                      float(res.polarization[-1])],
+        })  # fmt: skip
+        rows += [{"squeeze": squeeze, **row} for row in res.rows()]
+    if args.output:
+        path = Path(args.output)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+    if args.json:
+        print(json.dumps(summary, indent=2))
+        return 0
+    print(f"holes {geometry.large:g} and {geometry.small:g} mm at {geometry.pitch:g} mm, "
+          f"ligaments {geometry.ligament:g} mm")  # fmt: skip
+    for r in summary:
+        folds = ", ".join(f"{e:.4f}" for e, _ in r["folds"]) or "none"
+        print(f"squeeze {r['squeeze']:.4g}: regime ({r['regime']}), folds at strains {folds}, "
+              f"energy of a cycle {r['loop_mJ']:.4g} mJ")  # fmt: skip
+    if args.output:
+        print(f"curves: {args.output}")
     return 0
 
 
@@ -3876,16 +3971,29 @@ def cmd_verify(args) -> int:
 
 def cmd_benchmark(args) -> int:
     """The benchmarks open to other codes: their list, protocols and templates, their
-    inputs, morphoGen's solutions, and the check and comparison of results files."""
+    inputs, morphoGen's solutions, the scores of a descriptor, and the check and comparison
+    of results files."""
     from morphogen import benchmarks as bm
 
     action = args.action
+    files = args.results if action in ("check", "compare") else None
+    if action == "score" or getattr(args, "name", None) == "descriptors" or (
+        files and bm.descriptors.is_results(files if action == "check" else files[0])
+    ):  # fmt: skip
+        return _benchmark_descriptors(args)
     if action == "list":
         rows = []
         for bench in bm.benchmarks().values():
             for case in bench.cases:
                 rows.append({"benchmark": bench.name, "case": case.name, "title": case.title,
                              "quantities": " ".join(q.name for q in case.quantities)})  # fmt: skip
+        about = bm.descriptors.describe()
+        for name, case in about["cases"].items():
+            size = " x ".join(str(n) for n in case["voxels"])
+            noise = f", {100 * case['noise']:g} % of noise" if case["noise"] else ""
+            rows.append({"benchmark": "descriptors", "case": name,
+                         "title": f"{case['images']} images of 12 structures, {size}{noise}",
+                         "quantities": " ".join(case["scores"])})  # fmt: skip
         if args.json:
             print(json.dumps(rows, indent=2))
         else:
@@ -3910,7 +4018,7 @@ def cmd_benchmark(args) -> int:
             cases=args.case,
             voxels=args.voxels or (),
             mesh_size=args.mesh_size,
-            image_formats=args.image_format,
+            image_formats=args.image_format or ("vti", "npy"),
             mesh_formats=args.mesh_format,
             code_aster=args.code_aster,
             openfoam=args.openfoam,
@@ -3922,6 +4030,9 @@ def cmd_benchmark(args) -> int:
                   "README.md (the protocol), results_template.yaml (to fill in)")  # fmt: skip
         return 0
     if action == "solve":
+        if args.descriptor or args.processes != 1:
+            raise ValueError(f"{args.name}: --descriptor and --processes are for the benchmark "
+                             "descriptors")  # fmt: skip
 
         def progress(case, res) -> None:
             if not args.json:
@@ -3954,6 +4065,89 @@ def cmd_benchmark(args) -> int:
         print(json.dumps(rows, indent=2))
     else:
         print(bm.format_rows(rows, markdown=args.markdown))
+    return 0
+
+
+def _benchmark_descriptors(args) -> int:
+    """The benchmark of descriptors: its protocol, its images, the scores of a table of
+    numbers, those of morphoGen's descriptors, results files checked and ranked."""
+    from morphogen.benchmarks import descriptors as bd
+    from morphogen.benchmarks import format_rows
+
+    def show(rows, *, markdown: bool = False) -> None:
+        if args.json:
+            print(json.dumps(rows, indent=2))
+        else:
+            rounded = [{k: f"{v:.3g}" if k.startswith("ms") and v is not None else
+                        f"{v:.1f}" if isinstance(v, float) else
+                        v.split(":")[0] if k == "descriptor" else v for k, v in row.items()}
+                       for row in rows]  # fmt: skip
+            print(format_rows(rounded, markdown=markdown))
+
+    action = args.action
+    if action == "show":
+        print(json.dumps(bd.describe(), indent=2) if args.json else bd.protocol())
+        return 0
+    if action == "inputs":
+        for option in ("voxels", "mesh_size", "code_aster", "openfoam"):
+            if getattr(args, option):
+                raise ValueError(f"descriptors: its images are given, without "
+                                 f"--{option.replace('_', '-')}")  # fmt: skip
+        written = bd.write_inputs(args.output, cases=args.case,
+                                  formats=args.image_format or ("npy",))  # fmt: skip
+        if args.json:
+            print(json.dumps([str(w) for w in written], indent=2))
+        else:
+            print(f"{len(written)} files of the benchmark descriptors in {args.output}: "
+                  "README.md (the protocol), images.csv, the images")  # fmt: skip
+        return 0
+    if action == "solve":
+        if args.method or args.resolution or args.quick:
+            raise ValueError("descriptors: solve takes --descriptor, --case and --processes")
+
+        def progress(done, count) -> None:
+            if done % 60 == 0 and not args.json:
+                print(f"{done} images of {count}", file=sys.stderr)
+
+        documents = bd.solve(args.descriptor, cases=args.case or bd.CASES,
+                             processes=args.processes, progress=progress)  # fmt: skip
+        if args.output and len(documents) == 1:
+            bd.write_results(args.output, *documents.values())
+        elif args.output:
+            for name, doc in documents.items():
+                bd.write_results(Path(args.output) / f"morphogen_{name}.yaml", doc)
+        show(bd.ranking(documents.values()))
+        return 0
+    if action in ("check", "compare"):
+        files = [args.results] if action == "check" else args.results
+        show(bd.ranking(files), markdown=args.markdown)
+        return 0
+    tables = {}
+    for text in args.tables:
+        case, equals, path = text.partition("=")
+        if not equals or case not in bd.CASES:
+            raise ValueError(f"score: CASE=FILE, CASE among {list(bd.CASES)}, got {text!r}")
+        tables[case] = bd.read_numbers(path)
+    scores = {case: bd.score(case, tables[case]) for case in bd.CASES if case in tables}
+    if args.output:
+        bd.write_results(args.output, {"benchmark": "descriptors", "version": bd.VERSION,
+                                       "descriptor": args.descriptor or "",
+                                       "code": args.code or "", "cases": scores})  # fmt: skip
+    if args.structures:
+        rows = [{"case": case, **row} for case in scores
+                for row in bd.by_structure(case, tables[case])]  # fmt: skip
+        show(rows)
+    if args.json and not args.structures:
+        print(json.dumps(scores, indent=2))
+    elif not args.json:
+        rows = [{"case": case, "numbers": s["numbers"], "recognition": s["recognition"],
+                 "standard error": bd.standard_error(s["recognition"]),
+                 "conductivity error": s.get("conductivity_error")}
+                for case, s in scores.items()]  # fmt: skip
+        show(rows)
+        print(f"in %; chance recognizes {bd.CHANCE:.1f} %")
+        if args.output:
+            print(f"the results in {args.output}: complete its first lines")
     return 0
 
 
@@ -4050,6 +4244,40 @@ def cmd_desktop(args) -> int:
     return run(session_dir=args.session, debug=args.debug, browser=args.browser)
 
 
+def cmd_drop(args) -> int:
+    """The drop of a rigid striker on a specimen, at once from its stiffness."""
+    from morphogen.dynamics import Striker, drop_estimate
+
+    if args.stiffness is None:
+        if None in (args.modulus, args.area, args.height):
+            raise ValueError("--stiffness, or --modulus, --area and --height of the specimen")
+        if not (args.modulus > 0 and args.area > 0 and args.height > 0):
+            raise ValueError("--modulus, --area and --height: > 0")
+        stiffness = args.modulus * args.area / args.height
+    else:
+        stiffness = args.stiffness
+    spec = {"mass": args.mass, "gravity": args.gravity}
+    if args.speed is not None:
+        spec["speed"] = args.speed
+    if args.fall is not None:
+        spec["height"] = args.fall
+    terms = []
+    for word in args.relaxation or []:
+        g, _, tau = word.partition(":")
+        try:
+            terms.append((float(g), float(tau)))
+        except ValueError:
+            raise ValueError(f"--relaxation: terms g:tau, got {word!r}") from None
+    drop = drop_estimate(stiffness, Striker.from_config(spec), terms, duration=args.duration)
+    if args.output:
+        from morphogen.io.tables import write_table
+
+        rows = drop.rows()
+        write_table(args.output, {k: np.array([r[k] for r in rows]) for k in rows[0]})
+    _radioss_print({"stiffness": stiffness, **drop.summary()}, args.json)
+    return 0
+
+
 def _radioss_print(out: dict, as_json: bool) -> None:
     if as_json:
         print(json.dumps(to_jsonable(out), indent=2))
@@ -4108,6 +4336,10 @@ def _radioss_loading(args):
         spec["strain_rate"] = args.rate
     if args.velocity is not None:
         spec["velocity"] = args.velocity
+    if args.mass is not None:
+        spec["mass"] = args.mass
+    if args.gravity is not None:
+        spec["gravity"] = args.gravity
     if args.duration is not None:
         spec["duration"] = args.duration
     if args.shear_axis is not None:
@@ -5594,8 +5826,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="the candidate models (default: all)",
     )  # fmt: skip
     p.add_argument(
-        "--realizations", type=int, default=2,
-        help="simulated images per candidate (default 2)",
+        "--realizations", type=int,
+        help="simulated images per candidate (default: 2, then 8 for the first and those near it)",
     )  # fmt: skip
     p.add_argument("--seed", type=int, default=0, help="seed of the simulations (default 0)")
     p.add_argument("-o", "--output", help="write the best model as a configuration (.yaml)")
@@ -6006,10 +6238,13 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser(
         "optimize",
         help="topology optimization of a periodic cell (inverse homogenization, FFT solver; "
-        "or the fracture design of a cell of the plane)",
+        "or the fracture design of a cell of the plane, or the design of a part for the "
+        "conduction of heat)",
     )
     p.add_argument(
-        "config", help="configuration file with an 'optimization' or 'fracture_design' section"
+        "config",
+        help="configuration file with an 'optimization', 'fracture_design' or 'heat_design' "
+        "section",
     )
     p.add_argument("-o", "--output", help="output directory (overrides outputs.directory)")
     p.add_argument("--seed", type=int, help="seed (random initial designs)")
@@ -6404,9 +6639,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser(
         "benchmark",
         help="the benchmarks that compare codes on the apparent properties of periodic "
-        "cells: their list and protocols (list, show), their inputs for any code "
-        "(inputs), the results file to fill in (template), morphoGen's results (solve), a "
-        "results file against the references (check), several side by side (compare)",
+        "cells, and descriptors on random structures: their list and protocols (list, "
+        "show), their inputs for any code (inputs), the results file to fill in (template), "
+        "morphoGen's results (solve), the scores of a descriptor (score), a results file "
+        "against the references (check), several side by side (compare)",
     )
     actions = p.add_subparsers(dest="action", required=True)
     action = actions.add_parser("list", help="the benchmarks, their cases and quantities")
@@ -6421,7 +6657,11 @@ def build_parser() -> argparse.ArgumentParser:
                        ("solve", "morphoGen's results of a benchmark, as a results "
                                  "file")):  # fmt: skip
         action = actions.add_parser(name, help=text)
-        action.add_argument("name", choices=names, help="the benchmark")
+        action.add_argument(
+            "name",
+            help="the benchmark",
+            choices=names if name == "template" else (*names, "descriptors"),
+        )
         if name in ("inputs", "solve"):
             action.add_argument("--case", nargs="+", help="some of its cases (default: all)")
         if name == "inputs":
@@ -6429,9 +6669,10 @@ def build_parser() -> argparse.ArgumentParser:
             action.add_argument("--voxels", type=int, nargs="+",
                                 help="images of these numbers of voxels along an "
                                      "edge")  # fmt: skip
-            action.add_argument("--image-format", nargs="+", default=["vti", "npy"],
+            action.add_argument("--image-format", nargs="+",
                                 choices=("vti", "npy", "raw"),
-                                help="formats of the images")  # fmt: skip
+                                help="formats of the images (default: vti and npy; "
+                                     "descriptors: npy)")  # fmt: skip
             action.add_argument("--mesh-size", type=float,
                                 help="periodic conforming meshes of this element size")  # fmt: skip
             action.add_argument("--mesh-format", nargs="+", default=["msh", "inp"],
@@ -6457,12 +6698,34 @@ def build_parser() -> argparse.ArgumentParser:
                 action="store_true",
                 help="coarse resolutions: a check in seconds or minutes",
             )
-            action.add_argument("-o", "--output", help="the results file (YAML)")
+            action.add_argument("--descriptor", nargs="+", metavar="NAME",
+                                help="descriptors: some of those of morphoGen "
+                                     "(default: all)")  # fmt: skip
+            action.add_argument("--processes", type=int, default=1,
+                                help="descriptors: the processes to share the images")  # fmt: skip
+            action.add_argument("-o", "--output", help="the results file (YAML), or the "
+                                "directory of the files of several descriptors")  # fmt: skip
         if name == "template":
             action.add_argument("-o", "--output", help="the file (default: printed)")
         if name in ("show", "inputs", "solve"):
             action.add_argument("--json", action="store_true", help="JSON output")
         action.set_defaults(func=cmd_benchmark)
+    action = actions.add_parser(
+        "score",
+        help="the scores of a descriptor in the benchmark descriptors, from the table of its "
+        "numbers on the images of each case",
+    )
+    action.add_argument("tables", nargs="+", metavar="CASE=FILE",
+                        help="volumes, noisy or sections and its table: one line per image, in "
+                             "their order (text, or .npy)")  # fmt: skip
+    action.add_argument("--structures", action="store_true",
+                        help="the recognition of each structure, and what it is mistaken "
+                             "for")  # fmt: skip
+    action.add_argument("--descriptor", help="what the numbers are, for the results file")
+    action.add_argument("--code", help="the code that computes them, for the results file")
+    action.add_argument("-o", "--output", help="the results file (YAML)")
+    action.add_argument("--json", action="store_true", help="JSON output")
+    action.set_defaults(func=cmd_benchmark)
     for name, text in (("check", "a results file against the references (exit status 1 if "
                                  "a value is out of its tolerance)"),
                        ("compare", "several results files of a benchmark side by "
@@ -6569,9 +6832,44 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_desktop)
 
     p = sub.add_parser(
+        "biholar",
+        help="a rubber sheet with holes of two sizes in turn, squeezed from its sides, then "
+        "pressed: its curve through the snaps, its regime, the energy of a cycle",
+    )
+    p.add_argument("--ligament", type=float, default=0.15, help="thickness of the ligaments over "
+                   "the pitch (default 0.15)")  # fmt: skip
+    p.add_argument("--difference", type=float, default=0.2, help="difference of the diameters "
+                   "over the pitch (default 0.2)")  # fmt: skip
+    p.add_argument("--pitch", type=float, default=10.0, help="pitch of the holes (mm, default 10)")
+    p.add_argument("--rows", type=int, default=5, help="rows of holes (odd, default 5)")
+    p.add_argument("--columns", type=int, default=5, help="whole holes of a row (odd, default 5)")
+    p.add_argument("--ends", type=float, default=7.0, help="from the centres of the first and last "
+                   "rows to the ends of the sheet (mm, default 7)")  # fmt: skip
+    p.add_argument("--squeeze", type=float, nargs="+", default=[0.15], metavar="STRAIN",
+                   help="lateral strains held (default 0.15)")  # fmt: skip
+    p.add_argument("--strain", type=float, default=0.045, help="largest vertical strain "
+                   "(default 0.045)")  # fmt: skip
+    p.add_argument("--decompress", action="store_true", help="press first, then squeeze, and "
+                   "release the press: the branches the other order misses")  # fmt: skip
+    p.add_argument("--plane", choices=("generalized", "stress", "strain"), default="generalized",
+                   help="a thick slab free across its thickness (default), a thin sheet, or a "
+                   "slab held across its thickness")  # fmt: skip
+    p.add_argument("--hold", choices=("arcs", "rods", "glued"), default="arcs", help="the clamps: "
+                   "arcs of the side holes, rods without friction, or glued rods")  # fmt: skip
+    p.add_argument("--plates", choices=("held", "free"), default="held",
+                   help="the two plates during the squeeze")  # fmt: skip
+    p.add_argument("--young", type=float, default=0.22, help="Young's modulus (MPa, default 0.22)")
+    p.add_argument("--thickness", type=float, default=1.0, help="thickness (mm, default 1)")
+    p.add_argument("--size", type=float, default=1.0, help="size of the elements on the edges of "
+                   "the holes (mm, default 1)")  # fmt: skip
+    p.add_argument("-o", "--output", help="the curves (.csv)")
+    p.add_argument("--json", action="store_true", help="print the summary as JSON")
+    p.set_defaults(func=cmd_biholar)
+
+    p = sub.add_parser(
         "radioss",
         help="explicit dynamics with OpenRadioss: its installation, the inputs of a morphology "
-        "(crushing, tension, shear, impact), their runs and their results",
+        "(crushing, tension, shear, impact, drop), their runs and their results",
     )
     p.add_argument(
         "action",
@@ -6587,8 +6885,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--materials",
         help="export: YAML/JSON file of the materials of the phases "
-        "(young, poisson, density, plasticity, johnson_cook or flow_stress, failure_strain; "
-        "'void')",
+        "(young, poisson, density, plasticity, johnson_cook or flow_stress, viscoelasticity, "
+        "failure_strain; 'void')",
     )
     p.add_argument("--density", type=float, help="export: density of the materials that give none")
     p.add_argument(
@@ -6611,13 +6909,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--order", type=int, choices=(1, 2), default=1, help="conforming: tetrahedra")
     p.add_argument("--array", help="export: the array of an image (default: its first)")
     p.add_argument(
-        "--loading", choices=("compression", "tension", "shear", "impact"), default="compression"
+        "--loading",
+        choices=("compression", "tension", "shear", "impact", "drop"),
+        default="compression",
     )
     p.add_argument("--axis", default="z", help="normal to the loaded faces (x, y, z)")
     p.add_argument("--shear-axis", help="shear: the direction of the drive")
     p.add_argument("--strain", type=float, default=0.2, help="final nominal strain (0.2)")
     p.add_argument("--rate", type=float, help="nominal strain rate, in 1/time (default 100)")
-    p.add_argument("--velocity", type=float, help="impact: speed, in length/time")
+    p.add_argument("--velocity", type=float, help="impact and drop: speed, in length/time")
+    p.add_argument("--mass", type=float, help="drop: mass of the striker")
+    p.add_argument("--gravity", type=float, help="drop: that pulls it (default: none)")
     p.add_argument("--duration", type=float, help="duration (default: from the strain)")
     p.add_argument(
         "--lateral",
@@ -6646,6 +6948,33 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--json", action="store_true", help="JSON output")
     p.set_defaults(func=cmd_radioss)
+
+    p = sub.add_parser(
+        "drop",
+        help="a drop test at once: a rigid striker on a specimen of a given stiffness, whose "
+        "solid relaxes (peak force, impulse, stroke, rebound)",
+    )
+    p.add_argument("--stiffness", type=float, help="force over shortening of the specimen")
+    p.add_argument("--modulus", type=float, help="instead: its effective modulus, with")
+    p.add_argument("--area", type=float, help="its section and")
+    p.add_argument("--height", type=float, help="its height")
+    p.add_argument("--mass", type=float, required=True, help="of the striker")
+    p.add_argument("--speed", type=float, help="of the striker at the contact")
+    p.add_argument("--fall", type=float, help="instead: the height that it falls from")
+    p.add_argument(
+        "--gravity", type=float, default=9.81, help="that pulls the striker (9.81; 0: none)"
+    )
+    p.add_argument(
+        "--relaxation",
+        nargs="+",
+        metavar="G:TAU",
+        help="terms of the Prony series of the solid: shares of its instantaneous modulus and "
+        "times (default: elastic)",
+    )
+    p.add_argument("--duration", type=float, help="the longest one (default: 40 half-periods)")
+    p.add_argument("-o", "--output", help="the force, stroke and speed over time (.csv)")
+    p.add_argument("--json", action="store_true", help="JSON output")
+    p.set_defaults(func=cmd_drop)
 
     p = sub.add_parser("models", help="list the models or describe one")
     p.add_argument("name", nargs="?")

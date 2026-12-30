@@ -39,7 +39,7 @@ package, a command line and a graphical interface in the web browser; free softw
 ::::{container} card
 **[Generate](models.md)**
 
-144 models of random and architected media: Boolean models, packings, fibres,
+145 models of random and architected media: Boolean models, packings, fibres,
 tessellations, Gaussian fields, dead leaves, automata and growths, spinodal decomposition,
 strut and plate lattices, aperiodic tilings, foams, triply periodic surfaces, woven
 textiles, strands and wire ropes, wires of accumulative drawing and bundling (straight or
@@ -101,7 +101,8 @@ learned from the responses.
 **[Break](fracture.md)**
 
 The phase field of fracture on voxel images, cohesive zones, cracks of any surface and
-front, ductile growth; contact, self-contact and friction; high-cycle fatigue.
+front, the toughness of composites and the onset of cracks, ductile growth; contact,
+self-contact and friction; high-cycle fatigue.
 ::::
 
 ::::{container} card
@@ -167,6 +168,14 @@ laser and back.
 ::::
 
 ::::{container} card
+**[Soft sheets that snap](snapping.md)**
+
+Rubber sheets with holes squeezed, pressed and followed through their snaps, with the edges
+of their holes in contact when they close; the energy of a cycle, the regimes, holes
+chosen for a given energy.
+::::
+
+::::{container} card
 **[Composite laminates and pressure vessels](laminates.md)**
 
 Plies of composites, fabrics, mats, 3D weaves, metals, ceramics and foams stacked by the
@@ -186,8 +195,8 @@ snap-backs.
 ::::{container} card
 **[Crush and impact](dynamics.md)**
 
-Explicit dynamics with OpenRadioss: the crushing, tension, shear and impact of a
-morphology at the rates of crashes, shocks and drops.
+Drop tests, estimated at once or on a model of the specimen; explicit dynamics with
+OpenRadioss: crushing, tension, shear and impact at the rates of crashes and shocks.
 ::::
 
 ::::{container} card
@@ -247,8 +256,9 @@ morphogen gui                                            # the interface, in the
 | discover what morphoGen computes, with no prior knowledge | [morphoGen for newcomers](introduction.md) |
 | install morphoGen | [Installation](installation.md) |
 | learn it by a study | the [tutorials](tutorials.md): a whole study, the size of the representative volume, a rubber, exact geometry, isogeometric analysis, contact and damage, fracture, textures, the interface; applications to a battery electrode, a sound absorber, a thermal paste |
-| see what morphoGen does on published cases | the [case studies](cases.md): sizing a titanium implant, the fatigue of lattices, the scaling laws of lattices, the permeability of packed beds, fracture and fitted laws against tests, a composite wing box, an aluminium foam, battery electrodes, printed concrete |
+| see what morphoGen does on published cases | the [case studies](cases.md): sizing a titanium implant, the fatigue of lattices, the scaling laws of lattices, the permeability of packed beds, fracture and fitted laws against tests, a composite wing box, an aluminium foam, battery electrodes, printed concrete, printed auxetic cells |
 | compare another code with morphoGen | the [benchmarks](benchmarks.md): their definitions, inputs, references and results files |
+| choose what to measure on an image, or compare a descriptor of yours | the [benchmark of descriptors](benchmarks.md#descriptors-of-random-structures) |
 | go through the steps of a study | the [user guide](guide.md), a page for each step |
 | get a quick answer | the [recipes](howto.md) and the [questions and troubles](faq.md) |
 | know what is computed, and by which solver | the [guide to the physics](physics.md) |
@@ -313,6 +323,7 @@ Laser-architectured sheets <laser>
 Parts from CAD files <structures>
 Lattice structures <lattices>
 Kirigami sheets <kirigami>
+Soft sheets that snap <snapping>
 Composite laminates <laminates>
 Panels and shells <shells>
 dynamics

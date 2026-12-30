@@ -45,8 +45,9 @@ SCAN = {
     "size": 1979230022,
     "sha256": "6afe0c615263bc1d9672198c7447a0891f4762d24310cf49b212e22aaa33aeec",
 }
-#: Its voxels (um), and the grey level between the two peaks of its histogram
+#: The size of the voxels of the scan (um)
 VOXEL = 1.69
+#: The grey level between the two peaks of the histogram of the scan
 THRESHOLD = 33124
 #: The columns of the tables of the paper (um)
 COLUMNS = ("volume_fraction", "cell", "solid_largest", "solid_radius", "solid_deviation",

@@ -20,6 +20,7 @@ import numpy as np
 from morphogen.contact.hertz import hertz_sphere, layer_correction, sneddon_cone
 from morphogen.contact.problem import ContactProblem, ContactResult
 from morphogen.contact.surfaces import Obstacle, Pair, Surface
+from morphogen.homogenization.absorption import PLATEAU, EnergyAbsorption, energy_absorption
 from morphogen.mesh.tetra import TetMesh
 
 #: The indenters of :func:`indentation`
@@ -84,6 +85,13 @@ class CompressionResult:
         """The tangent modulus of each step: the change of the stress over that of the
         strain (one value per step; stiffening as the walls close)."""
         return np.diff(self.stress) / np.diff(self.strain)
+
+    def absorption(self, *, window=PLATEAU, density: float | None = None) -> EnergyAbsorption:
+        """The measures of the energy absorbed: the plateau stress, the energy efficiency
+        and the densification strain (None, and ``rising`` true, where the compression
+        stops before it), with the ``density`` of the sample the energy per unit mass:
+        :func:`~morphogen.homogenization.absorption.energy_absorption`."""
+        return energy_absorption(-self.strain, -self.stress, window=window, density=density)
 
     def rows(self) -> list[dict]:
         """One row per step: strain, stress, force, the areas in contact (with the fixed

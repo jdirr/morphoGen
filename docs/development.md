@@ -30,7 +30,10 @@ with VTK and Gmsh (their Python packages: VTK reads the `.vti` files, Gmsh the `
 meshes and meshes the `.geo` scripts) run when those packages are installed. The GitHub
 workflow installs Gmsh, with the extra `cad` (and, on Ubuntu, the system libraries it
 needs: `libglu1-mesa`, `libxcursor1`, `libxft2`, `libxinerama1`), so that the tests of
-the CAD files and of the structural chain run there too; it does not install VTK. The GPU tests compare the solutions of both devices
+the CAD files and of the structural chain run there too; it does not install VTK. The extra
+`test` brings h5py, which the modules that read or write HDF5 files (MED meshes, DREAM.3D
+volumes, published records) import only when they need it: their tests run everywhere, on
+small files that they write themselves. The GPU tests compare the solutions of both devices
 where CuPy finds a GPU, and the MFront tests morphoGen's behaviours with their MFront
 twins where MGIS and MFront are installed (in WSL on the development machine).
 Continuous integration (`.github/workflows/ci.yml`) runs three amounts of checks:

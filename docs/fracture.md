@@ -2,7 +2,10 @@
 
 Microstructures break along loading paths, up to fracture. Cracks nucleate and merge in
 voxel images (the phase field, in small or finite strains), or grow in meshes (stress
-intensity factors, cohesive zones), through polycrystals and any morphology. Surfaces
+intensity factors, cohesive zones), through polycrystals and any morphology. Without any
+loading path, the toughness of a composite follows from those of its phases (the least energy
+of a crack, the front of a crack held in a plane), and the load of its first crack from its
+strength and its toughness. Surfaces
 touch and rub (contact, self-contact and Coulomb's friction): the walls of the pores of a
 cell that densifies, a sample between platens or under an indenter. The interfaces of
 the phases of a cell debond along a path (cohesive zones on its torus). The stresses of
@@ -79,8 +82,156 @@ representative volume (`rve.properties: [crack_energy.energy]`); the template
 `homogenization_crack_energy` is a ply seen across its fibres. `graph_cut_energy` finds the least
 crack by another method, a minimal cut on a graph, as a check on small cells.
 
-This is the energy of a crack once it is through. The phase field above gives the path under a
-loading, the strength, and the peaks that obstacles add on the way.
+This is the energy of a crack once it is through. The front below gives what a load must supply to
+drive it there when it stays in a plane; the phase field above, the path under a loading, the
+strength, and the peaks that obstacles add on the way.
+
+## A crack front held by tough places
+
+A crack that stays in a plane, that of a joint, of an interface, of a layer or of a section, meets
+tough places that stop its front. The front bows out between them and passes once it is driven hard
+enough. `morphogen.fracture.front` follows it point by point, by the elasticity of a front in a
+uniform solid ([theory notes](theory.md), §436): the toughness that it gives lies above the mean of
+the plane, which is all that the crack spends.
+
+```python
+import numpy as np
+from morphogen.fracture import CrackFrontProblem
+
+x = np.arange(64) - 31.5
+disc = x[:, None] ** 2 + x[None] ** 2 < 20**2
+plane = np.where(disc, 2.0, 1.0)  # its toughness, periodic; the crack grows down it
+crack = CrackFrontProblem(plane).solve()
+print(crack.mean, crack.toughness)  # what the crack spends, what a dead load supplies
+grown = crack.growth(stiffness=0.02)  # a specimen whose G falls by 0.02 per pixel
+print(grown.toughness, grown.loss, grown.largest())  # measured, lost, longest jump
+position, resistance = crack.resistance()  # what the front needs on its way
+shapes = crack.fronts(20)  # the front at twenty stages
+```
+
+`CrackFrontProblem.from_image` takes the layer of a voxel image normal to an axis, with the
+toughness of its phases and of their interfaces as the crack energy takes them, and
+`front_toughness` several planes and directions of growth at once. `growth="-x"` turns the crack
+back: a plane of triangles is not as tough both ways. `kernel=plate_kernel(arm)` is the front of a
+specimen split in two arms of a given height, stiffer than in a thick body: 1.6 times for arms as
+high as the spacing of the obstacles, by a fifth still at three times this height. `drive` is its
+growth in time at a load rate, smooth or by jumps.
+
+**How large must the specimens be?** The narrower a specimen, the further apart what a dead load
+measures (the largest resistance on the way) and what stiff grips measure (its mean).
+`toughness_size` cuts planes into strips of several widths and gives their common limit, their
+bias and their scatter ([theory notes](theory.md), §437):
+
+```python
+from morphogen.fracture import specimen_stiffness, toughness_size
+
+planes = [CrackFrontProblem(p) for p in maps]  # a few planes, or the sections of a cell
+size = toughness_size(planes, [1, 2, 4, 8], stiffness=(0.0, 1.0))  # strips cut in each
+print(size.limit, size.limit_error)  # the toughness of a wide specimen
+print(size.size(0.05, stiffness=1.0, specimens=3))  # the width of three, for 5 %
+print(size.unbiased())  # the relative stiffness of specimens without a size effect
+beam = specimen_stiffness(lambda a: a**3, a=80.0)  # a double cantilever beam: 4 / a
+```
+
+The relative stiffness is the fall of the energy release rate over a growth of the width of the
+specimen, divided by the toughness: 0 under a dead load, `4 W / a` for a double cantilever beam of
+arms `a` long. Near 0.7 the width does not matter; under a dead load, specimens have to be ten to
+twenty times as wide as with a value of 1.
+
+In a configuration, the property `crack_front` and its options (`homogenization.crack_front`:
+[Configuration](configuration.md)) do both on the planes of each realization, for the representative
+volume too (`rve.properties: [crack_front.toughness]`); the template `homogenization_crack_front` is
+a solid with tough balls. A crack free to go round them spends less: the crack energy above is the
+lower bound, the front held in its plane the upper estimate.
+
+**Tough places that the front leaves behind.** The front above breaks everything that it meets. Up
+to six times the toughness of the rest, this is what fronts of any shape do too, within some 3 % (up
+to 6 % for places a dozen pixels wide). From some eight times on (energies, not `K`), a real front
+goes round the tough places of its plane and leaves them behind, still whole: bridges, which hold
+the crack closed behind its front until they break in their turn. The toughness of the front above
+is then a rough estimate, and a warning tells.
+`morphogen.fracture.front_bridges` follows a front of any shape, with its bridges ([theory
+notes](theory.md), §444):
+
+```python
+from morphogen.fracture import BridgedFrontProblem
+
+disc = x[:, None] ** 2 + x[None] ** 2 < 8**2
+plane = np.where(disc, 30.0, 1.0)  # discs 30 times as tough, four diameters apart
+front = BridgedFrontProblem(plane).solve()  # a second or two
+print(CrackFrontProblem(plane).solve().toughness)  # if it had to break them all
+print(front.toughness, front.steady)  # the largest load; whether it has stopped rising
+grown, load = front.resistance()  # its rise while the crack grows
+print(front.zone, front.share)  # the zone that the bridges hold, and their share of it
+picture = front.state()  # the plane at the largest load: 0 broken, 1 ahead, 2 a bridge
+```
+
+The load rises with the growth until as many bridges break behind the front as it leaves: a specimen
+shows the whole toughness only if it is large against `zone`, and so does an image that does not
+repeat, which the front crosses once (`steady` tells). Sparse places gain nothing from 8 to 16 times
+the toughness of the rest, since the front goes round them all the same; beyond, their bridges hold
+longer, and the plane comes to about twice its mean toughness. A tough part that is connected across
+the path cannot be gone round, and holds all that it can. On rows of polymer rods and spheres in a
+brittle epoxy (Mower & Argon 1995), the largest `K` computed is 4 % above to 14 % below the one
+measured, nothing fitted; part of the difference is due to the arms of the specimens, which hold the
+front more when they are not high against the spacing of the tough places. In a configuration,
+`crack_front: {bridges: true}`; the template `homogenization_bridged_front` is a solid with balls
+thirty times as tough as their matrix. The computation is some hundred times longer: seconds for
+planes of 64 × 64 pixels, minutes for 256 × 256.
+
+## The onset of a crack at a notch, a hole or a pore
+
+At a sharp corner the stress is infinite, and a short crack releases no energy: neither the strength
+nor the toughness alone tells at which load a body cracks. Together they do (Leguillon 2002): a
+crack appears over a length of its own, once the stress over it was the strength and its appearance
+releases what its surface costs ([theory notes](theory.md), §439). `morphogen.fracture.onset` gives
+the load and the length of that crack, without any other parameter:
+
+```python
+from morphogen.fracture import hole_path, notch_onset
+
+young, poisson, strength, toughness = 2300.0, 0.36, 124.0, 0.394  # MPa and N/mm: a PMMA
+notch = notch_onset(90.0, strength, toughness, young / (1 - poisson**2))  # 90 degrees
+print(notch.load, notch.length)  # its intensity k (MPa mm^(1 - lambda)), the crack (mm)
+hole = hole_path(1.0, young)  # two cracks at a hole of radius 1, in a wide plate
+for radius in (0.1, 1.0, 10.0):  # mm: the smaller, the less it weakens the plate
+    print(radius, hole.scaled(radius).onset(strength, toughness, stress="mean").load)
+```
+
+`body_path` finds the same by finite elements in any body meshed in its plane, a specimen with its
+forces and supports or a periodic cell, for cracks of every length along a line from one solution.
+Mesh the root of a notch as round as it is: a radius as large as the crack is long, some 10 to 20 µm
+in a PMMA, raises the load by 6 to 17 %. And measure the toughness on the material itself, by cracks
+that start as they will in the part: the load of a notch or of a small hole follows it.
+`CrackOnsetProblem` looks for the first crack of a cell. It starts at the edge of a pore (a cell
+without any is refused), where the tension peaks, at a sharp corner or at the end of an interface,
+and goes through as many pores as the weakest line meets:
+
+```python
+import morphogen as mg
+from morphogen.fracture import CrackOnsetProblem
+from morphogen.homogenization import Material
+from morphogen.mesh import plane_mesh
+
+pores = mg.get_model("long_fibers")(radius=1.0, volume_fraction=0.2, min_gap=0.2)
+micro = pores.generate(mg.Domain((10.0, 10.0, 4.0), periodic=True), seed=6)
+mesh = plane_mesh(micro, size=0.6, order=2)
+glass = {0: Material(young=70e3, poisson=0.22), 1: Material(void=True)}  # MPa and um
+cell = CrackOnsetProblem(mesh, glass, stress=(0.0, 1.0, 0.0))  # a tension along y
+radii = (1.0, 10.0, 100.0)  # the same cell, larger and larger
+for radius, crack in zip(radii, cell.size_effect(radii, 100.0, 8.0)):  # 100 MPa, 8 J/m2
+    print(radius, crack.load, crack.onset.length, crack.onset.arrest, crack.angle)
+```
+
+The strength of the porous glass falls as its pores grow, from that of the section that they leave
+to the peak of the stress at their edge. Its load is infinite where nothing pulls on the pores, and
+zero in a cell that they already cut in two. The condition on the stress is written on its mean over
+the crack in cells (`stress="mean"`), at every point by default for one path (`"point"`): the two
+are within some 15 % of each other at a notch or a hole. Each phase may have its strength and its
+toughness, and each interface too (`{0: 100.0, 2: 90.0, (0, 2): 20.0}`): the straight ones that end
+at a pore are followed, and the search warns if none does. In a configuration, the property
+`crack_onset` (`homogenization.crack_onset`), on the meshes of the plane; the template
+`homogenization_crack_onset` is this glass.
 
 ## Cohesive zones and cracks
 
@@ -128,7 +279,23 @@ Gutiérrez (2009), by the forces of the damaging points alone, so that large rot
 an elastic part dissipate nothing (the system gives them: `dissipative_forces`; the
 laminates of `laminates.delamination` do, [theory notes](theory.md) §333).
 
-The sections broken in bending take the same control, by the energy of their cracks
+An arch, a dome or a block of rubber that snaps dissipates nothing. Its path is followed by its arc
+length instead, in contact or not ([theory notes](theory.md) §426):
+
+```python
+from morphogen.fracture import ArcLengthControl
+
+result = problem.run(
+    [(base, [0, 1, 2], 0.0), (crown, 2, -1.0)], load=10.0, control=ArcLengthControl(step=0.1)
+)
+result.loads  # the load factor, which goes back and forth
+```
+
+`step` is the first change of the load factor, `longest` the largest step over the first. Ordinary
+steps of the load would jump over the snap. For sheets loaded in their plane, see
+[Soft sheets that snap](snapping.md).
+
+The sections broken in bending take the control by the dissipation, by the energy of their cracks
 (`BendingSpecimen.run(..., control=DissipationControl(switch=1e-5, max_step=1e-3,
 iterations=20))`): the deflection comes back after the peak of a brittle beam instead of
 the force falling at once.

@@ -17,7 +17,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import ndimage
 
-from morphogen.analysis.basic import indicator
+from morphogen.analysis.basic import as_array, indicator
 from morphogen.image import VoxelImage
 
 
@@ -63,17 +63,31 @@ def connectivity_density(image, phase: int = 1) -> float:
     return betti_numbers(image, phase).b1 / volume
 
 
+def _sections(shape, periodic: bool) -> tuple[tuple[int, ...], float]:
+    """The axes normal to the plane sections that an image of ``shape`` voxels holds, and the
+    ratio ``M_V / chi_A`` of the medium that it stands for: the three axes and ``2 pi``; but its
+    own axis for an image one voxel thick, itself a section (the others would be strips one
+    voxel wide), and ``pi`` when it is periodic: the medium does not vary along this axis, and
+    its sections at the angle ``θ`` to the plane have ``chi_A |cos θ|``, half of it on average."""
+    thin = tuple(a for a, n in enumerate(shape) if n == 1)
+    if len(thin) != 1:
+        return (0, 1, 2), 2.0 * math.pi
+    return thin, math.pi if periodic else 2.0 * math.pi
+
+
 def section_euler_density(image, phase: int = 1, *, periodic=None) -> float:
     """Euler characteristic per unit area of the plane sections of ``phase`` normal to the
     three axes (4-connected in the planes: pixels - pairs of neighbours + 2 x 2 blocks),
-    averaged over the axes. Periodic images are counted on the tori of the sections."""
+    averaged over the axes. Periodic images are counted on the tori of the sections; an image
+    one voxel thick is one section, that of its plane."""
     x = indicator(image, phase)
     shape = np.asarray(x.shape)
     h = _spacing(image)
-    if not _periodic(image, periodic):
+    periodic = _periodic(image, periodic)
+    if not periodic:
         x = np.pad(x, 1)
     densities = []
-    for a in range(3):
+    for a in _sections(shape, periodic)[0]:
         b, c = (ax for ax in range(3) if ax != a)
         xb = np.roll(x, -1, axis=b)
         xc = np.roll(x, -1, axis=c)
@@ -88,5 +102,7 @@ def section_euler_density(image, phase: int = 1, *, periodic=None) -> float:
 def mean_curvature_density(image, phase: int = 1, *, periodic=None) -> float:
     """Integral of mean curvature per unit volume, ``M_V = 2 pi chi_A`` (Crofton: the
     Euler characteristic per unit area of plane sections; exact on average for
-    isotropic structures, the mean of three orthogonal planes otherwise)."""
-    return 2.0 * math.pi * section_euler_density(image, phase, periodic=periodic)
+    isotropic structures, the mean of three orthogonal planes otherwise). A periodic image one
+    voxel thick is a medium that does not vary along its thickness: ``M_V = pi chi_A``."""
+    ratio = _sections(as_array(image).shape, _periodic(image, periodic))[1]
+    return ratio * section_euler_density(image, phase, periodic=periodic)

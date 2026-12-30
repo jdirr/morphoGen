@@ -24,6 +24,7 @@ from __future__ import annotations
 import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from functools import lru_cache
 
 import numpy as np
 from scipy import stats
@@ -88,6 +89,10 @@ class Distribution(ABC):
         k = np.searchsorted(np.asarray(nodes, dtype=float)[order], np.asarray(x, dtype=float),
                             side="right")  # fmt: skip
         return np.where(k > 0, c[np.maximum(k - 1, 0)] / c[-1], 0.0)
+
+    def _sf(self, x) -> np.ndarray:
+        """``P(X > x)``."""
+        return 1.0 - self.cdf(x)
 
     def scaled(self, factor: float) -> Distribution:
         """The law of ``factor X`` (``factor > 0``): the same shape at another scale, its
@@ -169,6 +174,9 @@ class Uniform(Distribution):
     def cdf(self, x):
         u = (np.asarray(x, dtype=float) - self.low) / (self.high - self.low)
         return np.clip(u, 0.0, 1.0)
+
+    def _isf(self, q):
+        return self.high - q * (self.high - self.low)
 
     def _scaled(self, factor):
         return Uniform(factor * self.low, factor * self.high)
@@ -328,6 +336,112 @@ class Weibull(Distribution):
         return {"type": "weibull", "shape": self.shape_value, "scale": self.scale_value}
 
 
+_GAUSS = np.polynomial.legendre.leggauss(32)
+_gauss = lru_cache(maxsize=32)(np.polynomial.legendre.leggauss)
+#: The intervals of ``t = -ln P(X > x)`` of the rule of a law with a tail, up to its largest value
+_TAIL_EDGES = (0.0, 1.0, 5.0, -math.log1p(-TAIL_QUANTILE))
+
+
+def _tail_values(law: Distribution, t) -> np.ndarray:
+    """The values of a continuous law at ``-ln P(X > x) = t``."""
+    if isinstance(law, RadiusOfVolume):
+        return law._radius(_tail_values(law.volume, t))
+    q = np.exp(-np.asarray(t))
+    return law._frozen.isf(q) if hasattr(law, "_frozen") else law._isf(q)
+
+
+@lru_cache(maxsize=256)
+def _edges(law: Distribution) -> tuple[float, ...]:
+    """The ends of the intervals of ``t = -ln P(X > x)`` of the rules of a continuous law. Those of
+    a law with a tail go up to its largest value drawn; those of a bounded law until ``1e-9`` of
+    the volume is left, since a power law over decades holds much of it in very rare sizes."""
+    if _has_tail(law):
+        return _TAIL_EDGES
+    end = _TAIL_EDGES[-1] + math.log(law.upper() ** 3 / law.moment(3))
+    return (0.0, 1.0, *np.linspace(5.0, end, 1 + math.ceil((end - 5.0) / 20.0)))
+
+
+def _tail_rule(law: Distribution, n: int, edges) -> tuple[np.ndarray, np.ndarray]:
+    """``n`` Gauss–Legendre nodes in ``t = -ln P(X > x)`` on each interval of the ``edges``."""
+    x, w = _gauss(n)
+    edges = np.array(edges)[:, None]
+    half = 0.5 * np.diff(edges, axis=0)
+    t = (edges[:-1] + half * (1.0 + x)).ravel()
+    w = (half * w).ravel() * np.exp(-t)
+    return _tail_values(law, t), w / w.sum()
+
+
+def _tail_quadrature(law: Distribution, n: int = 96) -> tuple[np.ndarray, np.ndarray]:
+    """``n`` nodes and weights of ``E[f(X)]`` that reach the largest value drawn of a law with a
+    tail, for the functions that the tail dominates (the volume of a sphere, its square): by
+    Gauss–Legendre in ``t = -ln P(X > x)``, ``n // 3`` nodes on each of three intervals. The
+    quantiles of :meth:`Distribution.quadrature` have equal probabilities and lose what lies
+    beyond the last of them; the rules of the other laws, which are Gauss's, are kept."""
+    return _tail_rule(law, n // 3, _TAIL_EDGES) if _has_tail(law) else law.quadrature(n)
+
+
+def _level_quadrature(law: Distribution, n: int, levels) -> tuple[np.ndarray, np.ndarray]:
+    """The rule of :func:`_tail_quadrature` for a continuous law and the functions that jump where
+    the size passes one of the ``levels``: its intervals are cut there."""
+    edges = _edges(law)
+    with np.errstate(divide="ignore"):  # a level beyond the largest size
+        t = np.minimum(-np.log(law._sf(np.asarray(levels, dtype=float))), edges[-1])
+    return _tail_rule(law, n // 3, np.unique(np.append(edges, t)))
+
+
+def _step_quadrature(law: Distribution, n: int, tail: int) -> tuple[np.ndarray, np.ndarray]:
+    """The rule of a continuous law for the functions that jump with the size anywhere: ``n +
+    tail`` cells at most, of a probability of ``1 / n`` (as ``n`` quantiles) and of ``1 / tail`` of
+    the range of ``t = -ln P(X > x)`` at most, up to the largest value; at the mean of ``t`` in
+    each."""
+    edges = np.unique(np.concatenate([-np.log1p(-np.arange(n) / n),
+                                      np.linspace(0.0, _edges(law)[-1], tail + 1)]))  # fmt: skip
+    t, d = edges[:-1], np.diff(edges)
+    w = -np.expm1(-d) * np.exp(-t)
+    return _tail_values(law, t + 1.0 - d / np.expm1(d)), w / w.sum()
+
+
+def _has_tail(law: Distribution) -> bool:
+    """Whether a law has a tail that its own rule, that of its quantiles, misses: the unbounded
+    laws, and the normal laws cut at a largest size."""
+    return _has_tail(law.volume) if isinstance(law, RadiusOfVolume) else hasattr(law, "_frozen")
+
+
+def _is_continuous(law: Distribution) -> bool:
+    """Whether a law has a value at each probability (:func:`_tail_values`), and no atom."""
+    if isinstance(law, RadiusOfVolume):
+        return _is_continuous(law.volume)
+    return hasattr(law, "_frozen") or hasattr(law, "_isf")
+
+
+def _tail_sizes(law: Distribution) -> np.ndarray:
+    """The sizes at the ends of the three intervals of :func:`_tail_quadrature`, up to the
+    largest: the scales of a law with a tail (the largest three times for the others)."""
+    return _tail_values(law, _TAIL_EDGES[1:]) if _has_tail(law) else np.full(3, law.upper())
+
+
+def _size_quadrature(
+    law: Distribution, n: int, tail: int | None = None
+) -> tuple[np.ndarray, np.ndarray]:
+    """The rule of ``n`` nodes of the closed forms over the sizes of grains:
+    :func:`_tail_quadrature` (of ``tail`` nodes, ``n`` by default) for a law with a tail, whose
+    few widest grains carry much of the volume, :meth:`Distribution.quadrature` for the
+    others."""
+    return _tail_quadrature(law, tail or n) if _has_tail(law) else law.quadrature(n)
+
+
+#: The values that a mean over sizes holds in one array, at most
+_BLOCK = 1 << 22
+
+
+def _blocks(n: int, width: int) -> list[slice]:
+    """The slices of ``n`` sizes or distances, each taking ``width`` values, that keep a mean
+    over sizes within :data:`_BLOCK` values at once: one for the rules of a few nodes, more
+    for the products of discrete laws of thousands of measured sizes."""
+    step = max(1, _BLOCK // max(1, width))
+    return [slice(i, i + step) for i in range(0, max(1, n), step)]
+
+
 def _real_moment(law: Distribution, a: float) -> float:
     """``E[X^a]`` for a real ``a``: in closed form for the laws whose moments take real
     orders, from the quadrature of the law otherwise."""
@@ -371,6 +485,10 @@ class RadiusOfVolume(Distribution):
     def cdf(self, x):
         r = np.asarray(x, dtype=float)
         return self.volume.cdf(4.0 / 3.0 * math.pi * np.maximum(r, 0.0) ** 3)
+
+    def _sf(self, x):
+        r = np.asarray(x, dtype=float)
+        return self.volume._sf(4.0 / 3.0 * math.pi * np.maximum(r, 0.0) ** 3)
 
     @property
     def is_constant(self):
@@ -523,6 +641,10 @@ class LSW(Distribution):
         u, c = _LSW
         return self.mean_value * np.interp(rng.random(int(n)), c, u)
 
+    def _isf(self, q):
+        u, c = _LSW
+        return self.mean_value * np.interp(1.0 - q, c, u)
+
     def quadrature(self, n=128):
         x, w = np.polynomial.legendre.leggauss(max(int(n), 64))
         u = 0.75 * (x + 1.0)
@@ -607,6 +729,21 @@ class PowerLaw(Distribution):
         if abs(p) < 1e-12:
             return np.log(x / self.low) / math.log(self.high / self.low)
         return (x**p - self.low**p) / (self.high**p - self.low**p)
+
+    # from the largest size: over decades, sizes of a tiny probability hold much of the volume
+    def _sf(self, x):
+        x = np.clip(np.asarray(x, dtype=float), self.low, self.high)
+        p = 1.0 - self.exponent
+        if abs(p) < 1e-12:
+            return np.log(self.high / x) / math.log(self.high / self.low)
+        return (x**p - self.high**p) / (self.low**p - self.high**p)
+
+    def _isf(self, q):
+        p = 1.0 - self.exponent
+        if abs(p) < 1e-12:
+            return self.high * (self.low / self.high) ** q
+        lo, hi = self.low**p, self.high**p
+        return np.clip((hi + q * (lo - hi)) ** (1.0 / p), self.low, self.high)
 
     def _scaled(self, factor):
         return PowerLaw(self.exponent, factor * self.low, factor * self.high)

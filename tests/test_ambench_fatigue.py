@@ -10,6 +10,7 @@ import re
 import threading
 import urllib.error
 import zipfile
+import zlib
 
 import numpy as np
 import pytest
@@ -78,6 +79,19 @@ def test_a_member_of_a_remote_archive_costs_its_own_bytes(server, tmp_path, monk
     assert not (tmp_path / "bad.csv").exists()
     with _remote.nested(url + "big.zip", "in.zip") as archive:
         assert archive.read("deep.csv") == b"4,5\n" * 50
+    # many members at once, a request each, their sums checked
+    count = len(asked)
+    texts = {f"{k}.txt": bytes(str(k), "ascii") * (50 + k) for k in range(5)}
+    files["many.zip"] = _zip(texts)
+    names = ["3.txt", "0.txt", "4.txt"]
+    assert _remote.members(url + "many.zip", names) == [texts[n] for n in names]
+    assert len(asked) <= count + 8
+    assert _remote.members(url + "big.zip", ["a/small.csv", "in.zip"]) == [data, inner]
+    broken = bytearray(files["many.zip"])
+    broken[broken.index(b"0.txt") + 5 + 4] ^= 0xFF
+    files["broken.zip"] = bytes(broken)
+    with pytest.raises((OSError, zlib.error)):
+        _remote.members(url + "broken.zip", ["0.txt"])
     files["packed.zip"] = _zip({"in.zip": inner})
     with pytest.raises(ValueError, match="compressed"):
         _remote.nested(url + "packed.zip", "in.zip")

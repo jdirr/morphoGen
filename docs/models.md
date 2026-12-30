@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 144 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 145 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -85,7 +85,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `hierarchical_mosaic` | Hierarchical mosaics (Jeulin 2021, §8.9.3): each cell of a tessellation (a STIT, Poisson planes) filled with its own realization of any model whose parameter is drawn for the cell; the covariance `p² + r1(h) (E_θ C_θ(h) − p²)` in closed form, `r1` the probability that two points share a cell ([theory notes](theory.md) §274) |
 | `concrete` | Concrete of Poisson polyhedra (Jeulin 2021, §7.7): classes of aggregates, each of typical Poisson polyhedra of a chord intensity sieved by the radius of their largest inscribed ball, packed without overlap, the largest first; the granulometry of the book's fit by the opening size distributions of Poisson polyhedra (the corrected Eq. 7.35); packed by random addition or by the book's sequential absorption (each polyhedron moved to the contact of another) ([theory notes](theory.md) §275) |
 | `cauwe_tessellation` | Cauwe tessellations (Cauwe 1973; Matheron 1971): Poisson planes doubled by parallel planes at random distances of any law, or mixed with single planes, the fragments of milled ores; as many cells as Poisson planes of the same surface density, but more short chords: the capacity of convex sets in closed form (Jeulin 2021, Theorem 7.5), the covariance of the mosaic, its lineal path functions and the law of its chords (`morphogen.models.cauwe`; [theory notes](theory.md) §257) |
-| `geodesic_voronoi` | Zones of influence of Poisson germs for other distances: the Voronoi cells of the L^p metrics (p = 1: octahedra, ∞: cubes), geodesic tessellations of a medium of speeds of growth (the phases of another model) or of a Gaussian relief (to the catchment basins of the stochastic watershed), Johnson–Mehl germs born at random delays; the probability that two points share a cell from the geodesic flowers of Theorem 7.2, on the lattice of the distances; Laguerre cells of the power of a geodesic metric, exact on the lattice; a 98-neighbour stencil (lengths within 4.9 % of the Euclidean ones, against 12.8 %) (`morphogen.models.geodesic`; [theory notes](theory.md) §258) |
+| `geodesic_voronoi` | Zones of influence of Poisson germs for other distances: the Voronoi cells of the L^p metrics (p = 1: octahedra, ∞: cubes), geodesic tessellations of a medium of speeds of growth (the phases of another model) or of a Gaussian relief (to the catchment basins of the stochastic watershed), Johnson–Mehl germs born at random delays; the probability that two points share a cell from the geodesic flowers of Theorem 7.2, on the lattice of the distances; Laguerre cells of the power of a geodesic metric, exact on the lattice; a 98-neighbour stencil (lengths within 4.9 % of the Euclidean ones, against 12.8 %) (`morphogen.models.geodesic`; [theory notes](theory.md) §258); germs set off by a front that comes within their reach (`trigger`, `front`): the marks of the microcracks ahead of a fast crack, grains born ahead of a columnar front, and the speed that the front gains ([theory notes](theory.md) §438) |
 | `superposed_tessellation` | Superpositions of independent tessellations (Jeulin 2021, §7.10.1): the intersections of the cells of Voronoi, Laguerre, Poisson planes, STIT, Cauwe or geodesic tessellations, each class of a phase drawn independently; the probability of a set in one class the product of those of the components: the covariance in closed form, Theorem 7.1 for Voronoi cells (Gilbert's flowers), and STITs or Poisson planes superposed giving the cells of Poisson planes of the summed surface densities (`morphogen.models.superposition`; [theory notes](theory.md) §259) |
 | `seeded_laguerre` | Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): seeds of laws of equivalent diameters and of ratios a/b and b/c, their axes at random or aligned with the box, broken down into the spheres of their medial surfaces and placed the largest first within an overlap tolerance; the grain of a seed is the union of the Laguerre cells of its spheres, elongated and turned as the seed, of two or more phases and of crystal orientations; the seeds of each phase of their own laws, amorphous phases merged into one region (a matrix, a glass; a void left out of the meshes); boxes and cubes, or rectangles and squares in the plane (`shape: box`); ellipses in the plane (`dimension: 2`: columnar grains); meshed grain by grain, and verified against their seeds on their exact cells (`exact_grains`, the figures and the tool *Grains and their seeds*; [theory notes](theory.md) §115–§118) |
 | `nested_grains` | Grains with subgrains: the germs of a finer tessellation in each grain, the subgrains turned by small angles from the crystal of their grain (low-angle boundaries), laths along an axis of the crystal; or grains filled with another model turned with their crystals (lamellar colonies, precipitates) |
@@ -169,6 +169,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `auxetic_lattice` | Auxetic lattices with the parameter of their mechanism: re-entrant honeycombs (the angle of their ribs; the flexure, hinging and stretching of Masters and Evans), double arrowheads, four-, six- and three-pointed stars joined at their re-entrant vertices, the missing rib lattice, the chiral lattices of rings and tangent ligaments (tetra-, hexa- and trichiral, anti-tetra- and anti-trichiral; the wrap of the ligaments on the turning nodes), and in space the re-entrant lattice of bow-ties in two planes, the double arrowhead and a chiral cubic lattice; the kinematic Poisson's ratios of their mechanisms, the closed forms of their moduli, their frames of beams ([below](#auxetic-structures), [theory notes](theory.md) §192) |
 | `rotating_units` | Rigid squares, rectangles, rhombi or triangles joined at their vertices by hinges, along their opening angle: their kinematic Poisson's ratios (-1 for squares and triangles), the moduli of their hinges, their frames of rigid units and necks ([below](#auxetic-structures), [theory notes](theory.md) §193) |
 | `perforated_auxetic` | Sheets cut by orthogonal slits or perforated by alternating ellipses or peanuts, at a porosity and an elongation, and cubes cut by orthogonal slots; their exact porosity and their limit of thin ligaments, the rotating squares ([below](#auxetic-structures), [theory notes](theory.md) §193) |
+| `pixelated_cell` | Cells of square pixels: a quadrant of `n × n` pixels, solid or void, and its mirror images; the quadrants that make a cell in one piece are listed completely (37 of 3 × 3 pixels, 1,663 of 4 × 4, 292,908 of 5 × 5) and their moduli computed all at once ([below](#pixelated-cells), [theory notes](theory.md) §420) |
 | `kirigami` | Sheets cut by a pattern written in one line, the line notation of kirigami (KiriSMILES, Hanakata 2026): slits, polyline cuts and cracks, holes and solids (polygons, ellipses, strips), free or on the lattice of a motif, as a prism of the material (the slits as slots of the kerf of the tool, `cut_width`); its exact share of material and its implicit function; the checks, meshes, plates, shells and cut files of the sheet in [kirigami.md](kirigami.md) ([below](#auxetic-structures), [theory notes](theory.md) §213 to §217) |
 | `archimedean_kirigami` | Kirigami of the eleven Archimedean tilings (Avanzini & Mizzi 2026): at each vertex, slits along its edges turned by the same angle, the two slits of each edge parallel with a ligament between them; the cell of the paper's Table 1 set by the edge, the width of the cuts, the ligament and the neck at the free end of each slit; the exact porosity, the lengths of the slits, the slenderness of the ligaments and the conditions of the paper; the cell as a prism of the material, the finite sheet with its cut files, and its moduli by finite elements ([kirigami.md](kirigami.md) §9, [theory notes](theory.md) §228) |
 
@@ -2405,6 +2406,10 @@ finite density (FFT, finite elements on conforming meshes).
   `anti_trichiral` (rings of `node_radius` and ligaments tangent to them, `wrap` the turn of
   the nodes that winds the ligaments), and in space `re_entrant_3d`, `double_arrowhead_3d`
   and `chiral_3d` (`thickness` the diameter of the struts).
+  `corner_radius` rounds the inner corners of the plane cells made of straight ribs, as a drawing
+  gives them ([theory notes](theory.md) §427). `morphogen.models.ribs` cuts specimens of them:
+  `lattice_ribs` keeps the whole ribs between two grips, `rib_piece` makes the part
+  ([how to pull it](properties.md#specimens-between-two-grips)).
 * `rotating_units`: `squares`, `rectangles` (`aspect`), `rhombi` (`rhombus_angle`) and
   `triangles` of side `size`, turned alternately from their closed tiling by half the
   `opening`, joined by hinges of `hinge_width`.
@@ -2465,6 +2470,40 @@ thin from 0.16 to 0.04 of their spacing, toward the -1 of the rotating squares; 
 -0.50 for the slotted cube in every direction. `examples/auxetics.py` draws the Poisson's ratio
 of each family along the parameter of its mechanism, closed forms against frames and finite
 elements.
+
+### Pixelated cells
+
+`pixelated_cell` is a cell of square pixels: a quadrant of `n × n` pixels, solid or void, and its
+mirror images across its sides ([theory notes](theory.md) §420). The quadrant is written row by
+row from the top, `"1000/1111/0001/0001"`. Few bits, a cell that prints without support, and a list
+that can be complete: `morphogen.design.pixel_quadrants` gives every cell in one piece whose
+pixels do not meet at corners alone, once each (37 of 3 × 3 pixels, 1,663 of 4 × 4, 292,908 of 5 × 5).
+Many of them are auxetic.
+
+`pixel_moduli` computes their moduli all together, so that a whole design space is ranked in
+seconds, here for the force that a cube of each cell passes on under a striker:
+
+```python
+import morphogen as mg
+from morphogen.design import format_quadrant, pixel_quadrants
+from morphogen.dynamics import Striker, drop_screen
+from morphogen.homogenization import pixel_moduli
+
+quadrants = pixel_quadrants(4)  # the 1,663 cells
+moduli = pixel_moduli(quadrants, 0.45, plane="strain")  # over the modulus of the solid
+stiffness = 50e6 * moduli["E2"] * 0.05  # N/m: cubes of 50 mm, a solid of 50 MPa
+drops = drop_screen(stiffness, Striker(mass=2.0, speed=1.0), [(0.6, 2e-3)])
+best = drops["peak_force"].argmin()
+print(format_quadrant(quadrants[best]), drops["peak_force"][best])  # N
+
+cell = mg.model_from_config(
+    {"type": "pixelated_cell", "quadrant": format_quadrant(quadrants[best]), "pixel": 1.0}
+)
+micro = cell.generate(cell.cell_domain(), seed=1)
+```
+
+The moduli are those of small strains. They tell where to look; the few cells that remain go
+through [a model of the drop](dynamics.md#drop-tests).
 
 ## Templates
 

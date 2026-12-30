@@ -13,7 +13,7 @@ kg/m^3, 1/K. The kinds:
 * ``ud``: unidirectional fibres in a matrix, from engineering constants
   (:meth:`Ply.orthotropic`), from a fibre and a matrix of the library by micromechanics
   (:meth:`Ply.from_constituents`: the composite cylinders of Hashin & Rosen, the transverse
-  shear of Christensen & Lo), or from the catalog (:data:`CATALOG`);
+  shear of Christensen & Lo), or from the catalog (:func:`catalog`);
 * ``fabric``: a balanced or unbalanced cross-ply fabric, the in-plane stiffness of its warp
   and weft as the plies of a 0/90 sublaminate (the mosaic model of Ishikawa & Chou 1982),
   knocked down by the crimp, its strengths those of the symmetric sublaminate when its fibres break

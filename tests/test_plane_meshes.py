@@ -6,10 +6,15 @@ checked against the uniform fields, the laminates, the checkerboard of Dykhne an
 problems in space on the extruded layers; the curved six-node triangles of the sections
 (mesh.curved) against the areas of discs, the conductivity of square arrays of cylinders
 (Perrins et al., Keller) and the neutral coated cylinder of Hashin; the exact discs of the
-sections of fibres and spheres, graded from their gaps, and the rings of coated and hollow
-ones."""
+sections of fibres and spheres, graded from their gaps, those that touch the sides of the box
+or cross them at a grazing angle and those given in place of the structure's, and the rings of
+coated and hollow ones."""
 
 from __future__ import annotations
+
+import itertools
+import sys
+import warnings
 
 import numpy as np
 import pytest
@@ -23,6 +28,7 @@ from morphogen.homogenization.materials import isotropic_matrix, rotate_stiffnes
 from morphogen.homogenization.plane import PlaneElasticProblem, PlaneThermalProblem
 from morphogen.io import read_tri_mesh, save_mesh, write_periodic_pairs
 from morphogen.mesh.conforming import mmg_executable
+from morphogen.mesh.contours import contour_mesh
 from morphogen.mesh.curved import curved_triangles
 from morphogen.mesh.triangles import (
     TriMesh,
@@ -359,6 +365,15 @@ def test_homogenize_the_plane():
     assert 0 < soft["bulk_modulus.periodic"].value < soft["bulk_modulus.kubc"].value < 100.0
     with pytest.raises(ValueError, match="porous"):
         PlaneElasticProblem(porous, voids, "subc")
+
+
+def test_fractions_of_a_mesh_without_its_pores():
+    """A phase left out of a mesh leaves the others their shares of the box, as in 3D."""
+    mesh = _square(8, phase=lambda xy: (xy[:, 0] < 0.25).astype(np.int64))
+    assert mesh.phase_fractions() == pytest.approx({0: 0.75, 1: 0.25})
+    solid = mesh.phase == 0
+    porous = TriMesh(mesh.nodes, mesh.elements[solid], mesh.phase[solid], mesh.lower, mesh.upper)
+    assert porous.phase_fractions() == pytest.approx({0: 0.75})
 
 
 # -- the runs ------------------------------------------------------------------------------
@@ -1039,6 +1054,490 @@ def test_exact_union_of_boolean_discs():
             - 0.5 * np.sqrt((a + b - d) * (d + a - b) * (d - a + b) * (d + a + b)))  # fmt: skip
     exact = np.pi * (a * a + b * b) - lens
     assert three.phase_fractions()[1] == pytest.approx(exact, rel=1e-5)
+
+
+def _rods(centres, radii, periodic=True, size=(1.0, 1.0)) -> PrimitiveUnion:
+    """Straight fibres along z: the discs of their section, in a box of the sides ``size``."""
+    xy = np.asarray(centres, dtype=float).reshape(-1, 2)
+    ends = [np.column_stack([xy, np.full(len(xy), z)]) for z in (0.0, 0.25)]
+    domain = mg.Domain(size=(*size, 0.25), periodic=periodic)
+    return PrimitiveUnion(domain, None, Segments(*ends, np.broadcast_to(radii, len(xy)).copy()))
+
+
+def _inside(mesh: TriMesh, centres, radii, tol: float) -> np.ndarray:
+    """The triangles whose three corners lie in one disc, within ``tol`` of it (in one of its
+    images in a periodic box): those of the polygon of its nodes, the others outside it."""
+    images = np.arange(-1, 2) if mesh.periodic else [0]
+    shifts = np.array([(i, j) for i in images for j in images]) * mesh.size
+    inside = np.zeros(mesh.n_elements, dtype=bool)
+    for c, r in zip(np.reshape(centres, (-1, 2)), np.ravel(radii), strict=True):
+        for shift in shifts:
+            near = np.linalg.norm(mesh.nodes - c - shift, axis=1) <= r + tol
+            inside |= near[mesh.elements[:, :3]].all(axis=1)
+    return inside
+
+
+def _nodes_at(mesh: TriMesh, point, tol: float) -> int:
+    """The number of nodes of a mesh within ``tol`` of a point."""
+    return int(np.count_nonzero(np.linalg.norm(mesh.nodes - point, axis=1) <= tol))
+
+
+@needs_mmg2d
+def test_discs_of_an_array_that_touch_the_sides():
+    """A hexagonal array of cylinders of radius 1 in a periodic box of edge 8, the centres at
+    x = 1, 3, 5, 7: the discs touch the sides x = 0 and x = 8 at one point each, where mmg2d
+    failed. Meshed by their exact circles, these points nodes of both sides, the sides
+    matching: the fraction of the four discs within 1e-5 on curved edges, below it by 1 % at
+    most on chords, and the phase of each triangle that of its place in or out of the
+    polygons of the discs."""
+    micro = LongFibers(radius=1.0, volume_fraction=0.15, arrangement="hexagonal").generate(
+        mg.Domain(size=(8.0, 8.0, 4.0), periodic=True), seed=1
+    )
+    centres, radii = disc_sections(micro)
+    left = np.isclose(centres[:, 0], 1.0, atol=1e-9)
+    right = np.isclose(centres[:, 0], 7.0, atol=1e-9)
+    assert left.any() and right.any() and np.allclose(radii, 1.0)
+    exact = len(radii) * np.pi / 64.0
+    for order in (1, 2):
+        mesh = plane_mesh(micro, size=0.5, order=order)
+        assert mesh.metadata["mesher"] == "exact discs (mmg2d)" and mesh.matching_sides()
+        assert mesh.areas().sum() == pytest.approx(64.0, rel=1e-12)
+        assert np.array_equal(mesh.phase == 1, _inside(mesh, centres, radii, 1e-8))
+        for y in centres[left | right, 1]:
+            assert _nodes_at(mesh, (0.0, y), 1e-8) == _nodes_at(mesh, (8.0, y), 1e-8) == 1
+        fraction = mesh.phase_fractions()[1]
+        if order == 1:
+            assert 0.99 * exact < fraction < exact
+        else:
+            assert fraction == pytest.approx(exact, rel=1e-5) and mesh.min_jacobian() >= 0.3
+
+
+@needs_mmg2d
+@pytest.mark.parametrize("periodic", [True, False])
+def test_discs_that_touch_a_side_or_a_corner(periodic):
+    """A disc of radius 0.17 that touches a side of the unit square, two of them, or whose
+    circle passes by a corner, at gaps of 0 and of 1e-15 to 1e-6 of the square on either side
+    of the contact: meshed without a warning, the point of contact a node of the side (of
+    the opposite one too in a periodic square). The area of the disc in the square within
+    1e-5 on curved edges: that of the disc, but for a circle by the corner of a square with
+    walls — by Thales' theorem half a disc and the right triangle between the corner and the
+    ends of a diameter if its centre is inside, none if it is outside."""
+    r, u = 0.17, np.array([0.6, 0.8])
+    disc, half = np.pi * r**2, 0.5 * np.pi * r**2 + 0.5 * (1.2 * r) * (1.6 * r)
+    places = {
+        "left": (lambda d: (d, 0.43), [(0.0, 0.43)], disc),
+        "right": (lambda d: (1.0 - d, 0.43), [(1.0, 0.43)], disc),
+        "bottom": (lambda d: (0.43, d), [(0.43, 0.0)], disc),
+        "top": (lambda d: (0.43, 1.0 - d), [(0.43, 1.0)], disc),
+        "two sides": (lambda d: (d, 1.0 - d), [(0.0, 1.0 - r), (r, 1.0)], disc),
+        "corner": (lambda d: 1.0 - d * u, [(1.0, 1.0)], disc if periodic else half),
+        "corner, from outside": (lambda d: -d * u, [(0.0, 0.0)], disc if periodic else 0.0),
+    }
+    gaps = [0.0, *(sign * g for g in (1e-15, 1e-12, 1e-9, 1e-6) for sign in (1.0, -1.0))]
+    for name, (centre, contacts, area) in places.items():
+        for k, gap in enumerate(gaps):
+            c, order = centre(r + gap), 2 if k % 3 == 0 else 1
+            with warnings.catch_warnings():
+                warnings.simplefilter("error")
+                mesh = plane_mesh(_rods([c], r, periodic), size=0.1, order=order)
+            assert mesh.metadata["mesher"] == "exact discs (mmg2d)", (name, gap)
+            assert mesh.periodic == periodic and (not periodic or mesh.matching_sides())
+            assert mesh.areas().sum() == pytest.approx(1.0, rel=1e-12)
+            assert mesh.min_jacobian() >= 0.3
+            inside = _inside(mesh, [c], [r], abs(gap) + 1e-9)
+            assert np.array_equal(mesh.phase == 1, inside), (name, gap)
+            for x, y in contacts:
+                shared = [(x, y)]
+                if periodic:  # (the same point of the opposite side)
+                    shared += [(1.0 - x, y)] if x in (0.0, 1.0) else []
+                    shared += [(x, 1.0 - y)] if y in (0.0, 1.0) else []
+                for point in shared:
+                    assert _nodes_at(mesh, point, 3e-6) == 1, (name, gap, point)
+            found = float(mesh.areas()[mesh.phase == 1].sum())
+            if order == 2:
+                assert found == pytest.approx(area, rel=1e-5, abs=1e-12), (name, gap)
+            else:
+                assert 0.988 * area - 1e-12 <= found <= area + 1e-6, (name, gap)
+
+
+@needs_mmg2d
+def test_coated_and_crossing_discs_that_touch_a_side():
+    """The contacts of rings and of unions with a side of a periodic square: a coated disc
+    whose coating touches it; two discs that cross each other and touch it both; two that
+    cross each other at a point of the side, the corner of their union, or within 1e-9 to
+    1e-6 of it (triangles of the wrong phase, sides that did not match or mmg2d failing);
+    the areas of the closed forms, two discs less their lens, within 2e-5."""
+    core, coat = 0.2, 0.3
+    domain = mg.Domain(size=(1.0, 1.0, 1.0), periodic=True)
+    axis = Segments(np.array([[coat, 0.53, 0.0]]), np.array([[coat, 0.53, 1.0]]), np.array([core]))
+    coated = CoatedStructure(domain, PrimitiveUnion(domain, None, axis), coat - core, "outside",
+                             2, 0)  # fmt: skip
+    mesh = plane_mesh(coated, size=0.1, order=2)
+    assert mesh.metadata["mesher"] == "exact discs (mmg2d)" and mesh.matching_sides()
+    assert _nodes_at(mesh, (0.0, 0.53), 3e-6) == _nodes_at(mesh, (1.0, 0.53), 3e-6) == 1
+    fractions = mesh.phase_fractions()
+    assert fractions[1] == pytest.approx(np.pi * core**2, rel=2e-5)
+    assert fractions[2] == pytest.approx(np.pi * (coat**2 - core**2), rel=2e-5)
+
+    def union(centres, r=0.2):
+        d = float(np.linalg.norm(np.subtract(*centres)))
+        lens = 2 * r * r * np.arccos(d / (2 * r)) - 0.5 * d * np.sqrt(4 * r * r - d * d)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            mesh = plane_mesh(_rods(centres, r), size=0.1, order=2)
+        assert mesh.metadata["mesher"] == "exact discs (mmg2d)" and mesh.matching_sides()
+        assert mesh.areas().sum() == pytest.approx(1.0, rel=1e-12)
+        exact = 2 * np.pi * r * r - lens
+        assert mesh.phase_fractions()[1] == pytest.approx(exact, rel=2e-5)
+        return mesh
+
+    both = union([[0.2, 0.35], [0.2, 0.65]])
+    for y in (0.35, 0.65):
+        assert _nodes_at(both, (0.0, y), 3e-6) == _nodes_at(both, (1.0, y), 3e-6) == 1
+    for gap in (0.0, 1e-9, -1e-9, 3e-8, -3e-8, 1e-6, -1e-6):  # (0.16, 0.12, 0.2: a right angle)
+        corner = union([[0.16 + gap, 0.38], [0.16 + gap, 0.62]])
+        assert _nodes_at(corner, (0.0, 0.5), 3e-6) == _nodes_at(corner, (1.0, 0.5), 3e-6) == 1
+
+
+@needs_mmg2d
+@pytest.mark.parametrize("periodic", [True, False])
+def test_discs_that_graze_a_side(periodic):
+    """A disc of radius 0.17 that crosses a side of the unit square by a depth of 13 % to 0.01 %
+    of its radius (at 30 to 0.8 degrees), or two of them, or whose centre is beyond the side:
+    its area in the square within 1e-5 on curved edges, the least ratio of the Jacobian 0.3,
+    the opposite sides matching. Triangles that spanned the thin wedges between the circle and
+    the side flat would have folded, and their middle nodes gave way toward the chords: up to
+    2e-3 of the area was lost, an eighth of that of a cap alone in a square with walls. Discs
+    of half the size of the elements too, whose circles have few points in the wedges."""
+    r, disc = 0.17, np.pi * 0.17**2
+    for depth in (0.13, 0.08, 0.05, 0.035, 0.03, 0.01, 3e-3, 1e-3, 1e-4):
+        d, angle = r * (1.0 - depth), np.arccos(1.0 - depth)
+        cap = 0.0 if periodic else r * r * (angle - np.sin(angle) * np.cos(angle))
+        places = {
+            "left": ((d, 0.43), disc - cap),
+            "right": ((1.0 - d, 0.43), disc - cap),
+            "bottom": ((0.43, d), disc - cap),
+            "top": ((0.43, 1.0 - d), disc - cap),
+            "two sides": ((d, 1.0 - d), disc - 2.0 * cap),
+            "from outside": ((-d, 0.43), disc if periodic else cap),
+        }
+        for name, (centre, area) in places.items():
+            with warnings.catch_warnings():
+                warnings.simplefilter("error")
+                mesh = disc_mesh(_rods([centre], r, periodic), size=0.1, order=2)
+            assert mesh.min_jacobian() >= 0.3 and (not periodic or mesh.matching_sides())
+            found = float(mesh.areas()[mesh.phase == 1].sum())
+            assert found == pytest.approx(area, rel=1e-5), (name, depth)
+    for r, angle in itertools.product((0.1, 0.05), (5.0, 16.0, 20.0)):
+        mesh = disc_mesh(_rods([(r * np.cos(np.radians(angle)), 0.43)], r), size=0.1, order=2)
+        assert mesh.phase_fractions()[1] == pytest.approx(np.pi * r * r, rel=2e-5), (r, angle)
+
+
+@needs_mmg2d
+def test_coated_and_crossing_discs_that_graze_a_side():
+    """Rings and unions that cross a side of a periodic square at a grazing angle: a coated
+    disc whose coating crosses it at 5 or 20 degrees, or whose core does, the areas of both
+    within 1e-5; two discs that cross each other, in the square or at a point of the side, and
+    both cross the side at 8 to 12 degrees or at 20, less their lens (7e-5 to 3e-4 off
+    before)."""
+    core, coat = 0.2, 0.3
+    domain = mg.Domain(size=(1.0, 1.0, 0.25), periodic=True)
+    for grazing, angle in itertools.product((coat, core), (5.0, 20.0)):
+        rod = _rods([(grazing * np.cos(np.radians(angle)), 0.53)], core)
+        coated = CoatedStructure(domain, rod, coat - core, "outside", 2, 0)
+        mesh = disc_mesh(coated, size=0.1, order=2)
+        assert mesh.min_jacobian() >= 0.3 and mesh.matching_sides()
+        fractions = mesh.phase_fractions()
+        assert fractions[1] == pytest.approx(np.pi * core**2, rel=1e-5)
+        assert fractions[2] == pytest.approx(np.pi * (coat**2 - core**2), rel=1e-5)
+    r = 0.17
+    on_side = [((a, a), r * np.sin(np.radians(a))) for a in (10.0, 20.0)]
+    for angles, half in (((8.0, 12.0), 0.1), ((20.0, 17.0), 0.1), *on_side):
+        x = r * np.cos(np.radians(angles))
+        centres = [(x[0], 0.5 - half), (x[1], 0.5 + half)]
+        mesh = disc_mesh(_rods(centres, r), size=0.1, order=2)
+        d = float(np.linalg.norm(np.subtract(*centres)))
+        lens = 2 * r * r * np.arccos(d / (2 * r)) - 0.5 * d * np.sqrt(4 * r * r - d * d)
+        assert mesh.metadata["meeting"] > 0 and mesh.min_jacobian() >= 0.3
+        assert mesh.matching_sides()
+        assert mesh.phase_fractions()[1] == pytest.approx(2 * np.pi * r * r - lens, rel=1e-5)
+
+
+@needs_mmg2d
+def test_discs_that_do_not_graze_a_side_keep_their_meshes(monkeypatch):
+    """The grading of the wedges by a side (``contours.GRAZING``, ``SHARP_CROSSING``) leaves
+    the meshes of the other discs as they are without it, node for node: those that cross a
+    side at 31 or 45 degrees, that touch it (within 1e-6 too) or pass it by, or that cross it
+    at 8 or 20 degrees inside another disc or beyond its end. A disc that crosses it at 14
+    degrees is refined, and one at 29 degrees, by less."""
+    from morphogen.mesh import contours, triangles
+
+    def at(angle, y=0.43, **options):
+        return _rods([(0.17 * np.cos(np.radians(angle)), y)], 0.17, **options)
+
+    others = [
+        *(at(angle) for angle in (31.0, 45.0)),
+        *(_rods([(0.17 + gap, 0.43)], 0.17) for gap in (0.0, 1e-6, -1e-6, 1e-3)),
+        *(_rods([(0.17 * np.cos(np.radians(angle)), 0.5), (0.03, 0.5)], [0.17, 0.12])
+          for angle in (8.0, 20.0)),
+        *(at(angle, y=-0.1, periodic=False) for angle in (8.0, 20.0)),
+    ]  # fmt: skip
+    micros = [at(14.0), at(29.0), *others]
+    graded = [disc_mesh(micro, size=0.1, order=2) for micro in micros]
+    monkeypatch.setattr(contours, "GRAZING", 0.0)
+    monkeypatch.setattr(triangles, "SHARP_CROSSING", 0.0)
+    plain = [disc_mesh(micro, size=0.1, order=2) for micro in micros]
+    assert graded[0].n_elements > 2 * plain[0].n_elements
+    assert 1.2 * plain[1].n_elements < graded[1].n_elements < 0.6 * graded[0].n_elements
+    for k, (mesh, before) in enumerate(zip(graded[2:], plain[2:], strict=True)):
+        assert np.array_equal(mesh.nodes, before.nodes), k
+        assert np.array_equal(mesh.elements, before.elements), k
+
+
+def test_sizes_where_a_circle_grazes_a_side():
+    """The size field of a circle of radius 0.4 that crosses the side x = 0 of a unit square at
+    10 degrees: along the circle and along the side, a third of the gap between them on the
+    rays from the centre up to 15 degrees from the normal (within the spacing of its points),
+    the least size at the crossings; so too across the lens of a circle whose centre is
+    outside the square, but not across the one beyond the side of a square with walls."""
+    from morphogen.mesh.triangles import GAP_ELEMENTS, GRADE, _DiscSizes
+
+    r, floor, off = 0.4, 1e-4, 0.4 * np.cos(np.radians(10.0))
+    for sign in (1.0, -1.0):  # (the centre in the square, or outside)
+        field = _DiscSizes(np.array([[sign * off, 0.5]]), np.array([r]), np.zeros(2), np.ones(2),
+                           0.1, False, floor)  # fmt: skip
+        a = np.radians(np.linspace(10.0, 15.0, 41) if sign > 0 else np.linspace(0.0, 10.0, 81))
+        circle = np.column_stack([sign * (off - r * np.cos(a)), 0.5 + r * np.sin(a)])
+        side = np.column_stack([np.zeros(len(a)), 0.5 + off * np.tan(a)])
+        third = np.maximum(np.abs(circle[:, 0]) / GAP_ELEMENTS, floor)
+        for points in (circle, side):
+            sizes = field(points)
+            assert np.all(sizes >= third * (1.0 - 1e-9))
+            assert np.all(sizes <= third + GRADE * 0.1 / 4.0)
+        crossing = r * np.sin(np.radians(10.0))
+        np.testing.assert_allclose(field([[0.0, 0.5 - crossing], [0.0, 0.5 + crossing]]), floor)
+        middle = floor + GRADE * crossing if sign > 0 else (r - off) / GAP_ELEMENTS
+        assert field([[0.0, 0.5]])[0] == pytest.approx(middle, rel=1e-9)
+
+
+def test_sizes_where_a_circle_crosses_a_side_at_a_sharp_angle(monkeypatch):
+    """The size field of a circle of radius 0.4 that crosses the side x = 0 of a unit square at
+    20 degrees: an eighth of what it would be at the two crossings (the least size at least),
+    growing from there, and what it was far from them; as it was at 31 degrees, and at 20
+    degrees where the crossings are inside another disc or beyond the end of the side."""
+    from morphogen.mesh import triangles
+
+    r, size, floor = 0.4, 0.1, 1e-4
+    x = np.column_stack([np.zeros(401), np.linspace(0.0, 1.0, 401)])  # along the side
+
+    def fields(angle, y=0.5, others=(), least=floor):
+        """On the points of the side and at its crossings, with the rule and without it."""
+        cs = np.array([(r * np.cos(np.radians(angle)), y), *(c for c, _ in others)])
+        rs = np.array([r, *(s for _, s in others)])
+        ends = y + r * np.sin(np.radians(angle)) * np.array([-1.0, 1.0])
+        at = np.concatenate([x, np.column_stack([np.zeros(2), ends])])
+        out = []
+        for sharp in (30.0, 0.0):
+            monkeypatch.setattr(triangles, "SHARP_CROSSING", sharp)
+            pairs = {(0, k) for k in range(1, len(rs))}
+            field = triangles._DiscSizes(cs, rs, np.zeros(2), np.ones(2), size, False, least,
+                                         pairs)  # fmt: skip
+            out.append(field(at))
+        return *out, np.abs(at[:, 1:] - ends).min(axis=1)
+
+    ratio = triangles.CORNER_REFINEMENT
+    for least in (floor, 0.02):
+        with_, without, distance = fields(20.0, least=least)
+        tip = np.maximum(without[-2:] / ratio, least)
+        np.testing.assert_allclose(with_[-2:], tip, rtol=1e-12)
+        grown = np.minimum(without, tip[0] + triangles.GRADE * distance)
+        np.testing.assert_allclose(with_, grown, rtol=1e-9)
+    for case in ({"angle": 31.0}, {"angle": 20.0, "others": [((0.0, 0.5), 0.2)]},
+                 {"angle": 20.0, "y": -0.2}):  # fmt: skip
+        with_, without, _ = fields(**case)
+        np.testing.assert_array_equal(with_, without)
+
+
+@needs_mmg2d
+def test_phases_across_the_gaps_of_a_dense_bed():
+    """The phases of the triangles between fibres packed in contact, 6e-8 of the box apart:
+    those of the regions of their circles — a triangle is in a fibre if its corners are —,
+    where the centroids of some 40 of them, between a chord and its arc, gave them that of the
+    fibres and joined these; a square without a circle, that of its middle."""
+    micro = LongFibers(radius=0.07, volume_fraction=0.4).generate(
+        mg.Domain(size=(1.0, 1.0, 1.0), periodic=True), seed=0
+    )
+    centres, radii = disc_sections(micro)
+    mesh = disc_mesh(micro, size=0.05)
+    assert np.array_equal(mesh.phase == 1, _inside(mesh, centres, radii, 1e-9))
+    # in a disc about it, and by one that touches it from outside
+    for centre, radius, phase in (((0.5, 0.5), 2.0, 1), ((-0.3, 0.5), 0.3, 0)):
+        mesh = disc_mesh(_rods([centre], radius, periodic=False), size=0.25, order=2)
+        assert mesh.phase_fractions() == {phase: pytest.approx(1.0, rel=1e-12)}
+
+
+@needs_mmg2d
+def test_discs_where_mmg2d_fails(monkeypatch):
+    """The discs given to mmg2d again in another order of their nodes where it fails, loses
+    an edge or leaves a triangle of no area that has none across its longest edge; where it
+    does so twice, a warning, None, and plane_mesh meshes them by their contours."""
+    from morphogen.mesh import triangles
+
+    micro, calls, run = _rods([[0.4, 0.5]], 0.2), [], triangles._run
+    exact = np.pi * 0.04
+
+    def failing(times: int, how: str = "fails"):
+        def tried(*args):
+            calls.append(args)
+            if len(calls) > times:
+                return run(*args)
+            if how == "loses":  # a mesh of the square that holds neither its nodes nor its circle
+                nodes, elements, _, _ = background_triangulation((4, 4), (0.0, 0.0), (1.0, 1.0))
+                return {"Vertices": nodes, "Triangles": elements}
+            if how == "flat":  # one triangle more, on three nodes of a side
+                out = run(*args)
+                flat = np.flatnonzero(out["Vertices"][:, 1] == 0.0)[:3]
+                return {**out, "Triangles": np.vstack([out["Triangles"], flat])}
+            raise RuntimeError("mmg2d_O3 failed (exit code 1):\n  -- MMG2D")
+
+        calls.clear()
+        monkeypatch.setattr(triangles, "_run", tried)
+
+    reasons = {
+        "fails": r"mmg2d_O3 failed \(exit code 1\)",
+        "loses": r"mmg2d lost \d+ of the \d+ edges",
+        "flat": "mmg2d left a triangle of no area",
+    }
+    for how, reason in reasons.items():
+        failing(1, how)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            mesh = disc_mesh(micro, size=0.1, order=2)
+        assert len(calls) == 2 and mesh.matching_sides()
+        assert mesh.phase_fractions()[1] == pytest.approx(exact, rel=1e-5)
+        failing(2, how)
+        with pytest.warns(RuntimeWarning, match=f"disc mesh: {reason}; the section is left to"):
+            assert disc_mesh(micro, size=0.1) is None
+        assert len(calls) == 2
+    failing(2)
+    with pytest.warns(RuntimeWarning, match="the section is left to its contours"):
+        mesh = plane_mesh(micro, size=0.1, order=2)
+    assert mesh.metadata["mesher"] == "exact contours (mmg2d)"
+    assert mesh.phase_fractions()[1] == pytest.approx(exact, rel=1e-5)
+
+
+def test_triangles_of_no_area_flipped():
+    """Three triangles on the nodes 0 to 3 of a line and the node 4 over it, two of them of no
+    area, one on the longest edge of the other: flipped, in whatever order they come, they
+    leave the fan from the node 4. A RuntimeError where none lies across that edge."""
+    from morphogen.mesh import triangles
+
+    nodes = np.array([[0.0, 0.0], [0.25, 0.0], [0.5, 0.0], [1.0, 0.0], [0.5, 1.0]])
+    for elements in itertools.permutations([(0, 1, 2), (0, 2, 3), (0, 3, 4)]):
+        mesh = TriMesh(nodes, elements, np.zeros(3, dtype=int), (0.0, 0.0), (1.0, 1.0))
+        assert len(triangles._flat(mesh)) == 2
+        triangles._flip_flat(mesh)
+        fan = mesh.elements[np.argsort(mesh.elements.sum(axis=1))]
+        assert np.sort(fan, axis=1).tolist() == [[0, 1, 4], [1, 2, 4], [2, 3, 4]]
+        # (counterclockwise still)
+        assert triangles._signed_areas(nodes, fan).tolist() == [0.125, 0.125, 0.25]
+    mesh = TriMesh(nodes, [(0, 1, 2)], np.zeros(1, dtype=int), (0.0, 0.0), (1.0, 1.0))
+    with pytest.raises(RuntimeError, match="mmg2d left a triangle of no area"):
+        triangles._flip_flat(mesh)
+
+
+@needs_mmg2d
+@pytest.mark.parametrize(("mesher", "gap"), [(disc_mesh, -1.5e-6), (contour_mesh, 0.1)])
+def test_a_triangle_of_no_area_left_by_mmg2d(mesher, gap, monkeypatch):
+    """A triangle of no area on three nodes of a side, as mmg2d leaves one at times, on fine
+    meshes, beneath the first chord of a circle that touches the side: made in its mesh by
+    flipping the edge from a node of the side, the nearest to that point that has two
+    triangles, to the node over it. The mesher flips it back: the triangles are those of
+    mmg2d, the sides match, their middle nodes too, and the disc keeps its area."""
+    module, given = sys.modules[mesher.__module__], []
+    run = module._run
+
+    def triangles(elements):
+        """The triangles, whatever the order of their corners and their own."""
+        return np.unique(np.sort(elements, axis=1), axis=0)
+
+    def flattened(*args):
+        out = run(*args)
+        x, tri = out["Vertices"], np.array(out["Triangles"])
+        given.append(triangles(tri))
+        low = np.flatnonzero(x[:, 1] == 0.0)
+        for node in low[np.argsort(np.abs(x[low, 0] - 0.5))]:
+            about = np.flatnonzero((tri == node).any(axis=1))
+            if len(about) == 2:
+                one, two = tri[about]
+                (a,), (b,) = np.setdiff1d(one, two), np.setdiff1d(two, one)
+                over = np.setdiff1d(np.intersect1d(one, two), node)
+                tri[about] = np.where(one == node, b, one), np.where(two == over, a, two)
+                assert np.all(x[tri[about[1]], 1] == 0.0)
+                return {**out, "Triangles": tri}
+        raise AssertionError("no such node")
+
+    monkeypatch.setattr(module, "_run", flattened)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        mesh = mesher(_rods([[0.5, 0.2 + gap]], 0.2), size=0.1, order=2)
+    assert len(given) == 1 and np.array_equal(triangles(mesh.elements[:, :3]), given[0])
+    assert mesh.matching_sides() and mesh.min_jacobian() >= 0.3
+    assert mesh.phase_fractions()[1] == pytest.approx(np.pi * 0.04, rel=1e-5)
+
+
+@needs_mmg2d
+def test_discs_given_in_place_of_those_of_the_structure():
+    """The six-node triangles of discs given to disc_mesh follow their circles, not those of
+    the structure: a square array of four discs of radius 1.1 for fibres of radius 1, whose
+    fraction, 0.18772, is within 2e-5 on curved edges (0.15515 before: the middle nodes on
+    the fibres) and 1.2 % below on chords; the middle nodes at the middles of the arcs; rings
+    of three bands, two of one phase, about the axes of the fibres, their areas within 2e-5,
+    the edges between the bands of one phase straight; the discs alone, the matrix left
+    out."""
+    micro = LongFibers(radius=1.0, volume_fraction=0.15, arrangement="square").generate(
+        mg.Domain(size=(9.0, 9.0, 4.0), periodic=True), seed=1
+    )
+    centres, radii = disc_sections(micro)
+    assert len(centres) == 4 and np.allclose(radii, 1.0)
+    discs = (centres, np.full(len(centres), 1.1))
+    exact = 4 * np.pi * 1.1**2 / 81.0
+
+    def edges(mesh):
+        """The two ends and the middle node of each edge of the triangles of the phase 1."""
+        e = mesh.elements[mesh.phase == 1]
+        ends = e[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2)
+        return mesh.nodes[ends], mesh.nodes[e[:, 3:].ravel()]
+
+    def from_axes(points):
+        d = points[:, None] - centres
+        return np.linalg.norm(d - 9.0 * np.round(d / 9.0), axis=2).min(axis=1)
+
+    for phases in ("all", "solid"):
+        mesh = disc_mesh(micro, discs=discs, size=0.5, order=2, phases=phases)
+        assert mesh.areas()[mesh.phase == 1].sum() / 81.0 == pytest.approx(exact, rel=2e-5)
+        assert set(np.unique(mesh.phase)) == ({0, 1} if phases == "all" else {1})
+        info = mesh.metadata["curved"]
+        assert info["nodes"] == info["interface_nodes"] > 0 and info["sampling"] == 0.0
+        assert mesh.min_jacobian() > 0.3
+        ends, middles = edges(mesh)
+        moved = np.linalg.norm(middles - ends.mean(axis=1), axis=1) > 1e-6
+        assert 2 * np.count_nonzero(moved) == info["nodes"]  # (as many edges as corners)
+        np.testing.assert_allclose(from_axes(middles[moved]), 1.1, rtol=1e-12)
+        chords = np.linalg.norm(ends[moved] - middles[moved, None], axis=2)
+        np.testing.assert_allclose(chords[:, 0], chords[:, 1], rtol=1e-9)
+    chords = disc_mesh(micro, discs=discs, size=0.5, order=2, curved=False)
+    assert chords.phase_fractions()[1] == pytest.approx(0.98862 * exact, rel=1e-4)
+    rings = (centres, np.tile([0.5, 0.8, 1.2], (4, 1)), [2, 1, 1, 0])
+    mesh = disc_mesh(micro, discs=rings, size=0.5, order=2)
+    fractions = mesh.phase_fractions()
+    assert fractions[2] == pytest.approx(4 * np.pi * 0.5**2 / 81.0, rel=2e-5)
+    assert fractions[1] == pytest.approx(4 * np.pi * (1.2**2 - 0.5**2) / 81.0, rel=2e-5)
+    ends, middles = edges(mesh)
+    for radius, curved in ((0.5, True), (0.8, False), (1.2, True)):
+        on = np.isclose(from_axes(ends.reshape(-1, 2)).reshape(-1, 2), radius, rtol=1e-9)
+        on = on.all(axis=1)
+        assert on.any() and np.all(np.isclose(from_axes(middles[on]), radius) == curved)
 
 
 def test_size_field_beyond_its_nearest_points():

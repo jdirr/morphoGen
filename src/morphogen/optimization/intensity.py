@@ -110,6 +110,8 @@ class IntensityOptimization(CellOptimization):
     :class:`CellOptimization`, with the method MMA, no symmetry and the continuation of the
     projection of the thresholds up to ``projection``."""
 
+    _holds = False  # whole units, no voxels held
+
     def __init__(
         self,
         model,

@@ -1,0 +1,27 @@
+# A plate heated all over and cooled by the middle of one side, filled with cells of walls whose
+# thicknesses follow the flux of heat, 27.5 % of material (run with: morphogen optimize
+# optimize_heat_sink.yaml). The run also certifies how low the compliance of any structure of
+# this volume can be, then draws the cells at their size and solves the drawing.
+heat_design:
+  size: [200, 200, 1]              # mm; one element through the thickness: a planar part
+  grid: [80, 80, 1]
+  conductivity: 1.0                # W/(mm K)
+  void: 1.0e-3                     # the conductivity of the void over that of the material
+  volume_fraction: 0.275
+  conditions:                      # as in morphogen structure; the sinks at one temperature
+    - {type: source, value: 5.0e-4}                   # W/mm3
+    - {type: temperature, value: 0.0, plane: {x: min}, box: [[0, 90, 0], [0, 110, 1]]}
+  cell: walls                      # solid, uniform, graded, aligned (with a family) or walls
+  widths: [0.05, 1.0]              # the least and the largest thickness, fractions of the cell
+  # cell: graded                   # or the cells of a family, thickened and thinned:
+  # family: {design: {grid: [48, 48, 1], volume_fraction: 0.5, objective: conductivity,
+  #                   symmetry: orthotropic, method: mma}}
+  filter_radius: 7.5               # mm
+  iterations: 200
+  bound: true
+  resolve: {cell_size: 5.0, voxels: 20}
+outputs:
+  directory: morphogen_heat_sink
+  name: plate
+  image: [vti]                     # density, widths, flux and temperature of the elements
+  drawing: [vti]                   # the cells drawn

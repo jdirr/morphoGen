@@ -34,7 +34,7 @@ from typing import ClassVar
 import numpy as np
 
 from morphogen import theory
-from morphogen.distributions import Constant, Distribution
+from morphogen.distributions import Constant, Distribution, _size_quadrature
 from morphogen.domain import Domain
 from morphogen.models.aggregates import _lens
 from morphogen.models.base import Model, param, register
@@ -61,7 +61,7 @@ class _Shifted(Distribution):
         return float(self.law.upper()) + self.shift
 
     def quadrature(self, n=128):
-        x, w = self.law.quadrature(n)
+        x, w = _size_quadrature(self.law, n)
         return np.asarray(x, dtype=float) + self.shift, w
 
     def to_config(self):
@@ -95,7 +95,7 @@ class CompositeDeadLeaves(Model):
             raise ValueError("boundary: positive")
 
     def _nodes(self):
-        x, w = self.radius.quadrature(128)
+        x, w = _size_quadrature(self.radius, 128)
         return np.asarray(x, dtype=float), np.asarray(w, dtype=float) / np.sum(w)
 
     def leaf_model(self) -> DeadLeavesModel:

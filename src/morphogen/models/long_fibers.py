@@ -33,9 +33,9 @@ ARRANGEMENTS = ("random", "hexagonal", "square")
 RANDOM_LIMIT = 0.8
 #: The largest RMS angle of the misalignment, in degrees
 MAX_MISALIGNMENT = 30.0
-#: The volume fraction of the sections at the start of their inflation, and the factor of
-#: the fraction at each of its steps
+#: The volume fraction of the sections at the start of their inflation
 START_FRACTION = 0.3
+#: The factor of the volume fraction of the sections at each step of their inflation
 GROWTH = 1.02
 #: The spectral variance below which the modes of the waviness are left out (relative to
 #: a mode of zero wave number): ``exp(-(k l)^2 / 2) >= 1e-6``, ``k l <= 5.257``

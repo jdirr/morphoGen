@@ -1,0 +1,26 @@
+# Results of the benchmark 'descriptors' of morphoGen (version 1). The scores
+# are those of `morphogen benchmark score`: complete the first lines and send the
+# file (see the page https://jdirr.github.io/morphoGen/benchmarks.html).
+benchmark: descriptors
+version: 1
+descriptor: "betti_numbers: the three Betti numbers: pieces, tunnels, cavities"  # what the numbers are, in a line
+code: "morphoGen"  # the name of the code that computes them
+code_version: "1.6.0"  # its version
+contributor: "the authors of morphoGen"  # a name, an affiliation (optional)
+date: "2026-12-29"  # YYYY-MM-DD
+notes: "computed with the development version that follows 1.6.0"  # anything worth knowing (optional)
+cases:
+  volumes:
+    numbers: 3  # how many numbers
+    recognition: 59.5  # %, the images whose structure is found
+    conductivity_error: 16.1  # %, the error on the conductivity
+    time_ms: 9.23  # ms for one image on one core (optional)
+  noisy:
+    numbers: 3  # how many numbers
+    recognition: 36.0  # %, the images whose structure is found
+    conductivity_error: 35.2  # %, the error on the conductivity
+    time_ms: 9.06  # ms for one image on one core (optional)
+  sections:
+    numbers: 3  # how many numbers
+    recognition: 56.2  # %, the images whose structure is found
+    time_ms: 2.67  # ms for one image on one core (optional)

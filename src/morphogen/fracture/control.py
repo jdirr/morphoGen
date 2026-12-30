@@ -43,6 +43,12 @@ The expression is exact for elastic bulks and laws that unload along secants (th
 bilinear and exponential laws of :mod:`morphogen.fracture.cohesive`); the dissipation of
 plasticity or friction, which unload along their elastic stiffness, is not measured by
 it.
+
+**The arc length.** A structure that snaps without dissipating anything (a shallow arch, a
+sheet of rubber with holes) has no such measure: :class:`ArcLengthControl` prescribes the
+length of each step instead, ``|u − u₀| = ℓ`` over all the degrees of freedom, the
+prescribed ones included (Riks 1979; Crisfield 1981, without the load factor in the norm),
+from a predictor along the tangent of the path, in the sense of the last step.
 """
 
 from __future__ import annotations
@@ -53,7 +59,14 @@ from dataclasses import dataclass
 import numpy as np
 import scipy.sparse.linalg as spla
 
-__all__ = ["DissipationControl", "Path", "dissipated", "follow_path", "next_step"]
+__all__ = [
+    "ArcLengthControl",
+    "DissipationControl",
+    "Path",
+    "dissipated",
+    "follow_path",
+    "next_step",
+]
 
 
 @dataclass(frozen=True)
@@ -102,6 +115,29 @@ class DissipationControl:
     def next(self, previous: float, iterations: int) -> float:
         """The ``Δτ`` after a step of ``iterations`` Newton iterations at ``previous``."""
         return self.clip(next_step(previous, iterations, self.iterations))
+
+
+@dataclass(frozen=True)
+class ArcLengthControl:
+    """The control of a path by its arc length (see the module), for the elastic snaps of
+    solids in finite strains, in contact or not: ``step``, the change of the load factor of
+    the first step (by default that of a step under the prescribed displacements); the
+    length of the next ones is scaled after their Newton iterations (:func:`next_step`,
+    ``iterations`` the optimum), up to ``longest`` times that of the first (a step longer
+    than a narrow snap would pass over it); ``max_steps``, the largest number of steps."""
+
+    step: float | None = None
+    longest: float = 4.0
+    iterations: int = 5
+    max_steps: int = 1000
+
+    def __post_init__(self) -> None:
+        if self.step is not None and not (math.isfinite(self.step) and self.step > 0):
+            raise ValueError("ArcLengthControl: a positive first step")
+        if not self.longest >= 1.0:
+            raise ValueError("ArcLengthControl: longest >= 1")
+        if self.iterations < 1 or self.max_steps < 1:
+            raise ValueError("ArcLengthControl: positive iterations and max_steps")
 
 
 def dissipated(f0, u0, f1, u1) -> float:

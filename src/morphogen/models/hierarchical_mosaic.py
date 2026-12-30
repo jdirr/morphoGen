@@ -18,7 +18,7 @@ covariance ``C_θ(h)``, and ``p = E_θ p_θ``:
   replaced by ``p²``).
 
 When the inner model has the covariance in closed form, :meth:`HierarchicalMosaic.covariance`
-gives it, ``E_θ`` by a quadrature over the quantiles of the law, ``r_1`` that of the
+gives it, ``E_θ`` by a quadrature over the law of the parameter, ``r_1`` that of the
 tessellation (``exp(-λ(h) |h|)`` for a STIT or Poisson planes: their one-cell probability).
 """
 
@@ -29,7 +29,7 @@ from typing import ClassVar
 
 import numpy as np
 
-from morphogen.distributions import Distribution, Uniform
+from morphogen.distributions import Distribution, Uniform, _size_quadrature
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
@@ -183,13 +183,18 @@ class HierarchicalMosaic(Model):
         return self.tessellation.expected_count(domain)
 
     def _nodes(self, n: int = 32) -> tuple[np.ndarray, np.ndarray]:
-        """The nodes and weights of a quadrature over the law of the parameter."""
-        x, w = self.law.quadrature(n)
+        """The nodes and weights of a quadrature over the law of the parameter, up to the tail
+        of a law that has one if ``inner`` admits its largest value (a volume fraction may not)."""
+        x, w = _size_quadrature(self.law, n)
+        try:
+            replace(self.inner, **{self.parameter: float(np.max(x))})
+        except ValueError:
+            x, w = self.law.quadrature(n)
         return np.asarray(x, dtype=float).reshape(-1), np.asarray(w, dtype=float).reshape(-1)
 
     def covariance(self, h, direction=None, *, domain: Domain | None = None) -> np.ndarray:
         """``C(h) = p² + r_1(h) (E_θ C_θ(h) - p²)`` (Eq. 8.52), the inner covariance and
-        fraction averaged over the quantiles of the law, ``r_1`` the one-cell probability
+        fraction averaged over the law of the parameter, ``r_1`` the one-cell probability
         of the tessellation (``(C_1(h) - f²) / (f - f²)`` of its mosaic of fraction ``f``)."""
         h = np.asarray(h, dtype=float)
         thetas, w = self._nodes()

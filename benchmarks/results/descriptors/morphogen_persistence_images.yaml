@@ -1,0 +1,26 @@
+# Results of the benchmark 'descriptors' of morphoGen (version 1). The scores
+# are those of `morphogen benchmark score`: complete the first lines and send the
+# file (see the page https://jdirr.github.io/morphoGen/benchmarks.html).
+benchmark: descriptors
+version: 1
+descriptor: "persistence_images: the persistence images of the solid eroded and dilated by up to 10 voxels"  # what the numbers are, in a line
+code: "morphoGen"  # the name of the code that computes them
+code_version: "1.6.0"  # its version
+contributor: "the authors of morphoGen"  # a name, an affiliation (optional)
+date: "2026-12-29"  # YYYY-MM-DD
+notes: "computed with the development version that follows 1.6.0"  # anything worth knowing (optional)
+cases:
+  volumes:
+    numbers: 150  # how many numbers
+    recognition: 99.2  # %, the images whose structure is found
+    conductivity_error: 5.7  # %, the error on the conductivity
+    time_ms: 512  # ms for one image on one core (optional)
+  noisy:
+    numbers: 150  # how many numbers
+    recognition: 94.8  # %, the images whose structure is found
+    conductivity_error: 7.5  # %, the error on the conductivity
+    time_ms: 505  # ms for one image on one core (optional)
+  sections:
+    numbers: 100  # how many numbers
+    recognition: 94.7  # %, the images whose structure is found
+    time_ms: 8.75  # ms for one image on one core (optional)

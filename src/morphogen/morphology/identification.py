@@ -6,13 +6,20 @@ section) are those of mathematical morphology: its fraction ``p``; its specific 
 ``S_V`` (in a section, the length of the boundary per unit area ``L_A``, and ``S_V = 4 L_A /
 π`` for an isotropic medium, Saltykov); its covariance ``C(h)``; the Choquet capacities of
 balls (discs in a section) and of segments, ``T(K) = P(K ∩ A ≠ ∅)``; the density of its
-Euler characteristic. Each candidate is fitted by the closed forms of its model to the
-fraction and the specific surface (a method of moments, Serra 1982 ch. XIII; Jeulin 2021):
+Euler characteristic (pieces - tunnels + cavities) as the phase is eroded and dilated by
+balls, its Euler curve (:func:`~morphogen.analysis.random_sets.parallel_sets`). Each
+candidate is fitted by the closed forms of its model to the fraction and the specific
+surface (a method of moments, Serra 1982 ch. XIII; Jeulin 2021):
 
 * Boolean spheres of radius ``R``: ``p = 1 - q``, ``S_V = θ q 4 π R^2``, ``-log q = θ 4 π R^3 /
-  3``, so ``R = 3 q (-log q) / S_V``; with random radii, the capacity of balls ``-log Q(B_r)
-  = θ (4 π / 3) E[(R + r)^3]`` is a cubic in ``r`` whose coefficients give ``θ`` and the first
-  three moments of the radii (a lognormal law of the first two);
+  3``, so ``R = 3 q (-log q) / S_V``;
+* Boolean spheres whose radii follow a lognormal law, of one parameter more: the mean and the
+  coefficient of variation of the radii are fitted by least squares to the second differences
+  of the covariance, ``C(h) = 1 - 2 q + q^2 exp(θ K(h))``, ``K(h) = E|B_R ∩ (B_R + h)|``. The
+  second derivative ``K''(h) = (π / 2) h P(2 R > h)`` tells how many diameters exceed ``h``,
+  and the errors of neighbouring lags, nearly equal, cancel in the differences. The candidate
+  is left out when the coefficient found is 0.2 or less, too near one radius, or when the
+  mean diameter found is under two voxels or longer than the lags, a quarter of the image;
 * hard spheres (no overlap): ``S_V = 3 p / R``;
 * the excursion of a Gaussian field of covariance ``exp(-h^2 / 2 l^2)`` above ``u =
   Φ^{-1}(1 - p)``: ``S_V = (2 / π) e^{-u^2 / 2} / l``;
@@ -25,28 +32,47 @@ fraction and the specific surface (a method of moments, Serra 1982 ch. XIII; Jeu
 
 The fitted models are then simulated in the box of the image and measured as the image
 is, on voxels of its size (a section of a realization for a section): the bias of the
-discretization is that of the image itself. Their length parameter is first calibrated
-so that the specific surface of their images is that of the image; the score of a model
-sums the differences of the covariances (over ``p q``), of the capacities and of the
-specific surface and Euler density. The model of the smallest score reproduces best the
-measures it was not fitted to — the shape of the covariance, the capacities — and is
-proposed with its parameters, ready to generate realizations of any size.
+discretization is that of the image itself. (A model without periodic realizations, or of
+spheres as wide as the box, is simulated in a box with faces, and a periodic image is then
+measured as such a box.)
+Their length parameter is first calibrated so that the specific surface of their images is
+that of the image; the score of a model sums the differences of the covariances (over
+``p q``), of the capacities, of the specific surface and of the Euler curves. The model of
+the smallest score reproduces best the measures it was not fitted to — the shape of the
+covariance (but for the lognormal law), the capacities, the Euler curve — and is proposed
+with its parameters, ready to generate realizations of any size.
+
+The measures of a model are means over a few realizations, whose luck can put a wrong model
+first, or give the right one a wrong length. By default every model is ranked on two; the first,
+and those whose scores exceed its own by no more than the noise of such a mean, are then
+calibrated and ranked again on eight. (The noise: the score of the first of the two realizations
+against their mean, averaged over the models.)
 
 A ranking does not say whether the best model is good enough. :func:`envelope_test` tests a
 model against the image: each function of the image (its covariance, its capacities of
-balls and segments, its Euler density) and those of ``s`` realizations of the model are
-ranked point by point, two-sided, and ordered by their extreme rank length (Myllymäki et
-al. 2017: the smallest pointwise ranks, compared lexicographically), which gives each of the
-``s + 1`` images a p-value for that function. The functions are combined in a second step
-(Mrkvička et al. 2017, as the GET package does by default): the images are ranked by these
-p-values, the smallest the most extreme, and ordered again by their extreme rank length; the
-p-value of the test is the share of the images at least as extreme as the image measured.
-The global envelope of level ``1 - alpha`` is that of the images left once the ``alpha (s +
-1)`` most extreme are set aside, the image measured among them when the model holds. The
-Euler density tests the connectivity of the phase, which the two-point functions do not fix
-(Arns et al. 2001): a model that reproduces the covariance and the capacities of a pack of
-grains can still connect its pores otherwise, and the combination gives that one number the
-weight of a whole function.
+balls and segments, its Euler curve) and those of ``s`` realizations of the model are
+ranked point by point, two-sided, equal values sharing their mean rank, and ordered by
+their extreme rank length (Myllymäki et al. 2017: the smallest pointwise ranks, compared
+lexicographically), which gives each of the ``s + 1`` images a p-value for that function.
+The functions are combined in a second step (Myllymäki & Mrkvička 2024 and their GET
+package, after Mrkvička et al. 2017): the images are ranked by these p-values, the smallest
+the most extreme, and ordered again by their extreme rank length; the p-value of the test is
+the share of the images at least as extreme as the image measured. The global envelope of
+level ``1 - alpha`` is that of the images left once the ``alpha (s + 1)`` most extreme are
+set aside, the image measured among them when the model holds.
+
+The Euler curve tests the connectivity of the phase, which the two-point functions do not
+fix (Arns et al. 2001): a model that reproduces the covariance and the capacities of a pack
+of grains can still connect its pores otherwise. At the radius zero it is the Euler
+characteristic of the phase itself; the erosions and the dilations tell at which sizes its
+pieces, tunnels and cavities open and close (Arns et al. 2004).
+
+The number of simulations bounds what one function can decide. Each of the ``F`` functions
+has a most extreme image, so that up to ``F`` images share the smallest p-value, ``1 / (s +
+1)``. A model that departs from the image by one function alone is always rejected only if
+``F / (s + 1)`` is at most ``alpha``: 79 simulations for the four functions at 5 %. With 39
+it is rejected about one time in two; one function chosen beforehand needs no more than 39
+(``functions=("euler",)``).
 
 A micrograph is a section: :func:`spheres_from_sections` recovers the number distribution of
 the radii of spherical particles from the sizes of their sections (Saltykov's unfolding,
@@ -61,12 +87,12 @@ import math
 from dataclasses import dataclass, field
 
 import numpy as np
-from scipy import stats
+from scipy import optimize, stats
 
 from morphogen import theory
 from morphogen.analysis.basic import indicator
 from morphogen.analysis.covariance import covariance as axis_covariance
-from morphogen.analysis.random_sets import choquet_capacity
+from morphogen.analysis.random_sets import choquet_capacity, parallel_sets
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 
@@ -80,8 +106,15 @@ CANDIDATES = (
     "voronoi",
     "poisson_mosaic",
 )
+#: The coefficient of variation of the radii up to which a lognormal law is not told from one
+#: radius. Spheres of one radius give more by chance on 5 % of the sections and on no volume, in
+#: images at least ten radii wide (theory §442)
+_SPREAD = 0.2
+#: The numbers of realizations of :func:`identify` unless told otherwise: of every candidate, then
+#: of the first and of those whose scores exceed its own by no more than their noise (theory §442)
+_REALIZATIONS = (2, 8)
 #: The weights of the parts of the score
-WEIGHTS = {"covariance": 1.0, "ball": 1.0, "segment": 1.0, "surface": 1.0, "euler": 0.5}
+WEIGHTS = {"covariance": 1.0, "ball": 1.0, "segment": 1.0, "surface": 1.0, "euler": 1.0}
 
 
 # ----------------------------------------------------------------------------------
@@ -92,9 +125,16 @@ WEIGHTS = {"covariance": 1.0, "ball": 1.0, "segment": 1.0, "surface": 1.0, "eule
 class Descriptors:
     """The measures of a phase of an image: its fraction, its specific surface ``S_V`` (from
     ``L_A`` in a section), the density of its Euler characteristic (``χ_V``, or ``χ_A`` in a
-    section), its covariance at ``lags`` (the mean over the axes of the image), the
+    section), its covariance (the mean over the axes of the image, see ``lags``), the
     capacities of balls (discs in a section) of ``radii`` and of segments of ``lengths``
-    (the mean over the axes)."""
+    (the mean over the axes), and that density for the phase dilated by balls of the radii
+    ``parallel_radii``, eroded where they are below zero (``euler_curve``).
+
+    ``lags`` are those of the axis of the smallest spacing. The covariance is averaged over
+    the axes at the same number ``k`` of voxels, where the pairs of voxels sample it without
+    bias: on voxels that are not cubic, its value ``k`` is the mean of ``C(k h_a)`` over the
+    spacings ``h_a``, and ``lags[k] = k min(h_a)``. The capacities of segments are averaged
+    at the same ``lengths`` on every axis, whatever the voxels."""
 
     planar: bool
     periodic: bool
@@ -109,6 +149,8 @@ class Descriptors:
     ball: np.ndarray
     lengths: np.ndarray
     segment: np.ndarray
+    parallel_radii: np.ndarray = field(default_factory=lambda: np.empty(0))
+    euler_curve: np.ndarray = field(default_factory=lambda: np.empty(0))
 
     @property
     def mean_chord(self) -> float:
@@ -127,6 +169,8 @@ class Descriptors:
             "ball": self.ball.tolist(),
             "lengths": self.lengths.tolist(),
             "segment": self.segment.tolist(),
+            "parallel_radii": self.parallel_radii.tolist(),
+            "euler_curve": self.euler_curve.tolist(),
         }
 
 
@@ -161,6 +205,15 @@ def boundary_length_density(image, phase: int = 1, *, periodic=None) -> float:
     return 0.5 * math.pi * float(np.mean(densities))
 
 
+def _surface(image, phase: int = 1) -> float:
+    """``S_V`` of a phase of an image, from ``L_A`` in a section."""
+    from morphogen.analysis.surface import specific_surface
+
+    if image.data.shape[2] == 1:
+        return float(4.0 / math.pi * boundary_length_density(image, phase))
+    return float(specific_surface(image, phase))
+
+
 def euler_density_2d(image, phase: int = 1, *, periodic=None) -> float:
     """``χ_A`` of a section: pixels - pairs of 4-neighbours + 2 x 2 blocks, per unit area."""
     x = indicator(image, phase)[:, :, 0]
@@ -177,13 +230,33 @@ def euler_density_2d(image, phase: int = 1, *, periodic=None) -> float:
     return chi / area
 
 
+def _segment_capacity(image, phase: int, axis: int, lengths: np.ndarray) -> np.ndarray:
+    """The capacity ``T(l)`` of segments of the ``lengths`` along an axis of the image. Between
+    two whole numbers of voxels, ``Q = 1 - T`` is interpolated geometrically, as it varies for
+    a Boolean model of convex grains (linearly where it falls to zero)."""
+    h = float(image.spacing[axis])
+    at = lengths / h
+    whole = np.rint(at)
+    at = np.where(np.abs(at - whole) < 1e-6, whole, at)
+    low, high = np.floor(at).astype(int), np.ceil(at).astype(int)
+    steps = np.union1d(low, high)
+    direction = [int(a == axis) for a in range(3)]
+    t = choquet_capacity(image, "segment", steps * h, phase=phase, direction=direction).values
+    t0, t1 = t[np.searchsorted(steps, low)], t[np.searchsorted(steps, high)]
+    q0, q1, w = 1.0 - t0, 1.0 - t1, at - low
+    between = np.where(q1 > 0.0, q0 ** (1.0 - w) * q1**w, (1.0 - w) * q0)
+    return np.where(low == high, t0, 1.0 - between)
+
+
 def describe(image, phase: int = 1, *, lags: int | None = None, sizes: int = 12) -> Descriptors:
     """The measures of ``phase`` in an image of phases (a volume, or a section one voxel thick
-    along z): see :class:`Descriptors`. ``lags`` voxels of covariance (default a quarter of the
-    smallest side) and ``sizes`` radii and lengths of the capacities (up to a quarter and a
-    half of the smallest side)."""
+    along z), of voxels cubic or not: see :class:`Descriptors`. ``lags`` voxels of covariance
+    (default a quarter of the smallest number of voxels of a side) and ``sizes`` radii and
+    lengths of the capacities (up to a quarter and a half of the shortest side); the radii of
+    the Euler curve, by steps of the smallest spacing, up to a quarter of the shortest side on
+    both sides of zero. Along an axis of longer voxels, the capacities of segments are
+    interpolated between whole numbers of voxels."""
     from morphogen.analysis.morphology import euler_characteristic
-    from morphogen.analysis.surface import specific_surface
 
     if not isinstance(image, VoxelImage):
         image = VoxelImage(np.asarray(image) if np.ndim(image) == 3 else
@@ -194,35 +267,36 @@ def describe(image, phase: int = 1, *, lags: int | None = None, sizes: int = 12)
     axes = (0, 1) if planar else (0, 1, 2)
     n_min = min(data.shape[a] for a in axes)
     step = float(min(h[a] for a in axes))
-    m = max(2, n_min // 4) if lags is None else int(lags)
+    # the shortest side in steps of the smallest spacing (n_min for cubic voxels), rounded: the
+    # spacing of a realization can differ from that of the image in its last digit
+    side = round(min(data.shape[a] * (float(h[a]) / step) for a in axes), 9)
+    m = min(max(2, n_min // 4) if lags is None else int(lags), n_min - 1)
     cov = axis_covariance(image, phase, max_lag=m)
     values = [cov.values[k][: m + 1] for k, a in zip("xyz", range(3), strict=True) if a in axes]
     covariance = np.mean(values, axis=0)
     lag_values = np.arange(m + 1) * step
     p = float(data.mean())
     if planar:
-        surface = 4.0 / math.pi * boundary_length_density(image, phase)
         euler = euler_density_2d(image, phase)
     else:
-        surface = specific_surface(image, phase)
         volume = float(np.prod(np.asarray(data.shape) * h))
         euler = euler_characteristic(image, phase) / volume
-    extent = n_min * step
+    extent = side * step
     radii = np.linspace(0.0, 0.25 * extent, int(sizes))
     ball = choquet_capacity(image, "ball", radii, phase=phase).values
-    lengths = np.unique(np.rint(np.linspace(0, 0.5 * n_min, int(sizes)))).astype(int) * step
-    seg = []
-    for a in axes:
-        d = [0, 0, 0]
-        d[a] = 1
-        seg.append(choquet_capacity(image, "segment", lengths, phase=phase, direction=d).values)
+    lengths = np.unique(np.rint(np.linspace(0, 0.5 * side, int(sizes)))).astype(int) * step
+    longest = min((data.shape[a] - 1) * float(h[a]) for a in axes)
+    lengths = lengths[lengths <= longest * (1.0 + 1e-9)]  # (sides of two voxels)
+    seg = [_segment_capacity(image, phase, a, lengths) for a in axes]
+    reach = max(1, int(side // 4))
+    balls = step * np.arange(-reach, reach + 1)
     return Descriptors(
         planar=planar,
         periodic=bool(image.periodic),
         shape=tuple(int(n) for n in data.shape),
         spacing=tuple(float(v) for v in h),
         volume_fraction=p,
-        specific_surface=float(surface),
+        specific_surface=_surface(image, phase),
         euler_density=float(euler),
         lags=lag_values,
         covariance=covariance,
@@ -230,6 +304,8 @@ def describe(image, phase: int = 1, *, lags: int | None = None, sizes: int = 12)
         ball=np.asarray(ball, dtype=float),
         lengths=lengths,
         segment=np.mean(seg, axis=0),
+        parallel_radii=balls,
+        euler_curve=parallel_sets(image, phase, balls)["euler_density"],
     )
 
 
@@ -248,8 +324,10 @@ def _box(desc: Descriptors) -> tuple[np.ndarray, float]:
 
 def fit(name: str, desc: Descriptors):
     """The model ``name`` (one of :data:`CANDIDATES`) fitted to the fraction and the specific
-    surface of the descriptors (see the module); None when it cannot be (a fraction out of
-    its range)."""
+    surface of the descriptors, the lognormal law of radii to their covariance (see the
+    module); None when it cannot be: a fraction out of its range, or no law of radii found (a
+    coefficient of variation of 0.2 or less or above 1, a mean diameter under two voxels or
+    longer than the lags of the covariance, or fewer than five lags)."""
     from morphogen.distributions import LogNormal
     from morphogen.models.boolean import BooleanSpheres
     from morphogen.models.fibers import PoissonFibers
@@ -265,40 +343,43 @@ def fit(name: str, desc: Descriptors):
     if name == "boolean_spheres":
         return BooleanSpheres(radius=3.0 * q * -math.log(q) / s, volume_fraction=p)
     if name == "boolean_spheres_lognormal":
-        # -log Q(B_r) + log q = a1 r + a2 r^2 + a3 r^3 over the capacity of balls, each
-        # point weighted by its precision (that of -log Q, binomial: Q / (1 - Q)), the
-        # points of Q below 0.1 left out, where the noise of Q swamps -log Q
-        r, t = desc.radii, desc.ball
-        ok = (t < 0.9) & (r > 0.0)
-        if ok.sum() < (2 if desc.planar else 3):
+        # least squares on the second differences of the covariance, along each axis at the
+        # lags of its own spacing: the errors of neighbouring lags, nearly equal, cancel. From
+        # the first lag on: voxels of the wrong phase make the covariance jump at zero
+        lags = np.arange(1, len(desc.covariance))
+        measured = np.diff(desc.covariance[1:], 2)
+        size = float(np.linalg.norm(measured))
+        if len(lags) < 5 or size == 0.0:
+            return None  # (at least three second differences for the two moments)
+        steps, axes = np.unique(desc.spacing[:2] if desc.planar else desc.spacing,
+                                return_counts=True)  # fmt: skip
+
+        def spheres(x):
+            mean = math.exp(x[0])
+            return BooleanSpheres(radius=LogNormal(mean, x[1] * mean), volume_fraction=p)
+
+        def misfit(x):
+            model = spheres(x)
+            c = np.average([model.covariance(lags * h) for h in steps], axis=0, weights=axes)
+            return (np.diff(c, 2) - measured) / size
+
+        # two minima can be left when the spheres are few: started from the best single
+        # radius, near that of boolean_spheres, and from a wide law. Central differences give
+        # the same law to eight digits on every machine: a change in the sixth can change the
+        # number of spheres drawn, and with it a whole realization
+        one = math.log(3.0 * q * -math.log(q) / s)
+        single = min(one + np.linspace(-0.4, 0.4, 41), key=lambda m: np.sum(misfit((m, 1e-3)) ** 2))
+        bounds = (one - 5.0, 1e-3), (one + 2.0, 2.0)
+        found = min((optimize.least_squares(misfit, start, jac="3-point", bounds=bounds,
+                                            x_scale=0.1, max_nfev=50)
+                     for start in ((single, 0.05), (one - 0.2, 0.3))),
+                    key=lambda r: r.cost)  # fmt: skip
+        if not _SPREAD < found.x[1] <= 1.0:
             return None
-        big_q = 1.0 - t[ok]
-        y = -np.log(big_q) + math.log(q)
-        w = np.sqrt(big_q / (1.0 - big_q))
-        x = np.column_stack([r[ok], r[ok] ** 2, r[ok] ** 3]) * w[:, None]
-        if desc.planar:  # discs in a section: θ (π² r E[R²] + 2 π r² E[R]), no cubic
-            b1, b2 = np.linalg.lstsq(x[:, :2], y * w, rcond=None)[0]
-            if b1 <= 0.0 or b2 <= 0.0:
-                return None
-            # θ E[R], θ E[R²] from the capacity, θ E[R³] from the fraction (-log q = θ 4π
-            # E[R³] / 3); a lognormal law: E[R³] E[R] / E[R²]² = 1 + cv²
-            k1, k2 = b2 / (2.0 * math.pi), b1 / math.pi**2
-            k3 = -3.0 * math.log(q) / (4.0 * math.pi)
-            spread = k1 * k3 / (k2 * k2)
-            m1 = k2 / k1 / spread
-            theta = k1 / m1
-            m2 = m1 * m1 * spread
-        else:
-            a1, a2, a3 = np.linalg.lstsq(x, y * w, rcond=None)[0]
-            if a3 <= 0.0 or a2 <= 0.0 or a1 <= 0.0:
-                return None
-            theta = 3.0 * a3 / (4.0 * math.pi)
-            m1 = a2 / (3.0 * a3)
-            m2 = a1 / (3.0 * a3)
-        cv2 = m2 / (m1 * m1) - 1.0
-        if not np.isfinite(cv2) or not 1e-3 < cv2 < 4.0 or m1 * 4.0 > min(_box(desc)[0]):
-            return None  # one radius (the model boolean_spheres), or no law of radii
-        return BooleanSpheres(radius=LogNormal(m1, math.sqrt(cv2) * m1), volume_fraction=p)
+        # (nothing tells the law of diameters under two voxels or longer than the lags)
+        if not steps[0] <= math.exp(found.x[0]) <= 0.5 * lags[-1] * steps[-1]:
+            return None
+        return spheres(found.x)
     if name == "hardcore_spheres":
         method = "rsa" if p < 0.35 else "lubachevsky_stillinger"
         if p >= theory.MRJ_FRACTION:
@@ -374,6 +455,8 @@ def _simulated(model, desc: Descriptors, seed: int, phase_of_model: int = 1):
     periodic = desc.periodic and model.supports_periodic
     if model.name == "poisson_mosaic" and getattr(model, "axes", None) is None:
         periodic = False  # (isotropic planes do not wrap around a periodic box)
+    if model.name == "boolean_spheres" and 2.0 * model.radius.upper() >= min(lengths):
+        periodic = False  # (nor do spheres as wide as the box, the widest of a wide law)
     domain = Domain(size=tuple(lengths), periodic=periodic)
     micro = model.generate(domain, seed=seed)
     shape = desc.shape if not desc.planar else (desc.shape[0], desc.shape[1], 1)
@@ -397,9 +480,18 @@ def _imaged(image, imaging):
 
 def _mean_descriptors(images, desc: Descriptors) -> Descriptors:
     """The descriptors of the images of realizations, averaged."""
+    return _mean(_each(images, desc))
+
+
+def _each(images, desc: Descriptors) -> list[Descriptors]:
+    """The descriptors of each image, at as many lags and sizes as ``desc``."""
     lags = len(desc.lags) - 1
     sizes = len(desc.radii)
-    parts = [describe(img, 1, lags=lags, sizes=sizes) for img in images]
+    return [describe(img, 1, lags=lags, sizes=sizes) for img in images]
+
+
+def _mean(parts: list[Descriptors]) -> Descriptors:
+    """The average of descriptors."""
     first = parts[0]
 
     def mean(attr):
@@ -419,7 +511,19 @@ def _mean_descriptors(images, desc: Descriptors) -> Descriptors:
         ball=mean("ball"),
         lengths=first.lengths,
         segment=mean("segment"),
+        parallel_radii=first.parallel_radii,
+        euler_curve=mean("euler_curve"),
     )
+
+
+def _measured_like(simulated: Descriptors, desc: Descriptors, image, phase: int) -> Descriptors:
+    """The measures ``desc`` of the image, or those of the image as a box with faces when the
+    simulated images are such boxes and the image is periodic: Poisson fibres, isotropic
+    planes and spheres as wide as the box have no periodic realization, and the faces of a
+    box change the Euler characteristic."""
+    if simulated.periodic or not desc.periodic:
+        return desc
+    return describe(VoxelImage(image.data, spacing=image.spacing, periodic=False), phase)
 
 
 def _correlation(d: Descriptors) -> np.ndarray:
@@ -441,8 +545,8 @@ def score(measured: Descriptors, predicted: Descriptors) -> dict[str, float]:
     - p^2) / p q`` and of the contact distributions of balls and segments ``1 - (1 - T) /
     q`` (each of the fraction of its own image, so that the fluctuation of the fraction of
     a realization does not count), the relative difference of the specific surfaces and
-    the difference of the Euler densities times the cube (the square in a section) of the
-    mean chord ``4 p / S_V``, at most 1."""
+    that of the Euler curves: the area between the two over the area under that of the
+    image, at most 1."""
     n = min(len(measured.covariance), len(predicted.covariance))
     pm, pp = measured.volume_fraction, predicted.volume_fraction
 
@@ -455,9 +559,9 @@ def score(measured: Descriptors, predicted: Descriptors) -> dict[str, float]:
         "segment": rms(_contact(measured.segment, pm), _contact(predicted.segment, pp)),
         "surface": abs(predicted.specific_surface / measured.specific_surface - 1.0),
     }
-    chord = measured.mean_chord
-    scale = chord**2 if measured.planar else chord**3
-    parts["euler"] = float(min(abs(measured.euler_density - predicted.euler_density) * scale, 1.0))
+    under = float(np.abs(measured.euler_curve).sum())  # (at equal steps of the radius)
+    between = float(np.abs(predicted.euler_curve - measured.euler_curve).sum())
+    parts["euler"] = min(between / under, 1.0) if under else float(between > 0.0)
     parts["total"] = float(sum(WEIGHTS[k] * v for k, v in parts.items()))
     return parts
 
@@ -465,13 +569,15 @@ def score(measured: Descriptors, predicted: Descriptors) -> dict[str, float]:
 @dataclass
 class Candidate:
     """A model fitted to an image: the ``model`` (calibrated), the descriptors of its
-    simulated images (``predicted``) and the parts of its ``score``."""
+    simulated images (``predicted``), the parts of its ``score``, and the number of its
+    ``realizations`` that these rest on."""
 
     name: str
     model: object
     predicted: Descriptors | None
     score: dict[str, float]
     note: str = ""
+    realizations: int = 0
 
     @property
     def total(self) -> float:
@@ -490,9 +596,9 @@ class Identification:
         return self.candidates[0]
 
     def table(self) -> str:
-        """The ranking as a plain text table."""
+        """The ranking as a plain text table (``n``: the realizations of each model)."""
         head = (f"{'model':28s} {'score':>8s} {'cov':>7s} {'ball':>7s} {'seg':>7s} {'S_V':>7s} "
-                f"{'chi_V':>7s}")  # fmt: skip
+                f"{'chi(r)':>7s} {'n':>3s}")  # fmt: skip
         lines = [head]
         for c in self.candidates:
             s = c.score
@@ -501,7 +607,8 @@ class Identification:
                 continue
             lines.append(
                 f"{c.name:28s} {s['total']:8.4f} {s['covariance']:7.4f} {s['ball']:7.4f} "
-                f"{s['segment']:7.4f} {s['surface']:7.4f} {s.get('euler', math.nan):7.4f}"
+                f"{s['segment']:7.4f} {s['surface']:7.4f} {s.get('euler', math.nan):7.4f} "
+                f"{c.realizations:3d}"
             )
         return "\n".join(lines)
 
@@ -510,7 +617,7 @@ class Identification:
             "descriptors": self.descriptors.as_dict(),
             "candidates": [
                 {"name": c.name, "model": c.model.to_config() if c.model is not None else None,
-                 "score": c.score, "note": c.note}
+                 "score": c.score, "note": c.note, "realizations": c.realizations}
                 for c in self.candidates
             ],
         }  # fmt: skip
@@ -521,54 +628,89 @@ def identify(
     phase: int = 1,
     *,
     candidates=CANDIDATES,
-    realizations: int = 2,
+    realizations: int | None = None,
     calibration: int = 2,
     seed: int = 0,
     imaging=None,
 ) -> Identification:
     """The candidate models of a phase of an image of phases (a volume, a stack, or a section
     one voxel thick along z), fitted, calibrated and ranked (see the module): each is fitted
-    to the fraction and the specific surface, its length scaled ``calibration`` times so that
+    by its closed forms (:func:`fit`), its length scaled ``calibration`` times so that
     the specific surface of its simulated images is that of the image, and scored on the
-    means of the measures of ``realizations`` images of its realizations (the same seeds for
-    every model). ``imaging``: a function of the image of phases of a realization (its phase
-    1 that of the image) giving the image of phases that the imaging and the segmentation of
-    the image would give of it (blur, noise, thresholds), so that the models are measured as
-    the image was made (their fraction calibrated too, the imaging biasing it); by default
-    their exact voxels."""
+    means of the measures of the images of its realizations, the same seeds for every model
+    from ``seed`` on. ``realizations``: their number; by default two for every model, then
+    eight for the first and for those too near it to tell. ``imaging``: a function of the image
+    of phases of a realization (its phase 1 that of the image) giving the image of phases that
+    the imaging and the segmentation of the image would give of it (blur, noise, thresholds),
+    so that the models are measured as the image was made; by default their exact voxels. The
+    imaging biases the fraction, which is then calibrated with the length, in two rounds more;
+    a model ranked again on eight realizations goes on from its first calibration."""
+    few, many = _REALIZATIONS if realizations is None else (int(realizations),) * 2
+    if few < 1:
+        raise ValueError("realizations: one at least")
     desc = describe(image, phase)
-    out = Identification(desc)
-    for name in candidates:
-        model = fit(name, desc)
-        if model is None:
-            out.candidates.append(Candidate(name, None, None, {}, "cannot be fitted"))
-            continue
+    measured = {}  # the measures of the image, by the periodicity of the realizations
+    noise = []  # of the first realizations: the score of one of them against their mean
+
+    def simulated(model, number):
+        """The images of so many realizations, one at a time in memory."""
+        for k in range(number):
+            yield _imaged(_simulated(model, desc, seed + k), imaging)
+
+    def ranked(name, model, number) -> Candidate:
+        """The candidate calibrated and scored on so many realizations."""
         try:
             for _ in range(int(calibration) + (2 if imaging is not None else 0)):
-                images = [_imaged(_simulated(model, desc, seed + k), imaging)
-                          for k in range(int(realizations))]  # fmt: skip
-                sim = _mean_descriptors(images, desc)
-                if sim.specific_surface <= 0.0:
+                values = [(_surface(img), float(indicator(img, 1).mean()))
+                          for img in simulated(model, number)]  # fmt: skip
+                surface, fraction = (float(np.mean(v)) for v in zip(*values, strict=True))
+                if surface <= 0.0:
                     break
                 if imaging is not None:  # the bias of the imaging on the fraction too
-                    shift = desc.volume_fraction - sim.volume_fraction
+                    shift = desc.volume_fraction - fraction
                     model = _with_fraction(model, _fraction_of(model) + shift)
-                model = _rescaled(model, sim.specific_surface / desc.specific_surface)
-            images = [_imaged(_simulated(model, desc, seed + k), imaging)
-                      for k in range(int(realizations))]  # fmt: skip
-            sim = _mean_descriptors(images, desc)
+                model = _rescaled(model, surface / desc.specific_surface)
+            parts = _each(simulated(model, number), desc)
         except (ValueError, RuntimeError) as exc:
-            out.candidates.append(Candidate(name, model, None, {}, f"not simulated: {exc}"))
+            return Candidate(name, model, None, {}, f"not simulated: {exc}")
+        sim = _mean(parts)
+        if number < many and sim.specific_surface > 0.0:
+            noise.append(score(sim, parts[0])["total"])
+        if sim.periodic not in measured:
+            measured[sim.periodic] = _measured_like(sim, desc, image, phase)
+        return Candidate(name, model, sim, score(measured[sim.periodic], sim), "", number)
+
+    fitted = {name: fit(name, desc) for name in candidates}
+    found = []
+    for name, model in fitted.items():
+        if model is not None:
+            found.append(ranked(name, model, few))
             continue
-        out.candidates.append(Candidate(name, model, sim, score(desc, sim)))
-    out.candidates.sort(key=lambda c: c.total)
-    return out
+        law = name == "boolean_spheres_lognormal"
+        note = "no law of radii found" if law else "cannot be fitted"
+        found.append(Candidate(name, None, None, {}, note))
+    found.sort(key=lambda c: c.total)
+    spread = float(np.mean(noise)) if noise else 0.0
+    again = set()  # the candidates ranked again on more realizations
+    while few < many:
+        near = {c.name for c in found if c.score and c.total <= found[0].total + spread}
+        if near <= again:
+            break
+        for k, c in enumerate(found):
+            if c.name in near - again:
+                # (through an imaging, the fraction and the length converge slowly: go on)
+                more = ranked(c.name, fitted[c.name] if imaging is None else c.model, many)
+                found[k] = more if more.score else c  # (one packing in eight may jam)
+        again |= near
+        found.sort(key=lambda c: c.total)
+    return Identification(desc, found)
 
 
 # ----------------------------------------------------------------------------------
 # The test of a model against an image, and spheres from their sections
 
-#: The functions of an image that the envelope test compares
+#: The functions of an image that the envelope test compares (``euler_density``, the Euler
+#: characteristic of the phase itself, one number, can stand for the curve ``euler``)
 FUNCTIONS = ("covariance", "ball", "segment", "euler")
 
 
@@ -607,11 +749,13 @@ class EnvelopeTest:
 
 
 def _vector(desc: Descriptors, functions) -> tuple[np.ndarray, dict]:
-    """The functions of the descriptors concatenated (their values at 0 left out, all
-    equal to the fraction; the Euler density one value), and the slice of each."""
+    """The functions of the descriptors concatenated (the covariance and the capacities
+    without their values at 0, all equal to the fraction; the Euler density one value), and
+    the slice of each."""
     parts, chunks, start = {}, [], 0
     values = {"covariance": desc.covariance[1:], "ball": desc.ball[1:],
-              "segment": desc.segment[1:], "euler": [desc.euler_density]}  # fmt: skip
+              "segment": desc.segment[1:], "euler": desc.euler_curve,
+              "euler_density": [desc.euler_density]}  # fmt: skip
     for name in functions:
         if name not in values:
             raise ValueError(f"functions: among {', '.join(values)}, got {name!r}")
@@ -623,11 +767,10 @@ def _vector(desc: Descriptors, functions) -> tuple[np.ndarray, dict]:
 
 
 def _pointwise_ranks(t: np.ndarray) -> np.ndarray:
-    """The two-sided pointwise ranks of the rows of ``t`` at each column: ``min(1 +
-    #{smaller}, 1 + #{larger})``."""
-    smaller = (t[None, :, :] < t[:, None, :]).sum(axis=1)
-    larger = (t[None, :, :] > t[:, None, :]).sum(axis=1)
-    return np.minimum(1 + smaller, 1 + larger)
+    """The two-sided pointwise ranks of the rows of ``t`` at each column: ``min(r, n + 1 -
+    r)`` of their ranks ``r`` in increasing order, averaged over equal values."""
+    r = stats.rankdata(t, axis=0)
+    return np.minimum(r, len(t) + 1 - r)
 
 
 def _extremeness(ranks: np.ndarray) -> np.ndarray:
@@ -650,21 +793,24 @@ def envelope_test(image, model, phase: int = 1, *, simulations: int = 39, alpha:
     """The global envelope test of ``model`` against a phase of an image (see the module):
     ``simulations`` realizations of the model in the box of the image, on voxels of its
     size (a section of each for a section), measured as the image is; the functions
-    compared (``functions``: ``covariance``, ``ball``, ``segment``, ``euler``, the density
-    of the Euler characteristic), each by its extreme rank length, then combined; the
-    p-value of the image among them, and the envelope of level ``1 - alpha``.
-    ``imaging``: as for :func:`identify`, the realizations imaged and segmented as the
-    image was."""
+    compared (``functions``: ``covariance``, ``ball``, ``segment``, ``euler``, the Euler
+    characteristic of the phase eroded and dilated, or ``euler_density``, that of the phase
+    itself), each by its extreme rank length, then combined; the p-value of the image among
+    them, and the envelope of level ``1 - alpha``. With the four functions, 79 simulations
+    or more let one of them reject the model at 5 % (see the module). ``imaging``: as for
+    :func:`identify`, the realizations imaged and segmented as the image was."""
     s = int(simulations)
     if s < 9:
         raise ValueError("simulations: at least 9")
     desc = describe(image, phase)
-    observed, parts = _vector(desc, functions)
-    rows = [observed]
+    _, parts = _vector(desc, functions)
+    simulated = []
     for k in range(s):
         img = _imaged(_simulated(model, desc, seed + k, phase_of_model), imaging)
-        rows.append(_vector(_mean_descriptors([img], desc), functions)[0])
-    t = np.vstack(rows)
+        simulated.append(_mean_descriptors([img], desc))
+    measured = _measured_like(simulated[0], desc, image, phase)
+    t = np.vstack([_vector(d, functions)[0] for d in (measured, *simulated)])
+    observed = t[0]
     position, ranks, p_each = _combined(t, parts)
     n = s + 1
     p_value = float(np.count_nonzero(position <= position[0]) / n)
@@ -682,7 +828,7 @@ def envelope_test(image, model, phase: int = 1, *, simulations: int = 39, alpha:
 
 
 def _combined(t: np.ndarray, parts: dict):
-    """The combined test of several functions in two steps (Mrkvička et al. 2017): each
+    """The combined test of several functions in two steps (Myllymäki & Mrkvička 2024): each
     function ranks the rows by its extreme rank length, which gives each row a p-value
     for it; the rows are then ranked by these p-values, the smallest the most extreme,
     and ordered by the extreme rank length of those ranks. The position of each row in

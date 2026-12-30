@@ -757,7 +757,10 @@ def write_3mf(
     seed
         A seed for reproducible UUIDs (random ones otherwise).
 
-    Returns the path of the package.
+    Returns
+    -------
+    pathlib.Path
+        The path of the package.
     """
     from morphogen._version import __version__
 

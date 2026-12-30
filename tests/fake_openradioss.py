@@ -6,7 +6,8 @@ turns into legacy VTK files (displacements, reaction forces, von Mises stresses,
 of the elements, the identifiers of the nodes and elements), a time history that its
 th_to_csv turns into CSV. The Engine deforms the morphology as a bar of the apparent
 modulus ``E phi`` (phi its solid fraction): the displacement of the driven face, linear
-across the box, and the reaction forces of the faces that carry it. It tests the control
+across the box, and the reaction forces of the faces that carry it; a drop bounces on it as
+a mass on a spring. It tests the control
 flow and the reading of the results, not OpenRadioss (POSIX only: the scripts run by their
 shebang)."""
 
@@ -66,7 +67,25 @@ listing.write("     CYCLE    TIME      TIME-STEP  ELEMENT          ERROR  I-ENER
               "    K-ENERGY T  K-ENERGY R  EXT-WORK     MAS.ERR\n")
 listing.flush()
 
+striker = m.get("striker")
+
+def fall(t):
+    # the stroke and the speed of the striker of a drop, on the bar without mass
+    omega = (modulus * m["area"] / lengths[axis] / striker["mass"]) ** 0.5
+    v = striker["velocity"]
+    if omega * t < np.pi:
+        return v / omega * np.sin(omega * t), v * np.cos(omega * t)
+    return v * (np.pi / omega - t), -v
+
 def state(t):
+    if loading.kind == "drop":
+        d = -max(fall(t)[0], 0.0)
+        u = np.zeros_like(nodes)
+        u[:, axis] = d * (nodes[:, axis] - lower[axis]) / lengths[axis]
+        reac = np.zeros_like(nodes)
+        low = mesh["lower_nodes"]
+        reac[low, axis] = -modulus * m["area"] * d / lengths[axis] / len(low)
+        return u, reac, abs(modulus * d / lengths[axis])
     if loading.kind == "impact":
         v = loading.sign() * loading.speed(lengths)
         u = np.zeros_like(nodes)
@@ -92,15 +111,28 @@ for k in range(steps + 1):
 for k in range(frames + 1):
     t = end * k / frames
     u, reac, vm = state(t)
+    points = nodes
+    if striker:  # its node, after those of the mesh
+        points = np.vstack([nodes, striker["point"]])
+        moved = np.zeros(3)
+        moved[axis] = -fall(t)[0]
+        u, reac = np.vstack([u, moved]), np.vstack([reac, np.zeros(3)])
     Path(f"{name}A{k + 1:03d}").write_text(json.dumps({
-        "time": t, "points": (nodes + u).tolist(), "disp": u.tolist(), "reac": reac.tolist(),
+        "time": t, "points": (points + u).tolist(), "disp": u.tolist(), "reac": reac.tolist(),
         "elements": elements.tolist(), "numbers": mesh["numbers"].tolist(),
         "vonm": [vm] * len(elements), "off": [1.0] * len(elements)}))
 times = np.linspace(0.0, end, history + 1)
 columns = {"time": times.tolist()}
 for t_index, t in enumerate(times):
     u, reac, vm = state(t)
+    if striker:
+        x, v = fall(t)
+        letter = "XYZ"[axis]
+        columns.setdefault(f"NODE S{striker['node']} D{letter}", []).append(-x)
+        columns.setdefault(f"NODE S{striker['node']} V{letter}", []).append(-v)
     for face, prefix in (("lower_nodes", "L"), ("upper_nodes", "U")):
+        if striker and prefix == "U":
+            continue
         for n in mesh[face]:
             name_ = f"NODE {prefix}{n + 1} REAC{'XYZ'[drive]}"
             columns.setdefault(name_, []).append(float(reac[n, drive]))

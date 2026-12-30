@@ -170,6 +170,29 @@ def test_wide_tables_group_by_and_errors():
         rve.StudyOptions(relative_errors=(0.0,))
 
 
+def test_infinite_values_are_left_out_with_a_warning(caplog):
+    # the load of the first crack is infinite where nothing breaks a cell: such a realization has
+    # no part in the statistics, and a property without any other value no analysis at all
+    loads = {4.0: (math.inf, 30.0, 32.0), 8.0: (24.0, 26.0, math.inf)}
+    rows = [
+        {"size": size, "load_y": load, "load_p": math.inf, "length": None}
+        for size, values in loads.items()
+        for load in values
+    ]
+    names = ["load_y", "load_p", "length"]
+    study = rve.analyze_study(rve.series_from_rows(rows, properties=names), rve.StudyOptions())
+    assert [a.series.key for a in study.analyses] == ["load_y"]
+    stats = study.analyses[0].stats
+    assert list(stats.n) == [2, 2] and stats.mean == pytest.approx([31.0, 25.0])
+    told = [r.getMessage() for r in caplog.records]
+    assert "rve: 2 of the 6 values of load_y are infinite, and not in its statistics" in told
+    assert "rve: load_p has no finite value, and is not analysed" in told
+    assert "rve: length has no finite value, and is not analysed" in told
+    assert len(told) == 3
+    with pytest.raises(ValueError, match="series load_p: no finite values"):
+        rve.analyze_study(rve.series_from_rows(rows, properties=["load_p"]))
+
+
 def test_report_files(tmp_path):
     rng = np.random.default_rng(4)
     specs = {

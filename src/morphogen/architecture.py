@@ -96,10 +96,10 @@ LAYERS: tuple[Layer, ...] = (
     Layer("applications", "Applications",
           "complete studies of one application: the optimization of cells and parts, parts "
           "from CAD files, lattice structures of struts, additive manufacturing, "
-          "laser-treated sheets, kirigami sheets, composite laminates and pressure vessels, "
-          "panels and shells of variable stiffness, explicit dynamics",
+          "laser-treated sheets, kirigami sheets, soft sheets that snap, composite laminates "
+          "and pressure vessels, panels and shells of variable stiffness, explicit dynamics",
           ("optimization", "structures", "lattices", "printing", "laser", "kirigami",
-           "laminates", "shells", "dynamics")),
+           "snapping", "laminates", "shells", "dynamics")),
     Layer("interfaces", "Front ends",
           "the command line and the interface in the browser, which call the functions "
           "that a script calls",
@@ -111,12 +111,12 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
     "homogenization": {
         "problems and their solvers": (
             "core", "apparent", "fe", "elements", "solvers", "amg", "anderson", "fft", "kernels",
-            "voxel_fe", "gpu", "xfem", "gaps", "plane", "periodic_element", "dilatation",
-            "fenicsx"),
+            "voxel_fe", "gpu", "xfem", "gaps", "plane", "plane_specimens", "pixels",
+            "periodic_element", "dilatation", "fenicsx"),
         "materials and behaviours of the phases": (
             "materials", "behaviours", "crystal", "dislocations", "porous", "laws", "finite",
             "flow_stress", "thermoplastics", "mfront", "zmat", "identification", "ntfa", "tensors"),
-        "loading paths": ("paths", "nonlinear", "fft_nonlinear"),
+        "loading paths": ("paths", "nonlinear", "fft_nonlinear", "filling", "absorption"),
         "bounds, mean fields and post-processing": (
             "bounds", "polycrystal", "polycrystal_yield", "localization", "unidirectional",
             "postprocess", "directional", "guaranteed"),
@@ -180,10 +180,11 @@ STAGES: tuple[Stage, ...] = (
           "apparent properties, the periodic element of cells of any shape, properties in "
           "every direction, waves, compression and indentation, parts from CAD files, "
           "lattice structures of struts, printability, laser-treated sheets, kirigami "
-          "sheets, dynamics",
+          "sheets, confined sheets with holes that snap, dynamics",
           ("homogenize", "periodic", "directional", "bands", "row", "dynamic-density",
            "compress", "indent",
-           "structure", "lattice", "printability", "laser", "kirigami", "radioss"),
+           "structure", "lattice", "printability", "laser", "kirigami", "biholar", "drop",
+           "radioss"),
           "simulate"),
     Stage("share", "Export and compare",
           "convert images, meshes and geometries, run other programs on them, CAD files, "

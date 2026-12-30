@@ -39,7 +39,7 @@ from scipy.spatial import cKDTree
 
 from morphogen import theory
 from morphogen._utils import check_fraction, check_positive, exactly_one
-from morphogen.distributions import Constant, Distribution
+from morphogen.distributions import Constant, Distribution, _has_tail, _size_quadrature
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import (
@@ -100,6 +100,17 @@ def _lens(r1, r2, d):
     v = (math.pi * (r1 + r2 - dd) ** 2
          * (dd * dd + 2.0 * dd * (r1 + r2) - 3.0 * (r1 - r2) ** 2) / (12.0 * dd))  # fmt: skip
     return np.where(part, v, out)
+
+
+def _distances(big, g, most: int) -> tuple[np.ndarray, np.ndarray]:
+    """Gauss-Legendre nodes and weights over the distances to the centre of a ball ``big`` up
+    to its last lens with balls of radii ``g``: 72 or more, in the intervals (``most`` at
+    most) between the distances where one of the lenses begins or is the whole small ball."""
+    ends = np.unique(np.concatenate([np.abs(big - g), big + g]))
+    ends = np.concatenate([[0.0], ends[:: -math.ceil(len(ends) / most)][::-1]])
+    x, w = np.polynomial.legendre.leggauss(max(3, 72 // (len(ends) - 1)))
+    half = 0.5 * np.diff(ends)[:, None]
+    return (ends[:-1, None] + half * (1.0 + x)).ravel(), (half * w).ravel()
 
 
 @register_kind
@@ -292,20 +303,31 @@ class BooleanAggregates(Model):
         p = float(self.inner.theory()["volume_fraction"])
         return p if self.inner_phase == 1 else 1.0 - p
 
+    @property
+    def _tails(self) -> bool:
+        """``germs``: whether the law of the radius of the aggregates or the grains has a tail."""
+        return _has_tail(self.radius) or _has_tail(self.grain_radius)
+
     def dilated_measure(self, r=0.0) -> float:
         """``E μ(A' ⊕ B_r)`` of an aggregate: (14.33) for ``germs`` (the integral of the
         lens of the ball of the aggregate and of the dilated sphere), ``p E V(B)`` for
         ``cut`` and ``r = 0`` (14.29)."""
-        x, w = self.radius.quadrature(64)
+        x, w = _size_quadrature(self.radius, 64)
         w = w / np.sum(w)
         if self.construction == "cut":
             if r:
                 raise NotImplementedError("cut: the measure of the aggregates only (r = 0)")
             return self._inner_fraction() * float(np.sum(w * 4.0 / 3.0 * math.pi * x**3))
-        gx, gw = self.grain_radius.quadrature(32)
+        gx, gw = _size_quadrature(self.grain_radius, 32)
         gw = gw / np.sum(gw)
         theta = self.grain_intensity
         total = 0.0
+        if self._tails:  # the widest grains, few, reach far: a rule between their lenses
+            for big, wb in zip(x, w, strict=True):
+                d, wd = _distances(big, gx + r, 96)
+                lens = np.sum(gw * _lens(big, gx + r, d[:, None]), axis=-1)
+                total += wb * np.sum(wd * 4.0 * math.pi * d * d * -np.expm1(-theta * lens))
+            return float(total)
         for big, wb in zip(x, w, strict=True):
             reach = big + float(gx.max()) + r
 
@@ -326,8 +348,11 @@ class BooleanAggregates(Model):
         """``germs``: ``E μ(A' ⊕ Ǩ)`` of an aggregate for the two points ``K = {0, h}``, the
         integral over its centre ``x`` (cylindrical about the axis of ``h``) of ``1 -
         exp(-θ E_r μ(B'_x ∩ (B_r(0) ∪ B_r(h))))`` (exercise 15.12.1); the triple intersection
-        ``B'_x ∩ B_r(0) ∩ B_r(h)`` sliced across the axis, two discs in each plane."""
+        ``B'_x ∩ B_r(0) ∩ B_r(h)`` sliced across the axis, two discs in each plane; twice the
+        measure of an aggregate less :meth:`_covariogram` for laws with a tail."""
         h = abs(float(h))
+        if self._tails:
+            return 2.0 * self.dilated_measure() - self._covariogram(h)
         theta = self.grain_intensity
         x, w = self.radius.quadrature(24)
         w = np.asarray(w, dtype=float) / np.sum(w)
@@ -353,6 +378,35 @@ class BooleanAggregates(Model):
             total += wb * float(np.sum(2.0 * math.pi * rr * inner * wr[:, None] * wz[None, :]))
         return total
 
+    def _covariogram(self, h: float) -> float:
+        """``germs``: ``E μ(A' ∩ (A' + h))``, the integral over the centre of the ball of the
+        probability that the union of the grains covers both points, ``(1 - e_0)(1 - e_h) +
+        e_0 e_h (exp(θ T) - 1)`` (``e`` the probabilities to miss each point, ``T`` the mean
+        triple intersection of :meth:`pair_measure`): twice that of the centres nearer to 0,
+        in spherical coordinates about it, on the distances of :func:`_distances`."""
+        theta = self.grain_intensity
+        x, w = _size_quadrature(self.radius, 24)
+        gx, gw = _size_quadrature(self.grain_radius, 18)
+        w, gw = w / np.sum(w), gw / np.sum(gw)
+        nodes, weights = np.polynomial.legendre.leggauss(16)
+        total = 0.0
+        for big, wb in zip(x, w, strict=True):
+            d, wd = _distances(big, gx, 24)
+            half = 0.5 * (1.0 + np.minimum(0.5 * h / d, 1.0))  # the cosines from -1 to h / 2 d
+            c = half[:, None] * (nodes + 1.0) - 1.0
+            rho, z = d[:, None] * np.sqrt(np.maximum(1.0 - c * c, 0.0)), d[:, None] * c
+            far = np.hypot(rho, h - z)
+            near = np.sum(gw * _lens(big, gx, d[:, None]), axis=-1)[:, None]
+            other, both = np.zeros(c.shape), np.zeros(c.shape)
+            for r, wg in zip(gx, gw, strict=True):
+                other += wg * _lens(big, r, far)
+                if h < 2.0 * r:
+                    both += wg * _triple(big, r, h, rho, z)
+            e0, eh = np.exp(-theta * near), np.exp(-theta * other)
+            cover = (1.0 - e0) * (1.0 - eh) + e0 * eh * np.expm1(theta * both)
+            total += wb * float(np.sum((wd * d * d * half)[:, None] * weights * cover))
+        return 4.0 * math.pi * total
+
     def covariance(self, h) -> np.ndarray:
         """``cut``: ``C(h) = 1 - 2q + q² exp(θ_a C_A(h) E K_B(h))`` (14.29), ``C_A`` the
         covariance of the inner phase; ``germs``: ``C(h) = 1 - 2q + exp(-θ_a E μ(A' ⊕
@@ -368,7 +422,7 @@ class BooleanAggregates(Model):
         if self.inner_phase == 0:
             p = float(self.inner.theory()["volume_fraction"])
             c = 1.0 - 2.0 * p + c
-        x, w = self.radius.quadrature(64)
+        x, w = _size_quadrature(self.radius, 64)
         w = w / np.sum(w)
         kb = np.sum(w * theory.sphere_covariogram(h[..., None], x), axis=-1)
         theta = self.theta

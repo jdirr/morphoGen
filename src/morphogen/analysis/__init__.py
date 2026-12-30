@@ -107,6 +107,7 @@ from morphogen.analysis.random_sets import (
     minkowski_curves,
     morphological_covariance,
     opening,
+    parallel_sets,
 )
 from morphogen.analysis.scattering import Scattering, scattering
 from morphogen.analysis.stereology import (
@@ -125,6 +126,7 @@ from morphogen.analysis.surface import (
     interface_density,
     specific_surface,
 )
+from morphogen.analysis.thinning import periodic_distance, periodic_skeleton
 from morphogen.analysis.topology import (
     Betti,
     betti_numbers,
@@ -235,11 +237,14 @@ __all__ = [
     "openings_through",
     "order_descriptors",
     "orientation_average",
+    "parallel_sets",
     "particle_sizes",
     "percolation_anisotropy",
     "percolation_exponent",
     "percolation_scaling",
     "percolation_threshold",
+    "periodic_distance",
+    "periodic_skeleton",
     "persistence",
     "phase_fractions",
     "pore_size_function",

@@ -84,6 +84,7 @@ _LAZY = (
     "seeding",
     "shells",
     "settings",
+    "snapping",
     "stopping",
     "structures",
     "symmetry",

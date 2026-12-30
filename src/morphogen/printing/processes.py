@@ -45,7 +45,9 @@ import yaml
 
 from morphogen.library.units import quantity
 
-#: The file of the processes of morphoGen.
+#: The file of the processes of morphoGen, ``data/processes.yaml`` beside this module.
+#:
+#: :meta hide-value:
 DATA = Path(__file__).with_name("data") / "processes.yaml"
 #: The limits that are lengths (metres in a process, the unit of a part in reports).
 LENGTHS = ("layer", "min_wall", "min_strut", "min_hole", "drain", "bridge", "gap", "spot",

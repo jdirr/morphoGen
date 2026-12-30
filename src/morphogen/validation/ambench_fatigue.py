@@ -120,8 +120,9 @@ def fetch(directory, *, timeout: float = 120.0) -> dict[str, Path]:
     return found | {path.name: path for path in paths}
 
 
-#: The file of the measured pores of a bar, and its columns (µm but the label)
+#: The file of the measured pores of a bar
 _PORES = "rbf_{:02d}_pores.csv"
+#: The columns of the measured pores of a bar (µm but the label)
 COLUMNS = ("label", "x", "y", "z", "radius", "root_area", "ligament")
 
 

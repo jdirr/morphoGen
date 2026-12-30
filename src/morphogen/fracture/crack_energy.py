@@ -592,42 +592,27 @@ class CrackEnergy:
         }
 
 
-class CrackEnergyProblem:
-    """The effective crack energy of the voxel ``image`` of a periodic cell (see the module).
+class _Voxels:
+    """The toughness of the voxels of an ``image``, from the arguments of
+    :class:`CrackEnergyProblem`. ``wrap``: the opposite faces of the image touch (default: if it
+    is periodic), and an interface may lie there."""
 
-    ``toughness``: one value, or one for each phase: a number (0: a void), three numbers (the
-    toughnesses of the cracks normal to the axes 1, 2 and 3 of the phase) or the symmetric
-    tensor ``G`` of ``|G n|``; or a :class:`~morphogen.fracture.toughness.Toughness`.
-    ``interfaces``: the toughness of the interfaces, one value for every pair of phases, or a
-    dict of the keys ``"phases"``, ``"grains"`` (the boundaries of the grains of one phase) and
-    pairs (``(0, 1)`` or ``"0-1"``). ``grains`` (the label of each voxel: an image or an array)
-    and ``orientations`` (the Bunge angles of each label, in degrees) turn the axes of the
-    anisotropic phases. An image one voxel thick is a section of the plane, its cracks
-    normal to it."""
-
-    #: The passes that clip the flow of the lower bound, at most, and their relaxation
-    PASSES = 30
-    RELAXATION = 1.9
-
-    def __init__(self, image, toughness, *, interfaces=None, grains=None, orientations=None):
+    def __init__(self, image, toughness, interfaces=None, grains=None, orientations=None, *,
+                 wrap: bool | None = None):  # fmt: skip
         if not isinstance(image, VoxelImage):
             image = VoxelImage(np.asarray(image), periodic=True)
         if image.data.dtype.kind not in "iub":
-            raise ValueError("the crack energy needs an integer phase image")
-        if not image.periodic:
-            log.info("crack energy: the image is treated as the cell of a periodic medium")
+            raise ValueError("the toughness by phase needs an integer phase image")
         self.image = image
         self.shape = image.shape
-        spacing = np.asarray(image.spacing, dtype=float)
-        self._inv = spacing.min() / spacing
         if grains is not None:
             grains = np.asarray(grains.data if isinstance(grains, VoxelImage) else grains)
             if grains.shape != self.shape:
                 raise ValueError("grains: one grain label per voxel of the image")
-        self._materials(toughness, interfaces, grains, orientations)
-        self._poisson = _Poisson(self.shape, self._inv)
+        self._materials(toughness, interfaces, grains, orientations,
+                        bool(image.periodic) if wrap is None else wrap)  # fmt: skip
 
-    def _materials(self, toughness, interfaces, grains, orientations) -> None:
+    def _materials(self, toughness, interfaces, grains, orientations, wrap: bool) -> None:
         """The material of each voxel (``mat``) and the tables of the materials: their three
         toughnesses, their axes, their phase, and whether they lie along an interface."""
         from morphogen.fracture.toughness import Toughness
@@ -669,7 +654,7 @@ class CrackEnergyProblem:
                 mat[here] = len(semi) + inverse
             else:
                 if np.ptp(sizes) > 0 and grains is not None:
-                    log.info("crack energy: the axes of the phase %d are those of the sample (no "
+                    log.info("toughness: the axes of the phase %d are those of the sample (no "
                              "orientations)", p)  # fmt: skip
                 rotations = axes[None]
                 mat[here] = len(semi)
@@ -694,6 +679,8 @@ class CrackEnergyProblem:
                 if math.isfinite(boundary):
                     value = np.where((index == other) & (grains != np.roll(grains, -1, axis)),
                                      boundary, value)  # fmt: skip
+                if not wrap:
+                    value[(slice(None),) * axis + (-1,)] = math.inf
                 limit = np.minimum(limit, np.minimum(value, np.roll(value, 1, axis)))
             lowered = limit < semi[mat].max(axis=-1)
             if lowered.any():
@@ -715,11 +702,37 @@ class CrackEnergyProblem:
         self.void = self.semi.max(axis=1) == 0
         self._used = np.unique(self.mat)
 
-    # -- the toughness along a normal --
-
     def _along(self, normal) -> np.ndarray:
         """``|G n|`` of each material."""
         return np.linalg.norm(self.semi * (self.turn @ normal), axis=1)
+
+
+class CrackEnergyProblem(_Voxels):
+    """The effective crack energy of the voxel ``image`` of a periodic cell (see the module).
+
+    ``toughness``: one value, or one for each phase: a number (0: a void), three numbers (the
+    toughnesses of the cracks normal to the axes 1, 2 and 3 of the phase) or the symmetric
+    tensor ``G`` of ``|G n|``; or a :class:`~morphogen.fracture.toughness.Toughness`.
+    ``interfaces``: the toughness of the interfaces, one value for every pair of phases, or a
+    dict of the keys ``"phases"``, ``"grains"`` (the boundaries of the grains of one phase) and
+    pairs (``(0, 1)`` or ``"0-1"``). ``grains`` (the label of each voxel: an image or an array)
+    and ``orientations`` (the Bunge angles of each label, in degrees) turn the axes of the
+    anisotropic phases. An image one voxel thick is a section of the plane, its cracks
+    normal to it."""
+
+    #: The passes that clip the flow of the lower bound, at most, and their relaxation
+    PASSES = 30
+    RELAXATION = 1.9
+
+    def __init__(self, image, toughness, *, interfaces=None, grains=None, orientations=None):
+        super().__init__(image, toughness, interfaces, grains, orientations, wrap=True)
+        if not self.image.periodic:
+            log.info("crack energy: the image is treated as the cell of a periodic medium")
+        spacing = np.asarray(self.image.spacing, dtype=float)
+        self._inv = spacing.min() / spacing
+        self._poisson = _Poisson(self.shape, self._inv)
+
+    # -- the toughness along a normal --
 
     def mean(self, normal="x") -> float:
         """The mean of the toughness of the cracks of a ``normal`` over the voxels."""
@@ -964,29 +977,46 @@ def _named_normals(normals) -> dict[str, np.ndarray]:
     return {v if isinstance(v, str) else f"n{i + 1}": _normal(v) for i, v in enumerate(normals)}
 
 
+def toughness_options(options, name: str, known) -> tuple:
+    """The ``toughness`` of the phases and of their ``interfaces``, as :class:`CrackEnergyProblem`
+    takes them, in the options of the property ``name``, checked, whose names are ``known``."""
+    if not isinstance(options, dict) or "toughness" not in options:
+        raise ValueError(f"{name}: a mapping of its options, at least the 'toughness' of the "
+                         "phases")  # fmt: skip
+    unknown = sorted(set(options) - set(known))
+    if unknown:
+        raise ValueError(f"{name}: unknown options {unknown}; use {list(known)}")
+    toughness = options["toughness"]
+    if isinstance(toughness, dict):
+        try:
+            toughness = {int(p): v for p, v in toughness.items()}
+        except (TypeError, ValueError):
+            raise ValueError(f"{name}.toughness: by phase (integers)") from None
+    values = toughness if isinstance(toughness, dict) else {0: toughness}
+    for phase, value in values.items():
+        _principal(value, phase)
+    interfaces = options.get("interfaces")
+    _interface_table(interfaces, tuple(values))
+    return toughness, interfaces
+
+
+def with_voids(image, toughness, voids):
+    """The ``toughness`` of the phases of an image, 0 for those of ``voids`` unless given."""
+    if not voids:
+        return toughness
+    if not isinstance(toughness, dict):
+        toughness = dict.fromkeys((int(p) for p in np.unique(image.data)), toughness)
+        toughness.update(dict.fromkeys(voids, 0.0))
+    return {**dict.fromkeys(voids, 0.0), **toughness}
+
+
 def crack_energy_options(options) -> dict:
     """The options of the property ``crack_energy`` of the homogenization, checked:
     ``toughness`` and ``interfaces`` as :class:`CrackEnergyProblem` takes them, the
     ``normals`` of the cracks (axes or vectors; default the three axes) and those at the
     ``angles`` (degrees) in the ``plane`` (default ``"xy"``) from its first axis, the
     ``tolerance`` of the bounds (relative, default 1e-3) and the ``max_iterations``."""
-    if not isinstance(options, dict) or "toughness" not in options:
-        raise ValueError("crack_energy: a mapping of its options, at least the 'toughness' of "
-                         "the phases")  # fmt: skip
-    unknown = sorted(set(options) - set(OPTIONS))
-    if unknown:
-        raise ValueError(f"crack_energy: unknown options {unknown}; use {list(OPTIONS)}")
-    toughness = options["toughness"]
-    if isinstance(toughness, dict):
-        try:
-            toughness = {int(p): v for p, v in toughness.items()}
-        except (TypeError, ValueError):
-            raise ValueError("crack_energy.toughness: by phase (integers)") from None
-    values = toughness if isinstance(toughness, dict) else {0: toughness}
-    for phase, value in values.items():
-        _principal(value, phase)
-    interfaces = options.get("interfaces")
-    _interface_table(interfaces, tuple(values))
+    toughness, interfaces = toughness_options(options, "crack_energy", OPTIONS)
     normals, angles = options.get("normals"), options.get("angles")
     if normals is None and angles is None:
         normals = ["x", "y", "z"]
@@ -1008,10 +1038,10 @@ def crack_energy_options(options) -> dict:
 
 
 def needs_grains(options) -> bool:
-    """Whether the property needs the labels and the orientations of the grains: the
-    toughness of a phase is anisotropic, or that of the grain boundaries is given."""
-    chosen = crack_energy_options(options)
-    toughness, interfaces = chosen["toughness"], chosen["interfaces"]
+    """Whether a property with these options (``crack_energy``, ``crack_front``) needs the labels
+    and the orientations of the grains: the toughness of a phase is anisotropic, or that of the
+    grain boundaries is given."""
+    toughness, interfaces = options["toughness"], options.get("interfaces")
     values = toughness.values() if isinstance(toughness, dict) else (toughness,)
     return (any(np.ptp(_principal(v, 0)[0]) > 0 for v in values)
             or (isinstance(interfaces, dict) and "grains" in interfaces))  # fmt: skip
@@ -1034,12 +1064,7 @@ def run_crack_energy(image, options, *, voids=(), grains=None, orientations=None
     if not isinstance(image, VoxelImage):
         raise ValueError("crack_energy: a voxel image (periodic conditions)")
     chosen = crack_energy_options(options)
-    toughness = chosen["toughness"]
-    if voids:
-        if not isinstance(toughness, dict):
-            toughness = dict.fromkeys((int(p) for p in np.unique(image.data)), toughness)
-            toughness.update(dict.fromkeys(voids, 0.0))
-        toughness = {**dict.fromkeys(voids, 0.0), **toughness}
+    toughness = with_voids(image, chosen["toughness"], voids)
     cracks = effective_crack_energy(
         image, toughness, chosen["normals"], interfaces=chosen["interfaces"], grains=grains,
         orientations=orientations, tol=chosen["tol"], maxiter=chosen["maxiter"],

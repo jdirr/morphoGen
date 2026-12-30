@@ -1,11 +1,11 @@
 # Case studies
 
-Sixteen studies from start to end, each set against published work: two from industry,
+Studies from start to end, each set against published work: two from industry,
 where a lattice of titanium is sized and its fatigue is read from tests on specimens;
 two from research, where the classical laws of lattices and of packed beds are found
 again; one from public tomographies, where the cracks that a record does not mention are
-found, measured and costed; and eleven validations, where a model of fracture is compared with beams that
-were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
+found, measured and costed; the others are validations, where a model of fracture is compared with
+beams that were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
 V&V 20, fitted laws of a polymer with tests that they were not fitted to, the beam of a
 composite wing box with its bending and twist measured, the stiffness of a foam
 computed from its tomography with its compression tests, the lattices of one shape printed
@@ -13,8 +13,10 @@ in polyamide at five sizes, learned laws with the loading paths and the network 
 the tortuosity factors computed on the tomographies of battery electrodes with those
 measured on the electrodes, the temperatures and the hardness of walls welded bead by bead with
 those of walls that the model had not seen, the stiffness of printed beads with that of the
-sheets of a benchmark of NIST, and the strength of printed concrete in four tests with the one
-predicted from a single kind of bending. Each page
+sheets of a benchmark of NIST, the strength of printed concrete in four tests with the one
+predicted from a single kind of bending, the force that a printed lattice passes on under a falling
+weight with that of drop-tower tests, and the Poisson's ratio of printed auxetic cells with the one
+that their drawing gives between the marks of a camera. Each page
 is a script in snippets that follow each other in one session, with the values that
 they print and the figures that they draw; the tests of morphoGen run them at smaller
 sizes, so that they stay correct. Their data come from the papers cited on each page;
@@ -250,6 +252,33 @@ splitting (30 % too strong across the layers, 42 % in cast concrete) and the mod
 *Research. About four minutes.*
 :::
 
+:::{container} gallery-card
+```{image} _static/cases/drop_tower_impacts.png
+:alt: the force that a printed lattice passes on under a falling weight at three speeds, computed, with the peaks of the tests
+```
+
+**[A striker dropped on a printed lattice](case_drop_tower.md)** — the drop-tower tests of Zhai
+et al. (2026) on a re-entrant lattice of a polymer that relaxes while it is hit: a frame in large
+rotations under a striker of finite mass gives the growth of the peak with the speed, and a
+force 15 to 26 % too high, less than what the thickness of the printed ribs leaves open.
+
+*Research. About two minutes.*
+:::
+
+:::{container} gallery-card
+```{image} _static/cases/printed_auxetics_ratios.png
+:alt: a bow-tie cell with the marks that a camera follows, and the Poisson's ratios of printed cells predicted against measured
+```
+
+**[Printed bow-tie cells, a ratio that depends on its marks](case_printed_auxetics.md)** — nine shapes
+of auxetic cells in nylon with short or continuous glass fibres (Giorleo et al. 2026): their
+Poisson's ratio from the drawing and the marks read on the photographs, right for the cells of 30
+and 40 mm and too small for those of 20 mm, the two ratios of a lattice, and the stiffness that a
+filament adds where it lies.
+
+*Research. About a minute.*
+:::
+
 ::::
 
 The [benchmarks](benchmarks.md) go the other way: cases with references of known
@@ -275,4 +304,6 @@ case_pa12_lattices
 case_learned_paths
 case_printed_polycarbonate
 case_printed_concrete
+case_drop_tower
+case_printed_auxetics
 ```

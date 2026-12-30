@@ -113,6 +113,15 @@ strain is integrated as before ([theory notes](theory.md), §77). The voxels of 
 loading paths do the same by default. Keep the default, `full`, for compressible
 phases.
 
+**Which bulk modulus for a rubber or a silicone?** Its own, 1 to 2 GPa, as soon as it is
+confined: in closed pores it cannot widen, and its pressure is its bulk modulus times its change
+of volume. A Poisson's ratio of 0.49, often taken because it is easier to solve, gives a silicone
+22 MPa instead of 1.2 GPa, and a composite pressed by 30 % half of its stress
+([theory notes](theory.md), §433). A path in finite strains warns when the mean volume of
+such a phase has changed by more than 2 %. With `integration: bbar` on a mesh the true value costs
+about the same number of iterations. Free to widen, a rubber hardly feels it: a hundred times its
+shear modulus is enough.
+
 **When is the isogeometric analysis the one to take?** When the geometry is a few
 smooth curves and their exact shape matters: a cell with holes or inclusions, an
 architectured sheet, a part whose boundary is to be optimized. NURBS patches hold

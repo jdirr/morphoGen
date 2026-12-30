@@ -208,6 +208,23 @@ effective crack energy
   that cuts its periodic cell, weighted by the toughness of the phases that it crosses. It
   depends on their arrangement and not on their stiffness ([theory notes](theory.md), §397).
 
+crack front
+  The edge of a crack in its plane. Where the plane is not uniformly tough, the front bows out
+  between the tough places that hold it, and a load must supply more than the mean
+  {term}`toughness` to drive it through (`CrackFrontProblem`; [theory notes](theory.md), §436).
+
+crack bridging
+  What holds the faces of a crack together behind its {term}`crack front`: particles, fibres or
+  spots of glue that the front has gone round and left whole. They relieve the front, so that the
+  load rises with the growth, until as many break as are left behind: the length of the bridged
+  zone (`BridgedFrontProblem`; [theory notes](theory.md), §444).
+
+coupled criterion
+  The rule that a crack appears at a notch, a hole or a pore over a finite length, once the
+  stress over it was the strength and its appearance releases what its surface costs (Leguillon
+  2002): its load and its length follow from the strength and the {term}`toughness` alone
+  (`notch_onset`, `CrackOnsetProblem`; [theory notes](theory.md), §439).
+
 phase field
   Of fracture: a field `d` from 0 (sound) to 1 (broken) that spreads the cracks over a
   length `l`. The cracks start, turn, branch and merge by the minimization of an energy,
@@ -644,6 +661,11 @@ geodesic tessellation
   of growth or of a relief, instead of the Euclidean distance (`geodesic_voronoi`; [theory
   notes](theory.md), §258).
 
+triggered germs
+  Germs that open when a front comes within their reach, that of a crack or that of another germ:
+  their cells are the marks of the microcracks ahead of a fast crack, bounded by conics
+  (`trigger` of `geodesic_voronoi`; [theory notes](theory.md), §438).
+
 Voronoi flower
   The union of the balls centred on the points of a set `K` that reach a germ `y`: `K` lies in
   the cell of `y` when its flower holds no other germ (Theorems 7.1 and 7.2 of Jeulin 2021;
@@ -752,11 +774,18 @@ kirigami sheet
 
 global envelope test
   The test of a model against an image by its functions (covariance, capacities, Euler
-  density): those of the image and of realizations of the model ranked point by point,
+  curve): those of the image and of realizations of the model ranked point by point,
   each function ordered by its extreme rank length, the functions combined in two steps;
-  the image rejected when it is among the most extreme (Myllymäki et al. 2017; Mrkvička et
-  al. 2017; `morphology.identification.envelope_test`; [the tutorial from images to
-  models](tutorial_images.md), §3; [theory notes](theory.md), §232).
+  the image rejected when it is among the most extreme (Myllymäki et al. 2017; Myllymäki &
+  Mrkvička 2024; `morphology.identification.envelope_test`; [the tutorial from images to
+  models](tutorial_images.md), §3; [theory notes](theory.md), §232 and §442).
+
+parallel sets, Euler curve
+  A phase eroded and dilated by balls of growing radius, and the Euler characteristic of
+  these sets (pieces − tunnels + cavities) as a function of the radius: at which sizes the
+  phase splits, connects and closes (Arns et al. 2004; `analysis.parallel_sets`;
+  [measures](measures.md#the-curves-of-a-phase-eroded-and-dilated); [theory
+  notes](theory.md), §441).
 
 Jeulin's checks of the Boolean hypothesis
   Properties that the Choquet capacity of a Boolean model must have, checked on an image

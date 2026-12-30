@@ -258,6 +258,12 @@ def read_path_texture(path) -> tuple[np.ndarray, np.ndarray]:
     return euler[crystals], weights[crystals]
 
 
+def _file(path_stem: Path, suffix: str) -> Path:
+    """The path of a file by its stem and its suffix (``Path.with_suffix`` would drop what follows
+    a dot of the stem, that of a sample 1.6 wide or of a name)."""
+    return path_stem.with_name(path_stem.name + suffix)
+
+
 def _write_fields(result: Apparent, path_stem: Path) -> Path:
     """Local fields of a solution: ``.vtu`` on its mesh, ``.vti`` on its image."""
     support = result.solution.support
@@ -274,9 +280,9 @@ def _write_fields(result: Apparent, path_stem: Path) -> Path:
             nodal["temperature"] = fields["temperature"]
         cell = {k: np.asarray(v, dtype=np.float32) for k, v in arrays.items()}
         write = io.write_vtu_tri if isinstance(support, TriMesh) else io.write_vtu_tet
-        return write(path_stem.with_suffix(".vtu"), support, cell, nodal)
+        return write(_file(path_stem, ".vtu"), support, cell, nodal)
     images = [support.with_data(np.asarray(v, dtype=np.float32), name=k) for k, v in arrays.items()]
-    return io.write_vti(path_stem.with_suffix(".vti"), images)
+    return io.write_vti(_file(path_stem, ".vti"), images)
 
 
 def _write_flow(pores: TriMesh | TetMesh, velocity: np.ndarray, path_stem: Path) -> Path:
@@ -284,7 +290,7 @@ def _write_flow(pores: TriMesh | TetMesh, velocity: np.ndarray, path_stem: Path)
     nodes of the triangles or the tetrahedra of the pores: ``.vtu``."""
     nodal = {f"velocity_{axis}": velocity[k] for k, axis in enumerate("xyz")}
     write = io.write_vtu_tri if isinstance(pores, TriMesh) else io.write_vtu_tet
-    return write(path_stem.with_suffix(".vtu"), pores, {}, nodal)
+    return write(_file(path_stem, ".vtu"), pores, {}, nodal)
 
 
 def _write_loop(res: dict, image, path_stem: Path, tables=(), fields: bool = False) -> None:
@@ -295,11 +301,11 @@ def _write_loop(res: dict, image, path_stem: Path, tables=(), fields: bool = Fal
     rows = res.pop("rows", [])
     states, kept = res.pop("states", []), res.pop("kept", [])
     distribution = res.pop("distribution", None)
-    write_rows(path_stem.with_suffix(".csv"), rows)
+    write_rows(_file(path_stem, ".csv"), rows)
     for fmt in tables:
-        write_table(path_stem.with_suffix(f".{fmt}"), rows)
+        write_table(_file(path_stem, f".{fmt}"), rows)
     log.info("the hysteresis loop: %s (coercive field %.5g A/m, remanence %.4g)",
-             path_stem.with_suffix(".csv").name, res["coercivity"], res["remanence"])  # fmt: skip
+             _file(path_stem, ".csv").name, res["coercivity"], res["remanence"])  # fmt: skip
     if distribution is not None:  # (first-order reversal curves: their FORC distribution)
         target = Path(f"{path_stem}_distribution.csv")
         write_rows(target, distribution)
@@ -333,15 +339,65 @@ def _write_cracks(res: dict, image, path_stem: Path, tables=(), fields: bool = F
         rows.append(row)
         log.info("the effective crack energy along %s: %.6g (%.6g to %.6g; mean toughness "
                  "%.6g)", name, crack.energy, crack.lower, crack.upper, crack.mean)  # fmt: skip
-    write_rows(path_stem.with_suffix(".csv"), rows)
+    write_rows(_file(path_stem, ".csv"), rows)
     for fmt in tables:
-        write_table(path_stem.with_suffix(f".{fmt}"), rows)
+        write_table(_file(path_stem, f".{fmt}"), rows)
     if fields and isinstance(image, VoxelImage):
         kept = [c.crack.with_data(c.crack.data, name=f"crack_{name}")
                 for name, c in cracks.items() if c.crack is not None]  # fmt: skip
-        target = path_stem.with_suffix(".vti")
+        target = _file(path_stem, ".vti")
         io.write_vti(target, [image.with_data(image.data, name="phase"), *kept])
         log.info("the cracks: %s", target.name)
+
+
+def _write_fronts(res: dict, path_stem: Path, tables=()) -> None:
+    """The toughness of each plane for the cracks held in it, by rows (``.csv`` and the other
+    formats of the tables), and that of the specimens cut in the planes (``_specimens.csv``)."""
+    rows = []
+    for name, front in res.pop("planes").items():
+        for i, plane in enumerate(front.planes):
+            row = {"name": name, "normal": front.normal, "growth": front.growth}
+            row.update(plane=int(plane), toughness=float(front.toughness[i]),
+                       mean=float(front.mean[i]))  # fmt: skip
+            if front.measured.shape[1]:
+                row["measured"] = float(front.measured[i, 0])
+            if front.steady is not None:  # (the fronts that leave bridges behind)
+                row.update(steady=bool(front.steady[i]), zone=float(front.zone[i]))
+            rows.append(row)
+        log.info("the toughness of the planes normal to %s for the cracks that grow along %s: %.6g "
+                 "(%.6g to %.6g; mean toughness %.6g)", front.normal, front.growth, front.average,
+                 front.least, front.toughness.max(), front.mean.mean())  # fmt: skip
+    write_rows(_file(path_stem, ".csv"), rows)
+    for fmt in tables:
+        write_table(_file(path_stem, f".{fmt}"), rows)
+    sizes = res.pop("specimens")
+    specimens = [{"name": name, **row} for name, size in sizes.items() for row in size.rows()]
+    if specimens:
+        write_rows(Path(f"{path_stem}_specimens.csv"), specimens)
+    for name, size in sizes.items():
+        log.info("%s: the toughness of a wide specimen %.6g (+- %.2g); one within the error is "
+                 "%.4g wide", name, size.limit, size.limit_error, res[f"width_{name}"])  # fmt: skip
+
+
+def _write_onsets(res: dict, path_stem: Path, tables=()) -> None:
+    """The first cracks of a cell, by rows (``.csv`` and the other formats of the tables): one
+    for each macroscopic stress and each size of the cell."""
+    rows = []
+    for name, cracks in res.pop("cracks").items():
+        rows += [{"stress": name, **crack.to_dict()} for crack in cracks]
+        for crack in cracks:
+            found = crack.onset
+            if crack.path is not None:
+                x, y = crack.path.start
+                text = f"load {found.load:.5g}, length {found.length:.4g}, from ({x:.4g}, {y:.4g})"
+                text += "" if found.resolved else " (not resolved: beyond the path)"
+            else:  # (an infinite load, or a load of zero)
+                text = "none" if found.load > 0 else "load 0, the pores cut the cell in two"
+            log.info("the first crack under the stress %s, the cell of size %g: %s", name,
+                     crack.size, text)  # fmt: skip
+    write_rows(_file(path_stem, ".csv"), rows)
+    for fmt in tables:
+        write_table(_file(path_stem, f".{fmt}"), rows)
 
 
 def _mesh_fractions(mesh: TetMesh | TriMesh, materials) -> dict[int, float]:
@@ -461,7 +517,11 @@ def _homogenize(
             if prop in MICROMAGNETIC:  # the loop, and its domains with the fields
                 _write_loop(res, sample, outdir / f"{stem}_{key.replace('.', '_')}",
                             tables, spec.fields)  # fmt: skip
-            if prop in CRACK:  # the energies of its normals, and their cracks with the fields
+            if prop == "crack_front":  # the toughness of its planes
+                _write_fronts(res, outdir / f"{stem}_{key.replace('.', '_')}", tables)
+            elif prop == "crack_onset":  # the first cracks of its cell
+                _write_onsets(res, outdir / f"{stem}_{key.replace('.', '_')}", tables)
+            elif prop in CRACK:  # the energies of its normals, and their cracks with the fields
                 _write_cracks(res, sample, outdir / f"{stem}_{key.replace('.', '_')}",
                               tables, spec.fields)  # fmt: skip
             if prop in COUPLED:  # the tensors of a coupled law, by name
@@ -819,10 +879,11 @@ def _oriented(micro: Microstructure, homog: HomogenizationSpec) -> bool:
     microstructure orients its grains (their labels are enough for the toughness of the grain
     boundaries)."""
     crystals, turned = any_oriented(homog.materials), getattr(micro, "orientations", None)
-    if homog.crack_energy is not None and not crystals and micro.has_labels:
+    cracks = [c for c in (homog.crack_energy, homog.crack_front) if c is not None]
+    if cracks and not crystals and micro.has_labels:
         from morphogen.fracture.crack_energy import needs_grains
 
-        return needs_grains(homog.crack_energy)
+        return any(needs_grains(options) for options in cracks)
     return crystals and turned is not None
 
 

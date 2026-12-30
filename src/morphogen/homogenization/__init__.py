@@ -9,7 +9,9 @@ Two solvers, chosen by the representation of the sample:
 * extended finite elements on a regular grid cut by the level set of the morphology
   (:mod:`morphogen.homogenization.xfem`), with periodic conditions: no mesher, no stairs;
 * finite elements of the plane on triangular meshes of the structures invariant across it
-  (:mod:`morphogen.homogenization.plane`), with kinematic, periodic or static conditions;
+  (:mod:`morphogen.homogenization.plane`), with kinematic, periodic or static conditions, or
+  between two grips in plane stress, in small or large displacements, with the Poisson's
+  ratio between marks (:mod:`morphogen.homogenization.plane_specimens`);
 * the periodic element (:class:`PeriodicElement`): the mesh of one cell of any shape (a
   box, a parallelogram of an oblique lattice, whole grains), its nodes linked by the
   periods of its lattice (:mod:`morphogen.mesh.periodic`), the macroscopic gradients or
@@ -59,7 +61,8 @@ of cleavage of Beremin (:mod:`morphogen.homogenization.beremin`: the Weibull str
 The pores of a scan, taken for cracks, give the one that breaks a specimen and the S–N curve
 of the porous alloy (:mod:`morphogen.homogenization.pore_fatigue`: Murakami, El Haddad).
 The largest stress of each point of a cell over all the macroscopic loadings is an
-eigenvalue (:func:`worst_stress`).
+eigenvalue (:func:`worst_stress`). The moduli of whole lists of pixelated cells come at once
+from their quadrants (:func:`pixel_moduli`).
 The slip of a cycle ranks the grains of a polycrystal by fatigue indicator parameters, whose
 highest values follow the laws of extremes
 (:mod:`morphogen.homogenization.fatigue_indicators`). The elastic stress of each grain of a
@@ -83,6 +86,7 @@ Typical use::
     results["bulk_modulus.kubc"].value
 """
 
+from morphogen.homogenization.absorption import EnergyAbsorption, energy_absorption
 from morphogen.homogenization.acoustics import (
     absorption,
     acoustic_parameters,
@@ -167,6 +171,7 @@ from morphogen.homogenization.fatigue import (
 from morphogen.homogenization.fe import FEElasticProblem, FEThermalProblem
 from morphogen.homogenization.fft import FFTElasticProblem, FFTThermalProblem
 from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem
+from morphogen.homogenization.filling import DeformedCell, FilledCell
 from morphogen.homogenization.flow import permeability_tensor, stokes_flow
 from morphogen.homogenization.frames import Frame, SpaceFrame
 from morphogen.homogenization.guaranteed import (
@@ -213,8 +218,10 @@ from morphogen.homogenization.periodic_element import (
     periodic_element,
 )
 from morphogen.homogenization.photonic import electromagnetic_band_structure
+from morphogen.homogenization.pixels import pixel_moduli
 from morphogen.homogenization.plane import PlaneElasticProblem, PlaneThermalProblem
 from morphogen.homogenization.plane_flow import plane_permeability
+from morphogen.homogenization.plane_specimens import PlaneCell, PlaneSpecimen
 from morphogen.homogenization.plate_buckling import (
     PlateBuckling,
     homogenized_buckling,
@@ -267,14 +274,17 @@ __all__ = [
     "CrystalPlasticity",
     "Damage",
     "DangVan",
+    "DeformedCell",
     "Dislocations",
     "DynamicDensity",
     "EffectiveLaw",
     "Electrodes",
+    "EnergyAbsorption",
     "FEElasticProblem",
     "FEThermalProblem",
     "FFTElasticProblem",
     "FFTThermalProblem",
+    "FilledCell",
     "Findley",
     "FiniteLife",
     "Frame",
@@ -301,7 +311,9 @@ __all__ = [
     "PeriodicSolution",
     "PhaseStatistics",
     "PiezoCell",
+    "PlaneCell",
     "PlaneElasticProblem",
+    "PlaneSpecimen",
     "PlaneThermalProblem",
     "Plasticity",
     "PlateBuckling",
@@ -340,6 +352,7 @@ __all__ = [
     "coupled_tensors",
     "dynamic_density",
     "electromagnetic_band_structure",
+    "energy_absorption",
     "equivalent_fluid",
     "fatigue",
     "fit_hyperelasticity",
@@ -371,6 +384,7 @@ __all__ = [
     "periodic_element",
     "permeability_tensor",
     "piezoelectric_ceramic",
+    "pixel_moduli",
     "plane_permeability",
     "plane_waves",
     "plate_band_structure",

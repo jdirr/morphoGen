@@ -71,7 +71,14 @@ from typing import ClassVar
 import numpy as np
 
 from morphogen._utils import check_fraction, check_positive
-from morphogen.distributions import Distribution
+from morphogen.distributions import (
+    _BLOCK,
+    Distribution,
+    _blocks,
+    _has_tail,
+    _is_continuous,
+    _tail_sizes,
+)
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels.primary import GERMS, PROFILES, combine, combine_points
@@ -83,11 +90,12 @@ from morphogen.models.random_functions import (
     BooleanFunction,
     DeadLeavesFunction,
     DilutionFunction,
+    _heights_between,
+    _mean_overlap,
+    _mean_transitive,
     _quadrature,
     _settle,
     _unit_integral,
-    _unit_transitive,
-    cross_covariogram,
     measure,
     profile_values,
     section_fraction,
@@ -331,11 +339,29 @@ class MultivariateRandomFunction(Microstructure):
                    **kwargs)  # fmt: skip
 
 
-def _shells(germs: str, reach: float, n: int = 3000) -> tuple[np.ndarray, np.ndarray]:
-    """The midpoints and the measures of ``n`` shells about a point up to ``reach``: the
-    germs of unit intensity at those distances (points, lines or planes)."""
-    edges = np.linspace(0.0, float(reach), n + 1)
+def _shells(germs: str, ends, n: int = 3000) -> tuple[np.ndarray, np.ndarray]:
+    """The midpoints and the measures of ``n`` shells about a point, as many up to each of the
+    increasing distances ``ends``: the germs of unit intensity at those distances (points,
+    lines or planes)."""
+    pieces = [np.linspace(a, b, n // len(ends) + 1)[1:] for a, b in
+              itertools.pairwise((0.0, *ends))]  # fmt: skip
+    edges = np.concatenate([[0.0], *pieces])
     return 0.5 * (edges[1:] + edges[:-1]), np.diff(measure(germs, edges))
+
+
+def _largest(sections) -> tuple[np.ndarray, np.ndarray]:
+    """The values and probabilities of the largest of independent variables, each given by its
+    own: the products of their distribution functions."""
+    x = np.unique(np.concatenate([s for s, _ in sections]))
+    below = [np.cumsum(np.bincount(np.searchsorted(x, s), w, len(x))) for s, w in sections]
+    return x, np.diff(np.prod(below, axis=0), prepend=0.0)
+
+
+def _at_least(values, weights, x) -> np.ndarray:
+    """``P(S >= x)`` of the variable of these ``values`` of probabilities ``weights``."""
+    order = np.argsort(values)
+    above = np.append(np.cumsum(weights[order][::-1])[::-1], 0.0)
+    return above[np.searchsorted(values[order], x)]
 
 
 def _first_touches(kinds, weights: np.ndarray, dm: np.ndarray) -> float:
@@ -561,8 +587,12 @@ class MultivariateFunction(Model):
 
     # -- the joint law at a point -------------------------------------------------------------
 
-    def _height_nodes(self, n: int) -> list[tuple[np.ndarray, np.ndarray]]:
-        return [_quadrature(law, n) for law in self.heights]
+    def _height_nodes(self, i: int, n: int, *levels) -> tuple[np.ndarray, np.ndarray]:
+        """``n`` nodes of the heights of the component ``i``, or for flat functions the exact
+        rule of their sections at the ``levels`` (:func:`_heights_between`)."""
+        law = self.heights[i]
+        flat = self.primary == "cylinder" and _is_continuous(law)
+        return _heights_between(law, levels) if flat else _quadrature(law, n)
 
     def _union_measure(self, levels, n: int = 20) -> float:
         """``E[m(max_{i in S} r_i(z_i))]`` over the components ``S`` with a level (None:
@@ -571,17 +601,19 @@ class MultivariateFunction(Model):
         if not idx:
             return 0.0
         r, wr = _quadrature(self.radius, 2 * n)
-        fractions, weights = [], []
+        tail = any(_has_tail(self.heights[i]) for i in idx)
+        sections = []
         for i in idx:
-            h, wh = _quadrature(self.heights[i], n)
-            fractions.append(section_fraction(self.primary, self.exponent,
-                                              float(levels[i]) / h))  # fmt: skip
-            weights.append(wh)
-        biggest = np.zeros(1)
-        total = np.ones(1)
-        for s, w in zip(fractions, weights, strict=True):  # the largest section, all combinations
-            biggest = np.maximum.outer(biggest, s).ravel()
-            total = np.outer(total, w).ravel()
+            z = float(levels[i])
+            h, wh = self._height_nodes(i, 240 if tail else n, z)
+            sections.append((section_fraction(self.primary, self.exponent, z / h), wh))
+        if tail or len(r) * math.prod(len(w) for _, w in sections) > 8 * _BLOCK:
+            biggest, total = _largest(sections)
+        else:
+            biggest, total = np.zeros(1), np.ones(1)
+            for s, w in sections:  # the largest section, all combinations
+                biggest = np.maximum.outer(biggest, s).ravel()
+                total = np.outer(total, w).ravel()
         values = measure(self.germs, np.outer(r, biggest))
         return float(np.sum(wr[:, None] * total[None, :] * values))
 
@@ -590,18 +622,25 @@ class MultivariateFunction(Model):
         that the components with a level are all above it (or all at or below it), and the
         weights of the radius of a common support."""
         idx = [i for i, z in enumerate(levels) if z is not None]
-        rho, dm = _shells(self.germs, self.radius.upper())
-        r, wr = _quadrature(self.radius, 48)
+        rho, dm = _shells(self.germs, np.unique(_tail_sizes(self.radius)))
+        wide = _has_tail(self.radius)
+        r, wr = _quadrature(self.radius, 240 if wide and self.supports == "own" else 48)
         sections = []
         for i in idx:
             comp = self.component(i)
-            h, wh = _quadrature(self.heights[i], 48)
             z = float(levels[i])
 
-            def hit(level, strict, comp=comp, h=h, wh=wh):
+            def hit(level, strict, comp=comp, i=i):  # (n_R, n_shells)
+                tail = wide or _has_tail(self.heights[i])
+                h, wh = self._height_nodes(i, 240 if tail else 48, level)
                 f = section_fraction(comp.primary, comp.profile_exponent, level / h, strict)
-                inside = r[:, None, None] * f[None, :, None] >= rho[None, None, :]
-                return np.sum(wh[None, :, None] * inside, axis=1)  # (n_R, n_shells)
+                if tail:
+                    return _at_least(f, wh, rho[None, :] / r[:, None])
+                out = np.empty((len(r), len(rho)))
+                for s in _blocks(len(r), len(h) * len(rho)):
+                    inside = r[s, None, None] * f[None, :, None] >= rho[None, None, :]
+                    out[s] = np.sum(wh[None, :, None] * inside, axis=1)
+                return out
 
             cover = (r[:, None] >= rho[None, :]).astype(float)
             if self.combination == "alternate":
@@ -717,14 +756,24 @@ class MultivariateFunction(Model):
             return self._cross(i, j, h, z1, z2)
         return self._bivariate_common(i, j, h, z1, z2)
 
-    def _pair_nodes(self, i: int, j: int, n: int = 16):
+    def _tails(self, i: int, j: int) -> bool:
+        """Whether the law of the radius or of a height of the components ``i`` and ``j`` has a
+        tail."""
+        return any(_has_tail(law) for law in (self.radius, self.heights[i], self.heights[j]))
+
+    def _pair_nodes(self, i: int, j: int, levels_i, levels_j):
         """Nodes ``(R_i, H_i, R_j, H_j)`` and weights of the primary functions of the
-        components ``i`` and ``j`` of a germ: one radius (common support) or two independent
-        ones (own supports)."""
-        r, wr = _quadrature(self.radius, n)
-        hi, wi = _quadrature(self.heights[i], n)
-        hj, wj = _quadrature(self.heights[j], n)
-        if self.supports == "common":
+        components ``i`` and ``j`` of a germ, for their sections at the levels of each: one
+        radius (common support) or two independent ones (own supports). 16 nodes of each law,
+        48 when one has a tail unless all are random."""
+        common = self.supports == "common"
+        for n in (48, 16) if self._tails(i, j) else (16,):
+            r, wr = _quadrature(self.radius, n)
+            hi, wi = self._height_nodes(i, n, *levels_i)
+            hj, wj = self._height_nodes(j, n, *levels_j)
+            if len(r) ** (1 if common else 2) * len(hi) * len(hj) <= 48**3:
+                break
+        if common:
             R, Hi, Hj = (a.ravel() for a in np.meshgrid(r, hi, hj, indexing="ij"))
             w = (wr[:, None, None] * wi[None, :, None] * wj[None, None, :]).ravel()
             return R, Hi, R, Hj, w
@@ -736,15 +785,17 @@ class MultivariateFunction(Model):
         """The cross bivariate laws of two components on germs of own supports, or of an
         alternate function: (9.44) with the cross covariogram of the sections, (11.132) and
         (13.30)."""
-        h = np.asarray(h, dtype=float)[..., None]
         g = self.germs
-        Ri, Hi, Rj, Hj, w = self._pair_nodes(i, j)
         ci, cj = self.component(i), self.component(j)
+        up = self.combination == "alternate"  # also cut from the top
+        Ri, Hi, Rj, Hj, w = self._pair_nodes(i, j, *(
+            (float(z), c.top_level - float(z)) if up else (float(z),)
+            for c, z in ((ci, z1), (cj, z2))))  # fmt: skip
         ai = ci._section(np.asarray(float(z1)), Ri, Hi)
         aj = cj._section(np.asarray(float(z2)), Rj, Hj)
 
         def mean_cross(r1, r2):
-            return np.sum(w * cross_covariogram(g, h, r1, r2), axis=-1)
+            return _mean_overlap(g, h, r1, r2, w)
 
         if self.combination == "sup":
             fi = float(ci.distribution(z1))
@@ -769,10 +820,10 @@ class MultivariateFunction(Model):
         return (k1h + (k1[0] - k1h) * t[1] + (k1[1] - k1h) * t[0]) / beta
 
     def _bivariate_common(self, i: int, j: int, h, z1: float, z2: float) -> np.ndarray:
-        h = np.asarray(h, dtype=float)
-        r, wr = _quadrature(self.radius, 48)
-        hi, wi = _quadrature(self.heights[i], 24)
-        hj, wj = _quadrature(self.heights[j], 24)
+        levels, tail = (float(z1), float(z2)), self._tails(i, j)
+        r, wr = _quadrature(self.radius, 24 if tail and i != j else 48)
+        hi, wi = self._height_nodes(i, 48 if tail else 24, *levels)
+        hj, wj = self._height_nodes(j, 48 if tail else 24, *levels)
         s1 = section_fraction(self.primary, self.exponent, float(z1) / hi)
         s2 = section_fraction(self.primary, self.exponent, float(z2) / hj)
         # nodes (R, H_i, H_j); the same germ for the same component: H_i = H_j
@@ -788,7 +839,7 @@ class MultivariateFunction(Model):
             r2 = R * np.tile(np.tile(s2, len(hi)), len(r))
             w = np.outer(wr, np.outer(wi, wj).ravel()).ravel()
         g = self.germs
-        joint = np.sum(w * cross_covariogram(g, h[..., None], r1, r2), axis=-1)
+        joint = _mean_overlap(g, h, r1, r2, w)
         if self.combination == "sup":
             fi = float(self.component(i).distribution(z1))
             fj = float(self.component(j).distribution(z2))
@@ -800,10 +851,9 @@ class MultivariateFunction(Model):
         m = self.n_components
         t1 = 1.0 - self.joint_distribution([z1 if k == i else None for k in range(m)])
         t2 = 1.0 - self.joint_distribution([z2 if k == j else None for k in range(m)])
-        Rw = r
-        a = np.sum(w * cross_covariogram(g, h[..., None], r1, R), axis=-1)
-        b = np.sum(w * cross_covariogram(g, h[..., None], R, r2), axis=-1)
-        kk = np.sum(wr * cross_covariogram(g, h[..., None], Rw, Rw), axis=-1)
+        a = _mean_overlap(g, h, r1, R, w)
+        b = _mean_overlap(g, h, R, r2, w)
+        kk = _mean_overlap(g, h, r, r, wr)
         num = joint - a * t2 - b * t1 + 2.0 * k0 * t1 * t2
         return num / (2.0 * k0 - kk)
 
@@ -812,30 +862,16 @@ class MultivariateFunction(Model):
         ``θ E[H_i H_j R^k] g(h / R)`` (``θ + θ_i`` and ``E[H_i^2]`` for ``i = j``)."""
         if self.combination != "sum":
             raise NotImplementedError("covariance: the components of a sum")
-        s, g1 = _unit_transitive(self.germs, self.primary, self.exponent)
         k = _DIMS[self.germs]
         r, wr = _quadrature(self.radius, 64)
-        h = np.asarray(h, dtype=float)
         if i == j:
             hh = float(self.heights[i].moment(2))
             rate = self.theta + float(self._singles()[i])
         else:
             hh = float(self.heights[i].mean() * self.heights[j].mean())
             rate = self.theta
-
-        def unit(x):
-            return np.interp(x, s, g1, right=0.0)
-
-        if self.germs == "points":
-            vals = unit(h[..., None] / r)
-        else:
-            from morphogen.models.random_functions import _GL_W, _GL_X
-
-            c = _GL_X.reshape((-1,) + (1,) * (h.ndim + 1))
-            cw = _GL_W.reshape(c.shape)
-            proj = np.sqrt(1.0 - c * c) if self.germs == "lines" else c
-            vals = np.sum(cw * unit(proj * h[..., None] / r), axis=0)
-        return rate * hh * np.sum(wr * r**k * vals, axis=-1)
+        g = _mean_transitive(self.germs, self.primary, self.exponent, h, r, wr * r**k)
+        return rate * hh * g
 
     def means(self) -> np.ndarray:
         """The means of the components of a sum (15.12): ``(θ + θ_i) E[H_i R^k] ∫ f``."""

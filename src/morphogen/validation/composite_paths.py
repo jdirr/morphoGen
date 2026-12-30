@@ -92,17 +92,20 @@ _HEADER = "GL_XX;GL_XY;GL_XZ;GL_YY;GL_YZ;GL_ZZ;S_XX;S_XY;S_XZ;S_YY;S_YZ;S_ZZ"
 _VOIGT = [0, 3, 5, 4, 2, 1]
 _ENGINEERING = np.array([1.0, 1.0, 1.0, 2.0, 2.0, 2.0])
 
-#: The stresses that the paper's network gives and that its measure reads, and the strains
-#: that it takes: indices of Voigt components (11, 22, 33, 12) and (11, 22, 12)
+#: The stresses that the paper's network gives and that its measure reads: indices of Voigt
+#: components (11, 22, 33, 12)
 STRESSES = (0, 1, 2, 5)
+#: The strains that the paper's network takes: indices of Voigt components (11, 22, 12)
 STRAINS = (0, 1, 5)
-#: The least and the largest strain (engineering shear) and stress (MPa) of the 9,969
-#: training paths in these components (the archive's ``Bounds.dat``; the paper, eq. 38,
-#: prints those of the tensor components of the strain)
+#: The least and the largest strain (engineering shear) of the 9,969 training paths in the
+#: components of :data:`STRAINS` (the archive's ``Bounds.dat``; the paper, eq. 38, prints those
+#: of the tensor components)
 STRAIN_BOUNDS = np.array([
     [-0.0984498925579178, -0.09852533512406443, 2.0 * -0.07426774449034497],
     [0.108808804206888, 0.10909585530603916, 2.0 * 0.0734263692135345],
 ])  # fmt: skip
+#: The least and the largest stress (MPa) of the 9,969 training paths in the components of
+#: :data:`STRESSES` (the archive's ``Bounds.dat``)
 STRESS_BOUNDS = np.array([
     [-873.7377770332198, -893.8522554929774, -460.411, -151.17216402012832],
     [494.2546854021562, 502.4529620193684, 371.3288, 141.37446251413945],

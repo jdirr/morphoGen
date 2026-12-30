@@ -67,7 +67,7 @@ from scipy.spatial import cKDTree
 
 from morphogen import settings
 from morphogen._utils import check_positive
-from morphogen.distributions import Distribution
+from morphogen.distributions import Distribution, _size_quadrature
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels.leaves import first_cover, mth_cover
@@ -772,7 +772,7 @@ class DeadLeavesModel(Model):
         ``h`` along ``direction`` (or averaged over the directions)."""
         law = law if law is not None else self.families()[0][1]
         h = np.asarray(h, dtype=float)
-        x, wx = law.quadrature(64)
+        x, wx = _size_quadrature(law, 64)
         t, wt = self._cosines(direction)
         hm = h[..., None] * np.sqrt(1.0 - t * t + (t / self.aspect) ** 2)
         out = np.zeros(h.shape)

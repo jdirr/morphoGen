@@ -54,6 +54,8 @@ NOTATION = (
     "Voigt, order 11 22 33 23 31 12 (TFEL and Abaqus: 11 22 33 12 13 23), engineering "
     "shears; S = C^-1 in the same notation"
 )
+#: The notation of a plane stiffness (3 x 3) and of its compliance, stated by the outputs that
+#: give them
 PLANE_NOTATION = "Voigt, order 11 22 12, engineering shear; S = C^-1 in the same notation"
 
 

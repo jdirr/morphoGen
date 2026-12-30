@@ -1357,7 +1357,7 @@ class _PathRun:
             self.voigt = np.arange(6)
         else:
             self.voigt = _PLANE_V
-            if np.any(np.asarray(path.values)[:, _CROSS_V] != 0):
+            if np.any(np.asarray(path.values, dtype=float)[:, _CROSS_V] != 0):
                 raise ValueError(
                     f"plane {lay.plane}: the components 33, 23, 31 of the path follow from "
                     "the hypothesis (give them zero, or leave them out)"
@@ -1491,7 +1491,7 @@ class _PathRun:
 
     def _target(self, t):
         values, dtemp = self.path.at(t)
-        controls = np.asarray(self.path.controls)[self.voigt]
+        controls = self.path.strain_controlled[self.voigt]
         return controls, values[self.voigt], float(dtemp)
 
     def _evaluate(self, m, w, dtemp, dt, flux, u, guess, ratio):

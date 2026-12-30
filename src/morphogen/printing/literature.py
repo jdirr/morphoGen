@@ -50,7 +50,9 @@ import yaml
 from morphogen.library.units import quantity
 from morphogen.printing.processes import _default, get_process, length_unit
 
-#: The file of the results of the literature.
+#: The file of the results of the literature, ``data/literature.yaml`` beside this module.
+#:
+#: :meta hide-value:
 DATA = Path(__file__).with_name("data") / "literature.yaml"
 #: The kinds of a result.
 KINDS = ("recommended", "built", "failed", "law")

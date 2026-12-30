@@ -87,9 +87,10 @@ vimseo = ["vimseo>=0.1.7; python_version < '3.13'"]
 # Rhino and Grasshopper: Rhino files (3DM) through McNeel's rhino3dm, and the components of
 # Grasshopper served through Hops (ghhops-server, which imports werkzeug).
 rhino = ["rhino3dm>=8.4", "ghhops-server>=1.5", "werkzeug>=2.0"]
-# scikit-fem: independent finite element reference in the tests; pytest-xdist runs them
-# in parallel (`-n auto`).
-test = ["pytest>=8.0", "pytest-xdist>=3.6", "scikit-fem>=10"]
+# scikit-fem: independent finite element reference in the tests; h5py: the HDF5 files that
+# the tests write and read (optional for the users: morphogen doctor); pytest-xdist runs the
+# tests in parallel (`-n auto`).
+test = ["pytest>=8.0", "pytest-xdist>=3.6", "scikit-fem>=10", "h5py>=3.10"]
 # The documentation site (docs/, `python -m sphinx docs site`): Markdown pages (MyST),
 # the API reference from the docstrings.
 docs = ["morphogen[all]", "sphinx>=8.1", "myst-parser>=4.0", "furo>=2024.8"]

@@ -2032,6 +2032,30 @@ morphogen run geodesic_voronoi.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-microcracks
+
+```{image} _static/gallery/microcracks.png
+:alt: microcracks
+:loading: lazy
+```
+
+**`microcracks`** — The marks of the microcracks of a fast crack in PMMA: each opens when a front comes near its germ, and grows until it meets the others; the crack as a whole goes faster than each of them (Guerra et al. 2012).
+
+```bash
+morphogen template microcracks -o microcracks.yaml
+morphogen run microcracks.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/microcracks.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-superposed-tessellation
 
 ```{image} _static/gallery/superposed_tessellation.png
@@ -2823,6 +2847,30 @@ morphogen run auxetic_slotted_cube.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/auxetic_slotted_cube.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-pixelated-cell
+
+```{image} _static/gallery/pixelated_cell.png
+:alt: pixelated_cell
+:loading: lazy
+```
+
+**`pixelated_cell`** — A cell of pixels: a quadrant of 4 x 4 pixels and its mirror images, one of the 1,663 in one piece, which passes on little of the force of a drop.
+
+```bash
+morphogen template pixelated_cell -o pixelated_cell.yaml
+morphogen run pixelated_cell.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/pixelated_cell.yaml
 :language: yaml
 ```
 
@@ -5673,6 +5721,95 @@ morphogen run homogenization_crack_energy.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-homogenization-crack-front
+
+```{image} _static/gallery/homogenization_crack_front.png
+:alt: homogenization_crack_front
+:loading: lazy
+```
+
+```{image} _static/gallery/homogenization_crack_front_result.png
+:alt: the result of homogenization_crack_front
+:loading: lazy
+```
+
+**`homogenization_crack_front`** — The toughness of a solid with balls twice as tough as their matrix, by the front of its crack: held by the balls, bowing out between them, and the width of the specimens that measure it.
+
+```bash
+morphogen template homogenization_crack_front -o homogenization_crack_front.yaml
+morphogen run homogenization_crack_front.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/homogenization_crack_front.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-homogenization-bridged-front
+
+```{image} _static/gallery/homogenization_bridged_front.png
+:alt: homogenization_bridged_front
+:loading: lazy
+```
+
+```{image} _static/gallery/homogenization_bridged_front_result.png
+:alt: the result of homogenization_bridged_front
+:loading: lazy
+```
+
+**`homogenization_bridged_front`** — Balls thirty times as tough as their matrix: the front of the crack goes round them and leaves them behind, bridges that hold it until they break in their turn; the load that drives it rises until then.
+
+```bash
+morphogen template homogenization_bridged_front -o homogenization_bridged_front.yaml
+morphogen run homogenization_bridged_front.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/homogenization_bridged_front.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-homogenization-crack-onset
+
+```{image} _static/gallery/homogenization_crack_onset.png
+:alt: homogenization_crack_onset
+:loading: lazy
+```
+
+```{image} _static/gallery/homogenization_crack_onset_result.png
+:alt: the result of homogenization_crack_onset
+:loading: lazy
+```
+
+**`homogenization_crack_onset`** — The stress under which the first crack appears in a porous glass, by the strength and the energy together: the finer the pores, the stronger the glass.
+
+*Needs the mesher MMG (extra `mesh`).*
+
+```bash
+morphogen template homogenization_crack_onset -o homogenization_crack_onset.yaml
+morphogen run homogenization_crack_onset.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/homogenization_crack_onset.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-homogenization-poroelastic
 
 ```{image} _static/gallery/homogenization_poroelastic.png
@@ -6096,6 +6233,30 @@ morphogen optimize optimize_fracture.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/optimize_fracture.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-optimize-heat-sink
+
+```{image} _static/gallery/optimize_heat_sink.png
+:alt: optimize_heat_sink
+:loading: lazy
+```
+
+**`optimize_heat_sink`** — A plate heated all over and cooled by the middle of one side (on the left), filled with walls whose thicknesses follow the flux of heat, 27.5 % of material; the run certifies the least compliance of any structure of this volume and solves the plate with its cells drawn, as in the image.
+
+```bash
+morphogen template optimize_heat_sink -o optimize_heat_sink.yaml
+morphogen optimize optimize_heat_sink.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/optimize_heat_sink.yaml
 :language: yaml
 ```
 

@@ -8,14 +8,14 @@ are fetched at run time (1.1 MB, checked against their MD5 sums;
    known structure. Its image is identified among the candidate models
    (:mod:`morphogen.morphology.identification`) and the best candidates are tested against
    it (the global envelope test). Its formation factor (the conductivity of the pores, the
-   grains insulating) is computed on its image and on a realization of the best model,
-   against the codes of the benchmark (4.3 to 4.8).
+   grains insulating) is computed on its image and on a realization of each of the first two
+   models, against the codes of the benchmark (4.3 to 4.8).
 2. **A section of the pack** at the resolution of a micrograph: the radius of the grains and
    their number per unit volume recovered from the sizes of their sections (Saltykov).
 3. **The Fontainebleau sandstone** (micro-tomography, 7.5 µm): its porosity against the
-   benchmark's; its pores identified on a cube of 160 voxels and the best model tested; the
-   connectivity of the pores of the image and of the model, which a model fitted to the
-   two-point functions need not keep.
+   benchmark's; its pores identified on a cube of 160 voxels and the best model tested;
+   whether the pores span the cube in the image and in a realization of the model, which
+   none of the measures compared says.
 
 Usage: python examples/images_to_models.py [output directory]
        (some fifteen to twenty-five minutes on four cores; the results as JSON)

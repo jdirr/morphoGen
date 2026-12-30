@@ -168,6 +168,50 @@ def test_shear_impact_and_tension(clean_env, gyroid):
 
 
 @posix
+def test_drop(clean_env, gyroid):
+    """The stand-in's bar under a striker is a spring: the closed form of the drop."""
+    root = fake_installation(clean_env / "OpenRadioss")
+    mass, speed = 1e-4, 2e3
+    test = dynamics.explicit_test(
+        gyroid,
+        {0: "void", 1: {"young": 70.0, "poisson": 0.3, "density": 1.2e-9,
+                        "viscoelasticity": {"shear": [[0.5, 1e-3]]}}},
+        {"kind": "drop", "velocity": speed, "mass": mass, "strain": 0.6},
+        clean_env / "drop",
+        resolution=10,
+        frames=40,
+        history=400,
+        installation=root,
+    )  # fmt: skip
+    result = test.result
+    m = result.manifest
+    length = m["lengths"][2]
+    spring = 70.0 * m["solid_volume"] / m["volume"] * m["area"] / length
+    exact = dynamics.drop_estimate(spring, dynamics.Striker(mass, speed))
+    drop = dynamics.run_drop(result)
+    assert result.source == "time history" and drop.rebounds and not result.warnings
+    assert drop.peak_force == pytest.approx(exact.peak_force, rel=1e-3)
+    assert drop.contact_time == pytest.approx(exact.contact_time, rel=2e-2)
+    assert drop.impulse == pytest.approx(exact.impulse, rel=1e-3)
+    assert dynamics.summary(result)["restitution"] == pytest.approx(1.0, rel=1e-6)
+    c = result.curves  # the forces of both faces agree: a specimen without mass
+    middle = slice(5, len(drop.times) - 5)
+    assert c["force_upper"][middle] == pytest.approx(c["force_lower"][middle], rel=3e-2)
+    # from the animations: the striker's node among those of the files
+    (test.directory / f"{m['name']}T01.csv").unlink()
+    again = dynamics.read_explicit_run(test.directory)
+    assert again.source == "animations" and len(again.frames[0].displacement) == m["n_nodes"]
+    assert dynamics.run_drop(again).peak_force == pytest.approx(exact.peak_force, rel=1e-2)
+    for path in test.directory.glob("*.vtk"):
+        path.unlink()
+    blind = dynamics.read_explicit_run(test.directory)
+    assert blind.source == "none" and "motion of the striker" in blind.warnings[-1]
+    assert "peak force" not in dynamics.summary(blind)
+    with pytest.raises(ValueError, match="curves"):
+        dynamics.run_drop(blind)
+
+
+@posix
 def test_failures_and_stops(clean_env, gyroid):
     root = fake_installation(clean_env / "OpenRadioss")
     test = dynamics.explicit_test(

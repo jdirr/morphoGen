@@ -791,7 +791,8 @@ print(reinforced.stress[-1, 0] / alone.stress[-1, 0])  # about 2: the spheres st
 On a mesh, a nearly incompressible rubber (a Poisson's ratio of 0.49 or more) takes
 `integration="bbar"`: the volume change of each 10-node tetrahedron as its mean (`F`-bar),
 without which the elements lock ([theory notes](theory.md), §77); the voxels do so by
-default.
+default. Give a rubber that fills closed pores its own bulk modulus, 1 to 2 GPa: its pressure
+follows from it (§433). The rubber above has 5 MPa, for a short example, and the run warns of it.
 
 `fit_hyperelasticity` fits the energies to tension, compression and shear tests; the
 tutorial [a rubber, from its tests to its tearing](tutorial_rubber.md) goes from such
@@ -812,6 +813,8 @@ tests to the softening of Mullins and to a filled rubber.
 | contact, self-contact and friction | `morphogen.contact` | lips, pores and struts that close and rub; a sample between platens or under an indenter (`compression`, `indentation`); the walls of the pores of a periodic cell (`nonlinear={"contact": ...}`) |
 | phase field | `homogenize(..., fracture=...)` | cracks that nucleate, branch and merge in a microstructure; with `nonlinear={"kinematics": "finite"}`, in rubbers and soft solids that stretch much before they break |
 | effective crack energy | `morphogen.fracture.crack_energy` (`CrackEnergyProblem`; the property `crack_energy`) | the toughness of a composite in each direction, from those of its phases and interfaces: the least energy of a crack through a periodic cell, with bounds ([Fracture](fracture.md#effective-crack-energy)) |
+| crack front in a plane | `morphogen.fracture.front`, `front_size`, `front_bridges` (`CrackFrontProblem`, `toughness_size`, `BridgedFrontProblem`; the property `crack_front`) | what a load must supply to drive a crack through a joint, an interface or a layer whose tough places hold its front, or stay behind it as bridges; its jumps; the size of the specimens that measure it ([Fracture](fracture.md#a-crack-front-held-by-tough-places)) |
+| onset of a crack | `morphogen.fracture.onset`, `onset_body`, `onset_search` (`notch_onset`, `hole_path`, `body_path`, `CrackOnsetProblem`; the property `crack_onset`) | the load at which a brittle body cracks from a notch, a hole or a pore, by its strength and its toughness together, and its size effect ([Fracture](fracture.md#the-onset-of-a-crack-at-a-notch-a-hole-or-a-pore)) |
 
 The cohesive zones and the cracks of conforming meshes take 10-node tetrahedra too:
 `insert_interfaces` opens such a mesh with interface elements of six nodes a side (on

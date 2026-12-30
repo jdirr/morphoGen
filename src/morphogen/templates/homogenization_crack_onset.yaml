@@ -1,0 +1,41 @@
+# The stress under which the first crack appears in a glass with cylindrical pores, and how it
+# grows as the pores shrink: the coupled criterion of strength and energy (Leguillon 2002;
+# theory notes §439). A crack appears over a length of its own, once the mean stress over it is
+# the strength of the glass and the energy that it frees pays for its surface: from the pores
+# where the tension peaks, by the finite elements of the plane, which give the cracks of every
+# length from one solution. Around pores of a millimetre the peak of the stress rules, and the
+# cell cracks at a seventh of the strength of the glass, 14 MPa; around pores finer than
+# E' Gc / strength^2, 59 micrometres here, it gets stronger, 43 MPa at 1 micrometre, up to the
+# strength over the section that the pores leave on its weakest line. The run writes, for each
+# stress and size, the load, the length of the crack that appears, where and in which direction,
+# and how far it runs under that load (<name>_0000_crack_onset_periodic.csv); results.csv holds
+# the loads and lengths of the first size. An rve section with rve.properties [crack_onset.load_y]
+# gives the size of the representative cell. Two minutes on one core.
+model:
+  type: long_fibers           # the pores: parallel cylinders
+  radius: 1.0                 # micrometres
+  volume_fraction: 0.2
+  arrangement: random
+  min_gap: 0.2
+domain:
+  size: [10.0, 10.0, 4.0]
+  periodic: true
+seed: 6
+mesh:
+  plane: true                 # the finite elements of the plane across the pores
+  size: 0.6                   # (each path is meshed finer from its start)
+  order: 2
+homogenization:
+  method: fe
+  materials:
+    0: {young: 70.0e+3, poisson: 0.22}  # the glass (MPa)
+    1: void
+  properties: [crack_onset]
+  crack_onset:
+    strength: 100.0           # MPa; or by phase and by interface, {0: 100.0, 2: 60.0, 0-2: 20.0}
+    toughness: 8.0            # J/m2, that is MPa micrometre
+    stresses: {y: [0, 1, 0]}  # the unit macroscopic stresses [xx, yy, xy] (default x and y)
+    sizes: [1, 0.1, 10, 100, 1000]  # cells as large: pores of 0.1 to 1000 micrometres
+outputs:
+  directory: out/homogenization_crack_onset
+  name: pores

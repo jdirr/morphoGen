@@ -15,6 +15,13 @@ with them.
 * :mod:`morphogen.validation.notched_sheets`: the public virtual tests of Marek (2026) for the
   virtual fields method, notched steel sheets whose laws are known, simulated and measured
   as in an experiment (:func:`~morphogen.validation.notched_sheets.notched_test`);
+* :mod:`morphogen.validation.welded_sheets`: steel strips crossed by a laser weld, their
+  measured fields and force (Harte 2020), from which come the laws of the plate and of the zone
+  softened by the heat (:func:`~morphogen.validation.welded_sheets.identified`);
+* :mod:`morphogen.validation.corrugated_sheets`: steel sheets with a corrugated track hardened by
+  laser (Wang 2022), their force curves and strain maps, read off the figures of the thesis and
+  shipped, against finite elements
+  (:func:`~morphogen.validation.corrugated_sheets.pulled`);
 * :mod:`morphogen.validation.composite_paths`: the 9,957 random loading paths of an
   elasto-plastic fibre composite of Wu et al. (2020), fetched at run time
   (:func:`~morphogen.validation.composite_paths.fetch_composite_paths`), the measure of the
@@ -26,6 +33,10 @@ with them.
   measured on the curves of their record
   (:func:`~morphogen.validation.polyamide_lattices.pa12_tests`), shipped, and fetched and
   measured again;
+* :mod:`morphogen.validation.drop_tower`: a weight dropped on a printed lattice at three speeds
+  (Zhai et al. 2026): the relaxation of its polymer, the peaks of the force read on the
+  published curves, and the impacts on a frame of the lattice
+  (:func:`~morphogen.validation.drop_tower.impact`);
 * :mod:`morphogen.validation.digital_rocks`: the digital rock physics benchmark of Andrä
   et al. (2013), fetched at run time (:func:`fetch_digital_rocks`): the Fontainebleau
   sandstone, the sphere pack and the properties that its codes computed (``REFERENCES``);
@@ -74,7 +85,8 @@ with them.
 * :mod:`morphogen.validation.wing_box`: a tailored composite wing box of NASA Langley
   (Wijayratne 2004, NASA/CR-2004-212650): its geometry, layups and material, the bending,
   twist and strains measured under a force at the corners of its tip and the predictions
-  of the report's models, transcribed with their tables (:data:`WING_BOX`; the report
+  of the report's models, transcribed with their tables
+  (:data:`~morphogen.validation.wing_box.WING_BOX`; the report
   fetched and checked by :func:`fetch_wing_box_report`), its cross-section meshed ply by
   ply for morphoGen's beams (:func:`~morphogen.validation.wing_box.box_section`), the
   report's closed-form code run again and the prismatic cantilever;
@@ -170,6 +182,11 @@ with them.
   bulk and of the layer interface identified on one bending test
   (:class:`~morphogen.validation.printed_concrete.StrengthCurves`) and the other tests predicted
   from them (:func:`~morphogen.validation.printed_concrete.predict`);
+* :mod:`morphogen.validation.printed_auxetics`: the printed bow-tie cells of Giorleo et al.
+  (2026), nine shapes with short or continuous glass fibres: their tables, the marks read on
+  their photographs (:class:`~morphogen.validation.printed_auxetics.Marks`), their specimens
+  (:func:`~morphogen.validation.printed_auxetics.specimen`) and the filament along their walls
+  (:func:`~morphogen.validation.printed_auxetics.glass_filament`);
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented
@@ -252,6 +269,11 @@ with them.
   the standard uncertainty of the validation ``u_val`` (from the numerical, input and
   experimental uncertainties) and the interval ``E +- k u_val`` that holds the error of the
   model; and the differences of two histories of a loading (:func:`trajectory_errors`);
+* :mod:`morphogen.validation.confined_biholar`: the confined sheets with holes of two sizes of
+  Florijn et al. (2014, 2016), measured, and of Dal & Göktepe (2027), computed: the squeezes
+  where their response changes and the trends of these with the holes, the slab computed in
+  three dimensions, and the comparison of the plane models of :mod:`morphogen.snapping` with
+  them (:func:`~morphogen.validation.confined_biholar.compare`);
 * :mod:`morphogen.validation.notched_bar`: the inelastic cross-check of morphoGen against
   Code_Aster and MFront, a notched round bar under cyclic tension (von Mises
   elasto-viscoplasticity) and under tension and torsion out of phase (porous plasticity of

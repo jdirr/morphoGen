@@ -107,7 +107,9 @@ outputs:
                        # layer, hatch, angle, infill, pattern, order: ranks or free, to shorten
                        # the moves between the paths...; the process of printability by default)
 analysis: [volume_fraction, specific_surface, connectivity, phase_fractions, cells]
-                       # on the voxels; on the implicit geometry itself, without voxels:
+                       # on the voxels (the surface of an image one voxel thick: that of its
+                       # walls when the domain is periodic, of an isotropic medium in a box,
+                       # docs/measures.md); on the implicit geometry itself, without voxels:
                        # exact_fraction, exact_surface (with the deviations of their
                        # probes), exact_chords, exact_minkowski (the four densities of a
                        # union of spheres exactly: exact_V_V, exact_S_V, exact_M_V, exact_chi_V),
@@ -249,7 +251,10 @@ homogenization:        # apparent properties of every realization
                # hysteresis, reversal_curves (fft: the magnetic domains, their loop and
                # their first-order reversal curves, homogenization.micromagnetics);
                # crack_energy (fft: the least energy of a crack through the cell in each
-               # direction, homogenization.crack_energy; materials not needed for it); flow
+               # direction, homogenization.crack_energy; materials not needed for it);
+               # crack_front (fft: the toughness of the planes of the cell for a crack held
+               # in them, homogenization.crack_front; no materials either); crack_onset (fe,
+               # mesh.plane: the load of the first crack, homogenization.crack_onset); flow
                # through the pores (fft, the voids, cubic voxels): hydraulic_permeability,
                # acoustic; hydraulic_permeability on the conforming meshes too (fe, the
                # pores meshed with the solid; auto on the meshes of the plane); plates
@@ -322,6 +327,59 @@ homogenization:        # apparent properties of every realization
                        # <name>_<k>_crack_energy_periodic.csv (one row per normal, the shares
                        # of the phases and of the interfaces) and, with fields: true, the
                        # cracks (.vti: crack_x...)
+  crack_front:         # crack_front (fft, periodic): the toughness of the planes of the image
+    {toughness: {0: 1.0, 1: 2.0}, normals: [x, z], planes: 6, stiffness: 1.0,
+     strips: [1, 2, 4], error: 0.05}
+                       # for cracks that stay in them, their fronts held by the tough places
+                       # (theory notes §436). toughness and interfaces as for crack_energy;
+                       # normals (default x, y, z): of the planes, the cracks growing along the
+                       # two other axes (backwards: true, both ways); planes (8): evenly spaced,
+                       # for each normal; stiffness: of the specimens in their machine, the fall
+                       # of the energy release rate over a growth of their width over the
+                       # toughness (0, a dead load; 4 W / a for a double cantilever beam); arm:
+                       # the thickness of their arms (default thick); step: the advance of a
+                       # point of the front, in pixels (default 1/32; 0.15 with bridges).
+                       # bridges (false): fronts of any shape, that go round the places too tough
+                       # for them (from some 8 times the rest on) and leave them behind, bridges
+                       # that hold the crack until they break (theory notes §444; a hundred times
+                       # slower; no arm); then refine (1): the parts in which each voxel is cut
+                       # along each axis, for tough places of less than some ten voxels, and
+                       # periods (6): how many times a front crosses the image, at most, until
+                       # the load stops rising (an image shorter than it is wide counts for as
+                       # many copies as make it about as long). strips (three numbers or
+                       # more): the specimens cut side by side in each plane, whence the
+                       # toughness of a wide one and the width of one that measures it to the
+                       # error (0.05) (theory notes §437). Results, for a crack normal to z that
+                       # grows along x: toughness_zx, least_zx (the weakest plane), measured_zx
+                       # (with a stiffness), limit_zx and width_zx (with strips),
+                       # toughness_zx_back...; toughness (their mean), mean (that of the
+                       # planes), anisotropy (the largest over the smallest: infinite where the
+                       # planes of a direction lie in voids);
+                       # <name>_<k>_crack_front_periodic.csv (one row per plane; with bridges,
+                       # whether its load has stopped rising, steady, otherwise the toughness is
+                       # that reached so far, and the length of the zone that they hold, zone)
+                       # and ..._specimens.csv (one per width and stiffness)
+  crack_onset:         # crack_onset (fe, mesh.plane: true, periodic): the load under which the
+    {strength: 100.0, toughness: 8.0, stresses: {y: [0, 1, 0]}, sizes: [1, 10, 100]}
+                       # first crack of the section appears, by strength and energy together
+                       # (theory notes §439). It leaves the edge of a pore: a cell without any
+                       # is refused. strength (a stress) and toughness (that stress times the
+                       # unit of length of the domain): one value, or one per solid phase and
+                       # per interface that has its own ({0: 100.0, 2: 90.0, 0-2: 20.0}: the
+                       # straight ones that end at a pore are followed, with a warning if none
+                       # does);
+                       # stresses: the macroscopic stresses [xx, yy, xy] by name (default x and
+                       # y), of which the loads are the factors; sizes ([1]): the cell so many
+                       # times as large; criterion: mean (the stress over the crack, the
+                       # default) | point (everywhere on it); plane: strain | stress; lines (8):
+                       # those that the finite elements compute (up to three times as many if
+                       # their estimates are close); turn (30): their largest angle to the
+                       # normal of the tension, degrees, twice as much from the sharp corners of
+                       # the pores; length: the longest crack.
+                       # Results: load_y, length_y (the first size); and
+                       # <name>_<k>_crack_onset_periodic.csv (one row per stress and size: the
+                       # load, inf where nothing pulls on the pores, the length of the crack,
+                       # where it stops, its start, its angle)
   micromagnetics:      # hysteresis (fft, periodic): the hysteresis loop of the magnetic
     {amplitude: 6.0e+6, steps: 20, length_unit: 1.0e-9}   # domains of the phases whose
                        # material has a ferromagnet (the others not magnetic), along the
@@ -435,6 +493,9 @@ homogenization:        # apparent properties of every realization
               temperature: 100.0}                       # blocked: thermal stresses
   paths:               # loading paths with the nonlinear behaviours (fe or fft)
     tension: {times: [0, 20], increments: 10, strain: {"11": [0, 0.02]}}
+    release: {times: [0, 20, 21], strain: {"11": [0, 0.02, null]}}   # null: not prescribed
+                       # at the end of the segment (free, or by the stress of the
+                       # component); hold: the value reached, held
   nonlinear:           # options of the Newton iterations of the paths
     tolerance: 1.0e-6
     max_iterations: 25
@@ -646,6 +707,50 @@ outputs:
 Results: `fracture_design.json` (settings, summary, certification and motifs),
 `history.csv` and `rose.csv`.
 
+The parts designed for the conduction of heat
+([design.md](design.md#parts-designed-for-the-conduction-of-heat)) are run by `morphogen optimize`
+from a section `heat_design`:
+
+```yaml
+heat_design:
+  size: [200, 200, 1]        # a box and its elements (nz = 1: a planar part), or
+  grid: [80, 80, 1]
+  # part: bracket.step       # a CAD file, or {box: ..., holes: [...]} as in morphogen structure
+  # mesh: 2.0                # the size of its tetrahedra (and unit, file_unit)
+  conductivity: 1.0          # of the material
+  void: 1.0e-3               # the conductivity of the void over it
+  volume_fraction: 0.275     # required
+  conditions:                # required: those of a section structure.thermal, steady, their
+    - {type: source, value: 5.0e-4}      # sinks all at one temperature
+    - {type: temperature, value: 0, plane: {x: min}, box: [[0, 90, 0], [0, 110, 1]]}
+  cell: graded               # solid | uniform | graded | aligned | walls
+  family:                    # of uniform (with its density), graded and aligned cells, one of
+    design: {grid: [48, 48, 1], volume_fraction: 0.5, objective: conductivity}   # a cell to
+                             # optimize (a section optimization), model (of the registry),
+                             # start (a realization, .json) or law (a DensityLaw saved)
+    refinement: 2            # of a design; voxels: 64 for a model or a start
+    width: 2.0               # of the skeleton kept, in voxels (skeleton: false: none)
+    frame: {width: 1, kind: faces}   # optional: faces | edges, held in every cell
+    samples: 9               # densities homogenized for its law
+  # widths: [0.05, 1.0]      # of walls: the least and the largest, fractions of the cell
+  layout: true               # may an element be void? (always for solid and uniform)
+  filter_radius: 7.5         # a length of the part (3 elements by default)
+  iterations: 300
+  bound: {tolerance: 2.0e-3, iterations: 100}   # true by default; false: none
+  resolve: {cell_size: 5.0, voxels: 16}   # or a list: the cells drawn, and the part solved;
+                             # binary: true makes every voxel solid or void
+outputs:
+  directory: out/heat_sink
+  name: plate
+  image: [vti]               # density, grading or widths, flux and temperature
+  drawing: [vti]             # the cells drawn
+```
+
+Results: `heat_design.json` (settings, compliance, bound, largest rise of temperature, the
+drawings solved, the law of the cells), `history.csv` and the images; `<name>.vtu` for a part of
+a CAD file, whose cells cannot be drawn. The `optimization` of a cell takes no voxels held: they are
+in the Python interface (`held_solid`, `held_void` of `CellOptimization`).
+
 Laser-architectured sheets have their own configuration files (`morphogen laser`,
 [laser.md](laser.md)): a `laser_sheet` section (the material, a preset or a mapping
 `preset` + changes; the `treatment` and its `alloying`; the `configuration`, single or
@@ -783,7 +888,7 @@ learning:
 | `morphogen template [NAME] [-o FILE]` | example configurations |
 | `morphogen info` | versions, threads, models, the GPU (or why none is usable) |
 | `morphogen doctor [NAME ...] [--quick] [--json]` | the programs (MMG, CalculiX, ParaView, Code_Aster, OpenSG, OpenFOAM, OpenRadioss, MPI, AMITEX_FFTP, MFront, Blender, ffmpeg) and the Python packages (the extras, MGIS, FEniCSx, mpi4py, h5py) that morphoGen uses when they are installed: each one found or missing, where, its version, an environment variable that names nothing, how to install it; `NAME`: only these, with the exit status 1 when one is missing; `--quick`: without running the programs or importing the packages ([installation](installation.md#check-the-installation)) |
-| `morphogen optimize CONFIG [-o DIR] [--seed S]` | topology optimization of a periodic cell |
+| `morphogen optimize CONFIG [-o DIR] [--seed S]` | topology optimization of a periodic cell (`optimization`), a cell designed for its fracture (`fracture_design`), a part designed for the conduction of heat (`heat_design`) |
 | `morphogen laser CONFIG [-o DIR] [--seed S] [--evaluations N] [--no-optimization] [--json]` | laser-architectured sheet: the treatment of its pattern, its tensile test, the reference patterns and the optimization of the laser path |
 | `morphogen lattice CONFIG [-o DIR] [--iterations N] [--no-optimization] [--json]` | lattice structure of struts (a section `lattice`): its frame of beams with stiffened joints, solved whole or cell by cell, the optimization of its radii and the stiffness of its periodic cell ([lattice structures](lattices.md)) |
 | `morphogen alloy ALLOY [--config DIR] [--homogenize] [--shape N] [--seed S] [--json FILE]` | the scales of an alloy described by a tool of alloy design (`.json`, `.yaml`: its phases, fractions, radii and elastic constants; `morphogen.interop.alloys`): the configuration of each scale for `morphogen run`, and their effective elasticity by FFT beside the modulus predicted |
@@ -795,7 +900,8 @@ learning:
 | `morphogen zmat [FILE] [--behaviour K] [-o DIR] [--coverage] [--json]` | how a material file of Z-mat is translated (native kernels, or the MFront source written in DIR), or the coverage of Z-mat's library |
 | `morphogen gui [--port P] [--no-browser]` | web interface on http://127.0.0.1:P/ |
 | `morphogen desktop [--session DIR] [--browser] [--debug]` | the interface as a stand-alone application, in a window of its own (pywebview), with the dialogs of the system; `morphogen-desktop [--check]` |
-| `morphogen radioss info\|install\|export\|run\|read [SOURCE] [-o DIR] [--materials FILE] [--loading compression\|tension\|shear\|impact] [--strain E] [--rate R] [--velocity V] [--voxels N \| --mesh conforming --element-size H] [--units "Mg mm s"] [--threads T] [--mpi N] [--json]` | explicit dynamics with OpenRadioss: the installation found or installed from GitHub, the inputs of a geometry or an image, their run, their results (summary, `curves.csv`, `energies.csv`, frames) |
+| `morphogen radioss info\|install\|export\|run\|read [SOURCE] [-o DIR] [--materials FILE] [--loading compression\|tension\|shear\|impact\|drop] [--strain E] [--rate R] [--velocity V] [--mass M] [--gravity G] [--voxels N \| --mesh conforming --element-size H] [--units "Mg mm s"] [--threads T] [--mpi N] [--json]` | explicit dynamics with OpenRadioss: the installation found or installed from GitHub, the inputs of a geometry or an image, their run, their results (summary, `curves.csv`, `energies.csv`, frames) |
+| `morphogen drop (--stiffness K \| --modulus E --area A --height H) --mass M (--speed V \| --fall H) [--gravity 9.81] [--relaxation G:TAU ...] [--duration T] [-o drop.csv] [--json]` | the drop of a rigid striker on a specimen, at once: the peak of the force, the impulse, the stroke, the time in contact, the rebound and the energy absorbed ([dynamics.md](dynamics.md#drop-tests)) |
 
 **Parallel and cluster runs.** A study is a list of items `(size index, realization)`.
 Task `i` of `N` processes items `i, i + N, i + 2N, ...`, and each item's seed depends

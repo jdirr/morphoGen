@@ -854,6 +854,9 @@ _BN12 = NotchedBar(24.0, 12.0, 0.0, 4.0)
 _SN13 = NotchedBar(25.0, 13.0, 90.0, 0.1)
 _BT = "B+T_PHI{}°_LAM_rad3__{}_RHO{}_Dnet"
 
+#: The notched specimens of the tests of the record (see the module)
+#:
+#: :meta hide-value:
 SPECIMENS = (
     Specimen("42CrMo4_QT", SANTUS_2018, "Sharp_axial", NotchedBar(20.0, 14.0, 90.0, 0.21),
              label="Santus et al. 2018, Fig. 4"),
@@ -1085,6 +1088,7 @@ PUBLISHED = (
 #: The notches of the published notched curves
 PUBLISHED_BARS = {(SUSMEL_2008, "Sharp_axial"): "TSN"}
 
+#: The series of tests, and how the lengths and the curves of each are found
 CALIBRATIONS = (
     Calibration("42CrMo4_QT", SANTUS_2018, ("Plain_axial", "Sharp_axial"), None),
     Calibration("42CrMo4_QT", BENEDETTI_2022, ("Plain_axial", "Sharp_axial"),

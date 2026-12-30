@@ -67,7 +67,10 @@ class PrimitiveUnion(Microstructure):
 
     def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        acc = self._accelerator(0.0, 2.0 * float(grid.spacing.max()))
+        # (cells of two voxels at least, along the axes that the grid samples: the depth of a
+        # section one voxel thick is that of its box, and would leave one cell for all)
+        sampled = np.asarray(grid.spacing, dtype=float)[np.asarray(grid.shape) > 1]
+        acc = self._accelerator(0.0, 2.0 * float(sampled.max(initial=0.0)))
         counts = acc.count(grid.origin, grid.spacing, grid.shape, supersampling)
         if supersampling == 1:
             return VoxelImage.from_grid(counts, grid, name="phase", metadata=self.image_metadata())

@@ -71,15 +71,18 @@ POLYURETHANE_FILES = {
 POLYURETHANE_URL = "https://zenodo.org/api/records/18617429/files/{}/content"
 #: The T-shaped specimen (Nowak et al. 2026, Fig. 3 and Table 3): cut from a sheet of 2.3 mm,
 #: held at the end of its leg and at its lower end, pulled by its upper end. The displacements
-#: are in pixels, and the paper does not give the scale of the images on the specimen
-#: without a doubt: ``pixel`` (mm) is the "pixel size" of its Table 3, ``pixel_drawing`` what
-#: its drawing and its images give (the heads, 32 mm wide, cover 986 pixels of its Fig. 12; the
-#: 55.77 mm between them 1725; the grip moves by 334 pixels for the 11.1 mm of its Fig. 13:
-#: 32 to 33 µm). The stresses found go as the inverse of the scale.
+#: are in pixels of ``pixel`` (mm). Three lengths of the specimen, each in the images, give it:
+#: the outline of the points, fitted to the dimensions of the drawing (681 points of the edge
+#: within 0.18 mm; 32.2 to 32.5 µm with any side left out); the leg, 12 mm wide, that covers
+#: about 370 pixels; the travel of the grip, 11.1 mm in Fig. 13 for some 340 pixels, which owes
+#: nothing to the drawing. The "pixel size" of Table 3, ``pixel_table``, does not fit these
+#: images: the 55.77 mm between the grips, seen whole, would not enter their height (2560
+#: pixels, 53.8 mm), and the table gives another width of image (1810 pixels) than the file
+#: (1988). The stresses found go as the inverse of the scale.
 T_SPECIMEN = {
     "thickness": 2.3,
-    "pixel": 0.021,
-    "pixel_drawing": 0.0325,
+    "pixel": 0.0325,
+    "pixel_table": 0.021,
     "spacing": 5,  # pixels between two points of the correlation
 }
 #: The files of its test and their MD5 sums
@@ -182,7 +185,8 @@ def polyurethane_field_test(
 ) -> FieldTest:
     """The test of the T-shaped specimen from its files in ``directory``
     (:func:`fetch_polyurethane_fields`; h5py), one image out of ``every``: ``pixel``: the
-    scale of the images (mm, by default that of the paper: see :data:`T_SPECIMEN`),
+    scale of the images (mm, by default that of the specimen in them, not that of the table of
+    the paper: see :data:`T_SPECIMEN`),
     ``window``: that of the gradients, in pixels; ``options``: those of
     :meth:`~morphogen.behaviours.virtual_fields.FieldTest.from_displacements`. The y axis
     points to the end pulled; the virtual displacements are zero at the lower end and at the

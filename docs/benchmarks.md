@@ -10,6 +10,10 @@ quantities to report have their definitions, units and tolerances; the reference
 have their uncertainties; a results file holds the values, a command checks it, and the
 files received are kept in the repository and summed up on this page.
 
+A fourth benchmark compares the **descriptors** of images, any list of numbers measured
+on a microstructure: how much they say of its structure and of its conductivity. It has
+its own section [below](#descriptors-of-random-structures).
+
 :::{container} strip
 ![a simple cubic array of spheres](_static/benchmarks/spheres_simple_cubic.png)
 ![a random packing of 50 spheres](_static/benchmarks/spheres_random.png)
@@ -317,6 +321,168 @@ is examined and published here, with the references revised if they are at fault
 | spheres | `spheres/morphogen_fft.yaml` | morphoGen | morphoGen, FFT solver | 19 | 0 | 0 |
 % results: end
 
+## Descriptors of random structures
+
+A *descriptor* is any list of numbers computed from an image: a few densities, a
+correlation function, a curve, the features of a neural network. The benchmark
+`descriptors` measures how much such numbers say of a structure **beyond its volume
+fraction and its specific surface**, which are the same in all its images.
+
+![a section of each of the twelve structures, the solid in black](_static/benchmarks/descriptors_structures.png)
+
+*The twelve structures (sections of 128² pixels, the solid in black).*
+
+### The images
+
+Twelve random structures, isotropic and periodic, give 50 images each. Every image is half
+solid (within 0.01 %) and has the specific surface of its case (within 2 %):
+
+| Case | Images | Specific surface |
+|---|---|---|
+| `volumes` | 600 volumes of 64³ voxels | 0.1 per voxel |
+| `noisy` | the same volumes, 1 % of the voxels of each phase turned into the other at random | the same before the noise |
+| `sections` | 600 plane sections of 128² pixels, of other volumes | 0.125 per voxel in these volumes |
+
+Each image also draws a parameter that varies its structure within its kind, so that the
+kinds come close to one another: the shortest rods are nearly spheres.
+
+| Structure | What it is | What varies |
+|---|---|---|
+| `spheres`, `spheres_negative` | spheres of random centres, which overlap (the Boolean model), and the pores between them | the spread of the radii, up to 80 % of their mean |
+| `packing`, `packing_negative` | hard spheres, as in a fluid, and the pores between them | the spread of the radii, up to 50 % of their mean |
+| `rods`, `rods_negative` | rods with round ends, which overlap, and the pores between them | the length, 1.5 to 5.5 diameters |
+| `sheets`, `sheets_negative` | sheets around the zeros of a Gaussian field, and the pores between them | the spectrum of the field |
+| `gaussian` | a Gaussian field cut at its median | the spectrum of the field |
+| `waves` | the same with waves of nearly one length, as in spinodal decomposition (Cahn 1965) | the spread of the wave numbers, 2 to 27 % |
+| `cells` | the cells of a Voronoi mosaic, solid or not at random | the regularity of the points |
+| `leaves` | balls fallen one over the other (dead leaves), solid or not at random | the spread of the radii, up to 80 % of their mean |
+
+A structure and its negative have the same covariance, since both phases fill half of the
+image. A descriptor drawn from the covariance alone, or from the scattered intensity, its
+Fourier transform, therefore recognizes at most two thirds of the images: the four structures
+without a negative, and half of the eight others.
+
+The images are not stored: `morphogen` draws each one from its seed and checks its sum, so that
+everyone has the same.
+
+### The two scores
+
+* `recognition`: the share of the images whose structure is found from the numbers. Chance
+  gives 8.3 %.
+* `conductivity_error` (volumes only): the solid conducts a hundred times more than the
+  pores, and the effective conductivity $k$, computed on the voxels, is predicted from the
+  numbers. The score is the root mean square of $\ln(k_{\text{predicted}}/k)$, in %. It is 46 %
+  without any number, and 7 % from the name of the structure alone. For a noisy volume, $k$ is
+  that of the volume without noise.
+
+Both are fitted on four fifths of the images and applied to the last fifth, five times over.
+All descriptors are read by the same statistics, without a setting to choose, so that the
+scores compare the descriptors and not the learning machines. Each number is replaced by its
+rank among the training images, as a quantile of the normal law: units and logarithms do not
+matter. A linear discriminant then finds the structure, and a kernel regression the
+conductivity ([theory notes](theory.md) §443).
+
+### Scoring a descriptor
+
+```bash
+morphogen benchmark inputs descriptors -o descriptors/   # the images, the protocol
+# ... write your numbers in a file per case, one line per image, in their order ...
+morphogen benchmark score volumes=my_volumes.csv sections=my_sections.csv -o mine.yaml
+morphogen benchmark compare benchmarks/results/descriptors/*.yaml mine.yaml
+```
+
+`inputs` writes the images of a case in one file (`volumes.npy`: 600 × 64 × 64 × 64 of 0 and
+1; `--image-format raw` for the bytes alone, `--case sections` for one case) and their list,
+`images.csv`. `score` reads a text file or an `.npy` table, for one case or several;
+`--structures` shows what each structure is mistaken for. The same from Python, without files:
+
+```python
+import numpy as np
+
+from morphogen.analysis import parallel_sets
+from morphogen.benchmarks import descriptors, structures
+
+# the Euler characteristic of the solid eroded and dilated by 0 to 3 voxels
+numbers = [
+    parallel_sets(im, 1, [-3, -2, -1, 0, 1, 2, 3])["euler_density"]
+    for im in structures.images("sections")
+]
+print(descriptors.score("sections", numbers))
+```
+
+Settings (sizes, filters) may be chosen on these images, as long as they are the same for
+all of them and said in the file. A descriptor learnt on images must have been learnt on
+others. To send a result, complete the first lines of `mine.yaml` and send it as
+[above](#taking-part), with the tables of the numbers.
+
+### The scores received
+
+![the two scores of each descriptor](_static/benchmarks/descriptors_scores.png)
+
+The recognition in the three cases, then the error on the conductivity $k$, in %. The best
+recognition comes first, in the mean over the cases. `numbers` says how many the descriptor has, in
+a volume and in a section where they differ. The time, in ms, is that of one volume on one core;
+the curves are measured together, in the time of them all, and so are the two descriptors of
+persistent homology.
+
+% descriptors: begin
+| descriptor | numbers | volumes | noisy | sections | $k$, volumes | $k$, noisy | ms |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `persistence_images` | 150/100 | 99.2 | 94.8 | 94.7 | 5.7 | 7.5 | 510 |
+| `minkowski_curves` | 164/123 | 98.8 | 87.3 | 96.7 | 6.3 | 11.3 | 42 |
+| `lineal_path` | 48 | 93.8 | 94.8 | 91.7 | 8.9 | 9.3 | 26 |
+| `granulometry` | 46 | 97.5 | 81.3 | 97.7 | 6.9 | 15.6 | 620 |
+| `betti_curves` | 123/82 | 98.5 | 81.7 | 94.3 | 7.4 | 12.7 | 510 |
+| `surface_curve` | 41 | 96.8 | 82.5 | 94.5 | 7.4 | 12.1 | 42 |
+| `curvature_curve` | 41 | 97.7 | 83.5 |  | 6.3 | 12.7 | 42 |
+| `volume_curve` | 41 | 95.3 | 73.0 | 96.0 | 7.1 | 11.2 | 42 |
+| `euler_curve` | 41 | 95.2 | 72.2 | 93.8 | 9.4 | 15.3 | 42 |
+| `cluster_function` | 48 | 79.0 | 80.3 | 89.2 | 20.3 | 21.0 | 110 |
+| `covariance` | 24 | 61.5 | 62.0 | 58.5 | 43.8 | 43.7 | 6.3 |
+| `minkowski` | 4/3 | 65.2 | 49.5 | 46.0 | 10.1 | 14.0 | 37 |
+| `betti_numbers` | 3 | 59.5 | 36.0 | 56.2 | 16.1 | 35.2 | 9.2 |
+| `fraction_surface` | 2 | 8.2 | 7.5 | 9.5 | 46.4 | 46.5 | 37 |
+
+| descriptor | code | what it is |
+|---|---|---|
+| `persistence_images` | morphoGen | the persistence images of the solid eroded and dilated by up to 10 voxels |
+| `minkowski_curves` | morphoGen | the volume, the surface, the mean curvature and the Euler characteristic of the solid eroded and dilated by up to 10 voxels (three in a section) |
+| `lineal_path` | morphoGen | the lineal-path functions of the two phases, lags of 1 to 24 voxels |
+| `granulometry` | morphoGen | the openings of the two phases by balls of 1 to 12 voxels |
+| `betti_curves` | morphoGen | the Betti numbers of the solid eroded and dilated by up to 10 voxels, by persistent homology |
+| `surface_curve` | morphoGen | the surface of the solid eroded and dilated by up to 10 voxels |
+| `curvature_curve` | morphoGen | the mean curvature of the solid eroded and dilated by up to 10 voxels |
+| `volume_curve` | morphoGen | the volume of the solid eroded and dilated by up to 10 voxels (the distribution of the distances to the interface) |
+| `euler_curve` | morphoGen | the Euler characteristic of the solid eroded and dilated by up to 10 voxels |
+| `cluster_function` | morphoGen | the two-point cluster functions of the two phases, lags of 1 to 24 voxels |
+| `covariance` | morphoGen | the covariance (two-point probability function), lags of 1 to 24 voxels |
+| `minkowski` | morphoGen | the four Minkowski densities: volume, surface, mean curvature, Euler characteristic (three in a section) |
+| `betti_numbers` | morphoGen | the three Betti numbers: pieces, tunnels, cavities |
+| `fraction_surface` | morphoGen | the volume fraction and the specific surface |
+% descriptors: end
+
+A recognition has a standard error of 0.4 to 2 %, so that the best ones are equal on the volumes.
+What these scores say:
+
+* **The fraction and the surface** recognize nothing, as they must. They do not give the
+  conductivity either, which goes from 0.056 to 0.39 in these volumes.
+* **The covariance** stays below two thirds, and predicts the conductivity hardly better than
+  no number at all. A structure and its negative share it, and one of the two can conduct five
+  times more than the other. The cluster functions add to it only where a phase is in several
+  pieces, such as the hard spheres.
+* **A curve says more than a number.** The four Minkowski densities recognize 65 % of the
+  volumes, the three Betti numbers 60 %. Followed while the solid is eroded and dilated, the
+  same measures recognize 95 to 99 %.
+* **Noise separates the best ones.** With one voxel in a hundred wrong, the lineal path and
+  the persistence images still recognize 95 %. The granulometry and the curves of the eroded and
+  dilated solid fall to 72 to 87 %, since an erosion opens a hole around each wrong voxel.
+  Clean the image first: once each voxel has taken the majority of the 27 around it, the four
+  Minkowski curves recognize 99 % of the noisy volumes.
+* **The conductivity** follows from the persistence images within 6 %, better than from the
+  name of the structure (7 %), and from the lineal path within 9 %, with noise or without.
+
+All these images are isotropic, half solid and of one scale: elsewhere the order may change.
+
 ## Public datasets to check morphoGen against
 
 Other groups publish datasets of microstructures and of their responses, and other codes
@@ -326,8 +492,8 @@ licences do not allow it, the data are large, or they stay where their authors k
 
 | Dataset | What morphoGen computes | Agreement |
 |---|---|---|
-| Digital rock physics benchmark (Andrä et al. 2013; public, no licence): a Fontainebleau sandstone (288 × 288 × 300 voxels of 7.5 µm) and a pack of 621 spheres; the moduli, permeabilities and formation factors of eight codes (`validation.digital_rocks`, `examples/images_to_models.py`) | the porosities; the identification of their models and the envelope test; the formation factor of the pack by FFT; the formation factor and the dry moduli of the Fontainebleau sandstone, whole and by octants, its faces treated as each code treated them (`examples/digital_rocks.py`) | porosities 0.1467 and 0.3433 (the paper's 0.147 and 0.343); the models of the pack rejected by their Euler densities; the formation factor of the pack 4.58 against the codes' 4.3 to 4.8 (mid-range 4.55), on images five times coarser ([tutorial](tutorial_images.md), §6); the Fontainebleau sandstone's formation factor 29.4 with a layer of brine (FEM-C 29.4), 28.5 mirrored (FEM-F 29.6), 32.5 joined across the box, and fluxes across the faces alone 1.20 times more (the explicit jumps 41.6); its dry moduli 24.15 and 26.41 GPa (the finite elements 24.1 to 24.3 and 26.6) ([theory notes](theory.md) §232) |
-| Diggle's heather (Diggle 1981; spatstat.data, GPL ≥ 2): the mosaic of a plant in a plot of 10 × 20 m, in three digitizations (`validation.heather`, read without R; `examples/heather.py`) | the identification of its model and the envelope tests | on Diggle's digitization (cells of 10 cm), Boolean discs of 2.03 per m² and mean radius 32 cm, as Diggle's fit (2.1 to 2.2 per m², 31 cm), not rejected (p = 0.50); on the finer one of 256 × 512, rejected (0.025) by their capacities, the Gaussian excursion and the Voronoi mosaic not |
+| Digital rock physics benchmark (Andrä et al. 2013; public, no licence): a Fontainebleau sandstone (288 × 288 × 300 voxels of 7.5 µm) and a pack of 621 spheres; the moduli, permeabilities and formation factors of eight codes (`validation.digital_rocks`, `examples/images_to_models.py`) | the porosities; the identification of their models and the envelope test; the formation factor of the pack by FFT; the formation factor and the dry moduli of the Fontainebleau sandstone, whole and by octants, its faces treated as each code treated them (`examples/digital_rocks.py`) | porosities 0.1467 and 0.3433 (the paper's 0.147 and 0.343); the models of the pack rejected by their Euler curves; the formation factor of the pack 4.58 against the codes' 4.3 to 4.8 (mid-range 4.55), on images five times coarser ([tutorial](tutorial_images.md), §6); the Fontainebleau sandstone's formation factor 29.4 with a layer of brine (FEM-C 29.4), 28.5 mirrored (FEM-F 29.6), 32.5 joined across the box, and fluxes across the faces alone 1.20 times more (the explicit jumps 41.6); its dry moduli 24.15 and 26.41 GPa (the finite elements 24.1 to 24.3 and 26.6) ([theory notes](theory.md) §232) |
+| Diggle's heather (Diggle 1981; spatstat.data, GPL ≥ 2): the mosaic of a plant in a plot of 10 × 20 m, in three digitizations (`validation.heather`, read without R; `examples/heather.py`) | the identification of its model and the envelope tests | on Diggle's digitization (cells of 10 cm), Boolean discs of 2.07 per m² and mean radius 31.5 cm, or 2.17 per m² and 29.7 cm with a law of radii, as Diggle's fit (2.1 to 2.2 per m², 31 cm), not rejected with 39 realizations (p = 0.075), rejected with 499 (0.006, and 0.008 with a law of radii) by their Euler curve; on the finer one of 256 × 512, rejected with 39 (0.025 and 0.050) and with 499 (0.006 and 0.008), the Voronoi mosaic with 499 (0.026), the Gaussian excursion not (0.26) |
 | Mechanical MNIST (Lejeune 2020; CC BY-SA 4.0): blocks of 28 × 28 pixels of moduli `1 + 99 b/255` (handwritten digits) pulled by finite elements of order 2 (`validation.mechanical_mnist`, `examples/mechanical_mnist.py`) | the reaction force at a displacement of 0.01 (linear) with the sections of pixels, each pixel divided into 4 × 4 elements | 100 test samples: a mean error of +0.07 %, mean absolute 0.09 %, largest 0.40 % (1.6 % with one element a pixel, 0.5 % with 2 × 2) |
 | Patchy tiles of Lin et al. (2026; Figshare 10.6084/m9.figshare.33456571 and the repository of their code, no licence stated): the 10,430 final snapshots of 400 tiles, every design of 12 patch sites at 10 protrusion ratios, and the descriptors and split their code computed (`validation.patchy_assembly`, read without their code) | the descriptors of every snapshot (`analysis.order`), the surrogate and inverse design of the paper (`design.adjoint`), the assemblies of `patchy_tiles` | RDF identical in 10,428 runs, BO in 9,139 (the others one or two tiles apart: ties); VC by its published definition in 63 runs only; a retrained surrogate at a test error of 2.60 x 10⁻³ (paper 2.33 x 10⁻³); the best run of the record found for 10 of the 14 targets; `patchy_tiles` nears the paper's assemblies as its anneal lengthens, and at the paper's whole schedule (5.2 x 10⁷ steps) the paper's own run of the design is the nearest of the 10,430 to morphoGen's assembly, or the second, for six of seven designs (the 11th for 3².4.3.4); kagome over four seeds: 42 % of the patches in trimers at the default schedule, 80 to 84 % at a quarter of the paper's (the paper's run 3rd to 613th nearest), 86 to 91 % at the whole schedule (the paper's run the nearest at every seed), 92 % in the paper's run |
 | OpenSG's test suite (github.com/wenbinyugroup/OpenSG at 61a9dac, Apache-2.0): 36 structure genomes of solid elements (laminates, plates and solids of 1-D, 2-D and 3-D SGs, 8 beams) with the reference values of its tests (`validation.opensg_cases`, `examples/opensg_cases.py`) | the laws of 34 cases by morphoGen's laminates, plate cells, beams (sections and periodic cells) and periodic finite elements (of tetrahedra, of the plane, of voxels) on the same discrete equations | 26 of 34 to the eight digits of the references (scaled differences `1.3e-11` to `3.6e-8`; the Timoshenko beam of a honeycomb sandwich `1.4e-8`, the plates of 2-D SGs of the same sandwich `2.3e-8`); a plate of 42 quadrilaterals `6.9e-2`, an O-grid of quadrilaterals `1.0e-2` and six coarse beams of quadrilaterals and hexahedra `9.2e-3` to `0.17` (cut into triangles and tetrahedra, as far from the converged values as the references); OpenSG itself on the cells and sections morphoGen writes, beams of Timoshenko included: the same to the digits it prints ([theory notes](theory.md) §307) |
@@ -383,13 +549,26 @@ literature (December 2026). What each checks, and what came of it:
 |---|---|---|
 | Avanzini & Mizzi (2026) and its Supporting Information | the kirigami of the Archimedean tilings: the cuts (Eqs. S1–S27), the Poisson's ratios simulated for eleven prototypes (Fig. 4) and for six more designs (Fig. S10) | the construction of the paper adopted for the neck (`neck_rule`); the eleven within 0.013, the six within 0.02 ([theory notes](theory.md) §228) |
 | Andrä et al. (2013), parts I and II | the digital rock benchmark: Table 2, the laboratory values, the sphere pack | the values of `validation.digital_rocks` as in Table 2 (the label of the propagation of pulses corrected, `FDM-dyn`); the laboratory values added (`LABORATORY`) |
-| Arns et al. (2001), Euler–Poincaré characteristics | the Euler characteristic as a measure of connectivity, which the two-point functions leave free; Gaussian excursions on voxels | the Euler density joins the envelope test (combined in two steps): the models of the sphere pack, which passed on their two-point functions, are rejected; the Gaussian kinematic formulae of morphoGen match the paper's lattice measures within 1 to 4 % |
+| Arns et al. (2001), Euler–Poincaré characteristics | the Euler characteristic as a measure of connectivity, which the two-point functions leave free; Gaussian excursions on voxels | the Euler characteristic joins the envelope test (combined in two steps), for the phase eroded and dilated: the models of the sphere pack, whose covariances pass, are rejected; the Gaussian kinematic formulae of morphoGen match the paper's lattice measures within 1 to 4 % |
 | Schneider (2020); Ernesti & Schneider (2021, 2022) | the least energy of a crack through a microstructure by maximum flow: the discretization on the faces, the iterations, the energies of balls, fibres, pores and polycrystals with a weak plane | `fracture.crack_energy` (theory notes §397), with another choice of the penalty and a certified lower bound. The ball to 0.0003 on 32³ voxels, the fibres, the polycrystals and the pores from 5 to 50 % within the scatter of the draws, once the pores are packed as in the paper, by mechanical contraction with the gap measured on its Fig. 11 |
-| Mrkvička, Myllymäki & Hahn (2017) | the combination of several test functions | the two-step combination of the envelope test (the default of the GET package) |
-| Diggle (1981) | a Boolean model of discs fitted to the mosaic of the heather | `validation.heather` (the data of spatstat.data, read without R) and `examples/heather.py`: the Boolean discs of the identification, 2.03 per m² of mean radius 32 cm on Diggle's digitization, against his 2.1 to 2.2 per m² and 31 cm; not rejected there, rejected on a finer digitization (Ripley 1988 argued against them too) |
+| Bonamy (2017); Barés, Barbier & Bonamy (2013) | the front of a crack in a plane of uneven toughness, its depinning, its growth by jumps in time (eqs. 15 and 16) | `fracture.front` (theory notes §436), the toughness by the path of the least need instead of the integration in time. The text of the review (p. 307) says that a smaller fall `G'` of the energy release rate makes the growth jerky; its equations give a larger one, and a mean speed `Ġ/G'` |
+| Legrand et al. (2011) | the front of a crack at mid-thickness of a plate, by finite elements (fig. 9), from thin plates to thick bodies | `plate_kernel` of `fracture.front` (§436), exact to the first order: within 1 % of the finite elements, 2 % for the shortest wave; the formula fitted to them (eq. 54) within 4 % |
+| Patinet et al. (2013), *J. Mech. Phys. Solids* 61, 311–324 | fronts pinned by a strip where glass plates adhere less or more; the energy of the strips by finite elements, by the thick body and by the thin plate | the front between arms of any height (`plate_kernel`): 8 % from the finite elements on average, for 37 % by the thick body (§436) |
+| Rice (1985); Gao & Rice (1989) | the energy release rate along a curved front to the first order; rows of obstacles in closed form (eqs. 6 to 9 and 15) and arrays of round ones, computed | the equations of `fracture.front`, written for K instead of G: the rectangles within 0.05 % (deep) and 1 % (shallow), one row of discs within 0.1 %, their four arrays of discs at −6, +3, +1 and −0.5 %; the form in G is the exact one where the front breaks a whole row at once (§436). P. 831 prints "regular if d < d^L" where their definition is d > d^L; eq. 16 prints a growth where K is below K_c |
+| Bower & Ortiz (1991); Fares (1989), as quoted by Gao & Rice | fronts of any shape: discs that the front breaks, goes round, or leaves behind as bridges | the range of `fracture.front` (§436): a reference written for the tests by finite perturbations, within 1 % of the K of the paper where the front breaks the discs, 2 to 4 % above it (4 to 8 % in energy) where it goes round them; a warning from eight times the toughness of the rest on. The bridges are followed by `fracture.front_bridges` (§444): the loads of seven rows of them 2 to 3 % above the paper, and those of rows that break within 2.5 % of its figure 10 with its rule, the mean `K` along the edge of a bridge; up to 12 % below, in K, where the front recedes into the bridge from the point that receives the most. The text prints 2.84 for 2.79 (p. 844) |
+| Mower & Argon (1995); Mower (1993) | beams of an epoxy split across a row of rods or spheres of nylon or polycarbonate: the largest load (fig. 5.19 of the thesis), the load by the advance of the front (figs. 5.14 to 5.17) | `fracture.front_bridges` (§444): the obstacles left whole, as measured; the largest `K` at +4, −2, −7, −14 and −8 %. The excess of the polycarbonate, for which the authors suspect the size of the specimens, comes from the height of their arms: finite elements of the beam give the loads measured within 6 % until the front has advanced by a diameter. The mean advances of the fig. 5.17 of the thesis do not agree with its pixel counts (fig. 4.27), and were left aside |
+| Démery, Lecomte & Rosso (2014); Rosso & Krauth (2002); Patinet, Vandembroucq & Roux (2013) | the toughness of a wide front in a random plane, the roughness of the front, the size effect | the closed form confirmed for weak contrasts, up to a third too high for discs three times as tough; one law `W^−0.61` for specimens of every stiffness (§437) |
+| Leguillon (2002) | the coupled criterion at V-notches: the critical intensities of PMMA (Table 1), the factors of the energy and the lengths (Table 2) | the factors in closed form, some 4 % below the finite elements of the paper; the intensities within 2 %, the lengths within 6 %; the strength of the PMMA is 124 MPa (§439), where the text prints 12 |
+| Dunn, Suwito & Cunningham (1997) | 44 notched beams of PMMA in bending: four depths, three openings, the critical intensities at the notch | the intensities by the finite elements of `body_path` within 0.7 % (the polynomials printed for them are 2 % below to 5 % above the tables of the paper); the loads 14 % too low on average with a sharp root, 4 % with a root of 25 µm (§439) |
+| Li & Zhang (2006) | plates of PMMA with a hole of 0.6 to 3 mm, against criteria of one, two and three parameters (Table 1) | the loads by the stress and by K of `hole_path` within 0.015 of the strength; the coupled criterion 21 to 37 % too low with the toughness that they measure on a crack in growth, 1 to 12 % with that of the PMMA of Sapora et al. (§439). Eq. 35 prints (σ_rr + σ_θθ)/2 for (σ_rr − σ_θθ)/2 |
+| Tanné et al. (2018) | the strengths of V-notched specimens of seven materials, gathered from the literature | `notch_onset` at −2 % on average, 7 % in absolute value (§439) |
+| Sapora et al. (2018) | plates of PMMA and polystyrene broken with a central hole of 0.5 to 4 mm | the coupled criterion on the finite elements of the plate: PMMA 6 to 11 % too low, polystyrene within 6 %; the mean of the stress is the closer to these tests (§439) |
+| Guerra et al. (2012) | the marks of the microcracks ahead of fast cracks in PMMA, and what they tell of the speed of the crack | `trigger` in `geodesic_voronoi` (§438): the speed ratios within 5 % for one distance at each density |
+| Mrkvička, Myllymäki & Hahn (2017); Myllymäki & Mrkvička (2024) | the combination of several test functions; the GET package of global envelopes in R | the two-step combination of the envelope test, that of the second paper and the default of the package; equal values share their mean rank, as in the package |
+| Diggle (1981) | a Boolean model of discs fitted to the mosaic of the heather | `validation.heather` (the data of spatstat.data, read without R) and `examples/heather.py`: the Boolean discs of the identification, 2.07 per m² of mean radius 31.5 cm on Diggle's digitization, 2.17 per m² of 29.7 cm with a law of radii, against his 2.1 to 2.2 per m² and 31 cm; not rejected there with 39 realizations, rejected with 499 and on a finer digitization (Ripley 1988 argued against them too) |
 | Yeong & Torquato (1998), parts I and II | stochastic reconstruction, a volume from a section | the reconstruction from a section corrected: its third axis took the targets of an uncorrelated medium |
 | Chiu et al. (2013) | the closed forms of Poisson hyperplanes and mosaics, Boolean models, Voronoi tessellations, fibres, stereology | all agree; the book's mean length of the typical Poisson–Delaunay edge in space is that of the edges of the typical tetrahedron |
-| Jeulin (2021) | the mosaic model and the Poisson mosaic, Boolean models, their tests and their identification, Poisson fibres, Gaussian excursions, dead leaves | the closed forms agree once the conventions are mapped; the lognormal law of radii fitted to a section corrected (its variance came out zero: one radius was assumed); the transparent dead leaves credited to Galerne & Gousseau (2012), as the book does. The book's tests of a Boolean model (§6.8: Steiner polynomials, infinite divisibility, no negative correlation, Miles' formulas) are implemented without p-values (`morphology.boolean_checks`, [theory notes](theory.md) §238): 40 Boolean realizations pass; hard spheres, the sphere pack and the pores of the Fontainebleau sandstone fail |
+| Jeulin (2021) | the mosaic model and the Poisson mosaic, Boolean models, their tests and their identification, Poisson fibres, Gaussian excursions, dead leaves | the closed forms agree once the conventions are mapped; the lognormal law of radii fitted to a section corrected (its variance came out zero: one radius was assumed), and since then fitted to the covariance ([theory notes](theory.md) §106); the transparent dead leaves credited to Galerne & Gousseau (2012), as the book does. The book's tests of a Boolean model (§6.8: Steiner polynomials, infinite divisibility, no negative correlation, Miles' formulas) are implemented without p-values (`morphology.boolean_checks`, [theory notes](theory.md) §238): 40 Boolean realizations pass; hard spheres, the sphere pack and the pores of the Fontainebleau sandstone fail |
 | Jeulin (2021), *Morphological Models of Random Structures*, ch. 7 and 8 | STIT and Cauwe tessellations, zones of influence of L^p and geodesic distances, Johnson–Mehl germs, superpositions of tessellations, their mosaics | `stit_tessellation`, `cauwe_tessellation`, `geodesic_voronoi`, `superposed_tessellation` (`examples/random_tessellations.py`): Theorem 7.5 of Cauwe within 0.01 over 80 realizations (0.557 against 0.552, where Poisson planes give 0.472), its chord law within 0.02; Theorem 7.1 within 0.002 for Poisson–Voronoi cells and 0.006 for the maximum norm; Theorem 7.2 on the lattice within its standard error; STITs superposed as Poisson planes of the summed densities within 0.01. (7.40) names its result T(K) where it is Q(K), the opening law of Cauwe on p. 252 is 1 − G(r), "Eq. (11.2)" stands for (7.5) (§257, §258) |
 | Nagel & Weiss (2008), *Image Anal. Stereol.* 27, 29–37, and its corrigendum (2015) | the mean values of spatial STIT tessellations: nodes, edges, faces and cells per unit volume, the arrangement on the boundary of the typical cell | the cells of `stit_tessellation` measured on the exact polyhedra (555 cells): 5.88 nodes (6), 13.80 neighbours (14) and 23.53 nodes on the boundary (24) per cell, 4.000 cells per node (4), the mean face area within 5 %; the nodes counted include the crossings of the traces of the two sides of a face, which the paper's definition (vertices of the polytopes) leaves out; the planar typical edge as the corrigendum has it |
 | Jeulin (2021), *Morphological Models of Random Structures*, ch. 9, 10, 11 (§11.5), 13 and 15 | the Boolean, dead leaves, sequential alternate and dilution random functions, and the random tessellations of random functions | their laws, bivariate laws, laws over balls, summits, moments and the levels of the number of grains, against realizations within 0.006 to 0.01; the probability of two points in one cell against a direct quadrature (2e-3) and simulations, the unreached fraction within 0.005 on 32 realizations; exercises 9.15.1 and §13.8 corrected, Theorem 15.4 a lower bound only (0.114 simulated, 0.081 printed), the specific surface of §15.9.5 half the printed value, Theorem 15.5 missing its exponential (`examples/random_functions.py`) |
@@ -417,6 +596,8 @@ literature (December 2026). What each checks, and what came of it:
 | Stoyan & Stoyan (1985) | the pair correlation function of Matérn's second hard-core process | `HardcoreSpheres.pair_correlation`; realizations within 0.02 of it (II; 0.035 for Matérn I) in shells beyond the hard core |
 | Miles (1972); Schneider & Weil (2008) | the moments of the typical Poisson polyhedron (volume, surface, mean breadth, faces, vertices) | the exact sampling of the typical cell above its lowest vertex reproduces them within their standard errors |
 | Arns et al. (2001, 2002, 2004, 2005), Adler et al. (1990), Thovert et al. (2001) | the formation factor, permeability and moduli of Fontainebleau sandstones against their porosity; Gaussian and grain models of them | their values extrapolated to the continuum in `validation.digital_rocks.arns` (33.9, 23.9 and 25.8 GPa at a porosity of 0.147), against 29.4 to 32.5, 24.15 and 26.41 GPa for the benchmark's image on voxels of 7.5 µm ([theory notes](theory.md) §232) |
+| Arns, Knackstedt & Mecke (2004) | a model matched to an image by the Minkowski functionals of the phase eroded and dilated | the same curves in `parallel_sets`, in one pass, and that of the Euler characteristic in the identification of models; as in the paper, those of the surface and of the curvature tell the structures of the [benchmark of descriptors](#descriptors-of-random-structures) apart as well as it does ([theory notes](theory.md) §441, §443) |
+| Vogel, Weller & Schlüter (2010) | the Minkowski functionals of the pores of soils opened by balls of growing diameter | the same functions from `minkowski_curves` of the local thickness ([measures](measures.md#the-curves-of-a-phase-eroded-and-dilated)); their warning on objects smaller than 5 voxels quoted ([theory notes](theory.md) §441) |
 | Coker, Torquato & Dunsmuir (1996) | the Exxon tomogram of a Fontainebleau sandstone (7.5 µm) and the measurements of its specimen | `validation.digital_rocks.SPECIMEN`: a porosity of 0.1484, a formation factor of 37.7 and a permeability of 1.3 µm² (Schwartz et al. 1994); the image of the benchmark is probably a square cut from that tomogram |
 | Lindquist, Venkatarangan, Dunsmuir & Wong (2000) | the pore and throat sizes of Fontainebleau sandstones along the medial axis of their pores (images of 5.7 µm of four blocks, those of Arns et al.) | reference values in `validation.digital_rocks.LINDQUIST`, not compared: morphoGen extracts no pore network, and the images are not the benchmark's tomogram (near a porosity of 0.147: a coordination number of about 3.55, channels of 157 µm, throats of 22 µm); its Table 7, labelled ln, holds the log10 of volumes in mm³ |
 | Soden, Hinton & Kaddour (1998), *Compos. Sci. Technol.* 58, 1011–1022 and 1225–1254 | the laminae, lay-ups and loads of the World-Wide Failure Exercise | its four laminae in the catalog of plies (Table 1), its six laminates and fourteen cases in `laminates.wwfe`; cases 7 and 10 loaded at σy : σx = 1 : 0, as the text and the later paper have them, where Table 11 prints 0/1 |
@@ -439,6 +620,9 @@ literature (December 2026). What each checks, and what came of it:
 | Czabaj, Riccio & Whitacre (2014); Whitacre, Wood & Czabaj (2016); Creveling, Whitacre & Czabaj (2019); Sencu et al. (2016) | fibres found by templates, tracked by a Kalman filter, linked by a global assignment, the broken tracks stitched; centres from eroded sections | the assignment of least cost, solved cluster by cluster, and the stitching adopted; templates of a section (a disc, or the ellipse of an oblique fibre) against its surround added, with Creveling et al.'s likelihood score as an option, which merges touching fibres (0.74 of the marks of Emerson et al.'s test slice, §327, §337) |
 | Emerson et al. (2017, 2018); Creveling et al. (2021) | the mean fibre direction of a scan, the processing of tracks, fibres measured too thin, cells cut from scans | `identify` measures about the mean direction; Emerson et al.'s processing and frame reproduced on their scan (§337); `radius=` documented for thin fibres (§327, §328) |
 | Cai et al. (2022), *Mech. Syst. Signal Process.* 174, 109119 | the band gap of a beam whose resonators soften under a precompression of 8 mm: the stiffness of the curved beams, the gaps, the tests on ten cells | `validation.precompressed_beam`: 150.5 and 53.0 Hz by the elastica, 153.6 and 53.8 Hz by the Bloch waves of the loaded resonator, for 152.2 and 51.6 Hz in the article; the gaps of the article found within 0.7 Hz with its stiffnesses (plates 0.07 m wide, not the 0.7 m of its table), and the attenuation of ten loaded cells in the gap of the same mesh; the measured dips under precompression within 3 %, those at rest 17 to 28 % below every model; two defects of the Bloch solvers beside very light phases corrected ([theory notes](theory.md) §414) |
+| Hu, Tang & Liu (2027), *Comput. Struct.* 335, 108598 | a plate heated all over and cooled by a part of one side, 27.5 % of a conductor: the compliance of solid material, of one uniform cell and of one or two graded families, homogenized and at full scale | the same plate, grid and filter: a certified lower bound of 276.7; walls of independent thicknesses at 327.4 (323.5 with the cells drawn) when they fill 5 % of the cell at least, at 302.1 with no least thickness, which no drawing of whole voxels reaches; one graded family at 330.8 (333.7 drawn), solid at 414.6, for 331.0 (300.1 at full scale) with the paper's two families and 438.6 (404.0) solid; its temperatures, which its compliances contradict, are not compared ([theory notes](theory.md) §416) |
+| Florijn, Coulais & van Hecke (2014), *Phys. Rev. Lett.* 113, 175503; (2016), *Soft Matter* 12, 8736 | a rubber slab with 5 × 5 holes of two sizes, squeezed then pressed: the squeezes where its stress starts to fall (0.143) and to snap back (0.163), the trends with the holes, four tests in four regimes | `validation.confined_biholar`: 0.129 and 0.146 in generalized plane strain, 0.120 and 0.139 in plane stress; the trends within 0.002 to 0.014 below; the four regimes found once the squeeze is moved by the shift of the first limit. The shift is that of the plane models: the slab in three dimensions, computed with CalculiX, has the regime of the tests at 0.14, 0.155 and 0.17 ([theory notes](theory.md) §425) |
+| Dal & Göktepe (2027), *Mech. Mater.* 225, 105926 | the energy of a thin sheet with holes of two sizes squeezed by rods | 0.596 mJ/mm for 0.614 in the article (§425) |
 
 The voxels bias the Euler density of Boolean models at any resolution: the thin lenses of
 spheres that barely overlap break into pieces ([theory notes](theory.md) §21). The

@@ -27,7 +27,7 @@ by theme). A test keeps this table in step with that map.
 | Computation | `homogenization`, `fracture`, `contact`, `beams`, `continua`, `micromorphic`, `coupling` | apparent properties and the solvers behind them, loading paths, waves, plates, fracture, contact, beams, generalized continua, couplings |
 | Materials and behaviours | `library`, `behaviours`, `learning` | the materials of the phases by name, their constitutive behaviours assembled from bricks and identified on tests, behaviours learned from data, on the material points of the computation |
 | Studies | `config`, `pipeline`, `parallel`, `rve`, `results`, `benchmarks`, `validation`, `architecture`, `doctor` | configuration files, runs of realizations (processes, job arrays, MPI), statistics of volume elements, databases of results, the benchmarks open to other codes, simulations compared with experiments, the map of the program and the programs and packages it finds |
-| Applications | `optimization`, `structures`, `lattices`, `printing`, `laser`, `kirigami`, `laminates`, `shells`, `dynamics` | complete studies of one application: the optimization of cells and parts, parts from CAD files, lattice structures of struts, additive manufacturing, laser-treated sheets, kirigami sheets, composite laminates and pressure vessels, panels and shells of variable stiffness, explicit dynamics |
+| Applications | `optimization`, `structures`, `lattices`, `printing`, `laser`, `kirigami`, `snapping`, `laminates`, `shells`, `dynamics` | complete studies of one application: the optimization of cells and parts, parts from CAD files, lattice structures of struts, additive manufacturing, laser-treated sheets, kirigami sheets, soft sheets that snap, composite laminates and pressure vessels, panels and shells of variable stiffness, explicit dynamics |
 | Front ends | `cli`, `gui` | the command line and the interface in the browser, which call the functions that a script calls |
 
 A study goes through stages, and the command line lists its commands by stage
@@ -37,7 +37,7 @@ A study goes through stages, and the command line lists its commands by stage
 * **Create a microstructure** (list and describe the models, generate realizations, grow, design and optimize them): `models`, `template`, `run`, `view`, `alloy`, `fit-rule`, `optimize`, `hops`; in the interface, *Create*
 * **Characterize it** (measure images and realizations, find the model of an image, textures, percolation, the stiffness of frames): `analyze`, `identify`, `texture`, `percolation`, `frame-stiffness`; in the interface, *Characterize*
 * **Give the materials their behaviours** (the library of materials, behaviours of bricks and their identification on tests, Z-mat and MFront, behaviours learned from data): `materials`, `behaviour`, `zmat`, `mfront`, `learn`; in the interface, *Materials & behaviours*
-* **Simulate** (apparent properties, the periodic element of cells of any shape, properties in every direction, waves, compression and indentation, parts from CAD files, lattice structures of struts, printability, laser-treated sheets, kirigami sheets, dynamics): `homogenize`, `periodic`, `directional`, `bands`, `row`, `dynamic-density`, `compress`, `indent`, `structure`, `lattice`, `printability`, `laser`, `kirigami`, `radioss`; in the interface, *Simulate*
+* **Simulate** (apparent properties, the periodic element of cells of any shape, properties in every direction, waves, compression and indentation, parts from CAD files, lattice structures of struts, printability, laser-treated sheets, kirigami sheets, confined sheets with holes that snap, dynamics): `homogenize`, `periodic`, `directional`, `bands`, `row`, `dynamic-density`, `compress`, `indent`, `structure`, `lattice`, `printability`, `laser`, `kirigami`, `biholar`, `drop`, `radioss`; in the interface, *Simulate*
 * **Export and compare** (convert images, meshes and geometries, run other programs on them, CAD files, the benchmarks that compare codes, the analysis of parts checked on published references): `export`, `amitex`, `calculix`, `code-aster`, `opensg`, `openfoam`, `cad`, `benchmark`, `verify`; in the interface, *Export & compare*
 * **Run studies and gather their results** (split runs and job arrays, their status and merge, RVE scaling laws, databases of results and Ashby charts): `submit`, `status`, `merge`, `fit`, `db`, `ashby`
 * **Interfaces and settings** (the interface in the browser or in a window, the versions and settings, the programs and packages found, the map of the program): `gui`, `desktop`, `info`, `doctor`, `map`
@@ -180,7 +180,8 @@ src/morphogen/
     ...               one module per family of models (see models.md)
   automata/           cellular automata, reaction-diffusion, growth; on lattices and tilings
   design/             tile assemblies, constraint solvers, rigidity of frameworks, search
-  optimization/       topology optimization of periodic cells (MMA); active structures
+  optimization/       topology optimization of periodic cells (MMA); graded cells, parts for heat;
+                      active structures
   iga/                isogeometric analysis of NURBS patches; shape optimization
   mesh/               meshes
     tetra.py          TetMesh: 4-node or 10-node tetrahedra of a box
@@ -228,7 +229,8 @@ src/morphogen/
     packed_beds.py    flow through packed beds: permeability, channelling, extraction
     bounds.py         bounds of effective properties
     ...               one module per further physics: waves, plates, flow, acoustics...
-  fracture/           cohesive zones, cracks in 3D, phase field, debonding, sections in bending
+  fracture/           cohesive zones, cracks in 3D, phase field, debonding, sections in bending,
+                      the toughness of composites (least energy, fronts), the onset of cracks
   contact/            contact, self-contact and friction of the surfaces of a mesh
   beams/              beams of deformable sections in contact and friction
   continua/           generalized continua: elements, plasticity, homogenization, couplings
@@ -237,6 +239,8 @@ src/morphogen/
   learning/           behaviours learned from data: data, networks, training, trust, MFront sources
   rve/                statistics and scaling laws of RVE studies; window method; reports
   benchmarks/         the benchmarks open to other codes: definitions, inputs, results, checks
+    structures.py     the images of the benchmark of descriptors, drawn from their seeds
+    descriptors.py    the scores of a descriptor on them; the descriptors of morphoGen
   validation/         simulations compared with experiments (ASME V&V 20), and their data
   io/                 files: images, meshes, geometries, inputs and results of other codes
     export.py         export: one entry point, the format chosen by the suffix
@@ -262,13 +266,18 @@ src/morphogen/
     tools/            the tools of the tabs: run(params, ctx), registered by @tool
   laser/              sheets architectured by localized laser treatment (laser.md)
   kirigami/           cut sheets written in one line: notation, checks, meshes, plates, shells (kirigami.md)
+  snapping/           soft sheets with holes that buckle, touch and snap (snapping.md)
+    sheet.py          the rubber sheet: quadratic elements, the edges that touch, rigid rods
+    loading.py        loading in stages: imposed displacements and their snaps, the arc length
+    reading.py        the folds, the snaps, the energy of a loop, the regime of a path
+    biholar.py        the confined biholar sheet: its regimes and its design
   laminates/          plies, laminates, their failure and stacking, pressure vessels (laminates.md)
   shells/             panels and shells of variable stiffness by Ritz's method (shells.md)
     fields.py         stiffness fields of plates: graded architectures, laminates of steered plies
     panel.py          rectangular panels: pre-buckling, buckling, vibrations, von Karman paths
     solid.py          layered shells in 3D of variable kinematics, curved, in finite rotations
     continuation.py   the arc-length method (Riks, Crisfield)
-  dynamics/           explicit dynamics with OpenRadioss: inputs, runs, results
+  dynamics/           drop tests; explicit dynamics with OpenRadioss: inputs, runs, results
 ```
 
 ## 3. Data model
@@ -618,7 +627,8 @@ ruff check src tests examples docs && ruff format --check src tests examples doc
 * **The documentation.** `test_tutorial.py`, `test_cases.py`, `test_howto.py` and
   `test_physics_guide.py` run the snippets of the pages, the tutorials and case studies
   at smaller sizes. `test_benchmarks.py` checks the definitions, references and results
-  files of the benchmarks. `test_gallery.py` checks that every template has its card.
+  files of the benchmarks, `test_benchmark_descriptors.py` the images and the scores of the
+  one of descriptors. `test_gallery.py` checks that every template has its card.
   `test_public_api.py` keeps the list of public names (`tests/public_api.txt`).
 * **Continuous integration** (`.github/workflows/ci.yml`) runs ruff, builds the
   documentation with its warnings as errors, and runs the tests against the built wheel

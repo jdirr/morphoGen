@@ -73,18 +73,22 @@ its phases by Otsu's thresholds (one or several, after a smoothing of its noise)
 particles split and measured with the ellipsoids of their moments, and the scores of a
 segmentation against a reference given (`morphology.segmentation`). Its morphological
 model is then identified among candidates — Boolean spheres (of one radius or of a
-lognormal law of radii), hard spheres, a Gaussian excursion, Poisson fibres, a mosaic of
-Voronoi cells — each fitted to the fraction and the specific surface of the image by its
-closed forms, simulated on voxels of the size of the image, calibrated, and ranked by
-how well it reproduces the shape of the covariance and the contact distributions of the
-image (`morphology.identification`, §106): from a volume, or from one section
-(stereology). Three more links to the images of experiments (§232; the
+lognormal law of radii), hard spheres, a Gaussian excursion, Poisson fibres, mosaics of Voronoi
+cells and of Poisson polyhedra — each fitted to the fraction and the specific surface of the image
+by its closed forms (the law of the radii to its covariance), simulated on voxels of the size of the
+image, calibrated, and ranked by how well it reproduces the shape of the covariance, the contact
+distributions and the Euler curve of the image (`morphology.identification`, §106 and §442): from a
+volume, or from one section (stereology). Each model is ranked on two realizations, then the first,
+and those too near it to tell, on eight. The lognormal candidate is left out, with the note "no
+law of radii found", when the standard deviation found is a fifth of the mean or less, a law too
+near one radius to be told from it, and in images of a few spheres or of spheres under two voxels
+wide. Four more links to the images of experiments (§232; the
 [tutorial from images to models](tutorial_images.md)):
 - **The imaging:** the models are measured through the imaging and the segmentation of the
   image (`identify(..., imaging=...)`), so that the bias of a segmented scan is not fitted.
 - **The test:** the best model is tested against the image by a global envelope test
-  (`envelope_test`), not only ranked. Its Euler density tests how the phase is connected,
-  which two-point functions leave free.
+  (`envelope_test`), not only ranked. Its Euler curve, the Euler characteristic of the phase
+  eroded and dilated, tests how the phase is connected, which two-point functions leave free.
 - **Micrographs:** the spheres of a micrograph come from the sizes of their sections
   (`spheres_from_sections`).
 - **Jeulin's checks:** whether a phase can be a Boolean model at all, from its capacities
@@ -164,7 +168,9 @@ model = mg.models.Reconstruction(reference=spheres, cell_size=1.0, method="gradi
 * **Mathematical morphology**: Choquet capacities of balls, segments, pairs and cubes,
   dilations, erosions, openings, closings and contact distributions, the morphological
   covariance of grey-level images, the four Minkowski functionals (with the integral of
-  mean curvature) and their curves for excursion sets, Betti numbers.
+  mean curvature) and their curves, for the excursion sets of a grey-level image and for a
+  phase eroded and dilated by balls ([below](#the-curves-of-a-phase-eroded-and-dilated);
+  [theory notes](theory.md) §441), Betti numbers.
 * **Persistent homology** (`analysis.persistence`): the components, tunnels and cavities
   of the sublevel sets of a grey-level field, or of the signed distance of a phase (its
   erosions below zero, its dilations above), each with the level at which it appears and
@@ -208,6 +214,59 @@ model = mg.models.Reconstruction(reference=spheres, cell_size=1.0, method="gradi
   seeds, fractions of the phases; `morphogen.viz.figures.seed_figure` draws them; the tool
   *Grains and their seeds* of the interface; [theory notes](theory.md) §116, §117).
 
+The [benchmark of descriptors](benchmarks.md#descriptors-of-random-structures) compares fourteen
+descriptors made of these measures, on images of one volume fraction and one specific surface:
+how often each recognizes the structure, and how well it predicts the conductivity.
+
+### The surface of an image one voxel thick
+
+`specific_surface` and `minkowski` read an image one voxel thick in its plane, and so does
+`boundary_density` for the labels of grains (measure `cells`). What the image stands for depends
+on its faces:
+
+| The image | It stands for | Surface | Integral of mean curvature |
+|---|---|---|---|
+| In a box: a micrograph, one slice of a scan | a section of an isotropic medium | `S_V = 4 L_A / π` | `M_V = 2π χ_A` |
+| Periodic: the cell of a planar structure or of parallel fibres | a medium that does not vary along its thickness | `S_V = L_A` | `M_V = π χ_A` |
+
+`L_A` is the length of the boundaries per unit area, `χ_A` the Euler characteristic (pieces minus
+holes) per unit area. No section gives the Euler characteristic of a volume: in a box, `χ_V` stays
+that of the voxels, `χ_A` over their thickness; it is zero for a periodic image.
+
+`layer()` keeps the periodicity of the volume, so that a layer of a periodic volume is read as a
+section with `periodic=False`:
+
+```python
+import morphogen as mg
+from morphogen.analysis import specific_surface
+
+model = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3)
+volume = model.generate(mg.Domain.cube(24.0, periodic=True), seed=0).voxelize(shape=128)
+section = volume.layer(axis=2)
+print(model.theory()["specific_surface"], specific_surface(volume))  # 0.749, 0.721
+print(specific_surface(section, periodic=False))  # 0.748, from this one section
+print(specific_surface(section))  # 0.586: its walls, repeated along z
+```
+
+The measures of configurations and of `morphogen analyze` follow the faces of the image too:
+
+* An image read from a file is in a box, hence a section; only `.npz` keeps the periodicity.
+* A run that studies one layer of a periodic model (`voxels: {section: z}`) gives the surface of
+  its walls, `π/4` of that of an isotropic volume.
+* Walls, parallel fibres or planar cells in a box are no section of an isotropic medium: take `π/4`
+  of `S_V` and of `boundary_density`, and half of `M_V` for them. So it is for the planar lattices
+  of the templates `hat_lattice`, `penrose_lattice` and `scale_rich_network`, and for the marks of
+  `microcracks`.
+
+`describe`, `identify`, `envelope_test` and `parallel_sets` read an image one voxel thick along z
+as a section, whatever its faces ([theory notes](theory.md) §8, §39, §106, §441).
+
+The voxels of `describe`, `identify` and `envelope_test` need not be cubic: a scan with thick slices
+is given its three spacings (`VoxelImage(data, spacing=(0.25, 0.25, 1.0))`, or `morphogen identify
+scan.tif --voxel-size 0.25 0.25 1`). The models are simulated on the same voxels. The capacities of
+segments are averaged over the axes at the same lengths, the covariance at the same numbers of
+voxels: the `lags` of the descriptors are those of the axis of the smallest spacing (§106).
+
 ### Persistent homology
 
 `persistence(image, phase=1)` filters a phase by its signed distance: minus the distance to
@@ -248,6 +307,54 @@ diagrams, the bottleneck distance never more than the largest difference of thei
 The measure `persistence` of configuration files writes, for each dimension, the pairs that
 last longer than a voxel per unit volume, their mean and longest lifetimes and their
 persistent entropy.
+
+### The curves of a phase eroded and dilated
+
+`parallel_sets(image, phase=1)` erodes and dilates a phase by balls of growing radius and
+gives the four Minkowski functionals of each of these sets, per unit volume: the volume
+fraction, the specific surface, the integral of mean curvature and the Euler characteristic
+(pieces − tunnels + cavities). The curve of the Euler characteristic tells at which sizes
+the phase splits, connects and closes. All the radii are counted in one pass over the image:
+a tenth of a second for 96³ voxels, the distances included.
+
+```python
+import morphogen as mg
+from morphogen.analysis import measure, parallel_sets
+
+domain = mg.Domain.cube(64.0, periodic=True)
+spheres = mg.models.HardcoreSpheres(radius=6.0, volume_fraction=0.25).generate(domain, seed=1)
+image = spheres.voxelize(shape=64)
+curves = parallel_sets(image)  # by steps of a voxel, from nothing left to the box filled
+print(curves["radii"])  # -6 to 11: the erosions below zero, the dilations above
+print(curves["euler_density"] * 64**3)  # 72 at -5, 56 at 0, -93 at 3, 14 at 7, 0 at 11
+print(measure(image, ["parallel_sets"]))  # negative from 0.88 to 5.32
+```
+
+Eroded, the 72 spheres count one each. At the radius 0 they count 56, the voxels joining
+those that nearly touch. Dilated by 3 they are a single network, and by 7 they leave 16
+pores, closed on all sides. Persistent homology follows the same sets and counts the pieces,
+the tunnels and the cavities apart, in more time.
+
+The radii are lengths, in any order; in a section one voxel thick the curves are those of its
+plane. `minkowski_curves(image, thresholds)` gives the same four curves for the excursion sets
+of a grey-level image. Of the local thickness of a phase, they are the functionals of what is wider
+than each threshold, as Vogel et al. (2010) describe the pores of soils:
+
+```python
+import numpy as np
+
+from morphogen.analysis import local_thickness, minkowski_curves
+
+width = mg.VoxelImage(local_thickness(image, phase=0), spacing=image.spacing, periodic=True)
+wide = minkowski_curves(width, np.arange(0.5, 12.0))
+print(wide["volume_fraction"][[1, 4, 7]])  # 0.75, 0.73, 0.67 in pores wider than 1.5, 4.5, 7.5
+```
+
+The measure `parallel_sets` of configuration files writes the smallest
+Euler characteristic per unit volume, where the phase is the most connected, with its radius,
+and the radii between which it is negative. These radii settle as the voxels are refined; the
+smallest value does not, and is compared between images of one voxel size
+([theory notes](theory.md) §441).
 
 ### The orientation of fibres
 

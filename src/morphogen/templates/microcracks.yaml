@@ -1,0 +1,33 @@
+# The marks that microcracks leave on the surface of a fast crack in PMMA (Guerra, Scheibert,
+# Bonamy & Dalmas 2012), drawn by their rule. The crack comes from the left; a microcrack opens
+# when a front, that of the crack or of another microcrack, comes within `trigger` of its germ,
+# and grows as a disc at one low speed until it meets the others (theory notes §438). The
+# boundaries are the conics of the fractographs, with the germs as foci: parabolas against the
+# front of the crack, hyperbolas between microcracks. Opened ahead of it, the microcracks make
+# the crack as a whole faster than each of them: `front_speed` in results.csv, 1.14 in this
+# window, 1.17 as measured at this density. Grains born ahead of a columnar front (`dimension:
+# 3`) follow the same rule.
+model:
+  type: geodesic_voronoi
+  metric: lp                  # p: 2.0, the growth in discs
+  intensity: 27.5e-6          # microcracks per square micrometre
+  trigger: 32.0               # micrometres; or a law of distances, one drawn for each germ
+  front: x                    # the axis along which the crack comes
+  phase_fractions: [1.0]      # one phase: the marks by their labels (0: the first front)
+  dimension: 2
+  cell_size: 2.0
+domain:
+  size: [1500.0, 1000.0, 10.0]
+  periodic: false             # (periodic: the steady regime of a crack without end)
+  unit: um
+seed: 2012
+voxels:
+  shape: [750, 500, 1]
+outputs:
+  directory: out/microcracks
+  name: marks
+  geometry: [json]
+  labels: [vti]
+# boundary_density reads a box one voxel thick as a section of an isotropic medium: the length
+# of the marks per unit area is pi/4 of the value
+analysis: [volume_fraction, cells]

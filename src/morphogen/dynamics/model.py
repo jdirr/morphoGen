@@ -17,10 +17,11 @@ from dataclasses import dataclass
 
 import numpy as np
 
-#: The units of mass, length and time that the Starter of Radioss names (``/BEGIN``),
-#: by their value in kg, m and s
+#: The units of mass that the Starter of Radioss names (``/BEGIN``), with their values in kg
 MASS_UNITS = {"Mg": 1e3, "kg": 1.0, "g": 1e-3, "mg": 1e-6, "ug": 1e-9}
+#: The units of length that the Starter of Radioss names, with their values in m
 LENGTH_UNITS = {"m": 1.0, "dm": 1e-1, "cm": 1e-2, "mm": 1e-3, "um": 1e-6, "nm": 1e-9}
+#: The units of time that the Starter of Radioss names, with their values in s
 TIME_UNITS = {"s": 1.0, "ms": 1e-3, "us": 1e-6, "ns": 1e-9}
 #: The names of the derived units of the usual systems, by their value in SI units
 _NAMES = {
@@ -30,7 +31,7 @@ _NAMES = {
     "velocity": {1e-6: "µm/s", 1e-3: "mm/s", 1.0: "m/s", 1e3: "km/s"},
 }
 #: The kinds of loading of :class:`ExplicitLoading`
-LOADINGS = ("compression", "tension", "shear", "impact")
+LOADINGS = ("compression", "tension", "shear", "impact", "drop")
 AXES = "xyz"
 
 
@@ -273,7 +274,12 @@ class ExplicitMaterial:
     linear hardening H, the terms Q (1 - exp(-b p)); Norton's viscosity K ṗ^(1/n) as
     yield curves at several strain rates, :data:`NORTON_RATES`), tabulated in LAW36, or
     the law of Johnson and Cook (:class:`JohnsonCook`, LAW2). ``failure_strain``: the
-    plastic strain at which an element fails and is deleted (none by default)."""
+    plastic strain at which an element fails and is deleted (none by default).
+    ``viscoelasticity``: the Prony series of its moduli
+    (:class:`~morphogen.homogenization.laws.Viscoelasticity`; ``young`` and ``poisson`` are
+    then its instantaneous ones): the neo-Hookean solid of its long-term moduli (LAW42),
+    whose shear and bulk moduli relax to them (``/VISC/PRONY``), at its reference
+    temperature."""
 
     young: float
     poisson: float
@@ -281,6 +287,7 @@ class ExplicitMaterial:
     plasticity: object | None = None
     johnson_cook: JohnsonCook | None = None
     failure_strain: float | None = None
+    viscoelasticity: object | None = None
 
     def __post_init__(self) -> None:
         e, nu, rho = float(self.young), float(self.poisson), float(self.density)
@@ -311,6 +318,17 @@ class ExplicitMaterial:
             object.__setattr__(self, "johnson_cook", JohnsonCook.from_config(self.johnson_cook))
             if self.plasticity is not None:
                 raise ValueError("give plasticity or johnson_cook, not both")
+        if self.viscoelasticity is not None:
+            from morphogen.homogenization.laws import Viscoelasticity
+
+            if self.plasticity is not None or self.johnson_cook is not None:
+                raise ValueError("viscoelasticity: no plastic law beside it")
+            visco = Viscoelasticity.from_config(self.viscoelasticity)
+            object.__setattr__(self, "viscoelasticity", visco)
+            relaxed = self.long_term()[1]
+            if not -1.0 < relaxed < 0.5:
+                raise ValueError("viscoelasticity: relaxed moduli of a Poisson's ratio in "
+                                 f"(-1, 0.5), got {relaxed:g}")  # fmt: skip
         if self.failure_strain is not None:
             eps = float(self.failure_strain)
             if not (math.isfinite(eps) and eps > 0):
@@ -321,10 +339,21 @@ class ExplicitMaterial:
 
     @property
     def law(self) -> str:
-        """The law of Radioss that it is written as: LAW1, LAW2 or LAW36."""
+        """The law of Radioss that it is written as: LAW1, LAW2, LAW36 or LAW42."""
         if self.johnson_cook is not None:
             return "LAW2"
+        if self.viscoelasticity is not None:
+            return "LAW42"
         return "LAW36" if self.plasticity is not None else "LAW1"
+
+    def long_term(self) -> tuple[float, float]:
+        """The shear modulus and the Poisson's ratio of its relaxed state (those of its
+        elasticity without ``viscoelasticity``)."""
+        shear = self.young / (2.0 * (1.0 + self.poisson))
+        bulk = self.young / (3.0 * (1.0 - 2.0 * self.poisson))
+        if self.viscoelasticity is not None:
+            bulk, shear = self.viscoelasticity.long_term(bulk, shear)
+        return shear, (3.0 * bulk - 2.0 * shear) / (2.0 * (3.0 * bulk + shear))
 
     @property
     def wave_speed(self) -> float:
@@ -364,6 +393,8 @@ class ExplicitMaterial:
             out["johnson_cook"] = self.johnson_cook.to_config()
         if self.failure_strain is not None:
             out["failure_strain"] = self.failure_strain
+        if self.viscoelasticity is not None:
+            out["viscoelasticity"] = self.viscoelasticity.to_config()
         return out
 
     @classmethod
@@ -372,14 +403,13 @@ class ExplicitMaterial:
     ) -> ExplicitMaterial | None:
         """A material from its configuration: the keys of morphoGen's materials
         (:meth:`~morphogen.homogenization.Material.from_config`: ``young`` and ``poisson``
-        or ``bulk`` and ``shear``, ``density``, ``plasticity``; or a material of the library
-        of materials by its name, its values in ``units``, the :class:`UnitSystem` of the
-        run, Mg mm s by default: :func:`library_units`), its ``flow_stress`` of Johnson and
-        Cook (:class:`~morphogen.homogenization.flow_stress.FlowStress`, with its
-        temperatures), ``johnson_cook`` (:meth:`JohnsonCook.from_config`) and
-        ``failure_strain``; ``"void"`` (or a void
-        material) gives None. ``density``: the density of a material that gives none.
-        Its thermal properties are not used."""
+        or ``bulk`` and ``shear``, ``density``, ``plasticity``, ``viscoelasticity``; or a
+        material of the library of materials by its name, its values in ``units``, the
+        :class:`UnitSystem` of the run, Mg mm s by default: :func:`library_units`), its
+        ``flow_stress`` of Johnson and Cook (:class:`~morphogen.homogenization.flow_stress.
+        FlowStress`, with its temperatures), ``johnson_cook`` (:meth:`JohnsonCook.from_config`)
+        and ``failure_strain``; ``"void"`` (or a void material) gives None. ``density``: the
+        density of a material that gives none. Its thermal properties are not used."""
         from morphogen.homogenization.materials import Material
 
         if isinstance(spec, ExplicitMaterial):
@@ -409,7 +439,8 @@ class ExplicitMaterial:
         rho = material.density if material.density is not None else density
         if rho is None:
             raise ValueError("density: explicit dynamics needs the density of each material")
-        return cls(material.young, material.poisson, rho, plasticity=material.plasticity, **extra)
+        return cls(material.young, material.poisson, rho, plasticity=material.plasticity,
+                   viscoelasticity=material.viscoelasticity, **extra)  # fmt: skip
 
 
 def library_units(units=None):
@@ -473,7 +504,12 @@ class ExplicitLoading:
       ``strain``, held along the other axes;
     * ``impact``: the morphology thrown at ``velocity`` (length / time) along -``axis``
       against a fixed rigid wall at its lower face, for ``duration`` (by default the
-      time to travel ``strain`` times its length at that velocity).
+      time to travel ``strain`` times its length at that velocity);
+    * ``drop``: a rigid striker of the mass ``mass`` that meets the upper face at
+      ``velocity``, under its weight if ``gravity`` (length / time²) is given, and is free
+      to bounce back, the lower face held as in a compression: a drop-tower test, for
+      ``duration`` (by default four times the time to travel ``strain`` times the length
+      at that velocity: the stroke expected, and the rebound).
 
     The driven velocities grow smoothly from 0 over the share ``ramp`` of the duration,
     which tempers the first waves. ``lateral``: ``fixed`` (the loaded faces held across
@@ -493,6 +529,8 @@ class ExplicitLoading:
     lateral: str = "fixed"
     contact: bool = True
     friction: float = 0.0
+    mass: float = 0.0
+    gravity: float = 0.0
 
     def __post_init__(self) -> None:
         if self.kind not in LOADINGS:
@@ -511,13 +549,20 @@ class ExplicitLoading:
             raise ValueError("strain: a nominal compression below 1")
         object.__setattr__(self, "strain", strain)
         rate = float(self.strain_rate)
-        if self.kind != "impact" and not (math.isfinite(rate) and rate > 0.0):
+        if self.kind not in ("impact", "drop") and not (math.isfinite(rate) and rate > 0.0):
             raise ValueError(f"strain_rate: > 0, got {self.strain_rate!r}")
         object.__setattr__(self, "strain_rate", rate)
         v = float(self.velocity)
-        if self.kind == "impact" and not (math.isfinite(v) and v > 0.0):
+        if self.kind in ("impact", "drop") and not (math.isfinite(v) and v > 0.0):
             raise ValueError("velocity: the speed of the impact, > 0")
         object.__setattr__(self, "velocity", v)
+        mass, gravity = float(self.mass), float(self.gravity)
+        if self.kind == "drop" and not (math.isfinite(mass) and mass > 0.0):
+            raise ValueError("mass: that of the striker of a drop, > 0")
+        if not (math.isfinite(gravity) and gravity >= 0.0):
+            raise ValueError(f"gravity: >= 0, got {self.gravity!r}")
+        object.__setattr__(self, "mass", mass)
+        object.__setattr__(self, "gravity", gravity)
         if self.duration is not None:
             t = float(self.duration)
             if not (math.isfinite(t) and t > 0.0):
@@ -542,14 +587,14 @@ class ExplicitLoading:
 
     def speed(self, lengths) -> float:
         """The speed of the upper face once the ramp is over (that of the impact)."""
-        if self.kind == "impact":
+        if self.kind in ("impact", "drop"):
             return self.velocity
         return self.strain_rate * float(np.asarray(lengths, dtype=float)[self.axis])
 
     def sign(self) -> float:
-        """The direction of the motion along :attr:`driven`: -1 for a compression and
-        an impact (toward the lower face), +1 otherwise."""
-        return -1.0 if self.kind in ("compression", "impact") else 1.0
+        """The direction of the motion along :attr:`driven`: -1 for a compression, an
+        impact and a drop (toward the lower face), +1 otherwise."""
+        return -1.0 if self.kind in ("compression", "impact", "drop") else 1.0
 
     def end_time(self, lengths) -> float:
         """The duration of the simulation: the nominal strain reached at the rate after
@@ -557,8 +602,8 @@ class ExplicitLoading:
         if self.duration is not None:
             return self.duration
         length = float(np.asarray(lengths, dtype=float)[self.axis])
-        if self.kind == "impact":
-            return self.strain * length / self.velocity
+        if self.kind in ("impact", "drop"):
+            return (4.0 if self.kind == "drop" else 1.0) * self.strain * length / self.velocity
         return self.strain / (self.strain_rate * (1.0 - 0.5 * self.ramp))
 
     def velocity_function(self, end_time: float, points: int = 11) -> np.ndarray:
@@ -575,10 +620,10 @@ class ExplicitLoading:
 
     def displacement(self, times, lengths) -> np.ndarray:
         """The displacement of the upper face along :attr:`driven` at ``times`` (signed;
-        the impact: the distance travelled at the initial velocity)."""
+        an impact or a drop: the distance travelled at the initial velocity)."""
         t = np.asarray(times, dtype=float)
         v = self.sign() * self.speed(lengths)
-        if self.kind == "impact":
+        if self.kind in ("impact", "drop"):
             return v * t
         t_ramp = self.ramp * self.end_time(lengths)
         if t_ramp <= 0.0:
@@ -589,8 +634,10 @@ class ExplicitLoading:
 
     def to_config(self) -> dict:
         out = {"kind": self.kind, "axis": AXES[self.axis]}
-        if self.kind == "impact":
+        if self.kind in ("impact", "drop"):
             out["velocity"] = self.velocity
+            if self.kind == "drop":
+                out.update(mass=self.mass, gravity=self.gravity)
         else:
             out["strain_rate"] = self.strain_rate
         out["strain"] = self.strain
@@ -626,6 +673,8 @@ class ExplicitLoading:
             "lateral",
             "contact",
             "friction",
+            "mass",
+            "gravity",
         }
         unknown = sorted(set(spec) - known)
         if unknown:

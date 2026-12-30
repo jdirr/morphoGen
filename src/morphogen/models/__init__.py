@@ -71,7 +71,8 @@
 ``cauwe_tessellation``       Cauwe tessellation: Poisson planes doubled by parallel planes at
                              random distances (fragments of milled ores, Matheron)
 ``geodesic_voronoi``         Zones of influence of Poisson germs for an L^p metric or a
-                             geodesic distance (speeds of a medium, a random relief)
+                             geodesic distance (speeds of a medium, a random relief); germs set
+                             off by a front that comes near them (microcracks of a fast crack)
 ``superposed_tessellation``  Superposition of independent tessellations: the intersections of
                              their cells, of random phases (STIT on STIT, Voronoi on planes)
 ``seeded_laguerre``          Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): the
@@ -259,11 +260,16 @@
 ``auxetic_lattice``          Auxetic lattices with the parameter of their mechanism: re-entrant
                              honeycombs, double arrowheads, stars, missing ribs, chiral lattices
                              of rings and ligaments (tetra-, hexa-, trichiral, anti-chiral), and
-                             re-entrant, arrowhead and chiral lattices of space
+                             re-entrant, arrowhead and chiral lattices of space; the radius of
+                             the corners of straight ribs, and finite pieces between two grips
+                             (:mod:`~morphogen.models.ribs`)
 ``rotating_units``           Rigid squares, rectangles, rhombi or triangles joined at their
                              vertices by hinges, counter-rotating as they open
 ``perforated_auxetic``       Sheets cut by orthogonal slits or perforated by alternating
                              elliptic or peanut holes, cubes cut by orthogonal slots
+``pixelated_cell``           Cells of square pixels: a quadrant of n x n pixels, solid or void,
+                             and its mirror images; all the quadrants that make a cell in one
+                             piece are listed (:mod:`morphogen.design.pixels`)
 ``kirigami``                 Sheets cut by a pattern written in the line notation of
                              kirigami (KiriSMILES): slits, cuts, cracks, holes and solids,
                              free or on a lattice
@@ -414,6 +420,7 @@ from morphogen.models.osteons import Osteons, OsteonStructure
 from morphogen.models.part import Part, PartStructure
 from morphogen.models.particles import ParticleStructure
 from morphogen.models.patchy import PatchyTiles, PatchyTileStructure
+from morphogen.models.pixelated import PixelatedCell
 from morphogen.models.plate_lattice import PlateLattice, PlateLatticeStructure
 from morphogen.models.poisson_mosaic import PoissonMosaic, PoissonMosaicStructure
 from morphogen.models.polyhedra import BooleanPolyhedra, PolyhedronUnion
@@ -620,6 +627,7 @@ __all__ = [
     "PatchyTiles",
     "PenetrableSpheres",
     "PerforatedAuxetic",
+    "PixelatedCell",
     "PlateLattice",
     "PlateLatticeStructure",
     "PoissonFibers",

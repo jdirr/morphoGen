@@ -25,6 +25,7 @@ from morphogen.analysis.morphology import (
 )
 from morphogen.analysis.particles import particle_sizes
 from morphogen.analysis.percolation import _LATTICE_2D, directional_percolation
+from morphogen.analysis.random_sets import parallel_sets
 from morphogen.analysis.surface import DIRECTIONS_13, boundary_density, specific_surface
 from morphogen.analysis.topology import betti_numbers
 from morphogen.image import VoxelImage
@@ -141,6 +142,28 @@ def _persistence(image: VoxelImage, labels=None) -> dict[str, float]:
         return {}
 
 
+def _parallel_sets(image: VoxelImage, labels=None) -> dict[str, float]:
+    """The Euler characteristic per unit volume (area in a section) of phase 1 eroded and
+    dilated by balls (:func:`~morphogen.analysis.random_sets.parallel_sets`), read on its
+    curve: its smallest value, where the set is the most connected, with the radius (an
+    erosion below zero), and the radii on both sides between which it is negative, more
+    tunnels than pieces and cavities. Nothing where it never is."""
+    curves = parallel_sets(image, 1)
+    r, chi = curves["radii"], curves["euler_density"]
+    least = int(np.argmin(chi))
+    if chi[least] >= 0.0:
+        return {}
+    out = {"parallel_euler_min": chi[least], "parallel_euler_min_radius": r[least]}
+    above = np.flatnonzero(chi >= 0.0)
+    for name, last, step in (("from", above[above < least][-1:], 1),
+                             ("to", above[above > least][:1], -1)):  # fmt: skip
+        for a in last:  # the zero between two radii, on the line that joins them
+            b = a + step
+            zero = r[a] + (r[b] - r[a]) * chi[a] / (chi[a] - chi[b])
+            out[f"parallel_euler_negative_{name}"] = zero
+    return out
+
+
 def _anisotropy(image: VoxelImage, labels=None) -> dict[str, float]:
     f = fabric_tensor(image, 1)
     out = {f"mil_{k + 1}": float(v) for k, v in enumerate(f.principal)}
@@ -213,6 +236,7 @@ MEASURES: dict[str, Callable[..., dict[str, float]]] = {
     "minkowski": _minkowski,
     "betti": _betti,
     "persistence": _persistence,
+    "parallel_sets": _parallel_sets,
     "anisotropy": _anisotropy,
     "covariance_minima": _covariance_minima,
     "scattering": _scattering,

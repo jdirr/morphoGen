@@ -5,9 +5,7 @@ laths of martensite, the colonies and lamellae of pearlite and of titanium alloy
 A unit of a parent is the set of the points of the parent nearest one of its germs (a Voronoi
 tessellation constrained to the parent): :func:`nearest_of_parent` finds, for each point, the
 nearest germ among those of its parent, by the k nearest germs of all parents, doubling k for
-the points whose parent has none among them. :func:`slab_index` cuts a parent into parallel
-slabs of given widths along a normal (lamellae, laths): the index of the slab of each point and
-its distance to the nearest face of its slab.
+the points whose parent has none among them.
 """
 
 from __future__ import annotations

@@ -303,7 +303,7 @@ class LatticeField(Microstructure):
             labels = self.cell_labels
             kind = self.attributes.get("label_kind", "grains")
             out[f"n_{kind}"] = int(np.unique(labels[labels >= 0]).size)
-        for key in ("steps", "n_particles"):
+        for key in ("steps", "n_particles", "front_speed"):
             if key in self.attributes:
                 out[key] = self.attributes[key]
         return out

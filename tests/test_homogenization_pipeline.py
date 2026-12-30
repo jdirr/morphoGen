@@ -186,6 +186,20 @@ def test_batch_run_with_fft(tmp_path):
     assert energy.mean() / 9.0 == pytest.approx(row["energy_value"], rel=1e-6)
 
 
+def test_sizes_with_decimals(tmp_path):
+    """Each sample of a study has its own files: their names keep the decimals of the sizes."""
+    cfg = spheres_config(tmp_path, method="fft", properties=["conductivity", "crack_front"],
+                         crack_front={"toughness": 1.0, "normals": ["z"], "planes": 1})  # fmt: skip
+    del cfg["domain"]["size"], cfg["realizations"]
+    cfg["voxels"] = {"voxel_size": 0.5}
+    cfg["rve"] = {"sizes": [4.5, 5.5], "realizations": 2, "bootstrap": 0,
+                  "properties": ["volume_fraction"]}  # fmt: skip
+    outdir = pipeline.run(load_config(cfg))
+    samples = [f"spheres_L{size}_{r:04d}" for size in (4.5, 5.5) for r in range(2)]
+    for ending in ("_conductivity_periodic.vti", "_crack_front_periodic.csv"):
+        assert sorted(p.name for p in outdir.glob("*" + ending)) == [s + ending for s in samples]
+
+
 def test_planar_section_of_a_volume(tmp_path):
     """``voxels.section``: a run studies one layer of voxels through the middle of its
     realizations (a planar study of a three-dimensional model): the image, the level set

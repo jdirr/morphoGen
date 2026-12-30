@@ -39,6 +39,44 @@ def test_boolean_spheres_volume_fraction_and_covariance():
     np.testing.assert_allclose(np.mean(cov, axis=0), model.covariance(lags), atol=4 * sigma)
 
 
+def test_boolean_spheres_covariance_of_random_radii():
+    """``C(0) = p`` and the slope ``-S_V / 4`` at 0 for any law of the radii, and the integral
+    range that of the covariance; both against their closed forms for a wide lognormal law, to
+    which the few widest spheres give much."""
+    from scipy.stats import norm
+
+    from morphogen.distributions import Discrete, Gamma, LogNormal, Uniform
+
+    for law in (1.0, Uniform(0.5, 1.5), Gamma(1.0, 0.5), LogNormal(1.0, 0.2), LogNormal(1.0, 0.6)):
+        model = BooleanSpheres(radius=law, volume_fraction=0.3)
+        assert model.covariance(0.0) == pytest.approx(0.3, abs=1e-5)
+        slope = (model.covariance(0.0) - model.covariance(1e-5)) / 1e-5
+        assert slope == pytest.approx(model.theory()["specific_surface"] / 4.0, rel=1e-4)
+        h = np.linspace(0.0, 2.0 * model.radius.upper(), 20001)
+        excess = np.trapezoid(4.0 * math.pi * h**2 * (model.covariance(h) - 0.3**2), h)
+        assert model.integral_range() == pytest.approx(excess / (0.3 * 0.7), rel=1e-6)
+    # E[K_R(h)] = 4π/3 E[R³; 2R > h] - π h E[R²; 2R > h] + π h³/12 P(2R > h)
+    law, h = model.radius, np.linspace(0.0, 6.0, 25)[1:]
+    m0, m2, m3 = (math.exp(k * law.mu + 0.5 * (k * law.sigma) ** 2)
+                  * norm.cdf((law.mu + k * law.sigma**2 - np.log(0.5 * h)) / law.sigma)
+                  for k in (0, 2, 3))  # fmt: skip
+    grain = 4.0 * math.pi / 3.0 * m3 - math.pi * h * m2 + math.pi * h**3 / 12.0 * m0
+    exact = 1.0 - 2.0 * 0.7 + 0.7**2 * np.exp(model.theta * grain)
+    np.testing.assert_allclose(model.covariance(h), exact, rtol=0.0, atol=1e-5)
+    # thousands of measured sizes, each a value of the law
+    sizes = Uniform(0.5, 1.5).sample(np.random.default_rng(0), 5000)
+    measured = BooleanSpheres(Discrete(tuple(sizes), (1.0,) * 5000), volume_fraction=0.3)
+    h = np.linspace(0.0, 3.0, 1201)
+    excess = np.trapezoid(4.0 * math.pi * h**2 * (measured.covariance(h) - 0.3**2), h)
+    assert measured.integral_range() == pytest.approx(excess / (0.3 * 0.7), rel=1e-5)
+    # few spheres: the integral range tends to E[V²] / E[V]
+    for deviation, tolerance in ((0.2, 1e-4), (0.6, 5e-3)):
+        law = LogNormal(1.0, deviation)
+        few = BooleanSpheres(radius=law, volume_fraction=1e-6).integral_range()
+        exact = 4.0 * math.pi / 3.0 * law.moment(6) / law.moment(3)
+        assert few == pytest.approx(exact, rel=tolerance)
+
+
 def test_boolean_spheres_specific_surface_converges():
     model = BooleanSpheres(radius=1.0, volume_fraction=0.3)
     micro = model.generate(mg.Domain.cube(16.0), seed=4)

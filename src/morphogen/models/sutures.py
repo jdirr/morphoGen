@@ -76,6 +76,7 @@ from morphogen.models.base import Microstructure, Model, param, register, regist
 from morphogen.orientations import matrix_to_euler
 from morphogen.seeding import SeedLike, make_rng
 
+#: The waveforms of the interface (see the module)
 WAVEFORMS = ("triangle", "trapezoid", "sine", "jigsaw", "hierarchical")
 BONE, SEAM = 0, 1
 

@@ -2,10 +2,13 @@
 
 import numpy as np
 import pytest
+from scipy import ndimage
 
 import morphogen as mg
+from morphogen.kernels.distances import distance_map
 from morphogen.kernels.rsa import random_sequential_addition
 from morphogen.kernels.union import UnionAccelerator
+from morphogen.models.union import PrimitiveUnion
 from morphogen.primitives import Segments, Spheres, with_periodic_images
 
 
@@ -60,6 +63,27 @@ def test_rasterization_matches_brute_force(rng, round_caps):
     np.testing.assert_allclose(acc.signed_distance(pts), np.clip(ref_pts, -0.6, 0.6), atol=1e-9)
 
 
+@pytest.mark.parametrize("periodic", [True, False])
+def test_sections_are_searched_in_small_cells(rng, periodic):
+    """An image one voxel thick, that voxel as deep as the box: its pixels are those of the
+    points at their centres, and each is searched in a cell of the size of the primitives, not
+    among all of them."""
+    spheres, seg = _random_primitives(rng, True)
+    micro = PrimitiveUnion(mg.Domain.cube(10.0, periodic=periodic), spheres, seg)
+    for shape in ((40, 40, 1), (40, 1, 30), (1, 40, 40), (1, 1, 1)):
+        grid = micro.domain.grid(shape)
+        for supersampling in (1, 2):
+            image = micro.voxelize(grid=grid, supersampling=supersampling)
+            (cells,) = micro._cache.values()
+            assert cells.cell_n.min() > 3
+            if supersampling == 1:
+                assert np.array_equal(image.data.ravel() == 1, micro.contains(grid.center_points()))
+            else:
+                fine = micro.voxelize(grid=micro.domain.grid([2 * n for n in shape])).data
+                blocks = fine.reshape([k for n in shape for k in (n, 2)]).mean(axis=(1, 3, 5))
+                np.testing.assert_allclose(image.data, blocks)
+
+
 def test_supersampling_counts_sub_voxels(rng):
     spheres = Spheres(rng.uniform(0, 4, (5, 3)), rng.uniform(0.5, 1.0, 5))
     lo, hi = np.zeros(3), np.full(3, 4.0)
@@ -97,6 +121,27 @@ def test_periodic_images_reproduce_the_torus(rng):
         foot = s.start[None] + u[..., None] * ab[None]
         inside |= np.any(np.linalg.norm(pts[:, None] - foot, axis=2) <= s.radii[None], axis=1)
     assert np.array_equal(acc.inside(pts), inside)
+
+
+@pytest.mark.parametrize("periodic", [False, True, (True, False, True)])
+@pytest.mark.parametrize("shape", [(11, 10, 9), (12, 1, 7), (1, 1, 8), (2, 2, 2)])
+def test_distance_maps_are_those_of_the_tiled_box(rng, shape, periodic):
+    """Against SciPy's transform of the box between copies of itself along its periodic
+    axes: equal for cubic voxels (roots of whole numbers), to rounding for the others."""
+    flags = np.broadcast_to(periodic, 3)
+    width = [(n, n) if f else (0, 0) for n, f in zip(shape, flags, strict=True)]
+    middle = tuple(slice(a, a + n) for (a, _), n in zip(width, shape, strict=True))
+    for spacing in ((1.0, 1.0, 1.0), (0.5, 0.7, 1.3)):
+        for fraction in (0.05, 0.3, 0.8):
+            inside = rng.random(shape) < fraction
+            inside.flat[rng.integers(inside.size)] = True
+            tiled = ndimage.distance_transform_edt(~np.pad(inside, width, mode="wrap"),
+                                                   sampling=spacing)[middle]  # fmt: skip
+            found = distance_map(inside, spacing, periodic)
+            if spacing[0] == spacing[1]:
+                assert np.array_equal(found, tiled)
+            np.testing.assert_allclose(found, tiled, rtol=1e-14)
+    assert np.isinf(distance_map(np.zeros(shape, dtype=bool), 1.0, periodic)).all()
 
 
 def test_rsa_kernel_places_non_overlapping_spheres(rng):

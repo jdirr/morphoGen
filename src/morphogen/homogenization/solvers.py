@@ -43,7 +43,16 @@ from morphogen.stopping import checkpoint
 
 log = logging.getLogger("morphogen")
 
+#: The number of unknowns up to which ``auto`` is ``direct`` (``amg`` above)
 DIRECT_LIMIT = 6_000
+#: The sparse LU keeps the pivot of the diagonal, which the ordering of the unknowns has
+#: chosen for the least fill, unless it is below this share of the largest entry of its
+#: column. The default of SuperLU (1: the largest entry) leaves the diagonal of a stiffness
+#: matrix often, the more the larger the ratio of the bulk to the shear modulus: on a cell
+#: filled with a rubber (9,868 unknowns, 10-node elements) the factors hold 28.1 million
+#: values instead of 7.7 for K/G = 3,800 (12 times the time) and 11.6 for K/G = 50, with
+#: the same residual (1e-13 to 1e-14)
+PIVOT = 0.1
 #: A multigrid preconditioner kept from a step of a loading path to the next is built again
 #: when the iterations that a solve takes for a decade of its residual have grown by this
 #: factor since it was built (:meth:`LinearSolver.worn`): building it costs as much as
@@ -1040,7 +1049,10 @@ class LinearSolver:
             pass
         elif method == "direct":
             self._lu = spla.splu(
-                self.matrix.tocsc(), permc_spec="MMD_AT_PLUS_A", options={"SymmetricMode": True}
+                self.matrix.tocsc(),
+                permc_spec="MMD_AT_PLUS_A",
+                diag_pivot_thresh=PIVOT,
+                options={"SymmetricMode": True},
             )
         elif method == "amg":
             if coarse is not None:

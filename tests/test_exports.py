@@ -116,7 +116,8 @@ def test_damask_and_neper(tmp_path):
     ).generate(mg.Domain.cube(1.0, periodic=True), seed=1)
     labels = tess.labels((10, 10, 10))
     cu = Material.cubic(168.4e9, 121.4e9, 75.4e9)
-    vti, mat = io.write_damask(tmp_path / "g", labels, tess.orientations, materials={1: cu})
+    vti, mat = io.write_damask(tmp_path / "g_L1.6", labels, tess.orientations, materials={1: cu})
+    assert [vti.name, mat.name] == ["g_L1.6.vti", "g_L1.6_material.yaml"]
     grid = io.load_image(vti, "material")
     used = np.unique(labels.data)
     assert np.array_equal(used[grid.data], labels.data)

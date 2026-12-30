@@ -164,6 +164,43 @@ columnar grains of seeds of the plane in their plane, `plane: true` the section 
 structure at `mesh.z`, and `homogenization.plane` chooses the hypothesis;
 `morphogen homogenize` takes `--plane` and `--z`.
 
+### Specimens between two grips
+
+A tested sheet is a few cells between two grips, and a camera reads its Poisson's ratio between a few
+marks. `PlaneSpecimen` pulls the sheet in plane stress, in small or large displacements, and gives the
+ratio between the same marks; `PlaneCell` gives it in the infinite lattice, with the homogenized
+moduli ([theory notes](theory.md) §428):
+
+```python
+import numpy as np
+
+import morphogen as mg
+from morphogen.homogenization import Material, PlaneCell, PlaneSpecimen
+from morphogen.mesh.triangles import section_mesh
+from morphogen.models.ribs import lattice_ribs, rib_piece
+
+lattice = mg.models.AuxeticLattice(
+    rib_length=1.0, angle=-30.0, length_ratio=2.0, thickness=0.2, corner_radius=0.05
+)
+centre = np.array([0.75, 0.25]) * lattice.period  # of a cell
+window = {"lower": centre - [0.87, 1.5], "upper": centre + [0.87, 1.5]}
+part = rib_piece(lattice_ribs(lattice, **window), 0.2, corner_radius=0.05, **window)
+mesh = section_mesh(part, size=0.1, phases="solid", order=2)
+polymer = Material(young=2000.0, poisson=0.35)
+pulled = PlaneSpecimen(mesh, polymer).elongate([0.1, 0.2, 0.3], large=True)
+corners = centre + np.array([[-0.866, 1.0], [0.866, 1.0]])
+apexes = centre + np.array([[0.0, -0.5], [0.0, 0.5]])
+print(pulled.forces, pulled.poisson(corners, apexes), pulled.largest_strain())
+
+cell = section_mesh(lattice.generate(lattice.cell_domain(1)), size=0.1, phases="solid", order=2)
+infinite = PlaneCell(cell, polymer)
+print(infinite.poisson(corners, apexes))  # between the marks
+print(infinite.moduli()["nu21"])  # homogenized
+```
+
+The two last ratios differ by the lengths that they refer to: say which one a number is. The
+[printed bow-tie cells](case_printed_auxetics.md) show what the places of the marks change.
+
 ## Periodic plates
 
 A plate periodic in its plane — a sandwich panel over a honeycomb core, a laminate, a plate
@@ -506,6 +543,20 @@ dynamic, with their couplings:
   two bounds, from the `toughness` of the phases (of the cleavage planes of the grains too)
   and of their `interfaces`. It needs no elastic moduli; RVE studies can take it
   (`crack_energy.energy`, `crack_energy.energy_x`; [Fracture](fracture.md#effective-crack-energy)).
+* The toughness of the planes of the cell for cracks that stay in them (`crack_front`, with the
+  options `homogenization.crack_front`): what a load must supply to drive a front past the tough
+  places that hold it, for each normal and direction of growth, beside the mean toughness of the
+  plane; what a specimen of a given stiffness measures; the toughness of a wide specimen and the
+  width of one that measures it to a given error. With `bridges: true`, the fronts go round the
+  places that are too tough to break at once, and leave them behind as bridges. No elastic moduli
+  either (`crack_front.toughness`, `crack_front.toughness_zx`;
+  [Fracture](fracture.md#a-crack-front-held-by-tough-places)).
+* The load of the first crack of a section with pores (`crack_onset`, with the options
+  `homogenization.crack_onset`; the finite elements of the meshes of the plane): the crack that
+  leaves the edge of a pore once it meets both the strength and the toughness of the solid, of one
+  phase or of several, its length, its place and its angle, for any macroscopic stresses and several
+  sizes of the cell (`crack_onset.load_y`;
+  [Fracture](fracture.md#the-onset-of-a-crack-at-a-notch-a-hole-or-a-pore)).
 * Magnetoelastic coupling at finite strains (magnetorheological elastomers): the
   magnetostriction of a free rod along the field or of a thin film across it
   (`magnetostriction`, `specimen`) and the shear modulus of the film between the plates
@@ -839,8 +890,11 @@ conductivities, permittivity and diffusivity on the same voxels),
 `homogenization_acoustic_foam` (Darcy's permeability and the acoustic parameters of an
 open-cell foam), `magnetorheological_elastomer` (its magnetization curve, magnetostriction
 and stiffening in a field), `homogenization_magnet` (the magnetic domains of a
-nanocrystalline magnet along its hysteresis loop) and `homogenization_crack_energy` (the
-effective crack energy of a ply across its fibres). The templates of the loading paths are in
+nanocrystalline magnet along its hysteresis loop), `homogenization_crack_energy` (the
+effective crack energy of a ply across its fibres), `homogenization_crack_front` (the toughness
+of a solid with tough balls and the size of its specimens), `homogenization_bridged_front` (that of
+a solid with balls so tough that they bridge the crack) and `homogenization_crack_onset` (the first
+crack of a porous glass and its size effect). The templates of the loading paths are in
 [Behaviours along loading paths](behaviours.md), those of the RVE studies in
 [Size of the representative volume](rve.md), and the [gallery](gallery.md) shows every
 template with its image.

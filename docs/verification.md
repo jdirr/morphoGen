@@ -100,7 +100,8 @@ Three public datasets of other groups are fetched at run time and computed again
   sphere pack identified, and its formation factor set against the codes of the paper
   (`examples/images_to_models.py`, the [tutorial from images to models](tutorial_images.md)).
 - **Diggle's heather** (Diggle 1981): the Boolean model of discs of its mosaic found again,
-  against Diggle's fit (`examples/heather.py`).
+  against Diggle's fit, and rejected by the global envelope test, as Ripley (1988) had argued
+  (`examples/heather.py`).
 
 Models and methods were also checked against the literature: the papers of the kirigami of
 the Archimedean tilings, the closed forms of stochastic geometry (Chiu et al. 2013), the
@@ -233,8 +234,21 @@ The case studies that compare are written so that each step can be checked:
   and the ranges of strain they were not fitted to (`cross_validate`), and read only up to
   the stretch where they stop rising (`stable_range`): within the range of the fit they
   miss by a few per cent, beyond it by up to 80 %. Yeoh's law, identified from the measured
-  fields of a T-shaped specimen, predicts the dumb-bells within 5 to 7 %; Mooney and Rivlin's
-  is not determined by that test, and the published parameters are not found again.
+  fields of a T-shaped specimen, has the shape of the curves of the dumb-bells within 3 %, but
+  comes out 1.3 times softer, a gap that the record does not explain. Mooney and Rivlin's law,
+  published for it, leaves more than half of the balance of the specimen: the adhesive does not
+  follow it. The scale of the images is measured in them, 32.5 µm per pixel for 21 in the table of
+  the paper.
+* The laws of a real steel strip crossed by a laser weld, from its measured fields
+  (`morphogen.validation.welded_sheets`, [theory notes](theory.md) §435; the data of Harte 2020):
+  the law of the plate beside the weld is that of the plate alone, tested apart, within 1.5 %; the
+  zone softened by the heat has its own; the metal of the weld stays elastic, and the test does not
+  give its law.
+* Steel sheets with a corrugated track hardened by laser (`morphogen.validation.corrugated_sheets`,
+  [theory notes](theory.md) §440; Wang 2022, read off the figures of the thesis): the laws of the
+  thesis give the strain maps to about 0.5 % of strain, up to a mean strain of 6 %, but the forces of
+  the six samples are 1.15 to 1.22 times the computed ones at 4.5 %. The track alone cannot make up
+  for it; a factor common to the two metals does, and its cause is not known.
 * The laws of simulated notched sheets, known, from their fields measured through the images of
   virtual cameras (`morphogen.validation.notched_sheets`, [theory notes](theory.md) §404; the
   data of Marek 2026, made with another finite element code): the flow curve of a von Mises steel
@@ -267,6 +281,18 @@ The case studies that compare are written so that each step can be checked:
   outside twice their validation uncertainty. The fracture energies come from the literature;
   the loss of stiffness of the printed specimens is not explained by the pores that their
   density gives.
+* [A printed lattice under a falling weight](case_drop_tower.md): the drop-tower tests of Zhai et
+  al. (2026) at three speeds. Nothing is fitted on the tests, but the mass and the speeds of the
+  weight are inferred, and one of two readings of the polymer is chosen on the paper's own
+  computations. The peak forces are 26, 26 and 15 % too high, 1.3, 1.0 and 0.6 times the validation
+  uncertainty, most of which is that of the thickness of the ribs, assumed. Their growth with the
+  speed, which the buckling of the ribs governs, is within 10 % of the tests.
+* [Printed bow-tie cells](case_printed_auxetics.md): the Poisson's ratio of the nine auxetic cells
+  of Giorleo et al. (2026) from their drawing, without a fitted number, between marks placed as on
+  the photographs. 11 of the 12 series of cells of 30 and 40 mm lie within twice their validation
+  uncertainty, 3 of the 6 of 20 mm, which widen 1.5 times more than the model on the photograph
+  that shows it best. The stiffness with continuous fibres is 16 % too high on average, for a path
+  of the filament read on a picture of the article.
 * [A closed-cell aluminium foam](case_alsi_foam.md): the stiffness of the cores of three
   plates of an AlSi10Mg foam computed from their scans, between platens as tested, against
   their compression tests and the paper's own computations (Schlüter et al. 2026). The
@@ -409,6 +435,56 @@ The case studies that compare are written so that each step can be checked:
   Pores packed as in the paper, with the gaps seen on its figure, give 0.880 ± 0.009, 0.556 ±
   0.021, 0.406 ± 0.012 and 0.302 ± 0.006 at 5, 25, 40 and 50 %, for one cell each at 0.871, 0.535,
   0.412 and 0.305.
+* The front of a crack held by the tough places of its plane (`morphogen.fracture.front` and
+  `front_size`, [theory notes](theory.md) §436 and §437): layers, bands and waves of toughness in
+  closed form; the front relaxed under a constant load, which passes at 1.006 times the toughness
+  found and stops at 0.994; the excess of a wide front in a medium of weak disorder, 0.42 ± 0.03
+  times the variance for 0.44 (Démery, Lecomte & Rosso 2014); the exponent of the roughness, 0.39 ±
+  0.06 for 0.390 (Rosso & Krauth 2002). The front between two arms: the finite elements of Legrand
+  et al. (2011) within 1 %, 2 % for the shortest wave, and ours in three dimensions within 3 %
+  (`tests/split_beam.py`). Against the peeling of glass plates across four strips (Patinet et al.
+  2013), 8 % on average from the finite elements of the authors, for 37 % with a thick body; the
+  toughest strip 14 % too low, beyond the first order. The rectangular obstacles of Gao & Rice
+  (1989) in closed form, deep ones within 0.05 % and shallow ones within 1 %. How tough an obstacle
+  may be, by fronts of any shape (`tests/any_front.py`, finite perturbations): the same toughness
+  within 0.1 % for a row of discs three times as tough as the rest, 1 to 3 % less at six times; from
+  some eight times on (thirteen for close discs) the front goes round them, at a K 2 to 4 % above
+  those published by Fares (1989) and Bower & Ortiz (1991).
+* A front that goes round the tough places and leaves them behind as bridges
+  (`morphogen.fracture.front_bridges`, [theory notes](theory.md) §444). The energy release rates of
+  a round island and of a straight ligament behind a front, in closed form, within 1.5 and 4 %; the
+  loads of a straight front with open strips across its path, in closed form, within 1.5 %; that
+  which takes a front past a row of unbreakable discs, by the finite perturbations above, within
+  1 %; the energy spent over a period, the mean toughness of the plane, within 1 %. Against the
+  curves of Bower & Ortiz (1991): seven rows of bridges, loads 2 to 3 % higher; discs that break in
+  their turn, the same loads within 2.5 % with their rule (a bridge breaks at once, by the mean of
+  `K` along its edge), 0 to 12 % lower in `K` where the front recedes into the bridge by the energy
+  released at each point of its edge.
+  Against the loads that Mower & Argon (1995) measured on an epoxy that breaks across rows of
+  polymer rods and spheres, nothing fitted: the front goes round them and leaves them whole, as it
+  did, and the largest `K` is 4 % above to 14 % below the one measured. Rods that stay bonded hold
+  more than this front, since the arms of the specimen stiffen it: finite elements of the beam in
+  three dimensions give the loads measured within 6 % until the front has advanced by a diameter.
+* The onset of a crack by strength and energy together (`morphogen.fracture.onset`, [theory
+  notes](theory.md) §439), nothing fitted: the critical intensities of notches in PMMA within 2 % of
+  Leguillon's (2002); 38 tests of notches in seven materials, gathered by Tanné et al. (2018), at
+  −2 % on average, 7 % in absolute value and 24 % at the most; plates of PMMA and of polystyrene
+  with a hole of 0.5 to 4 mm (Sapora et al. 2018) broken 6 to 11 % too early and within 6 %; 44
+  notched beams of PMMA in bending (Dunn et al. 1997), 14 % too low with a sharp root, 4 % with a
+  root of the largest radius that they give. Not predicted with the data of their authors: the plates
+  with a hole of Li & Zhang (2006), 21 to 37 % too low (1 to 12 % with the toughness of another
+  PMMA). The
+  finite elements against the closed forms within 0.5 %; the first crack of fourteen porous cells
+  at five sizes, against some 300 lines of each and lines from everywhere along the pores: within
+  0.5 % of the least load known in 68 cases of 70, 0.9 and 1.9 % above it in the others; that of
+  25 bodies with sharp corners at four sizes, against the cracks from every corner in every
+  direction: at most 0.6 % above the least load.
+* Germs set off by a front (`morphogen.models.triggered`, [theory notes](theory.md) §438): the
+  conics of the boundaries, the speeds of regular arrays and the limit of square fronts
+  (Hammersley's process) in closed form. The acceleration of the cracks of PMMA by their
+  microcracks, up to a factor of two, is that reconstructed by Guerra et al. (2012) within 5 %, all
+  the germs being set off at the mean distance measured; their law of the distances, drawn at
+  random, gives up to 14 % too much.
 * [The grains of printed IN625, grown from the scan](theory.md) (§355): the melt pool of single
   tracks measured by NIST, and no other data, give the columns and the `<100>` texture of the two
   scans of AMB2022-04, but grains a third to twice too wide and about twice too tall. One density
