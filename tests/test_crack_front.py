@@ -1,14 +1,14 @@
 """The front of a crack that crosses a plane of uneven toughness (morphogen.fracture.front) and
 the size of the specimens that measure it (morphogen.fracture.front_size; theory.md §436, §437).
 
-Exact references: homogeneous planes, layers across the path, bands along it (the mean toughness
-and the shape of the front), the mean of the energy release rate along any front, a single wave to
-the second order, the balance of the energy, the growth of a straight front in time, obstacles with
+Exact references: homogeneous planes, layers across the path, bands along it (the mean toughness and
+the shape of the front), the mean of the energy release rate along any front, a single wave to the
+second order, the balance of the energy, the growth of a straight front in time, obstacles with
 straight edges (Gao & Rice 1989). Independent algorithms: the relaxation of the front under a
-constant load, and a bisection on this load; fronts of any shape (any_front.py). Published: the
-closed form of Demery, Lecomte & Rosso (2014) for weak disorder, the roughness exponent of Rosso &
-Krauth (2002), the glass plates of Patinet et al. (2013), the rows of discs of Fares (1989) and of
-Bower & Ortiz (1991).
+constant load, and a bisection on this load; fronts of any shape (any_front.py); finite elements of
+a beam split by a wavy front (split_beam.py). Published: the closed form of Demery, Lecomte & Rosso
+(2014) for weak disorder, the roughness exponent of Rosso & Krauth (2002), the glass plates of
+Patinet et al. (2013), the rows of discs of Fares (1989) and of Bower & Ortiz (1991).
 """
 
 import csv
@@ -34,6 +34,7 @@ from morphogen.fracture.front_size import EXPONENT, _law
 from morphogen.homogenization import homogenize
 from morphogen.homogenization.materials import Material
 from morphogen.image import VoxelImage
+from split_beam import SplitBeam, grid
 
 
 def discs(nx, n, diameter, contrast, seed=0, fraction=0.3):
@@ -71,9 +72,9 @@ def test_a_wave_of_toughness_along_the_path(arm):
     k = 2 * math.pi / n
     gamma = np.tile(1 + wave * np.cos(k * (np.arange(n) + 0.5)), (8, 1))
     options = {} if arm is None else {"kernel": plate_kernel(arm)}
-    front = CrackFrontProblem(gamma, **options).solve(step=1 / 64)
+    front = CrackFrontProblem(gamma, **options).solve(step=1 / 128)
     assert front.toughness == pytest.approx(1.0, rel=2e-3)
-    stiffer = 1.0 if arm is None else 1 + 3 / (1 + 13 * (k * arm) ** (4 / 3))
+    stiffer = 1.0 if arm is None else -float(plate_kernel(arm)(k)) / k
     shape = front.front() - front.front().mean()
     exact = -wave * np.cos(k * (np.arange(n) + 0.5)) / (k * stiffer)
     assert shape == pytest.approx(exact, abs=0.03 * wave / (k * stiffer) + 1 / 64)
@@ -486,11 +487,70 @@ def test_the_roughness_of_the_front():
     assert (-slope - 1) / 2 == pytest.approx(0.39, abs=0.06)
 
 
+def test_the_front_between_two_arms():
+    """``plate_kernel`` against the factors of Wiener and Hopf by quadrature, for the stiffness of
+    a layer solved here from its stress function; its limits; the finite elements of Legrand et al.
+    (2011), within 1 % (2 % for the last), and the formula that they fit to them, within 4 %."""
+
+    def layer(h):
+        """The traction over the opening of the crack, over that of a thick body, for a wave of the
+        number 1: the stress function ``cosh y + b (y cosh y - sinh y) + d y sinh y``, without
+        traction on the free side ``y = h``, whose third derivative at 0 is ``2 b``."""
+        if h < 0.01:  # an arm that bends
+            return h**3 / 6
+        c, s = math.cosh(h), math.sinh(h)
+        return 1 / np.linalg.solve([[h * c - s, h * s], [h * s, s + h * c]], [-c, -s])[0]
+
+    def waves(log_t, kh):
+        t = math.exp(log_t)
+        return t * math.log(layer(min(math.hypot(t, kh), 20.0)) / layer(min(t, 20.0)))
+
+    kernel = plate_kernel(0.5)
+    for kh in (0.1, 1.0, 5.0, 30.0):
+        integral = sum(integrate.quad(waves, a, a + 2, (kh,), epsabs=1e-9)[0]
+                       for a in range(-14, 4, 2))  # fmt: skip
+        assert -kernel(kh / 0.5) == pytest.approx((kh + 2 / math.pi * integral) / 0.5, rel=1e-3)
+    k = np.geomspace(1e-3, 1e3, 40)
+    fit = k * (1 + 3 / (1 + (0.5 * k) ** (4 / 3) / 3))
+    assert fit == pytest.approx(-kernel(k), rel=0.04)
+    k = 4 * math.pi * np.array([0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 16, 32])
+    elements = [1.877, 1.774, 1.572, 1.116, 0.816, 0.657, 0.563, 0.532, 0.521, 0.519]  # (fig. 9)
+    assert -kernel(k) / (2 * k) == pytest.approx(elements, rel=0.02)
+    assert kernel(np.array([0.0, -2.0]))[0] == 0 and kernel(-2.0) == kernel(2.0)
+    assert kernel(1e-4) == pytest.approx(-4e-4, rel=1e-3)
+    assert kernel(1e4) + 1e4 == pytest.approx(-4.043 / 0.5, rel=1e-3)
+
+
+@pytest.mark.parametrize("kh", [1.0, 5.0])
+def test_finite_elements_of_a_front_between_two_arms(kh):
+    """A wavy front, its wavelength 2 and its height 0.1, in a slice of a beam split in two arms
+    (split_beam.py): what it takes off the deflection for the same area gives its response, that of
+    ``plate_kernel`` within 4 %."""
+    k, h, step = math.pi, kh / math.pi, 1 / 16
+    near, most = np.arange(-4, 5) * step, 0.6 * h + 0.2
+    x = np.r_[grid(near[0], -max(8 * h, 2), step, most=most)[::-1], near,
+              grid(near[-1], max(6 * h, 2.4), step, most=most)]  # fmt: skip
+    z = np.arange(17) * step
+    beam = SplitBeam(x, np.r_[0, grid(0, h, min(step, h / 6), most=h / 4)], z, wall=True)
+    passed = x[:, None] < 0.1 * np.cos(k * z)
+    area, wavy = beam.open(passed)
+    straight = [beam.open(np.repeat(x[:, None] < a * step, 17, axis=1)) for a in (-0.5, 0.5, 1.5)]
+    areas, deflections = np.transpose(straight)
+    second, slope, same = np.polyfit(areas - area, deflections, 2)
+    across = beam.area[0] / beam.area[0].sum()
+    front = (beam.area * passed).sum(axis=0) / across  # (the steps of the nodes)
+    spread = across @ (front - across @ front) ** 2
+    # G, the slope of the deflection, grows with the length of the crack under a given force
+    response = (2 * (wavy - same) / spread - 2 * second) / slope
+    assert response == pytest.approx(float(plate_kernel(h)(k)), rel=0.04)
+
+
 def test_published_strips_on_glass_plates():
-    """Patinet et al. (2013): strips on the path of a crack between two glass plates of 0.7 mm.
-    The front that they measured, read with the kernel of the plate, gives the energies of the
-    strips (J/m2) within some 17 % of their finite elements, against 37 % for a thick body (whose
-    values and those of a thin plate, published, give the shape of the front)."""
+    """Patinet et al. (2013): strips on the path of a crack between two glass plates of 0.7 mm,
+    thin against their width. The front that they measured, read with the kernel of the plates,
+    gives the energies of the strips (J/m2) within some 8 % of their finite elements, against 37 %
+    for a thick body (whose values and those of a thin plate, published, give the shape of the
+    front)."""
     arm, length = 0.7, 25.0  # mm: the arms, the crack
     samples = (  # the widths of the plate and of the strip (mm), its energy by three models
         (38, 2.82, 0.35, 0.46, 0.32),
@@ -499,11 +559,12 @@ def test_published_strips_on_glass_plates():
         (29.5, 3.2, 4.63, 2.23, 4.09),
     )
 
-    def thin(k):
-        x = np.minimum(2 * k * length, 500.0)
-        return 2 / length * (x * np.cosh(x) - np.sinh(x)) / (x - np.sinh(x))
+    def thin(k):  # a thin plate, for a crack of this length: -4 |k| when it is long
+        x = 2 * k * length
+        fade = 2 * x * np.exp(-x) / (1 + np.exp(-2 * x))
+        return -2 / length * (x - np.tanh(x)) / (np.tanh(x) - fade)
 
-    kernels = (thin, lambda k: -k - 4 / length, lambda k: plate_kernel(arm)(k) - 4 / length)
+    kernels = (thin, lambda k: -k - 4 / length, lambda k: thin(k) + 4 * k + plate_kernel(arm)(k))
     errors = []
     for width, strip, elements, body, plate in samples:
         n = 2048
@@ -517,7 +578,7 @@ def test_published_strips_on_glass_plates():
         ours = mean + (plate - mean) * share[2]
         errors.append([abs(value / elements - 1) for value in (ours, body)])
     ours, body = np.mean(errors, axis=0)
-    assert ours < 0.2 and body > 1.8 * ours
+    assert ours < 0.09 and body > 4 * ours
 
 
 # --- in time -------------------------------------------------------------------------------------

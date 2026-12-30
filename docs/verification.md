@@ -414,14 +414,16 @@ The case studies that compare are written so that each step can be checked:
   closed form; the front relaxed under a constant load, which passes at 1.006 times the toughness
   found and stops at 0.994; the excess of a wide front in a medium of weak disorder, 0.42 ± 0.03
   times the variance for 0.44 (Démery, Lecomte & Rosso 2014); the exponent of the roughness, 0.39 ±
-  0.06 for 0.390 (Rosso & Krauth 2002). Against the peeling of glass plates across four strips
-  (Patinet et al. 2013), the kernel of plates errs by 17 % on average, for 37 % with that of a thick
-  body: the three weaker strips within 16 %, the toughest one a third too low, beyond the first
-  order. The rectangular obstacles of Gao & Rice (1989) in closed form, deep ones within 0.05 % and
-  shallow ones within 1 %. How tough an obstacle may be, by fronts of any shape (`tests/any_front.py`,
-  finite perturbations): the same toughness within 0.1 % for a row of discs three times as tough as
-  the rest, 1 to 3 % less at six times; from some eight times on (thirteen for close discs) the front
-  goes round them, at a K 2 to 4 % above those published by Fares (1989) and Bower & Ortiz (1991).
+  0.06 for 0.390 (Rosso & Krauth 2002). The front between two arms: the finite elements of Legrand
+  et al. (2011) within 1 %, 2 % for the shortest wave, and ours in three dimensions within 3 %
+  (`tests/split_beam.py`). Against the peeling of glass plates across four strips (Patinet et al.
+  2013), 8 % on average from the finite elements of the authors, for 37 % with a thick body; the
+  toughest strip 14 % too low, beyond the first order. The rectangular obstacles of Gao & Rice
+  (1989) in closed form, deep ones within 0.05 % and shallow ones within 1 %. How tough an obstacle
+  may be, by fronts of any shape (`tests/any_front.py`, finite perturbations): the same toughness
+  within 0.1 % for a row of discs three times as tough as the rest, 1 to 3 % less at six times; from
+  some eight times on (thirteen for close discs) the front goes round them, at a K 2 to 4 % above
+  those published by Fares (1989) and Bower & Ortiz (1991).
 * A front that goes round the tough places and leaves them behind as bridges
   (`morphogen.fracture.front_bridges`, [theory notes](theory.md) §444). The energy release rates of
   a round island and of a straight ligament behind a front, in closed form, within 1.5 and 4 %; the

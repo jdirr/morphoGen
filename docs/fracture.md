@@ -113,8 +113,9 @@ shapes = crack.fronts(20)  # the front at twenty stages
 toughness of its phases and of their interfaces as the crack energy takes them, and
 `front_toughness` several planes and directions of growth at once. `growth="-x"` turns the crack
 back: a plane of triangles is not as tough both ways. `kernel=plate_kernel(arm)` is the front of a
-specimen whose arms are not thick against the spacing of the obstacles, and `drive` its growth in
-time at a load rate, smooth or by jumps.
+specimen split in two arms of a given height, stiffer than in a thick body: 1.6 times for arms as
+high as the spacing of the obstacles, by a fifth still at three times this height. `drive` is its
+growth in time at a load rate, smooth or by jumps.
 
 **How large must the specimens be?** The narrower a specimen, the further apart what a dead load
 measures (the largest resistance on the way) and what stiff grips measure (its mean).

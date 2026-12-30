@@ -42712,24 +42712,43 @@ pinning; the last an upper estimate, without any detour. The crack of a real sol
 the nearer to the last the weaker the contrast.
 
 **Plates.** Where the arms of the specimen are not thick against the spacing of the obstacles, the
-front is stiffer (Legrand et al. 2011, as Patinet et al. 2013 give it):
-$J_k = -|k|\,[1 + 3/(1 + 13\,|kh|^{4/3})]\,a_k$, from $-|k|$ for thick arms ($h$, the thickness of
-each) to $-4|k|$ for thin ones (`plate_kernel`). Check: Patinet et al. (2013) peel glass plates of
-0.7 mm across a strip where they adhere less or more, and deduce the energy of the strip from the
-shape of the front. Its value (J/m²) by their finite elements, by the thick body and the thin plate
-that they publish, and by this kernel (cracks of 20 and 30 mm):
+front is stiffer (Legrand et al. 2011). Between two arms of height $h$, the plane of the crack
+resists an opening that varies as a wave of number $q$ with $\tfrac14 E' q\,F(qh)$ instead of
+$\tfrac14 E' q$:
+
+$$F(x) = \frac{\sinh^2 x - x^2}{\sinh x\,\cosh x + x},$$
+
+$x^3/6$ for long waves (the arms bend) and 1 for short ones. The factors of Wiener and Hopf, for
+each wave along the front, then give the first order exactly when the load is a moment applied far
+from the front (`plate_kernel`):
+
+$$\frac{J_k}{a_k} = -|k| - \frac2\pi\int_0^\infty \ln\frac{F(h\sqrt{t^2 + k^2})}{F(ht)}\,dt,$$
+
+from $-|k| - 4.04/h$ for thick arms to $-4|k|$ for thin ones. The finite elements of Legrand et al.
+(their figure 9) are within 1 % of it, 2 % for the shortest wave, and the formula that they fit to
+them, $-|k|\,[1 + 3/(1 + \tfrac13|kh|^{4/3})]$, within 4 %; finite elements written for the tests,
+within 3 %. The effect of the arms dies slowly. For a wave as long as the spacing of the obstacles,
+the front is 1.64 times stiffer than in a thick body when the arms are as high as this spacing, 1.21
+times when they are three times as high, and 1.06 times at ten.
+
+Check: Patinet et al. (2013) peel glass plates of 0.7 mm across a strip where they adhere less or
+more, and deduce the energy of the strip from the shape of the front. The plates are thin against
+the waves of the front ($kh$ of some 0.1), and the crack is not long against them: the kernel is
+that of a thin plate, for cracks of 20 to 30 mm, with the difference that the height of the arms
+makes to a long one. The energy (J/m²) by the finite elements of the authors, by the thick body and
+the thin plate that they publish, and by this kernel:
 
 | Strip | finite elements | thick body | thin plate | `plate_kernel` |
 | --- | --- | --- | --- | --- |
-| Weak, in a plate 38 mm wide | 0.35 | 0.46 | 0.32 | 0.38, 0.39 |
-| Tough, 40 mm | 1.57 | 1.13 | 1.52 | 1.38, 1.35 |
-| Tough, 49 mm | 1.86 | 1.16 | 1.75 | 1.66, 1.57 |
-| Very tough, 29.5 mm | 4.63 | 2.23 | 4.09 | 3.17, 3.06 |
+| Weak, in a plate 38 mm wide | 0.35 | 0.46 | 0.32 | 0.33 |
+| Tough, 40 mm | 1.57 | 1.13 | 1.52 | 1.50 |
+| Tough, 49 mm | 1.86 | 1.16 | 1.75 | 1.72 |
+| Very tough, 29.5 mm | 4.63 | 2.23 | 4.09 | 3.96 |
 
-The errors are 17 % on average instead of 37 % for the thick body. They are the largest for the last
-strip, several times as tough as what surrounds it, far beyond the first order. The formula supposes
-a crack much longer than the arms are thick; `CrackFrontProblem(kernel=...)` takes any other
-function of $k$.
+The errors are 8 % on average, for 7 % by the thin plate and 37 % by the thick body: these tests
+check the thin limit, not the passage from the one to the other. They are the largest for the last
+strip, several times as tough as what surrounds it, far beyond the first order.
+`CrackFrontProblem(kernel=...)` takes any other function of $k$.
 
 **In time.** `drive` integrates $\dot a = M\,[G(z) - \gamma]$ where it is positive (a crack does not
 heal), under $\bar G = G_0 + \dot G t - G'\bar a$: the model of Bonamy (2017, eqs. 15 and 16; Barés

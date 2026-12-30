@@ -60,8 +60,15 @@ the front and ``l_x`` along the growth (:func:`wide_front_toughness`). A front n
 
 **Plates.** The front of a crack at mid-thickness of a plate whose arms are not thick against the
 spacing of the obstacles is stiffer (Legrand, Patinet, Leblond, Frelat, Lazarus & Vandembroucq
-2011): ``J_k = -|k| [1 + 3 / (1 + 13 |k h|^(4/3))] a_k``, from ``-|k|`` for thick arms to ``-4
-|k|`` for thin ones (:func:`plate_kernel`); any other ``kernel`` is a function of ``k``.
+2011). Between two arms of height ``h`` the plane of the crack resists a wave of the number ``q``
+with ``q F(q h)`` instead of ``q``, ``F(x) = (sinh^2 x - x^2) / (sinh x cosh x + x)``, and the
+factors of Wiener and Hopf give the response (:func:`plate_kernel`)::
+
+    J_k / a_k = -|k| - (2 / pi) int_0^oo ln[F(h sqrt(t^2 + k^2)) / F(h t)] dt,
+
+from ``-|k| - 4.04 / h`` for thick arms to ``-4 |k|`` for thin ones. The finite elements of these
+authors are within 1 % of it, the formula that they fit to them, ``-|k| [1 + 3 / (1 + |k h|^(4/3)
+/ 3)]``, within 4 %. Any other ``kernel`` is a function of ``k``.
 
 **In time** (:meth:`CrackFrontProblem.drive`): ``da/dt = M [G(z) - gamma]`` where it is positive
 (a crack does not heal), under ``G = G_0 + rate t - G' a``. The mean speed is ``rate / G'``. The
@@ -244,17 +251,31 @@ def body_kernel(k):
     return -np.abs(np.asarray(k, dtype=float))
 
 
+def _arms(x):
+    """The stiffness of the plane of a crack between two arms of height one, over that of a thick
+    body, for waves of the number ``x``: ``(sinh^2 x - x^2) / (sinh x cosh x + x)``, ``x^3 / 6``
+    for long waves (arms that bend) and 1 for short ones."""
+    y, square = np.minimum(x, 40.0), x * x
+    fade = np.exp(-2.0 * y)
+    whole = ((1.0 - fade) ** 2 - 4.0 * y * y * fade) / (1.0 - fade * fade + 4.0 * y * fade)
+    above, below = 1.0 + square * (2 / 15 + square / 105), 1.0 + square * (1 / 3 + square / 15)
+    return np.where(x < 0.1, x * square / 6.0 * above / below, whole)  # (no cancellation)
+
+
 def plate_kernel(arm: float):
     """The response of the front of a crack at mid-thickness of a plate, whose two arms have the
-    thickness ``arm``: ``-|k| [1 + 3 / (1 + 13 |k arm|^(4/3))]`` (Legrand et al. 2011, for
-    arms much longer than thick), ``-4 |k|`` for thin arms and ``-|k|`` for thick ones. A
-    function of ``k``, for :class:`CrackFrontProblem`."""
+    thickness ``arm``, under a moment applied far from the front: ``-4 |k|`` for thin arms and
+    ``-|k| - 4.04 / arm`` for thick ones. A function of ``k``, for :class:`CrackFrontProblem`
+    (see the module)."""
     if not arm > 0:
         raise ValueError("plate_kernel: a positive thickness of the arms")
+    t = np.exp(np.arange(-30.0, 4.0, 0.4))  # (the integral over ln t, by the trapezoidal rule)
+    straight = np.log(_arms(t))
 
     def kernel(k):
         k = np.abs(np.asarray(k, dtype=float))
-        return -k * (1.0 + 3.0 / (1.0 + 13.0 * (k * arm) ** (4.0 / 3.0)))
+        waves = np.log(_arms(np.hypot(t, arm * k[..., None])))
+        return -k - 0.8 / (math.pi * arm) * ((waves - straight) @ t)
 
     return kernel
 
