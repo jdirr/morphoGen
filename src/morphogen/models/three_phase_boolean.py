@@ -27,7 +27,7 @@ from typing import ClassVar
 import numpy as np
 
 from morphogen._utils import check_positive
-from morphogen.distributions import Distribution
+from morphogen.distributions import Distribution, _blocks, _size_quadrature
 from morphogen.domain import Domain
 from morphogen.models.base import Model, param, register
 from morphogen.models.combination import Combined
@@ -81,15 +81,16 @@ class ThreePhaseBoolean(Model):
     # -- the moments of the balls ---------------------------------------------------------
 
     def _nodes(self, law: Distribution, n: int = 48):
-        r, w = law.quadrature(n)
+        r, w = _size_quadrature(law, n)
         r, w = np.asarray(r, dtype=float), np.asarray(w, dtype=float)
         return r, w / w.sum()
 
     def _outer(self):
-        """Nodes and weights of ``R1 + R2`` (independent laws)."""
+        """Nodes and weights of ``R1 + R2`` (independent laws), by blocks of core radii."""
         r1, w1 = self._nodes(self.core_radius, 24)
         r2, w2 = self._nodes(self.shell_thickness, 24)
-        return (r1[:, None] + r2[None, :]).reshape(-1), (w1[:, None] * w2[None, :]).reshape(-1)
+        for s in _blocks(len(r1), len(r2)):
+            yield (r1[s, None] + r2[None, :]).reshape(-1), (w1[s, None] * w2[None, :]).reshape(-1)
 
     def _mean_ball(self, nodes) -> float:
         r, w = nodes
@@ -106,11 +107,14 @@ class ThreePhaseBoolean(Model):
         ``x + h``."""
         r1, w1 = self._nodes(self.core_radius, 24)
         r2, w2 = self._nodes(self.shell_thickness, 24)
-        a = np.repeat(r1, len(r2))
-        b = a + np.tile(r2, len(r1))
-        w = np.repeat(w1, len(r2)) * np.tile(w2, len(r1))
         h = np.asarray(h, dtype=float)
-        return np.sum(w * (_ball(a) + _ball(b) - lens_volume(a, b, h[..., None])), axis=-1)
+        out = 0.0
+        for s in _blocks(len(r1), len(r2)):
+            a = np.repeat(r1[s], len(r2))
+            b = a + np.tile(r2, len(r1[s]))
+            w = np.repeat(w1[s], len(r2)) * np.tile(w2, len(r1[s]))
+            out = out + np.sum(w * (_ball(a) + _ball(b) - lens_volume(a, b, h[..., None])), axis=-1)
+        return out
 
     # -- probabilities ----------------------------------------------------------------------
 
@@ -122,7 +126,7 @@ class ThreePhaseBoolean(Model):
         q1 = math.exp(-(self.core_intensity + self.coated_intensity) * v1)
         v3 = self._mean_ball(self._nodes(self.grain_radius))
         q3 = math.exp(-(self.core_intensity * v1
-                        + self.coated_intensity * self._mean_ball(self._outer())
+                        + self.coated_intensity * sum(map(self._mean_ball, self._outer()))
                         + self.grain_intensity * v3))  # fmt: skip
         return q3, 1.0 - q1, q1 - q3
 
@@ -133,12 +137,12 @@ class ThreePhaseBoolean(Model):
         exponents are measures of unions of balls (p. 295; ``M`` is the book's ``C23 + C33``,
         whose exponent the book writes without its factor ``4π/3``)."""
         th1, th2, th3 = self.core_intensity, self.coated_intensity, self.grain_intensity
-        n1, n12, n3 = self._nodes(self.core_radius), self._outer(), self._nodes(self.grain_radius)
+        n1, n3 = self._nodes(self.core_radius), self._nodes(self.grain_radius)
         q0, p1, p2 = self.fractions()
         q1 = 1.0 - p1
         Q1 = math.exp(-(th1 + th2) * float(self._mean_union(n1, h)))
         Q3 = math.exp(-(th1 * float(self._mean_union(n1, h))
-                        + th2 * float(self._mean_union(n12, h))
+                        + th2 * sum(float(self._mean_union(n, h)) for n in self._outer())
                         + th3 * float(self._mean_union(n3, h))))  # fmt: skip
         M = math.exp(-(th1 * float(self._mean_union(n1, h)) + th2 * float(self._mean_mixed(h))
                        + th3 * self._mean_ball(n3)))  # fmt: skip
@@ -169,7 +173,7 @@ class ThreePhaseBoolean(Model):
             return math.exp(-(th1 + th2) * part(self._nodes(self.core_radius)))
         if int(phase) == 0:
             return math.exp(-(th1 * part(self._nodes(self.core_radius))
-                              + th2 * part(self._outer())
+                              + th2 * sum(map(part, self._outer()))
                               + th3 * part(self._nodes(self.grain_radius))))  # fmt: skip
         raise ValueError("lineal_path: phase 0 (pores) or 1 (outside the cores)")
 

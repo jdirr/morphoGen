@@ -35,7 +35,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from morphogen._utils import check_positive
-from morphogen.distributions import Distribution
+from morphogen.distributions import Distribution, _size_quadrature
 from morphogen.domain import Domain
 from morphogen.models.base import Model, param, register
 from morphogen.models.combination import Combined
@@ -175,7 +175,7 @@ class ThickSlice(Model):
         for turned grains)."""
         h = np.abs(np.asarray(h, dtype=float))
         if self.grain == "sphere":
-            r, w = self.radius.quadrature(32)
+            r, w = _size_quadrature(self.radius, 32)
             r, w = np.asarray(r, dtype=float), np.asarray(w, dtype=float) / np.sum(w)
             out = np.zeros(h.shape)
             for ri, wi in zip(r, w, strict=True):  # ∫ t(ρ) t(ρ + h) over the disc of radius ri
@@ -189,10 +189,8 @@ class ThickSlice(Model):
                     out += wi * wu * np.sum(span * wx * t1 * t2, axis=-1)
             return out
         if self.orientation == "aligned":
-            ln, lw, lt = (np.asarray(d.quadrature(16)[0], dtype=float) for d in (self.length,
-                          self.width, self.thickness))  # fmt: skip
-            wn, ww, wt = (np.asarray(d.quadrature(16)[1], dtype=float) for d in (self.length,
-                          self.width, self.thickness))  # fmt: skip
+            (ln, wn), (lw, ww), (lt, wt) = (_size_quadrature(d, 16, 48) for d in (self.length,
+                                            self.width, self.thickness))  # fmt: skip
             wn, ww, wt = wn / wn.sum(), ww / ww.sum(), wt / wt.sum()
             e2 = float(np.sum(wt * lt * lt))
             along = np.sum(wn * np.maximum(ln - h[..., None], 0.0), axis=-1)

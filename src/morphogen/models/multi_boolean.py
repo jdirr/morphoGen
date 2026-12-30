@@ -35,7 +35,7 @@ from typing import ClassVar
 import numpy as np
 
 from morphogen._utils import check_fraction, check_positive, exactly_one
-from morphogen.distributions import Distribution
+from morphogen.distributions import Distribution, _blocks, _size_quadrature
 from morphogen.domain import Domain
 from morphogen.models.base import Model, param, register
 from morphogen.models.combination import Combined
@@ -210,12 +210,19 @@ class MultiBoolean(Model):
         h = np.asarray(h, dtype=float)
         if self.variety != "points":
             return self._section_lens(i, j, h)
-        a, wa = self.radii[i].quadrature(48)
+        a, wa = _size_quadrature(self.radii[i], 48)
+        flat = h.reshape(-1)
+        out = np.zeros(len(flat))
         if i == j:
-            return np.sum(wa * lens_volume(a, a, h[..., None]), axis=-1)
-        b, wb = self.radii[j].quadrature(48)
-        lens = lens_volume(a[:, None], b[None, :], h[..., None, None])
-        return np.einsum("...ab,a,b->...", lens, wa, wb)
+            for s in _blocks(len(flat), len(a)):
+                out[s] = np.sum(wa * lens_volume(a, a, flat[s, None]), axis=-1)
+            return out.reshape(h.shape)
+        b, wb = _size_quadrature(self.radii[j], 48)
+        for t in _blocks(len(a), len(b)):
+            for s in _blocks(len(flat), len(a[t]) * len(b)):
+                lens = lens_volume(a[t, None], b[None, :], flat[s, None, None])
+                out[s] += np.einsum("...ab,a,b->...", lens, wa[t], wb)
+        return out.reshape(h.shape)
 
     def _section_lens(self, i: int, j: int, h) -> np.ndarray:
         """``∫ θ(dω) μ(A'_i(ω) ∩ (A'_j(ω) - h)) / θ`` on isotropic flats (6.64): the
@@ -227,26 +234,25 @@ class MultiBoolean(Model):
         h = np.abs(np.asarray(h, dtype=float))
         g, wg = np.polynomial.legendre.leggauss(48)
         c, wc = 0.5 * (g + 1.0), 0.5 * wg
-        a, wa = self.radii[i].quadrature(32)
-        if i == j:
-            b, wb, same = a, wa, True
-        else:
-            b, wb = self.radii[j].quadrature(32)
-            same = False
-        aa, bb = (a[:, None], b[None, :]) if not same else (a, a)
-        weight = (wa[:, None] * wb[None, :]) if not same else wa
-        out = np.zeros(h.shape)
-        for cc, ww in zip(c, wc, strict=True):
-            if self.variety == "planes":
-                t = h[..., None, None] * cc if not same else h[..., None] * cc
-                over = np.maximum(np.minimum(aa, bb + t) - np.maximum(-aa, -bb + t), 0.0)
+        a, wa = _size_quadrature(self.radii[i], 32)
+        b, wb = (a, wa) if i == j else _size_quadrature(self.radii[j], 32)
+        flat = h.reshape(-1)
+        out = np.zeros(len(flat))
+        for t in _blocks(len(a), 1 if i == j else len(b)):
+            if i == j:
+                aa, bb, weight = a, a, wa
             else:
-                d = h * math.sqrt(1.0 - cc * cc)
-                dd = d[..., None, None] if not same else d[..., None]
-                over = theory.lens_area(dd, aa, bb)
-            axes = (-2, -1) if not same else (-1,)
-            out = out + ww * np.sum(over * weight, axis=axes)
-        return out
+                aa, bb, weight = a[t, None], b[None, :], wa[t, None] * wb[None, :]
+            for s in _blocks(len(flat), weight.size):
+                hs = flat[s].reshape(-1, *(1,) * weight.ndim)
+                for cc, ww in zip(c, wc, strict=True):
+                    if self.variety == "planes":
+                        d = hs * cc
+                        over = np.maximum(np.minimum(aa, bb + d) - np.maximum(-aa, -bb + d), 0.0)
+                    else:
+                        over = theory.lens_area(hs * math.sqrt(1.0 - cc * cc), aa, bb)
+                    out[s] += ww * np.sum(over * weight, axis=tuple(range(1, over.ndim)))
+        return out.reshape(h.shape)
 
     def complement_covariance(self, i: int, j: int, h) -> np.ndarray:
         """``Q_ij(h) = P(x ∉ A_i, x + h ∉ A_j)`` (6.61): ``q_i q_j exp(θ E μ(A'_i ∩ (A'_j

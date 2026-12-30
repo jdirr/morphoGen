@@ -42,7 +42,7 @@ import numpy as np
 from scipy.integrate import solve_ivp
 
 from morphogen import theory
-from morphogen.distributions import Distribution
+from morphogen.distributions import Distribution, _blocks, _size_quadrature
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels.sequential import sequential_states
@@ -72,9 +72,12 @@ def _covariogram_ratio(law: Distribution, h) -> np.ndarray:
     """``E[K(h)] / E[V]``: the mean geometric covariogram of spheres of a law of radii over
     their mean volume."""
     h = np.asarray(h, dtype=float)
-    nodes, weights = law.quadrature(96)
-    k = np.sum(weights * theory.sphere_covariogram(h[..., None], nodes), axis=-1)
-    return k / _volume(law)
+    nodes, weights = _size_quadrature(law, 96)
+    flat = h.reshape(-1)
+    k = np.empty(len(flat))
+    for s in _blocks(len(flat), len(nodes)):
+        k[s] = np.sum(weights * theory.sphere_covariogram(flat[s, None], nodes), axis=-1)
+    return k.reshape(h.shape) / _volume(law)
 
 
 def dilation_ratio(law: Distribution, element: str, size) -> np.ndarray:
@@ -127,7 +130,7 @@ def _germ_distances(law: Distribution, n: int = 24):
     """The distances from a point to the germs of the grains of a law of radii that cover
     it, with their weights: the radius weighted by the volume, the germ uniform in the ball
     (density ``3 d^2 P(R >= d) / E[R^3]``)."""
-    rho, wr = law.quadrature(32)
+    rho, wr = _size_quadrature(law, 32)
     s, ws = _gauss(n)
     weight = (wr * rho**3)[:, None] * (3.0 * s**2 * ws)[None, :]
     return (rho[:, None] * s[None, :]).ravel(), (weight / weight.sum()).ravel()

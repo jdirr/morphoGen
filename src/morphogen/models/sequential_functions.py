@@ -58,9 +58,7 @@ from morphogen.models.random_functions import (
     _PRIMARY_DOC,
     BooleanFunction,
     RandomFunction,
-    _quadrature,
-    measure,
-    section_fraction,
+    _mean_shares,
 )
 from morphogen.models.sequential import SequentialCoxBoolean, _candidates, _window
 from morphogen.seeding import SeedLike, make_rng
@@ -149,18 +147,9 @@ class SequentialCoxFunction(Model):
     def shares(self, z) -> np.ndarray:
         """``κ_i(z) = E[m(A_{Z_i'}(z))] / E[V_i]``: the share of the volume of a grain of each
         kind where its function is above ``z`` (rows: the kinds)."""
-        z = np.asarray(z, dtype=float)
         pe = self._profile().profile_exponent
-        out = []
-        for law, height in zip(self.grains.laws(), self.heights, strict=True):
-            r, wr = _quadrature(law, 48)
-            h, wh = _quadrature(height, 48)
-            s = section_fraction(self.primary, pe, z[..., None] / h, False)  # z.shape + (n_h,)
-            shape = (-1,) + (1,) * s.ndim
-            m = measure("points", r.reshape(shape) * s[None])  # (n_r,) + z.shape + (n_h,)
-            k = np.sum(np.sum(wr.reshape(shape) * m, axis=0) * wh, axis=-1)
-            out.append(k / float(np.sum(wr * measure("points", r))))
-        return np.array(out)
+        laws = zip(self.grains.laws(), self.heights, strict=True)
+        return np.array([_mean_shares(self.primary, pe, r, h, z, False) for r, h in laws])
 
     def distribution(self, z, order: str | None = None) -> np.ndarray:
         """``F(z) = P(Z(x) < z) = exp(-c_1 κ_1(z) J_1 - c_2 κ_2(z) J_2)`` ((12.32), first

@@ -71,7 +71,7 @@ import numpy as np
 from scipy import optimize
 
 from morphogen._utils import check_fraction, check_positive, exactly_one
-from morphogen.distributions import Constant, Distribution
+from morphogen.distributions import Constant, Distribution, _size_quadrature
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
@@ -301,7 +301,7 @@ class BooleanVarieties(Model):
     def _psi(self, r, density: float) -> np.ndarray:
         """``ψ(r) = -log P(B_r misses the union)`` for flats of ``density``."""
         r = np.atleast_1d(np.asarray(r, dtype=float))
-        nodes, weights = self.radius.quadrature(32)
+        nodes, weights = _size_quadrature(self.radius, 32, 96)
         rr = nodes[None, :] + r[:, None]  # the reach R + r
         v, theta = self.variety, self.point_density
         if v == "planes":
@@ -387,7 +387,7 @@ class BooleanVarieties(Model):
             raise ValueError(f"variety {self.variety}: no closed form of the covariance")
         h = np.abs(np.asarray(h, dtype=float))
         density = self.flat_density()
-        nodes, weights = self.radius.quadrature(32)
+        nodes, weights = _size_quadrature(self.radius, 32, 96)
         q = math.exp(-float(self._psi(0.0, density)[0]))
         two_r = 2.0 * nodes
         hh = h[..., None]

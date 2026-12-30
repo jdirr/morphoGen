@@ -15,7 +15,7 @@ import numpy as np
 
 from morphogen import theory
 from morphogen._utils import check_fraction, check_positive, exactly_one
-from morphogen.distributions import Constant, Distribution
+from morphogen.distributions import Constant, Distribution, _size_quadrature
 from morphogen.domain import Domain
 from morphogen.kernels.rsa import (
     random_sequential_addition_fibres,
@@ -170,7 +170,7 @@ class PoissonFibers(Model):
         lv, law = self.lv, self.radius
         r1, r2 = law.moment(1), law.moment(2)
         if element == "ball":
-            nodes, weights = law.quadrature()
+            nodes, weights = _size_quadrature(law, 128)
             dilated = sum(w * (x + size) ** 2 for x, w in zip(nodes, weights, strict=True))
             return -np.expm1(-lv * math.pi * dilated)
         if element == "segment":
@@ -215,7 +215,7 @@ class PoissonFibers(Model):
         """
         lv, law = self.lv, self.radius
         q = math.exp(-lv * math.pi * law.moment(2))
-        nodes, weights = law.quadrature(64)
+        nodes, weights = _size_quadrature(law, 64)
 
         def lens(dist, b):
             return sum(w * theory.disk_intersection_area(dist * np.sin(b), x)

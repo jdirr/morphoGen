@@ -40,9 +40,9 @@ from morphogen.models.random_functions import (
     DeadLeavesFunction,
     DilutionFunction,
     RandomFunction,
+    _mean_overlap,
     _PrimaryModel,
     _quadrature,
-    cross_covariogram,
     measure,
 )
 from morphogen.seeding import SeedLike, make_rng
@@ -360,9 +360,7 @@ class HierarchicalFunction(_PrimaryModel):
     def distribution(self, z) -> np.ndarray:
         """``P(Z <= z) = Φ(E[m(r(z))])``."""
         z = np.asarray(z, dtype=float)
-        R, H, w = self._nodes()
-        lam = np.sum(w * measure("points", self._section(z, R, H)), axis=-1)
-        return np.where(z < 0.0, 0.0, self.laplace(lam))
+        return np.where(z < 0.0, 0.0, self.laplace(self._mean_section(z)))
 
     def same_class_probability(self, h) -> np.ndarray:
         """``r(h)``: two points ``h`` apart in one Poisson-Voronoi class (10.21)."""
@@ -383,7 +381,7 @@ class HierarchicalFunction(_PrimaryModel):
         r2 = self._section(np.asarray(float(z2)), R, H)
         m1 = float(np.sum(w * measure("points", r1)))
         m2 = float(np.sum(w * measure("points", r2)))
-        joint = m1 + m2 - np.sum(w * cross_covariogram("points", h[..., None], r1, r2), axis=-1)
+        joint = m1 + m2 - _mean_overlap("points", h, r1, r2, w)
         r = self.same_class_probability(h)
         return r * self.laplace(joint) + (1.0 - r) * self.laplace(m1) * self.laplace(m2)
 
@@ -441,7 +439,7 @@ class HierarchicalFunction(_PrimaryModel):
         tail = 1.0 - self.distribution(z)
         mean = float(np.trapezoid(tail, z))
         second = float(np.trapezoid(2.0 * z * tail, z))
-        R, _, w = self._nodes()
+        R, _, w = self._nodes(sections=False)
         return {
             "cell_intensity": self.cell_intensity,
             "mean_intensity": float(self.intensity.mean()),

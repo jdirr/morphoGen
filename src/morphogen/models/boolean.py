@@ -11,7 +11,15 @@ import numpy as np
 
 from morphogen import theory
 from morphogen._utils import check_fraction, check_positive, exactly_one
-from morphogen.distributions import _GAUSS, Constant, Distribution, _tail_quadrature
+from morphogen.distributions import (
+    _GAUSS,
+    Constant,
+    Distribution,
+    _has_tail,
+    _size_quadrature,
+    _tail_quadrature,
+    _tail_sizes,
+)
 from morphogen.domain import Domain
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Model, param, register
@@ -266,21 +274,42 @@ class BooleanCylinders(Model):
     def _covariogram(self, h, angle) -> np.ndarray:
         """``E_{r,l}[K]`` at the distances ``h`` and angles ``angle`` to the axis
         (broadcasting): ``(l - h cos b)+ lens(h sin b)`` for cylinders, the expectations over
-        the lengths and the radii apart (32 quantiles each when random); the integral of
-        the lens of the sections for spherocylinders (6 quantiles of each when random)."""
+        the lengths and the radii apart (rules of 32 nodes, which reach the tail of unbounded
+        laws); the integral of the lens of the sections for spherocylinders (6 nodes of each
+        law), or, when a law is unbounded, that of the cylinders and what the caps add to it."""
         along, across = h * np.cos(angle), h * np.sin(angle)
-        if self.caps == "flat":
-            ls, wl = self.length.quadrature(32)
-            rs, wr = self.radius.quadrature(32)
+        capsules = self.caps == "round"
+        if not capsules or _has_tail(self.radius) or _has_tail(self.length):
+            ls, wl = _size_quadrature(self.length, 32)
+            rs, wr = _size_quadrature(self.radius, 32)
             reach = sum(w * np.maximum(x - along, 0.0) for x, w in zip(ls, wl, strict=True))
             lens = sum(
                 w * theory.disk_intersection_area(across, x) for x, w in zip(rs, wr, strict=True)
             )
-            return reach * lens
+            out = reach * lens
+            return out + self._caps_covariogram(along, across) if capsules else out
         out = np.zeros(np.broadcast_shapes(np.shape(along), np.shape(across)))
         for r, wr in zip(*self.radius.quadrature(6), strict=True):
             for ell, wl in zip(*self.length.quadrature(6), strict=True):
                 out += wr * wl * theory.spherocylinder_covariogram(along, across, r, ell)
+        return out
+
+    def _caps_covariogram(self, along, across) -> np.ndarray:
+        """What round caps add to the ``(l - along)+ lens(across)`` of the cylinders, in the
+        mean over 15 radii and 9 lengths of rules that reach the tail: the same for all the
+        fibres longer than ``along``, nothing for those shorter by ``2 r`` or more."""
+        along, across = np.broadcast_arrays(along, across)
+        out = np.zeros(along.shape)
+        ls, wl = _size_quadrature(self.length, 9)
+        for r, wr in zip(*_size_quadrature(self.radius, 15), strict=True):
+            near = np.nonzero((across < 2.0 * r) & (along < ls.max() + 2.0 * r))
+            a, d = along[near], across[near]
+            longer = sum(w * (ell >= a) for ell, w in zip(ls, wl, strict=True))
+            caps = longer * theory.spherocylinder_covariogram(a, d, r, a)
+            for ell, w in zip(ls, wl, strict=True):
+                i = np.nonzero((ell < a) & (a < ell + 2.0 * r))[0]
+                caps[i] += w * theory.spherocylinder_covariogram(a[i], d[i], r, ell)
+            out[near] += wr * caps
         return out
 
     def mean_covariogram(self, h, direction=None) -> np.ndarray:
@@ -307,13 +336,16 @@ class BooleanCylinders(Model):
     def integral_range(self) -> float:
         """``A3 = int (C(h) - p^2) dh / (p q)`` over the space: ``4 pi int h^2 (C̄(h) - p^2)
         dh / (p q)``, ``C̄`` the covariance averaged over the directions (96 Gauss-Legendre
-        distances up to the largest extent of a fibre); the mean volume of the fibres
-        weighted by their volumes, ``E[V^2] / E[V]``, as ``p -> 0``."""
+        distances up to the largest extent of a fibre, 32 on each of three intervals for
+        unbounded laws); the mean volume of the fibres weighted by their volumes, ``E[V^2] /
+        E[V]``, as ``p -> 0``."""
         theta = self.theta
         q = math.exp(-theta * self.mean_grain_volume)
         p = 1.0 - q
-        reach = self.length.upper() + 2.0 * self.radius.upper()
-        x, w = np.polynomial.legendre.leggauss(96)
-        h, w = 0.5 * reach * (x + 1.0), 0.5 * reach * w
-        centred = self.covariance(h) - p * p
-        return float(np.sum(w * 4.0 * math.pi * h * h * centred) / (p * q))
+        ends = np.unique(_tail_sizes(self.length) + 2.0 * _tail_sizes(self.radius))
+        x, w = np.polynomial.legendre.leggauss(96 // len(ends))
+        total = 0.0
+        for a, b in itertools.pairwise((0.0, *ends)):
+            h, wh = a + 0.5 * (b - a) * (x + 1.0), 0.5 * (b - a) * w
+            total += float(np.sum(wh * 4.0 * math.pi * h * h * (self.covariance(h) - p * p)))
+        return total / (p * q)
