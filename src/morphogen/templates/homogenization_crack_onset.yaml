@@ -10,7 +10,7 @@
 # stress and size, the load, the length of the crack that appears, where and in which direction,
 # and how far it runs under that load (<name>_0000_crack_onset_periodic.csv); results.csv holds
 # the loads and lengths of the first size. An rve section with rve.properties [crack_onset.load_y]
-# gives the size of the representative cell. A minute on one core.
+# gives the size of the representative cell. Two minutes on one core.
 model:
   type: long_fibers           # the pores: parallel cylinders
   radius: 1.0                 # micrometres

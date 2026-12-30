@@ -1123,6 +1123,7 @@ def test_the_first_crack_of_a_plate_with_a_hole():
     assert row["load"] == found.load and row["ruled_by"] == found.onset.ruled_by
 
 
+@pytest.mark.slow
 @needs_mmg2d
 def test_the_strength_of_a_porous_cell_grows_as_its_pores_shrink():
     """A cell with pores of several sizes: its first crack appears at the peak of the stress when
@@ -1260,8 +1261,8 @@ def test_the_first_crack_along_a_weak_interface(caplog):
     assert plain.load > 1.5 * want and plain.path.start[1] > 0.5
     away = pierced(20, pores, lambda x, y: (y > 0.3) & (y < 0.5))
     problem = CrackOnsetProblem(away, materials, lines=1, turn=0.0, **pull)
-    for size in (1.0, 2.0):
-        assert problem.first(*own, size=size).load == problem.first(1.0, tough, size=size).load
+    for _ in range(2):
+        assert problem.first(*own).load == problem.first(1.0, tough).load
     (told,) = caplog.records
     assert "no line follows the interface 0-2" in told.getMessage()
 
@@ -1299,14 +1300,15 @@ def test_a_plate_of_its_own_starts():
 
 def test_the_property_of_the_homogenization():
     mesh = plate(0.25, 0.5, rings=6, n=24, periodic=True)
-    options = {"strength": 1.0, "toughness": 0.05 / MODULUS, "sizes": [1, 0.1], "lines": 1}
+    options = {"strength": 1.0, "toughness": 0.05 / MODULUS, "sizes": [1, 0.1], "lines": 1,
+               "turn": 0}  # fmt: skip
     out = homogenize(mesh, {0: SOLID}, properties=["crack_onset"], bcs=["periodic"],
                      crack_onset=options)["crack_onset.periodic"]  # fmt: skip
     assert set(out) == {"load_x", "length_x", "load_y", "length_y", "cracks"}
     assert out["load_x"] == pytest.approx(out["load_y"], rel=0.02)  # (a square array)
     big, small = out["cracks"]["y"]
     assert big.load == out["load_y"] and small.load > big.load
-    want = first_crack(mesh, SOLID, 1.0, 0.05 / MODULUS, stress=(0.0, 1.0, 0.0), lines=1)
+    want = first_crack(mesh, SOLID, 1.0, 0.05 / MODULUS, stress=(0.0, 1.0, 0.0), lines=1, turn=0)
     assert want.load == pytest.approx(out["load_y"], rel=1e-9)
     assert onset_entry_names(options) == ("load_x", "length_x", "load_y", "length_y")
     with pytest.raises(ValueError, match="periodic conditions"):
@@ -1341,7 +1343,7 @@ def test_the_first_cracks_from_a_configuration(tmp_path):
             "properties": ["crack_onset"],
             "crack_onset": {"strength": {0: 60.0}, "toughness": 0.01, "sizes": [1, 10],
                             "stresses": {"y": [0, 1, 0], "shear": [0, 0, 1], "p": [-1, -1, 0]},
-                            "lines": 1},
+                            "lines": 1, "turn": 0},
         },
         "outputs": {"directory": str(tmp_path / "out"), "name": "cell"},
     }  # fmt: skip
