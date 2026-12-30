@@ -113,10 +113,16 @@ WEIGHTS = {"covariance": 1.0, "ball": 1.0, "segment": 1.0, "surface": 1.0, "eule
 class Descriptors:
     """The measures of a phase of an image: its fraction, its specific surface ``S_V`` (from
     ``L_A`` in a section), the density of its Euler characteristic (``χ_V``, or ``χ_A`` in a
-    section), its covariance at ``lags`` (the mean over the axes of the image), the
+    section), its covariance (the mean over the axes of the image, see ``lags``), the
     capacities of balls (discs in a section) of ``radii`` and of segments of ``lengths``
     (the mean over the axes), and that density for the phase dilated by balls of the radii
-    ``parallel_radii``, eroded where they are below zero (``euler_curve``)."""
+    ``parallel_radii``, eroded where they are below zero (``euler_curve``).
+
+    ``lags`` are those of the axis of the smallest spacing. The covariance is averaged over
+    the axes at the same number ``k`` of voxels, where the pairs of voxels sample it without
+    bias: on voxels that are not cubic, its value ``k`` is the mean of ``C(k h_a)`` over the
+    spacings ``h_a``, and ``lags[k] = k min(h_a)``. The capacities of segments are averaged
+    at the same ``lengths`` on every axis, whatever the voxels."""
 
     planar: bool
     periodic: bool
@@ -203,12 +209,32 @@ def euler_density_2d(image, phase: int = 1, *, periodic=None) -> float:
     return chi / area
 
 
+def _segment_capacity(image, phase: int, axis: int, lengths: np.ndarray) -> np.ndarray:
+    """The capacity ``T(l)`` of segments of the ``lengths`` along an axis of the image. Between
+    two whole numbers of voxels, ``Q = 1 - T`` is interpolated geometrically, as it varies for
+    a Boolean model of convex grains (linearly where it falls to zero)."""
+    h = float(image.spacing[axis])
+    at = lengths / h
+    whole = np.rint(at)
+    at = np.where(np.abs(at - whole) < 1e-6, whole, at)
+    low, high = np.floor(at).astype(int), np.ceil(at).astype(int)
+    steps = np.union1d(low, high)
+    direction = [int(a == axis) for a in range(3)]
+    t = choquet_capacity(image, "segment", steps * h, phase=phase, direction=direction).values
+    t0, t1 = t[np.searchsorted(steps, low)], t[np.searchsorted(steps, high)]
+    q0, q1, w = 1.0 - t0, 1.0 - t1, at - low
+    between = np.where(q1 > 0.0, q0 ** (1.0 - w) * q1**w, (1.0 - w) * q0)
+    return np.where(low == high, t0, 1.0 - between)
+
+
 def describe(image, phase: int = 1, *, lags: int | None = None, sizes: int = 12) -> Descriptors:
     """The measures of ``phase`` in an image of phases (a volume, or a section one voxel thick
-    along z): see :class:`Descriptors`. ``lags`` voxels of covariance (default a quarter of the
-    smallest side) and ``sizes`` radii and lengths of the capacities (up to a quarter and a
-    half of the smallest side); the radii of the Euler curve, by steps of one voxel, up to a
-    quarter of the smallest side on both sides of zero."""
+    along z), of voxels cubic or not: see :class:`Descriptors`. ``lags`` voxels of covariance
+    (default a quarter of the smallest number of voxels of a side) and ``sizes`` radii and
+    lengths of the capacities (up to a quarter and a half of the shortest side); the radii of
+    the Euler curve, by steps of the smallest spacing, up to a quarter of the shortest side on
+    both sides of zero. Along an axis of longer voxels, the capacities of segments are
+    interpolated between whole numbers of voxels."""
     from morphogen.analysis.morphology import euler_characteristic
     from morphogen.analysis.surface import specific_surface
 
@@ -221,7 +247,10 @@ def describe(image, phase: int = 1, *, lags: int | None = None, sizes: int = 12)
     axes = (0, 1) if planar else (0, 1, 2)
     n_min = min(data.shape[a] for a in axes)
     step = float(min(h[a] for a in axes))
-    m = max(2, n_min // 4) if lags is None else int(lags)
+    # the shortest side in steps of the smallest spacing (n_min for cubic voxels), rounded: the
+    # spacing of a realization can differ from that of the image in its last digit
+    side = round(min(data.shape[a] * (float(h[a]) / step) for a in axes), 9)
+    m = min(max(2, n_min // 4) if lags is None else int(lags), n_min - 1)
     cov = axis_covariance(image, phase, max_lag=m)
     values = [cov.values[k][: m + 1] for k, a in zip("xyz", range(3), strict=True) if a in axes]
     covariance = np.mean(values, axis=0)
@@ -234,16 +263,14 @@ def describe(image, phase: int = 1, *, lags: int | None = None, sizes: int = 12)
         surface = specific_surface(image, phase)
         volume = float(np.prod(np.asarray(data.shape) * h))
         euler = euler_characteristic(image, phase) / volume
-    extent = n_min * step
+    extent = side * step
     radii = np.linspace(0.0, 0.25 * extent, int(sizes))
     ball = choquet_capacity(image, "ball", radii, phase=phase).values
-    lengths = np.unique(np.rint(np.linspace(0, 0.5 * n_min, int(sizes)))).astype(int) * step
-    seg = []
-    for a in axes:
-        d = [0, 0, 0]
-        d[a] = 1
-        seg.append(choquet_capacity(image, "segment", lengths, phase=phase, direction=d).values)
-    reach = max(1, n_min // 4)
+    lengths = np.unique(np.rint(np.linspace(0, 0.5 * side, int(sizes)))).astype(int) * step
+    longest = min((data.shape[a] - 1) * float(h[a]) for a in axes)
+    lengths = lengths[lengths <= longest * (1.0 + 1e-9)]  # (sides of two voxels)
+    seg = [_segment_capacity(image, phase, a, lengths) for a in axes]
+    reach = max(1, int(side // 4))
     balls = step * np.arange(-reach, reach + 1)
     return Descriptors(
         planar=planar,
