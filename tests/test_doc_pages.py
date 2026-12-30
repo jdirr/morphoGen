@@ -73,6 +73,73 @@ WHOLE = (
     "``:mod:``, :mod:`morphogen.mesh`. ``a.\nb``",
     ":math:`a.\nb`",
 )
+#: A package that exports a class and a function, whose summaries name objects by their short
+#: names in the module ``crack``. Other objects have the same names: this module in the package,
+#: a function ``grown`` there, a function ``width`` in the module, a field ``crack`` in the class
+CRACKS = {
+    "__init__.py": '''"""Cracks."""
+
+from cracks.crack import Crack, crack
+
+__all__ = ["Crack", "crack", "grown"]
+
+
+def grown():
+    """Not the method."""
+''',
+    "crack.py": '''"""One crack."""
+
+import cracks
+
+KINDS = ("sharp", "blunt")  #: The kinds of cracks
+
+
+class Front:
+    """The end of a crack."""
+
+    @property
+    def width(self):
+        """Its width."""
+
+
+class Crack(Front):
+    """What :func:`crack` gives, one of the :data:`KINDS`: its :attr:`length`, its :attr:`width`,
+    its :attr:`path`, and longer by :meth:`grown`, not ``:meth:`grown```."""
+
+    length: float  #: Its length
+    crack: int
+
+    def __init__(self):
+        self.path = []  #: Its points
+
+    def grown(self):
+        """The crack, longer."""
+
+
+def crack():
+    """A :class:`.Crack` of :mod:`cracks`, to grow by :meth:`Crack.grown` or
+    :meth:`~Crack.grown`, or a :class:`ValueError`."""
+
+
+def width():
+    """Not the property."""
+''',
+}
+#: What the references of these summaries display, in their order, and the objects that they name
+NAMED = [
+    ("crack()", "cracks.crack.crack"),
+    ("KINDS", "cracks.crack.KINDS"),
+    ("length", "cracks.crack.Crack.length"),
+    ("width", "cracks.crack.Front.width"),
+    # Python 3.12 does not tell the attributes that the methods of a class set
+    ("path", "cracks.crack.Crack.path" if sys.version_info >= (3, 13) else ""),
+    ("grown()", "cracks.crack.Crack.grown"),
+    ("Crack", "cracks.crack.Crack"),
+    ("cracks", "cracks"),
+    ("Crack.grown()", "cracks.crack.Crack.grown"),
+    ("grown()", "cracks.crack.Crack.grown"),
+    ("ValueError", ""),
+]
 
 
 def test_no_line_of_text_starts_with_a_per_cent_sign():
@@ -375,3 +442,37 @@ def test_sphinx_links_a_name_cut_or_exported_by_a_package(tmp_path):
     page = (tmp_path / "site" / "index.html").read_text(encoding="utf-8")
     link = 'class="reference internal" href="#morphogen.homogenization.materials.Material"'
     assert page.count(link) == 2
+
+
+@pytest.fixture(scope="module")
+def cracks(tmp_path_factory):
+    """The folder of the package ``CRACKS``, on the path of Python."""
+    folder = tmp_path_factory.mktemp("path")
+    (folder / "cracks").mkdir()
+    for name, text in CRACKS.items():
+        (folder / "cracks" / name).write_text(text)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.syspath_prepend(folder)
+        yield folder
+
+
+def test_the_page_of_a_package_gives_the_full_names_of_its_summaries(cracks):
+    """A short name holds in the class or in the module of its docstring, not in the package."""
+    page = _conf()["_package_page"]("cracks", [])
+    assert re.findall(r" :\w+:`([^`<]+?)(?: <([^`]+)>)?`", page) == NAMED
+    assert " ``:meth:`grown```" in page
+
+
+def test_sphinx_links_the_short_names_of_the_summaries(cracks, tmp_path):
+    pytest.importorskip("sphinx")
+    page = _conf()["_package_page"]("cracks", []) + _conf()["_module_page"]("cracks.crack")
+    (tmp_path / "index.rst").write_text(page, encoding="utf-8")
+    (tmp_path / "conf.py").write_text(
+        f"import sys\nsys.path.insert(0, {str(cracks)!r})\nextensions = ['sphinx.ext.autodoc']\n"
+    )
+    build = [sys.executable, "-m", "sphinx", "-q", "-W", "-b", "html", str(tmp_path)]
+    subprocess.run([*build, str(tmp_path / "site")], check=True)
+    page = (tmp_path / "site" / "index.html").read_text(encoding="utf-8")
+    summaries = page.split('<ul class="simple">')[1].split("</ul>")[0]
+    link = r'(?:title="([^"]+)">)?<code class="xref py py-(?!obj)[^>]*><span class="pre">([^<]+)<'
+    assert [(text, name) for name, text in re.findall(link, summaries)] == NAMED
