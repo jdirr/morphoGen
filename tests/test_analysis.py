@@ -4,6 +4,7 @@ import math
 
 import numpy as np
 import pytest
+from scipy.spatial import cKDTree
 
 import morphogen as mg
 from morphogen import analysis
@@ -66,30 +67,132 @@ def test_specific_surface_of_planes_and_spheres():
         analysis.specific_surface(_image(np.zeros((4, 4, 4), np.float32)))
 
 
+def _reading(periodic):
+    """``S_V / L_A`` and ``M_V / chi_A`` of the medium that an image one voxel thick stands for."""
+    return (1.0, math.pi) if periodic else (4.0 / math.pi, 2.0 * math.pi)
+
+
 def test_surface_of_images_one_voxel_thick():
-    """A disc in an image one voxel thick along each axis, of square and of elongated pixels.
-    In a box it is a section of an isotropic medium: ``S_V = 4 L_A / π`` and ``M_V = 2 π χ_A``.
-    Periodic, it repeats along its thickness, a cylinder: ``S_V = L_A``. (1.6.0 gave 0.42
-    ``L_A`` in a box, as the lines across the thickness counted for nothing.)"""
+    """A disc and a ring in an image one voxel thick along each axis, of square and of
+    elongated pixels, thin and thick. In a box it is a section of an isotropic medium: ``S_V = 4
+    L_A / π`` and ``M_V = 2 π χ_A``. Periodic, it repeats along its thickness, a cylinder and a
+    tube: ``S_V = L_A``, ``M_V = π χ_A`` and ``χ_V = 0``. (1.6.0 gave 0.42 ``L_A`` in a box, as
+    the lines across the thickness counted for nothing; in a periodic image 2 to 11 % less than
+    ``L_A``, by the thickness, and a third less than ``π χ_A``.)"""
     side, radius = 32.0, 12.0
-    length = 2.0 * math.pi * radius / side**2
     for pixel in ((0.1, 0.1), (0.1, 0.16)):
         x, y = (h * (np.arange(round(side / h)) + 0.5) - 0.5 * side for h in pixel)
-        disc = (np.hypot(x[:, None], y[None, :]) <= radius).astype(np.uint8)
-        for axis in range(3):
-            image = _image(np.expand_dims(disc, axis), np.insert(pixel, axis, 0.3))
-            measured = analysis.minkowski(image)
-            assert measured.specific_surface == pytest.approx(4.0 / math.pi * length, rel=0.01)
-            assert measured.mean_curvature == pytest.approx(2.0 * math.pi / side**2, rel=1e-12)
-            assert analysis.boundary_density(image) == measured.specific_surface
-            assert analysis.specific_surface(image, 0) == measured.specific_surface
-            cubes = _image(image.data, 0.1, periodic=True)
-            wall = analysis.specific_surface(cubes)
-            assert pixel[1] > 0.1 or wall == pytest.approx(length, rel=0.025)
-    # a line of voxels: twice the crossings per unit length; one voxel: no line at all
-    line = _image(np.reshape([0, 0, 1, 1, 1, 0, 1, 0], (1, 8, 1)), 0.5)
-    assert analysis.specific_surface(line) == pytest.approx(2.0 * 4 / (7 * 0.5), rel=1e-14)
-    assert analysis.specific_surface(_image(np.ones((1, 1, 1), np.uint8))) == 0.0
+        r = np.hypot(x[:, None], y[None, :])
+        for hole, pieces in ((0.0, 1), (5.0, 0)):  # a disc; a ring: one piece, one hole
+            plane = ((r <= radius) & (r >= hole)).astype(np.uint8)
+            length, chi = 2.0 * math.pi * (radius + hole) / side**2, pieces / side**2
+            for axis, thickness in ((0, 0.1), (1, 0.02), (2, 0.3), (2, 5.0)):
+                for periodic in (False, True):
+                    image = _image(np.expand_dims(plane, axis), np.insert(pixel, axis, thickness),
+                                   periodic)  # fmt: skip
+                    walls, bend = _reading(periodic)
+                    measured = analysis.minkowski(image)
+                    surface = measured.specific_surface
+                    assert surface == pytest.approx(walls * length, rel=0.01)
+                    assert measured.mean_curvature == pytest.approx(bend * chi, rel=1e-12)
+                    slab = 0.0 if periodic else chi / thickness  # no section gives it
+                    assert measured.euler_density == pytest.approx(slab, rel=1e-12)
+                    assert analysis.boundary_density(image) == surface
+                    assert analysis.specific_surface(image, 0) == surface
+                    axes = analysis.specific_surface(image, directions=3)  # the two of the plane
+                    assert axes == pytest.approx(walls * length, rel=0.01)
+
+
+def test_surface_of_walls_and_layers_one_voxel_thick():
+    """Walls along the pixels of a planar cell, the worst case of the four directions of a
+    plane: 5 % too low. Layers across a line of voxels: exact, one line crosses them all; in a
+    box, twice their number per unit length (an isotropic medium). One voxel: no line."""
+    band = np.zeros((32, 32, 1), np.uint8)
+    band[8:24] = 1
+    expected = 2 / 32 * math.pi / 8 * (1.0 + math.sqrt(2.0))
+    wall = analysis.specific_surface(_image(band, periodic=True))
+    assert wall == pytest.approx(expected, rel=1e-14)
+    assert expected == pytest.approx(2 / 32, rel=0.055)
+    line = np.reshape([0, 0, 1, 1, 1, 0, 1, 0], (1, 8, 1))
+    for periodic, ratio, pairs in ((False, 2.0, 7), (True, 1.0, 8)):
+        image = _image(line, (0.3, 0.5, 2.0), periodic)
+        layers = analysis.specific_surface(image)
+        assert layers == pytest.approx(ratio * 4 / (pairs * 0.5), rel=1e-14)
+        assert analysis.specific_surface(_image(np.ones((1, 1, 1), np.uint8), 1.0, periodic)) == 0.0
+    assert analysis.minkowski(image).mean_curvature == 0.0  # of flat walls
+
+
+def test_measures_of_a_thin_image_against_those_of_its_plane():
+    """Random sections of square pixels, through the measures of configurations: to rounding,
+    ``S_V`` is 4 / π times the length of their boundaries per unit area in a box, as
+    ``describe`` and ``parallel_sets`` read them, and this length in a periodic image; ``M_V``
+    is 2 π, or π, times their Euler characteristic per unit area."""
+    from morphogen.morphology.identification import (
+        boundary_length_density,
+        describe,
+        euler_density_2d,
+    )
+
+    rng = np.random.default_rng(11)
+    for shape, spacing in (((41, 30, 1), 1.0), ((48, 64, 1), (0.25, 0.25, 3.0))):
+        for fraction in (0.05, 0.3, 0.6):
+            data = (rng.random(shape) < fraction).astype(np.uint8)
+            for periodic in (False, True):
+                image = _image(data, spacing, periodic)
+                length, chi = boundary_length_density(image), euler_density_2d(image)
+                walls, bend = _reading(periodic)
+                out = analysis.measure(image, ["specific_surface", "minkowski"])
+                assert out["specific_surface"] == pytest.approx(walls * length, rel=1e-13)
+                assert out["S_V"] == out["specific_surface"] == analysis.specific_surface(image)
+                assert out["M_V"] == pytest.approx(bend * chi, rel=1e-13)
+                assert out["V_V"] == data.mean()
+                section = describe(image).specific_surface  # a section, whatever its faces
+                assert section == pytest.approx(4.0 / math.pi * length, rel=1e-13)
+                at = analysis.parallel_sets(image, radii=[0.0])
+                assert at["specific_surface"][0] == pytest.approx(section, rel=1e-13)
+
+
+def test_boundaries_of_planar_cells_one_voxel_thick():
+    """The labels of 400 planar Poisson-Voronoi cells per unit area, whose boundaries have a
+    length of ``2 √400``: the measure ``cells`` gives it of a periodic image, and 4 / π times
+    it, the boundaries of the grains of an isotropic volume, in a box."""
+    n, count = 512, 400
+    x = (np.arange(n) + 0.5) / n
+    pixels = np.stack(np.meshgrid(x, x, indexing="ij"), axis=-1).reshape(-1, 2)
+    germs = np.random.default_rng(3).random((count, 2))
+    cells = cKDTree(germs, boxsize=1.0).query(pixels)[1].reshape(n, n, 1)
+    for periodic in (False, True):
+        labels = _image(cells, 1.0 / n, periodic)
+        density = analysis.measure(labels, ["cells"], labels=labels)["boundary_density"]
+        expected = _reading(periodic)[0] * 2.0 * math.sqrt(count)
+        assert density == pytest.approx(expected, rel=0.015)
+
+
+def test_a_section_of_spheres_and_a_cell_of_parallel_fibres():
+    """The two readings against closed forms. The sections of six realizations of Boolean
+    spheres in their box give the surface and the mean curvature of the spheres (1.6.0: a
+    surface of 0.24 for 0.75); a periodic cell of parallel fibres that do not touch gives their
+    lateral surface, and ``π`` times their number per unit area."""
+    side, n = 24.0, 128
+    spheres = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3)
+    box = mg.Domain([side, side, side / n], periodic=False)
+    found = [
+        analysis.minkowski(spheres.generate(box, seed=seed).voxelize(shape=(n, n, 1)))
+        for seed in range(6)
+    ]
+    theory = spheres.theory()
+    assert np.mean([m.specific_surface for m in found]) == pytest.approx(
+        theory["specific_surface"], rel=0.05
+    )
+    assert np.mean([m.mean_curvature for m in found]) == pytest.approx(
+        theory["mean_curvature_density"], rel=0.1
+    )
+    fibres = mg.models.LongFibers(radius=0.35, volume_fraction=0.3, min_gap=0.15)
+    cell = mg.Domain([8.0, 8.0, 0.04], periodic=True)
+    one = analysis.minkowski(fibres.generate(cell, seed=0).voxelize(shape=(200, 200, 1)))
+    theory = fibres.theory(cell)
+    assert one.specific_surface == pytest.approx(theory["specific_surface"], rel=0.01)
+    assert one.mean_curvature == pytest.approx(math.pi * theory["intensity"], rel=0.01)
 
 
 def test_covariance_estimators():
