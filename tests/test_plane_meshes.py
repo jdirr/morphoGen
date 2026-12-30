@@ -7,7 +7,8 @@ problems in space on the extruded layers; the curved six-node triangles of the s
 (mesh.curved) against the areas of discs, the conductivity of square arrays of cylinders
 (Perrins et al., Keller) and the neutral coated cylinder of Hashin; the exact discs of the
 sections of fibres and spheres, graded from their gaps, those that touch the sides of the box
-and those given in place of the structure's, and the rings of coated and hollow ones."""
+or cross them at a grazing angle and those given in place of the structure's, and the rings of
+coated and hollow ones."""
 
 from __future__ import annotations
 
@@ -1184,6 +1185,121 @@ def test_coated_and_crossing_discs_that_touch_a_side():
     for gap in (0.0, 1e-9, -1e-9, 3e-8, -3e-8, 1e-6, -1e-6):  # (0.16, 0.12, 0.2: a right angle)
         corner = union([[0.16 + gap, 0.38], [0.16 + gap, 0.62]])
         assert _nodes_at(corner, (0.0, 0.5), 3e-6) == _nodes_at(corner, (1.0, 0.5), 3e-6) == 1
+
+
+@needs_mmg2d
+@pytest.mark.parametrize("periodic", [True, False])
+def test_discs_that_graze_a_side(periodic):
+    """A disc of radius 0.17 that crosses a side of the unit square by a depth of 3 % to 0.01 %
+    of its radius (at 14 to 0.8 degrees), or two of them, or whose centre is beyond the side:
+    its area in the square within 1e-5 on curved edges, the least ratio of the Jacobian 0.3,
+    the opposite sides matching. Triangles that spanned the thin wedges between the circle and
+    the side flat would have folded, and their middle nodes gave way toward the chords: up to
+    2e-3 of the area was lost, an eighth of that of a cap alone in a square with walls. Discs
+    of half the size of the elements too, whose circles have few points in the wedges."""
+    r, disc = 0.17, np.pi * 0.17**2
+    for depth in (0.03, 0.01, 3e-3, 1e-3, 1e-4):
+        d, angle = r * (1.0 - depth), np.arccos(1.0 - depth)
+        cap = 0.0 if periodic else r * r * (angle - np.sin(angle) * np.cos(angle))
+        places = {
+            "left": ((d, 0.43), disc - cap),
+            "right": ((1.0 - d, 0.43), disc - cap),
+            "bottom": ((0.43, d), disc - cap),
+            "top": ((0.43, 1.0 - d), disc - cap),
+            "two sides": ((d, 1.0 - d), disc - 2.0 * cap),
+            "from outside": ((-d, 0.43), disc if periodic else cap),
+        }
+        for name, (centre, area) in places.items():
+            with warnings.catch_warnings():
+                warnings.simplefilter("error")
+                mesh = disc_mesh(_rods([centre], r, periodic), size=0.1, order=2)
+            assert mesh.min_jacobian() >= 0.3 and (not periodic or mesh.matching_sides())
+            found = float(mesh.areas()[mesh.phase == 1].sum())
+            assert found == pytest.approx(area, rel=1e-5), (name, depth)
+    for r in (0.1, 0.05):
+        mesh = disc_mesh(_rods([(r * np.cos(np.radians(5.0)), 0.43)], r), size=0.1, order=2)
+        assert mesh.phase_fractions()[1] == pytest.approx(np.pi * r * r, rel=2e-5)
+
+
+@needs_mmg2d
+def test_coated_and_crossing_discs_that_graze_a_side():
+    """Rings and unions that cross a side of a periodic square at a grazing angle: a coated
+    disc whose coating crosses it at 5 degrees, or whose core does, the areas of both within
+    1e-5; two discs that cross each other, in the square or at a point of the side, and both
+    cross the side at 8 to 12 degrees, less their lens (7e-5 to 3e-4 off before)."""
+    core, coat = 0.2, 0.3
+    domain = mg.Domain(size=(1.0, 1.0, 0.25), periodic=True)
+    for grazing in (coat, core):
+        rod = _rods([(grazing * np.cos(np.radians(5.0)), 0.53)], core)
+        coated = CoatedStructure(domain, rod, coat - core, "outside", 2, 0)
+        mesh = disc_mesh(coated, size=0.1, order=2)
+        assert mesh.min_jacobian() >= 0.3 and mesh.matching_sides()
+        fractions = mesh.phase_fractions()
+        assert fractions[1] == pytest.approx(np.pi * core**2, rel=1e-5)
+        assert fractions[2] == pytest.approx(np.pi * (coat**2 - core**2), rel=1e-5)
+    r = 0.17
+    for angles, half in (((8.0, 12.0), 0.1), ((10.0, 10.0), r * np.sin(np.radians(10.0)))):
+        x = r * np.cos(np.radians(angles))
+        centres = [(x[0], 0.5 - half), (x[1], 0.5 + half)]
+        mesh = disc_mesh(_rods(centres, r), size=0.1, order=2)
+        d = float(np.linalg.norm(np.subtract(*centres)))
+        lens = 2 * r * r * np.arccos(d / (2 * r)) - 0.5 * d * np.sqrt(4 * r * r - d * d)
+        assert mesh.metadata["meeting"] > 0 and mesh.min_jacobian() >= 0.3
+        assert mesh.matching_sides()
+        assert mesh.phase_fractions()[1] == pytest.approx(2 * np.pi * r * r - lens, rel=1e-5)
+
+
+@needs_mmg2d
+def test_discs_that_do_not_graze_a_side_keep_their_meshes(monkeypatch):
+    """The grading of the wedges by a side (``contours.GRAZING``) leaves the meshes of the
+    other discs as they are without it, node for node: those that cross a side at 16 or 45
+    degrees, that touch it (within 1e-6 too) or pass it by, or that cross it at 8 degrees
+    inside another disc or beyond its end. A disc that crosses it at 14 degrees is refined."""
+    from morphogen.mesh import contours
+
+    def at(angle, y=0.43, **options):
+        return _rods([(0.17 * np.cos(np.radians(angle)), y)], 0.17, **options)
+
+    grazing = at(14.0)
+    others = [
+        *(at(angle) for angle in (16.0, 45.0)),
+        *(_rods([(0.17 + gap, 0.43)], 0.17) for gap in (0.0, 1e-6, -1e-6, 1e-3)),
+        _rods([(0.17 * np.cos(np.radians(8.0)), 0.5), (0.03, 0.5)], [0.17, 0.12]),
+        at(8.0, y=-0.1, periodic=False),
+    ]
+    graded = [disc_mesh(micro, size=0.1, order=2) for micro in (grazing, *others)]
+    monkeypatch.setattr(contours, "GRAZING", 0.0)
+    plain = [disc_mesh(micro, size=0.1, order=2) for micro in (grazing, *others)]
+    assert graded[0].n_elements > 2 * plain[0].n_elements
+    for k, (mesh, before) in enumerate(zip(graded[1:], plain[1:], strict=True)):
+        assert np.array_equal(mesh.nodes, before.nodes), k
+        assert np.array_equal(mesh.elements, before.elements), k
+
+
+def test_sizes_where_a_circle_grazes_a_side():
+    """The size field of a circle of radius 0.4 that crosses the side x = 0 of a unit square at
+    10 degrees: along the circle and along the side, a third of the gap between them on the
+    rays from the centre up to 15 degrees from the normal (within the spacing of its points),
+    the least size at the crossings; so too across the lens of a circle whose centre is
+    outside the square, but not across the one beyond the side of a square with walls."""
+    from morphogen.mesh.triangles import GAP_ELEMENTS, GRADE, _DiscSizes
+
+    r, floor, off = 0.4, 1e-4, 0.4 * np.cos(np.radians(10.0))
+    for sign in (1.0, -1.0):  # (the centre in the square, or outside)
+        field = _DiscSizes(np.array([[sign * off, 0.5]]), np.array([r]), np.zeros(2), np.ones(2),
+                           0.1, False, floor)  # fmt: skip
+        a = np.radians(np.linspace(10.0, 15.0, 41) if sign > 0 else np.linspace(0.0, 10.0, 81))
+        circle = np.column_stack([sign * (off - r * np.cos(a)), 0.5 + r * np.sin(a)])
+        side = np.column_stack([np.zeros(len(a)), 0.5 + off * np.tan(a)])
+        third = np.maximum(np.abs(circle[:, 0]) / GAP_ELEMENTS, floor)
+        for points in (circle, side):
+            sizes = field(points)
+            assert np.all(sizes >= third * (1.0 - 1e-9))
+            assert np.all(sizes <= third + GRADE * 0.1 / 4.0)
+        crossing = r * np.sin(np.radians(10.0))
+        np.testing.assert_allclose(field([[0.0, 0.5 - crossing], [0.0, 0.5 + crossing]]), floor)
+        middle = floor + GRADE * crossing if sign > 0 else (r - off) / GAP_ELEMENTS
+        assert field([[0.0, 0.5]])[0] == pytest.approx(middle, rel=1e-9)
 
 
 @needs_mmg2d
