@@ -2348,6 +2348,7 @@ morphogen.fracture.onset_lines.CrackLines.aside(self, start, gap)
 morphogen.fracture.onset_lines.CrackLines.follows(self, pair)
 morphogen.fracture.onset_lines.CrackLines.loads(self, strength, toughness, size=1.0, stress='mean')
 morphogen.fracture.onset_search.APART
+morphogen.fracture.onset_search.CLOSE
 morphogen.fracture.onset_search.CrackOnsetProblem(mesh, materials, *, stress=None, strain=None, forces=None, supports=None, plane='strain', starts=None, lines=8, turn=30.0, length=None)
 morphogen.fracture.onset_search.CrackOnsetProblem.first(self, strength, toughness, *, size=1.0, stress='mean')
 morphogen.fracture.onset_search.CrackOnsetProblem.path(self, start, degrees=0.0, smallest=None)

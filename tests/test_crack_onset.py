@@ -12,6 +12,7 @@ with a hole of Sapora et al. (2018).
 import csv
 import json
 import math
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -990,6 +991,29 @@ def test_the_energy_of_a_crack_across_a_ligament():
         np.testing.assert_allclose(np.interp(at, line.length, line.pull), pull, rtol=0.01)
 
 
+def test_the_runner_up_of_the_first_round():
+    """The line that breaks first once it is turned is not always the best one of the first round;
+    those whose loads are far above the least one are left as they are."""
+    valleys = [lambda a: 1 + 0.002 * a**2, lambda a: 0.9 + 0.0036 * (a - 6) ** 2,
+               lambda a: 0.5 + 0.02 * (a - 6) ** 2]  # fmt: skip
+
+    class Search(search._Search):
+        def add(self, start, degrees):
+            key = (start, round(float(degrees), 1))
+            new = key not in self.found
+            self.found[key] = SimpleNamespace(load=valleys[start](key[1])), None
+            return new
+
+    problem = SimpleNamespace(ranked=SimpleNamespace(places=[0, 1, 2]), paths={}, _slides=False)
+    lines = Search(problem, 1.0, 1.0, 1.0, "mean", 1.0)
+    for start, load in enumerate((1.0, 1.0296, 1.22)):
+        lines.add(start, 0.0)
+        assert lines.load((start, 0.0)) == pytest.approx(load)
+    lines.refine()
+    assert lines.best == (1, 6.0) and lines.load(lines.best) == pytest.approx(0.9)
+    assert [a for start, a in lines.found if start == 2] == [0.0]
+
+
 @needs_mmg2d
 def test_the_walk_along_the_edge_of_a_pore():
     """The vertices on the edge of a pore that the sides of the cell cut in four: in one piece and
@@ -1056,9 +1080,12 @@ def test_the_search_finds_the_weakest_of_all_the_lines():
     pull, tough = (0.0, 1.0, 0.0), 1 / MODULUS
     sizes = (1000.0, 10.0, 0.1, 1e-3)
     problem = CrackOnsetProblem(mesh, materials, stress=pull)
-    found = [f.load for f in problem.size_effect(sizes, 1.0, tough)]
-    assert len(problem.paths) < 100 and np.all(np.diff(found) > 0)
-    assert len(problem.turns) > 40
+    cracks = problem.size_effect(sizes, 1.0, tough)
+    found = [f.load for f in cracks]
+    assert len(problem.turns) > 40 and len(problem.paths) < 130
+    assert np.all(np.diff(found) > -1e-9)  # the smaller, the stronger, up to the section left:
+    solid = np.asarray(cracks[-1].path.crossed)[-1].sum() / sizes[-1]
+    assert found[-2:] == pytest.approx([solid] * 2, rel=1e-3)  # (of a cell of side 1, cut through)
     every = CrackOnsetProblem(mesh, materials, stress=pull, starts=problem.starts[:24])
     paths = [every.path(k, a, 0.01) for k in range(len(every.starts)) for a in every.angles[::2]]
     assert len(paths) > 100 and None not in paths

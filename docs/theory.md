@@ -43021,13 +43021,13 @@ cylindrical pores (`examples/crack_onset.py pores`):
 
 | Radius of the pores (µm) | 1000 | 100 | 10 | 1 | 0.1 |
 | --- | --- | --- | --- | --- | --- |
-| First crack (MPa) | 17.3 | 25.8 | 40.0 | 49.1 | 62.3 |
+| First crack (MPa) | 17.3 | 25.8 | 39.9 | 49.1 | 62.3 |
 | Its length over the radius | 0.03 | 0.33 | 2.0 | 13.0 | 14.8 |
 
 Large pores crack where the stress peaks. Fine ones share a crack that breaks several ligaments at
 once, and the strength tends to that of the section left by the pores on the weakest line. In the
-last column the crack goes round the cell but for less than a radius: that last ligament gives way
-as it narrows, which frees the energy that the crack costs, and breaks in turn.
+last column the crack crosses the cell but for less than a radius: this last ligament gives way as
+it narrows, which frees the energy that the crack costs, and breaks in turn.
 
 **Point or mean.** At a notch and at a hole the two statements of the condition on the stress are at
 most some 15 % apart. On 38 notches of seven materials (gathered by Tanné et al. 2018) the first is
@@ -43072,15 +43072,17 @@ the strength and the toughness that it may have of its own.
 
 The finite elements then compute the straight lines from the two most stressed places and the first
 ones of the ranking, eight in all, the next ones too while their estimates are within 20 % of the
-least load found, and turn the best. A crack that cuts through a ligament does not start where the
-stress peaks, but where the ligament is thin: between two pores a fifth of their radius apart, under
-an oblique tension, the lines from the peak may ask for 15 % more. The first lines of the ranking
-are therefore slid along the edges of their pores, and the best one by the finite elements.
+least load found. They turn the best one, and up to two others whose loads are within 5 % of the
+least: the best line of the first round is not always the best in the end. A crack that cuts through
+a ligament does not start where the stress peaks, but where the ligament is thin: between two pores
+a fifth of their radius apart, under an oblique tension, the lines from the peak may ask for 15 %
+more. The first lines of the ranking are therefore slid along the edges of their pores, and so are
+the best ones by the finite elements.
 
 How good is this search? In fourteen cells (1 to 17 round pores, 8 to 38 % of them, tensions and
 shears, five sizes), it was compared with 300 lines from 24 places of each cell, and with the first
-ones of the lines from every tenth of a radius along all the pores, turned. In 66 cases of 70 its
-load is within 0.4 % of the least one known, and at most 1.9 % above it in the others; it is up to
+ones of the lines from every tenth of a radius along all the pores, turned. In 68 cases of 70 its
+load is within 0.5 % of the least one known, in the two others 0.9 and 1.9 % above it; it is up to
 29 % below the weakest of the 300 lines. In 25 bodies with sharp corners (square and polygonal
 pores, honeycombs, thin walls, V-notches; four sizes, both statements of the strength), it was
 compared with the cracks from every corner in every direction, 10° apart and then 5° about the

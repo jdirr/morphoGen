@@ -8,11 +8,11 @@ the places are the peaks of the tension on the edges of the pores (:func:`hot_sp
 corners and the ends of the interfaces between phases, from each of which it ranks the lines of
 every direction by the state of the uncracked body (:mod:`morphogen.fracture.onset_lines`); it
 computes the paths of the first ones by finite elements
-(:func:`~morphogen.fracture.onset_body.body_path`), turns the best one, and slides its start along
-the edge of the pore, until its load is the least. Around a pore much larger than the length ``E'
-toughness / strength^2`` of the material, the stress peaks count in full; around a much smaller one
-they hardly do, and the cell is stronger: :meth:`CrackOnsetProblem.size_effect` tells the strength
-of the same cell at any size.
+(:func:`~morphogen.fracture.onset_body.body_path`), turns the best ones, and slides their starts
+along the edges of the pores, until their loads are the least. Around a pore much larger than the
+length ``E' toughness / strength^2`` of the material, the stress peaks count in full; around a much
+smaller one they hardly do, and the cell is stronger: :meth:`CrackOnsetProblem.size_effect` tells
+the strength of the same cell at any size.
 
 The property ``crack_onset`` of the homogenization (:func:`run_crack_onset`) gives, for the
 periodic mesh of a cell in its plane, the macroscopic stresses under which the first crack appears.
@@ -62,6 +62,9 @@ FINER = 100
 #: The next lines of the ranking are computed too, up to three times as many as asked, while their
 #: estimates are within this factor of the least load found
 NEAR = 1.2
+#: The lines computed whose loads are within this factor of the least one are turned and slid too,
+#: three at most: the best one of the first round is not always the best in the end
+CLOSE = 1.05
 #: The least distance between two of the peaks of the tension along the edge of a pore, over the
 #: smaller side of the body
 APART = 0.05
@@ -275,9 +278,10 @@ class CrackOnsetProblem:
     straight from the two most stressed places, and the first ones of the ranking; the next ones
     too, up to three times as many in all, while their estimates are within 20 % of the least load
     found (:data:`NEAR`). They turn the best one until its load is the least, and slide it along the
-    edge of its pore if it cuts the ligament ahead (not from the ``starts`` given). ``length``: the
-    longest crack, through the pores that it meets (default: a period of a cell, a quarter of the
-    smaller side of the rectangle of a specimen).
+    edge of its pore if it cuts the ligament ahead (not from the ``starts`` given); then up to two
+    others whose loads are close to the least (:data:`CLOSE`). ``length``: the longest crack,
+    through the pores that it meets (default: a period of a cell, a quarter of the smaller side of
+    the rectangle of a specimen).
 
     The paths (:attr:`paths`) are of the elastic body alone: once computed they serve all the
     strengths, the toughnesses and the sizes (:meth:`first`, :meth:`size_effect`). Around large
@@ -285,9 +289,9 @@ class CrackOnsetProblem:
     strength^2`` share a crack that cuts through several ligaments: the line counts more than its
     first point, and the straight lines from the most stressed places may ask for several times the
     load of the weakest one. In fourteen cells of 1 to 17 round pores (8 to 38 % of them, tensions
-    and shears, radii from 17 times that length to a 600th of it), the load found was within 0.4 %
-    of the least one known in 66 cases of 70, and at most 1.9 % above it in the others: that of
-    some 300 lines of each cell, and of lines from everywhere along the edges of its pores. It is an
+    and shears, radii from 17 times that length to a 600th of it), the load found was within 0.5 %
+    of the least one known in 68 cases of 70, 0.9 and 1.9 % above it in the two others: that of some
+    300 lines of each cell, and of lines from everywhere along the edges of its pores. It is an
     upper bound: a line that was not tried may break a little sooner."""
 
     def __init__(self, mesh: TriMesh, materials, *, stress=None, strain=None, forces=None,
@@ -410,11 +414,7 @@ class CrackOnsetProblem:
         if not search.found:
             raise ValueError("no path into the body from its hot spots")
         if len(self.angles) > 1:
-            search.turn(TURN, FINE)
-            for _ in range(3 if self._slides else 0):
-                if not search.slide():
-                    break
-                search.turn(FINE)
+            search.refine()
         ranked = [search.found[key] for key in sorted(search.found, key=search.load)]
         others = tuple(r[0] for r in ranked[1:])
         return FirstCrack(ranked[0][0], ranked[0][1], others, float(size))
@@ -520,42 +520,66 @@ class _Search:
                         ranked.add(other[0], degrees)
         return ranked.loads(*self.asked, self.size, self.stress)
 
-    def turn(self, *steps: float) -> None:
-        """Turns the best line by the first of the ``steps`` (degrees) as long as it breaks sooner,
-        then by the next one if its load has a narrow valley."""
+    def refine(self) -> None:
+        """Turns the best line and slides it until its load is the least, then those of other places
+        or directions whose loads are close to the least one found, three in all."""
+        places, done = self.problem.ranked.places, []
+        for _ in range(3):
+            rest = [(k, a) for k, a in self.found
+                    if all(places[k] != places[i] or abs(a - b) >= 2 * TURN
+                           for i, b in done)]  # fmt: skip
+            line = min(rest, key=self.load, default=self.best)
+            if line in done or self.load(line) > CLOSE * self.load(self.best):
+                break
+            known = set(self.found)
+            best = self.turn(line, TURN, FINE)
+            for _ in range(3 if self.problem._slides else 0):
+                slid = self.slide(best)
+                if self.load(slid) >= 0.998 * self.load(best):
+                    break
+                best = self.turn(slid, FINE)
+            done += [line, *(key for key in self.found if key not in known)]
+
+    def turn(self, line, *steps: float) -> tuple[int, float]:
+        """Turns a line by the first of the ``steps`` (degrees) as long as it breaks sooner, then by
+        the next one if its load has a narrow valley: the best line on the way."""
         for step in steps:
             while True:
-                best = self.best
-                if not any([self.add(best[0], self.beside(best, a)) for a in (-step, step)]):
+                sides = [(line[0], self.beside(line, a)) for a in (-step, step)]
+                for key in sides:
+                    self.add(*key)
+                best = min([line, *(key for key in sides if key in self.found)], key=self.load)
+                if best == line:
                     break
-            sides = [(best[0], self.beside(best, a)) for a in (-step, step)]
-            if not all(key in self.found for key in sides) or not math.isfinite(self.load(best)):
+                line = best
+            if not all(key in self.found for key in sides) or not math.isfinite(self.load(line)):
                 break
-            least, rise = self.least(best, [key[1] - best[1] for key in sides], sides)
+            least, rise = self.least(line, [key[1] - line[1] for key in sides], sides)
             if least is not None:
-                self.add(best[0], best[1] + round(least, 0))
+                key = (line[0], round(line[1] + round(least, 0), 1))
+                if self.add(*key) or key in self.found:
+                    line = min(line, key, key=self.load)
             if rise < STEEP - 1:
                 break
+        return line
 
-    def slide(self) -> bool:
-        """Slides the start of the best line along the edge of its pore as long as it breaks
-        sooner, if this crack cuts the first ligament ahead (one that does not starts where the
-        stress peaks): the thinnest section of a ligament is not always at its peak. Whether it
-        gained two thousandths."""
-        best = self.best
-        onset, path = self.found[best]
+    def slide(self, line) -> tuple[int, float]:
+        """Slides the start of a line along the edge of its pore as long as it breaks sooner, if its
+        crack cuts the first ligament ahead (one that does not starts where the stress peaks): the
+        thinnest section of a ligament is not always at its peak. The best line on the way."""
+        onset, path = self.found[line]
         if not (path.pores and onset.length >= (1 - 1e-6) * path.pores[0]):
-            return False
+            return line
         step = 0.5 * min(path.pores[0] / self.size, self.problem._apart)
-        tried = {0.0: best}
+        tried = {0.0: line}
 
         def go(gap):
             """Tries the line ``gap`` away; whether it is a new one."""
             ranked = self.problem.ranked
-            other = ranked.aside(best[0], gap)
+            other = ranked.aside(line[0], gap)
             if other is None or other[1] in tried:
                 return False
-            key = (other[0], best[1])
+            key = (other[0], line[1])
             ranked.add(*key)
             if key in ranked.lines:  # (it enters the body)
                 self.add(*key)
@@ -576,7 +600,7 @@ class _Search:
             step *= 2
             if len(gaps) == 1 or not go(gaps[k] + math.copysign(step, gaps[k])):
                 break
-        return self.load(self.best) < 0.998 * onset.load
+        return min(tried.values(), key=self.load)
 
     def least(self, best, steps, sides) -> tuple[float | None, float]:
         """Where the load would be the least if it followed a parabola through that of ``best`` and
