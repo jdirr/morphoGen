@@ -7214,6 +7214,7 @@ morphogen.mesh.triangles.REF_INSIDE
 morphogen.mesh.triangles.REF_INTERFACE
 morphogen.mesh.triangles.REF_OUTSIDE
 morphogen.mesh.triangles.REF_PHASE
+morphogen.mesh.triangles.SHARP_CROSSING
 morphogen.mesh.triangles.SIDE_REFS
 morphogen.mesh.triangles.SNAP
 morphogen.mesh.triangles.TRI6_EDGES
