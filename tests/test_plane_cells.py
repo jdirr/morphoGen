@@ -170,6 +170,9 @@ def test_the_template_of_a_honeycomb_in_its_plane(tmp_path):
     run(load_config(config, base_dir=tmp_path))
     with open(tmp_path / "out" / "results.csv", newline="") as stream:
         values = {k: v for k, v in next(csv.DictReader(stream)).items() if v}
+    # the walls and the pores, which are no part of the mesh
+    assert float(values["fraction_1"]) == pytest.approx(0.0975, rel=1e-9)
+    assert float(values["fraction_0"]) == pytest.approx(0.9025, rel=1e-9)
     for bc in ("periodic", "kubc"):
         assert float(values[f"stiffness.{bc}.E3"]) == pytest.approx(0.0975 * 70.0, rel=1e-12)
         k33 = float(values[f"conductivity_tensor.{bc}.C33"])

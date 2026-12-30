@@ -46,6 +46,7 @@ for edges their roots (``dimension`` 2).
 
 from __future__ import annotations
 
+import logging
 import math
 import re
 from collections.abc import Callable
@@ -63,6 +64,8 @@ from morphogen.rve.scaling import (
     fit_scaling_law,
     point_variance,
 )
+
+log = logging.getLogger("morphogen")
 
 META_COLUMNS = {
     "size_index",
@@ -105,7 +108,9 @@ class Series:
     ``response`` optionally holds the macroscopic response of every realization: the
     3 x 3 average stress (or strain under SUBC), or the average flux vector; it is used
     for the isotropy criteria. ``dimension``: that of the samples (2: their volumes are
-    the areas of the windows of plates, whose thickness is fixed).
+    the areas of the windows of plates, whose thickness is fixed). The values that are not
+    finite are left out: those not computed, and those that are infinite (the load of a cell
+    that nothing breaks), with a warning if there are others.
     """
 
     property: str
@@ -121,6 +126,9 @@ class Series:
         if self.volume.shape != self.value.shape or self.volume.ndim != 1:
             raise ValueError("a series needs one volume per value")
         ok = np.isfinite(self.value) & np.isfinite(self.volume) & (self.volume > 0)
+        if np.isinf(self.value).any() and ok.any():
+            log.warning("rve: %d of the %d values of %s are infinite, and not in its statistics",
+                        np.isinf(self.value).sum(), len(self.value), self.key)  # fmt: skip
         if self.response is not None:
             self.response = np.asarray(self.response, dtype=float)
             if len(self.response) != len(self.value):
@@ -1043,8 +1051,14 @@ def analyze_study(
     tensors: list[TensorStatistics] | None = None,
 ) -> StudyReport:
     """Analyse every series and compare the boundary conditions; ``tensors``: the mean
-    stiffness and compliance per volume (:func:`tensors_from_rows`) joining the report."""
+    stiffness and compliance per volume (:func:`tensors_from_rows`) joining the report. The series
+    without any finite value are left out, with a warning, unless they are all so."""
     options = options or StudyOptions()
+    empty = [s.key for s in series if not len(s.value)]
+    if len(empty) < len(series):
+        for key in empty:
+            log.warning("rve: %s has no finite value, and is not analysed", key)
+        series = [s for s in series if len(s.value)]
     analyses = [analyze_series(s, options, count=count, theory=theory) for s in series]
     return StudyReport(
         analyses=analyses,
