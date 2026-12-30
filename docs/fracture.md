@@ -166,12 +166,15 @@ print(front.zone, front.share)  # the zone that the bridges hold, and their shar
 picture = front.state()  # the plane at the largest load: 0 broken, 1 ahead, 2 a bridge
 ```
 
-The load rises with the growth until as many bridges break behind the front as it leaves: a
-specimen shows the whole toughness only if it is large against `zone`, and so does an image that
-does not repeat, which the front crosses once (`steady` tells). Sparse places gain nothing
-from 8 to 16 times the toughness of the rest, since the front goes round them all the same; beyond,
-their bridges hold longer, and the plane comes to about twice its mean toughness. A tough part that
-is connected across the path cannot be gone round, and holds all that it can. In a configuration,
+The load rises with the growth until as many bridges break behind the front as it leaves: a specimen
+shows the whole toughness only if it is large against `zone`, and so does an image that does not
+repeat, which the front crosses once (`steady` tells). Sparse places gain nothing from 8 to 16 times
+the toughness of the rest, since the front goes round them all the same; beyond, their bridges hold
+longer, and the plane comes to about twice its mean toughness. A tough part that is connected across
+the path cannot be gone round, and holds all that it can. On rows of polymer rods and spheres in a
+brittle epoxy (Mower & Argon 1995), the largest `K` computed is 4 % above to 14 % below the one
+measured, nothing fitted; part of the difference is due to the arms of the specimens, which hold the
+front more when they are not high against the spacing of the tough places. In a configuration,
 `crack_front: {bridges: true}`; the template `homogenization_bridged_front` is a solid with balls
 thirty times as tough as their matrix. The computation is some hundred times longer: seconds for
 planes of 64 × 64 pixels, minutes for 256 × 256.

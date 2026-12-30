@@ -434,6 +434,11 @@ The case studies that compare are written so that each step can be checked:
   their turn, the same loads within 2.5 % with their rule (a bridge breaks at once, by the mean of
   `K` along its edge), 0 to 12 % lower in `K` where the front recedes into the bridge by the energy
   released at each point of its edge.
+  Against the loads that Mower & Argon (1995) measured on an epoxy that breaks across rows of
+  polymer rods and spheres, nothing fitted: the front goes round them and leaves them whole, as it
+  did, and the largest `K` is 4 % above to 14 % below the one measured. Rods that stay bonded hold
+  more than this front, since the arms of the specimen stiffen it: finite elements of the beam in
+  three dimensions give the loads measured within 6 % until the front has advanced by a diameter.
 * The onset of a crack by strength and energy together (`morphogen.fracture.onset`, [theory
   notes](theory.md) §439), nothing fitted: the critical intensities of notches in PMMA within 2 % of
   Leguillon's (2002); 38 tests of notches in seven materials, gathered by Tanné et al. (2018), at

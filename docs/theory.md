@@ -43347,6 +43347,41 @@ them, where the bridges break first, the loads are 6 to 8 % lower for these disc
 those 0.3 times as wide as their spacing (a fifth in energy). An edge that breaks where it receives
 enough is Griffith's criterion: theirs is an upper estimate for bridges without any plasticity.
 
+**Against measurements.** Mower & Argon (1995) split beams of a brittle epoxy, at −60 °C, across a
+row of two to four rods or spheres 3.2 to 3.5 mm wide, and photograph the front (Mower 1993 for the
+details). The nylon and the polycarbonate of the obstacles are 42 and 17 times as tough as the
+epoxy. The front goes round them all and leaves them whole, here as there. The largest $K$ on the
+way, over that of the epoxy (measured: read on their figures; computed: 128 pixels by spacing,
+nothing fitted):
+
+| Obstacles | Diameter over spacing | Measured | This front |
+| --- | --- | --- | --- |
+| Nylon rods | 0.25 | 1.54 ± 0.04 | 1.61 |
+| | 0.37 | 2.00 ± 0.07 | 1.97 |
+| Polycarbonate rods | 0.25 | 1.73 ± 0.06 | 1.61 |
+| Polycarbonate spheres | 0.27 | 1.95 ± 0.05 | 1.67 |
+| | 0.52 | 2.70 ± 0.11 | 2.48 |
+
+The same $K$ while the front goes round the rods 0.25 times as wide as their spacing, by its mean
+advance past their near side:
+
+| Mean advance, in diameters | 0.5 | 0.75 | 1 | 1.25 |
+| --- | --- | --- | --- | --- |
+| Nylon, measured | 1.18 | 1.28 | 1.37 | 1.46 |
+| This front | 1.19 | 1.32 | 1.44 | 1.54 |
+| Polycarbonate, measured | 1.22 | 1.39 | 1.60 | 1.75 |
+| Finite elements of the beam | 1.21 | 1.44 | 1.69 | 1.97 |
+
+The nylon comes off the epoxy in part, and its loads are within 5 % of this front. The polycarbonate
+stays bonded, and holds 8 to 17 % more. Its authors suspect the size of the specimens, since a rod
+that yields or comes off would hold less: it is the height of the arms. They are 19 mm high for a
+spacing of 12.7 mm, and stiffen the front (§436: 1.43 times for a wave as long as the spacing).
+Finite elements of the whole beam in three dimensions, with these rods of polycarbonate, its grooves
+and its far end, opened by the fronts computed here (`tests/split_beam.py`), give the loads measured
+within 6 % until the front has advanced by a diameter, and too much beyond (rods that yield would
+hold less). A specimen measures the toughness of a wide body only if its arms are several times as
+high as the spacing of the tough places.
+
 **What it changes.** Energies again. Discs in a square array, by their toughness over that of the
 rest; the toughness of the plane in the same unit (its growth is steady after 8 periods in the last
 column, more than the 6 that `periods` allows by default):
@@ -43411,15 +43446,17 @@ across the path (within 1.5 %) or along it; the balance of the energy over a per
 weak noise against the first order, within 1 %; discs that never break, whose toughness does not
 matter, even where the front starts in them; the tables above for one row, for seven, and for discs
 that break by either rule; the force that a bridge carries, whose mean $K$ is 3.52 times the $K_c$
-of the rest under a load of 1.43, for 3.54 published; finer pixels, maps turned and mirrored, both
-directions of growth, the units.
+of the rest under a load of 1.43, for 3.54 published; the rods and spheres above, and the finite
+elements of the beam; finer pixels, maps turned and mirrored, both directions of growth, the units.
 
 *Limits.* One elastic solid, whose phases differ by their toughness alone, wide against the length
 of the bridged zone (`BridgedFront.zone`): in a specimen of that size, the resistance depends on its
 shape. A crack that stays in its plane. Brittle bridges, well bonded to the rest: a ductile particle
 that stretches between the faces, a fibre pulled out of its sheath or a grain torn from the matrix
-break by other laws, and hold the crack over other lengths. A crack in a thick body: no thin arms
-(`plate_kernel`). No wave.
+break by other laws, and hold the crack over other lengths (aluminium in glass, over fifty
+particles: 435 J/m² for 14.5 % of particles, for some 10 J/m² of the glass; Krstic et al. 1981). A
+crack in a thick body: the arms of a specimen hold the front more, unless they are high against the
+spacing of the tough places. No wave.
 
 ## References
 
@@ -46593,6 +46630,8 @@ See [specification.md](specification.md#14-references). In addition:
   from microcrack post mortem patterns. *Proc. Natl. Acad. Sci. U.S.A.* 109, 390–394.
 * Hammersley, J. M. (1972). A few seedlings of research. *Proc. Sixth Berkeley Symp. Math. Stat.
   Probab.* 1, 345–394.
+* Krstic, V. D., Nicholson, P. S., Hoagland, R. G. (1981). Toughening of glasses by metallic
+  particles. *J. Am. Ceram. Soc.* 64, 499–504.
 * Leblond, J.-B., Patinet, S., Frelat, J., Lazarus, V. (2012). Second-order coplanar perturbation of a
   semi-infinite crack in an infinite body. *Eng. Fract. Mech.* 90, 129–142.
 * Legrand, L., Patinet, S., Leblond, J.-B., Frelat, J., Lazarus, V., Vandembroucq, D. (2011). Coplanar
@@ -46606,6 +46645,10 @@ See [specification.md](specification.md#14-references). In addition:
   3659–3661.
 * Middleton, A. A. (1992). Asymptotic uniqueness of the sliding state for charge-density waves.
   *Phys. Rev. Lett.* 68, 670–673.
+* Mower, T. M. (1993). *Experimental investigations of crack-trapping in brittle heterogeneous
+  solids*. PhD thesis, Massachusetts Institute of Technology.
+* Mower, T. M., Argon, A. S. (1995). Experimental investigations of crack trapping in brittle
+  heterogeneous solids. *Mech. Mater.* 19, 343–364.
 * Patinet, S., Alzate, L., Barthel, E., Dalmas, D., Vandembroucq, D., Lazarus, V. (2013). Finite size
   effects on crack front pinning at heterogeneous planar interfaces: experimental, finite elements and
   perturbation approaches. *J. Mech. Phys. Solids* 61, 311–324.

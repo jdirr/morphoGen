@@ -5,8 +5,9 @@ Exact references: the energy of a straight crack, a round island and a straight 
 front, open strips ahead of it, layers across the path and bands along it, the balance of the energy
 over a period.
 Independent algorithms: the finite perturbations of a front (any_front.py), and the front of the
-first order in a weak disorder. Published: the rows of discs of Bower & Ortiz (1991), their
-bridges and the force that one carries.
+first order in a weak disorder; finite elements of a beam split by such a front (split_beam.py).
+Published: the rows of discs of Bower & Ortiz (1991), their bridges and the force that one carries.
+Measured: rods and spheres of polymers in an epoxy (Mower & Argon 1995; Mower 1993).
 """
 
 import csv
@@ -31,6 +32,7 @@ from morphogen.homogenization import homogenize
 from morphogen.homogenization.materials import Material
 from morphogen.image import VoxelImage
 from morphogen.pipeline import run
+from split_beam import SplitBeam, grid
 
 
 def discs(contrast, width=0.2, n=64, rest=1.0):
@@ -296,6 +298,79 @@ def test_finer_pixels():
     refined = BridgedFrontProblem(discs(3.0, n=32), refine=2)
     assert refined.shape == (64, 64) and refined.spacing == (0.5, 0.5)
     assert refined.solve().toughness == pytest.approx(1.4, rel=0.03)
+
+
+#: K over that of the epoxy by the mean advance of the front past the near side of the rods (0.25
+#: times as wide as their spacing), in diameters: Mower (1993), read on the figure 5.16
+NYLON = np.array([(0.52, 1.19), (0.75, 1.28), (0.96, 1.35), (1.27, 1.47), (1.65, 1.54)]).T
+POLYCARBONATE = np.array([(0.30, 1.10), (0.47, 1.20), (0.66, 1.31), (0.80, 1.44), (0.96, 1.57),
+                          (1.14, 1.69), (1.35, 1.81)]).T  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "contrast, width, measured",  # the largest K, over that of the epoxy
+    [(42.4, 0.25, 1.54), (16.8, 0.25, 1.73), (16.8, 0.274, 1.95), (42.4, 0.374, 2.00),
+     (16.8, 0.524, 2.70)],
+)  # fmt: skip
+def test_rods_and_spheres_in_an_epoxy(contrast, width, measured):
+    """Mower & Argon (1995): rows of rods or spheres of nylon and of polycarbonate, 42 and 17 times
+    as tough as the epoxy. The front goes round them, as it did, and leaves them whole, at a load
+    within 15 % of the one measured; on its way, between that of the nylon, which came off the epoxy
+    in part, and that of the polycarbonate, which did not."""
+    n, start = 48, 4
+    d = width * n
+    x, z = np.arange(int(start + 1.9 * d + 36)) + 0.5 - start - d / 2, np.arange(n) + 0.5 - n / 2
+    tough = np.hypot(x[:, None], z) < d / 2
+    front = BridgedFrontProblem(np.where(tough, contrast, 1.0), periodic=False).solve(stiff=True)
+    assert math.sqrt(front.toughness) == pytest.approx(measured, rel=0.15)
+    assert front.bridged[-1] * n == tough.sum()
+    if width == 0.25:
+        advance = (front.position - front.released / 2 - start) / d
+        for a in (0.5, 0.75, 1.0, 1.25):
+            k = math.sqrt(np.interp(a, advance, front.needed))
+            assert 0.98 * np.interp(a, *NYLON) < k < np.interp(a, *POLYCARBONATE)
+
+
+@pytest.mark.slow
+def test_the_arms_of_a_specimen():
+    """The beam that Mower & Argon split, by finite elements with the fronts computed here: arms
+    19 mm high for a spacing of 12.7 mm, grooves, rods of polycarbonate (0.86 times the modulus of
+    the epoxy) 28 mm from the far end. The loads are those measured within 6 % until the front has
+    advanced by a diameter; a front in a thick body needs up to 9 % less."""
+    n, d, pixel = 36, 9, 12.7 / 36  # spacing and diameter in pixels, whose middles are nodes
+    rod = np.hypot(np.arange(50)[:, None] - 8, np.arange(n) - n // 2) < d / 2
+    front = BridgedFrontProblem(np.where(rod, 16.8, 1.0), periodic=False).solve(
+        stiff=True, states=60
+    )
+    first, rows, wide = 61.0 - 8 * pixel, 28, np.arange(n + 1)  # mm from the load
+    near = first + pixel * np.arange(-1, rows)
+    x = np.r_[grid(near[0], 0, pixel, 1.3, 6)[::-1], near, grid(near[-1], 89, pixel, 1.3, 6)]
+    y = np.r_[0, pixel, grid(pixel, 19, pixel, 1.3, 3)]
+    z = np.r_[pixel * wide, grid(12.7, 19, pixel, 1.3, 2)]
+    beam = SplitBeam(x, y, z, wide=12.7)
+    middle, beside = ((v[1:] + v[:-1]) / 2 for v in (x, z))
+    soft = np.hypot(middle[:, None] - 61, beside - 6.35) < pixel * d / 2
+    beam.soften(np.repeat(soft[:, None], len(y) - 1, axis=1), 3.0 / 3.5)
+
+    def passed(picture):
+        behind = np.repeat(x[:, None] < first - pixel / 2, len(z), axis=1)
+        start = behind[:, 0].sum()
+        behind[start : start + rows, : n + 1] = picture[:rows, wide % n] == 0
+        return behind
+
+    advance = (front.states - 4) / d
+    chosen = [np.argmin(np.abs(advance - a)) for a in (0.25, 0.5, 0.75, 1.0)]
+    areas, deflections = np.transpose([beam.open(passed(front.state(i))) for i in chosen])
+    straight = [np.repeat(np.arange(50)[:, None] >= row, n, axis=1) for row in (4, 10, 15)]
+    bases, others = np.transpose([beam.open(passed(picture)) for picture in straight])
+    middles = (areas[1:] + areas[:-1]) / 2
+    rate = np.polyval(np.polyder(np.polyfit(bases - bases[1], others, 2)), middles - bases[1])
+    k = np.sqrt(rate * np.diff(areas) / np.diff(deflections))
+    a = (middles / 12.7 - 61) / 3.175 + 0.5
+    measured = np.interp(a, *POLYCARBONATE)
+    thick = np.interp(a, (front.position - front.released / 2 - 4) / d, front.needed) ** 0.5
+    assert k == pytest.approx(measured, rel=0.06)
+    assert np.all(thick < measured) and thick[-1] < 0.93 * k[-1]
 
 
 # --- the path -----------------------------------------------------------------------------------
