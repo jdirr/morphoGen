@@ -946,8 +946,11 @@ _RUNAWAY = 10.0
 #: and the dissipation, over the work of its stress, below which a branch counts as elastic
 _UNLOADING = 1e-3
 #: The growth of the plastic strain over a step of the arc length, once a nonlocal damage
-#: grows, below which the structure only unloads: the step is given up
+#: grows, below which the structure only unloads: the step is given up. Likewise below a share
+#: of the growth of the last step for the same arc: a step of the elastic unloading may still
+#: strain a few points, by a thousandth of what the fracture did just before
 _STILL = 1e-9
+_SLOWED = 1e-2
 #: The largest systems of the fields of the microdamage and of the nonlocal damage factorized
 #: (sparse LU); larger ones by conjugate gradients
 _SMOOTH_DIRECT = 30000
@@ -2617,6 +2620,7 @@ class _PathSolver:
         if nonlocal_ is not None:
             nonlocal_.accelerated = True
         damaged = nonlocal_ is not None and nonlocal_.grown(old)
+        pace = 0.0  # the growth of the plastic strain for a unit arc, over the last step
         rate = q_f  # the response of the tangent at the last equilibrium (kept after a failure)
         probed = None  # after a failure: the response of the tangent ahead, and the sign
         lams, iterations, cuts, fmax = [0.0], [], 0, 0.0
@@ -2688,8 +2692,11 @@ class _PathSolver:
                 total += its
                 if ok and dot(dq, predicted[0]) + psi2 * dl * predicted[1] <= 0.0:
                     ok = False  # turned back against its predictor: the other point of the arc
-                if ok and damaged and float((new[:, STATE_P] - old[:, STATE_P]).max()) <= _STILL:
-                    ok = False  # the elastic unloading of the damaged structure, not its fracture
+                if ok and damaged:
+                    grew = float((new[:, STATE_P] - old[:, STATE_P]).max())
+                    length = math.sqrt(dot(dq, dq) + psi2 * dl * dl)
+                    if grew <= max(_STILL, _SLOWED * pace * length):
+                        ok = False  # the elastic unloading of the structure, not its fracture
                 if not ok or micro is None:
                     break
                 passes += 1
@@ -2739,6 +2746,8 @@ class _PathSolver:
             if nonlocal_ is not None:
                 damaged = nonlocal_.grown(new)
                 nonlocal_.advance(new)
+                grew = float((new[:, STATE_P] - old[:, STATE_P]).max())
+                pace = grew / math.sqrt(dot(dq, dq) + psi2 * dl * dl)
             lam += dl
             q = q + dq
             fmax = max(fmax, scale)

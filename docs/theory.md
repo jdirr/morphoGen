@@ -37731,7 +37731,9 @@ crack runs, an update of the field brings a larger one, however short the arc, a
 passes do not settle: Anderson's mix of the last five replaces them, no less than the field at
 the start of the step. And a damaged structure has another branch through each of its
 equilibria, its elastic unloading, that goes down to no stress without breaking anything: a
-step over which no plastic strain grows is given up, and tried again with half its arc. (Before
+step over which no plastic strain grows, or less than a hundredth of what the last step grew for
+the same arc (a few points may still yield as the structure unloads), is given up, and tried
+again with half its arc. (Before
 these measures the bar below left its fracture at 21 % of its peak for that branch, which was
 taken for the end of the fracture.)
 
@@ -37743,7 +37745,10 @@ without settling; along its arc length the path
 goes past the peak and back in displacement (a snap-back), its plastic strain and its damage
 growing at every step, to 9 % of the peak, where its arcs fall below the smallest (the last
 part of the fracture is not followed: the crack runs in a few elements, that the norm of the
-whole bar hardly sees). The work to that point is 9.6 × 10⁻⁴ and 9.9 × 10⁻⁴ on meshes of 40
+whole bar hardly sees). Rounding, and so the machine, chooses these last steps: 48 bars whose
+nodes are moved by 10⁻¹² end at 3 to 10 % of the peak, for a work of 9.47 to 9.60 × 10⁻⁴, and
+the damage of the very last step does not always settle (to 0.4 % for a tolerance of 0.1 %). The
+work to that point is 9.6 × 10⁻⁴ and 9.9 × 10⁻⁴ on meshes of 40
 and 80 elements along the bar (`ℓ` = 0.4, 4 and 8 elements); on 40 it moves by 1 % when the
 nodes are moved by 10⁻¹⁰. A local damage
 breaks it within one element, for a work that rounding chooses: the points of its uniform

@@ -3,6 +3,8 @@ the nonlocal ductile damage (``DuctileDamage(length=...)``): bars between fricti
 platens (a box wider than the bar, mixed conditions), whose response is that of a
 material point until they localize."""
 
+from itertools import pairwise
+
 import numpy as np
 import pytest
 
@@ -97,16 +99,23 @@ def test_a_bar_that_snaps_back():
     section opens), its damage running on without settling; along its arc length the path
     goes past the peak and back in displacement (a snap-back) to a tenth of the peak's
     stress, its damage settled and its plastic strain growing at every step (the damaged bar
-    has another branch, its elastic unloading, that goes to no stress without breaking)."""
+    has another branch, its elastic unloading, that goes to no stress without breaking).
+
+    Rounding chooses the last steps, and with them the machine: 48 bars whose nodes are moved
+    by 1e-12 end at 3 to 10 % of the peak in 11 to 21 steps, for a work of 9.47 to 9.60e-4.
+    The damage of the last step alone may not settle, in 2 bars of 72 (theory §351, its limits).
+    The point that has strained the most may rest over a step while the others go on, so the
+    growth is that of the point that grows the most: for the same motion, 1.4 % of that of the
+    step before or more in these bars, 0.06 % in a step of the elastic unloading."""
     pulled = _broken(40, 0.4)
     pulled.microdamage_options(passes=30)
     res = pulled.run(_pull(0.00375, 5))
     u, sigma = _curve(res)
     assert sigma[2] > 1.2 and sigma[-1] < 0.05 and res.info["nonlocal_unsettled"] > 0
-    plastic = [0.0]
+    states = [(0.0, 0.0)]
 
     def monitor(state):
-        plastic.append(float(state.state[:, STATE_P].max()))
+        states.append((state.state[:, STATE_P].copy(), state.q.copy()))
         return False
 
     res = _broken(40, 0.4).run(_pull(0.03, 40), control=ArcLength(floor=0.05), monitor=monitor)
@@ -114,8 +123,12 @@ def test_a_bar_that_snaps_back():
     top = int(np.argmax(sigma))
     assert 1.2 < sigma[top] < 1.35 and res.info["nonlocal_passes"] > len(u)
     assert u[top:].min() < 0.8 * u[top]  # back in displacement
-    assert sigma[-1] < 0.2 * sigma[top] and res.info["nonlocal_unsettled"] == 0
-    assert np.all(np.diff(plastic)[top:] > 0.0)
+    assert sigma[-1] < 0.2 * sigma[top] and res.info["nonlocal_unsettled"] <= 1  # the last step
+    assert states[-1][0].max() > 0.9  # broken
+    grown = [np.max(b[0] - a[0]) / np.linalg.norm(b[1] - a[1]) for a, b in pairwise(states)]
+    assert all(after > 5e-3 * before for before, after in pairwise(grown[top - 1 :]))
+    work = np.trapezoid(sigma * (2 * HALF) ** 2, u)
+    assert work == pytest.approx(9.55e-4, rel=0.03)
 
 
 @pytest.mark.slow
