@@ -305,7 +305,7 @@ class BooleanAggregates(Model):
 
     @property
     def _tails(self) -> bool:
-        """``germs``: whether the radius of the aggregates or of the grains is unbounded."""
+        """``germs``: whether the law of the radius of the aggregates or the grains has a tail."""
         return _has_tail(self.radius) or _has_tail(self.grain_radius)
 
     def dilated_measure(self, r=0.0) -> float:
@@ -349,7 +349,7 @@ class BooleanAggregates(Model):
         integral over its centre ``x`` (cylindrical about the axis of ``h``) of ``1 -
         exp(-θ E_r μ(B'_x ∩ (B_r(0) ∪ B_r(h))))`` (exercise 15.12.1); the triple intersection
         ``B'_x ∩ B_r(0) ∩ B_r(h)`` sliced across the axis, two discs in each plane; twice the
-        measure of an aggregate less :meth:`_covariogram` for unbounded laws."""
+        measure of an aggregate less :meth:`_covariogram` for laws with a tail."""
         h = abs(float(h))
         if self._tails:
             return 2.0 * self.dilated_measure() - self._covariogram(h)
