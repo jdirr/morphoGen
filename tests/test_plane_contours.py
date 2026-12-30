@@ -6,6 +6,7 @@ gaps that the level sets close and the reciprocal theorem of Keller."""
 from __future__ import annotations
 
 import itertools
+import warnings
 
 import numpy as np
 import pytest
@@ -15,10 +16,15 @@ from morphogen.homogenization import Material, homogenize
 from morphogen.mesh.conforming import mmg_executable
 from morphogen.mesh.contours import (
     TRACE_CELLS,
+    Body,
+    _body_on_right,
     _corners,
     _crossing,
+    _dips,
     _grid_distances,
     _joined,
+    _layer_at,
+    _layer_crossings,
     _layer_offsets,
     _line_crossings,
     _line_root,
@@ -35,7 +41,18 @@ from morphogen.mesh.contours import (
     section_contours,
     section_layers,
 )
-from morphogen.mesh.triangles import disc_mesh, plane_mesh, section_mesh
+from morphogen.mesh.triangles import (
+    CIRCLE_SEGMENTS,
+    REF_CIRCLE,
+    TriMesh,
+    _phases,
+    background_triangulation,
+    disc_layers,
+    disc_mesh,
+    plane_mesh,
+    section_mesh,
+)
+from morphogen.models.combination import Combined
 from morphogen.models.long_fibers import LongFibers
 from morphogen.models.nested import CoatedStructure, Coating
 from morphogen.models.tessellation import Tessellation
@@ -140,6 +157,23 @@ def _lens(a: float, b: float, d: float) -> float:
     return (a * a * np.arccos((d * d + a * a - b * b) / (2.0 * d * a))
             + b * b * np.arccos((d * d + b * b - a * a) / (2.0 * d * b))
             - 0.5 * np.sqrt((a + b - d) * (d + a - b) * (d - a + b) * (d + a + b)))  # fmt: skip
+
+
+def _cylinder(start, end, radius: float) -> PrimitiveUnion:
+    """A cylinder with flat caps in a cube that is not periodic."""
+    axis = Segments(np.array([start]), np.array([end]), np.array([radius]), round_caps=False)
+    return PrimitiveUnion(mg.Domain.cube(1.0, periodic=False), None, axis)
+
+
+def _in_one(mesh, centres, radii) -> np.ndarray:
+    """The triangles whose three corners lie in one disc, or in one of its images across the
+    periodic unit square: those of the polygon of its nodes, where the discs are apart."""
+    inside = np.zeros(mesh.n_elements, dtype=bool)
+    for c, r in zip(centres, radii, strict=True):
+        for shift in itertools.product((-1.0, 0.0, 1.0), repeat=2):
+            near = np.linalg.norm(mesh.nodes - c - np.array(shift), axis=1) <= r + 1e-9
+            inside |= near[mesh.elements[:, :3]].all(axis=1)
+    return inside
 
 
 def _phase_at(mesh, point) -> int:
@@ -546,7 +580,6 @@ def test_contours_of_unions_of_unions():
     its crossings (the gaps between the two bodies, nil there, took the elements to a
     thousandth of the least size: mmg2d failed)."""
     from morphogen.models.base import model_from_config
-    from morphogen.models.combination import Combined
 
     spheres = {"type": "hardcore_spheres", "radius": 0.1, "volume_fraction": 0.2}
     cylinders = {"type": "boolean_cylinders", "radius": 0.03, "length": 0.3,
@@ -801,3 +834,289 @@ def test_contours_at_the_corners_and_along_the_sides():
         t = _line_root(body, 0, 0.4 + gap, start, 0.01, 1e-12)
         assert t == pytest.approx(root, abs=1e-12)
     assert _line_root(body, 0, 0.3, 0.5, 0.01, 1e-12) is None  # (a line that misses it)
+
+
+def test_phases_of_the_regions_between_contours():
+    """The phases of the triangles of a grid of the unit square by the sides of the contours
+    (``_phases``): a line across it, a phase on its left and another on its right; no contour,
+    the phase of the box; a line that ends inside, whose two sides are of one region, and an
+    edge that the mesh does not hold: errors."""
+    nodes, elements, _, _ = background_triangulation((4, 4), (0.0, 0.0), (1.0, 1.0))
+    mesh = TriMesh(nodes, elements, np.zeros(len(elements), dtype=np.int64), np.zeros(2),
+                   np.ones(2), False)  # fmt: skip
+    up = np.column_stack([np.full(5, 0.5), np.linspace(0.0, 1.0, 5)])
+    edges = np.column_stack([np.arange(4), np.arange(1, 5)])
+    x = mesh.nodes[mesh.elements].mean(axis=1)[:, 0]
+    left, right = np.full(4, 3), np.full(4, 1)
+    assert np.array_equal(_phases(mesh, up, edges, left, right, 0), np.where(x < 0.5, 3, 1))
+    assert np.array_equal(_phases(mesh, up[::-1], edges, left, right, 0), np.where(x < 0.5, 1, 3))
+    side = np.column_stack([np.zeros(5), up[:, 1]])
+    none = np.full(4, -1)
+    assert np.all(_phases(mesh, side, edges, none, none, 2) == 2)
+    with pytest.raises(RuntimeError, match="the contours do not close the regions"):
+        _phases(mesh, up, edges[:3], left[:3], right[:3], 0)
+    with pytest.raises(RuntimeError, match="mmg2d lost 1 of the 5 edges"):
+        _phases(mesh, up, np.vstack([edges, [0, 4]]), np.append(left, 3), np.append(right, 1), 0)
+
+
+@needs_mmg2d
+@pytest.mark.parametrize("side", [None, "outside", "inside"])
+def test_phases_across_the_gaps_of_a_dense_bed(side):
+    """The phases of the triangles between fibres packed in contact by their contours: solid,
+    coated (their coatings meet) and hollow. A triangle is in a fibre, or in its lumen, if its
+    corners are, where the centroids of some ten of them, between a chord and its arc, gave
+    them the phase of the fibres and joined these; it is out of the coatings where its
+    centroid is, and in them where it is deeper than their chords bulge."""
+    model = LongFibers(radius=0.15, volume_fraction=0.4)
+    if side is not None:
+        thickness = 0.005 if side == "outside" else 0.015
+        model = Coating(model=model, thickness=thickness, side=side, core_phase=3)
+    micro = model.generate(mg.Domain(size=(1.0, 1.0, 0.25), periodic=True), seed=0)
+    centres, radii, phases = disc_layers(micro)
+    mesh = contour_mesh(micro, size=0.05, order=2)
+    assert mesh.metadata["mesher"] == "exact contours (mmg2d)" and mesh.matching_sides()
+    assert mesh.min_jacobian() > 0.2
+    x = mesh.nodes[mesh.elements[:, :3]].mean(axis=1)
+    for k, r in enumerate(radii.T):
+        within = np.isin(mesh.phase, phases[: k + 1])
+        if side == "outside" and k == 1:
+            shifts = np.array(list(itertools.product((-1.0, 0.0, 1.0), repeat=2)))
+            axes = (centres[:, None] + shifts).reshape(-1, 2)
+            d = np.linalg.norm(x[:, None] - axes, axis=2).min(axis=1) - r[0]
+            bulge = 1.1 * r[0] * (1.0 - np.cos(np.pi / CIRCLE_SEGMENTS))
+            assert not np.any(within & (d > 0.0)) and np.all(within[d < -bulge])
+        else:
+            assert np.array_equal(within, _in_one(mesh, centres, r))
+
+
+@needs_mmg2d
+@pytest.mark.parametrize(
+    ("degrees", "height", "gap"), [(30.0, 0.0, 5e-8), (5.0, 1.5e-4, 0.0), (2.0, 3e-4, 0.0)]
+)
+def test_fibres_nearly_in_contact_stay_apart(degrees, height, gap):
+    """A fibre along z and one turned about the line of their centres, 5e-8 apart, or that
+    touch it a little above the plane, their sections then 3e-10 to 4e-10 apart, less than the
+    distance to its surface at which each contour looks at its sides: two parts (one, joined
+    by the triangles between them whose centroids were in a fibre), the area that of the disc
+    and of the ellipse within 2e-5."""
+    r, slope = 0.1, np.tan(np.radians(degrees))
+    x, y = 0.3 + 2.0 * r + gap, 0.5 - slope * height
+    axes = Segments(np.array([[0.3, 0.5, 0.1], [x, y - 0.4 * slope, 0.1]]),
+                    np.array([[0.3, 0.5, 0.9], [x, y + 0.4 * slope, 0.9]]),
+                    np.array([r, r]))  # fmt: skip
+    exact = np.pi * r**2 * (1.0 + 1.0 / np.cos(np.radians(degrees)))
+    for size in (0.05, 0.025):
+        mesh = contour_mesh(PrimitiveUnion(BOX, None, axes), size=size, order=2)
+        assert _pieces(mesh) == 2 and mesh.matching_sides()
+        assert mesh.phase_fractions()[1] == pytest.approx(exact, rel=2e-5)
+
+
+def test_crossings_of_the_contours_of_two_layers():
+    """The contours of two bodies of different layers, circles of radius 0.2 and another, of
+    fibres or of spheres cut near their poles, cross at the two points of their circles, on
+    the edges of each trace that pass by them, within the bulge of these. The steps of
+    Newton's method went from one crossing to the other, 1e-3 deep: it was missed, or given on
+    an edge that it is not on; or away from both, 3e-2 deep: given up; and those of spheres cut
+    near their poles, whose few chords bulge as those of a small circle, not of its radius,
+    were missed."""
+
+    def circle(centre, r, sphere):
+        if sphere is None:
+            ends = np.array([[*centre, -1.0], [*centre, 1.0]])
+        else:
+            ends = np.array([[*centre, np.sqrt(sphere**2 - r**2)]] * 2)
+        return Body(ends[:1], ends[1:], np.array([sphere or r]), 0.0)
+
+    for pair in (((0.2, None), (0.1, None)), ((0.2, None), (0.3, 15.0)), ((0.2, 5.0), (0.1, 5.0))):
+        (ra, _), (rb, _) = pair
+        for depth, angle in itertools.product((1e-3, 1e-2, 3e-2), 0.08 + np.arange(8) * np.pi / 4):
+            u, d = np.array([np.cos(angle), np.sin(angle)]), ra + rb - depth
+            bodies = [circle(c, *k) for c, k in zip((np.zeros(2), d * u), pair, strict=True)]
+            ((a, *_),), ((c, *_),) = (_traced(body) for body in bodies)
+            a = _dips(bodies[0], a, [], bodies[1], 1e-9)[0]
+            c = _dips(bodies[1], c, [], bodies[0], 1e-9)[0]
+            found = _layer_crossings(bodies, [0, 1], [(0, a, []), (1, c, [])], 1e-9)
+            along = (d * d + ra * ra - rb * rb) / (2.0 * d)
+            across = np.sqrt(ra * ra - along**2) * np.array([-u[1], u[0]])
+            exact = along * u + np.array([[1.0], [-1.0]]) * across
+            for body, loop, crossings in zip(bodies, (a, c), found, strict=True):
+                assert sorted(key for *_, key in crossings) == [0, 1]
+                for edge, t, x, _ in crossings:
+                    assert np.linalg.norm(exact - x, axis=1).min() < 1e-8
+                    p, q = loop[edge], loop[(edge + 1) % len(loop)]
+                    bulge = np.linalg.norm(body.onto(0.5 * (p + q)[None]) - 0.5 * (p + q))
+                    assert np.linalg.norm(p + t * (q - p) - x) <= 1.001 * bulge + 1e-9
+
+
+@needs_mmg2d
+def test_bites_of_spheres_cut_near_their_poles():
+    """A disc bitten by a sphere of radius 15 that the plane cuts near its pole, along a
+    circle of radius 0.3: the area of the first less their lens within 1e-6 (8e-4 off, a
+    crossing missed and an arc of the bite with it)."""
+    r, d, sphere = 0.3, 0.27, 15.0
+    exact = np.pi * 0.04 - _lens(0.2, r, d)
+    first = _cylinder([0.5, 0.5, 0.0], [0.5, 0.5, 1.0], 0.2)
+    for angle in (0.7, 3.8):
+        centre = 0.5 + np.array([d * np.cos(angle), d * np.sin(angle), np.sqrt(sphere**2 - r**2)])
+        ball = PrimitiveUnion(first.domain, Spheres(centre[None], np.array([sphere])), None)
+        mesh = contour_mesh(Combined(first.domain, "difference", [first, ball]), size=0.05, order=2)
+        assert mesh.phase_fractions()[1] == pytest.approx(exact, abs=1e-6)
+
+
+@needs_mmg2d
+def test_faces_of_two_layers_in_one_plane():
+    """A flat cylinder bored through by a thinner one of the same ends, turned by 30 degrees
+    in the plane of the section: the corners of the bore, on the caps of the first, are nodes
+    of both contours, and the section is two bars of 0.4 by 0.05 at every size (at 0.05 it was
+    left to the level sets, round-off deciding of the side of the caps)."""
+    start = np.array([0.3, 0.4, 0.5])
+    end = start + 0.4 * np.array([np.cos(np.pi / 6.0), np.sin(np.pi / 6.0), 0.0])
+    outer, bore = _cylinder(start, end, 0.12), _cylinder(start, end, 0.07)
+    tube = Combined(outer.domain, "difference", [outer, bore])
+    for size in (0.1, 0.05, 0.025):
+        mesh = contour_mesh(tube, size=size)
+        assert mesh.phase_fractions()[1] == pytest.approx(0.04, abs=1e-9)
+        assert _pieces(mesh) == 2
+
+
+@needs_mmg2d
+def test_side_of_the_body_along_its_contours():
+    """The body on the left or on the right of a whole contour (``_body_on_right``), whichever
+    way it runs, though some of its edges say the other: two vertices of the trace in the wrong
+    order at the rim of a flat cap, or a corner that it misses at a thin tip. The sections of
+    two networks of flat cylinders with one of each, meshed by their contours without a
+    warning, the first within 1e-5 of a count."""
+    from morphogen.models.base import model_from_config
+
+    axis = np.array([[0.3, 0.5, 0.0], [0.7, 0.5, 0.0]])
+    flat = Body(axis[:1], axis[1:], np.array([0.1]), 0.0, np.array([[True, True]]))
+    loop = np.array([[0.3, 0.4], [0.5, 0.4], [0.7, 0.4], [0.7, 0.4 + 1e-6], [0.7, 0.5],
+                     [0.7, 0.6], [0.5, 0.6], [0.3, 0.6]])  # fmt: skip
+    folded, cut = loop[[0, 1, 3, 2, 4, 5, 6, 7]], np.delete(loop, 5, axis=0)
+    for contour in (loop, folded, cut):  # (counterclockwise)
+        assert not _body_on_right(flat, contour) and _body_on_right(flat, contour[::-1])
+    network = {"type": "boolean_cylinders", "length": 0.4, "caps": "flat"}
+    folds = model_from_config({**network, "radius": 0.03, "volume_fraction": 0.2})
+    tips = model_from_config({"type": "combination", "operation": "difference", "models": [
+        {**network, "radius": 0.08, "volume_fraction": 0.2},
+        {**network, "radius": 0.04, "volume_fraction": 0.1}]})  # fmt: skip
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        micro = folds.generate(BOX, seed=8)
+        mesh = contour_mesh(micro, size=0.05, z=0.375, order=2)
+        counted = _counted_bodies(section_bodies(micro, 0.375), 3000)
+        assert mesh.phase_fractions()[1] == pytest.approx(counted, abs=1e-5)
+        assert contour_mesh(tips.generate(BOX, seed=5), size=0.05, z=0.125) is not None
+
+
+@needs_mmg2d
+def test_contours_too_small_to_mesh_on_those_of_another_layer():
+    """The innermost layer that holds a point (``_layer_at``): a small ball of the layer 0 on
+    the contour of a disc of the layer 1, none outside; the disc, and none, where the contour
+    of the ball is left out of the mesh; the layer of a contour apart. A disc with a hole
+    smaller than the least size on its contour, moved to the middle of the chord that holds
+    it, where the phases on the two sides of the chord are read: meshed without the hole."""
+    ball, disc = (Body(np.array([[x, 0.5, 0.0]]), np.array([[x, 0.5, 0.0]]), np.array([r]), 0.0)
+                  for x, r in ((0.7, 1e-4), (0.5, 0.2)))  # fmt: skip
+    points = np.array([[0.7 - 1e-6, 0.5], [0.7 + 1e-6, 0.5], [0.6, 0.5], [0.8, 0.5]])
+    bodies, level = [ball, disc], [0, 1]
+    assert _layer_at(points, bodies, level, 2, {}).tolist() == [0, 0, 1, 2]
+    ((loop, *_),) = _traced(ball)
+    assert _layer_at(points, bodies, level, 2, {0: [loop]}).tolist() == [1, 2, 1, 2]
+    apart = np.array([0, 1, 1, 0])
+    assert _layer_at(points, bodies, level, 2, {}, apart).tolist() == [1, 0, 2, 2]
+    rod, angle = _cylinder([0.5, 0.5, 0.0], [0.5, 0.5, 1.0], 0.2), 0.0
+    for _ in range(3):
+        centre = 0.5 + np.array([0.2 * np.cos(angle), 0.2 * np.sin(angle), 0.0])
+        hole = PrimitiveUnion(rod.domain, Spheres(centre[None], np.array([3e-4])), None)
+        mesh = contour_mesh(Combined(rod.domain, "difference", [rod, hole]), size=0.05, order=2)
+        assert mesh.phase_fractions()[1] == pytest.approx(np.pi * 0.04, abs=1e-6)
+        x = mesh.nodes[np.unique(mesh.elements[:, :3])] - 0.5
+        on = np.abs(np.linalg.norm(x, axis=1) - 0.2) < 1e-9
+        at = np.sort((np.arctan2(x[on, 1], x[on, 0]) - angle + np.pi) % (2.0 * np.pi)) - np.pi
+        angle += 0.5 * (at[at <= 0.0].max() + at[at > 0.0].min())
+
+
+@needs_mmg2d
+def test_contours_along_a_side_and_boxes_without_one():
+    """Fibres along x whose flanks lie on the sides y = 0 and y = 1 of the box, a fifth of it
+    each: their contours run along the sides, whose edges are of no contour; and boxes that no
+    contour divides, of the phase of the layer about their middle: in a fibre, out of them
+    all, in a lumen."""
+    about = _cylinder([0.5, 0.5, -1.0], [0.5, 0.5, 2.0], 2.0)
+    for y in (0.1, 0.9):
+        along = Segments(np.array([[-0.5, y, 0.5]]), np.array([[1.5, y, 0.5]]), np.array([0.1]))
+        mesh = contour_mesh(PrimitiveUnion(about.domain, None, along), size=0.25)
+        assert mesh.phase_fractions()[1] == pytest.approx(0.2, abs=1e-12)
+    beside = _cylinder([2.0, 0.5, 0.0], [2.0, 0.5, 1.0], 0.3)
+    hollow = CoatedStructure(about.domain, about, 0.5, "inside", 2, 3)
+    for micro, phase in ((about, 1), (beside, 0), (hollow, 3)):
+        mesh = contour_mesh(micro, size=0.25)
+        assert mesh.phase_fractions() == {phase: pytest.approx(1.0, rel=1e-12)}
+
+
+@needs_mmg2d
+def test_a_contour_whose_trace_starts_on_a_side(monkeypatch):
+    """A disc 1e-10 from the side x = 0 whose trace starts at its vertex nearest to the side,
+    on it within the tolerance: its closed contour is in the box all the same, given to mmg2d
+    whole, its nodes on the circle (it was left out, and the disc was that of a mesh that does
+    not hold its contour)."""
+    from morphogen.io import medit
+    from morphogen.mesh import contours
+
+    traced, given = contours._traced, []
+
+    def started(body):
+        ((loop, corners, angles),) = traced(body)
+        return [(np.roll(loop, -int(np.argmin(loop[:, 0])), axis=0), corners, angles)]
+
+    def recorded(exe, mesh_in, *rest):
+        given.append(medit.read_mesh(mesh_in))
+        raise RuntimeError("not run")
+
+    monkeypatch.setattr(contours, "_traced", started)
+    monkeypatch.setattr(contours, "_run", recorded)
+    centre = np.array([0.2 + 1e-10, 0.5])
+    with pytest.warns(RuntimeWarning, match="contour mesh: not run"):
+        assert contour_mesh(_cylinder([*centre, 0.0], [*centre, 1.0], 0.2), size=0.1) is None
+    edges = given[0]["Edges"][given[0]["Edges_refs"] == REF_CIRCLE]
+    nodes, at = np.unique(edges, return_counts=True)
+    assert len(edges) >= CIRCLE_SEGMENTS and np.all(at == 2)  # (a closed polygon)
+    away = np.linalg.norm(given[0]["Vertices"][nodes] - centre, axis=1)
+    np.testing.assert_allclose(away, 0.2, atol=1e-12)
+
+
+@needs_mmg2d
+def test_contours_where_mmg2d_fails(monkeypatch):
+    """The contours given to mmg2d again in another order of their nodes where it fails, or
+    loses an edge, without a warning; where it does so twice, a warning, and None."""
+    from morphogen.mesh import contours
+
+    micro, calls, run = _oblique(30.0), [], contours._run
+    exact = np.pi * 0.04 / np.cos(np.radians(30.0))
+
+    def failing(times: int, lost: bool):
+        def tried(*args):
+            calls.append(args)
+            if len(calls) > times:
+                return run(*args)
+            if lost:  # a mesh of the square that holds neither its nodes nor its contour
+                nodes, elements, _, _ = background_triangulation((4, 4), (0.0, 0.0), (1.0, 1.0))
+                return {"Vertices": nodes, "Triangles": elements}
+            raise RuntimeError("mmg2d_O3 failed (exit code 1):\n  -- MMG2D")
+
+        calls.clear()
+        monkeypatch.setattr(contours, "_run", tried)
+
+    for lost in (False, True):
+        failing(1, lost)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            mesh = contour_mesh(micro, size=0.05, order=2)
+        assert len(calls) == 2 and mesh.matching_sides()
+        assert mesh.phase_fractions()[1] == pytest.approx(exact, rel=1e-5)
+        failing(2, lost)
+        reason = r"mmg2d lost \d+ of the \d+ edges" if lost else r"mmg2d_O3 failed \(exit code 1\)"
+        with pytest.warns(RuntimeWarning, match=f"contour mesh: {reason}.* left to the level sets"):
+            assert contour_mesh(micro, size=0.05) is None
+        assert len(calls) == 2

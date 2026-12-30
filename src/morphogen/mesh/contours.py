@@ -28,12 +28,15 @@ circles: the contours cut by the sides of the box and at their corners, nodes on
 sizes graded from the gaps between the bodies (their distances, exact), within a contour
 and between those of a body, from their curvatures and toward the sharp corners, the sides
 of a periodic box matching; their edges checked, ``mmg2d`` meshes the regions within them,
-which keep their nodes, each triangle the phase of its centroid; six-node elements have
-their middle nodes on the surfaces, each edge on the capsule of its two ends.
+which keep their nodes, each triangle the phase of its region between the contours, that on
+the side of their edges where it lies (its centroid may be between a chord and its arc,
+across a gap narrower than the bulge of the chord); six-node elements have their middle
+nodes on the surfaces, each edge on the capsule of its two ends.
 """
 
 from __future__ import annotations
 
+import functools
 import itertools
 import tempfile
 import time
@@ -58,6 +61,7 @@ from morphogen.mesh.triangles import (
     _kept,
     _marched,
     _mmg_args,
+    _phases,
     _point,
     _PointSizes,
     _run,
@@ -1322,9 +1326,12 @@ def _layer_crossings(bodies: list[Body], level: list[int], loops, tol: float):
     between two vertices of one contour on either side of the surface of the other body
     (the chords of the two may miss it, within their bulges; two between two vertices are
     vertices of their own, :func:`_dips`): Newton's method on the two distances from the
-    crossing of its chord, the point on both surfaces, on the edge of the other contour
-    nearest to it. None where it does not converge (two contours tangent)."""
+    crossing of its chord, or, where a step leaves the edge (to another crossing, or away),
+    bisection along the arc, the point on both surfaces, on the edge of the other contour
+    nearest to it; a corner on the surface of the other body (the rim of a cap in the plane
+    of another) is one. None where it does not converge (two contours tangent)."""
     found: list[list[tuple[int, float, np.ndarray, int]]] = [[] for _ in loops]
+    bulges: dict[int, float] = {}  # (how far the arcs of a contour stray from its chords)
     key = 0
     points: list[np.ndarray] = []  # (each crossing once, from either contour)
     for i, j in itertools.permutations(range(len(loops)), 2):
@@ -1338,8 +1345,7 @@ def _layer_crossings(bodies: list[Body], level: list[int], loops, tol: float):
         v = np.roll(u, -1)
         da = np.roll(a, -1, axis=0) - a
         dc = np.roll(c, -1, axis=0) - c
-        bulge = float(np.max(np.einsum("ij,ij->i", dc, dc))) / 8.0 / max(
-            float(bodies[bj].radii.min()), 1e-300)  # fmt: skip
+        crossings = [(k, a[k]) for k in loops[i][2] if abs(u[k]) <= tol]
         for e in np.flatnonzero((u < 0.0) != (v < 0.0)).tolist():
             x = (a[e] + u[e] / (u[e] - v[e]) * da[e])[None]
             for _ in range(4 * NEWTON_STEPS):
@@ -1351,21 +1357,34 @@ def _layer_crossings(bodies: list[Body], level: list[int], loops, tol: float):
                 if abs(float(np.linalg.det(jacobian))) < 1e-9:
                     return None
                 x = x - np.linalg.solve(jacobian, np.array([vi[0], vj[0]]))[None]
+                if not 0.0 <= _along(a, e, x[0]) <= 1.0:
+                    low, high = 0.0, 1.0
+                    for _ in range(50):
+                        t = 0.5 * (low + high)
+                        x = bodies[bi].onto(a[e] + t * da[e])
+                        if (bodies[bj].distance(x)[0] < 0.0) == (u[e] < 0.0):
+                            low = t
+                        else:
+                            high = t
+                    break
             if max(abs(float(bodies[k].distance(x)[0])) for k in (bi, bj)) > tol:
                 return None
-            x = x[0]
+            crossings.append((e, x[0]))
+        if crossings and j not in bulges:
+            middles = c + 0.5 * dc
+            bulges[j] = float(np.linalg.norm(bodies[bj].onto(middles) - middles, axis=1).max())
+        for e, x in crossings:
             # the edge of the other contour nearest to it (else a contour of the other body)
             t = np.clip(np.einsum("ij,ij->i", x - c, dc) / np.maximum(
                 np.einsum("ij,ij->i", dc, dc), 1e-300), 0.0, 1.0)  # fmt: skip
             gaps = np.linalg.norm(c + t[:, None] * dc - x, axis=1)
             f = int(np.argmin(gaps))
-            if gaps[f] > 2.0 * bulge + 1e3 * tol:
+            if gaps[f] > 2.0 * bulges[j] + 1e3 * tol:
                 continue
             if any(float(np.linalg.norm(x - y)) <= 1e3 * tol for y in points):
                 continue
             points.append(x)
-            along = float((x - a[e]) @ da[e]) / max(float(da[e] @ da[e]), 1e-300)
-            found[i].append((e, min(max(along, 0.0), 1.0), x, key))
+            found[i].append((e, min(max(_along(a, e, x), 0.0), 1.0), x, key))
             found[j].append((f, float(t[f]), x, key))
             key += 1
     return found
@@ -1447,6 +1466,63 @@ def _line_crossings(body: Body, loop: np.ndarray, lower, upper, tol: float):
     return out
 
 
+def _halfway(path: np.ndarray) -> np.ndarray:
+    """The point halfway along a path."""
+    step = np.linalg.norm(np.diff(path, axis=0), axis=1)
+    cum = np.concatenate([[0.0], np.cumsum(step)])
+    k = min(max(int(np.searchsorted(cum, 0.5 * cum[-1])), 1), len(path) - 1)
+    w = (0.5 * cum[-1] - cum[k - 1]) / max(step[k - 1], 1e-300)
+    return path[k - 1] + w * (path[k] - path[k - 1])
+
+
+def _body_on_right(body: Body, loop: np.ndarray) -> bool:
+    """Whether a closed contour of a body runs with the body on its right: by the sum over
+    its vertices, whatever a few of them say (a corner is of two surfaces), of the cross
+    product of the contour there and of the gradient of the distance, outward."""
+    run = np.roll(loop, -1, axis=0) - np.roll(loop, 1, axis=0)
+    out = body.distance(loop, gradient=True)[1]
+    return float(np.sum(run[:, 0] * out[:, 1] - run[:, 1] * out[:, 0])) > 0.0
+
+
+def _layer_at(points: np.ndarray, bodies: list[Body], level: list[int], none: int, left_out,
+              but=None) -> np.ndarray:  # fmt: skip
+    """The innermost of the layers that hold each point (``level``: the layer of each body),
+    by the distances of their bodies, exact, those of the layer ``but`` of each point apart;
+    ``none`` where no layer does. The contours of a body that the mesh leaves out
+    (``left_out``, by body) do not count: what they enclose is of the phase about it."""
+    out = np.full(len(points), none)
+    for b, (body, k) in enumerate(zip(bodies, level, strict=True)):
+        lo, hi = body.bounds
+        near = np.all((points >= lo) & (points <= hi), axis=1)
+        near = np.flatnonzero(near if but is None else near & (but != k))
+        if len(near):
+            held = body.distance(points[near]) < 0.0
+            for loop in left_out.get(b, ()):
+                held ^= _inside(points[near], loop)
+            out[near[held]] = np.minimum(out[near[held]], k)
+    return out
+
+
+def _side_phases(points, owner, bodies: list[Body], level: list[int], bands, left_out,
+                 tol: float) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
+    """The phases within and beyond the contours at ``points`` of their chords (``owner``: the
+    body of each): those of the innermost layers (:func:`_layer_at`; ``bands``: the phase of
+    each, then that outside them all) on either side of the arc over the point, ``tol`` off
+    the surface — which two surfaces that coincide need, and less than any gap. The body
+    itself is within its contour alone, and the others of its layer, apart from it however
+    near, on neither side."""
+    own = np.asarray(level)[owner]
+    on, out = np.empty_like(points), np.empty_like(points)
+    for b in np.unique(owner).tolist():
+        at, body = np.flatnonzero(owner == b), bodies[b]
+        on[at] = body.onto(points[at], body.owners(points[at]))
+        out[at] = body.distance(on[at], gradient=True)[1]
+    out *= tol / np.maximum(np.linalg.norm(out, axis=1), 1e-300)[:, None]
+    none = len(bands) - 1
+    within = np.minimum(own, _layer_at(on - out, bodies, level, none, left_out, own))
+    return bands[within], bands[_layer_at(on + out, bodies, level, none, left_out, own)]
+
+
 def contour_mesh(micro, *, size: float, min_size: float | None = None,
                  hausdorff: float | None = None, gradation: float = 2.0, z: float | None = None,
                  phases="all", order: int = 1, curved: bool | None = None,
@@ -1463,11 +1539,12 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
     least ``min_size`` (by default a 64th of ``size``) — below it where a gap is narrower
     than the bulge of the chords —, toward the sharp corners
     (:data:`~morphogen.mesh.triangles.CORNER_REFINEMENT`), the sides of a periodic box
-    matching; ``mmg2d`` meshes the regions within them, which keep their nodes. Six-node
-    elements have their middle nodes on the surfaces, by default. None for another
-    structure, capsules whose sections touch, a feature of a body (a gap, a
-    corner) too small for the finest grid, a contour tangent to a side, or edges that
-    cross."""
+    matching; ``mmg2d`` meshes the regions within them, which keep their nodes, each triangle
+    the phase of its region. Six-node elements have their middle nodes on the surfaces, by
+    default. None for another structure, capsules whose sections touch, a feature of a body
+    (a gap, a corner) too small for the finest grid, a contour tangent to a side, or edges
+    that cross; and, with a warning, where ``mmg2d`` fails in two orders of the nodes, an
+    edge lost or contours that do not close their regions counting as failures."""
     from morphogen.mesh.conforming import mmg_executable
 
     domain = micro.domain
@@ -1490,7 +1567,7 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
     layers = section_layers(micro)
     if layers is None:
         return None
-    unions, bands = layers
+    unions, bands = layers[0], np.asarray(layers[1], dtype=np.int64)
     bodies: list[Body] = []
     level: list[int] = []
     for k, (union, offset) in enumerate(zip(unions, _layer_offsets(micro), strict=True)):
@@ -1504,18 +1581,20 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
     #    and the pieces of them inside the box between these marks: ("side", (axis, side,
     #    t)) where they cross a side, ("corner", (key, point)) at a corner
     loops: list[tuple[int, np.ndarray, list[int]]] = []
-    pieces: list[tuple[int, np.ndarray, tuple | None, tuple | None, float]] = []
+    pieces: list[tuple[int, np.ndarray, tuple | None, tuple | None, float, bool]] = []
     crosses: list[set] = [set() for _ in bodies]
     sharp: list[np.ndarray] = []
     traced_all = []
+    left_out: dict[int, list[np.ndarray]] = {}
     for b, body in enumerate(bodies):
         traced = _traced(body)
         if traced is None:
             return None  # (a gap within a body too narrow for the finest grid)
         for loop, corners, angles in traced:
             perimeter = float(np.linalg.norm(loop - np.roll(loop, 1, axis=0), axis=1).sum())
-            if perimeter < 3.0 * floor:
-                continue  # a contour within the least size: a hole or the tip of a cap
+            if perimeter < 3.0 * floor:  # within the least size: a hole or the tip of a cap
+                left_out.setdefault(b, []).append(loop)
+                continue
             loop, corners = _grazing(body, loop, corners, lower, upper, tol)
             traced_all.append((b, loop, list(corners), list(angles), perimeter))
     # the contours of bodies of different layers that cross (a union removed that cuts the
@@ -1549,6 +1628,7 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
         loop, corners, shared = _with_crossings(loop, corners, met.pop(0))
         sharp += [loop[k] for k in shared]
         loops.append((b, loop, corners))
+        turned = _body_on_right(body, loop)
         found = _line_crossings(body, loop, lower, upper, tol)
         if found is None:
             return None
@@ -1568,17 +1648,20 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
             x = _point(axis, side, t, lower, upper)
             along = _along(loop, e, x)
             marks.append((e, min(max(along, 0.0), 1.0), ("side", (axis, side, t)), x, along))
-        # (a corner where the contour crosses a side: the crossing, a node of the side)
+        # (a corner where the contour crosses a side: the crossing, a node of the side; or
+        # another contour: their crossing, a node of both)
         crossed = [m[3] for m in marks]
         marks += [(k, 0.0, ("corner", ((len(loops), k), loop[k])), loop[k], 0.0)
                   for k in corners
-                  if all(np.linalg.norm(loop[k] - x) > 1e3 * tol for x in crossed)]  # fmt: skip
+                  if all(np.linalg.norm(loop[k] - x) > 1e3 * tol
+                         for x in (*crossed, *(loop[m] for m in shared)))]  # fmt: skip
         marks += [(k, 0.0, ("corner", (("met", key), loop[k])), loop[k], 0.0)
                   for k, key in shared.items()
                   if all(np.linalg.norm(loop[k] - x) > 1e3 * tol for x in crossed)]  # fmt: skip
         if not marks:
-            if np.all(loop[0] > lower + tol) and np.all(loop[0] < upper - tol):
-                pieces.append((b, np.vstack([loop, loop[:1]]), None, None, perimeter))
+            middle = 0.5 * (loop.min(axis=0) + loop.max(axis=0))
+            if np.all(middle > lower) and np.all(middle < upper):
+                pieces.append((b, np.vstack([loop, loop[:1]]), None, None, perimeter, turned))
             continue
         marks.sort(key=lambda m: (m[0], m[4]))
         n = len(loop)
@@ -1588,44 +1671,18 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
                 stop += n
             inner = [i % n for i in range(int(np.floor(start)) + 1, int(np.ceil(stop)))]
             path = np.vstack([m0[3], loop[inner], m1[3]])
-            step = np.linalg.norm(np.diff(path, axis=0), axis=1)
-            if step.sum() <= 1e3 * tol:
+            if np.linalg.norm(np.diff(path, axis=0), axis=1).sum() <= 1e3 * tol:
                 continue
-            cum = np.concatenate([[0.0], np.cumsum(step)])
-            k = int(np.searchsorted(cum, 0.5 * cum[-1]))
-            k = min(max(k, 1), len(path) - 1)
-            w = (0.5 * cum[-1] - cum[k - 1]) / max(step[k - 1], 1e-300)
-            middle = path[k - 1] + w * (path[k] - path[k - 1])
+            middle = _halfway(path)
             if np.all(middle > lower + tol) and np.all(middle < upper - tol):
-                pieces.append((b, path, m0[2], m1[2], perimeter))
-    if crossing:  # (the pieces between two parts of one phase left out: those of a union
-        # removed outside the first, and those of the first inside it)
-
-        def phases_at(points: np.ndarray) -> np.ndarray:
-            innermost = np.full(len(points), len(unions))
-            for body, k_level in zip(bodies, level, strict=True):
-                lo, hi = body.bounds
-                near = np.flatnonzero(np.all((points >= lo) & (points <= hi), axis=1))
-                if len(near):
-                    inside = near[body.distance(points[near]) < 0.0]
-                    innermost[inside] = np.minimum(innermost[inside], k_level)
-            return np.asarray(bands, dtype=np.int64)[innermost]
-
-        kept = []
-        for piece in pieces:
-            b, path = piece[0], piece[1]
-            step = np.linalg.norm(np.diff(path, axis=0), axis=1)
-            cum = np.concatenate([[0.0], np.cumsum(step)])
-            k = min(max(int(np.searchsorted(cum, 0.5 * cum[-1])), 1), len(path) - 1)
-            w = (0.5 * cum[-1] - cum[k - 1]) / max(step[k - 1], 1e-300)
-            middle = bodies[b].onto((path[k - 1] + w * (path[k] - path[k - 1]))[None])
-            normal = bodies[b].distance(middle, gradient=True)[1][0]
-            normal = normal / max(float(np.linalg.norm(normal)), 1e-300)
-            sides = phases_at(np.vstack([middle + 1e-3 * floor * normal,
-                                         middle - 1e-3 * floor * normal]))  # fmt: skip
-            if sides[0] != sides[1]:
-                kept.append(piece)
-        pieces = kept
+                pieces.append((b, path, m0[2], m1[2], perimeter, turned))
+    side_phases = functools.partial(_side_phases, bodies=bodies, level=level, bands=bands,
+                                    left_out=left_out, tol=tol)  # fmt: skip
+    if crossing and pieces:  # (the pieces between two parts of one phase left out: those of a
+        # union removed outside the first, and those of the first inside it)
+        middles = np.array([_halfway(path) for _, path, *_ in pieces])
+        within, beyond = side_phases(middles, np.array([b for b, *_ in pieces]))
+        pieces = [piece for piece, kept in zip(pieces, within != beyond, strict=True) if kept]
     # 2. the sizes: along the contours, from the gaps to the other bodies and to the sides
     #    that they do not cross, and from their curvatures; along the sides, from the gaps
     #    to the bodies that do not cross them
@@ -1695,6 +1752,8 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
     xy: list[np.ndarray] = []
     edges: list[tuple[int, int]] = []
     refs: list[int] = []
+    owner: list[int] = []  # the body of the contour of each edge, -1 on the sides
+    right: list[bool] = []  # (whether it lies on its right)
     side_nodes: dict[tuple[int, int], tuple[np.ndarray, list[int]]] = {}
     corner: dict[tuple[int, int], int] = {}
     cuts = [m[1] for piece in pieces for m in (piece[2], piece[3])
@@ -1739,6 +1798,8 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
             side_nodes[(axis, side)] = (np.asarray(chain), ids)
             edges += list(itertools.pairwise(ids))
             refs += [SIDE_REFS[(axis, side)]] * (len(ids) - 1)
+            owner += [-1] * (len(ids) - 1)
+            right += [False] * (len(ids) - 1)
 
     def node(mark) -> int:
         """The node of a mark: of its side, or of its corner (the first time, new)."""
@@ -1765,14 +1826,14 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
         return ids[k]
 
     # (a piece that ends off its side, the contour leaving the box at a corner of it)
-    for _, _, start, end, _ in pieces:
+    for _, _, start, end, *_ in pieces:
         for kind, value in (m for m in (start, end) if m is not None):
             if kind == "side":
                 chain = side_nodes[value[:2]][0]
                 if np.abs(chain - value[2]).min() > 1e3 * tol:
                     return None
     # 4. the nodes of the pieces of the contours inside the box, graded, on the surfaces
-    for b, path, start, end, perimeter in pieces:
+    for b, path, start, end, perimeter, turned in pieces:
         step = np.linalg.norm(np.diff(path, axis=0), axis=1)
         cum = np.concatenate([[0.0], np.cumsum(step)])
         length = float(cum[-1])
@@ -1790,11 +1851,11 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
         # of its marks, ambiguous at corners, those of their neighbours), the body's where
         # the edge passes from a capsule to another (smoothly: a corner is a mark)
         one = len(bodies[b].radii) == 1
-        owner = np.zeros(len(path), dtype=int) if one else bodies[b].owners(path)
+        capsule = np.zeros(len(path), dtype=int) if one else bodies[b].owners(path)
         if len(path) > 2:
-            owner[0], owner[-1] = owner[1], owner[-2]
+            capsule[0], capsule[-1] = capsule[1], capsule[-2]
         k = np.clip(np.searchsorted(cum, params, side="right") - 1, 0, len(step) - 1)
-        own = np.where(owner[k] == owner[k + 1], owner[k], -1) if len(path) > 2 else None
+        own = np.where(capsule[k] == capsule[k + 1], capsule[k], -1) if len(path) > 2 else None
         faces = None
         if bodies[b].capped:  # (a flat cap and the lateral surface: the face of the edge)
             face = bodies[b].faces(path)
@@ -1811,17 +1872,29 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
         ids.append(node(end) if end is not None else ids[0])
         edges += list(itertools.pairwise(ids))
         refs += [REF_CIRCLE] * (len(ids) - 1)
+        owner += [b] * (len(ids) - 1)
+        right += [turned] * (len(ids) - 1)
     xy = np.asarray(xy)
     edges = np.asarray(edges, dtype=np.int64)
     refs = np.asarray(refs, dtype=np.int64)
+    owner = np.asarray(owner, dtype=np.int64)
     if _crossing(xy, edges):  # pragma: no cover - the contours of bodies apart, graded
         return None
     shortest = float(np.linalg.norm(xy[edges[:, 1]] - xy[edges[:, 0]], axis=1).min())
+    # the phases on the left and on the right of the edges of the contours (-1: of the sides),
+    # and that of a box that no contour divides
+    beside = np.full((2, len(edges)), -1, dtype=np.int64)
+    arcs = np.flatnonzero(owner >= 0)
+    if len(arcs):
+        within, beyond = side_phases(xy[edges[arcs]].mean(axis=1), owner[arcs])
+        beside[:, arcs] = np.where(np.asarray(right)[arcs], (beyond, within), (within, beyond))
+    rest = bands[_layer_at(0.5 * (lower + upper)[None], bodies, level, len(unions), left_out)[0]]
+    outermost = {b for b, *_ in pieces if level[b] == len(unions) - 1}
     exe = mmg_executable(executable, "mmg2d")
     args = [*_mmg_args(size, 0.5 * shortest, hausdorff, gradation), "-nr", "-nosurf"]
     # mmg2d inserts the nodes in their order, which may fail among many collinear ones (the
-    # straight sides of struts cut along their axes): once more in another order, else the
-    # level sets
+    # straight sides of struts cut along their axes), or lose an edge: once more in another
+    # order, else the level sets
     sequence = np.arange(len(xy))
     for attempt in range(2):
         with tempfile.TemporaryDirectory(dir=workdir) as tmp:
@@ -1834,6 +1907,13 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
                              required_edges=np.arange(len(edges)))  # fmt: skip
             try:
                 out = _run(exe, folder / "contours.mesh", None, folder / "out.mesh", args, timeout)
+                mesh = TriMesh(out["Vertices"], out["Triangles"],
+                               np.zeros(len(out["Triangles"]), dtype=np.int64), lower,
+                               upper, periodic,
+                               {"mesher": "exact contours (mmg2d)", "size": size,
+                                "bodies": len(outermost), "layers": len(unions), "z": z}, z=z,
+                               thickness=float(domain.lengths[2]))  # fmt: skip
+                mesh.phase = _phases(mesh, xy, edges, *beside, rest)
                 break
             except RuntimeError as err:
                 if attempt:
@@ -1842,22 +1922,6 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
                                   "sets", RuntimeWarning, stacklevel=2)  # fmt: skip
                     return None
                 sequence = np.random.default_rng(0).permutation(len(xy))
-    nodes, tri = out["Vertices"], out["Triangles"]
-    centroids = nodes[tri].mean(axis=1)
-    innermost = np.full(len(tri), len(unions))
-    if len(bodies):  # the triangles inside a body: the innermost layer that holds them
-        near = cKDTree(centroids)
-        for body, k_level, c, e in zip(bodies, level, centres, extents, strict=True):
-            k = np.asarray(near.query_ball_point(c, e), dtype=np.int64)
-            if len(k):
-                k = k[body.distance(centroids[k]) < 0.0]
-                innermost[k] = np.minimum(innermost[k], k_level)
-    phase = np.asarray(bands, dtype=np.int64)[innermost]
-    outermost = {b for b, *_ in pieces if level[b] == len(unions) - 1}
-    mesh = TriMesh(nodes, tri, phase, lower, upper, periodic,
-                   {"mesher": "exact contours (mmg2d)", "size": size,
-                    "bodies": len(outermost), "layers": len(unions), "z": z}, z=z,
-                   thickness=float(domain.lengths[2]))  # fmt: skip
     mesh = _kept(mesh, phases)
     if order == 1:
         return mesh

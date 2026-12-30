@@ -1797,12 +1797,14 @@ def _marched(length: float, at, field: _PointSizes, least: int = 1) -> np.ndarra
     return cum * length / cum[-1]
 
 
-def _phases(mesh: TriMesh, points, edges, owner, within, beyond, rest: int) -> np.ndarray:
-    """The phase of each triangle of a mesh of discs, that of its region between the circles:
-    the bands ``within`` and ``beyond`` each circle, on the left and on the right of its
-    edges (``edges``: the pairs of ``points`` given to the mesher; ``owner``: the circle of
-    each, -1 on the sides), ``rest`` where there is no circle. A RuntimeError where one of
-    them is not an edge of the mesh, or where the circles do not close a region."""
+def _phases(mesh: TriMesh, points, edges, left, right, rest: int) -> np.ndarray:
+    """The phase of each triangle of a mesh within contours (the circles of discs, the
+    contours of the bodies of a section), that of its region between them: the triangles
+    joined across the edges that are on no contour. ``edges``: the pairs of ``points`` given
+    to the mesher; ``left``, ``right``: the phases on the left and on the right of each, -1
+    for the sides of the box; ``rest``: the phase of a box that no contour divides. A
+    RuntimeError where one of them is not an edge of the mesh, or where the contours do not
+    close the regions: two of them give another phase to one."""
     n, m = mesh.n_nodes, mesh.n_elements
     start, stop = (np.concatenate([mesh.elements[:, e[k]] for e in TRI6_EDGES]) for k in (0, 1))
     code = start * n + stop  # (each edge counterclockwise about its triangle)
@@ -1815,21 +1817,21 @@ def _phases(mesh: TriMesh, points, edges, owner, within, beyond, rest: int) -> n
         return np.where(code[k] == a * n + b, k % m, -1)
 
     a, b = cKDTree(mesh.nodes).query(points)[1][edges].T
-    left, right, arc = left_of(a, b), left_of(b, a), owner >= 0
-    lost = np.where(arc, np.minimum(left, right), np.maximum(left, right)) < 0
+    beside, contour = np.stack([left_of(a, b), left_of(b, a)]), left >= 0
+    lost = np.where(contour, beside.min(axis=0), beside.max(axis=0)) < 0
     if np.any(lost):
         raise RuntimeError(f"mmg2d lost {np.count_nonzero(lost)} of the {len(edges)} edges")
-    a, b, left, right, owner = a[arc], b[arc], left[arc], right[arc], owner[arc]
+    a, b, beside = a[contour], b[contour], beside[:, contour]
     across = left_of(stop, start)
     across[np.isin(code, np.concatenate([a * n + b, b * n + a]))] = -1
     joined = np.flatnonzero(across >= 0)
     graph = coo_matrix((np.ones(len(joined)), (joined % m, across[joined])), shape=(m, m))
     region = connected_components(graph, directed=False)[1]
     phase = np.full(int(region.max()) + 1, rest, dtype=np.int64)
-    phase[region[left]], phase[region[right]] = within[owner], beyond[owner]
-    if np.any(phase[region[left]] != within[owner]) or np.any(
-            phase[region[right]] != beyond[owner]):  # fmt: skip
-        raise RuntimeError("the circles do not close the regions between them")
+    given = np.stack([left, right])[:, contour]
+    phase[region[beside]] = given
+    if np.any(phase[region[beside]] != given):
+        raise RuntimeError("the contours do not close the regions between them")
     return phase[region]
 
 
@@ -2105,9 +2107,10 @@ def disc_mesh(micro, discs=None, *, size: float, min_size: float | None = None,
     refs = np.asarray(refs, dtype=np.int64)
     owner = np.asarray(owner, dtype=np.int64)
     shortest = float(np.linalg.norm(xy[edges[:, 1]] - xy[edges[:, 0]], axis=1).min())
-    # the bands inside and outside of each circle, and that of a box that none divides
-    within = bands[(dl[which] < rs[:, None]).sum(axis=1)]
-    beyond = bands[(dl[which] <= rs[:, None]).sum(axis=1)]
+    # the bands inside and outside of each circle, on the left and on the right of its edges
+    # (counterclockwise; -1 for the sides), and that of a box that none divides
+    left = np.append(bands[(dl[which] < rs[:, None]).sum(axis=1)], -1)[owner]
+    right = np.append(bands[(dl[which] <= rs[:, None]).sum(axis=1)], -1)[owner]
     d = np.linalg.norm(ds - 0.5 * (lower + upper), axis=1)
     about = np.flatnonzero(d < do)[:1]  # (a disc about the middle of the box)
     rest = bands[(dl[about] < d[about, None]).sum()] if len(about) else bands[-1]
@@ -2134,7 +2137,7 @@ def disc_mesh(micro, discs=None, *, size: float, min_size: float | None = None,
                                {"mesher": "exact discs (mmg2d)", "size": size,
                                 "discs": len(centres), "meeting": len(meeting), "z": z}, z=z,
                                thickness=float(domain.lengths[2]))  # fmt: skip
-                mesh.phase = _phases(mesh, xy, edges, owner, within, beyond, rest)
+                mesh.phase = _phases(mesh, xy, edges, left, right, rest)
                 break
             except RuntimeError as err:
                 if attempt:
@@ -2148,8 +2151,7 @@ def disc_mesh(micro, discs=None, *, size: float, min_size: float | None = None,
         return mesh
     if curved is False:
         return mesh.quadratic()
-    arcs = np.flatnonzero(owner >= 0)
-    arcs = arcs[(within != beyond)[owner[arcs]]]  # (those between phases)
+    arcs = np.flatnonzero(left != right)  # (those between phases)
     return _on_circles(mesh, xy, edges[arcs], cs[owner[arcs]], rs[owner[arcs]])
 
 

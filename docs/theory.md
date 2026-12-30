@@ -14472,11 +14472,26 @@ may come in the other order than along the chord), the pieces inside the box kep
 their nodes on the surfaces at sizes graded from the gaps — the distances $d_b$ of the other
 bodies at the vertices of a contour, exact — and from their curvatures, $2\pi\rho/24$ for the
 radius $\rho$ of the circle through three vertices; the sides match, `mmg2d` meshes the
-regions within the contours, each triangle the phase of its centroid, and the six-node
-elements have their middle nodes on the surfaces. The section of a straight fibre of radius
-0.2 turned by 0, 30 and 50° is an ellipse of area $\pi r^2/\cos\theta$: across a side of
-the periodic box, within 8.4·10⁻⁶, 6.5·10⁻⁶ and 2.1·10⁻⁶ at the size 0.05, 5.2·10⁻⁷,
-3.8·10⁻⁷ and 2.3·10⁻⁷ at 0.025 (2.6·10⁻³ to 1.3·10⁻³ off with the chords).
+regions within the contours, each triangle takes the phase of its region between them, and
+the six-node elements have their middle nodes on the surfaces. The section of a straight
+fibre of radius 0.2 turned by 0, 30 and 50° is an ellipse of area $\pi r^2/\cos\theta$:
+across a side of the periodic box, within 8.4·10⁻⁶, 6.5·10⁻⁶ and 2.1·10⁻⁶ at the size 0.05,
+5.2·10⁻⁷, 3.8·10⁻⁷ and 2.3·10⁻⁷ at 0.025 (2.6·10⁻³ to 1.3·10⁻³ off with the chords).
+
+Each triangle takes the phase of its region, not that of its centroid. The regions are the
+triangles joined across the edges that are on no contour; an edge of a contour gives a phase
+to each of its two sides, that of the innermost layer on that side of its arc, a round-off
+from it, the body of the contour on its own side alone; and a region given two phases, its
+contours not closing it, is a failure of `mmg2d`, as an edge that the mesh lost. Across a gap
+narrower than the bulge of the chords, a triangle has its corners on the contours of two
+bodies, and its centroid may lie between a chord and its arc, inside one of them: such
+triangles, given the phase of their centroids, joined the two bodies. At the size 0.05, the
+sections of straight fibres in contact whose coatings meet (radius 0.07, 0.3 to 0.5 of the
+plane, coatings of 0.005 and 0.015) had 16 to 62 of them each: their conductivity falls by 0.5
+to 45 % without them, the fibres conducting a thousand times as well as the matrix and the
+coatings ten times less. Those of oblique, wavy and curved fibres and of Boolean cylinders,
+solid, coated or hollow, had from 1 to 23 in 24 sections of 383, for 0.11 % of the
+conductivity at most.
 
 Where the capsules of a body cross, its contours have corners. Where a contour passes from
 the surface of a capsule to that of another, the point of both surfaces near its two
@@ -14633,20 +14648,26 @@ from the innermost: where they lie within it, as lumens, and where they cut its 
 the contours of the two layers crossing. A crossing lies between two vertices of a contour
 on either side of the surface of the other body — the chords of the two may miss it,
 within their bulges, as they did by a narrow neck of a network —: Newton's method on the
-two distances from the crossing of the chord gives the point on both surfaces, a corner of
-both contours, shared, on the edge of the other nearest to it; two crossings between two
-vertices, a lens thinner than the bulge of the chords, have the point of the arc farthest
-across the other surface among the vertices first (`_dips`, as for the lines of the
-sides). Of the pieces between the crossings, those between two parts of one phase are left
-out (those of the removed outside the first, those of the first inside them), and the gaps
-between two bodies that cross grade no sizes, nil at their crossings, where no thin part
-is left: they took the elements to a thousandth of the least size there, which `mmg2d`
-could not mesh. A disc of radius 0.2 bitten by one of 0.1 whose centre is 0.15 away has
-the area of the first less their lens within 4.8·10⁻⁶, 3.7·10⁻⁷ and 4.1·10⁻⁸ at the sizes
-0.05, 0.025 and 0.0125, its elements' angles above 23°; bitten by a sliver 10⁻⁵ deep (its
-crossings 2.3·10⁻³ apart, between two vertices of each trace, at 1°), within 3·10⁻⁸ at the
-size 0.0125, a fourth of the lens, its angles above 19°; Boolean cylinders bitten by
-spheres, within 1.1·10⁻⁶ of counts on grids of 8000² points.
+two distances from the crossing of the chord, or bisection along the arc where a step
+leaves the edge, toward another crossing or away, gives the point on both surfaces, a
+corner of both contours, shared, on the edge of the other nearest to it, within the bulge
+of its chords (that of a sphere cut near its pole is of its small circle, not of its
+radius); two crossings between two vertices, a lens thinner than the bulge of the chords,
+have the point of the arc farthest across the other surface among the vertices first
+(`_dips`, as for the lines of the sides); a corner on the surface of the other body, the
+rim of a flat cap in the plane of another, is a crossing too. Of the pieces between the
+crossings, those between two parts of one phase are left out (those of the removed outside
+the first, those of the first inside them), and the gaps between two bodies that cross
+grade no sizes, nil at their crossings, where no thin part is left: they took the elements
+to a thousandth of the least size there, which `mmg2d` could not mesh. A disc of radius 0.2
+bitten by one of 0.1 whose centre is 0.15 away has the area of the first less their lens
+within 4.8·10⁻⁶, 3.7·10⁻⁷ and 4.1·10⁻⁸ at the sizes 0.05, 0.025 and 0.0125, its elements'
+angles above 23°; bitten by a sliver 10⁻⁵ deep (its crossings 2.3·10⁻³ apart, between two
+vertices of each trace, at 1°), within 3·10⁻⁸ at the size 0.0125, a fourth of the lens, its
+angles above 19°; bitten by a sphere of radius 15 cut near its pole, along a circle of
+radius 0.3, 0.271 away, within 2.7·10⁻⁷, 2.1·10⁻⁸ and 1.4·10⁻⁹ (7.9·10⁻⁴, 2·10⁻⁴ and
+3.8·10⁻⁵ off with the bulge of the radius of the sphere, a crossing left out); Boolean
+cylinders bitten by spheres, within 1.1·10⁻⁶ of counts on grids of 8000² points.
 
 The angle of a corner is that of the normals of the two contours in the plane, those of
 the surfaces of the capsules projected onto it and normalized: unnormalized, the normals
@@ -14702,9 +14723,9 @@ lie on the faces of their cells, are meshed by their contours, every cell of
 along their axes) — the section of the octet cell through its middle, its diagonal strips,
 $4\sqrt{2}\,r - 8 r^2$ to round-off. `mmg2d` inserts the nodes in their order and may fail
 among many collinear ones, the straight sides of struts cut along their axes: it is run
-once more with the nodes in another order. Features too small for the finest grid and
-contours tangent to a side, two of their crossings within a hundredth of the least size,
-are left to the level sets.
+once more with the nodes in another order, then the section is left to the level sets, with
+a warning. Features too small for the finest grid and contours tangent to a side, two of
+their crossings within a hundredth of the least size, are left to the level sets.
 
 **Flat caps.** A cylinder whose flat cap reaches the slab of the plane keeps that end (the
 ends clipped to the slab are round, which keeps the section): its distance is that of the
