@@ -515,14 +515,15 @@ def _group_sums(group, n_groups, wts, sigma, eps, p, threads=True):
 @dataclass
 class Behaviours:
     """Behaviours of the elements of phases: the kind of each element (elastic, von Mises,
-    crystal, MFront), its row of parameters (``pmat``: of :attr:`params`, of the crystal
-    arrays or of :attr:`mfront`; -1 for elastic elements), the data of the integration
-    kernels (see :func:`morphogen.homogenization.behaviours.update_points`), the number of
-    internal variables of a point, the crystal plasticity of each crystal row and the laws
-    of the points integrated outside the kernels (:attr:`mfront`: the MFront behaviours
-    loaded by MGIS, :class:`~morphogen.homogenization.mfront.MFrontLaw`, and the learned
-    laws, :class:`~morphogen.learning.behaviour.LearnedLaw`). :attr:`symmetric`: whether
-    the consistent tangents of all the laws are symmetric (see :func:`behaviour_table`)."""
+    crystal, MFront), its row of parameters (``pmat``: of the plastic parameters or of the
+    crystal arrays, both in :attr:`data`, or of :attr:`mfront`; -1 for elastic elements),
+    the data of the integration kernels (see
+    :func:`morphogen.homogenization.behaviours.update_points`), the number of internal
+    variables of a point, the crystal plasticity of each crystal row and the laws of the
+    points integrated outside the kernels (:attr:`mfront`: the MFront behaviours loaded by
+    MGIS, :class:`~morphogen.homogenization.mfront.MFrontLaw`, and the learned laws,
+    :class:`~morphogen.learning.behaviour.LearnedLaw`). :attr:`symmetric`: whether the
+    consistent tangents of all the laws are symmetric (see :func:`behaviour_table`)."""
 
     kind: np.ndarray
     pmat: np.ndarray
