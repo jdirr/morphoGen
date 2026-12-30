@@ -421,7 +421,7 @@ The case studies that compare are written so that each step can be checked:
   shallow ones within 1 %. How tough an obstacle may be, by fronts of any shape (`tests/any_front.py`,
   finite perturbations): the same toughness within 0.1 % for a row of discs three times as tough as
   the rest, 1 to 3 % less at six times; from some eight times on (thirteen for close discs) the front
-  goes round them, at loads 2 to 4 % above those published by Fares (1989) and Bower & Ortiz (1991).
+  goes round them, at a K 2 to 4 % above those published by Fares (1989) and Bower & Ortiz (1991).
 * The onset of a crack by strength and energy together (`morphogen.fracture.onset`, [theory
   notes](theory.md) §439), nothing fitted: the critical intensities of notches in PMMA within 2 % of
   Leguillon's (2002); 38 tests of notches in seven materials, gathered by Tanné et al. (2018), at
