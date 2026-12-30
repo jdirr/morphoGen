@@ -42663,9 +42663,10 @@ from each to the next (`growth`).
 
 * A soft machine ($G' = 0$, a dead load) must supply the largest $g$: the *toughness* of the plane
   for this direction of growth, the threshold of depinning of the front.
-* A very stiff one follows $g$, whose mean is $\langle\gamma\rangle$, what the front spends. The two
-  are equal exactly when the crack length is that of the compliance:
-  $\sum g\,\Delta(\bar a + \tfrac12\langle aJ\rangle) = \sum \langle\gamma\,\Delta a\rangle$.
+* A very stiff one follows $g$ and measures $\langle\gamma\rangle$, all that the front spends:
+  $\sum g\,\Delta(\bar a + \tfrac12\langle aJ\rangle) = \sum \langle\gamma\,\Delta a\rangle$. The
+  energies supplied are counted along this crack length, the one that the compliance of the specimen
+  gives, to which a point adds $1 + J$ times the area that it opens.
 * Between them, the energy supplied that the fracture does not spend is lost in the jumps.
 
 **When to stop.** A front never passes another that is ahead of it under a load at least as large
@@ -42755,8 +42756,9 @@ pass or stop within 1 % of the same toughness at both orders, when their amplitu
 *Checks* (`tests/test_crack_front.py`). Layers, bands, and a wave of toughness along the growth in a
 thick body and in a plate, in closed form; a front too stiff to bow out, which needs the mean of the
 toughest line, and one whose points ignore each other, which needs the mean over the points of the
-toughest pixel ahead of each (an upper bound for any front); the balance of the energy above; the
-paths against six periods, those of short maps against more of them; the relaxation of a front by
+toughest pixel ahead of each (an upper bound for any front); the balance of the energy above, with
+voids and with a material twenty times as tough as the other too; the paths against six periods,
+those of short maps against more of them; the relaxation of a front by
 explicit steps under a constant load, which passes at 1.006 times the toughness and stops at 0.994;
 the growth against its definition for five stiffnesses; the exponent of the roughness, 0.39 (Rosso &
 Krauth 2002), within 0.06.
@@ -42804,8 +42806,8 @@ The exponent is that of the pinned elastic lines: a front $W$ long is rough over
 $\sim W^{\zeta}$, $\zeta = 0.39$ (Rosso & Krauth 2002), and the threshold of depinning approaches
 its limit as $W^{\zeta-1}$. The unloading of the specimen over that height, $G' W^{\zeta}$, follows
 the same power, whence one limit for all the shapes. On planes of 64 diameters, one limit and this
-exponent fit the four stiffnesses together from 8 or 16 diameters on (reduced $\chi^2$ of 1.09, 0.71
-and 0.55 for discs 1.5, 2 and 3 times as tough); the exponents 0.5, 0.75 and 1 fit worse. Near
+exponent fit the four stiffnesses together from 8 or 16 diameters on (reduced $\chi^2$ of 1.09, 0.76
+and 0.57 for discs 1.5, 2 and 3 times as tough); the exponents 0.5, 0.75 and 1 fit worse. Near
 $s \approx 0.7$, $A(s) = 0$: a specimen of that shape measures the toughness of a wide one, whatever
 its width.
 
@@ -42821,9 +42823,9 @@ them):
 
 | Discs | $s = 0$ | $s = 0.3$ | $s = 1$ | $s = 3$ | no size effect at $s$ = |
 | --- | --- | --- | --- | --- | --- |
-| 1.5 times as tough | 71 (56) | 6.2 (4.1) | 4.1 (2.5) | 8.9 (6.4) | 0.62 |
-| 2 times | 146 (114) | 22 (14) | 8.4 (4.3) | 25 (18) | 0.73 |
-| 3 times | 224 (176) | 70 (40) | 22 (8.5) | 53 (33) | 0.82 |
+| 1.5 times as tough | 71 (56) | 6.1 (4.1) | 4.1 (2.5) | 8.9 (6.4) | 0.62 |
+| 2 times | 146 (114) | 22 (14) | 8.4 (4.4) | 25 (18) | 0.73 |
+| 3 times | 224 (176) | 69 (39) | 22 (8.8) | 53 (33) | 0.81 |
 
 The shape of the specimen is worth more than its size: a double cantilever beam four times as long
 as it is wide ($s = 1$) needs a width of eight diameters where a dead load needs 150.
