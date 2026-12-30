@@ -1583,6 +1583,35 @@ def _side_at(point, lower, upper, tol) -> tuple[int, int, float] | None:
     return None
 
 
+def _wedges(cs, rs, lower, upper, spacing, crossing, touch):
+    """The gaps between the circles and the sides of the rectangle that they cross at less than
+    :data:`~morphogen.mesh.contours.GRAZING` degrees, thin wedges and lenses: for each such
+    circle and side, points of the arc and of the side on the rays from the centre within that
+    angle of the normal, at most ``spacing`` apart, the two crossings among them, and the gap
+    at each; only where the arc is inside the rectangle and outside the other discs (the pairs
+    ``crossing``)."""
+    from morphogen.mesh.contours import GRAZING
+
+    most = np.radians(GRAZING)
+    for axis in (0, 1):
+        for value in (lower[axis], upper[axis]):
+            off = np.abs(cs[:, axis] - value)
+            for i in np.flatnonzero((off < rs - touch) & (off > rs * np.cos(most))).tolist():
+                c, r, half = cs[i], rs[i], np.arccos(off[i] / rs[i])
+                a = np.linspace(-most, most, 2 * int(np.ceil(most * r / spacing)) + 1)
+                a = np.concatenate([a, [-half, half]])
+                ray = np.empty((len(a), 2))
+                ray[:, axis] = np.copysign(np.cos(a), value - c[axis])
+                ray[:, 1 - axis] = np.sin(a)
+                arc, side = c + r * ray, c + (off[i] / np.cos(a))[:, None] * ray
+                seen = np.all((arc >= lower - touch) & (arc <= upper + touch), axis=1)
+                for j in range(len(cs)):
+                    if (min(i, j), max(i, j)) in crossing:
+                        seen &= np.linalg.norm(arc - cs[j], axis=1) >= rs[j] - touch
+                gap = np.abs(arc[:, axis] - value)
+                yield np.concatenate([arc[seen], side[seen]]), np.tile(gap[seen], 2)
+
+
 class _Union:
     """The points where the circles of discs that meet cross each other (``points``: two per
     pair, keyed ``(i, j, k)``), whether each lies on the boundary of the union of the discs
@@ -1704,8 +1733,9 @@ class _DiscSizes(_PointSizes):
     to the circles that do not cross it), at most the share of a circle of
     :data:`CIRCLE_SEGMENTS`, at least ``floor``; two circles that cross each other (the
     pairs ``crossing``) meet at a point of the boundary, not across a gap; a circle within
-    ``touch`` of touching a side does not cross it. At the corners of a union of discs
-    (``corners``), where the fields are singular, the sizes are a
+    ``touch`` of touching a side does not cross it, and one that crosses it at a grazing angle
+    has its gap to it too, where it runs along it (:func:`_wedges`). At the corners of a union
+    of discs (``corners``), where the fields are singular, the sizes are a
     :data:`CORNER_REFINEMENT`-th of what they would be."""
 
     def __init__(self, cs, rs, lower, upper, size, periodic, floor, crossing=frozenset(),
@@ -1743,6 +1773,10 @@ class _DiscSizes(_PointSizes):
                     gap = np.minimum(gap, np.abs(np.linalg.norm(p - c, axis=1) - r))
                 points.append(p)
                 h.append(gap / GAP_ELEMENTS)
+        # (at points of their own: the wedges may be shorter than the spacing of those above)
+        for p, gap in _wedges(cs, rs, lower, upper, spacing, crossing, touch):
+            points.append(p)
+            h.append(gap / GAP_ELEMENTS)
         super().__init__(np.concatenate(points), np.clip(np.concatenate(h), floor, size), lower,
                          upper, size, periodic)  # fmt: skip
         self.refine(corners, CORNER_REFINEMENT, floor)
@@ -1865,7 +1899,9 @@ def disc_mesh(micro, discs=None, *, size: float, min_size: float | None = None,
     ``size``), the sides of a periodic box matching; ``mmg2d`` meshes the regions within
     them, which keep their nodes. A circle that touches a side of the box, or one of its
     corners, within 2e-6 of the length of the box, shares the node of the point of contact
-    with it, a node of the opposite side too in a periodic box. Plain discs that cross each
+    with it, a node of the opposite side too in a periodic box; the thin wedges between a
+    circle and a side that it crosses at less than 15 degrees are graded as gaps too
+    (:data:`~morphogen.mesh.contours.GRAZING`). Plain discs that cross each
     other (a Boolean model of discs) are meshed by the boundary of their union: their
     circles cut where they cross, these corners nodes of both, the sizes graded toward them
     (:data:`CORNER_REFINEMENT`), the arcs inside other discs and the discs inside others

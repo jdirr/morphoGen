@@ -84,7 +84,8 @@ CORNER_ANGLE = 10.0
 #: The angle (degrees) within which a contour runs along a side that it crosses for its gap
 #: to the side to grade its sizes, as the gaps to the sides that it does not cross: the thin
 #: wedges and lenses of a contour that crosses a side at a grazing angle, whose triangles
-#: would otherwise span them flat
+#: would otherwise span them flat; likewise for the circles that cross a side at less than
+#: this angle (:func:`~morphogen.mesh.triangles.disc_mesh`)
 GRAZING = 15.0
 #: The angle (degrees) below which the contours of two capsules that meet are tangent, not a
 #: corner (the round end of a capsule and the side of the next where a chain bends)
