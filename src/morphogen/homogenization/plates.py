@@ -1168,6 +1168,7 @@ def _stack_entries(stack: dict) -> dict:
     return {k: stack[k] for k in keys}
 
 
+#: the scalar entries of the permeance of a plate (:func:`permeance_entries`)
 PERMEANCE_ENTRIES = ("permeance", "resistance", "open_area", "thickness")
 
 
@@ -1224,6 +1225,7 @@ def plate_permeance(mesh: TetMesh, materials: dict[int, Material], *,
             "seconds": flow.get("time_s")}  # fmt: skip
 
 
+#: the scalar entries of the inertance of a plate (:func:`inertance_entries`)
 INERTANCE_ENTRIES = ("length", "conductivity", "tortuosity", "end_correction", "open_area",
                      "thickness")  # fmt: skip
 

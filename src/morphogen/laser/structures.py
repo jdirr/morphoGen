@@ -692,6 +692,7 @@ class LPlate:
         )
 
 
+#: The cases of :func:`case_from_config`, by their ``kind``
 CASES = {"tension": TensionCase, "ct": CompactTension, "l_plate": LPlate}
 
 

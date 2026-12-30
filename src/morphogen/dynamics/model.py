@@ -17,10 +17,11 @@ from dataclasses import dataclass
 
 import numpy as np
 
-#: The units of mass, length and time that the Starter of Radioss names (``/BEGIN``),
-#: by their value in kg, m and s
+#: The units of mass that the Starter of Radioss names (``/BEGIN``), with their values in kg
 MASS_UNITS = {"Mg": 1e3, "kg": 1.0, "g": 1e-3, "mg": 1e-6, "ug": 1e-9}
+#: The units of length that the Starter of Radioss names, with their values in m
 LENGTH_UNITS = {"m": 1.0, "dm": 1e-1, "cm": 1e-2, "mm": 1e-3, "um": 1e-6, "nm": 1e-9}
+#: The units of time that the Starter of Radioss names, with their values in s
 TIME_UNITS = {"s": 1.0, "ms": 1e-3, "us": 1e-6, "ns": 1e-9}
 #: The names of the derived units of the usual systems, by their value in SI units
 _NAMES = {

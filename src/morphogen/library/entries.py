@@ -32,7 +32,9 @@ from morphogen.library.units import Units, quantity
 
 log = logging.getLogger("morphogen")
 
-#: The folder of the files of the library of morphoGen
+#: The folder of the files of the library of morphoGen, ``data`` beside this module
+#:
+#: :meta hide-value:
 DATA = Path(__file__).with_name("data")
 #: The environment variable of the files and folders of the users' libraries (separated
 #: as the paths of the system are, ``:`` or ``;``), read after those of morphoGen

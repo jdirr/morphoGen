@@ -128,9 +128,10 @@ IN625 = tuple(
         ("CBM", "C", (195.0, 1200.0, 100.0), (100.0, 60.0, 754.0)),
     )
 )
-#: The hatch of the pads (µm) and the means and standard deviations, over their cross-sections,
-#: of the depth at which two neighbouring tracks meet (µm): the pads scanned along x and y.
+#: The hatch of the pads (µm).
 HATCH = 110.0
+#: The means and standard deviations, over the cross-sections of the pads, of the depth at
+#: which two neighbouring tracks meet (µm): the pads scanned along x and y.
 PADS = {"X": (87.0, 11.0), "Y": (86.0, 9.0)}
 #: The thickness of the plates (mm).
 PLATE = {"IN718": 3.17, "IN625": 3.2}

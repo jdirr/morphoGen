@@ -122,17 +122,22 @@ DAYS = 365.25
 
 #: The relative residual of the conjugate gradients of the elastic problems (the local
 #: stimulus of a remodelled structure within 0.5 % of that of a converged solve, 4.5e-4 on
-#: average), and the fraction of the norm of the forces of the cells (without their
-#: cancellation) below which the residual is not taken relative to the right-hand side (see
-#: :class:`_Elasticity`)
+#: average)
 TOLERANCE = 1e-3
+#: The fraction of the norm of the forces of the cells (without their cancellation) below
+#: which the residual is not taken relative to the right-hand side (see :class:`_Elasticity`)
 FLOOR = 0.25
 #: The macroscopic strain of a step is that of the previous one, scaled to the load (one
 #: solve), and corrected for the next step when the stress so obtained departs from the load
-#: by more than CORRECT (relative); the stiffness of the structure is computed again (one solve
-#: per unit strain) when it departs by more than MISMATCH, and at least every EXACT_EVERY steps
+#: by more than :data:`CORRECT`; the stiffness of the structure is computed again (one solve
+#: per unit strain) when it departs by more than :data:`MISMATCH`, and at least every
+#: EXACT_EVERY steps
 EXACT_EVERY = 100
+#: The departure of the stress of a step from the load (relative) beyond which the stiffness of
+#: the structure is computed again
 MISMATCH = 0.1
+#: The departure of the stress of a step from the load (relative) beyond which its strain is
+#: corrected for the next step
 CORRECT = 0.005
 #: The strains of a two-dimensional lattice: the plane and the axial strain (generalized plane
 #: strain), the anti-plane shears (23, 31) uncoupled from them

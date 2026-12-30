@@ -35,7 +35,7 @@ __all__ = ["LatticeBeam", "fractal_column", "lattice_beam", "nested_lattice"]
 @dataclass(frozen=True)
 class LatticeBeam:
     """The lattice beam that replaces each strut of a level: cells of ``family`` (one of
-    :data:`~morphogen.lattices.structure.CELLS`), ``cells`` of them along it and
+    :data:`~morphogen.models.lattice.CELLS`), ``cells`` of them along it and
     ``across`` across it (a square section), its struts of ``radius`` times the width of a
     cell, a ``gap`` of that many widths of the beam between each of its ends and the node
     it joins (a rigid joint), and the ``name`` of the level of these beams (by default

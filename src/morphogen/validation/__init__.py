@@ -74,7 +74,8 @@ with them.
 * :mod:`morphogen.validation.wing_box`: a tailored composite wing box of NASA Langley
   (Wijayratne 2004, NASA/CR-2004-212650): its geometry, layups and material, the bending,
   twist and strains measured under a force at the corners of its tip and the predictions
-  of the report's models, transcribed with their tables (:data:`WING_BOX`; the report
+  of the report's models, transcribed with their tables
+  (:data:`~morphogen.validation.wing_box.WING_BOX`; the report
   fetched and checked by :func:`fetch_wing_box_report`), its cross-section meshed ply by
   ply for morphoGen's beams (:func:`~morphogen.validation.wing_box.box_section`), the
   report's closed-form code run again and the prismatic cantilever;

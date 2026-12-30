@@ -13,8 +13,9 @@ import numpy as np
 from morphogen.benchmarks.definitions import VERSION, benchmark, microstructure
 from morphogen.benchmarks.results import PAGE, template_text
 
-#: The formats of the voxel images and the meshes that :func:`write_inputs` knows
+#: The formats of the voxel images that :func:`write_inputs` knows
 IMAGE_FORMATS = ("vti", "npy", "raw")
+#: The formats of the meshes that :func:`write_inputs` knows
 MESH_FORMATS = ("msh", "inp", "vtu")
 
 

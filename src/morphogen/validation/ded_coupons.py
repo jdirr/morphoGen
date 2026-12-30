@@ -279,14 +279,15 @@ COUPONS = {
     ),
 }
 
-#: The coupons whose process logs hold thermocouples: the SHA-256 sums of these logs, and the
-#: thermocouples that read during the build (one of coupon 5 does not follow it)
+#: The coupons whose process logs hold thermocouples: the SHA-256 sums of these logs
 LOGS = {
     4: "63c6d1741ae1bbaf03f8467dc3af1498de061dc2236d51f34303aa0c428a4dac",
     5: "66498948a18d2899098cd28be5e3bab13a7a5850b3f1e35ade7dd5dc5906f9f6",
     10: "10157171f2fed820d76f0ec9afc914a88a19e3b500decd3ca09f756a5da6a859",
     11: "59361e36ba77bb417594136e54274a4de2005115bae3068e32383a58682eaa1a",
 }
+#: The thermocouples of the coupons of :data:`LOGS` that read during the build (one of coupon 5
+#: does not follow it)
 THERMOCOUPLES = {4: (1, 2, 3, 4), 5: (2, 3, 4), 10: (1, 2, 3, 4), 11: (1, 2, 3, 4)}
 
 #: The part of the wall searched (mm): along the path from the end of the arc, up from its

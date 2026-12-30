@@ -24,6 +24,8 @@ from numba import njit, prange
 
 from morphogen.mesh.voxel import HEX_CORNERS
 
+#: The offsets of the eight corners of a voxel, in the order of the nodes of its element
+#: matrices (:data:`~morphogen.mesh.voxel.HEX_CORNERS`)
 CORNERS = np.ascontiguousarray(HEX_CORNERS, dtype=np.int64)
 # CORNER_INDEX[a, b, c] = index of the corner with offsets (a, b, c)
 CORNER_INDEX = np.zeros((2, 2, 2), dtype=np.int64)

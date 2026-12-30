@@ -51,8 +51,9 @@ RECORD = {
 #: The database in the archive, and its SHA-256 sum
 DATABASE = ("data/reaction_diffusion_architected_materials_database.h5",
             "4fa3248605dc22aaaae0c53daa24308400a10f51f824cf0cf98a736da71e5d7f")  # fmt: skip
-#: The columns of the parameters and of the properties of the database
+#: The columns of the parameters of the database
 PARAMETERS = ("Da", "Db", "f", "k")
+#: The columns of the properties of the database
 PROPERTIES = ("Ex", "Ey", "Gxy", "E", "nu_xy", "nu_yx", "nu")
 #: Poisson's ratio of the material, and that of the shear modulus which divides ``Gxy``
 POISSON, SHEAR_POISSON = 0.35, 0.33

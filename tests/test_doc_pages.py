@@ -11,12 +11,14 @@ import sys
 import unicodedata
 from collections import Counter, defaultdict
 from functools import cache
+from importlib import import_module
 from operator import itemgetter
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
+from morphogen._public import public_modules
 from morphogen.models import list_models
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,6 +51,10 @@ TYPED = {
 KINDS = ("module", "class", "exception", "function", "method", *ATTRIBUTES)
 #: A reference to a Python object, and its text
 REFERENCE = re.compile(r":(?:py:)?(?:attr|class|const|data|exc|func|meth|mod|obj|type):`([^`]+)`")
+#: A reference to a constant, and its name
+CONSTANT = re.compile(r":data:`(?:[^`<]*<)?~?([\w.]+)>?`")
+#: The description of a constant, the comment above it, and its name (those of a few on a line)
+DESCRIBED = re.compile(r"^((?:#:.*\n)+)(\w+(?:, \w+)*)(?:: .+)? = ", re.MULTILINE)
 #: Texts whose references have a name that the end of a line cuts, and with this name in one piece
 CUT = {
     "the :class:`~morphogen.mesh.\ntetra.TetMesh` cut": (
@@ -422,3 +428,53 @@ def test_sphinx_links_the_short_names_of_the_summaries(cracks, tmp_path):
     summaries = page.split('<ul class="simple">')[1].split("</ul>")[0]
     link = r'(?:title="([^"]+)">)?<code class="xref py py-(?!obj)[^>]*><span class="pre">([^<]+)<'
     assert [(text, name) for name, text in re.findall(link, summaries)] == NAMED
+
+
+@cache
+def _sources() -> dict[str, str]:
+    """The source of each module of the public interface: those that have a page."""
+    names = [name for name, _ in public_modules()]
+    return {name: Path(import_module(name).__file__).read_text(encoding="utf-8") for name in names}
+
+
+@cache
+def _described(module: str) -> dict[str, str]:
+    """The descriptions of the public constants of a module, by their names: its page shows none
+    without a description."""
+    return {
+        name: comment
+        for comment, names in DESCRIBED.findall(_sources()[module])
+        for name in names.split(", ")
+        if not name.startswith("_")
+    }
+
+
+def test_a_constant_that_a_docstring_names_is_described_in_the_module_that_it_gives():
+    """The site shows a constant only in the module that describes it, and a value does not tell
+    this module, as a function or a class does. Sphinx tells nothing of the name of a constant
+    that it does not find there, and prints it without a link."""
+    lost = []
+    for module, source in _sources().items():
+        text = _conf()["join_references"](re.sub(r"\n *#: ?", "\n", source))
+        for target in CONSTANT.findall(text):
+            scope, _, name = target.rpartition(".")
+            scope = scope or module
+            if scope not in _sources() or name.startswith("_") or name in _described(scope):
+                continue
+            if hasattr(import_module(scope), name):  # a name of nothing is another fault
+                lost.append(f"{module}: {target}")
+    assert not lost, f"constants without a comment #: above them in that module: {lost}"
+
+
+def test_the_site_does_not_print_the_folder_of_the_package():
+    """Sphinx prints the value of a constant beside its name, unless its description has the field
+    ``:meta hide-value:``: that of a path to the files of the package would give a folder of the
+    machine that builds the site."""
+    folder = Path(import_module("morphogen").__file__).parent.as_posix()
+    hidden = {
+        f"{module}.{name}": ":meta hide-value:" in description
+        for module in _sources()
+        for name, description in _described(module).items()
+        if folder in repr(getattr(import_module(module), name))
+    }
+    assert hidden and all(hidden.values()), hidden

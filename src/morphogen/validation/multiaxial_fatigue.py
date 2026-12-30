@@ -167,10 +167,11 @@ CHEN_URL = ("https://archive.materialscloud.org/records/bdezc-6ph93/files/"
             "%20Prediction.zip?download=1")  # fmt: skip
 #: Its size in bytes and its MD5 sum, as Materials Cloud publishes them
 CHEN_SIZE, CHEN_MD5 = 1929410, "e5c8588f0589616213adfd36d066d2a3"
-#: The record of Karolczuk & Kurek (2025) on Mendeley Data (version 1), its DOI, the DOI of
-#: their paper and the record's workbook
+#: The DOI of the record of Karolczuk & Kurek (2025) on Mendeley Data (version 1)
 KAROLCZUK_DOI = "10.17632/sfkgmjnf37.1"
+#: The DOI of the paper of Karolczuk & Kurek (2025)
 KAROLCZUK_PAPER = "10.1016/j.ijfatigue.2025.109023"
+#: The workbook of the record of Karolczuk & Kurek (2025)
 KAROLCZUK_FILE = "MS1_FatigueData.xlsx"
 #: Its size in bytes and its SHA-256 sum, as Mendeley Data publishes them
 KAROLCZUK_SIZE = 32389

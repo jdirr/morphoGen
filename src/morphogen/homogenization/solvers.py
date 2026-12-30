@@ -43,6 +43,7 @@ from morphogen.stopping import checkpoint
 
 log = logging.getLogger("morphogen")
 
+#: The number of unknowns up to which ``auto`` is ``direct`` (``amg`` above)
 DIRECT_LIMIT = 6_000
 #: A multigrid preconditioner kept from a step of a loading path to the next is built again
 #: when the iterations that a solve takes for a decade of its residual have grown by this
