@@ -74,7 +74,9 @@ Each candidate is fitted to the fraction and the specific surface by its closed 
 Each is then simulated in the box of the image, imaged by the same chain, calibrated (its
 length and, through the imaging, its fraction), and scored on the measures it was not
 fitted to: the shape of the covariance, the capacities of balls and segments, and the Euler
-curve (theory notes §106, §232 and §442).
+curve (theory notes §106, §232 and §442). Two realizations of each candidate give a first
+ranking. The first, and those too near it to tell, are ranked again on eight (the column `n`
+of the table):
 
 ```python
 found = ident.identify(phases, imaging=imaging)
@@ -147,10 +149,11 @@ them when the model holds; where a rejected image leaves it (`outside`), it depa
 the model. Three cautions:
 - The number of realizations bounds what one function can decide. With four functions and 39
   realizations, a model wrong in one of them only is rejected about one time in two; with
-  79 or more, always. Take `simulations=99` for a verdict (theory notes §442).
+  79 or more, always. Take `simulations=99` for a verdict, and 499 for one near the level: such
+  a p-value changes from one set of realizations to another (theory notes §442).
 - The test needs images large enough to tell the models apart. On a scan of 48³ voxels and
-  some fifty spheres, none of the candidates is rejected (hard spheres and Boolean spheres
-  0.20, Gaussian excursion 0.075).
+  some fifty spheres, none of the candidates is rejected (hard spheres 0.18, Boolean spheres
+  0.20, Gaussian excursion 0.15).
 - The imaging matters. Measured on their exact voxels, the realizations of the right model
   differ from a segmented scan, and the test rejects it.
 
@@ -193,7 +196,7 @@ law = unfolding.distribution()
 radii, weights = np.array(law.values), np.array(law.weights)
 print(spheres.name, spheres.volume_fraction)  # hard spheres, 0.20
 print(unfolding.density.sum(), 0.2 / (4 / 3 * np.pi * 1.2**3))  # 0.028 per unit volume
-print(radii @ weights / weights.sum())  # the mean radius, 1.1 (1.2)
+print(radii @ weights / weights.sum())  # the mean radius, 1.15 (1.2)
 ```
 
 The number of spheres per unit volume comes back within a few percent, and their mean radius
@@ -241,7 +244,7 @@ overlap a little at their contacts, which puts their fraction, 0.657, above that
 close packing:
 - **Identification:** the hard spheres cannot be fitted. The Voronoi mosaic and the Boolean
   spheres come first, with poor scores (0.81 and 0.89, where a right model has less than
-  0.3), and the test rejects both (p = 0.05): their covariances pass, their Euler curves do
+  0.4), and the test rejects both (p = 0.05): their covariances pass, their Euler curves do
   not.
   The pack's grains connect more than theirs (an Euler density of −0.0165 per cubic unit,
   against −0.013 and −0.015).

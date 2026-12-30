@@ -206,9 +206,13 @@ SMALLER_THERMAL = {
     "for fraction in (0.05, 0.1, 0.15, 0.2, 0.25):": "for fraction in (0.05, 0.25):",
     "for per_diameter in (8, 12, 16):": "for per_diameter in (6, 10):",
 }
-#: Those of the images: a smaller scan and micrograph, fewer realizations
+#: Those of the images: a smaller scan, of voxels as fine as those of the page (coarser ones bias
+#: its fraction by a quarter, and 39 realizations then reject the right model one time in ten), a
+#: smaller micrograph and two models tested
 SMALLER_IMAGES = {
     "VOXELS = 96  # along the edge of the scan": "VOXELS = 64",
+    "mg.Domain.cube(24.0), seed=7)": "mg.Domain.cube(16.0), seed=7)",
+    "mg.Domain.cube(24.0), seed=s)": "mg.Domain.cube(16.0), seed=s)",
     "MICROGRAPH = 1000  # pixels along each side": "MICROGRAPH = 700",
     '"boolean_spheres", "gaussian_excursion"):': '"boolean_spheres"):',
 }

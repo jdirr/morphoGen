@@ -8,6 +8,7 @@ import morphogen as mg
 from morphogen.kernels.distances import distance_map
 from morphogen.kernels.rsa import random_sequential_addition
 from morphogen.kernels.union import UnionAccelerator
+from morphogen.models.union import PrimitiveUnion
 from morphogen.primitives import Segments, Spheres, with_periodic_images
 
 
@@ -60,6 +61,27 @@ def test_rasterization_matches_brute_force(rng, round_caps):
     ref_pts = _brute_force_distance(pts, spheres, seg)
     assert np.array_equal(acc.inside(pts), ref_pts <= 0)
     np.testing.assert_allclose(acc.signed_distance(pts), np.clip(ref_pts, -0.6, 0.6), atol=1e-9)
+
+
+@pytest.mark.parametrize("periodic", [True, False])
+def test_sections_are_searched_in_small_cells(rng, periodic):
+    """An image one voxel thick, that voxel as deep as the box: its pixels are those of the
+    points at their centres, and each is searched in a cell of the size of the primitives, not
+    among all of them."""
+    spheres, seg = _random_primitives(rng, True)
+    micro = PrimitiveUnion(mg.Domain.cube(10.0, periodic=periodic), spheres, seg)
+    for shape in ((40, 40, 1), (40, 1, 30), (1, 40, 40), (1, 1, 1)):
+        grid = micro.domain.grid(shape)
+        for supersampling in (1, 2):
+            image = micro.voxelize(grid=grid, supersampling=supersampling)
+            (cells,) = micro._cache.values()
+            assert cells.cell_n.min() > 3
+            if supersampling == 1:
+                assert np.array_equal(image.data.ravel() == 1, micro.contains(grid.center_points()))
+            else:
+                fine = micro.voxelize(grid=micro.domain.grid([2 * n for n in shape])).data
+                blocks = fine.reshape([k for n in shape for k in (n, 2)]).mean(axis=(1, 3, 5))
+                np.testing.assert_allclose(image.data, blocks)
 
 
 def test_supersampling_counts_sub_voxels(rng):
