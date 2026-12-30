@@ -13007,6 +13007,24 @@ of its complement, §39) and of segments along the axes, and the density of its 
 characteristic (`χ_V`, or `χ_A` from its pixels) as it is eroded and dilated by balls, its
 Euler curve (§441).
 
+**Voxels that are not cubic** (thick slices, elongated pixels). The radii, the lengths and the
+steps of the Euler curve are set by the smallest spacing and by the shortest side of the image, a
+length. The capacities of segments are averaged over the axes at the same lengths. An axis of longer
+voxels, of spacing `h`, measures them at whole numbers of voxels only, and `Q = 1 − T` is
+interpolated between two of them:
+
+$$Q(l) = Q(kh)^{1-w}\,Q(kh + h)^{w}, \qquad l = (k + w)\,h, \quad 0 \le w < 1.$$
+
+This is exact for a Boolean model of convex grains, whose `−log Q` is linear in the number of voxels
+of the segment (§238). The covariance is averaged at the same number `k` of voxels on every axis: its
+value is the mean of `C(k h_a)` over the spacings `h_a`, sampled without bias, to which the
+lognormal law below is fitted at the same lags. On realizations of Boolean spheres (radius 1, a
+fraction of 0.3, a box of 12) with voxels of 0.25 in the plane and slices of 0.25 to 1, the mean
+capacity of segments of six images stays within 0.011 of its closed form at every thickness, cubic
+voxels included, and within 0.007 of that of cubic voxels. The capacities of balls depend more on the
+voxels (0.12 between slices of 0.25 and of 1), and the specific surface falls by 6 %: the simulated
+images, on the same voxels, share these biases.
+
 Each candidate is fitted to `p` and `S_V` by the closed forms of its model (a method of
 moments, Serra 1982 ch. XIII; Jeulin 2021): Boolean spheres of radius `R`, `S_V = θ q 4π
 R²` and `−log q = θ 4π R³/3`, so `R = 3q(−log q)/S_V`; hard spheres, `S_V =

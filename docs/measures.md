@@ -259,6 +259,12 @@ The measures of configurations and of `morphogen analyze` follow the faces of th
 `describe`, `identify`, `envelope_test` and `parallel_sets` read an image one voxel thick along z
 as a section, whatever its faces ([theory notes](theory.md) §8, §39, §106, §441).
 
+The voxels of `describe`, `identify` and `envelope_test` need not be cubic: a scan with thick slices
+is given its three spacings (`VoxelImage(data, spacing=(0.25, 0.25, 1.0))`, or `morphogen identify
+scan.tif --voxel-size 0.25 0.25 1`). The models are simulated on the same voxels. The capacities of
+segments are averaged over the axes at the same lengths, the covariance at the same numbers of
+voxels: the `lags` of the descriptors are those of the axis of the smallest spacing (§106).
+
 ### Persistent homology
 
 `persistence(image, phase=1)` filters a phase by its signed distance: minus the distance to

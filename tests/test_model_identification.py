@@ -395,3 +395,134 @@ def test_spheres_from_their_sections():
     law = unfolding.distribution()
     radii, weights = np.array(law.values), np.array(law.weights)
     assert radii @ weights / weights.sum() == pytest.approx(3.0, rel=0.15)
+
+
+def _digital(step, lengths, q):
+    """The capacity of segments of voxels ``step`` apart for Boolean spheres of radius 1 that
+    leave a fraction ``q``: each voxel more adds ``V - |B ∩ (B + h)|`` to the dilated sphere."""
+    h = min(step, 2.0)
+    return 1.0 - q ** (1.0 + (0.75 * h - h**3 / 16.0) * np.asarray(lengths) / step)
+
+
+@pytest.mark.parametrize("periodic", [True, False])
+def test_descriptors_of_voxels_that_are_not_cubic(periodic):
+    """Boolean spheres on slices 1 to 4 times as thick as the pixels are wide, whole ratios or
+    not: the same radii and lengths as on cubic voxels, up to a quarter and a half of the box;
+    the capacities of segments at these lengths on every axis, those of the closed form of
+    segments of voxels and those of the cubic voxels; the covariance, that of the model at the
+    lags of each axis; the capacities of balls of voxels, those of their closed form."""
+    from scipy.spatial import cKDTree
+
+    model = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3)
+    box = mg.Domain(size=(12.0, 12.0, 12.0), periodic=periodic)
+    micros = [model.generate(box, seed=s) for s in range(6)]
+    x = np.arange(-2.55, 2.6, 0.1)
+    space = np.stack(np.meshgrid(x, x, x, indexing="ij"), axis=-1).reshape(-1, 3)
+
+    def mean(parts, name):
+        return np.mean([getattr(d, name) for d in parts], axis=0)
+
+    cubic = None
+    for n in (48, 38, 32, 24, 19, 12):
+        parts = [describe(m.voxelize(shape=(48, 48, n))) for m in micros]
+        d, spacing = parts[0], (0.25, 0.25, 12.0 / n)
+        cubic = cubic or parts
+        for name in ("radii", "lengths", "parallel_radii"):
+            assert getattr(d, name) == pytest.approx(getattr(cubic[0], name), rel=1e-12)
+        assert (d.radii[-1], d.lengths[-1], d.parallel_radii[-1]) == pytest.approx((3, 6, 3))
+        p = float(mean(parts, "volume_fraction"))
+        segment = mean(parts, "segment")
+        exact = np.mean([_digital(h, d.lengths, 1.0 - p) for h in spacing], axis=0)
+        assert segment == pytest.approx(exact, abs=0.015), n
+        assert segment == pytest.approx(mean(cubic, "segment"), abs=0.01), n
+        same = mg.models.BooleanSpheres(radius=1.0, volume_fraction=p)
+        k = np.arange(len(d.lags))
+        assert d.lags == pytest.approx(0.25 * k)
+        exact = np.mean([same.covariance(k * h) for h in spacing], axis=0)
+        assert mean(parts, "covariance") == pytest.approx(exact, abs=0.006), n
+        # -log Q over that of the point: the volume of the sphere dilated by the voxels' centres
+        for i in range(1, 6):  # (radii up to 1.36)
+            grid = [np.arange(-6, 7) * h for h in spacing]
+            ball = np.stack(np.meshgrid(*grid, indexing="ij"), axis=-1).reshape(-1, 3)
+            ball = ball[np.linalg.norm(ball, axis=1) <= d.radii[i] * (1 + 1e-12)]
+            volume = 1e-3 * np.count_nonzero(cKDTree(ball).query(space, workers=1)[0] <= 1.0)
+            exact = 1.0 - (1.0 - p) ** (volume / (4.0 / 3.0 * math.pi))
+            assert mean(parts, "ball")[i] == pytest.approx(exact, abs=0.025), (n, i)
+        assert mean(parts, "specific_surface") == pytest.approx(
+            mean(cubic, "specific_surface"), rel=0.08)  # fmt: skip
+
+
+@pytest.mark.parametrize("periodic", [True, False])
+def test_sections_of_pixels_that_are_not_square(periodic):
+    """The same for the pixels of a section, 1 to 4 times as long as they are wide, along
+    either axis; a realization measured on them has as many values of each function."""
+    from morphogen.morphology.identification import _mean_descriptors, _simulated, _vector
+
+    model = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3)
+    micro = model.generate(mg.Domain(size=(24.0,) * 3, periodic=periodic), seed=4)
+
+    def section(nx, ny):
+        data = micro.voxelize(grid=mg.Grid(micro.domain, (nx, ny, 1))).data
+        return mg.VoxelImage(data, spacing=(24.0 / nx, 24.0 / ny, 0.1), periodic=periodic)
+
+    square = describe(section(192, 192))
+    for shape in ((192, 151), (192, 96), (77, 192), (192, 48)):
+        d = describe(section(*shape))
+        assert d.planar and d.lengths == pytest.approx(square.lengths)
+        assert d.segment == pytest.approx(square.segment, abs=0.015), shape
+        assert d.specific_surface == pytest.approx(square.specific_surface, rel=0.08), shape
+        functions = ("covariance", "ball", "segment", "euler")
+        other = _mean_descriptors([_simulated(model, d, 0)], d)
+        assert _vector(other, functions)[1] == _vector(d, functions)[1]
+        assert np.isfinite(_vector(other, functions)[0]).all()
+
+
+def test_lags_no_longer_than_the_image():
+    """More lags than an axis has voxels: those of the shortest axis, on every axis."""
+    image = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3).generate(
+        mg.Domain.cube(8.0), seed=2
+    ).voxelize(shape=(32, 32, 8))  # fmt: skip
+    d = describe(image, lags=20)
+    assert len(d.lags) == len(d.covariance) == 8
+    assert len(describe(image, lags=4).covariance) == 5
+
+
+@pytest.mark.parametrize("name, periodic, slices", [
+    ("boolean_spheres", True, 24), ("boolean_spheres", False, 12),
+    ("hardcore_spheres", True, 12), ("hardcore_spheres", False, 19)])  # fmt: skip
+def test_identification_on_thick_slices(name, periodic, slices):
+    """Slices 2 to 4 times as thick as the pixels are wide: the model of the image found first,
+    with its radius, and not rejected by the envelope test."""
+    from morphogen.morphology.identification import envelope_test
+
+    model = {
+        "boolean_spheres": mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3),
+        "hardcore_spheres": mg.models.HardcoreSpheres(radius=1.0, volume_fraction=0.25),
+    }[name]
+    box = mg.Domain(size=(12.0, 12.0, 12.0), periodic=periodic)
+    image = model.generate(box, seed=12).voxelize(shape=(48, 48, slices))
+    result = identify(image)
+    assert result.best.name == name, result.table()
+    assert result.best.total < 0.8 * result.candidates[1].total, result.table()
+    assert result.best.model.radius.mean() == pytest.approx(1.0, rel=0.08)
+    test = envelope_test(image, model, simulations=19, seed=500)
+    assert not test.rejected and np.isfinite(test.observed).all()
+
+
+def test_command_identify_with_three_voxel_sizes(tmp_path, monkeypatch, capsys):
+    """``morphogen identify --voxel-size`` with the three sides of the voxels of a scan."""
+    import yaml
+
+    from morphogen import cli
+
+    monkeypatch.chdir(tmp_path)
+    image = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3).generate(
+        mg.Domain.cube(8.0), seed=2
+    ).voxelize(shape=(32, 32, 12))  # fmt: skip
+    np.save(tmp_path / "scan.npy", image.data)
+    code = cli.main(["identify", "scan.npy", "--voxel-size", "0.25", "0.25", str(8.0 / 12),
+                     "--periodic", "--candidates", "boolean_spheres", "hardcore_spheres",
+                     "--realizations", "1", "-o", "model.yaml"])  # fmt: skip
+    assert code == 0 and "boolean_spheres" in capsys.readouterr().out
+    config = yaml.safe_load((tmp_path / "model.yaml").read_text(encoding="utf-8"))
+    assert config["domain"]["size"] == pytest.approx([8.0, 8.0, 8.0])
