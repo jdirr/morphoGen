@@ -14337,10 +14337,13 @@ sides that a circle does not cross), $h_{\max}/64$ at least: three elements acro
 narrowest gap. A circle that crosses a side at less than 15° (`GRAZING`, as for the contours
 below), by less than 3.4 % of its radius, leaves thin wedges along it: its gap to this side
 counts too, on the rays from its centre within that angle of the normal, its two crossings
-among them, where its arc is in the box and outside the other discs. The points where the
-circles cross the sides of the box, or touch them (within 2·10⁻⁶ of the length of the box),
-are nodes of both, and those of their images on the opposite sides, the nodes of the upper
-sides the translates of those of the lower sides;
+among them, where its arc is in the box and outside the other discs. Where a circle crosses
+a side at 15° to 30° (`SHARP_CROSSING`), by up to 13 % of its radius, only the tips of the
+wedges are sharp: under the same conditions, the sizes at the two crossings are an eighth of
+what they would be, as at the corners of a union (below). The points where the circles cross
+the sides of the box, or touch them (within 2·10⁻⁶ of the length of the box), are nodes of
+both, and those of their images on the opposite sides, the nodes of the upper sides the
+translates of those of the lower sides;
 `mmg2d` meshes the regions within these edges, which it keeps (`-nosurf`), and each triangle
 takes the phase of its region between the circles. The six-node elements have only their
 middle nodes to move onto the circles, at the middles of the arcs. Coated fibres and
@@ -14363,13 +14366,13 @@ have the area of their union, two discs less their lens $2r^2\arccos(d/2r) -
 0.025 and 0.0125: the fourth power of the size, the corners of the union nodes (6.2·10⁻³,
 1.9·10⁻³ and 5.1·10⁻⁴ off with the chords). Boolean cylinders of radius 0.06 along $z$
 filling 0.4 of a periodic cube, cut by its middle plane in 50 discs that cross each other or
-their images 107 times, are meshed in 0.6 s at the size 0.04 by 15 860 triangles, the area of
+their images 107 times, are meshed in 0.6 s at the size 0.04 by 16 090 triangles, the area of
 their union within 4·10⁻⁶ of its count on a grid of 4000² points, the precision of the count
 (2.1·10⁻³ off with the chords). The reciprocal theorem of Keller, in the form Mendelson
 (1975) gave it for the tensors of any microstructure of two phases in the plane,
 $K(t)\,R\,K(1/t)\,R^{\mathsf T} = I$ with $R$ the quarter turn, holds there within
-4.4·10⁻⁴, 2.2·10⁻⁴ and 9·10⁻⁵ at the sizes 0.04, 0.02 and 0.01; without the grading toward
-the corners, 6 940 triangles at 0.04 and 9 254 at 0.02 leave it within 2·10⁻³ and 1.3·10⁻³
+4.1·10⁻⁴, 2.1·10⁻⁴ and 9·10⁻⁵ at the sizes 0.04, 0.02 and 0.01; without the grading toward
+the corners, 7 530 triangles at 0.04 and 9 790 at 0.02 leave it within 2·10⁻³ and 1.3·10⁻³
 only.
 The neutral coated cylinder of §119, meshed by its rings, keeps the conductivity and
 the plane bulk modulus of its matrix within 2.9·10⁻⁶ and 1.5·10⁻⁶ at the size 0.1, five times
@@ -14388,15 +14391,16 @@ triangles at the size 1, its smallest angle 17°, its pores in one part; its lev
 a grid of 0.1 for that, and 3.6 s (§120). A circle that barely crosses a side of the box, or
 passes by one of its corners, leaves a thin cap there, whose sharp tips the elements take:
 over twenty realizations of the template `fibre_bed_plane` the smallest angles go from 1.7°
-to 21°, 12° in the median (1.8° by a cap 0.002 thick), the elements valid all the same. The
-gaps to the sides crossed at less than 15° keep the areas of these discs: without them the
-triangles span the wedges flat, and their middle nodes give way toward the chords lest they
-fold. A disc of radius 0.17 that crosses a side of the unit square by 3 to 0.1 % of its
+to 21°, 14° in the median (1.8° by a cap 0.002 thick), the elements valid all the same. The
+finer sizes by the sides crossed at less than 30° keep the areas of these discs: without them
+the triangles span the wedges flat, and their middle nodes give way toward the chords lest
+they fold. A disc of radius 0.17 that crosses a side of the unit square by 3 to 0.1 % of its
 radius loses 4·10⁻⁴ to 1.4·10⁻³ of its area without them at the size 0.1 (320 to 380
-triangles), 7.4·10⁻⁶ at most with them (1 500 to 2 100). Eleven of sixty beds of 21 fibres as
-above have such a crossing: their areas are within 3.4·10⁻⁶ in place of 4.6·10⁻⁵, by 18 400
-triangles on average in place of 13 700, 6 % more over the sixty. The discs that cross a side
-at 15° to 30° are not refined, and some lose up to 8·10⁻⁴ of their area.
+triangles), 7.4·10⁻⁶ at most with them (1 500 to 2 100); one that crosses it at 15° to 30°
+up to 7·10⁻⁴ (340 to 500 triangles), 7.8·10⁻⁶ at most with them (630 to 840). Of sixty beds of
+21 fibres as above, 39 have a crossing at less than 30° (eleven at less than 15°): their areas
+are within 3.6·10⁻⁶ in place of 4.6·10⁻⁵, by 15 300 triangles on average in place of 13 500,
+9 % more over the sixty.
 
 **Exact contours.** The sections of oblique and wavy fibres — the chains of spherocylinders
 of `long_fibers` with `misalignment`, oblique segments with round caps, and spheres among

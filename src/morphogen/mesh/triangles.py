@@ -1436,6 +1436,11 @@ CIRCLE_SEGMENTS = 24
 #: The sizes at the corners of a union of discs, where the fields are singular: those of the
 #: elements around them over this
 CORNER_REFINEMENT = 8
+#: The angle (degrees) below which the wedges between a circle and a side of the box that it
+#: crosses are sharp: the sizes at the crossings are those of the elements around them over
+#: :data:`CORNER_REFINEMENT` too. Below :data:`~morphogen.mesh.contours.GRAZING`, the gap
+#: between the circle and the side grades them instead
+SHARP_CROSSING = 30.0
 #: The reference of the edges of the circles (in the files of mmg2d)
 REF_CIRCLE = 10
 
@@ -1584,22 +1589,26 @@ def _side_at(point, lower, upper, tol) -> tuple[int, int, float] | None:
 
 
 def _wedges(cs, rs, lower, upper, spacing, crossing, touch):
-    """The gaps between the circles and the sides of the rectangle that they cross at less than
-    :data:`~morphogen.mesh.contours.GRAZING` degrees, thin wedges and lenses: for each such
-    circle and side, points of the arc and of the side on the rays from the centre within that
-    angle of the normal, at most ``spacing`` apart, the two crossings among them, and the gap
-    at each; only where the arc is inside the rectangle and outside the other discs (the pairs
-    ``crossing``)."""
+    """The thin wedges and lenses between the circles and the sides of the rectangle that they
+    cross at less than :data:`SHARP_CROSSING` degrees, where the arc is inside the rectangle
+    and outside the other discs (the pairs ``crossing``). For each circle and side that cross
+    at less than :data:`~morphogen.mesh.contours.GRAZING`, points of the arc and of the side
+    and the gap at each, on the rays from the centre within that angle of the normal, at most
+    ``spacing`` apart, the two crossings among them: a list of pairs. For the others, their
+    crossings: an array of points."""
     from morphogen.mesh.contours import GRAZING
 
-    most = np.radians(GRAZING)
+    most, sharp = np.radians(GRAZING), np.cos(np.radians(SHARP_CROSSING))
+    gaps, tips = [], [np.empty((0, 2))]
     for axis in (0, 1):
         for value in (lower[axis], upper[axis]):
             off = np.abs(cs[:, axis] - value)
-            for i in np.flatnonzero((off < rs - touch) & (off > rs * np.cos(most))).tolist():
+            for i in np.flatnonzero((off < rs - touch) & (off > rs * sharp)).tolist():
                 c, r, half = cs[i], rs[i], np.arccos(off[i] / rs[i])
-                a = np.linspace(-most, most, 2 * int(np.ceil(most * r / spacing)) + 1)
-                a = np.concatenate([a, [-half, half]])
+                a, grazing = np.array([-half, half]), off[i] > r * np.cos(most)
+                if grazing:
+                    n = 2 * int(np.ceil(most * r / spacing)) + 1
+                    a = np.concatenate([np.linspace(-most, most, n), a])
                 ray = np.empty((len(a), 2))
                 ray[:, axis] = np.copysign(np.cos(a), value - c[axis])
                 ray[:, 1 - axis] = np.sin(a)
@@ -1608,8 +1617,12 @@ def _wedges(cs, rs, lower, upper, spacing, crossing, touch):
                 for j in range(len(cs)):
                     if (min(i, j), max(i, j)) in crossing:
                         seen &= np.linalg.norm(arc - cs[j], axis=1) >= rs[j] - touch
-                gap = np.abs(arc[:, axis] - value)
-                yield np.concatenate([arc[seen], side[seen]]), np.tile(gap[seen], 2)
+                if grazing:
+                    gap = np.abs(arc[seen, axis] - value)
+                    gaps.append((np.concatenate([arc[seen], side[seen]]), np.tile(gap, 2)))
+                else:
+                    tips.append(side[seen])
+    return gaps, np.concatenate(tips)
 
 
 class _Union:
@@ -1735,8 +1748,9 @@ class _DiscSizes(_PointSizes):
     pairs ``crossing``) meet at a point of the boundary, not across a gap; a circle within
     ``touch`` of touching a side does not cross it, and one that crosses it at a grazing angle
     has its gap to it too, where it runs along it (:func:`_wedges`). At the corners of a union
-    of discs (``corners``), where the fields are singular, the sizes are a
-    :data:`CORNER_REFINEMENT`-th of what they would be."""
+    of discs (``corners``), where the fields are singular, and at the sharp crossings of a
+    circle and a side (:data:`SHARP_CROSSING`), the sizes are a :data:`CORNER_REFINEMENT`-th
+    of what they would be."""
 
     def __init__(self, cs, rs, lower, upper, size, periodic, floor, crossing=frozenset(),
                  corners=(), touch=0.0):  # fmt: skip
@@ -1774,12 +1788,14 @@ class _DiscSizes(_PointSizes):
                 points.append(p)
                 h.append(gap / GAP_ELEMENTS)
         # (at points of their own: the wedges may be shorter than the spacing of those above)
-        for p, gap in _wedges(cs, rs, lower, upper, spacing, crossing, touch):
+        gaps, tips = _wedges(cs, rs, lower, upper, spacing, crossing, touch)
+        for p, gap in gaps:
             points.append(p)
             h.append(gap / GAP_ELEMENTS)
         super().__init__(np.concatenate(points), np.clip(np.concatenate(h), floor, size), lower,
                          upper, size, periodic)  # fmt: skip
-        self.refine(corners, CORNER_REFINEMENT, floor)
+        self.refine(np.concatenate([np.reshape(corners, (-1, 2)), tips]), CORNER_REFINEMENT,
+                    floor)  # fmt: skip
 
 
 def _marched(length: float, at, field: _PointSizes, least: int = 1) -> np.ndarray:
@@ -1901,7 +1917,8 @@ def disc_mesh(micro, discs=None, *, size: float, min_size: float | None = None,
     corners, within 2e-6 of the length of the box, shares the node of the point of contact
     with it, a node of the opposite side too in a periodic box; the thin wedges between a
     circle and a side that it crosses at less than 15 degrees are graded as gaps too
-    (:data:`~morphogen.mesh.contours.GRAZING`). Plain discs that cross each
+    (:data:`~morphogen.mesh.contours.GRAZING`), and the sizes are graded toward the crossings
+    at less than 30 degrees (:data:`SHARP_CROSSING`). Plain discs that cross each
     other (a Boolean model of discs) are meshed by the boundary of their union: their
     circles cut where they cross, these corners nodes of both, the sizes graded toward them
     (:data:`CORNER_REFINEMENT`), the arcs inside other discs and the discs inside others
