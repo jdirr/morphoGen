@@ -7,7 +7,7 @@ TriMesh`), isotropic or not, of one phase or of several:
 
 * the mesh is refined by bisection about the line, its triangles growing with the distance to the
   start, then cut along it; the nodes on the line are doubled. A periodic cell is first cut anew
-  far from there, so that the crack may cross the sides of its rectangle;
+  away from there, so that the crack may cross the sides of its rectangle;
 * one factorization, of the body whose whole path is open, gives the cracks of all the lengths.
   With ``S`` the stiffness of the body condensed on the openings of the nodes of the path (the
   inverse of their compliance) and ``t`` the forces that hold it closed, the crack that opens the
@@ -57,10 +57,16 @@ TIP = 0.186
 FEWEST = 4
 #: The size of the elements away from the path, by unit of distance to it
 SPREAD = 0.4
+#: What the longest path of a periodic cell leaves of a period, half of it at each of its ends
+REST = 0.02
 #: The stiffness that holds the loose parts of a body (islands in its pores), over the own one of
-#: each of its unknowns: a hundred times more changes the energies by 3e-5, a hundred times less
-#: leaves 1e-3 to the round-off of those of a crack that cuts the body in two
+#: each of its unknowns: in a stocky body a hundred times more changes the energies by 3e-5, a
+#: hundred times less leaves 1e-3 to the round-off of those of a crack that cuts the body in two
 TRACE = 1e-11
+#: The share of the work of the load that this trace may do. A slender body, a beam a hundred times
+#: as long as thick or a cell of thin walls, bends under so little that it would do more: a trace
+#: ten thousand times smaller holds it then (one that is loose lets the trace do all of it, always)
+SLACK = 1e-3
 #: The edges of a triangle
 _EDGES = np.array([[0, 1], [1, 2], [2, 0]])
 
@@ -73,13 +79,12 @@ class _Mesh:
     six-node elements), bisected and split along lines: ``points``, ``tri`` (their corners),
     ``source`` (the elements that they come from), and for each edge its middle point.
 
-    The elements of a periodic cell are moved by its periods to lie about ``centre``: the cut of
-    the cell is no longer its rectangle but some of its edges, far from there. The vertices that
-    are images of each other have the same ``master``, ``turns`` periods apart, and the edges of
-    the cut their ``partner``. A mesh marked periodic is not always a cell: under forces it is a
-    specimen (``periodic``, that of its load: :func:`_worked`)."""
+    The vertices of a periodic cell that are images of each other have the same ``master``,
+    ``turns`` periods apart, and the edges of the cut of the cell their ``partner``; this cut is
+    its rectangle, or once :meth:`recut` some of its edges. A mesh marked periodic is not always a
+    cell: under forces it is a specimen (``periodic``, that of its load: :func:`_worked`)."""
 
-    def __init__(self, mesh: TriMesh, centre=None, periodic: bool | None = None):
+    def __init__(self, mesh: TriMesh, periodic: bool | None = None):
         self.mesh = mesh
         self.size = np.asarray(mesh.size, dtype=float)
         self.periodic = bool(mesh.periodic if periodic is None else periodic)
@@ -91,25 +96,32 @@ class _Mesh:
                 master[pairs[:, 1]] = pairs[:, 0]
             for _ in range(4):
                 master = master[master]
-        at = mesh.nodes[corners]
-        shift = np.zeros((len(corners), 1, 2))
-        if self.periodic and centre is not None:
-            shift = -np.round((at.mean(axis=1) - centre) / self.size)[:, None] * self.size
-        own = master[corners]
-        turns = np.round((at + shift - mesh.nodes[own]) / self.size).astype(int)
+        at, own = mesh.nodes[corners], master[corners]
+        turns = np.round((at - mesh.nodes[own]) / self.size).astype(int)
         if not self.periodic:
             turns[:] = 0
+        self.source = np.arange(len(corners))
+        self._gather(at, own, turns, mesh.nodes[mesh.elements[:, 3:]] if mesh.order == 2 else None)
+
+    def _gather(self, at, own, turns, middles) -> None:
+        """The vertices of triangles whose corners are ``at`` some points, images of their masters
+        ``own`` so many ``turns`` away, and the ``middles`` of their edges (none: straight)."""
         keys = np.concatenate([own[..., None], turns], axis=2).reshape(-1, 3)
         known, first, inverse = np.unique(keys, axis=0, return_index=True, return_inverse=True)
-        self.points = (at + shift).reshape(-1, 2)[first]
+        self.points = at.reshape(-1, 2)[first]
         self.master, self.turns = known[:, 0], known[:, 1:]
         self.tri = inverse.reshape(-1, 3)
-        self.source = np.arange(len(self.tri))
         self._table()
         self.middle = self.points[self.edges].mean(axis=1)
-        if mesh.order == 2:
-            middles = mesh.nodes[mesh.elements[:, 3:]] + shift
+        if middles is not None:
             self.middle[self.index.ravel()] = middles.reshape(-1, 2)
+
+    def recut(self, centre) -> None:
+        """Moves the elements of a periodic cell by its periods to lie about ``centre``."""
+        at = self.points[self.tri]
+        turns = -np.round((at.mean(axis=1) - centre) / self.size).astype(int)[:, None]
+        self._gather(at + turns * self.size, self.master[self.tri], self.turns[self.tri] + turns,
+                     self.middle[self.index] + turns * self.size)  # fmt: skip
 
     def _table(self) -> None:
         """The edges: ``edges`` (sorted pairs), ``index`` (those of each triangle)."""
@@ -460,7 +472,7 @@ class _Mesh:
 # --- the elastic body ---------------------------------------------------------------------------
 
 
-#: The sides of the rectangle by their names: axis and side
+#: The axis and the side of each side of the rectangle, by its name
 _SIDES = {"left": (0, 0), "right": (0, 1), "bottom": (1, 0), "top": (1, 1)}
 
 
@@ -510,6 +522,7 @@ class _Body:
             self._specimen(stiffness, loads)
         #: What holds the loose parts of the body, if any (:data:`TRACE`)
         self.trace = TRACE * np.abs(self.matrix.diagonal())
+        self.eased, self.by_force = False, loads["forces"] is not None
 
     def _cell(self, stiffness, db, d, loads) -> None:
         """The periodic fluctuations and the macroscopic strain, given or conjugate to the
@@ -537,12 +550,16 @@ class _Body:
         mesh, size = self.mesh, stiffness.shape[0]
         load, fixed = np.zeros((mesh.n_nodes, 2)), np.zeros(size, dtype=bool)
 
-        def nearest(point) -> int:
-            return int(np.argmin(np.sum((mesh.nodes - np.asarray(point, float)) ** 2, axis=1)))
+        def nearest(point, name: str = "") -> int:
+            away = np.linalg.norm(mesh.nodes - np.asarray(point, dtype=float), axis=1)
+            if name and away.min() > 0.1 * mesh.size.max():
+                raise ValueError(f"{name}: {tuple(map(float, point))} is not on the body (at "
+                                 f"{away.min():.3g} from its nearest node)")  # fmt: skip
+            return int(np.argmin(away))
 
         if loads["forces"] is not None:
             for point, force in loads["forces"]:
-                load[nearest(point)] += np.asarray(force, dtype=float)
+                load[nearest(point, "forces")] += np.asarray(force, dtype=float)
         else:
             s = np.asarray(loads["stress"], dtype=float)
             for axis, side in _SIDES.values():
@@ -554,6 +571,9 @@ class _Body:
                 for column, share in ((0, 1 / 6), (1, 1 / 6), (2, 2 / 3)):  # (Simpson)
                     np.add.at(load, edges[:, column], (share * length)[:, None] * traction)
             total, x = np.linalg.norm(load, axis=1).sum(), mesh.nodes - mesh.nodes.mean(axis=0)
+            if total == 0 and s.any():
+                raise ValueError("stress: the body does not reach the sides of its rectangle where "
+                                 "this stress acts (forces and supports instead)")  # fmt: skip
             turn = float((x[:, 0] * load[:, 1] - x[:, 1] * load[:, 0]).sum())
             if max(np.abs(load.sum(axis=0)).max(), abs(turn) / mesh.size.max()) > 1e-6 * total:
                 raise ValueError("stress: pores cross the loaded sides of the specimen, and the "
@@ -567,7 +587,7 @@ class _Body:
         else:
             for place, axes in supports:
                 side = isinstance(place, str)
-                where = mesh.side_nodes(*_SIDES[place]) if side else nearest(place)
+                where = mesh.side_nodes(*_SIDES[place]) if side else nearest(place, "supports")
                 for axis in axes:
                     fixed[2 * np.atleast_1d(where) + "xy".index(axis)] = True
         held = np.asarray(self.nodes.T @ fixed.astype(float)).ravel() > 0
@@ -581,10 +601,23 @@ class _Body:
                       options={"SymmetricMode": True})  # fmt: skip
         return factor.solve(right)
 
+    def slack(self, x: np.ndarray) -> float:
+        """The share of the work of the load that the trace of stiffness does, ``x`` the unknowns
+        of the body under it: next to none, some of it in a slender body, all of it where a part of
+        the body on which the load pulls is loose."""
+        return float((self.trace * x) @ x) / max(abs(float(self.load @ x)), 1e-300)
+
+    def ease(self, x: np.ndarray) -> bool:
+        """Makes the trace of stiffness ten thousand times smaller if it does too much of the work
+        (:data:`SLACK`), once: whether the unknowns are to be solved again."""
+        if self.eased or self.slack(x) <= SLACK:
+            return False
+        self.trace, self.eased = 1e-4 * self.trace, True
+        return True
+
     def holds(self, x: np.ndarray) -> bool:
-        """Whether the body holds its load, ``x`` its unknowns under it: the trace of stiffness
-        does all the work where a part of the body on which the load pulls is loose."""
-        return float((self.trace * x) @ x) <= 0.5 * abs(float(self.load @ x))
+        """Whether the body holds its load, ``x`` its unknowns under it."""
+        return self.slack(x) <= 0.5
 
     def stress_at_nodes(self, x: np.ndarray) -> np.ndarray:
         """The stresses (11, 22, 12) at the nodes, ``x`` the unknowns of the body: the mean of
@@ -629,11 +662,25 @@ def _loads(mesh: TriMesh, stress, strain, forces, supports) -> dict:
             "periodic": forces is None and bool(mesh.periodic)}  # fmt: skip
 
 
-def _worked(mesh: TriMesh, loads: dict, centre=None) -> _Mesh:
+def _worked(mesh: TriMesh, loads: dict) -> _Mesh:
     """The mesh of a body, a periodic cell or a specimen as its load says."""
-    if loads["periodic"] and not mesh.matching_sides():
+    if loads["periodic"] and not _matched(mesh):
         raise ValueError("the sides of the periodic cell must match (a mesh made periodic)")
-    return _Mesh(mesh, centre, loads["periodic"])
+    return _Mesh(mesh, loads["periodic"])
+
+
+def _matched(mesh: TriMesh) -> bool:
+    """Whether the opposite sides of a cell have the same nodes, but where a pore lies against one
+    of them: a node without its image is then in front of no element."""
+    for axis, other in ((0, 1), (1, 0)):
+        pairs, tol = mesh.periodic_pairs(axis), 1e3 * mesh.tolerance
+        for side in (0, 1):
+            alone = np.setdiff1d(mesh.side_nodes(axis, side), pairs[:, side])
+            ends = mesh.nodes[mesh.side_edges(axis, 1 - side)[:, :2], other]
+            at = mesh.nodes[alone, other][:, None]
+            if np.any((at > ends.min(axis=1) + tol) & (at < ends.max(axis=1) - tol)):
+                return False
+    return True
 
 
 def _solid(mesh: TriMesh, materials) -> tuple[TriMesh, dict]:
@@ -673,7 +720,7 @@ def _projected(forces: np.ndarray, x: np.ndarray) -> np.ndarray:
 def _period(mesh: TriMesh, ways: np.ndarray) -> float:
     """The longest path of a cell along the directions: a period of it, but for a trace."""
     with np.errstate(divide="ignore"):
-        return 0.98 * float((np.asarray(mesh.size) / np.abs(ways)).min())
+        return (1 - REST) * float((np.asarray(mesh.size) / np.abs(ways)).min())
 
 
 def body_path(mesh: TriMesh, materials, start, direction, *, stress=None, strain=None,
@@ -688,9 +735,10 @@ def body_path(mesh: TriMesh, materials, start, direction, *, stress=None, strain
 
     The unit load: ``stress`` ``(xx, yy, xy)``, the macroscopic stress of a periodic cell, or the
     uniform tractions on the sides of the rectangle of a specimen; ``strain``, the macroscopic
-    strain of a cell (engineering shear); or ``forces``, pairs ``(point, (fx, fy))``, with
-    ``supports``, pairs ``(point or side, "x", "y" or "xy")``, the sides ``"left"``, ``"right"``,
-    ``"bottom"``, ``"top"``. ``plane``: ``"strain"`` or ``"stress"``.
+    strain of a cell (engineering shear); or ``forces``, pairs ``(point, (fx, fy))`` (by unit
+    thickness), with ``supports``, pairs ``(point or side, "x", "y" or "xy")``, the sides
+    ``"left"``, ``"right"``, ``"bottom"``, ``"top"``; a point stands for the node nearest to it.
+    ``plane``: ``"strain"`` or ``"stress"``.
 
     ``length``: the longest crack, through the pores that it meets (default: a period of a cell
     along the direction, a quarter of the smaller side of the rectangle of a specimen);
@@ -716,7 +764,17 @@ def body_path(mesh: TriMesh, materials, start, direction, *, stress=None, strain
     _positive(length=length, smallest=smallest, growth=growth)
     if smallest > 0.2 * length:
         raise ValueError("smallest: the size of the first elements, a fifth of the length at most")
-    work = _worked(mesh, loads, (starts + 0.5 * length * ways).mean(axis=0))
+    work = _worked(mesh, loads)
+    if loads["periodic"]:  # cut anew away from the paths, whose ends are near the cut: first small
+        ends = np.concatenate([starts, starts + length * ways])  # elements there, not to be moved
+
+        def about(at):
+            gap = at[:, None] - ends
+            gap = gap - work.size * np.round(gap / work.size)
+            return 0.25 * REST * work.size.min() + SPREAD * np.linalg.norm(gap, axis=2).min(axis=1)
+
+        work.refine(about)
+        work.recut((starts + 0.5 * length * ways).mean(axis=0))
 
     def size(at):
         out = np.full(len(at), np.inf)
@@ -783,11 +841,15 @@ def _path(body: _Body, lips, chains, owner, work: _Mesh, ways) -> CrackPath:
                     values += [sign * axis[0], sign * axis[1]]
     pairs = sparse.csr_matrix((values, (rows, cols)), shape=(2 * mesh.n_nodes, 2 * total))
     right = (body.reduction.T @ pairs).toarray()
-    solved = body.solve(np.column_stack([right, body.load]))
-    compliance, opening = right.T @ solved[:, :-1], right.T @ solved[:, -1]
-    stiffness = linalg.inv(0.5 * (compliance + compliance.T))
-    ties = stiffness @ opening
-    if not body.holds(solved[:, -1] - solved[:, :-1] @ ties):
+    while True:
+        solved = body.solve(np.column_stack([right, body.load]))
+        compliance, opening = right.T @ solved[:, :-1], right.T @ solved[:, -1]
+        stiffness = linalg.inv(0.5 * (compliance + compliance.T))
+        ties = stiffness @ opening
+        closed = solved[:, -1] - solved[:, :-1] @ ties
+        if not body.ease(closed):
+            break
+    if not body.holds(closed):
         raise ValueError("nothing holds the body under its unit load: its pores cut it in two, or "
                          "its supports are too few")  # fmt: skip
     # the cracks of every length: the openings in the order in which they are released
@@ -861,7 +923,7 @@ def _path(body: _Body, lips, chains, owner, work: _Mesh, ways) -> CrackPath:
         float(stresses[mine[0]][0]), phases, float(1 / np.linalg.inv(moduli)[0, 0]),
         np.concatenate([positions[c] for c in mine]), np.concatenate([stresses[c] for c in mine]),
         tuple(map(float, origins[main])), tuple(map(float, ways[main])), opened[last],
-        tuple(sorted(pores)), phases.index(phase_of[mine[0]][0]),
+        tuple(sorted(pores)), phases.index(phase_of[mine[0]][0]), body.by_force,
     )  # fmt: skip
 
 
@@ -874,9 +936,14 @@ def _phases_along(work: _Mesh, chain: np.ndarray) -> list:
     """The phase about each edge of a chain, or the pair of those that it separates."""
     a, b = np.minimum(chain[:-1], chain[1:]), np.maximum(chain[:-1], chain[1:])
     edges = np.searchsorted(work.key, a * len(work.points) + b)
+    return [int(p) if p == q else (int(p), int(q)) for p, q in _phase_pairs(work)[edges]]
+
+
+def _phase_pairs(work: _Mesh) -> np.ndarray:
+    """The phases on both sides of each edge, the lesser first (one phase, twice, but on the
+    interfaces)."""
     phase = np.repeat(work.mesh.phase[work.source].astype(int), 3)
     low, high = np.full(len(work.edges), phase.max()), np.full(len(work.edges), phase.min())
     np.minimum.at(low, work.index.ravel(), phase)
     np.maximum.at(high, work.index.ravel(), phase)
-    return [int(p) if p == q else (int(p), int(q))
-            for p, q in zip(low[edges], high[edges], strict=True)]  # fmt: skip
+    return np.column_stack([low, high])

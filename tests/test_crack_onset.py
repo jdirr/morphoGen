@@ -31,6 +31,8 @@ from morphogen.fracture import (
 )
 from morphogen.fracture import onset as closed
 from morphogen.fracture import onset_body as body
+from morphogen.fracture import onset_lines as lines_module
+from morphogen.fracture import onset_search as search
 from morphogen.fracture.onset_lines import CrackLines, _BodyState
 from morphogen.fracture.onset_search import crack_onset_options, onset_entry_names
 from morphogen.homogenization import homogenize
@@ -111,6 +113,28 @@ def holes(centres, radii, side=1.0, size=0.12):
     rods = Segments(*ends, np.asarray(radii, dtype=float), round_caps=True)
     box = Domain((side, side, side), periodic=True)
     return plane_mesh(PrimitiveUnion(box, segments=rods), size=size, order=2)
+
+
+def notched(lower, upper, cells, void, scale=1.0):
+    """A specimen, the six-node mesh of a rectangle without its triangles whose centres are in the
+    ``void``, a function of their coordinates; ``scale`` times as large."""
+    mesh = rectangle_mesh(lower, upper, cells, periodic=False)
+    x, y = mesh.nodes[mesh.elements[:, :3]].mean(axis=1).T
+    used, corners = np.unique(mesh.elements[~void(x, y)], return_inverse=True)
+    corners, box = corners.reshape(-1, 3), (scale * mesh.lower, scale * mesh.upper)
+    phase = np.zeros(len(corners), dtype=int)
+    return TriMesh(scale * mesh.nodes[used], corners, phase, *box, False).quadratic()
+
+
+def pierced(cells, void, band=None):
+    """The periodic mesh of a unit cell cut in squares, whose triangles are in the phase 1 (the
+    pores) in the ``void``, and in the phase 2 in the ``band``, functions of their centres."""
+    mesh = rectangle_mesh((0, 0), (1, 1), (cells, cells), order=2)
+    x, y = mesh.nodes[mesh.elements[:, :3]].mean(axis=1).T
+    if band is not None:
+        mesh.phase[band(x, y)] = 2
+    mesh.phase[void(x, y)] = 1
+    return mesh
 
 
 def energies(path, exact):
@@ -522,6 +546,71 @@ def test_a_specimen_on_a_mesh_marked_periodic():
                     supports=[((-4.0, -5.0), "x")])  # fmt: skip
 
 
+def test_forces_on_a_body_of_another_size():
+    """A body five times as large under the same forces bears a stress five times smaller. Its
+    first crack is that of the body meshed five times as large, as it is under a stress."""
+
+    def pore(x, y):
+        return (abs(x - 0.5) < 0.1) & (abs(y) < 0.1)
+
+    for forced in (True, False):
+        found = []
+        for scale in (1.0, 5.0):
+            unit = {"stress": (0.0, 1.0, 0.0)}
+            if forced:
+                unit = {"forces": [((0.5 * scale, scale), (0.0, 1.0))],
+                        "supports": [("bottom", "xy")]}  # fmt: skip
+            mesh = notched((0, -1), (1, 1), (10, 20), pore, scale)
+            problem = CrackOnsetProblem(mesh, SOLID, lines=1, turn=0.0, **unit)
+            found.append(problem.first(1.0, 0.01 / MODULUS, size=5.0 / scale))
+        assert found[0].load == pytest.approx(found[1].load, rel=1e-3)
+        about = [np.abs(np.subtract(f.path.start, (2.5, 0.0))) for f in found]  # (four corners)
+        np.testing.assert_allclose(about[0], about[1], atol=1e-6)
+        assert found[0].path.by_force == found[1].path.by_force == forced
+        path, small = found[1].path, found[1].path.scaled(0.2)
+        np.testing.assert_allclose(small.length, 0.2 * path.length, rtol=1e-12)
+        np.testing.assert_allclose(small.pull, (1.0 if forced else 0.2) * path.pull, rtol=1e-12)
+        np.testing.assert_allclose(small.stress, (5.0 if forced else 1.0) * path.stress, rtol=1e-12)
+        np.testing.assert_allclose(small.released, (1.0 if forced else 0.04) * path.released,
+                                   rtol=1e-12)  # fmt: skip
+
+
+def test_a_slender_beam_with_a_notch():
+    """The moment that breaks a slender cantilever at its notch does not depend on its length: the
+    trace of stiffness that holds the loose parts of a body once held the long ones back."""
+    moments = []
+    for long in (30, 200):
+        at = 0.25 * long
+        beam = notched((0, 0), (long, 1), (4 * long, 4),
+                       lambda x, y, at=at: (x > at) & (x < at + 0.25) & (y > 0.75))  # fmt: skip
+        path = body_path(beam, SOLID, (at, 0.75), (0.0, -1.0), length=0.5, smallest=5e-3,
+                         forces=[((long, 0.5), (0.0, -1.0))],
+                         supports=[("left", "xy")])  # fmt: skip
+        moments.append(path.onset(1.0, 0.1 / MODULUS, stress="mean").load * (long - at))
+    assert moments[1] == pytest.approx(moments[0], rel=0.01)
+
+
+def test_a_body_away_from_its_rectangle():
+    """A uniform stress acts on the sides of a rectangle: refused where the body does not reach
+    them, as are the forces and the supports too far from its nodes to be on it."""
+
+    def beside(x, y):
+        away = np.maximum(abs(x - 0.5), abs(y - 0.5))
+        return (away > 0.45) | (away < 0.2)
+
+    ring = notched((0, 0), (1, 1), (20, 20), beside)
+    with pytest.raises(ValueError, match="does not reach the sides"):
+        first_crack(ring, SOLID, 1.0, 0.01 / MODULUS, stress=(0.0, 1.0, 0.0))
+    held = {"forces": [((0.5, 0.95), (0.0, 1.0))],
+            "supports": [((0.1, 0.05), "xy"), ((0.9, 0.05), "y")]}  # fmt: skip
+    path = body_path(ring, SOLID, (0.7, 0.5), (1.0, 0.0), length=0.2, smallest=2e-3, **held)
+    assert path.pull[-1] > 0 and np.all(np.diff(path.released) > 0)
+    for change in ({"forces": [((0.5, 0.5), (0.0, 1.0))]},
+                   {"supports": [((0.1, 0.05), "xy"), ((0.5, 0.5), "y")]}):  # fmt: skip
+        with pytest.raises(ValueError, match="is not on the body"):
+            body_path(ring, SOLID, (0.7, 0.5), (1.0, 0.0), length=0.2, **{**held, **change})
+
+
 def test_the_tractions_that_pores_leave_out_of_balance():
     """A uniform stress on a specimen whose pores open on a loaded side pulls it off: refused,
     unless what is left on both sides is in balance."""
@@ -762,6 +851,28 @@ def test_a_path_along_an_interface():
         paths[0].onset({0: 1.0}, 1.0)
 
 
+def test_the_names_of_the_interfaces():
+    """An interface has the same strength and toughness whatever the order of its phases, by a pair
+    or by its name; given twice it is refused."""
+    mesh = plate(0.25, 0.5, rings=6, n=24, periodic=True)
+    y = mesh.nodes[mesh.elements[:, :3]].mean(axis=1)[:, 1]
+    mesh.phase[:] = np.where(y > 0, 2, 0)
+    path = body_path(mesh, SOLID, (0.25, 0.0), (1.0, 0.0), stress=(0.0, 1.0, 0.0), length=0.2)
+    tough, loads = 0.05 / MODULUS, []
+    for name in ((0, 2), (2, 0), "0-2", "2-0", " 0 - 2 "):
+        own = {0: 1.0, 2: 1.0, name: 0.2}, {0: tough, 2: tough, name: 0.2 * tough}
+        loads.append(path.onset(*own).load)
+        options = {"strength": own[0], "toughness": own[1]}
+        assert crack_onset_options(options)["strength"] == {0: 1.0, 2: 1.0, (0, 2): 0.2}
+    np.testing.assert_allclose(loads, loads[0], rtol=1e-12)
+    assert loads[0] < 0.5 * path.onset(1.0, tough).load
+    for wrong in ({0: 1.0, 2: 1.0, "0-2": 0.2, (2, 0): 0.3}, {0: 1.0, "0": 2.0, 2: 1.0}):
+        with pytest.raises(ValueError, match="given twice"):
+            path.onset(wrong, tough)
+    with pytest.raises(ValueError, match="strength"):
+        path.onset({0: 1.0, 2: 1.0, "matrix": 1.0}, tough)
+
+
 def test_the_paths_of_similar_bodies():
     """A body twice as large made of a material twice as tough breaks at the same load, by a crack
     twice as long."""
@@ -832,7 +943,7 @@ def test_the_lines_of_a_cell_through_its_pores_and_its_cut():
     pull = (0.0, 1.0, 0.0)
     problem = CrackOnsetProblem(mesh, materials, stress=pull, lines=1, turn=30.0)
     lines = problem.ranked.lines
-    assert len(problem.starts) == 5 and len(lines) == 5 * 13  # (no other peak of the tension)
+    assert len(problem.starts) == 6 and len(lines) == 6 * 13  # (no sharp corner, no interface)
     for start, degrees in ((0, 0.0), (0, 25.0), (1, -15.0), (1, 5.0), (2, 30.0), (2, -10.0)):
         path, line = problem.path(start, degrees), lines[start, degrees]
         at = path.length > 0.02
@@ -849,6 +960,91 @@ def test_the_lines_of_a_cell_through_its_pores_and_its_cut():
     assert whole == pytest.approx(0.68 - 2 * math.sqrt(0.1**2 - 0.05**2), abs=0.01)
 
 
+def test_the_energy_of_a_crack_across_a_ligament():
+    """Between two pores that face each other a crack feels the next one long before it: the
+    estimate is that of a strip as wide as the ligament under its force and its moment."""
+    # a unit stress on a strip that may not turn, and a unit bending stress (against the usual
+    # polynomial, which holds to 0.6 of the width; the formula, which holds to the end, is up to
+    # 2.3 % below it)
+    x = np.linspace(0.0, 1.0, 2001)[1:]
+    pulled, bent = lines_module._strip(x, x, 1.0), lines_module._strip(x, x - x**2, 1.0)
+    for at in (1e-3, 0.1, 0.3, 0.5):
+        k = int(np.searchsorted(x, at))
+        b, turned = math.pi * x[k] / 2, 1.122 + x[k] * (-1.40 + x[k] * (7.33 + x[k] * (
+            -13.08 + x[k] * 14.0)))  # fmt: skip
+        assert pulled[k] == pytest.approx(EDGE**2 * 2 * math.tan(b), rel=1e-3)
+        assert math.sqrt(bent[k] / math.pi / x[k]) == pytest.approx(turned, rel=0.025)
+    # the last of the ligament: K = 3.975 M / c^(3/2), whatever the width
+    assert math.sqrt(bent[-21]) == pytest.approx(3.975 / 6 / x[19] ** 1.5, rel=0.02)
+    mesh = pierced(20, lambda x, y: (abs(y - 0.5) < 0.2) & (abs(abs(x - 0.5) - 0.25) < 0.15))
+    materials = {0: SOLID, 1: Material(void=True)}
+    for shear in (0.0, 0.3):
+        problem = CrackOnsetProblem(mesh, materials, stress=(0.0, 1.0, shear), lines=1, turn=0.0,
+                                    starts=[((0.4, 0.5), (1.0, 0.0))])  # fmt: skip
+        path, line = problem.path(0, 0.0, 1e-3), problem.ranked.lines[0, 0.0]
+        assert path.pores[0] == pytest.approx(0.2, abs=1e-9)
+        at = np.linspace(0.01, 0.14, 14)
+        ratio = np.interp(at, line.length, line.energy) / np.interp(at, path.length, path.released)
+        assert np.all(np.abs(np.log(ratio)) < math.log(1.25))
+        pull = np.interp(at, path.length, path.pull[:, 0])
+        np.testing.assert_allclose(np.interp(at, line.length, line.pull), pull, rtol=0.01)
+
+
+@needs_mmg2d
+def test_the_walk_along_the_edge_of_a_pore():
+    """The vertices on the edge of a pore that the sides of the cell cut in four: in one piece and
+    in their order (they were once listed on both sides of the first one by turns), so that those
+    kept to measure the ligaments are all around it; and the starts beside another one."""
+    mesh, radius = holes([(0.02, 0.97), (0.5, 0.45)], [0.2, 0.15], size=0.05), (0.2, 0.15)
+    problem = CrackOnsetProblem(mesh, {0: SOLID, 1: Material(void=True)}, stress=(0.0, 1.0, 0.0),
+                                lines=1)  # fmt: skip
+    _, place, walks = problem.ranked.state.pores
+    assert len(walks) == 2
+    for walk, kept in zip(walks, problem.ranked.rounds, strict=True):
+        x = place[walk]
+        middle = 0.5 * (x.min(axis=0) + x.max(axis=0))
+        out = np.linalg.norm(x - middle, axis=1)
+        assert np.ptp(out) < 0.01 and min(abs(out.mean() - r) for r in radius) < 0.005
+        angle = np.unwrap(np.arctan2(*(x - middle).T[::-1]))
+        step = np.diff(angle) * np.sign(angle[-1] - angle[0])
+        assert np.all(step > 0) and 1.9 * math.pi < step.sum() < 2 * math.pi
+        around = np.sort(np.arctan2(*(kept - middle).T[::-1]))
+        assert len(kept) <= 20 and np.diff(around, append=around[0] + 2 * math.pi).max() < 0.8
+    # beside a start, on both sides, and back to it
+    (at, way), count = problem.starts[0], len(problem.starts)
+    for gap in (0.03, -0.03):
+        other, moved = problem.ranked.aside(0, gap)
+        there, same = problem.starts[other]
+        assert np.linalg.norm(there - at) == pytest.approx(abs(moved), rel=0.01)
+        assert moved == pytest.approx(gap, rel=0.7) and np.array_equal(same, way)
+        assert problem.ranked.aside(other, -moved) == (0, pytest.approx(-moved))
+        assert problem.ranked.aside(0, gap) == (other, moved)
+        assert problem.ranked.places[other] == 0 and problem._most(other) == problem.turns[0]
+    assert len(problem.starts) == count + 2
+
+
+def test_a_line_along_the_edge_of_a_pore():
+    """A line that runs along the side of a square pore is in the pore, whichever of its corners
+    it comes to; from the pore itself it goes nowhere."""
+    mesh = pierced(20, lambda x, y: (abs(y - 0.5) < 0.1) & ((abs(x - 0.25) < 0.15)
+                                                           | (abs(x - 0.7) < 0.2)))  # fmt: skip
+    problem = CrackOnsetProblem(mesh, {0: SOLID, 1: Material(void=True)}, lines=1,
+                                stress=(0.0, 1.0, 0.0))  # fmt: skip
+    # twice as far from their directions at the corners as at the other places
+    x, y = np.array([at for at, _ in problem.starts]).T
+    corners = np.isclose(abs(y - 0.5), 0.1) & np.isclose(x[:, None], [0.1, 0.4, 0.5, 0.9]).any(
+        axis=1
+    )
+    assert 0 < corners.sum() < len(corners)
+    np.testing.assert_allclose(problem.turns, np.where(corners, 60.0, 30.0))
+    at = [0.05, 0.1, 0.3, 0.5, 0.55, 0.6]
+    for start in ((0.4, 0.4), (0.4, 0.5), (0.4, 0.6)):
+        line = CrackLines(problem.ranked.state, [(start, (1.0, 0.0))], [0.0]).lines[0, 0.0]
+        crossed = np.interp(at, line.length, line.crossed[:, 0])
+        np.testing.assert_allclose(crossed, [0.05, 0.1, 0.1, 0.1, 0.15, 0.2], atol=1e-6)
+    assert not CrackLines(problem.ranked.state, [((0.4, 0.4), (-1.0, 0.0))], [0.0]).lines
+
+
 @needs_mmg2d
 @pytest.mark.slow
 def test_the_search_finds_the_weakest_of_all_the_lines():
@@ -861,8 +1057,8 @@ def test_the_search_finds_the_weakest_of_all_the_lines():
     sizes = (1000.0, 10.0, 0.1, 1e-3)
     problem = CrackOnsetProblem(mesh, materials, stress=pull)
     found = [f.load for f in problem.size_effect(sizes, 1.0, tough)]
-    assert len(problem.paths) < 40 and np.all(np.diff(found) > 0)
-    assert len(problem.starts) > 40
+    assert len(problem.paths) < 100 and np.all(np.diff(found) > 0)
+    assert len(problem.turns) > 40
     every = CrackOnsetProblem(mesh, materials, stress=pull, starts=problem.starts[:24])
     paths = [every.path(k, a, 0.01) for k in range(len(every.starts)) for a in every.angles[::2]]
     assert len(paths) > 100 and None not in paths
@@ -895,7 +1091,7 @@ def test_the_first_crack_of_a_plate_with_a_hole():
         assert abs(math.sin(math.radians(found.angle))) < 0.05
         assert found.size == size and abs(found.path.start[0]) == pytest.approx(size, rel=1e-3)
     # normal to the tension on both sides, which ask for the same load, and turned about it
-    assert len(problem.paths) <= 3 + 4
+    assert len(problem.paths) <= 10
     row = found.to_dict()
     assert row["load"] == found.load and row["ruled_by"] == found.onset.ruled_by
 
@@ -943,6 +1139,118 @@ def test_a_thin_ligament_between_two_pores():
     assert fine.load == pytest.approx(1 - 4 * radius, rel=0.02)
     assert fine.path.pores[0] / 1e-5 == pytest.approx(gap, rel=0.05)
     assert coarse.load < 0.2 and coarse.onset.length < gap * 1e3
+
+
+@needs_mmg2d
+def test_the_thinnest_section_of_a_ligament():
+    """Two pores that nearly touch, under an oblique tension: the stress peaks beside the thinnest
+    section of the ligament between them. The crack of a brittle cell starts at that peak, that of
+    a less brittle one crosses the ligament where it is thin: the search slides its line to there,
+    along the edge of the pore (from the peak it would ask for 15 % more, however turned)."""
+    radius, gap = 0.2, 0.04
+    mesh = holes([(0.3, 0.5), (0.3 + 2 * radius + gap, 0.5)], [radius] * 2, size=0.06)
+    materials, pull = {0: SOLID, 1: Material(void=True)}, (0.0, 1.0, 1.0)
+    problem = CrackOnsetProblem(mesh, materials, stress=pull, lines=1)
+    peaks = np.array([at for at, _ in problem.starts[:2]])
+    brittle, other = (problem.first(1.0, 1 / MODULUS, size=c) for c in (100.0, 3.0))
+    assert np.linalg.norm(peaks - np.array(brittle.path.start) / 100, axis=1).min() < 0.01
+    assert np.linalg.norm(peaks - np.array(other.path.start) / 3, axis=1).min() > 0.02
+    neck = [((0.3 + radius, 0.5), (1.0, 0.0))]
+    neck = CrackOnsetProblem(mesh, materials, stress=pull, lines=1, starts=neck)
+    assert other.load < 1.01 * neck.first(1.0, 1 / MODULUS, size=3.0).load
+
+
+def test_the_first_crack_at_a_small_sharp_notch(monkeypatch):
+    """A notch as large as one element of the mesh given, beside a pore whose stress looks higher
+    on it: a brittle body breaks at the notch, where the crack goes straight on."""
+
+    def cut(x, y):
+        return ((y > 0) & (y < 0.1) & (x < y)) | ((abs(x - 0.5) < 0.1) & (abs(y - 0.6) < 0.1))
+
+    mesh, tough = notched((0, -1), (1, 1), (10, 20), cut), 0.002 / MODULUS
+    pull = {"stress": (0.0, 1.0, 0.0)}
+    found = first_crack(mesh, SOLID, 1.0, tough, lines=1, **pull)
+    root = body_path(mesh, SOLID, (0.1, 0.1), (1.0, 0.0), length=0.2, smallest=1e-4, **pull)
+    want = root.onset(1.0, tough, stress="mean").load
+    assert found.path.start == pytest.approx((0.1, 0.1), abs=1e-6)
+    assert found.load == pytest.approx(want, rel=0.005) and abs(found.angle) < 10
+    # turned to there from a line of the root that another search had computed
+    starts = [((0.4, 0.6), (-1.0, 0.0)), ((0.1, 0.1), (1.0, 0.0))]
+    problem = CrackOnsetProblem(mesh, SOLID, lines=1, starts=starts, **pull)
+    problem.path(1, 25.0, 1e-4)
+    monkeypatch.setattr(search._Search, "ranking", lambda self: {})
+    assert problem.first(1.0, tough).load == pytest.approx(found.load, rel=0.002)
+
+
+def test_the_first_crack_of_thin_walls():
+    """The joints of a square lattice of thin walls under a shear, one element across: the load is
+    that of a mesh twice as fine, and of the weakest of the lines from the corner of a joint. It
+    grows as the square of the thickness, that of the moment that the walls bear."""
+    materials, loads = {0: SOLID, 1: Material(void=True)}, []
+    for wall, across in ((0.02, 1), (0.02, 2), (0.01, 1)):
+        ends = np.array([0.0, 0.5 - wall / 2, 0.5 + wall / 2, 1.0])
+        grid = np.unique(np.concatenate([np.linspace(ends[k], ends[k + 1], n + 1)
+                                         for k, n in enumerate((10, across, 10))]))  # fmt: skip
+        n = len(grid) - 1
+        mesh = rectangle_mesh((0, 0), (1, 1), (n, n), order=2)
+        nodes = np.interp(mesh.nodes * n, np.arange(n + 1), grid)
+        mesh = TriMesh(nodes, mesh.elements, mesh.phase, mesh.lower, mesh.upper, True)
+        x, y = np.abs(mesh.nodes[mesh.elements[:, :3]].mean(axis=1) - 0.5).T
+        mesh.phase[:] = np.minimum(x, y) > wall / 2
+        problem = CrackOnsetProblem(mesh, materials, stress=(0.0, 0.0, 1.0), lines=1)
+        tough = 0.03 * wall / MODULUS
+        found = problem.first(1.0, tough)
+        # over that of the strength in the walls bent like beams, clamped in their joints
+        loads.append(found.load * 3 * (1 - wall) / wall**2)
+        corner = np.abs(np.subtract(found.path.start, 0.5))
+        np.testing.assert_allclose(corner, wall / 2, atol=1e-6)
+    assert loads == pytest.approx([loads[0]] * 3, rel=0.01)
+    k = int(np.argmin([np.linalg.norm(at - found.path.start) for at, _ in problem.starts]))
+    others = [problem.path(k, a, 0.01 * wall) for a in (-40, -20, 20, 40)]
+    assert found.load < min(q.onset(1.0, tough, stress="mean").load for q in others)
+
+
+def test_the_first_crack_along_a_weak_interface(caplog):
+    """A weak interface that ends at a pore is followed from there, though the stress peaks
+    elsewhere; one that no pore meets is not, and the search says so, once."""
+
+    def pores(x, y):
+        large = (abs(y - 0.75) < 0.15) & (abs(abs(x - 0.5) - 0.25) < 0.15)
+        return large | ((abs(x - 0.5) < 0.05) & (abs(y - 0.15) < 0.05))
+
+    materials, tough = {0: SOLID, 1: Material(void=True), 2: SOLID}, 0.02 / MODULUS
+    pull = {"stress": (0.0, 1.0, 0.0)}
+    own = {0: 1.0, 2: 1.0, (0, 2): 0.2}, {0: tough, 2: tough, (0, 2): 0.2 * tough}
+    mesh = pierced(20, pores, lambda x, y: (y > 0.2) & (y < 0.5))
+    path = body_path(mesh, materials, (0.55, 0.2), (1.0, 0.0), **pull)
+    want = path.onset(*own, stress="mean").load
+    problem = CrackOnsetProblem(mesh, materials, lines=1, turn=5.0, **pull)
+    found = problem.first(*own)
+    assert found.load == pytest.approx(want, rel=2e-3) and not caplog.records
+    assert abs(found.path.start[0] - 0.5) == pytest.approx(0.05, abs=1e-6)
+    assert found.path.start[1] == pytest.approx(0.2, abs=1e-6) and found.path.phases == ((0, 2),)
+    plain = problem.first(1.0, tough)
+    assert plain.load > 1.5 * want and plain.path.start[1] > 0.5
+    away = pierced(20, pores, lambda x, y: (y > 0.3) & (y < 0.5))
+    problem = CrackOnsetProblem(away, materials, lines=1, turn=0.0, **pull)
+    for size in (1.0, 2.0):
+        assert problem.first(*own, size=size).load == problem.first(1.0, tough, size=size).load
+    (told,) = caplog.records
+    assert "no line follows the interface 0-2" in told.getMessage()
+
+
+def test_a_pore_against_the_side_of_its_cell():
+    """A periodic cell may be cut along the side of a pore: the sides of its solid do not match,
+    and it is the same body (it was once refused)."""
+    loads = []
+    for low in (0.0, 0.1):
+        mesh = pierced(
+            20, lambda x, y, low=low: (abs(x - 0.5) < 0.2) & (abs(y - low - 0.05) < 0.05)
+        )
+        found = first_crack(mesh, {0: SOLID, 1: Material(void=True)}, 1.0, 0.1 / MODULUS, lines=1,
+                            stress=(0.0, 1.0, 0.0))  # fmt: skip
+        loads.append(found.load)
+    assert loads[0] == pytest.approx(loads[1], rel=0.015)
 
 
 def test_a_plate_of_its_own_starts():

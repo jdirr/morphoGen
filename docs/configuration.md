@@ -352,14 +352,18 @@ homogenization:        # apparent properties of every realization
                        # first crack of the section appears, by strength and energy together
                        # (theory notes §439). It leaves the edge of a pore: a cell without any
                        # is refused. strength (a stress) and toughness (that stress times the
-                       # unit of length of the domain): one value, or one per solid phase;
+                       # unit of length of the domain): one value, or one per solid phase and
+                       # per interface that has its own ({0: 100.0, 2: 90.0, 0-2: 20.0}: the
+                       # straight ones that end at a pore are followed, with a warning if none
+                       # does);
                        # stresses: the macroscopic stresses [xx, yy, xy] by name (default x and
                        # y), of which the loads are the factors; sizes ([1]): the cell so many
                        # times as large; criterion: mean (the stress over the crack, the
                        # default) | point (everywhere on it); plane: strain | stress; lines (8):
                        # those that the finite elements compute (up to three times as many if
                        # their estimates are close); turn (30): their largest angle to the
-                       # normal of the tension, degrees; length: the longest crack.
+                       # normal of the tension, degrees, twice as much from the sharp corners of
+                       # the pores; length: the longest crack.
                        # Results: load_y, length_y (the first size); and
                        # <name>_<k>_crack_onset_periodic.csv (one row per stress and size: the
                        # load, inf where nothing pulls on the pores, the length of the crack,
