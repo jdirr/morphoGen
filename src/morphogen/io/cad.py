@@ -128,6 +128,8 @@ _IGES_UNITS = {1: "inch", 2: "millimeter", 4: "foot", 5: "mile", 6: "meter", 7: 
 ENVELOPE_DIVISIONS = 30
 #: The elements along a turn of a curved face, by default
 CURVATURE = 12
+#: The growth of the elements with the distance to the faces of a size of their own
+GROWTH = 0.4
 
 _LOCK = threading.RLock()
 
@@ -1177,9 +1179,39 @@ def _labelled_faces(gmsh, mesh: TetMesh, used: np.ndarray, faces: dict) -> tuple
     return mesh._faces(mask), ids, elem, local
 
 
+def _local_sizes(gmsh, body: CadBody, sizes, largest: float, scale: float) -> None:
+    """The size of the elements at some faces, growing with the distance to them (fields of
+    gmsh, whose smallest value holds)."""
+    field = gmsh.model.mesh.field
+    made = []
+    for faces, size in sizes:
+        faces, size = [int(k) for k in np.atleast_1d(faces)], float(size)
+        if not size > 0:
+            raise ValueError("sizes: positive")
+        if missing := sorted(set(faces) - set(body.faces)):
+            raise ValueError(f"sizes: no face {missing} in the part")
+        # (the distance is that to points of the surfaces: closer together than the elements)
+        span = max(np.ptp(np.asarray(body.surface.vertices)[
+            np.asarray(body.surface.faces)[body.face_ids == k]].reshape(-1, 3), axis=0).max()
+            for k in faces)  # fmt: skip
+        distance = field.add("Distance")
+        field.setNumbers(distance, "SurfacesList", faces)
+        field.setNumber(distance, "Sampling", int(np.clip(2.0 * span / size, 20, 200)))
+        made.append(field.add("Threshold"))
+        reach = max(largest - size, 0.0) / GROWTH
+        bounds = {"SizeMin": size, "SizeMax": max(largest, size), "DistMin": 0.5 * size,
+                  "DistMax": 0.5 * size + reach}  # fmt: skip
+        field.setNumber(made[-1], "InField", distance)
+        for name, value in bounds.items():
+            field.setNumber(made[-1], name, value / scale)
+    smallest = field.add("Min")
+    field.setNumbers(smallest, "FieldsList", made)
+    field.setAsBackgroundMesh(smallest)
+
+
 def mesh_cad(source, *, size: float | None = None, order: int = 1, min_size: float = 0.0,
              curvature: int = CURVATURE, unit=None, file_unit=None, angle: float = 40.0,
-             optimize: bool = True, threads: int | None = None) -> CadMesh:  # fmt: skip
+             optimize: bool = True, threads: int | None = None, sizes=()) -> CadMesh:  # fmt: skip
     """The tetrahedral mesh of the solids of a part (:class:`CadMesh`): ``source`` a file
     (read as :func:`read_cad` reads it, with ``unit``, ``file_unit`` and ``angle``) or the
     :class:`CadBody` of one (read again with its options); ``size``: the largest element
@@ -1187,7 +1219,9 @@ def mesh_cad(source, *, size: float | None = None, order: int = 1, min_size: flo
     ``curvature`` the elements along a turn of a curved face (0: none); ``order``: 4-node
     (1) or 10-node (2) tetrahedra, the middle nodes of the latter on the curved faces;
     ``optimize``: the elements improved (their shape, and the curved 10-node ones made
-    valid); ``threads``: the threads of gmsh's mesher. A triangle mesh is remeshed at
+    valid); ``threads``: the threads of gmsh's mesher; ``sizes``: smaller elements at some
+    faces, pairs of their numbers and of the size of the elements on them, which grows by
+    :data:`GROWTH` of the distance to them. A triangle mesh is remeshed at
     ``size`` when one is given (its faces reparametrized), its triangles kept as the
     boundary otherwise."""
     if order not in (1, 2):
@@ -1223,6 +1257,8 @@ def mesh_cad(source, *, size: float | None = None, order: int = 1, min_size: flo
         session.number("Mesh.HighOrderOptimize", 1 if (optimize and order == 2) else 0)
         if threads:
             session.number("General.NumThreads", int(threads))
+        if len(sizes):
+            _local_sizes(gmsh, body, sizes, h, scale)
         with _silenced():
             gmsh.model.mesh.generate(3)
         nodes, elements, phase, used = _volume_mesh(gmsh, volumes, order)

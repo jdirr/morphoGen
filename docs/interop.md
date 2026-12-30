@@ -457,6 +457,35 @@ covered: [](zmat.md)).
 tetrahedral meshes with FEniCSx (dolfinx, dolfinx_mpc, PETSc; Linux or WSL), with the
 same results as morphoGen's own solver.
 
+## The brackets of NASA's Text-to-Structure challenge
+
+The [Text-to-Structure Design Challenge](https://github.com/nasa/T2S) of NASA Goddard publishes
+problems of spacecraft brackets: bolts that fix them, components to carry, volumes to keep out
+of, and limits of stress, frequency and mass. `morphogen t2s` reads a problem, and checks a
+design (a STEP file in the frame of the problem) against the requirements by the conventions
+of the challenge ([theory notes](theory.md) §446):
+
+```bash
+morphogen t2s cases/A65                          # its bolts, components and limits
+morphogen t2s cases/A65 design.step --geometry   # the volumes, the bores, the mass (1 s)
+morphogen t2s cases/A65 design.step -o checked   # the stresses and the frequencies too
+```
+
+```python
+from morphogen.interop.t2s import check_design, read_problem
+
+problem = read_problem("cases/A65")
+check = check_design(problem, "design.step", size=2.0)
+print(check.passed, check.mass, check.frequencies, check.stresses)
+for name, r in check.requirements.items():
+    print(name, r["passed"], r["text"])
+check.write("checked", team="A University: A. Name", method="5-axis milling")
+```
+
+`checked/results.json` holds the numbers that a submission asks for, to be read over by its
+author; nothing is sent. `fields.vtu` holds the displacements, the von Mises stresses and the
+modes for ParaView. Whether the part can be made by the method named (M7) is not checked.
+
 ## VIMSEO: the credibility of the simulations
 
 VIMSEO (IRT Saint Exupéry, LGPL-3.0) demonstrates the credibility of simulations with the

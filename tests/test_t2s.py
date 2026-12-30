@@ -1,0 +1,272 @@
+"""The brackets of NASA's Text-to-Structure challenge: problems read, and designs of known
+volumes checked against the requirements."""
+
+import json
+
+import numpy as np
+import pytest
+
+from morphogen.cli import main
+from morphogen.interop import t2s
+from morphogen.structures.conditions import gravity
+from morphogen.structures.material import von_mises
+from morphogen.structures.problem import StructuralProblem
+
+gmsh = pytest.importorskip("gmsh")
+
+#: A plate of 50 x 30 x 8 mm on a slab, held by two M4 bolts, which carries a component on two
+#: M4 bolts threaded in it
+PLATE = (0, 0, 0, 50, 30, 8)
+HELD, CARRYING = [(8, 8), (8, 22)], [(42, 8), (42, 22)]
+HEAD, HOLE = 3.5, 2.25  # radii
+
+
+def turned(angle):
+    """A rotation about an axis that is none of the axes."""
+    k = np.array([1.0, 2.0, 2.0]) / 3.0
+    cross = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+    return np.eye(3) + np.sin(angle) * cross + (1 - np.cos(angle)) * cross @ cross
+
+
+def write(path, boxes, cuts, angle):
+    """The boxes (corner and size) of a STEP file; ``cuts``: cylinders (x, y, z, radius, height)
+    and boxes taken out of the first ones, all made one."""
+    gmsh.initialize(readConfigFiles=False, interruptible=False)
+    gmsh.option.setNumber("General.Terminal", 0)
+    try:
+        occ = gmsh.model.occ
+        solids = [(3, occ.addBox(*b)) for b in boxes]
+        if cuts:
+            tools = [(3, occ.addCylinder(*c[:3], 0, 0, c[4], c[3]) if len(c) == 5 else
+                      occ.addBox(*c)) for c in cuts]  # fmt: skip
+            if len(solids) > 1:
+                solids, _ = occ.fuse(solids[:1], solids[1:])
+            solids, _ = occ.cut(solids, tools)
+        occ.rotate(solids, 0, 0, 0, 1 / 3, 2 / 3, 2 / 3, angle)
+        occ.synchronize()
+        gmsh.write(str(path))
+    finally:
+        gmsh.finalize()
+    return path
+
+
+def problem_of(folder, angle=0.0, **changes):
+    """The problem of the plate, turned: the folder of its files."""
+    r = turned(angle)
+
+    def xyz(v):
+        return dict(zip("xyz", (r @ np.asarray(v, float)).tolist(), strict=True))
+
+    def bolt(name, x, y, z, kind):
+        return {"name": name, "location (mm)": xyz((x, y, z)), "mount_type": kind,
+                "install_vector": xyz((0, 0, -2.0)),
+                "bolt_spec": {"size": "M4", "thread_pitch": 0.7}}  # fmt: skip
+
+    data = {
+        "schema_version": "0.56",
+        "bracket_id": "P1",
+        "geometry": {
+            "fixed_fasteners": [bolt(f"F{i}", *p, 0, "clearance") for i, p in enumerate(HELD)],
+            "loading_interfaces": [{
+                "load_name": "box", "load_location (mm)": xyz((42, 15, 14)),
+                "load_mass (kg)": 0.5,
+                "load_fasteners": [bolt(f"L{i}", *p, 8, "threaded")
+                                   for i, p in enumerate(CARRYING)]}],
+            "obstacles": [{"type": "step", "file": "obstacles.step"}],
+        },
+        "material": {"name": "aluminium", "modulus_of_elasticity (MPa)": 68900,
+                     "poisson_ratio": 0.33, "density (kg/m^3)": 2700,
+                     "yield_strength (MPa)": 276},
+        "load_factors (g)": {"x": 30.0, "y": 0, "z": -30.0},
+        "design_constraints": {"safety_factor": 1.5, "min_natural_frequency (Hz)": 100},
+        "optimization_criteria": "minimize_mass",
+    }  # fmt: skip
+    data["design_constraints"].update(changes)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "problem.json").write_text(json.dumps(data), encoding="utf-8")
+    write(folder / "obstacles.step", [(-5, -5, -10, 55, 40, 10), (34, 0, 8, 16, 30, 12)], [], angle)
+    return folder
+
+
+def bores(thread=8.0):
+    return ([(x, y, -20, HOLE, 60) for x, y in HELD]
+            + [(x, y, 8 - thread, 2.0, thread) for x, y in CARRYING])  # fmt: skip
+
+
+def segment(depth, radius=HEAD):
+    """The area that a line cuts from a circle at a depth."""
+    return radius**2 * np.arccos(1 - depth / radius) - (radius - depth) * np.sqrt(
+        2 * radius * depth - depth**2
+    )
+
+
+@pytest.mark.parametrize("angle", [0.0, 0.7])
+def test_the_geometry_of_a_good_design(tmp_path, angle):
+    folder = problem_of(tmp_path / "case", angle)
+    design = write(tmp_path / "plate.step", [PLATE], bores(), angle)
+    check = t2s.check_design(folder, design, analysis=False)
+    volume = 50 * 30 * 8 - 2 * np.pi * 8 * (HOLE**2 + 2.0**2)
+    np.testing.assert_allclose(check.mass, volume * 2.7e-6, rtol=1e-9)
+    diameters = [check.bores[k].diameter for k in ("F0", "F1", "L0", "L1")]
+    np.testing.assert_allclose(diameters, [4.5, 4.5, 4.0, 4.0], rtol=1e-9)
+    np.testing.assert_allclose([b.depth for b in check.bores.values()], 8.0, atol=1e-6)
+    np.testing.assert_allclose(check.contacts["obstacles"] + check.contacts["behind"], 0, atol=1e-6)
+    assert len(check.contacts["obstacles"]) == 2 and len(check.contacts["behind"]) == 1
+    np.testing.assert_allclose(list(check.contacts["seat"].values()), 1.0, atol=1e-6)
+    assert check.passed and check.requirements["M1"]["passed"] is None
+    assert check.score == check.mass
+
+
+FAULTS = {
+    # name: (the boxes, the cuts, the requirement not met, the volumes or shares expected)
+    "sunk": ([(0, 0, -0.1, 50, 30, 8.1)], bores(), "M4",
+             {"obstacles": 0.1 * (50 * 30 - 2 * np.pi * HOLE**2)}),
+    "behind": ([PLATE, (50, 0, -15, 3, 30, 23), (40, 0, -15, 10, 30, 3)], bores(), "M4",
+               {"behind": 900.0}),
+    "short": ([PLATE], bores(5.0), "M8", {}),
+    "wall": ([PLATE, (0, 0, 8, 5, 30, 4)], bores(), "M8", {"path": 2 * 4 * segment(0.5)}),
+    "seat": ([PLATE], [*bores(), (0, 0, 6, 5, 30, 2)], "M8",
+             {"seat": 2 * (1 - segment(0.5) / (np.pi * (HEAD**2 - HOLE**2)))}),
+    "two": ([PLATE, (0, 40, 0, 5, 5, 5)], bores(), "M5", {}),
+    "undrilled": ([PLATE], bores()[:3], "M5", {}),
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("fault", FAULTS)
+def test_the_faults_of_designs(tmp_path, fault):
+    boxes, cuts, requirement, expected = FAULTS[fault]
+    check = t2s.check_design(problem_of(tmp_path, 0.7),
+                             write(tmp_path / "design.step", boxes, cuts, 0.7),
+                             analysis=False)  # fmt: skip
+    assert not check.passed
+    failed = {k for k, r in check.requirements.items() if r["passed"] is False}
+    assert requirement in failed and failed <= {requirement, "M8"}
+    for key, value in expected.items():
+        found = check.contacts[key]
+        total = sum(found.values() if isinstance(found, dict) else found)
+        np.testing.assert_allclose(total, value, rtol=1e-6)
+    if fault == "short":
+        assert check.bores["L0"].depth == pytest.approx(5.0)
+        assert "5.00 mm of thread, 6.00 needed" in check.requirements["M8"]["text"]
+    if fault == "undrilled":
+        assert check.bores["L1"] is None and "L1" in check.requirements["M5"]["text"]
+
+
+def test_a_bore_that_begins_askew(tmp_path):
+    """The thread counts from where the bolt has entered the bracket on its whole turn."""
+    gmsh.initialize(readConfigFiles=False, interruptible=False)
+    gmsh.option.setNumber("General.Terminal", 0)
+    occ = gmsh.model.occ
+    block = occ.addBox(0, 0, 0, 20, 20, 20)
+    wedge = occ.addBox(-20, -20, 12, 60, 60, 20)  # turned about y: a slope of 1/4 at the top
+    occ.rotate([(3, wedge)], 10, 0, 10, 0, 1, 0, np.arctan(0.25))
+    occ.cut([(3, block)], [(3, wedge), (3, occ.addCylinder(10, 10, 0, 0, 0, 30, 2.0))])
+    occ.synchronize()
+    gmsh.write(str(tmp_path / "askew.step"))
+    gmsh.finalize()
+    from morphogen.io.cad import read_cad
+
+    bolt = t2s.Fastener("a", np.array([10.0, 10, 14]), np.array([0, 0, -1.0]), True, "M4")
+    bore = t2s.find_bore(read_cad(tmp_path / "askew.step"), bolt)
+    top = 10 + 2.0 / np.cos(np.arctan(0.25))  # on the axis
+    np.testing.assert_allclose([bore.start.min(), bore.start.max()],
+                               [14 - top - 0.5, 14 - top + 0.5], atol=5e-3)  # fmt: skip
+    np.testing.assert_allclose(bore.depth, top - 0.5, atol=5e-3)
+    np.testing.assert_allclose(bore.stop, 14.0, atol=1e-6)
+    # a bolt beside the bore has none
+    beside = t2s.Fastener("b", np.array([10.5, 10, 14]), np.array([0, 0, -1.0]), True, "M4")
+    assert t2s.find_bore(read_cad(tmp_path / "askew.step"), beside) is None
+
+
+def test_the_analysis_of_a_design(tmp_path, capsys):
+    folder = problem_of(tmp_path / "case")
+    design = write(tmp_path / "plate.step", [PLATE], bores(), 0.0)
+    check = t2s.check_design(folder, design, size=5.0, loading_size=0.4)
+    assert list(check.stresses) == ["x", "z"]  # no factor along y
+    model = check.modes.problem
+    nodes = model.mesh.nodes
+    # no element at the fixed bores above 0.15 diameters
+    supports = next(c for c in model.conditions if c.kind == "fixed").where.triangles(model.cad)
+    corners = nodes[model.cad.faces[supports][:, :3]]
+    edges = np.linalg.norm(corners - np.roll(corners, 1, axis=1), axis=2)
+    assert np.median(edges) < 0.15 * 4.5 and edges.max() < 0.2 * 4.5
+    # a case of its own gives the same stresses, whose largest lies at the fixed bores
+    load = gravity([0, 0, -30 * t2s.GRAVITY])
+    alone = StructuralProblem(model.cad, model.materials, [*model.conditions, load]).solve()
+    nodal = von_mises(alone.nodal_stresses())
+    np.testing.assert_allclose(check.fields["von_mises_z"], nodal, rtol=1e-5, atol=1e-5)
+    np.testing.assert_allclose(
+        check.fields["displacement_z"], alone.displacement, atol=1e-7 * alone.max_displacement
+    )
+    weight = 30 * t2s.GRAVITY * (check.mass + 0.5) * 1e-3
+    np.testing.assert_allclose(alone.reactions["fixed bolts"], [0, 0, weight], atol=1e-5 * weight)
+    away = np.min([np.hypot(*(nodes[:, :2] - p).T) for p in HELD], axis=0) - HOLE
+    counted = away > 0.15 * 4.5 * (1 + 1e-9)
+    assert check.stresses["z"] == pytest.approx(nodal[counted].max(), rel=1e-5)
+    assert nodal.max() > 1.05 * check.stresses["z"]
+    assert check.requirements["M1"]["passed"] and check.requirements["M2"]["passed"]
+    assert check.modes.carried_mass == pytest.approx(5e-4)
+    # the frequency of the mass on the plate, near that of a cantilever of the clear span
+    span = 42.0 - 8.0 - HOLE
+    stiffness = 3 * 68900 * (30 * 8**3 / 12) / span**3
+    cantilever = np.sqrt(stiffness / 5e-4) / (2 * np.pi)
+    assert 0.4 * cantilever < check.frequencies[0] < cantilever
+    # the files, and the same from the command line
+    names = [p.name for p in check.write(tmp_path / "out", team="A team", method="milling")]
+    assert names == ["check.json", "results.json", "fields.vtu"]
+    results = json.loads((tmp_path / "out" / "results.json").read_text())
+    assert results["case"] == "P1" and results["dataset_version"] == "v0.56"
+    assert results["team"] == "A team" and results["verified"] is False
+    assert set(results["max_von_mises (MPa)"]) == {"x", "z"}
+    code = main(["t2s", str(folder), str(design), "--size", "5", "--loading-size", "0.4", "-o",
+                 str(tmp_path / "cli")])  # fmt: skip
+    out = capsys.readouterr().out
+    assert code == 0 and "M2 met" in out and "M7" in out
+    assert (tmp_path / "cli" / "results.json").is_file()
+
+
+def test_limits_and_the_command_line(tmp_path, capsys):
+    folder = problem_of(tmp_path / "case", **{"max_mass (kg)": 0.01})
+    design = write(tmp_path / "plate.step", [PLATE], bores(), 0.0)
+    assert main(["t2s", str(folder)]) == 0
+    out = capsys.readouterr().out
+    assert "P1: minimize_mass" in out and "0.01 kg at most" in out and "hole 4.5 mm" in out
+    assert main(["t2s", str(folder / "problem.json"), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["allowed_stress"] == 184.0
+    assert main(["t2s", str(folder), str(design), "--geometry", "--json"]) == 1  # too heavy
+    data = json.loads(capsys.readouterr().out)
+    assert data["requirements"]["M3"]["passed"] is False and data["passed"] is False
+    assert data["requirements"]["M4"]["passed"] is True
+
+
+def test_problems_that_are_none(tmp_path):
+    folder = problem_of(tmp_path)
+    path = folder / "problem.json"
+    good = path.read_text()
+    data = json.loads(good)
+    bolt = data["geometry"]["fixed_fasteners"][0]
+    for key, value, text in (
+        ("bolt_spec", {"size": "M7"}, "a bolt of size"),
+        ("bolt_spec", {"size": "#12"}, "no clearance hole"),
+        ("mount_type", "glued", "threaded or clearance"),
+        ("install_vector", {"x": 0, "y": 0, "z": 0}, "a nonzero vector"),
+        ("location (mm)", {"x": 0, "y": 0}, "its x, y and z"),
+    ):
+        kept, bolt[key] = bolt[key], value
+        path.write_text(json.dumps(data))
+        with pytest.raises(ValueError, match=text):
+            t2s.read_problem(folder)
+        bolt[key] = kept
+    del data["material"]
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="not a problem of the challenge"):
+        t2s.read_problem(path)
+
+
+def test_the_table_of_bolts():
+    """The numbered sizes follow 0.060 + 0.013 n inches; holes and heads grow with the bolts."""
+    for size, (nominal, normal, loose, head) in t2s.BOLTS.items():
+        if size.startswith("#"):
+            assert nominal == pytest.approx(25.4 * (0.060 + 0.013 * int(size[1:])))
+        if normal is not None:
+            assert nominal < normal < loose < 1.6 * nominal and normal < head

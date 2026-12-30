@@ -32,6 +32,16 @@ temperature of each node in the step (``*TEMPERATURE``). Abaqus and CalculiX rea
 in 20 characters at most: the numbers are written with 13 significant digits (``%.13g``),
 which fit in them.
 
+**Natural frequencies** (``modes`` of :func:`write_abaqus`): the same file with the step
+``*FREQUENCY`` of so many modes, its supports held, without the loads. A mass that the part
+carries is a node of its own at its point, with an element ``MASS``, tied by the equations
+(``*EQUATION``) of its connection (:mod:`morphogen.structures.connections`) to two nodes
+that hold the mean translation and the mean rotation of its faces, themselves tied to the
+nodes of the faces: the same connection as here to the round-off, where ``*COUPLING,
+*DISTRIBUTING`` would take the weights of the code. (In the static file
+the weight of the carried masses is among the nodal forces.) :func:`modes_with_calculix`
+runs it by CalculiX and compares the frequencies.
+
 **Runs of CalculiX** (:func:`solve_with_calculix`): the input file written, run by
 ``ccx`` (:func:`morphogen.io.calculix.run_calculix`), its results turned into the files of
 ParaView with the script that shows the deformed part coloured by its von Mises stress
@@ -64,6 +74,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen._version import __version__
+from morphogen.structures.conditions import NO_LOADS
 
 #: The formats of the fields
 FIELD_FORMATS = ("vtu", "xdmf")
@@ -224,10 +235,92 @@ def _lines(values, per_line: int = 16) -> str:
                    for k in range(0, len(values), per_line))  # fmt: skip
 
 
-def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
+def _equation(terms) -> str:
+    """A linear equation ``Σ coefficient u = 0`` of its terms (node, component,
+    coefficient), its first one the degree of freedom that it eliminates."""
+    words = [f"{node}, {c + 1}, {value:.13g}" for node, c, value in terms]
+    lines = [", ".join(words[k : k + 4]) + "\n" for k in range(0, len(words), 4)]
+    return f"*EQUATION\n{len(words)}\n" + "".join(lines)
+
+
+def _mass_elements(out, problem) -> None:
+    """The masses that a part carries (see the module): a node each with an element
+    ``MASS``, the nodes of the mean motions of the faces, and the equations between them."""
+    from scipy.linalg import qr
+
+    carried = problem.carried()
+    if not carried:
+        return
+    mesh, node = problem.mesh, problem.mesh.n_nodes
+    sets, motion = [], {}  # the faces that bear the masses, and the nodes of their motions
+    for c, link in carried:
+        out.write(f"** {c.label}: a mass carried, joined to its faces without stiffness\n")
+        same = [k for k, other in enumerate(sets) if np.array_equal(other.nodes, link.nodes)
+                and np.allclose(other.translation, link.translation)]  # fmt: skip
+        if not same:
+            same = [len(sets)]
+            sets.append(link)
+            motion[same[0]] = (node + 1, node + 2)  # its translation, its rotation
+            node += 2
+            for own in motion[same[0]]:
+                out.write("*NODE\n" + f"{own}, "
+                          + ", ".join(f"{v:.13g}" for v in link.centre) + "\n")  # fmt: skip
+        node, name = node + 1, _name(c.label)
+        out.write(f"*NODE\n{node}, " + ", ".join(f"{v:.13g}" for v in link.point) + "\n")
+        out.write(f"*ELEMENT, TYPE=MASS, ELSET={name}\n{mesh.n_elements + node}, {node}\n")
+        out.write(f"*MASS, ELSET={name}\n{c.value:.13g}\n")
+        moved, turned = motion[same[0]]
+        x, y, z = link.point - link.centre
+        arm = ((0.0, z, -y), (-z, 0.0, x), (y, -x, 0.0))  # θ × (p - c)
+        for i in range(3):
+            terms = [(node, i, -1.0), (moved, i, 1.0)]
+            out.write(_equation(terms + [(turned, j, arm[i][j]) for j in range(3)
+                                         if arm[i][j] != 0.0]))  # fmt: skip
+    # the motions m = G u of the faces, solved for as many displacements of their nodes
+    nodes = np.unique(np.concatenate([link.nodes for link in sets]))
+    g = np.zeros((6 * len(sets), 3 * len(nodes)))
+    size = np.sqrt(np.array([link.area for link in sets]))
+    for k, link in enumerate(sets):
+        at = 3 * np.searchsorted(nodes, link.nodes)[:, None] + np.arange(3)
+        for i in range(3):
+            g[6 * k + i, at[:, i]] = link.translation
+            g[6 * k + 3 + i, at] = size[k] * link.rotation[:, i]
+    values, _ = problem.prescribed()
+    free = np.isnan(values.reshape(-1, 3)[nodes]).ravel()
+    _, r, order = qr(g * free, mode="economic", pivoting=True)
+    pivots = np.abs(np.diag(r))
+    if len(pivots) < len(g) or pivots[-1] <= 1e-9 * pivots[0]:
+        raise ValueError("modes: the masses carried by faces that overlap are not written")
+    chosen = order[: len(g)]
+    inverse = np.linalg.inv(g[:, chosen])
+    rest = -inverse @ g
+    rest[:, chosen] = 0.0
+    largest = np.abs(rest).max()
+    out.write("** the mean motions of the faces that bear the masses\n")
+    for row, dof in enumerate(chosen):
+        terms = [(nodes[dof // 3] + 1, dof % 3, -1.0)]
+        for k in range(len(sets)):
+            for i in range(6):
+                scale = 1.0 if i < 3 else size[k]
+                if abs(inverse[row, 6 * k + i]) > 1e-13 * np.abs(inverse[row]).max():
+                    terms.append((motion[k][i // 3], i % 3, scale * inverse[row, 6 * k + i]))
+        kept = np.flatnonzero(np.abs(rest[row]) > 1e-13 * largest)
+        terms += [(nodes[j // 3] + 1, j % 3, rest[row, j]) for j in kept]
+        out.write(_equation(terms))
+
+
+def _held_lines(held) -> str:
+    """The prescribed displacements (:func:`_held`) as ``*BOUNDARY``."""
+    lines = [f"{_name(label)}_{'XYZ'[c]}, {c + 1}, {c + 1}, {value:.13g}\n"
+             for label, c, value, _ in held]  # fmt: skip
+    return "*BOUNDARY\n" + "".join(lines) if lines else ""
+
+
+def write_abaqus(path, source, *, flavour: str = "abaqus", modes: int | None = None) -> Path:
     """The input file of the analysis of a structure for Abaqus (``flavour="abaqus"``) or
     CalculiX (``"calculix"``; see the module): ``source`` a
-    :class:`~morphogen.structures.problem.StructuralProblem` or its result."""
+    :class:`~morphogen.structures.problem.StructuralProblem` or its result; ``modes``: that
+    of so many natural frequencies instead of the static analysis."""
     from morphogen.io.meshes import abaqus_anisotropic
 
     if flavour not in ("abaqus", "calculix"):
@@ -236,8 +329,10 @@ def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
     mesh = problem.mesh
     path = Path(path)
     etype = "C3D4" if mesh.order == 1 else "C3D10"
-    temperature = getattr(problem, "temperature", None)
+    temperature = getattr(problem, "temperature", None) if modes is None else None
     sections = problem.sections()
+    if modes is not None:
+        problem.densities("modes")  # (an error where one is not known)
     with open(path, "w", encoding="ascii", errors="replace", newline="\n") as out:
         out.write("*HEADING\n")
         out.write(f"morphoGen {__version__}: {Path(problem.cad.body.source or '').name}, "
@@ -290,6 +385,13 @@ def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
         if temperature is not None:
             out.write("*INITIAL CONDITIONS, TYPE=TEMPERATURE\n"
                       f"ALL_NODES, {problem.reference:.13g}\n")  # fmt: skip
+        if modes is not None:
+            _mass_elements(out, problem)
+            held = [(label, c, 0.0, nodes) for label, c, _, nodes in _held(problem)]
+            out.write(f"*STEP\n*FREQUENCY\n{int(modes)}\n{_held_lines(held)}")
+            out.write("*OUTPUT, FIELD\n*NODE OUTPUT\nU\n*END STEP\n" if flavour == "abaqus"
+                      else "*NODE FILE\nU\n*END STEP\n")  # fmt: skip
+            return path
         out.write("*STEP\n*STATIC\n")
         if temperature is not None:
             out.write("** the temperature of the part, from the reference at which it is free "
@@ -297,12 +399,9 @@ def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
             np.savetxt(out, np.column_stack([np.arange(1, mesh.n_nodes + 1), temperature]),
                        fmt=["%d", "%.13g"], delimiter=", ")  # fmt: skip
         held = _held(problem)
-        if held:
-            out.write("*BOUNDARY\n")
-            for label, c, value, _ in held:
-                out.write(f"{_name(label)}_{'XYZ'[c]}, {c + 1}, {c + 1}, {value:.13g}\n")
+        out.write(_held_lines(held))
         for cond in problem.conditions:
-            if cond.kind in ("fixed", "displacement"):
+            if cond.kind in NO_LOADS:
                 continue
             part = problem.condition_loads(cond).reshape(-1, 3).copy()
             part[np.abs(part) <= 1e-13 * np.abs(part).max(initial=0.0)] = 0.0  # round-off
@@ -353,9 +452,9 @@ def _isotropic(stiffness) -> tuple[float, float] | None:
     return float(young), float(poisson)
 
 
-def write_calculix(path, source) -> Path:
+def write_calculix(path, source, *, modes: int | None = None) -> Path:
     """The input file of the analysis of a structure for CalculiX (:func:`write_abaqus`)."""
-    return write_abaqus(path, source, flavour="calculix")
+    return write_abaqus(path, source, flavour="calculix", modes=modes)
 
 
 # -- runs of CalculiX ------------------------------------------------------------------------------
@@ -477,6 +576,52 @@ def solve_with_calculix(source, directory, *, name: str = "structure", ccx=None,
     return check
 
 
+@dataclass
+class CalculixModes:
+    """The natural frequencies of a part computed by CalculiX (:func:`modes_with_calculix`):
+    the run, the ``frequencies`` of CalculiX and those of morphoGen on the same mesh
+    (``morphogen_frequencies``), and the largest of their relative differences."""
+
+    run: object = field(repr=False)
+    frequencies: np.ndarray
+    morphogen_frequencies: np.ndarray
+
+    @property
+    def difference(self) -> float:
+        gap = self.frequencies / self.morphogen_frequencies - 1.0
+        return float(np.abs(gap).max())
+
+    def summary(self) -> dict:
+        return {
+            "frequencies": self.frequencies.tolist(),
+            "morphogen_frequencies": self.morphogen_frequencies.tolist(),
+            "difference": self.difference,
+            "time_s": self.run.time_s,
+            "files": {k: str(v) for k, v in self.run.files.items()},
+        }
+
+
+def modes_with_calculix(modes, directory, *, name: str = "structure_modes", ccx=None,
+                        threads: int | None = None,
+                        timeout: float | None = None) -> CalculixModes:  # fmt: skip
+    """The natural frequencies of a part solved by CalculiX too: ``modes`` a
+    :class:`~morphogen.structures.vibration.Modes`, whose input deck (:func:`write_calculix`,
+    ``<name>.inp`` in ``directory``) is run by ``ccx``, and its frequencies above those of the
+    rigid motions compared with them."""
+    from morphogen.io.calculix import read_frequencies, run_calculix
+
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    count = len(modes.frequencies)
+    inp = write_calculix(directory / f"{name}.inp", modes.problem, modes=modes.rigid + count)
+    run = run_calculix(inp, ccx=ccx, threads=threads, timeout=timeout)
+    theirs = read_frequencies(run.files["dat"])[modes.rigid :]
+    if len(theirs) < count:
+        raise RuntimeError(f"{run.files['dat']}: {len(theirs)} frequencies of {count}")
+    return CalculixModes(run=run, frequencies=theirs[:count],
+                         morphogen_frequencies=np.asarray(modes.frequencies))  # fmt: skip
+
+
 # -- Code_Aster ------------------------------------------------------------------------------------
 
 
@@ -532,6 +677,10 @@ def write_code_aster(directory, source, *, name: str = "structure", memory: floa
     if getattr(problem, "temperature", None) is not None:
         raise ValueError("code_aster: the temperature of a part is not written (Abaqus and "
                          "CalculiX write it)")  # fmt: skip
+    away = [c.label for c in problem.conditions if c.at is not None]
+    if away:
+        raise ValueError(f"code_aster: {', '.join(away)}: a mass carried or a force away from "
+                         "its faces is not written (Abaqus and CalculiX write it)")  # fmt: skip
     mesh = problem.mesh
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
@@ -680,6 +829,8 @@ __all__ = [
     "FIELD_FORMATS",
     "SOLVERS",
     "CalculixCheck",
+    "CalculixModes",
+    "modes_with_calculix",
     "solve_with_calculix",
     "write_abaqus",
     "write_calculix",

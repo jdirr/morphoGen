@@ -3867,7 +3867,8 @@ def cmd_cad(args) -> int:
 
 def cmd_structure(args) -> int:
     """The static analysis of a part read from its CAD file, with the homogenized behaviour
-    of an architecture, from a configuration file (a section ``structure``)."""
+    of an architecture, and its natural frequencies, from a configuration file (a section
+    ``structure``)."""
     from morphogen.structures.domains import run_on_ranks
     from morphogen.structures.run import load_structure_config, run_structure
 
@@ -3889,7 +3890,7 @@ def cmd_structure(args) -> int:
         print(json.dumps(to_jsonable(summary), indent=2))
         return 0
     print(f"results written to {outdir}")
-    part, mesh, r = summary["part"], summary["mesh"], summary["results"]
+    part, mesh, r = summary["part"], summary["mesh"], summary.get("results")
     print(
         f"the part: volume {part['volume']:.6g} {part['unit']}^3, {len(part['faces'])} "
         f"faces; the mesh: {mesh['elements']} tetrahedra of order {mesh['order']}"
@@ -3900,6 +3901,25 @@ def cmd_structure(args) -> int:
         rho = "" if rho is None else f", relative density {rho:.4f}"
         print(f"{m['name']}: E1 {e['E1']:.6g}, E2 {e['E2']:.6g}, E3 {e['E3']:.6g}, G12 "
               f"{e['G12']:.6g}, nu12 {e['nu12']:.4f}{rho}")  # fmt: skip
+    if "modes" in summary:
+        m = summary["modes"]
+        free = f" above {m['rigid_motions']} rigid motions" if m["rigid_motions"] else ""
+        print(f"natural frequencies{free}: {', '.join(f'{f:.6g}' for f in m['frequencies'])} "
+              f"(mass {m['mass']:.6g}, carried {m['carried_mass']:.6g})")  # fmt: skip
+    if "calculix_modes" in summary:
+        print("  by CalculiX: largest relative difference "
+              f"{summary['calculix_modes']['difference']:.2g}")  # fmt: skip
+    if r is not None:
+        _print_static(summary, r)
+    if "fill" in summary:
+        f = summary["fill"]
+        print(f"filled part: fraction {f['fraction']:.4f} of the volume, files "
+              f"{', '.join(f['files'].values())}")  # fmt: skip
+    return 0
+
+
+def _print_static(summary: dict, r: dict) -> None:
+    """The results of the static analysis of a part (:func:`cmd_structure`)."""
     print(f"largest displacement {r['max_displacement']:.6g}, largest von Mises stress "
           f"{r['max_von_mises']:.6g}, compliance {r['compliance']:.6g}")  # fmt: skip
     for name, value in r["reactions"].items():
@@ -3926,17 +3946,13 @@ def cmd_structure(args) -> int:
             law = g["largest"]
             print(f"  the largest of the parts that one can draw: {law['q50']:.6g} (median), "
                   f"{law['q5']:.6g} to {law['q95']:.6g} (5 to 95 %)")  # fmt: skip
-    if "fill" in summary:
-        f = summary["fill"]
-        print(f"filled part: fraction {f['fraction']:.4f} of the volume, files "
-              f"{', '.join(f['files'].values())}")  # fmt: skip
-    return 0
 
 
 def cmd_verify(args) -> int:
     """The analysis of parts checked on benchmarks of published reference values (NAFEMS LE1
-    and LE10, Cook's membrane; the thermal stresses of NAFEMS LE11 and T1; the conduction
-    of NAFEMS T3 and T4 and the thermal stresses of a hollow sphere): the value of each
+    and LE10, Cook's membrane; the natural frequencies of NAFEMS FV32; the thermal stresses
+    of NAFEMS LE11 and T1; the conduction of NAFEMS T3 and T4 and the thermal stresses of a
+    hollow sphere): the value of each
     case against its reference, or its convergence as its mesh is refined (Richardson's
     extrapolation). The exit status is 1 when a value lies outside the tolerance of its
     case."""
@@ -3967,6 +3983,72 @@ def cmd_verify(args) -> int:
     else:
         print(format_table(results))
     return 0 if all(r.passed for r in results) else 1
+
+
+def cmd_t2s(args) -> int:
+    """A problem of NASA's Text-to-Structure Design Challenge, or a design checked against its
+    requirements (:mod:`morphogen.interop.t2s`). The exit status is 1 when a requirement that
+    was checked is not met."""
+    from morphogen import settings
+    from morphogen.interop.t2s import check_design, read_problem
+
+    problem = read_problem(args.problem)
+    if not args.design:
+        if args.json:
+            print(json.dumps(to_jsonable(problem.summary()), indent=2))
+            return 0
+        limits = [f"{problem.allowed_stress:.4g} MPa at most"]
+        if problem.min_frequency is not None:
+            limits.append(f"first frequency {problem.min_frequency:g} Hz at least")
+        if problem.max_mass is not None:
+            limits.append(f"{problem.max_mass:g} kg at most")
+        print(f"{problem.id}: {problem.objective}, {problem.material['name']}; "
+              f"{', '.join(limits)}; load factors "
+              f"{', '.join(f'{v:g}' for v in problem.factors)} g")  # fmt: skip
+        owners = [("fixed", problem.fixed)]
+        owners += [(f"{c.name} ({c.mass:g} kg)", c.fasteners) for c in problem.components]
+        for owner, bolts in owners:
+            for f in bolts:
+                at = ", ".join(f"{v:.6g}" for v in f.location)
+                into = ", ".join(f"{v:.3g}" for v in f.side + 0.0)
+                kind = "threaded" if f.threaded else "clearance"
+                print(f"  {owner}: {f.name}, {f.size} {kind}, hole {f.hole:.4g} mm at ({at}), "
+                      f"bracket towards ({into})")  # fmt: skip
+        return 0
+    if args.threads:
+        settings.set_num_threads(args.threads)
+    check = check_design(
+        problem,
+        args.design,
+        size=args.size,
+        loading_size=args.loading_size,
+        solver=args.solver,
+        modes=args.modes,
+        analysis=not args.geometry,
+    )
+    written = []
+    if args.output:
+        written = check.write(
+            args.output, team=args.team, method=args.method, category=args.category
+        )
+    if args.json:
+        print(json.dumps(to_jsonable(check.summary()), indent=2))
+    else:
+        print(
+            f"{problem.id}: {args.design}, {1e3 * check.mass:.6g} g"
+            + (
+                f", {', '.join(f'{v:.4g}' for v in check.frequencies)} Hz"
+                if len(check.frequencies)
+                else ""
+            )
+        )
+        words = {True: "met", False: "NOT MET", None: "not checked"}
+        for name, r in check.requirements.items():
+            print(f"  {name} {words[r['passed']]}: {r['text']}")
+        print("  M7 (that it can be made by the method named) is for its designer to show")
+        for path in written:
+            print(f"written: {path}")
+    return 0 if check.passed else 1
 
 
 def cmd_benchmark(args) -> int:
@@ -6570,8 +6652,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser(
         "structure",
-        help="static analysis of a part read from its CAD file (STEP, IGES, BREP, meshes, "
-        "CATIA and SolidWorks files) with the homogenized behaviour of an architecture",
+        help="static analysis and natural frequencies of a part read from its CAD file "
+        "(STEP, IGES, BREP, meshes, CATIA and SolidWorks files) with the homogenized "
+        "behaviour of an architecture",
     )
     p.add_argument("config", help="configuration file with a 'structure' section")
     p.add_argument("-o", "--output", help="output directory (overrides outputs.directory)")
@@ -6587,14 +6670,14 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser(
         "verify",
         help="the analysis of parts checked on benchmarks of published reference values "
-        "(NAFEMS LE1 and LE10, Cook's membrane; NAFEMS LE11 and T1 in thermal stresses, T3 "
-        "and T4 in conduction, the thermal stresses of a hollow sphere): each value against "
-        "its reference, or its convergence as the mesh is refined",
+        "(NAFEMS LE1 and LE10, Cook's membrane; NAFEMS FV32 in natural frequencies, LE11 and "
+        "T1 in thermal stresses, T3 and T4 in conduction, the thermal stresses of a hollow "
+        "sphere): each value against its reference, or its convergence as the mesh is refined",
     )
     p.add_argument(
         "cases",
         nargs="*",
-        help="cases among le1, le10, cook, le11, t1, t3, t4 and sphere (default: all)",
+        help="cases among le1, le10, cook, fv32, le11, t1, t3, t4 and sphere (default: all)",
     )
     p.add_argument("--refine", type=float, default=1.0,
                    help="the meshes refined by this factor (sizes divided by it)")  # fmt: skip
@@ -6610,6 +6693,32 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--threads", type=int, help="number of threads")
     p.add_argument("--json", action="store_true", help="JSON output")
     p.set_defaults(func=cmd_verify)
+
+    p = sub.add_parser(
+        "t2s",
+        help="a problem of the Text-to-Structure Design Challenge of NASA (spacecraft "
+        "brackets): its bolts and limits, or a design in STEP checked against its "
+        "requirements (stress, frequency, mass, obstacles, interfaces, installation)",
+    )
+    p.add_argument("problem", help="problem.json of a case, or its folder")
+    p.add_argument("design", nargs="?", help="the design (STEP), in the frame of the problem")
+    p.add_argument("--size", type=float, help="the largest element, mm (default: a fifteenth of "
+                                              "the diagonal)")  # fmt: skip
+    p.add_argument("--loading-size", type=float, metavar="SHARE",
+                   help="the elements at the bores of the components, in hole diameters "
+                        "(default: 0.15, as the rules ask at the fixed bores)")  # fmt: skip
+    p.add_argument("--solver", choices=("auto", "direct", "amg", "cg"), default="auto")
+    p.add_argument("--modes", type=int, default=3, help="natural frequencies (default 3)")
+    p.add_argument("--geometry", action="store_true", help="the geometry and the mass only")
+    p.add_argument("--team", default="", help="results.json: institution and lead author")
+    p.add_argument("--method", default="", help="results.json: the manufacturing method")
+    p.add_argument("--category", default="",
+                   help="results.json: fully automated, human in the loop, generative design "
+                        "or manual CAD")  # fmt: skip
+    p.add_argument("-o", "--output", help="folder of check.json, results.json and fields.vtu")
+    p.add_argument("--threads", type=int, help="number of threads")
+    p.add_argument("--json", action="store_true", help="print the check as JSON")
+    p.set_defaults(func=cmd_t2s)
 
     p = sub.add_parser(
         "calculix",

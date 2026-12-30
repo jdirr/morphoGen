@@ -6,9 +6,11 @@ and what they prescribe (:class:`Condition`).
 ``names`` (faces or solids named in the file), ``plane`` (the boundary faces lying on a
 plane ``{x: value}``, ``value`` a coordinate or ``min``/``max``, the faces of the box of
 the part), ``box`` (the faces inside a box ``[[x0, y0, z0], [x1, y1, z1]]``), ``sphere``
-(``{center, radius}``), ``normal`` (the faces whose outward normal is within ``angle``
-degrees of a direction, 5 by default) and ``point`` (the node nearest to a point: a
-support, a point load). Several keys select the faces that meet all of them.
+(``{center, radius}``), ``cylinder`` (the faces lying on a cylinder ``{center, axis,
+radius}``: a bore, a bolt hole; ``center`` a point of its axis), ``normal`` (the faces
+whose outward normal is within ``angle`` degrees of a direction, 5 by default) and
+``point`` (the node nearest to a point: a support, a point load). Several keys select the
+faces that meet all of them.
 
 ``line`` selects nodes, not faces: the nodes of the faces that the other keys select (of
 the whole boundary when there are none) that lie on its ``plane`` and in its ``box`` (a
@@ -32,10 +34,17 @@ units of its material, forces of their product):
     a force per unit area ``value`` (a vector) on the faces;
 ``force``
     a total force ``value`` (a vector) spread over the faces by their area (a uniform
-    traction ``F / A``), or shared equally by the nodes of a point;
+    traction ``F / A``), or shared equally by the nodes of a point; with ``at``, a point
+    away from the faces, the force acts there and the faces bear its moment too
+    (:mod:`morphogen.structures.connections`: a connection that adds no stiffness);
+``mass``
+    a component that the part carries: a point mass ``value`` at the point ``at``, joined
+    to the faces by the same connection. ``gravity`` and ``centrifugal`` act on it, and it
+    lowers the natural frequencies (:mod:`morphogen.structures.vibration`); alone it is no
+    load. A body too large to be a point is given as several masses on the same faces;
 ``gravity``
     the acceleration ``value`` (a vector) acting on the mass of the part (the density of
-    its materials), selecting nothing;
+    its materials) and on the masses that it carries, selecting nothing;
 ``centrifugal``
     the part turning at the speed ``value`` (radians per unit of time) about an ``axis``
     through the point ``center`` (the origin by default): the force ``ρ ω² r`` per unit of
@@ -52,13 +61,19 @@ import numpy as np
 
 #: The kinds of conditions
 KINDS = ("fixed", "displacement", "pressure", "traction", "force", "gravity",
-         "centrifugal")  # fmt: skip
+         "centrifugal", "mass")  # fmt: skip
+#: The kinds that are no loads: supports, and the masses that the part carries
+NO_LOADS = ("fixed", "displacement", "mass")
 #: The keys of a selection
-SELECTION_KEYS = ("faces", "names", "plane", "box", "sphere", "normal", "angle", "point", "line")
+SELECTION_KEYS = ("faces", "names", "plane", "box", "sphere", "cylinder", "normal", "angle",
+                  "point", "line")  # fmt: skip
 #: The keys of the nodes of a line (``line``)
 LINE_KEYS = ("plane", "box")
 #: The tolerance of the plane selections, relative to the diagonal of the box of the part
 PLANE_TOLERANCE = 1e-6
+#: The tolerance of the cylinder selections, relative to their radius (the holes of a STEP
+#: file are written to a few digits)
+CYLINDER_TOLERANCE = 1e-3
 _AXES = {"x": 0, "y": 1, "z": 2}
 
 
@@ -90,6 +105,25 @@ def _box(spec, where: str) -> tuple:
     return tuple(map(tuple, box.tolist()))
 
 
+def _direction(axis, where: str) -> tuple:
+    """The unit vector of an axis (``x``, ``y``, ``z`` or a nonzero vector)."""
+    vector = np.eye(3)[_axis(axis)] if isinstance(axis, str) else np.asarray(axis, dtype=float)
+    if vector.shape != (3,) or not np.linalg.norm(vector) > 0 or not np.all(np.isfinite(vector)):
+        raise ValueError(f"{where}: x, y, z or a nonzero vector")
+    return tuple((vector / np.linalg.norm(vector)).tolist())
+
+
+def _cylinder(spec) -> dict:
+    given = dict(spec)
+    if set(given) != {"center", "axis", "radius"}:
+        raise ValueError("selection.cylinder: {center: [x, y, z], axis: z, radius: r}")
+    centre, radius = np.asarray(given["center"], dtype=float), float(given["radius"])
+    if centre.shape != (3,) or not radius > 0:
+        raise ValueError("selection.cylinder: a point of its axis and a positive radius")
+    return {"center": tuple(centre.tolist()), "radius": radius,
+            "axis": _direction(given["axis"], "selection.cylinder.axis")}  # fmt: skip
+
+
 def _on_plane(points: np.ndarray, plane: dict, lower, upper, tolerance: float) -> np.ndarray:
     """The mask of the points (... x 3) on a plane ``{x: value}`` of :func:`_plane`."""
     ((key, value),) = plane.items()
@@ -113,6 +147,7 @@ class Selection:
     plane: dict | None = None
     box: tuple | None = None
     sphere: dict | None = None
+    cylinder: dict | None = None
     normal: tuple[float, ...] | None = None
     angle: float = 5.0
     point: tuple[float, ...] | None = None
@@ -149,6 +184,8 @@ class Selection:
                 raise ValueError("selection.sphere: {center: [x, y, z], radius: r}")
             out["sphere"] = {"center": tuple(float(v) for v in sphere["center"]),
                              "radius": float(sphere["radius"])}  # fmt: skip
+        if spec.get("cylinder") is not None:
+            out["cylinder"] = _cylinder(spec["cylinder"])
         if spec.get("normal") is not None:
             normal = np.asarray(spec["normal"], dtype=float)
             if normal.shape != (3,) or not np.linalg.norm(normal) > 0:
@@ -241,10 +278,19 @@ class Selection:
             radius = float(self.sphere["radius"])
             distance = np.linalg.norm(corners - centre, axis=2)
             mask &= np.all(distance <= radius * (1 + 1e-9) + PLANE_TOLERANCE * diagonal, axis=1)
-        if self.normal is not None:
-            direction = np.asarray(self.normal) / np.linalg.norm(self.normal)
+        if self.cylinder is not None or self.normal is not None:
             n = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
             n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-300)
+        if self.cylinder is not None:
+            axis, radius = np.asarray(self.cylinder["axis"]), float(self.cylinder["radius"])
+            r = corners - np.asarray(self.cylinder["center"])
+            distance = np.linalg.norm(r - (r @ axis)[..., None] * axis, axis=2)
+            slack = max(CYLINDER_TOLERANCE * radius, PLANE_TOLERANCE * diagonal)
+            mask &= np.all(np.abs(distance - radius) <= slack, axis=1)
+            mask &= np.abs(n @ axis) < 0.5  # (not a facet of an end face between three nodes
+            # of its rim)
+        if self.normal is not None:
+            direction = np.asarray(self.normal) / np.linalg.norm(self.normal)
             mask &= n @ direction >= np.cos(np.radians(self.angle))
         if not mask.any():
             raise ValueError(f"the selection ({self.describe()}) holds no face of the part")
@@ -287,29 +333,29 @@ def _rotation_of(value) -> dict:
     if axis is None:
         raise ValueError("centrifugal: its axis (x, y, z or a vector)")
     speed = float(speed) if rpm is None else float(rpm) * np.pi / 30.0
-    vector = np.eye(3)[_axis(axis)] if isinstance(axis, str) else np.asarray(axis, dtype=float)
+    unit = _direction(axis, "centrifugal: an axis")
     centre = np.asarray(center, dtype=float)
-    if vector.shape != (3,) or not np.linalg.norm(vector) > 0.0 or centre.shape != (3,):
-        raise ValueError("centrifugal: an axis (x, y, z or a nonzero vector) and a center of "
-                         "three coordinates")  # fmt: skip
+    if centre.shape != (3,):
+        raise ValueError("centrifugal: a center of three coordinates")
     if not np.isfinite(speed) or not np.all(np.isfinite(centre)):
         raise ValueError("centrifugal: finite values")
-    unit = vector / np.linalg.norm(vector)
-    return {"speed": speed, "axis": tuple(unit.tolist()), "center": tuple(centre.tolist())}
+    return {"speed": speed, "axis": unit, "center": tuple(centre.tolist())}
 
 
 @dataclass(frozen=True)
 class Condition:
     """A boundary condition or a load (see the module): its ``kind`` among
     :data:`KINDS`, its ``value``, the ``components`` that a ``fixed`` or ``displacement``
-    condition holds (``(0, 1, 2)`` by default), what it acts on (``where``) and a
-    ``name`` that the results give it."""
+    condition holds (``(0, 1, 2)`` by default), what it acts on (``where``), a ``name``
+    that the results give it, and the point ``at`` where a ``mass`` stands or a ``force``
+    away from its faces acts."""
 
     kind: str
     value: object = None
     where: Selection | None = None
     components: tuple[int, ...] = (0, 1, 2)
     name: str = ""
+    at: tuple[float, ...] | None = None
 
     def __post_init__(self):
         if self.kind not in KINDS:
@@ -323,6 +369,7 @@ class Condition:
         if not comps or any(c not in (0, 1, 2) for c in comps):
             raise ValueError("components: among x, y and z")
         object.__setattr__(self, "components", comps)
+        self._check_at()
         value = self.value
         if self.kind == "fixed":
             object.__setattr__(self, "value", None)
@@ -343,6 +390,10 @@ class Condition:
                                      "or a mapping {x: ...}")  # fmt: skip
         elif self.kind == "pressure":
             object.__setattr__(self, "value", float(value))
+        elif self.kind == "mass":
+            if value is None or not 0.0 < float(value) < np.inf:
+                raise ValueError("mass: a positive mass")
+            object.__setattr__(self, "value", float(value))
         elif self.kind == "centrifugal":
             object.__setattr__(self, "value", _rotation_of(value))
         else:
@@ -360,6 +411,21 @@ class Condition:
         if line and self.kind not in ("fixed", "displacement"):
             raise ValueError(f"{self.kind}: on faces or at a point, not on a line of nodes")
 
+    def _check_at(self) -> None:
+        """The point of a mass or of a force away from its faces."""
+        if self.at is None:
+            if self.kind == "mass":
+                raise ValueError("mass: at, the point where it stands")
+            return
+        if self.kind not in ("mass", "force"):
+            raise ValueError(f"{self.kind}: no point at (a mass or a force has one)")
+        point = np.asarray(self.at, dtype=float).ravel()
+        if point.shape != (3,) or not np.all(np.isfinite(point)):
+            raise ValueError(f"{self.kind}: at, three coordinates")
+        if self.where.selects_nodes:
+            raise ValueError(f"{self.kind}: on faces, which the connection from at joins")
+        object.__setattr__(self, "at", tuple(point.tolist()))
+
     @property
     def label(self) -> str:
         return self.name or self.kind
@@ -367,8 +433,8 @@ class Condition:
     @classmethod
     def from_config(cls, spec, index: int = 0) -> Condition:
         """A condition of a mapping: ``type`` (:data:`KINDS`), ``value``, ``components``,
-        ``name`` and the keys of its selection (:class:`Selection`), or ``where`` holding
-        them."""
+        ``name``, ``at`` and the keys of its selection (:class:`Selection`), or ``where``
+        holding them."""
         if isinstance(spec, Condition):
             return spec
         if not isinstance(spec, dict):
@@ -379,7 +445,7 @@ class Condition:
             raise ValueError(f"conditions[{index}]: its type ({', '.join(KINDS)})")
         name = str(spec.pop("name", "") or f"{kind}_{index + 1}")
         value = spec.pop("value", None)
-        components = spec.pop("components", None)
+        components, at = spec.pop("components", None), spec.pop("at", None)
         where = spec.pop("where", None)
         selection_keys = {k: spec.pop(k) for k in list(spec) if k in SELECTION_KEYS}
         if spec:
@@ -393,7 +459,7 @@ class Condition:
             comps = (0, 1, 2)
             if components is not None:
                 comps = tuple(_axis(c) for c in np.atleast_1d(components))
-            return cls(str(kind), value, selection, comps, name)
+            return cls(str(kind), value, selection, comps, name, at)
         except ValueError as exc:
             raise ValueError(f"conditions[{index}] ({name}): {exc}") from None
 
@@ -404,6 +470,8 @@ class Condition:
             if self.kind == "centrifugal":
                 out["value"] = {k: list(v) if isinstance(v, tuple) else v
                                 for k, v in self.value.items()}  # fmt: skip
+        if self.at is not None:
+            out["at"] = list(self.at)
         if self.kind in ("fixed", "displacement"):
             out["components"] = ["xyz"[c] for c in self.components]
         if self.where is not None:
@@ -433,13 +501,19 @@ def traction(where, value, name: str = "") -> Condition:
     return Condition("traction", value, Selection.from_config(where), name=name)
 
 
-def force(where, value, name: str = "") -> Condition:
-    """A total force spread over faces by their area, or shared by the nodes of a point."""
-    return Condition("force", value, Selection.from_config(where), name=name)
+def force(where, value, name: str = "", at=None) -> Condition:
+    """A total force spread over faces by their area, or shared by the nodes of a point; or
+    acting at the point ``at`` away from the faces, which bear its moment too."""
+    return Condition("force", value, Selection.from_config(where), name=name, at=at)
+
+
+def mass(where, value: float, at, name: str = "") -> Condition:
+    """A mass that the part carries at the point ``at``, joined to faces."""
+    return Condition("mass", value, Selection.from_config(where), name=name, at=at)
 
 
 def gravity(value, name: str = "") -> Condition:
-    """The acceleration of gravity acting on the mass of the part."""
+    """The acceleration of gravity acting on the mass of the part and of what it carries."""
     return Condition("gravity", value, None, name=name)
 
 
@@ -451,8 +525,10 @@ def centrifugal(speed: float, axis="z", center=(0.0, 0.0, 0.0), name: str = "") 
 
 
 __all__ = [
+    "CYLINDER_TOLERANCE",
     "KINDS",
     "LINE_KEYS",
+    "NO_LOADS",
     "SELECTION_KEYS",
     "Condition",
     "Selection",
@@ -461,6 +537,7 @@ __all__ = [
     "fixed",
     "force",
     "gravity",
+    "mass",
     "pressure",
     "traction",
 ]

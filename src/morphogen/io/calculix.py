@@ -647,6 +647,24 @@ def read_dat(path) -> list[DatTable]:
     return tables
 
 
+def read_frequencies(path) -> np.ndarray:
+    """The natural frequencies (cycles per unit of time, lowest first) of the table of the
+    eigenvalues that a step ``*FREQUENCY`` of CalculiX writes in its ``.dat`` file (zero for
+    the rigid motions, whose eigenvalues are zero to the round-off)."""
+    lines = Path(path).read_text(encoding="latin-1").splitlines()
+    titles = [i for i, line in enumerate(lines) if "E I G E N V A L U E" in line]
+    if not titles:
+        raise ValueError(f"{path}: no table of eigenvalues")
+    out = []
+    for line in lines[titles[0] + 1 :]:
+        words = line.split()
+        if len(words) == 5 and words[0].isdigit():
+            out.append(float(words[3]))
+        elif out:
+            break
+    return np.array(out)
+
+
 # -- the files of ParaView -------------------------------------------------------------------------
 
 
@@ -992,6 +1010,7 @@ __all__ = [
     "principal_values",
     "read_dat",
     "read_frd",
+    "read_frequencies",
     "run_calculix",
     "run_paraview",
     "write_paraview_script",

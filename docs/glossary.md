@@ -219,6 +219,12 @@ crack bridging
   load rises with the growth, until as many break as are left behind: the length of the bridged
   zone (`BridgedFrontProblem`; [theory notes](theory.md), §444).
 
+load-distributing connection
+  What joins a point to the faces of a part that bear it and adds no stiffness: the centre of
+  gravity of a component that the part carries, or a force applied away from it. The point
+  follows the mean motion of the faces, which deform freely (the RBE3 of other codes;
+  `structures.mass`, `structures.force(..., at=...)`; [theory notes](theory.md), §445).
+
 coupled criterion
   The rule that a crack appears at a notch, a hole or a pore over a finite length, once the
   stress over it was the strength and its appearance releases what its surface costs (Leguillon

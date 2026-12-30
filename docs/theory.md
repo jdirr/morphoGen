@@ -27,7 +27,7 @@ them by these numbers (§75); by theme:
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume, [§363](#363-heat-of-deposition-a-plate-under-its-toolpath-the-thermocouples-on-it-a-wall-that-grows-laserdeposition_heat) Heat of deposition: a plate under its toolpath, the thermocouples on it, a wall that grows, [§365](#365-the-heat-of-a-part-that-grows-bead-by-bead-laserdeposition) The heat of a part that grows bead by bead, [§366](#366-phases-and-hardness-over-many-thermal-cycles-and-the-walls-that-test-them-lasermulticycle-validationwaam_walls) Phases and hardness over many thermal cycles, [§367](#367-the-shape-of-a-deposited-wall-measured-on-its-scan-analysiswalls) The shape of a deposited wall, measured on its scan, [§370](#370-melt-pools-with-a-keyhole-and-lack-of-fusion-lasermeltpool) Melt pools with a keyhole, and lack of fusion, [§405](#405-the-laws-of-a-laser-track-and-of-the-metal-beside-it-from-one-test-laseridentification) The laws of a track and of the metal beside it, from one test, [§435](#435-the-laws-of-a-steel-strip-crossed-by-a-laser-weld-measured-validationwelded_sheets-laseridentification) The laws of a steel strip crossed by a laser weld, measured |
 | Alloys, granular and cracked media | [§176](#176-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§177](#177-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§178](#178-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§179](#179-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§180](#180-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§181](#181-microstructures-of-steels-modelssteel) Steels, [§182](#182-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§183](#183-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§184](#184-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§185](#185-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification, [§186](#186-pre-cracked-media-networks-of-cracks-modelscracks-distributionspowerlaw) Pre-cracked media, [§187](#187-topologically-interlocked-structures-modelsinterlocking) Topologically interlocked structures, [§188](#188-discrete-assemblies-packings-of-grains-their-contacts-and-fabric-modelsgranular) Discrete assemblies |
 | Food microstructures | [§195](#195-the-espresso-puck-a-tamped-bed-of-ground-coffee-and-the-flow-through-it-modelscoffee-homogenizationpacked_beds) The espresso puck, [§196](#196-the-starchy-endosperm-of-wheat-starch-granules-in-cells-modelswheat) The starchy endosperm of wheat, [§197](#197-chocolate-the-chocolate-bar-and-its-snap-along-a-groove-modelschocolate-fracturebending) Chocolate, the chocolate bar and its snap along a groove, [§198](#198-the-parenchyma-of-fruits-cells-air-spaces-and-stone-cells-modelsfruit) The parenchyma of fruits, [§199](#199-the-coconut-endocarp-stone-cells-pits-and-vascular-bundles-modelscoconut) The coconut endocarp |
-| Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture, [§391](#391-the-stress-of-each-grain-of-a-part-whose-grains-are-not-meshed-homogenizationlocalization-structuresgrains) The stress of each grain of a part whose grains are not meshed, [§392](#392-grains-inside-a-part-meshed-and-computed-one-by-one-meshgrains-structuresresolved) Grains inside a part, meshed and computed one by one, [§394](#394-parts-shared-between-the-processes-of-a-cluster-feti-on-subdomains-of-whole-grains-structuresdomains) Parts shared between the processes of a cluster |
+| Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture, [§391](#391-the-stress-of-each-grain-of-a-part-whose-grains-are-not-meshed-homogenizationlocalization-structuresgrains) The stress of each grain of a part whose grains are not meshed, [§392](#392-grains-inside-a-part-meshed-and-computed-one-by-one-meshgrains-structuresresolved) Grains inside a part, meshed and computed one by one, [§394](#394-parts-shared-between-the-processes-of-a-cluster-feti-on-subdomains-of-whole-grains-structuresdomains) Parts shared between the processes of a cluster, [§445](#445-the-natural-frequencies-of-a-part-and-the-masses-that-it-carries-structuresvibration-structuresconnections) The natural frequencies of a part and the masses that it carries, [§446](#446-the-brackets-of-the-text-to-structure-challenge-interopt2s) The brackets of the Text-to-Structure challenge |
 | Composite laminates and pressure vessels | [§229](#229-composite-laminates-plies-the-classical-lamination-theory-transverse-shear-and-the-failure-of-plies-laminatesplies-laminatesclt-laminatesfailure-modelscomposite_laminate) Composite laminates, [§230](#230-the-choice-of-plies-and-of-their-stacking-by-a-genetic-algorithm-laminatesoptimize) The choice of plies and of their stacking, [§231](#231-filament-wound-pressure-vessels-netting-geodesic-isotensoid-domes-and-the-burst-of-the-wall-laminatesvessels) Filament-wound pressure vessels, [§237](#237-the-world-wide-failure-exercise-its-laminae-laminates-and-cases-and-the-envelopes-of-failure-laminateswwfe) The World-Wide Failure Exercise, [§331](#331-plies-as-solid-like-shells-and-the-interfaces-that-open-between-them-laminatesdelamination) Plies as solid-like shells and the interfaces that open between them, [§332](#332-the-tests-of-delamination-against-their-closed-forms-and-against-the-experiments-laminatesdelamination-validationdelamination) The tests of delamination against their closed forms and against the experiments, [§341](#341-stacking-sequences-by-integer-programming-laminatesoptimize) Stacking sequences by integer programming, [§368](#368-the-stiffness-of-laminates-whose-plies-are-cracked-and-delaminated-laminatescracking-validationply_cracking) The stiffness of laminates whose plies are cracked and delaminated, [§369](#369-the-growth-of-the-cracks-of-a-ply-under-load-and-cycles-laminatescracking-validationply_cracking) The growth of the cracks of a ply under load and cycles |
 | Panels and shells | [§233](#233-panels-whose-stiffness-varies-over-them-the-state-before-buckling-buckling-and-vibrations-shellsfields-shellspanel) Panels whose stiffness varies over them: the state before buckling, buckling and vibrations, [§234](#234-panels-in-large-deflections-and-the-arc-length-method-shellspanel-shellscontinuation) Panels in large deflections, and the arc-length method, [§235](#235-layered-shells-in-three-dimensions-of-variable-kinematics-shellssolid-shellssurfaces-shellsmaterials) Layered shells in three dimensions, of variable kinematics, [§236](#236-curved-shells-and-the-cases-of-oliveri-and-weaver-shellssurfaces-shellscases) Curved shells and the cases of Oliveri and Weaver |
 | Soft sheets that snap | [§422](#422-a-soft-sheet-with-holes-loaded-in-stages-through-its-snaps-snappingsheet-snappingloading) A soft sheet with holes, loaded in stages through its snaps, [§423](#423-the-edges-of-a-hole-that-press-on-each-other-snappingkernels) The edges of a hole that press on each other, [§424](#424-what-a-path-says-folds-snaps-loop-regime-snappingreading) What a path says: folds, snaps, loop, regime, [§425](#425-the-confined-biholar-sheet-snappingbiholar-validationconfined_biholar) The confined biholar sheet |
@@ -45510,6 +45510,115 @@ particles: 435 J/m² for 14.5 % of particles, for some 10 J/m² of the glass; Kr
 crack in a thick body: the arms of a specimen hold the front more, unless they are high against the
 spacing of the tough places. No wave.
 
+## 445. The natural frequencies of a part and the masses that it carries (`structures.vibration`, `structures.connections`)
+
+**The question.** A bracket seldom fails by its strength: what sizes it is the frequency of its first
+mode with the instrument that it holds, a mass that weighs thirty times the bracket and whose centre
+of gravity stands away from its faces.
+
+**The modes.** The free vibrations $u\,\cos(2\pi f t)$ of a part held by its supports solve
+
+$$K\,\varphi = \lambda\,M\,\varphi, \qquad \lambda = (2\pi f)^2,$$
+
+with $K$ the stiffness of §200 and $M$ the consistent mass matrix
+$\int \rho\,N_a N_b\,\mathrm{d}V$, on the curved elements too. The shapes have a unit mass,
+$\varphi^T M \varphi = 1$; the participation factor of a mode along an axis $e$ is $\varphi^T M e$,
+and its square the effective mass, whose sum over all the modes is the mass that moves. With
+stresses in MPa, lengths in mm and densities in t/mm³, the frequencies are in hertz.
+
+**A mass away from the faces that bear it.** The faces $S$ have the area $A$ and the centroid $c$;
+$y = x - c$. The rigid motion that follows best their displacements, by least squares over their
+area, has the translation and the rotation
+
+$$t = \frac1A\int_S u\,\mathrm{d}A, \qquad \theta = T^{-1}\int_S y\times u\,\mathrm{d}A, \qquad
+T = \int_S \left(|y|^2 I - y\,y^T\right)\mathrm{d}A,$$
+
+and the point $p$ moves by $u_p = t + \theta\times(p - c) = B\,u$, linear in the displacements of
+the nodes of the faces. A force $F$ at $p$ does the work $F^T B\,u$: the faces bear the nodal forces
+$B^T F$, those of the traction $F/A + (T^{-1}M)\times y$ with $M = (p - c)\times F$. Its resultant
+is $F$ and its moment that of $F$ at $p$. A mass $m$ at $p$ adds $m\,B^T B$ to the mass matrix,
+and weighs on the part by $m\,B^T a$ under an acceleration $a$. The faces deform freely: only their
+mean motion is tied to the point, which adds no stiffness. This is the load-distributing connection
+of the other codes (RBE3, distributing coupling), its weights those of the integrals over the faces,
+so that it does not depend on their mesh. $T$ is singular for the faces of a line only, which are
+refused.
+
+**Solution** (`homogenization.eigen.lowest_modes`). The lowest modes come from the locally optimal
+block preconditioned conjugate gradients (Knyazev 2001): each step takes the Rayleigh-Ritz modes of
+the space of the current shapes, their preconditioned residuals and the last steps, with a
+few guard modes beyond those asked. The space is orthonormalized in the mass by its eigenvectors,
+those of a relative norm below $10^{-14}$ left out, which keeps it independent to the end. The
+preconditioner is the solver of the static analysis: the factorization of $K$, or a cycle of its
+multigrid. $B$ is dense over the faces, and never assembled: the products by $M$ apply it.
+
+A mode is found when its error estimate $r^T P r/\lambda$ is below $10^{-10}$, with
+$r = K\varphi - \lambda M\varphi$ and $P$ the preconditioner. With $P = K^{-1}$ it is the relative
+error of $\lambda$ to the second order, and no residual in another norm stands for it.
+
+A part that its supports leave free keeps rigid motions. They are found from the supports (the six
+rigid motions, on the held components), counted, and kept out of the search by projections in the
+mass; the preconditioner is then that of $K + sM$, $s$ a millionth of the ratio of the diagonals.
+
+**Checked** (`tests/test_vibration_structures.py`):
+
+* the modes of a Laplacian in a box, whose multiple eigenvalues are known, by both preconditioners;
+* a box between frictionless walls: its waves of compression and shear in closed form, multiple
+  frequencies included;
+* the free sphere of Lamb (1881): the first torsional mode at $k_T a = 2.5018$ on a coarse mesh for
+  2.5011, five times, after six rigid motions;
+* a bar with a mass at its end, $x\tan x = \rho A L/m$, the mass away from its face;
+* the effective masses of a bar, which add up to its mass; the connection, which follows any rigid
+  motion exactly, and whose forces have the resultant and the moment of the force at the point;
+* a bar pulled away from its axis: tension and bending in closed form;
+* NAFEMS FV32, a cantilevered tapered membrane (`morphogen verify fv32`): its six frequencies within
+  0.03 % of the reference values, the first converging to 44.617 Hz for 44.623;
+* CalculiX 2.24 on the same mesh, given the connections as equations: a held part with two masses,
+  frequencies within $3\cdot10^{-6}$; a free one, $3\cdot10^{-5}$; the static displacements under
+  gravity with the masses, $4\cdot10^{-6}$.
+
+**CalculiX.** The deck (`write_calculix(..., modes=n)`) writes each connection by equations between
+the nodes of its faces and two nodes of its own, which bear the mean translation and rotation; a
+node with a `MASS` element follows them. The degrees of freedom of the faces that the equations
+eliminate are chosen by a factorization with pivots, for any shape of the faces.
+
+## 446. The brackets of the Text-to-Structure challenge (`interop.t2s`)
+
+**The question.** NASA Goddard publishes problems of real brackets, open to any method: bolts to fix
+them, components to carry, volumes to keep out of, limits of stress, frequency and mass. A design is
+a STEP file. Does it meet the requirements, by the rules of the challenge?
+
+**The analysis** follows its conventions with §445: 10-node tetrahedra, the elements at the bores of
+the fixed bolts 0.15 hole diameters wide, growing by 0.4 of the distance to them; these bores held;
+each component a mass on the bores of its bolts. A static case for each axis, the load factor on the
+components and the bracket, and the modes, share one stiffness and one preconditioner.
+
+The stress at a fixed bore grows with the refinement for ever. The rules leave out what lies within
+0.15 hole diameters of it; the largest von Mises stress is then taken over the other nodes, where
+the stresses of the elements are averaged.
+
+**The bores** are read from the triangles of the CAD faces, not from the names of their surfaces,
+which differ between programs: the cylinders, hollow, on the axis of a bolt, between its nominal
+diameter and a loose fit (ASME B18.2.8). Along 90 generators, the wall of the bore is the union of
+the intervals that its triangles cover. Its full length counts from where the whole turn has entered
+the material: 1.5 nominal diameters of it for a thread, on a sloped face too.
+
+**The volumes** are the CAD kernel's: the design with each obstacle, and with the prism behind each
+mounting slab (a prism 10 mm thick on whose face a bolt stands). The head of a bolt, a cylinder of
+the diameter of a socket head cap screw (ASME B18.3, ISO 4762), is moved along its axis from its
+seat: what it meets is in the way of the bolt and of its tool. A thin ring under it, of a fiftieth
+of the nominal diameter, must be full: the seat is flat and as wide as the head. The numbered size
+12 has no clearance hole in the standard: its thread is checked, its head is not.
+
+**What it does not say.** That a part can be made by the method named (M7) is for its designer to
+show. The organizers check each design with their own model: a margin under the difference between
+two meshes is no margin.
+
+**Checked** (`tests/test_t2s.py`): a plate on a slab, along the axes and turned about an axis that is
+none of them, whose volumes in the obstacles, behind the slab, in the way of the heads and on their
+seats are known in closed form; threads too short, missing bores, two solids; a bore that begins on
+a slope; the static cases against `StructuralProblem.solve`, the reaction of the supports against
+the weight; the eighteen problems of the version 0.56 read (by hand, their files are not here).
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -48789,3 +48898,6 @@ See [specification.md](specification.md#14-references). In addition:
   predictive capacity. *Proc. Natl. Acad. Sci. U.S.A.* 106, 17634–17639.
 * Ledoit, O., Wolf, M. (2004). A well-conditioned estimator for large-dimensional covariance
   matrices. *J. Multivar. Anal.* 88, 365–411.
+* Knyazev, A. V. (2001). Toward the optimal preconditioned eigensolver: locally optimal block
+  preconditioned conjugate gradient method. *SIAM J. Sci. Comput.* 23, 517–541.
+* Lamb, H. (1881). On the vibrations of an elastic sphere. *Proc. London Math. Soc.* s1-13, 189–212.

@@ -110,8 +110,8 @@ LAYERS: tuple[Layer, ...] = (
 THEMES: dict[str, dict[str, tuple[str, ...]]] = {
     "homogenization": {
         "problems and their solvers": (
-            "core", "apparent", "fe", "elements", "solvers", "amg", "anderson", "fft", "kernels",
-            "voxel_fe", "gpu", "xfem", "gaps", "plane", "plane_specimens", "pixels",
+            "core", "apparent", "fe", "elements", "solvers", "eigen", "amg", "anderson", "fft",
+            "kernels", "voxel_fe", "gpu", "xfem", "gaps", "plane", "plane_specimens", "pixels",
             "periodic_element", "dilatation", "fenicsx"),
         "materials and behaviours of the phases": (
             "materials", "behaviours", "crystal", "dislocations", "porous", "laws", "finite",
@@ -189,9 +189,9 @@ STAGES: tuple[Stage, ...] = (
     Stage("share", "Export and compare",
           "convert images, meshes and geometries, run other programs on them, CAD files, "
           "the benchmarks that compare codes, the analysis of parts checked on published "
-          "references",
+          "references, brackets checked against the rules of a challenge",
           ("export", "amitex", "calculix", "code-aster", "opensg", "openfoam", "cad",
-           "benchmark", "verify"),
+           "benchmark", "verify", "t2s"),
           "share"),
     Stage("studies", "Run studies and gather their results",
           "split runs and job arrays, their status and merge, RVE scaling laws, databases "
