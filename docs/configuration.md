@@ -107,7 +107,9 @@ outputs:
                        # layer, hatch, angle, infill, pattern, order: ranks or free, to shorten
                        # the moves between the paths...; the process of printability by default)
 analysis: [volume_fraction, specific_surface, connectivity, phase_fractions, cells]
-                       # on the voxels; on the implicit geometry itself, without voxels:
+                       # on the voxels (the surface of an image one voxel thick: that of its
+                       # walls when the domain is periodic, of an isotropic medium in a box,
+                       # docs/measures.md); on the implicit geometry itself, without voxels:
                        # exact_fraction, exact_surface (with the deviations of their
                        # probes), exact_chords, exact_minkowski (the four densities of a
                        # union of spheres exactly: exact_V_V, exact_S_V, exact_M_V, exact_chi_V),

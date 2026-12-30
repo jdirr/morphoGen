@@ -84,8 +84,9 @@ def test_thermal_permeability_of_slits_and_tubes():
 def test_parameters_of_a_square_array_of_cylinders():
     """Across the cylinders, Rayleigh's field: a tortuosity ``1 + c`` and a viscous length
     ``(1 + c) / 2`` of the thermal one (twice the volume of the pores over the area of
-    their walls); along them a uniform field, and the flow of the Poisson problem."""
-    image = cylinders(48, 0.1)
+    their walls); along them a uniform field, and the flow of the Poisson problem. (A radius of
+    10 pixels: those of a disc of 8.6, on 48, are crossed 3.8 % more often than its circle.)"""
+    image = cylinders(56, 0.1)
     c = float(image.data.mean())
     radius = np.sqrt(c / np.pi)
     out = acoustic_parameters(image, {0: VOID, 1: SOLID}, tol=1e-5)
@@ -140,8 +141,8 @@ def test_closed_and_narrow_pores():
     assert out["tortuosity1"] == 1.0 and np.isinf(out["tortuosity2"])
     assert out["viscous_length2"] == 0.0 and out["permeability2"] == 0.0
     assert out["viscous_length1"] == pytest.approx(3.0, rel=0.35)  # the width of the slit
-    # (walls along the lattice: the worst case of the 13 directions of the area estimate)
-    assert out["thermal_length"] == pytest.approx(3.0, rel=0.1)
+    # (walls along the lattice: the worst case of the four directions of the area estimate)
+    assert out["thermal_length"] == pytest.approx(3.0, rel=0.06)
     with pytest.raises(ValueError, match="no pore"):
         acoustic_parameters(mg.VoxelImage(data, 1.0, periodic=True), pores=5)
     with pytest.raises(ValueError, match="cubic voxels"):

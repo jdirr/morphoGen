@@ -218,15 +218,21 @@ how often each recognizes the structure, and how well it predicts the conductivi
 
 ### The surface of an image one voxel thick
 
-`specific_surface` reads an image one voxel thick by its faces:
+`specific_surface` and `minkowski` read an image one voxel thick in its plane, and so does
+`boundary_density` for the labels of grains (measure `cells`). What the image stands for depends
+on its faces:
 
-| The image | It stands for | `specific_surface` |
-|---|---|---|
-| In a box: a micrograph, one slice of a scan | a section of an isotropic medium | `S_V = 4 L_A / π` |
-| Periodic: the cell of a planar structure or of parallel fibres | a medium that repeats along its thickness | `S_V = L_A` |
+| The image | It stands for | Surface | Integral of mean curvature |
+|---|---|---|---|
+| In a box: a micrograph, one slice of a scan | a section of an isotropic medium | `S_V = 4 L_A / π` | `M_V = 2π χ_A` |
+| Periodic: the cell of a planar structure or of parallel fibres | a medium that does not vary along its thickness | `S_V = L_A` | `M_V = π χ_A` |
 
-`L_A` is the length of the boundaries per unit area. `layer()` keeps the periodicity of the
-volume, so that a layer of a periodic volume is read as a section with `periodic=False`:
+`L_A` is the length of the boundaries per unit area, `χ_A` the Euler characteristic (pieces minus
+holes) per unit area. No section gives the Euler characteristic of a volume: in a box, `χ_V` stays
+that of the voxels, `χ_A` over their thickness; it is zero for a periodic image.
+
+`layer()` keeps the periodicity of the volume, so that a layer of a periodic volume is read as a
+section with `periodic=False`:
 
 ```python
 import morphogen as mg
@@ -237,12 +243,21 @@ volume = model.generate(mg.Domain.cube(24.0, periodic=True), seed=0).voxelize(sh
 section = volume.layer(axis=2)
 print(model.theory()["specific_surface"], specific_surface(volume))  # 0.749, 0.721
 print(specific_surface(section, periodic=False))  # 0.748, from this one section
-print(specific_surface(section))  # 0.575: its walls, repeated along z
+print(specific_surface(section))  # 0.586: its walls, repeated along z
 ```
 
-Walls or parallel fibres in a box are no section of an isotropic medium: take `π/4` of the
-value for them. `minkowski` reads the integral of mean curvature in the same way
-([theory notes](theory.md) §8, §39).
+The measures of configurations and of `morphogen analyze` follow the faces of the image too:
+
+* An image read from a file is in a box, hence a section; only `.npz` keeps the periodicity.
+* A run that studies one layer of a periodic model (`voxels: {section: z}`) gives the surface of
+  its walls, `π/4` of that of an isotropic volume.
+* Walls, parallel fibres or planar cells in a box are no section of an isotropic medium: take `π/4`
+  of `S_V` and of `boundary_density`, and half of `M_V` for them. So it is for the planar lattices
+  of the templates `hat_lattice`, `penrose_lattice` and `scale_rich_network`, and for the marks of
+  `microcracks`.
+
+`describe`, `identify`, `envelope_test` and `parallel_sets` read an image one voxel thick along z
+as a section, whatever its faces ([theory notes](theory.md) §8, §39, §106, §441).
 
 ### Persistent homology
 
