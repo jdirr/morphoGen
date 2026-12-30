@@ -331,40 +331,48 @@ class Weibull(Distribution):
 
 _GAUSS = np.polynomial.legendre.leggauss(32)
 _gauss = lru_cache(maxsize=32)(np.polynomial.legendre.leggauss)
-#: The intervals of ``t = -ln P(X > x)`` of the rule of an unbounded law, up to its largest value
+#: The intervals of ``t = -ln P(X > x)`` of the rule of a law with a tail, up to its largest value
 _TAIL_EDGES = (0.0, 1.0, 5.0, -math.log1p(-TAIL_QUANTILE))
 
 
 def _tail_values(law: Distribution, t) -> np.ndarray:
-    """The values of an unbounded law at ``-ln P(X > x) = t``."""
+    """The values of a law with a tail at ``-ln P(X > x) = t``."""
     if isinstance(law, RadiusOfVolume):
         return law._radius(_tail_values(law.volume, t))
     return law._frozen.isf(np.exp(-np.asarray(t)))
 
 
-def _tail_quadrature(law: Distribution, n: int = 96) -> tuple[np.ndarray, np.ndarray]:
-    """``n`` nodes and weights of ``E[f(X)]`` that reach the largest value drawn of an unbounded
-    law, for the functions that its tail dominates (the volume of a sphere, its square): by
-    Gauss–Legendre in ``t = -ln P(X > x)``, ``n // 3`` nodes on each of three intervals. The
-    quantiles of :meth:`Distribution.quadrature` have equal probabilities and lose what lies
-    beyond the last of them; the rules of the bounded laws, which are Gauss's, are kept."""
-    if isinstance(law, RadiusOfVolume):
-        v, w = _tail_quadrature(law.volume, n)
-        return law._radius(v), w
-    if not hasattr(law, "_frozen"):
-        return law.quadrature(n)
-    x, w = _gauss(n // 3)
-    edges = np.array(_TAIL_EDGES)[:, None]
+def _tail_rule(law: Distribution, n: int, edges) -> tuple[np.ndarray, np.ndarray]:
+    """``n`` Gauss–Legendre nodes in ``t = -ln P(X > x)`` on each interval of the ``edges``."""
+    x, w = _gauss(n)
+    edges = np.array(edges)[:, None]
     half = 0.5 * np.diff(edges, axis=0)
     t = (edges[:-1] + half * (1.0 + x)).ravel()
     w = (half * w).ravel() * np.exp(-t)
     return _tail_values(law, t), w / w.sum()
 
 
+def _tail_quadrature(law: Distribution, n: int = 96) -> tuple[np.ndarray, np.ndarray]:
+    """``n`` nodes and weights of ``E[f(X)]`` that reach the largest value drawn of a law with a
+    tail, for the functions that the tail dominates (the volume of a sphere, its square): by
+    Gauss–Legendre in ``t = -ln P(X > x)``, ``n // 3`` nodes on each of three intervals. The
+    quantiles of :meth:`Distribution.quadrature` have equal probabilities and lose what lies
+    beyond the last of them; the rules of the other laws, which are Gauss's, are kept."""
+    return _tail_rule(law, n // 3, _TAIL_EDGES) if _has_tail(law) else law.quadrature(n)
+
+
+def _level_quadrature(law: Distribution, n: int, levels) -> tuple[np.ndarray, np.ndarray]:
+    """The rule of :func:`_tail_quadrature` for a law with a tail and the functions that jump where
+    the size passes one of the ``levels``: its intervals are cut there."""
+    u = np.minimum(law.cdf(np.asarray(levels, dtype=float)), TAIL_QUANTILE)
+    return _tail_rule(law, n // 3, np.unique(np.append(_TAIL_EDGES, -np.log1p(-u))))
+
+
 def _step_quadrature(law: Distribution, n: int, tail: int) -> tuple[np.ndarray, np.ndarray]:
-    """The rule of an unbounded law for the functions that jump with the size: ``n + tail``
-    cells at most, of a probability of ``1 / n`` (as ``n`` quantiles) and of ``1 / tail`` of the
-    range of ``t = -ln P(X > x)`` at most, up to the largest value; at the mean of ``t`` in each."""
+    """The rule of a law with a tail for the functions that jump with the size anywhere: ``n +
+    tail`` cells at most, of a probability of ``1 / n`` (as ``n`` quantiles) and of ``1 / tail`` of
+    the range of ``t = -ln P(X > x)`` at most, up to the largest value; at the mean of ``t`` in
+    each."""
     edges = np.unique(np.concatenate([-np.log1p(-np.arange(n) / n),
                                       np.linspace(0.0, _TAIL_EDGES[-1], tail + 1)]))  # fmt: skip
     t, d = edges[:-1], np.diff(edges)
@@ -373,16 +381,21 @@ def _step_quadrature(law: Distribution, n: int, tail: int) -> tuple[np.ndarray, 
 
 
 def _has_tail(law: Distribution) -> bool:
-    """Whether a law is unbounded, its largest value that of :data:`TAIL_QUANTILE` only (a
-    normal law cut at ``high`` is bounded)."""
+    """Whether a law has a tail that its own rule, that of its quantiles, misses: the unbounded
+    laws, and the normal laws cut at a largest size."""
+    return _has_tail(law.volume) if isinstance(law, RadiusOfVolume) else hasattr(law, "_frozen")
+
+
+def _is_continuous(law: Distribution) -> bool:
+    """Whether a law has a density, thus no value of a probability of its own."""
     if isinstance(law, RadiusOfVolume):
-        return _has_tail(law.volume)
-    return hasattr(law, "_frozen") and not math.isfinite(getattr(law, "high", math.inf))
+        return _is_continuous(law.volume)
+    return _has_tail(law) or isinstance(law, (Uniform, LSW, PowerLaw))
 
 
 def _tail_sizes(law: Distribution) -> np.ndarray:
     """The sizes at the ends of the three intervals of :func:`_tail_quadrature`, up to the
-    largest (the largest three times for a bounded law): the scales of an unbounded law."""
+    largest: the scales of a law with a tail (the largest three times for the others)."""
     return _tail_values(law, _TAIL_EDGES[1:]) if _has_tail(law) else np.full(3, law.upper())
 
 
@@ -390,7 +403,7 @@ def _size_quadrature(
     law: Distribution, n: int, tail: int | None = None
 ) -> tuple[np.ndarray, np.ndarray]:
     """The rule of ``n`` nodes of the closed forms over the sizes of grains:
-    :func:`_tail_quadrature` (of ``tail`` nodes, ``n`` by default) for an unbounded law, whose
+    :func:`_tail_quadrature` (of ``tail`` nodes, ``n`` by default) for a law with a tail, whose
     few widest grains carry much of the volume, :meth:`Distribution.quadrature` for the
     others."""
     return _tail_quadrature(law, tail or n) if _has_tail(law) else law.quadrature(n)

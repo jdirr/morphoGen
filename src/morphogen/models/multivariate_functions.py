@@ -71,7 +71,14 @@ from typing import ClassVar
 import numpy as np
 
 from morphogen._utils import check_fraction, check_positive
-from morphogen.distributions import _BLOCK, Distribution, _blocks, _has_tail, _tail_sizes
+from morphogen.distributions import (
+    _BLOCK,
+    Distribution,
+    _blocks,
+    _has_tail,
+    _is_continuous,
+    _tail_sizes,
+)
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.kernels.primary import GERMS, PROFILES, combine, combine_points
@@ -83,6 +90,7 @@ from morphogen.models.random_functions import (
     BooleanFunction,
     DeadLeavesFunction,
     DilutionFunction,
+    _heights_between,
     _mean_overlap,
     _mean_transitive,
     _quadrature,
@@ -399,6 +407,26 @@ def _active_names(m: int, rule: str) -> dict[int, str]:
     return names
 
 
+class _Component:
+    """A function of one component as one of several: flat ones take the exact probabilities of
+    every continuous law of heights, bounded ones included, as the joint laws do."""
+
+    def _exact_heights(self, law: Distribution) -> bool:
+        return self.primary == "cylinder" and _is_continuous(law)
+
+
+class _BooleanComponent(_Component, BooleanFunction):
+    """A component of a supremum."""
+
+
+class _DeadLeavesComponent(_Component, DeadLeavesFunction):
+    """A component of functions that hide one another."""
+
+
+class _AlternateComponent(_Component, AlternateFunction):
+    """A component of deposits and pits."""
+
+
 @register
 @dataclass(frozen=True)
 class MultivariateFunction(Model):
@@ -544,12 +572,12 @@ class MultivariateFunction(Model):
         else:
             common["volume_fraction"] = float(self.volume_fractions[i])
         if self.combination == "sup":
-            return BooleanFunction(intensity=intensity, **common)
+            return _BooleanComponent(intensity=intensity, **common)
         if self.combination == "first":
-            return DeadLeavesFunction(**common)
+            return _DeadLeavesComponent(**common)
         if self.combination == "alternate":
-            return AlternateFunction(deposit_fraction=self.deposit_fraction, top=self.top,
-                                     **common)  # fmt: skip
+            return _AlternateComponent(deposit_fraction=self.deposit_fraction, top=self.top,
+                                       **common)  # fmt: skip
         return DilutionFunction(intensity=intensity, **common)
 
     @property
@@ -580,16 +608,11 @@ class MultivariateFunction(Model):
     # -- the joint law at a point -------------------------------------------------------------
 
     def _height_nodes(self, i: int, n: int, *levels) -> tuple[np.ndarray, np.ndarray]:
-        """``n`` nodes of the heights of the component ``i``. The sections of flat functions
-        at ``levels`` only depend on those that the height exceeds: for unbounded heights, one
-        height between each two levels, of its exact probability."""
+        """``n`` nodes of the heights of the component ``i``, or for flat functions the exact
+        rule of their sections at the ``levels`` (:func:`_heights_between`)."""
         law = self.heights[i]
-        if self.primary != "cylinder" or not _has_tail(law):
-            return _quadrature(law, n)
-        z = np.unique(np.clip(levels, 0.0, law.upper()))
-        p = np.diff(np.concatenate([[0.0], law.cdf(z), [1.0]]))
-        between = 0.5 * (np.append(0.0, z) + np.append(z, 2.0 * z[-1] + 1.0))
-        return between[p > 0.0], p[p > 0.0]
+        flat = self.primary == "cylinder" and _is_continuous(law)
+        return _heights_between(law, levels) if flat else _quadrature(law, n)
 
     def _union_measure(self, levels, n: int = 20) -> float:
         """``E[m(max_{i in S} r_i(z_i))]`` over the components ``S`` with a level (None:
@@ -753,17 +776,18 @@ class MultivariateFunction(Model):
             return self._cross(i, j, h, z1, z2)
         return self._bivariate_common(i, j, h, z1, z2)
 
-    def _unbounded(self, i: int, j: int) -> bool:
-        """Whether the radius or a height of the components ``i`` and ``j`` is unbounded."""
+    def _tails(self, i: int, j: int) -> bool:
+        """Whether the law of the radius or of a height of the components ``i`` and ``j`` has a
+        tail."""
         return any(_has_tail(law) for law in (self.radius, self.heights[i], self.heights[j]))
 
     def _pair_nodes(self, i: int, j: int, levels_i, levels_j):
         """Nodes ``(R_i, H_i, R_j, H_j)`` and weights of the primary functions of the
         components ``i`` and ``j`` of a germ, for their sections at the levels of each: one
         radius (common support) or two independent ones (own supports). 16 nodes of each law,
-        48 with an unbounded one unless all are random."""
+        48 when one has a tail unless all are random."""
         common = self.supports == "common"
-        for n in (48, 16) if self._unbounded(i, j) else (16,):
+        for n in (48, 16) if self._tails(i, j) else (16,):
             r, wr = _quadrature(self.radius, n)
             hi, wi = self._height_nodes(i, n, *levels_i)
             hj, wj = self._height_nodes(j, n, *levels_j)
@@ -816,7 +840,7 @@ class MultivariateFunction(Model):
         return (k1h + (k1[0] - k1h) * t[1] + (k1[1] - k1h) * t[0]) / beta
 
     def _bivariate_common(self, i: int, j: int, h, z1: float, z2: float) -> np.ndarray:
-        levels, tail = (float(z1), float(z2)), self._unbounded(i, j)
+        levels, tail = (float(z1), float(z2)), self._tails(i, j)
         r, wr = _quadrature(self.radius, 24 if tail and i != j else 48)
         hi, wi = self._height_nodes(i, 48 if tail else 24, *levels)
         hj, wj = self._height_nodes(j, 48 if tail else 24, *levels)

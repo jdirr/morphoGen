@@ -1,5 +1,6 @@
-"""The closed forms of the models of random sizes: the few widest grains of an unbounded law, which
-the quantiles of equal probability miss, against integrals apart from the rules of the package."""
+"""The closed forms of the models of random sizes: the few widest grains of a law with a tail, which
+the quantiles of equal probability miss, and the sections of flat random functions, which jump with
+the height, against integrals apart from the rules of the package."""
 
 import math
 import tracemalloc
@@ -22,6 +23,8 @@ from morphogen.distributions import (
     Uniform,
     Weibull,
     _has_tail,
+    _is_continuous,
+    _level_quadrature,
     _size_quadrature,
     _step_quadrature,
 )
@@ -35,14 +38,21 @@ from morphogen.models import (
 )
 from morphogen.models.base import model_from_config
 from morphogen.models.composite_leaves import CompositeDeadLeaves
+from morphogen.models.coupled_functions import CoupledAlternateFunction
 from morphogen.models.cox_functions import HierarchicalFunction
 from morphogen.models.deadleaves import DeadLeavesModel
 from morphogen.models.hierarchical_boolean import HierarchicalBoolean
 from morphogen.models.hierarchical_mosaic import HierarchicalMosaic
 from morphogen.models.multivariate_functions import MultivariateFunction
 from morphogen.models.poisson_mosaic import PoissonMosaic
-from morphogen.models.random_functions import BooleanFunction, DeadLeavesFunction, DilutionFunction
+from morphogen.models.random_functions import (
+    AlternateFunction,
+    BooleanFunction,
+    DeadLeavesFunction,
+    DilutionFunction,
+)
 from morphogen.models.sequential import ConditionalDeadLeaves, SequentialCoxBoolean
+from morphogen.models.sequential_functions import SequentialCoxFunction
 from morphogen.models.thick_slice import ThickSlice
 from morphogen.models.varieties import BooleanVarieties
 
@@ -56,17 +66,36 @@ def wide(mean: float = 1.0) -> LogNormal:
     return LogNormal(mean, 0.6 * mean)
 
 
-def scores(law: LogNormal, n: int = 2001) -> tuple[np.ndarray, np.ndarray]:
-    """Values and probabilities of a lognormal law at even scores of the normal law."""
-    z = np.linspace(-7.0, 7.0, n)
+def cut(mean: float = 1.0) -> TruncatedNormal:
+    """A normal law of a deviation of 0.6 times its mean, cut at 0 and at 3 times its mean."""
+    return TruncatedNormal(mean, 0.6 * mean, 0.0, 3.0 * mean)
+
+
+def scores(law: LogNormal | TruncatedNormal, n: int = 2001) -> tuple[np.ndarray, np.ndarray]:
+    """Values and probabilities of a lognormal or of a cut normal law at even scores of the
+    normal law."""
+    if isinstance(law, LogNormal):
+        z = np.linspace(-7.0, 7.0, n)
+        x = np.exp(law.mu + law.sigma * z)
+    else:
+        x = np.linspace(law.low, law.high, n)
+        z = (x - law.loc) / law.scale
     w = np.exp(-0.5 * z * z)
-    return np.exp(law.mu + law.sigma * z), w / w.sum()
+    w[[0, -1]] *= 0.5
+    return x, w / w.sum()
 
 
 def above(law: LogNormal, k: int, z: float) -> float:
     """``E[X^k; X > z]`` of a lognormal law, in closed form."""
     u = (math.log(z) - law.mu) / law.sigma
     return math.exp(k * law.mu + 0.5 * (k * law.sigma) ** 2) * float(ndtr(k * law.sigma - u))
+
+
+def beyond(law, k: int, z: float) -> float:
+    """``E[X^k; X > z]`` of any law from its distribution function alone, by parts."""
+    x = np.linspace(z, law.upper(), 20001)
+    survival = 1.0 - law.cdf(x)
+    return z**k * survival[0] + np.trapezoid(k * x ** (k - 1) * survival, x)
 
 
 def lens(a, b, d):
@@ -80,19 +109,25 @@ def lens(a, b, d):
 
 def test_bounded_laws_keep_their_rules():
     """The nodes of the constant and bounded laws are those of their own rules, to the last
-    digit; a normal law cut at a largest size is one of them."""
+    digit, but for a normal law cut at a largest size, whose rule is that of its quantiles; so
+    are those of the heights of flat functions of one component."""
     for law in (Constant(1.0), Uniform(0.5, 1.5), Discrete((0.6, 1.0, 1.7), (0.3, 0.5, 0.2)),
-                LSW(1.0), PowerLaw(3.0, 0.4, 2.0), TruncatedNormal(1.0, 0.3, 0.2, 1.9),
-                RadiusOfVolume(Uniform(1.0, 5.0))):  # fmt: skip
+                LSW(1.0), PowerLaw(3.0, 0.4, 2.0), RadiusOfVolume(Uniform(1.0, 5.0))):  # fmt: skip
         assert not _has_tail(law)
         for n in (15, 48):
             for a, b in zip(_size_quadrature(law, n, 96), law.quadrature(n), strict=True):
                 np.testing.assert_array_equal(a, b)
+        flat = BooleanFunction(radius=1.0, height=law, primary="cylinder", coverage=1.0,
+                               thresholds=(0.7,))  # fmt: skip
+        (h, v), (x, w) = flat._rules(levels=(0.7,))[1], law.quadrature(512)
+        np.testing.assert_array_equal(h, x)
+        np.testing.assert_array_equal(v, w / np.sum(w))
 
 
 @pytest.mark.parametrize("law", [wide(), Gamma(1.0, 0.6), Weibull(1.7, 1.0),
-                                 TruncatedNormal(1.0, 0.6), RadiusOfVolume(wide(4.0))])  # fmt: skip
-def test_rules_of_unbounded_laws_reach_the_tail(law):
+                                 TruncatedNormal(1.0, 0.6), RadiusOfVolume(wide(4.0)),
+                                 cut()])  # fmt: skip
+def test_rules_of_laws_with_a_tail_reach_it(law):
     """The moments of the volumes and the squared volumes with few nodes; the cells of the
     functions that jump with the size give the probability to exceed each size too."""
     assert _has_tail(law)
@@ -106,6 +141,27 @@ def test_rules_of_unbounded_laws_reach_the_tail(law):
     assert np.all(np.diff(x) > 0.0) and np.sum(w * x**3) == pytest.approx(law.moment(3), rel=2e-3)
     for z in law.quadrature(20)[0]:
         assert np.sum(w[x > z]) == pytest.approx(1.0 - float(law.cdf(z)), abs=1.0 / 512)
+
+
+#: Two laws with a tail, and laws with a density, bounded ones included
+TAILS = {"cut normal": cut(), "lognormal": wide()}
+CONTINUOUS = {"uniform": Uniform(0.5, 1.5), "power law": PowerLaw(3.0, 0.4, 2.0), "LSW": LSW(1.0),
+              "log-uniform": PowerLaw(1.0, 0.4, 2.0),
+              "volumes": RadiusOfVolume(Uniform(1.0, 7.0)), **TAILS}  # fmt: skip
+
+
+@pytest.mark.parametrize("law", TAILS.values(), ids=TAILS)
+def test_rules_cut_at_the_levels(law):
+    """The functions that jump where the size passes a level: ``E[X^k; X > z]`` at two levels,
+    and at levels below the least and beyond the largest size."""
+    x, w = _level_quadrature(law, 96, (1.1, 0.7))
+    for z in (0.7, 1.1):
+        for k in (0, 1, 3):
+            found = np.sum(w[x > z] * x[x > z] ** k)
+            assert found == pytest.approx(beyond(law, k, z), rel=2e-5)
+    for levels in ((-1.0,), (2.0 * law.upper(),)):
+        x, w = _level_quadrature(law, 96, levels)
+        assert np.sum(w * x**3) == pytest.approx(law.moment(3), rel=2e-5)
 
 
 def test_means_by_blocks(monkeypatch):
@@ -178,10 +234,16 @@ def leaves():
                        inner=BooleanSpheres(radius=1.0, volume_fraction=0.5)),
     lambda: component("points"), lambda: component("planes"), lambda: component("lines"),
     spheres_in_cells, cox, leaves,
+    lambda: cylinders(radius=cut(), length=cut(5.0)),
+    lambda: cylinders(radius=cut(), caps="round"),
+    lambda: (float(PoissonFibers(radius=cut(), volume_fraction=P).covariance(0.0)), P),
+    lambda: aggregates(radius=cut(2.0), grain_radius=cut(0.5)),
 ], ids=["cylinders, radius", "cylinders, length", "cylinders, both", "round caps, radius",
         "round caps, both", "Poisson fibres", "aggregates, radius", "aggregates, grains",
         "aggregates cut", "components", "components on planes", "components on lines",
-        "hierarchical", "Cox", "conditional leaves"])  # fmt: skip
+        "hierarchical", "Cox", "conditional leaves", "cylinders, cut normal laws",
+        "round caps, cut normal law", "Poisson fibres, cut normal law",
+        "aggregates, cut normal laws"])  # fmt: skip
 def test_covariance_at_zero_is_the_fraction(found):
     c, p = found()
     assert c == pytest.approx(p, abs=1e-3 * p * (1.0 - p))
@@ -223,7 +285,7 @@ def test_integral_range_of_few_cylinders(caps):
     """When ``p`` tends to 0, the integral range tends to ``E[V²] / E[V]``, ``V = π R² (L + 4 R
     / 3)`` with round caps."""
     for radius, length in ((wide(), Constant(5.0)), (Constant(1.0), wide(5.0)),
-                           (wide(), wide(5.0))):  # fmt: skip
+                           (wide(), wide(5.0)), (cut(), cut(5.0))):  # fmt: skip
         r, l = radius.moment, length.moment
         mean, square = r(2) * l(1), r(4) * l(2)
         if caps == "round":
@@ -233,10 +295,11 @@ def test_integral_range_of_few_cylinders(caps):
         assert few.integral_range() == pytest.approx(math.pi * square / mean, rel=5e-3)
 
 
-def test_dead_leaves_of_random_radii():
+@pytest.mark.parametrize("law", [wide(), cut()], ids=["lognormal", "cut normal"])
+def test_dead_leaves_of_random_radii(law):
     """``C(h) = p² + p q K / (2 K(0) - K)``, ``K(h)`` the mean covariogram of the spheres, and
     its integral range: at 0 the covariance is ``p`` whatever the rule."""
-    law, model = wide(), DeadLeavesModel(radius=wide(), phase_fractions=(1.0 - P, P))
+    model = DeadLeavesModel(radius=law, phase_fractions=(1.0 - P, P))
     r, w = scores(law)
 
     def ratio(h):
@@ -257,7 +320,8 @@ def test_dead_leaves_of_random_radii():
 
 @pytest.mark.parametrize(("radius", "grain"), [(wide(2.0), Constant(0.5)),
                                                (Constant(2.0), wide(0.5)),
-                                               (wide(2.0), wide(0.5))])  # fmt: skip
+                                               (wide(2.0), wide(0.5)),
+                                               (cut(2.0), cut(0.5))])  # fmt: skip
 def test_mean_volume_of_aggregates(radius, grain):
     """The mean volume of an aggregate, by which a volume fraction gives the intensity: the
     points at ``d`` from its centre that a grain of its own covers."""
@@ -283,7 +347,7 @@ def test_mean_volume_of_aggregates_cut_out():
 def test_volume_fraction_of_realizations_of_aggregates():
     """Aggregates of grains of random radii asked at 0.10, which 64 quantiles made at 0.117."""
     model = BooleanAggregates(radius=2.0, grain_radius=wide(0.5), volume_fraction=0.1)
-    domain, rng = mg.Domain.cube(40.0, periodic=True), np.random.default_rng(0)
+    domain, rng = mg.Domain.cube(40.0, periodic=True), np.random.default_rng(24)
     found = [model.generate(domain, seed=s).contains(40.0 * rng.random((20000, 3))).mean()
              for s in range(24)]  # fmt: skip
     error = np.std(found, ddof=1) / math.sqrt(len(found))
@@ -325,10 +389,116 @@ def test_fractions_of_random_functions(primary, radius, height):
     assert made == pytest.approx(P, abs=TOLERANCE)
 
 
-def test_moments_of_a_dilution_function():
+@pytest.mark.parametrize("law", TAILS.values(), ids=TAILS)
+@pytest.mark.parametrize("equal", [True, False], ids=["height = radius", "independent"])
+def test_flat_functions_of_random_heights(law, equal):
+    """The sections of flat functions are the whole supports of the heights above the level: the
+    fraction above the threshold of each model, from the distribution function of the law, and
+    the pair of thresholds at the distance 0."""
+    radius = law if equal else law.scaled(0.8)
+    shape = {"primary": "cylinder", "radius": radius, "height": None if equal else law,
+             "volume_fraction": P}  # fmt: skip
+
+    def share(z):
+        return beyond(law, 3, z) / law.moment(3) if equal else 1.0 - float(law.cdf(z))
+
+    boolean = BooleanFunction(coverage=1.0, **shape)
+    assert boolean.theta * 4.0 / 3.0 * math.pi * radius.moment(3) == pytest.approx(1.0, rel=1e-5)
+    assert -math.expm1(-share(boolean.field_thresholds()[0])) == pytest.approx(P, abs=1e-5)
+    assert float(boolean.excursion_covariance(0.0)) == pytest.approx(P, abs=1e-5)
+    dead = DeadLeavesFunction(**shape)
+    z = float(dead.field_thresholds()[0])
+    assert share(z) == pytest.approx(P, abs=1e-5)
+    assert float(dead.bivariate(0.0, z, z)) == pytest.approx(P, abs=1e-5)
+    turns = AlternateFunction(deposit_fraction=0.4, **shape)
+    z = float(turns.field_thresholds()[0])
+    up, down = 0.4 * share(z), 0.6 * share(turns.top_level - z)
+    assert up / (up + down) == pytest.approx(P, abs=1e-5)
+    assert float(turns.bivariate(0.0, z, z)) == pytest.approx(P, abs=1e-5)
+    mean = Constant(0.75 / math.pi / radius.moment(3))  # one support over a point
+    cells = HierarchicalFunction(cell_intensity=0.01, intensity=mean, **shape)
+    z = float(cells.field_thresholds()[0])
+    assert -math.expm1(-share(z)) == pytest.approx(P, abs=1e-5)
+    assert 1.0 - float(cells.bivariate(0.0, z, z)[0]) == pytest.approx(P, abs=TOLERANCE)
+
+
+@pytest.mark.parametrize("law", CONTINUOUS.values(), ids=CONTINUOUS)
+def test_pairs_of_flat_functions(law):
+    """The fraction asked, and two points at a distance ``h`` at two levels, for supports of a
+    radius of 1: a support over one point holds the other with the probability ``k``, and the
+    functions that raise or lower one of them or both follow from the distribution function of
+    the heights alone. Components of several, and functions alone for a law with a tail."""
+    h, one = 0.7, {"primary": "cylinder", "radius": 1.0}
+    k = 1.0 - 0.75 * h + h**3 / 16.0
+    several = {**one, "heights": (law, law.scaled(0.8)), "volume_fractions": (P, P)}
+    models = [MultivariateFunction(combination=kind, **more, **several).component(0)
+              for kind, more in (("sup", {"coverage": 1.0}), ("first", {}),
+                                 ("alternate", {"deposit_fraction": 0.4}))]  # fmt: skip
+    if _has_tail(law):
+        one.update(height=law, volume_fraction=P)
+        models += [BooleanFunction(coverage=1.0, **one), DeadLeavesFunction(**one),
+                   AlternateFunction(deposit_fraction=0.4, **one)]  # fmt: skip
+    for model in models:
+        t = float(model.field_thresholds()[0])
+        z = t * np.array([1.0, 0.8, 1.1])
+        above, *up = 1.0 - law.cdf(z)
+        if isinstance(model, BooleanFunction):
+            above = -math.expm1(-above)
+            exact = math.exp(-up[0] - (1.0 - k) * up[1])
+        elif isinstance(model, DeadLeavesFunction):
+            exact = (k * up[1] + 2.0 * (1.0 - k) * up[0] * up[1]) / (2.0 - k)
+        else:
+            up, down = 0.4 * (1.0 - law.cdf(z)), 0.6 * (1.0 - law.cdf(model.top_level - z))
+            above, *alone = up / (up + down)  # at each point
+            both, first, second = k * up[2], up[1] - k * up[2], (1.0 - k) * up[2]  # raised
+            lowered = down[1] + down[2] - k * down[1]
+            exact = both + first * alone[1] + second * alone[0]
+            exact /= both + first + second + lowered
+        assert above == pytest.approx(P, abs=1e-5)
+        assert model.bivariate(h, *z[1:]) == pytest.approx(exact, abs=1e-9)
+
+
+@pytest.mark.parametrize("law", CONTINUOUS.values(), ids=CONTINUOUS)
+def test_pairs_of_two_flat_components(law):
+    """A component at each point, on common supports, of independent heights."""
+    h, laws = 0.7, (law, law.scaled(0.8))
+    k = 1.0 - 0.75 * h + h**3 / 16.0
+    a, b = 1.0 - law.cdf(0.9), 1.0 - laws[1].cdf(0.7)
+    shape = {"radius": 1.0, "primary": "cylinder", "heights": laws, "thresholds": (0.9, 0.7)}
+    model = MultivariateFunction(combination="sup", coverage=1.0, **shape)
+    exact = math.exp(-a - b + k * a * b)
+    assert model.bivariate(0, 1, h, 0.9, 0.7) == pytest.approx(exact, abs=1e-9)
+    model = MultivariateFunction(combination="first", **shape)
+    assert model.bivariate(0, 1, h, 0.9, 0.7) == pytest.approx(a * b, abs=1e-9)
+
+
+@pytest.mark.parametrize("law", TAILS.values(), ids=TAILS)
+def test_shares_of_flat_functions(law):
+    """The heights of flat functions above a level in the models of two kinds of germs, from
+    the distribution functions of the heights: the shares of a Cox function, and the exceedance
+    of an alternate function whose pits are the deposits upside down."""
+    other = law.scaled(0.8)
+    grains = SequentialCoxBoolean(radius_2=1.0, coverage_2=1.0, coverage_1=0.5)
+    cox = SequentialCoxFunction(grains=grains, heights=(law, other), primary="cylinder",
+                                volume_fraction=P)  # fmt: skip
+    z = np.array([0.7, 0.9])
+    for found, height in zip(cox.shares(z), (law, other), strict=True):
+        np.testing.assert_allclose(found, 1.0 - height.cdf(z), rtol=0.0, atol=1e-12)
+    model = CoupledAlternateFunction(radius=other, height=law, primary="cylinder",
+                                     volume_fraction=P)  # fmt: skip
+    z = float(model.field_thresholds()[0])
+    up = model.deposit_fraction * model.coverage * (1.0 - float(law.cdf(z)))
+    down = (1.0 - model.deposit_fraction) * model.coverage
+    down *= 1.0 - float(law.cdf(model.top_level - z))
+    start = math.exp(-up - down) * (model._start()[0] >= z)
+    exact = -math.expm1(-up - down) * up / (up + down) + start
+    assert exact == pytest.approx(P, abs=1e-6)
+
+
+@pytest.mark.parametrize("law", [wide(), cut()], ids=["lognormal", "cut normal"])
+def test_moments_of_a_dilution_function(law):
     """``E Z = θ E[R⁴] π / 3`` and ``Var Z = θ E[R⁵] 2π / 15`` of cones as high as wide."""
-    model = DilutionFunction(radius=wide(), coverage=1.0, thresholds=(0.5,))
-    theory, law = model.theory(), wide()
+    theory = DilutionFunction(radius=law, coverage=1.0, thresholds=(0.5,)).theory()
     theta = 1.0 / (4.0 / 3.0 * math.pi * law.moment(3))
     mean, variance = theta * law.moment(4) * math.pi / 3, theta * law.moment(5) * 2 * math.pi / 15
     assert theory["field_mean"] == pytest.approx(mean, rel=1e-3)
@@ -340,11 +510,16 @@ def test_phases_of_functions_of_several_components():
     flat functions; nested ones on a common support, where the radius cancels out; and with
     supports of their own, the joint law at a point that of the pair at the distance 0."""
     heights, fractions = (wide(), wide(0.8)), {"volume_fractions": (P, P)}
-    flat = MultivariateFunction(radius=1.0, primary="cylinder", heights=heights,
-                                combination="first", **fractions)  # fmt: skip
-    a, b = (float(law.cdf(z)) for law, z in zip(heights, flat.field_thresholds(), strict=True))
-    exact = (a * b, (1.0 - a) * b, a * (1.0 - b), (1.0 - a) * (1.0 - b))
-    np.testing.assert_allclose(flat.phase_fractions(), exact, rtol=0.0, atol=1e-6)
+    assert not any(map(_is_continuous, (Constant(1.0), Discrete((1.0, 2.0), (0.5, 0.5)))))
+    for law in CONTINUOUS.values():
+        laws = (law, law.scaled(0.8))
+        flat = MultivariateFunction(radius=1.0, primary="cylinder", heights=laws,
+                                    combination="first", **fractions)  # fmt: skip
+        z = flat.field_thresholds()
+        a, b = (float(height.cdf(t)) for height, t in zip(laws, z, strict=True))
+        exact = (a * b, (1.0 - a) * b, a * (1.0 - b), (1.0 - a) * (1.0 - b))
+        np.testing.assert_allclose(flat.phase_fractions(), exact, rtol=0.0, atol=1e-6)
+        assert float(np.ravel(flat.bivariate(0, 1, 0.0, *z))[0]) == pytest.approx(exact[3])
     for combination in ("sup", "first", "alternate"):
         shape = {"radius": wide(), "heights": (1.0, 0.8), "combination": combination, **fractions}
         if combination == "sup":

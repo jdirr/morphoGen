@@ -274,9 +274,9 @@ class BooleanCylinders(Model):
     def _covariogram(self, h, angle) -> np.ndarray:
         """``E_{r,l}[K]`` at the distances ``h`` and angles ``angle`` to the axis
         (broadcasting): ``(l - h cos b)+ lens(h sin b)`` for cylinders, the expectations over
-        the lengths and the radii apart (rules of 32 nodes, which reach the tail of unbounded
-        laws); the integral of the lens of the sections for spherocylinders (6 nodes of each
-        law), or, when a law is unbounded, that of the cylinders and what the caps add to it."""
+        the lengths and the radii apart (rules of 32 nodes, which reach the tail of a law that
+        has one); the integral of the lens of the sections for spherocylinders (6 nodes of each
+        law), or, when a law has a tail, that of the cylinders and what the caps add to it."""
         along, across = h * np.cos(angle), h * np.sin(angle)
         capsules = self.caps == "round"
         if not capsules or _has_tail(self.radius) or _has_tail(self.length):
@@ -336,8 +336,8 @@ class BooleanCylinders(Model):
     def integral_range(self) -> float:
         """``A3 = int (C(h) - p^2) dh / (p q)`` over the space: ``4 pi int h^2 (C̄(h) - p^2)
         dh / (p q)``, ``C̄`` the covariance averaged over the directions (96 Gauss-Legendre
-        distances up to the largest extent of a fibre, 32 on each of three intervals for
-        unbounded laws); the mean volume of the fibres weighted by their volumes, ``E[V^2] /
+        distances up to the largest extent of a fibre, 32 on each of three intervals for laws
+        with a tail); the mean volume of the fibres weighted by their volumes, ``E[V^2] /
         E[V]``, as ``p -> 0``."""
         theta = self.theta
         q = math.exp(-theta * self.mean_grain_volume)

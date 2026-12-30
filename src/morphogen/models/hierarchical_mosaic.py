@@ -184,7 +184,7 @@ class HierarchicalMosaic(Model):
 
     def _nodes(self, n: int = 32) -> tuple[np.ndarray, np.ndarray]:
         """The nodes and weights of a quadrature over the law of the parameter, up to the tail
-        of an unbounded one if ``inner`` admits its largest value (a volume fraction may not)."""
+        of a law that has one if ``inner`` admits its largest value (a volume fraction may not)."""
         x, w = _size_quadrature(self.law, n)
         try:
             replace(self.inner, **{self.parameter: float(np.max(x))})

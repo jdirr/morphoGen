@@ -66,6 +66,7 @@ from morphogen.distributions import (
     Distribution,
     _blocks,
     _has_tail,
+    _level_quadrature,
     _size_quadrature,
     _step_quadrature,
 )
@@ -99,12 +100,21 @@ _GL_X, _GL_W = 0.5 * (_GL_X + 1.0), 0.5 * _GL_W
 @lru_cache(maxsize=256)
 def _quadrature(law: Distribution, n: int, cells=None) -> tuple[np.ndarray, np.ndarray]:
     """Nodes and normalized weights of a law (cached: the rules of many nodes are slow), up to
-    the largest value of an unbounded one: by ``cells`` (:func:`_step_quadrature`) for the
-    heights of flat functions, whose sections jump with them."""
-    tail = cells is not None and _has_tail(law)
-    x, w = _step_quadrature(law, *cells) if tail else _size_quadrature(law, n)
+    the largest value of a law with a tail; by ``cells`` (:func:`_step_quadrature`) for functions
+    that jump anywhere."""
+    x, w = _size_quadrature(law, n) if cells is None else _step_quadrature(law, *cells)
     x, w = np.asarray(x, dtype=float), np.asarray(w, dtype=float)
     return x, w / np.sum(w)
+
+
+def _heights_between(law: Distribution, levels) -> tuple[np.ndarray, np.ndarray]:
+    """Nodes and weights of the heights of flat functions for their sections at the ``levels``,
+    which only depend on those that the height exceeds: one height between each two levels, of
+    its exact probability (a continuous law)."""
+    z = np.unique(np.clip(levels, 0.0, law.upper()))
+    p = np.diff(np.concatenate([[0.0], law.cdf(z), [1.0]]))
+    x = 0.5 * (np.append(0.0, z) + np.append(z, 2.0 * z[-1] + 1.0))
+    return x[p > 0.0], p[p > 0.0]
 
 
 def _mean_over(term, x, w, width: int = 1):
@@ -224,8 +234,10 @@ def _mean_union(germs: str, h, r1, r2, w):
 def _mean_shares(primary: str, exponent: float, radius, height, z, strict: bool):
     """``E[m(R f^-1(z / H))] / E[m(R)]`` about points, ``H`` independent of ``R``: the mean share
     of a support where ``H f`` exceeds ``z`` (``>``; ``>=`` unless ``strict``)."""
-    h, wh = _quadrature(height, 48, (2560, 64) if primary == "cylinder" else None)
-    # the radius cancels out: one is enough for the many cells of unbounded heights
+    if primary == "cylinder" and _has_tail(height):  # whole supports or nothing
+        return 1.0 - height.cdf(z)
+    h, wh = _quadrature(height, 48)
+    # the radius cancels out: one is enough for the heights that reach a tail
     r, wr = (np.ones(1), np.ones(1)) if _has_tail(height) else _quadrature(radius, 48)
     r, v = r.reshape(-1, 1, 1), wr.reshape(-1, 1, 1)
 
@@ -631,24 +643,37 @@ class _PrimaryModel(Model):
         height is the radius)."""
         return self.radius, self.height
 
-    def _rules(self, laws=None, n: int = 48, sections: bool = True):
+    def _exact_heights(self, law: Distribution) -> bool:
+        """Whether the sections take the exact probabilities of the ``law`` of the heights to
+        exceed the levels: those of flat functions, which are whole supports or nothing, for a
+        law with a tail (the others keep their rules)."""
+        return self.primary == "cylinder" and _has_tail(law)
+
+    def _rules(self, laws=None, n: int = 48, levels=None):
         """Nodes and weights of the radius, and of the height (None: the height is the radius)
-        of the primary functions (``laws``: those of the model by default), for the
-        ``sections`` or for the supports and the moments alone."""
+        of the primary functions (``laws``: those of the model by default), for their sections at
+        the ``levels`` (None: at any), or for the supports and the moments alone (``()``)."""
         radius, height = self._laws() if laws is None else laws
         if self.primary != "cylinder":
             return _quadrature(radius, n), None if height is None else _quadrature(height, n)
-        # the sections of cylinders jump with the height: many nodes over its law, the more
-        # when the height is the radius (the jumps are weighted by the supports)
-        if height is None:
-            return _quadrature(radius, 512, (4096, 8192) if sections else None), None
-        return _quadrature(radius, n), _quadrature(height, 512, (2560, 64) if sections else None)
+        # the sections of flat functions jump with the height: rules cut at the levels, or many
+        # cells, the more when the height is the radius (the jumps are weighted by the supports)
+        law, cells = (radius, (4096, 8192)) if height is None else (height, (2560, 64))
+        if levels == () or not self._exact_heights(law):
+            rule = _quadrature(law, 512)
+        elif levels is None:
+            rule = _quadrature(law, 512, cells)
+        elif height is None:
+            rule = _level_quadrature(law, 96, levels)
+        else:
+            rule = _heights_between(law, levels)
+        return (rule, None) if height is None else (_quadrature(radius, n), rule)
 
-    def _nodes(self, laws=None, n: int = 48, sections: bool = True):
+    def _nodes(self, laws=None, n: int = 48, levels=None):
         """Nodes ``(R, H)`` and weights of the joint law of the primary functions (``laws``:
         radius and height, those of the model by default; ``H = R`` without a law of heights,
-        independent otherwise)."""
-        (r, w), heights = self._rules(laws, n, sections)
+        independent otherwise), for the ``levels`` of :meth:`_rules`."""
+        (r, w), heights = self._rules(laws, n, levels)
         if heights is None:
             return r, r.copy(), w
         h, v = heights
@@ -662,21 +687,22 @@ class _PrimaryModel(Model):
     def _mean_section(self, z, strict: bool = True, laws=None) -> np.ndarray:
         """``E[m(r(z))]``: the mean measure of the sections at the levels ``z``."""
         radius, height = self._laws() if laws is None else laws
-        if self.primary == "cylinder" and _has_tail(radius if height is None else height):
-            # whole supports: the sums over the cells (increasing) of the heights above z
-            (x, w), heights = self._rules(laws)
-            k = w * measure(self.germs, x)
-            if heights is not None:
-                x, k = heights[0], heights[1] * np.sum(k)
-            above = np.append(np.cumsum(k[::-1])[::-1], 0.0)
-            return above[np.searchsorted(x, z, side="right" if strict else "left")]
+        if self._exact_heights(radius if height is None else height):
+            # whole supports, of the heights above z
+            (x, w), _ = self._rules(laws, levels=())
+            support = np.sum(w * measure(self.germs, x))
+            if height is not None:
+                return support * (1.0 - height.cdf(z))
+            (x, w), _ = self._rules(laws)  # in a cell, linear in the probability to exceed z
+            p, k = (np.append(0.0, np.cumsum(v[::-1])) for v in (w, w * measure(self.germs, x)))
+            return support * np.interp(1.0 - radius.cdf(z), p, k / k[-1])
         R, H, w = self._nodes(laws)
         return _mean_over(lambda s: measure(self.germs, self._section(s[:, 0], R, H, strict)), z, w)
 
     def mean_support(self) -> float:
         """``E[m(R)]``: the mean measure of the supports (about a point, orthogonal to the
         germs)."""
-        R, _, w = self._nodes(sections=False)
+        R, _, w = self._nodes(levels=())
         return float(np.sum(w * measure(self.germs, R)))
 
     def max_height(self) -> float:
@@ -878,7 +904,7 @@ class BooleanFunction(_PrimaryModel):
     def bivariate(self, h, z1, z2) -> np.ndarray:
         """``P(S(x) <= z_1, S(x + h) <= z_2)`` of the supremum (9.7, 9.10): ``exp(-θ E[m(r_1) +
         m(r_2) - J(h; r_1, r_2)])``."""
-        R, H, w = self._nodes()
+        R, H, w = self._nodes(levels=(z1, z2))
         r1 = self._section(float(z1), R, H)
         r2 = self._section(float(z2), R, H)
         out = np.exp(-self.theta * _mean_union(self.germs, h, r1, r2, w))
@@ -891,7 +917,7 @@ class BooleanFunction(_PrimaryModel):
             f = float(self.distribution(t))
             return 1.0 - 2.0 * f + self.bivariate(h, t, t)
         # Z = -S > t  <=>  S < -t: the complement of the sections {S >= -t} of the supremum
-        R, H, w = self._nodes()
+        R, H, w = self._nodes(levels=(-t,))
         r = self._section(-t, R, H, strict=False)
         return np.exp(-self.theta * _mean_union(self.germs, h, r, r, w))
 
@@ -899,7 +925,7 @@ class BooleanFunction(_PrimaryModel):
         """``P(S_∨(B_ρ) <= z)`` (9.8): the supremum over a ball of radius ``ρ`` (a disc in the
         plane orthogonal to lines, a segment along the normal of planes), ``exp(-θ E[m(r(z) +
         ρ)])`` over the functions above ``z``."""
-        R, H, w = self._nodes()
+        R, H, w = self._nodes(levels=(z,))
         r = self._section(np.asarray(float(z)), R, H)
         reach = np.where(H > z, r + float(rho), 0.0)
         return float(np.exp(-self.theta * np.sum(w * measure(self.germs, reach))))
@@ -965,8 +991,7 @@ class DeadLeavesFunction(_PrimaryModel):
         """``P(Z > z)`` (``>=`` unless ``strict``), (11.75): ``E[m(r(z))] / E[m(R)]`` times the
         covered fraction."""
         z = np.asarray(z, dtype=float)
-        R, _, w = self._nodes()
-        t = self._mean_section(z, strict) / np.sum(w * measure(self.germs, R))
+        t = self._mean_section(z, strict) / self.mean_support()
         out = self._covered() * t
         return np.where(z < 0.0, 1.0, out) if strict else np.where(z <= 0.0, 1.0, out)
 
@@ -979,7 +1004,7 @@ class DeadLeavesFunction(_PrimaryModel):
         if self.coverage is not None:
             raise NotImplementedError("dead_leaves_function: the bivariate law of a complete "
                                       "coverage")  # fmt: skip
-        R, H, w = self._nodes()
+        R, H, w = self._nodes(levels=(z1, z2))
         r1 = self._section(float(z1), R, H)
         r2 = self._section(float(z2), R, H)
         g = self.germs
@@ -994,7 +1019,7 @@ class DeadLeavesFunction(_PrimaryModel):
     def same_function_probability(self, h) -> np.ndarray:
         """``r / (2 - r)``, ``r = E[J(h; R, R)] / E[m(R)]``: ``x`` and ``x + h`` see the same
         function (complete coverage)."""
-        R, _, w = self._nodes(sections=False)
+        R, _, w = self._nodes(levels=())
         k = _mean_overlap(self.germs, h, R, R, w)
         k0 = np.sum(w * measure(self.germs, R))
         return k / (2.0 * k0 - k)
@@ -1002,7 +1027,7 @@ class DeadLeavesFunction(_PrimaryModel):
     def infimum_on_ball(self, rho: float, z: float) -> float:
         """``P(Z_∧(B_ρ) > z)`` (11.95), complete coverage, for profiles vanishing on the edge
         of their support (power, sphere): ``E[m(r(z) - ρ)] / E[m(R + ρ)]``."""
-        R, H, w = self._nodes()
+        R, H, w = self._nodes(levels=(z,))
         r = self._section(np.asarray(float(z)), R, H)
         num = np.sum(w * measure(self.germs, r - float(rho)))
         return float(num / np.sum(w * measure(self.germs, R + float(rho))))
@@ -1052,7 +1077,7 @@ class DeadLeavesFunction(_PrimaryModel):
                                  seed_info=seed_info)  # fmt: skip
 
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
-        R, H, w = self._nodes(sections=False)
+        R, H, w = self._nodes(levels=())
         k = measure(self.germs, R)
         weights = w * k / np.sum(w * k)  # the functions seen: weighted by their supports
         m1 = _unit_integral(self.germs, self.primary, self.profile_exponent, 1)
@@ -1210,8 +1235,8 @@ class AlternateFunction(_PrimaryModel):
     def bivariate(self, h, z1, z2) -> np.ndarray:
         """``P(Z(x) > z_1, Z(x + h) > z_2)`` (13.14)."""
         p = self.deposit_fraction
-        R, H, w = self._nodes()
-        Ra, Ha, wa = self._nodes(self._pits())
+        R, H, w = self._nodes(levels=(z1, z2))
+        Ra, Ha, wa = self._nodes(self._pits(), levels=(self.top_level - z1, self.top_level - z2))
         g = self.germs
         a = [self._section(np.asarray(float(z)), R, H) for z in (z1, z2)]
         b = [self._section(np.asarray(self.top_level - float(z)), Ra, Ha, strict=False)
@@ -1339,7 +1364,7 @@ class DilutionFunction(_PrimaryModel):
 
     def mean(self) -> float:
         """``E[Z] = θ E[H R^k] ∫ f`` (15.8), ``k`` the dimension orthogonal to the germs."""
-        R, H, w = self._nodes(sections=False)
+        R, H, w = self._nodes(levels=())
         k = {"points": 3, "lines": 2, "planes": 1}[self.germs]
         return float(self.theta * np.sum(w * H * R**k)
                      * _unit_integral(self.germs, self.primary, self.profile_exponent))  # fmt: skip
@@ -1347,7 +1372,7 @@ class DilutionFunction(_PrimaryModel):
     def covariance(self, h) -> np.ndarray:
         """The centred covariance ``θ E[g(h)]`` (15.10), ``g`` the transitive covariogram of the
         primary function (averaged over the directions of the varieties)."""
-        R, H, w = self._nodes(sections=False)
+        R, H, w = self._nodes(levels=())
         k = {"points": 3, "lines": 2, "planes": 1}[self.germs]
         return self.theta * _mean_transitive(self.germs, self.primary, self.profile_exponent, h,
                                              R, w * H * H * R**k)  # fmt: skip
@@ -1358,7 +1383,7 @@ class DilutionFunction(_PrimaryModel):
         order = int(order)
         if order < 1:
             raise ValueError("order: 1 or more")
-        R, H, w = self._nodes(sections=False)
+        R, H, w = self._nodes(levels=())
         k = {"points": 3, "lines": 2, "planes": 1}[self.germs]
         unit = _unit_integral(self.germs, self.primary, self.profile_exponent, order)
         return float(self.theta * np.sum(w * H**order * R**k) * unit)
@@ -1376,7 +1401,7 @@ class DilutionFunction(_PrimaryModel):
         """``P(N(x) = m, N(x + h) = m)`` for the number ``N`` of supports covering a point (15.20,
         §15.9.4): ``N(x) = U + W``, ``N(x + h) = V + W``, ``W`` Poisson of mean ``a = θ E[J(h; R,
         R)]``, ``U``, ``V`` of mean ``c - a``."""
-        R, _, w = self._nodes(sections=False)
+        R, _, w = self._nodes(levels=())
         h = np.asarray(h, dtype=float)
         a = self.theta * _mean_overlap(self.germs, h, R, R, w)
         b = self.mean_coverage - a
@@ -1396,7 +1421,7 @@ class DilutionFunction(_PrimaryModel):
         if self.germs != "points":
             raise NotImplementedError("count_trivariate: supports about points")
         h1, h2 = np.asarray(h1, dtype=float).reshape(3), np.asarray(h2, dtype=float).reshape(3)
-        R, _, w = self._nodes(sections=False)
+        R, _, w = self._nodes(levels=())
         u = qmc.Sobol(3, scramble=True, seed=1521).random(2**14)
         v = 2.0 * u - 1.0
         v = v[np.einsum("ij,ij->i", v, v) <= 1.0]  # uniform in the unit ball
@@ -1444,7 +1469,7 @@ class DilutionFunction(_PrimaryModel):
 
     def level_on_ball(self, rho: float, m: int) -> float:
         """``P(B_ρ ⊂ A_m)`` (15.23): every grain hitting the ball covers it, and ``m`` do."""
-        R, _, w = self._nodes(sections=False)
+        R, _, w = self._nodes(levels=())
         inner = self.theta * float(np.sum(w * measure(self.germs, R - float(rho))))
         outer = self.theta * float(np.sum(w * measure(self.germs, R + float(rho))))
         return inner**m / math.factorial(int(m)) * math.exp(-outer)
