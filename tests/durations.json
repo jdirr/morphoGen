@@ -94,6 +94,7 @@
   "test_fracture_inelastic.py": {"fast": 50, "slow": 28},
   "test_fracture_morphology.py": {"fast": 9, "slow": 72},
   "test_friction.py": {"fast": 17, "slow": 12},
+  "test_front_bridges.py": {"fast": 90, "slow": 23},
   "test_function_tessellation.py": {"fast": 29, "slow": 16},
   "test_function_tessellation_compact.py": {"fast": 31, "slow": 42},
   "test_gaps.py": {"fast": 22},

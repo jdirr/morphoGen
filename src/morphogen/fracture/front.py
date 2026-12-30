@@ -78,7 +78,8 @@ tough as the rest, to 2 % for triangles, and 1 to 3 % less for discs six times a
 energies, the squares of the ratios of ``K``. From some 8 times on (:data:`ROUND`) a front goes
 round the tough places and leaves them behind, unbroken islands that are out of the reach of this
 one: the ``toughness``, that of a front that breaks everything, is then a rough estimate, too high
-where the tough places are sparse. A crack free to leave its plane needs less: its least energy
+where the tough places are sparse (:mod:`morphogen.fracture.front_bridges` follows such fronts, a
+hundred times slower). A crack free to leave its plane needs less: its least energy
 (:mod:`morphogen.fracture.crack_energy`) is a lower bound without any pinning, and the front held in
 the plane an upper estimate.
 
@@ -551,7 +552,7 @@ class CrackFrontProblem:
         that of the voxels along the interfaces. ``options``: ``kernel``, ``periodic`` and
         ``edges`` (default: as the image, ``"mirror"`` when it is not periodic)."""
         return _Sections(image, toughness, interfaces, grains, orientations).problem(
-            normal, growth, index, **options
+            normal, growth, index, cls, **options
         )
 
     # -- the elasticity --
@@ -775,6 +776,11 @@ class CrackFrontProblem:
         sub = self._sub(step)
         return 2.0 * self._supplied(sub, given) - self._supplied(sub // 2, given)
 
+    def _measured(self, stiffness, step) -> tuple[np.ndarray, bool, float]:
+        """:meth:`measured`, whether the growth is steady, and the length of the zone that bridges
+        hold behind the front (one that breaks all: always, and none)."""
+        return self.measured(stiffness, step=step), True, 0.0
+
     def strips(self, count: int) -> list[CrackFrontProblem]:
         """The plane cut across the front into ``count`` specimens of the same width, whose fronts
         meet their free faces at a right angle."""
@@ -871,7 +877,8 @@ class _Sections:
         self.solid = _Voxels(image, toughness, interfaces, grains, orientations)
         self.image = self.solid.image
 
-    def problem(self, normal: str, growth: str, index=None, **options) -> CrackFrontProblem:
+    def problem(self, normal: str, growth: str, index=None, kind=CrackFrontProblem,
+                **options) -> CrackFrontProblem:  # fmt: skip
         if normal not in ("x", "y", "z"):
             raise ValueError(f"normal: 'x', 'y' or 'z', got {normal!r}")
         along = str(growth)[-1:]
@@ -888,11 +895,22 @@ class _Sections:
         spacing = [float(self.image.spacing["xyz".index(c)]) for c in axes]
         options.setdefault("periodic", bool(self.image.periodic))
         options.setdefault("edges", "periodic" if self.image.periodic else "mirror")
-        problem = CrackFrontProblem(gamma, spacing=spacing,
-                                    growth=growth.replace(along, "xy"[axes.index(along)]),
-                                    **options)  # fmt: skip
+        options["growth"] = growth.replace(along, "xy"[axes.index(along)])
+        problem = kind(gamma, spacing=spacing, **options)
         problem.growth = growth
         return problem
+
+
+def _kind(bridges: bool) -> type[CrackFrontProblem]:
+    """The fronts that break all, or those that leave ``bridges`` behind."""
+    from morphogen.fracture.front_bridges import BridgedFrontProblem
+
+    return BridgedFrontProblem if bridges else CrackFrontProblem
+
+
+def _longer(periodic: bool) -> str:
+    """What a front whose resistance still rises at the end of its path asks for."""
+    return "more 'periods'" if periodic else "a longer map: the bridges hold half of this one"
 
 
 def _each(work, items) -> list:
@@ -928,6 +946,10 @@ class PlaneToughness:
         toughness.
     measured
         The toughness that specimens of each relative stiffness given measure, a row by plane.
+    steady, zone
+        For fronts that leave bridges behind, whether the resistance of each plane has stopped
+        rising (otherwise its toughness is that reached so far), and the length of the zone behind
+        the front that its bridges hold; None for those that break all.
     """
 
     normal: str
@@ -936,6 +958,8 @@ class PlaneToughness:
     toughness: np.ndarray = field(repr=False)
     mean: np.ndarray = field(repr=False)
     measured: np.ndarray = field(repr=False)
+    steady: np.ndarray | None = field(repr=False, default=None)
+    zone: np.ndarray | None = field(repr=False, default=None)
 
     @property
     def average(self) -> float:
@@ -948,7 +972,7 @@ class PlaneToughness:
         return float(self.toughness.min())
 
     def to_dict(self) -> dict:
-        return {
+        out = {
             "normal": self.normal,
             "growth": self.growth,
             "average": self.average,
@@ -958,6 +982,9 @@ class PlaneToughness:
             "mean": [float(v) for v in self.mean],
             "measured": self.measured.tolist(),
         }
+        if self.steady is not None:
+            out.update(steady=self.steady.tolist(), zone=self.zone.tolist())
+        return out
 
 
 def _contrast(solid, normals) -> float:
@@ -978,7 +1005,7 @@ def _contrast(solid, normals) -> float:
 
 def front_toughness(image, toughness, normals=("x", "y", "z"), *, planes: int = 8,
                     backwards: bool = False, stiffness=(), step: float | None = None,
-                    interfaces=None, grains=None, orientations=None,
+                    bridges: bool = False, interfaces=None, grains=None, orientations=None,
                     **options) -> dict[str, PlaneToughness]:  # fmt: skip
     """The toughness of an image for the cracks held in its planes: for each of the ``normals``
     (axes), ``planes`` layers of voxels at equal distances, crossed along each axis of the plane
@@ -989,7 +1016,9 @@ def front_toughness(image, toughness, normals=("x", "y", "z"), *, planes: int = 
     :meth:`CrackFrontProblem.from_image` takes them; ``stiffness``: the relative ones ``G' W /
     <gamma>``, ``W`` the width of the image, of specimens whose measure is wanted too
     (:meth:`CrackFrontProblem.measured`; :mod:`morphogen.fracture.front_size`). A warning tells
-    when places are too tough for the front to break them (:data:`ROUND`)."""
+    when places are too tough for the front to break them (:data:`ROUND`): with ``bridges``, the
+    fronts go round them (:class:`~morphogen.fracture.front_bridges.BridgedFrontProblem` and its
+    options, some seconds to minutes by plane)."""
     if int(planes) < 1:
         raise ValueError(f"planes: one at least, got {planes}")
     sections = _Sections(image, toughness, interfaces, grains, orientations)
@@ -1006,23 +1035,34 @@ def front_toughness(image, toughness, normals=("x", "y", "z"), *, planes: int = 
                 name = f"{normal}{along}" + ("_back" if way else "")
                 cases.append((name, normal, way + along, chosen))
                 tasks += [(normal, way + along, i) for i in chosen]
-    contrast = _contrast(sections.solid, normals)
-    if contrast > ROUND:
+    contrast, kind = _contrast(sections.solid, normals), _kind(bridges)
+    if contrast > ROUND and not bridges:
         log.warning("crack front: places %.3g times as tough as the rest: from some %g times on, a "
                     "front goes round them and leaves them behind; the toughness found, that of a "
                     "front that breaks them all, is a rough estimate, too high where they are "
-                    "sparse", contrast, ROUND)  # fmt: skip
+                    "sparse (that of the fronts that leave them behind: 'bridges', slower)",
+                    contrast, ROUND)  # fmt: skip
 
     def solve(task):
-        problem = sections.problem(*task, **options)
+        problem = sections.problem(*task, kind, **options)
         scale = problem.mean / (problem.shape[1] * problem.spacing[1])
         fall = [s * scale if s < math.inf else s for s in stiffness]  # (0 for a plane in a void)
-        return np.r_[problem.mean, problem.measured(np.r_[0.0, fall], step=step)]
+        values, steady, zone = problem._measured(np.r_[0.0, fall], step)
+        return np.r_[steady, zone, problem.mean, values]
 
     done, out = _each(solve, tasks), {}
+    rising = sum(not row[0] for row in done)
+    if rising:
+        periodic = options.get("periodic", sections.image.periodic)
+        log.warning("crack front: in %d of the %d planes, the bridges left behind are still more "
+                    "than those that break: their resistance would rise further, their toughness "
+                    "is that reached so far (%s)", rising, len(done),
+                    _longer(periodic))  # fmt: skip
     for name, normal, growth, chosen in cases:
         rows, done = np.array(done[: len(chosen)]), done[len(chosen) :]
-        out[name] = PlaneToughness(normal, growth, chosen, rows[:, 1], rows[:, 0], rows[:, 2:])
+        behind = {"steady": rows[:, 0] > 0, "zone": rows[:, 1]} if bridges else {}
+        out[name] = PlaneToughness(normal, growth, chosen, rows[:, 3], rows[:, 2], rows[:, 4:],
+                                   **behind)  # fmt: skip
     return out
 
 
@@ -1038,7 +1078,7 @@ def wide_front_toughness(mean: float, variation: float, stretch: float = 1.0) ->
 
 #: The options of the property ``crack_front`` (:func:`crack_front_options`)
 OPTIONS = ("toughness", "interfaces", "normals", "planes", "backwards", "stiffness", "arm", "step",
-           "strips", "error")  # fmt: skip
+           "bridges", "refine", "periods", "strips", "error")  # fmt: skip
 
 
 def crack_front_options(options) -> dict:
@@ -1048,9 +1088,13 @@ def crack_front_options(options) -> dict:
     for each, and whether the cracks cross them ``backwards`` too (default no); the relative
     ``stiffness`` ``G' W / <gamma>`` of a specimen as wide as the image (default none), the
     thickness ``arm`` of the arms of a plate (default a thick body), the ``step`` of the fronts
-    (:meth:`CrackFrontProblem.solve`); and the numbers of ``strips`` in which to cut the planes
-    (default none) for the width of the specimens that measure the toughness within the relative
-    ``error`` (default 0.05; :func:`~morphogen.fracture.front_size.toughness_size`)."""
+    (:meth:`CrackFrontProblem.solve`); whether they go round tough places and leave them behind as
+    ``bridges`` (default no; :class:`~morphogen.fracture.front_bridges.BridgedFrontProblem`), the
+    number of parts in which these cut each voxel along each axis, ``refine`` (default 1), and the
+    number of ``periods`` that they cross at most until their growth is steady (default 6); and the
+    numbers of ``strips`` in which to cut the planes (default none) for the width of the specimens
+    that measure the toughness within the relative ``error`` (default 0.05;
+    :func:`~morphogen.fracture.front_size.toughness_size`)."""
     from morphogen.fracture.crack_energy import toughness_options
 
     toughness, interfaces = toughness_options(options, "crack_front", OPTIONS)
@@ -1068,6 +1112,20 @@ def crack_front_options(options) -> dict:
         raise ValueError("crack_front.step: a share of a pixel, 1/2 at most")
     if arm is not None and not float(arm) > 0:
         raise ValueError("crack_front.arm: the thickness of the arms, positive")
+    bridges, front = options.get("bridges", False), {}
+    if not isinstance(bridges, bool):
+        raise ValueError(f"crack_front.bridges: true or false, got {bridges!r}")
+    if arm is not None and bridges:
+        raise ValueError("crack_front.bridges: the fronts of a thick body, without an 'arm'")
+    for name, least in (("refine", 1), ("periods", 2)):
+        value = options.get(name)
+        if value is None:
+            continue
+        if not bridges:
+            raise ValueError(f"crack_front.{name}: for the fronts that leave 'bridges'")
+        if isinstance(value, bool) or not isinstance(value, int) or value < least:
+            raise ValueError(f"crack_front.{name}: an integer of {least} or more, got {value!r}")
+        front[name] = value
     strips, error = options.get("strips"), float(options.get("error", 0.05))
     if strips is not None:
         strips = sorted({int(c) for c in np.atleast_1d(strips)})
@@ -1082,8 +1140,9 @@ def crack_front_options(options) -> dict:
         "toughness": toughness, "interfaces": interfaces, "normals": normals, "planes": int(planes),
         "backwards": bool(options.get("backwards", False)),
         "stiffness": None if stiffness is None else float(stiffness),
-        "kernel": body_kernel if arm is None else plate_kernel(float(arm)),
-        "step": None if step is None else float(step), "strips": strips, "error": error,
+        "front": {"kernel": body_kernel if arm is None else plate_kernel(float(arm)), **front},
+        "bridges": bridges, "step": None if step is None else float(step), "strips": strips,
+        "error": error,
     }  # fmt: skip
 
 
@@ -1133,7 +1192,8 @@ def run_crack_front(image, options, *, voids=(), grains=None, orientations=None)
     stiffness = () if chosen["stiffness"] is None else (chosen["stiffness"],)
     fronts = front_toughness(
         image, toughness, chosen["normals"], planes=chosen["planes"], step=chosen["step"],
-        backwards=chosen["backwards"], stiffness=stiffness, kernel=chosen["kernel"], **solid,
+        backwards=chosen["backwards"], stiffness=stiffness, bridges=chosen["bridges"], **solid,
+        **chosen["front"],
     )  # fmt: skip
     out: dict = {}
     for way, front in fronts.items():
@@ -1147,8 +1207,8 @@ def run_crack_front(image, options, *, voids=(), grains=None, orientations=None)
         sections = _Sections(image, toughness, **solid)
         tests = sorted({0.0, 1.0, *stiffness})
         for way, front in fronts.items():
-            planes = [sections.problem(front.normal, front.growth, i, kernel=chosen["kernel"])
-                      for i in front.planes]  # fmt: skip
+            planes = [sections.problem(front.normal, front.growth, i, _kind(chosen["bridges"]),
+                                       **chosen["front"]) for i in front.planes]  # fmt: skip
             size = toughness_size(planes, chosen["strips"], stiffness=tests, step=chosen["step"])
             out[f"limit_{way}"] = size.limit
             out[f"width_{way}"] = size.size(chosen["error"], stiffness[0] if stiffness else 0.0)

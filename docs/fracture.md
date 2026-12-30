@@ -141,11 +141,39 @@ In a configuration, the property `crack_front` and its options (`homogenization.
 [Configuration](configuration.md)) do both on the planes of each realization, for the representative
 volume too (`rve.properties: [crack_front.toughness]`); the template `homogenization_crack_front` is
 a solid with tough balls. A crack free to go round them spends less: the crack energy above is the
-lower bound, the front held in its plane the upper estimate. The front breaks everything that it
-meets. Up to six times the toughness of the rest, this is what fronts of any shape do too, within
-3 %. From some eight times on, a real front goes round the tough places in its plane and leaves them
-behind, and the toughness computed is only a rough estimate: a warning tells
-([theory notes](theory.md), §436).
+lower bound, the front held in its plane the upper estimate.
+
+**Tough places that the front leaves behind.** The front above breaks everything that it meets. Up
+to six times the toughness of the rest, this is what fronts of any shape do too, within some 3 % (up
+to 6 % for places a dozen pixels wide). From some eight times on (energies, not `K`), a real front
+goes round the tough places of its plane and leaves them behind, still whole: bridges, which hold
+the crack closed behind its front until they break in their turn. The toughness of the front above
+is then a rough estimate, and a warning tells.
+`morphogen.fracture.front_bridges` follows a front of any shape, with its bridges ([theory
+notes](theory.md), §444):
+
+```python
+from morphogen.fracture import BridgedFrontProblem
+
+disc = x[:, None] ** 2 + x[None] ** 2 < 8**2
+plane = np.where(disc, 30.0, 1.0)  # discs 30 times as tough, four diameters apart
+front = BridgedFrontProblem(plane).solve()  # a second or two
+print(CrackFrontProblem(plane).solve().toughness)  # if it had to break them all
+print(front.toughness, front.steady)  # the largest load; whether it has stopped rising
+grown, load = front.resistance()  # its rise while the crack grows
+print(front.zone, front.share)  # the zone that the bridges hold, and their share of it
+picture = front.state()  # the plane at the largest load: 0 broken, 1 ahead, 2 a bridge
+```
+
+The load rises with the growth until as many bridges break behind the front as it leaves: a
+specimen shows the whole toughness only if it is large against `zone`, and so does an image that
+does not repeat, which the front crosses once (`steady` tells). Sparse places gain nothing
+from 8 to 16 times the toughness of the rest, since the front goes round them all the same; beyond,
+their bridges hold longer, and the plane comes to about twice its mean toughness. A tough part that
+is connected across the path cannot be gone round, and holds all that it can. In a configuration,
+`crack_front: {bridges: true}`; the template `homogenization_bridged_front` is a solid with balls
+thirty times as tough as their matrix. The computation is some hundred times longer: seconds for
+planes of 64 × 64 pixels, minutes for 256 × 256.
 
 ## The onset of a crack at a notch, a hole or a pore
 

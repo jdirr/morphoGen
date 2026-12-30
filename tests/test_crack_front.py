@@ -715,7 +715,7 @@ def test_the_property_of_the_homogenization():
     assert res["width_zx"] == study.size(0.1, stiffness=1.0)
     names = [n for n, v in res.items() if isinstance(v, float)]
     assert sorted(names) == sorted(front_entry_names(strips))
-    assert crack_front_options({"toughness": 1.0, "arm": 2.0})["kernel"](0.0) == 0.0
+    assert crack_front_options({"toughness": 1.0, "arm": 2.0})["front"]["kernel"](0.0) == 0.0
     # an image one voxel thick: the planes whose front has the pixels for the strips
     thin = image.with_data(image.data[:, :, :1])
     strips = {"toughness": 2.0, "strips": [1, 2, 4], "planes": 3}

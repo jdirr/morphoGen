@@ -713,7 +713,8 @@ def homogenize(
     the voids of the ``materials`` have none); anisotropic toughnesses turn with the
     ``grains``. ``crack_front`` (a voxel image, ``periodic``): the toughness of its planes for
     the cracks held in them, whose fronts the tough places hold back
-    (:mod:`morphogen.fracture.front`), with the options ``crack_front``
+    (:mod:`morphogen.fracture.front`) or go round, leaving them behind as bridges
+    (:mod:`morphogen.fracture.front_bridges`), with the options ``crack_front``
     (:func:`~morphogen.fracture.front.crack_front_options`).
 
     ``fracture`` (voxel images; a :class:`~morphogen.fracture.phasefield.PhaseField`, or

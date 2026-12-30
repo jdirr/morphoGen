@@ -336,7 +336,15 @@ homogenization:        # apparent properties of every realization
                        # of the energy release rate over a growth of their width over the
                        # toughness (0, a dead load; 4 W / a for a double cantilever beam); arm:
                        # the thickness of their arms (default thick); step: the advance of a
-                       # point of the front, in pixels (default 1/32). strips (three numbers or
+                       # point of the front, in pixels (default 1/32; 0.15 with bridges).
+                       # bridges (false): fronts of any shape, that go round the places too tough
+                       # for them (from some 8 times the rest on) and leave them behind, bridges
+                       # that hold the crack until they break (theory notes §444; a hundred times
+                       # slower; no arm); then refine (1): the parts in which each voxel is cut
+                       # along each axis, for tough places of less than some ten voxels, and
+                       # periods (6): how many times a front crosses the image, at most, until
+                       # the load stops rising (an image shorter than it is wide counts for as
+                       # many copies as make it about as long). strips (three numbers or
                        # more): the specimens cut side by side in each plane, whence the
                        # toughness of a wide one and the width of one that measures it to the
                        # error (0.05) (theory notes §437). Results, for a crack normal to z that
@@ -345,8 +353,10 @@ homogenization:        # apparent properties of every realization
                        # toughness_zx_back...; toughness (their mean), mean (that of the
                        # planes), anisotropy (the largest over the smallest: infinite where the
                        # planes of a direction lie in voids);
-                       # <name>_<k>_crack_front_periodic.csv (one row per plane) and
-                       # ..._specimens.csv (one per width and stiffness)
+                       # <name>_<k>_crack_front_periodic.csv (one row per plane; with bridges,
+                       # whether its load has stopped rising, steady, otherwise the toughness is
+                       # that reached so far, and the length of the zone that they hold, zone)
+                       # and ..._specimens.csv (one per width and stiffness)
   crack_onset:         # crack_onset (fe, mesh.plane: true, periodic): the load under which the
     {strength: 100.0, toughness: 8.0, stresses: {y: [0, 1, 0]}, sizes: [1, 10, 100]}
                        # first crack of the section appears, by strength and energy together

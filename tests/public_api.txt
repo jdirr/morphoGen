@@ -1943,6 +1943,8 @@ morphogen.fracture: Advance
 morphogen.fracture: BendingFracture
 morphogen.fracture: BendingSpecimen
 morphogen.fracture: Bilinear
+morphogen.fracture: BridgedFront
+morphogen.fracture: BridgedFrontProblem
 morphogen.fracture: CamachoOrtiz
 morphogen.fracture: CellFracture
 morphogen.fracture: CohesiveCell
@@ -2227,7 +2229,7 @@ morphogen.fracture.front.FrontMotion.quiet(self, share=0.1, skip=0.5)
 morphogen.fracture.front.FrontMotion.speed
 morphogen.fracture.front.GROWTHS
 morphogen.fracture.front.OPTIONS
-morphogen.fracture.front.PlaneToughness(normal, growth, planes, toughness, mean, measured)
+morphogen.fracture.front.PlaneToughness(normal, growth, planes, toughness, mean, measured, steady=None, zone=None)
 morphogen.fracture.front.PlaneToughness.average
 morphogen.fracture.front.PlaneToughness.least
 morphogen.fracture.front.PlaneToughness.to_dict(self)
@@ -2240,10 +2242,27 @@ morphogen.fracture.front.VOID
 morphogen.fracture.front.body_kernel(k)
 morphogen.fracture.front.crack_front_options(options)
 morphogen.fracture.front.front_entry_names(options)
-morphogen.fracture.front.front_toughness(image, toughness, normals=('x', 'y', 'z'), *, planes=8, backwards=False, stiffness=(), step=None, interfaces=None, grains=None, orientations=None, **options)
+morphogen.fracture.front.front_toughness(image, toughness, normals=('x', 'y', 'z'), *, planes=8, backwards=False, stiffness=(), step=None, bridges=False, interfaces=None, grains=None, orientations=None, **options)
 morphogen.fracture.front.plate_kernel(arm)
 morphogen.fracture.front.run_crack_front(image, options, *, voids=(), grains=None, orientations=None)
 morphogen.fracture.front.wide_front_toughness(mean, variation, stretch=1.0)
+morphogen.fracture.front_bridges.ADVANCE
+morphogen.fracture.front_bridges.BridgedFront(toughness, mean, variation, position, needed, peaks, released, bridged, zones, steady, periods, start, stiff, spacing, points, _held=(), _states=<factory>, _period=inf)
+morphogen.fracture.front_bridges.BridgedFront.critical
+morphogen.fracture.front_bridges.BridgedFront.growth(self, stiffness=0.0)
+morphogen.fracture.front_bridges.BridgedFront.resistance(self, points=200)
+morphogen.fracture.front_bridges.BridgedFront.share
+morphogen.fracture.front_bridges.BridgedFront.state(self, index=None)
+morphogen.fracture.front_bridges.BridgedFront.states
+morphogen.fracture.front_bridges.BridgedFront.to_dict(self)
+morphogen.fracture.front_bridges.BridgedFront.width
+morphogen.fracture.front_bridges.BridgedFront.zone
+morphogen.fracture.front_bridges.BridgedFrontProblem(toughness, *, spacing=1.0, growth='x', periodic=True, edges='periodic', kernel=<function body_kernel>, refine=1, periods=6)
+morphogen.fracture.front_bridges.BridgedFrontProblem.drive(self, *args, **options)
+morphogen.fracture.front_bridges.BridgedFrontProblem.measured(self, stiffness, *, step=None)
+morphogen.fracture.front_bridges.BridgedFrontProblem.peak(self, *, step=None)
+morphogen.fracture.front_bridges.BridgedFrontProblem.solve(self, *, step=None, stiff=False, states=8)
+morphogen.fracture.front_bridges.BridgedFrontProblem.strips(self, count)
 morphogen.fracture.front_size.EXPONENT
 morphogen.fracture.front_size.ToughnessSize(width, count, stiffness, toughness, scatter, mean, limit, limit_error, amplitude, exponent, spread, used, growth)
 morphogen.fracture.front_size.ToughnessSize.bias(self, width, stiffness=0.0)

@@ -91,7 +91,8 @@ SOLID = {"strand": SURFACE_VOXELS, "wire_rope": 512}
 #: ``flow`` (the speeds of the flows across and along the fibres of a mesh of the plane),
 #: ``hysteresis`` (the domains of a section near the coercive field, beside the loop),
 #: ``fronts`` (the front of a crack across the ``layer`` of the voxels normal to z, beside what
-#: it needs on its way), ``onset`` (the first cracks of a cell for the ``sizes`` of its pores,
+#: it needs on its way), ``bridges`` (the bridges that such a front leaves behind, beside the
+#: resistance that rises), ``onset`` (the first cracks of a cell for the ``sizes`` of its pores,
 #: beside the load of each size)
 RESULTS = {
     "strand": {"kind": "strand"},
@@ -180,6 +181,7 @@ RESULTS = {
         "title": "a crack normal to x",
     },
     "homogenization_crack_front": {"kind": "fronts", "layer": 36},
+    "homogenization_bridged_front": {"kind": "bridges", "layer": 22},
     "homogenization_crack_onset": {"kind": "onset", "sizes": (1.0, 10.0, 100.0)},
 }
 #: Pixels of the figures of the results, their ink (legible on light and dark pages) and
@@ -959,6 +961,9 @@ FAMILIES = [
             ("homogenization_crack_front", "The toughness of a solid with balls twice as tough "
              "as their matrix, by the front of its crack: held by the balls, bowing out between "
              "them, and the width of the specimens that measure it."),
+            ("homogenization_bridged_front", "Balls thirty times as tough as their matrix: the "
+             "front of the crack goes round them and leaves them behind, bridges that hold it "
+             "until they break in their turn; the load that drives it rises until then."),
             ("homogenization_crack_onset", "The stress under which the first crack appears in a "
              "porous glass, by the strength and the energy together: the finer the pores, the "
              "stronger the glass."),
@@ -2153,6 +2158,53 @@ def _fronts(left, right, name: str, outdir: Path, options: dict) -> None:
     _axes(right, "position (diameters)", "energy release rate")
 
 
+def _bridges(left, right, name: str, outdir: Path, options: dict) -> None:
+    """The plane of a template at the largest load of the front that crosses the layer
+    ``options["layer"]`` of its voxels, normal to z, along x (left: the crack, the bridges that it
+    has left behind and the balls ahead), and the load that takes the front further (right), with
+    that of a front that breaks all the balls and the mean toughness of the plane."""
+    from morphogen.config import load_config
+    from morphogen.fracture import BridgedFrontProblem, CrackFrontProblem
+
+    cfg = load_config(config(name))
+    image = realization(name).voxelize(**cfg.voxels.kwargs())
+    options = {"normal": "z", "growth": "x", "index": options["layer"]}
+    toughness = cfg.homogenization.crack_front["toughness"]
+    problem = BridgedFrontProblem.from_image(image, toughness, **options)
+    front = problem.solve()
+    size, wide = problem.spacing[0], front.width
+    plane = front.state()
+    balls = np.resize(problem.toughness > 1.0, plane.shape)  # (the map, period after period)
+    shades = np.array([[(0.86, 0.92, 0.98), (0.93,) * 3, (0.92, 0.41, 0.20)],
+                       [(0.74, 0.84, 0.95), (0.72,) * 3, (0.92, 0.41, 0.20)]])  # fmt: skip
+    long = len(plane) * size
+    left.imshow(shades[balls.astype(int), plane].transpose(1, 0, 2), origin="lower",
+                extent=(0, long, 0, wide), interpolation="nearest")  # fmt: skip
+    x, z = (np.arange(n) * size + 0.5 * size for n in plane.shape)
+    left.contour(x, z, (plane == 1).T.astype(float), [0.5], colors=CURVES[0], linewidths=1.6)
+    at = (plane != 1).mean() * long
+    left.set_xlim(at - 1.25 * wide, at + 0.2 * wide)
+    left.set_xticks([])
+    left.set_yticks([])
+    for side in left.spines.values():
+        side.set_color(INK)
+    left.set_title("the bridges behind the front", color=INK, fontsize=13)
+    x, load = front.resistance()
+    right.plot(np.r_[0.0, x], np.r_[1.0, load], lw=2.0, color=CURVES[0])
+    end = 1.02 * x[-1]
+    levels = (("round\nthe balls", front.toughness, CURVES[0]),
+              ("through\nall of them", CrackFrontProblem(problem.toughness).peak(), CURVES[2]),
+              ("mean", front.mean, INK))  # fmt: skip
+    for label, level, colour in levels:
+        if colour != CURVES[0]:
+            right.plot([0, x[-1]], [level, level], "--", lw=1.4, color=colour)
+        right.text(end, level, label, color=INK, fontsize=11, va="center")
+    right.set_xlim(0, 1.6 * x[-1])
+    right.set_ylim(0, None)
+    right.set_xticks(np.arange(0, x[-1] + 1, 6))
+    _axes(right, "growth (diameters)", "energy release rate")
+
+
 def _onset(left, right, name: str, outdir: Path, options: dict) -> None:
     """The first cracks of the porous cell of a template under a tension along y (left: for the
     ``options["sizes"]`` of the cell, on its pores), and the stresses under which they appear
@@ -2291,9 +2343,10 @@ def result_image(name: str, outdir: Path, canvas=RESULT_CANVAS) -> np.ndarray:
     elif options["kind"] == "cracks":
         left = fig.add_subplot(1, 2, 1)
         _cracks(left, fig.add_subplot(1, 2, 2, projection="polar"), name, outdir, options)
-    elif options["kind"] in ("fronts", "onset"):
-        left, right = fig.subplots(1, 2, width_ratios=(1.0, 1.15))
-        draw = {"fronts": _fronts, "onset": _onset}[options["kind"]]
+    elif options["kind"] in ("fronts", "bridges", "onset"):
+        wide = 1.3 if options["kind"] == "bridges" else 1.0
+        left, right = fig.subplots(1, 2, width_ratios=(wide, 1.15))
+        draw = {"fronts": _fronts, "bridges": _bridges, "onset": _onset}[options["kind"]]
         draw(left, right, name, outdir, options)
     elif options["kind"] == "strand":
         left, right = fig.subplots(1, 2, width_ratios=(1.4, 1.0))

@@ -1,11 +1,15 @@
 """The toughness of patterned and random planes for a crack that stays in them.
 
 A crack held in a plane (a glued joint, two printed layers, a cleavage plane) has a front that the
-tough places of the plane hold back (`morphogen.fracture.front`, theory notes §436 and §437):
+tough places of the plane hold back (`morphogen.fracture.front`, theory notes §436, §437 and
+§444):
 
 * `patterns`: the toughness of seven patterns that all have 30 % of tough material, over their
   mean toughness, for a tough material 1.25 to 3 times as tough: from nothing to 87 % more than
   the mean, by the pattern alone;
+* `bridges`: the same patterns, 10 and 30 times as tough, and rows of sparse discs: the front goes
+  round the tough places and leaves them behind, bridges that hold it until they break
+  (`morphogen.fracture.front_bridges`);
 * `disorder`: planes of discs thrown at random, squares of 2 to 64 diameters, against the closed
   form of a wide front (Démery, Lecomte & Rosso 2014);
 * `cell`: a cell of tough balls: the least energy of a crack free to leave its plane
@@ -15,7 +19,7 @@ tough places of the plane hold back (`morphogen.fracture.front`, theory notes §
 * `time`: the same growth under loads that rise more and more slowly, from smooth to jerky (Barés,
   Barbier & Bonamy 2013).
 
-    python examples/crack_front.py                     # all of them: about a minute
+    python examples/crack_front.py                     # all of them: about two minutes
     python examples/crack_front.py patterns time       # those named
 """
 
@@ -26,6 +30,7 @@ import numpy as np
 
 import morphogen as mg
 from morphogen.fracture import (
+    BridgedFrontProblem,
     CrackEnergyProblem,
     CrackFrontProblem,
     front_toughness,
@@ -80,6 +85,31 @@ def patterns() -> None:
             problem = CrackFrontProblem(np.where(tough, contrast, 1.0))
             found.append(problem.peak(step=1 / 128) / problem.mean)
         print(f"  {name:48s}" + "".join(f"{v:8.3f}" for v in found))
+
+
+def bridges(n: int = 64) -> None:
+    print("toughness / mean toughness of tough places that the front leaves behind (in brackets: "
+          "if it had to break them all)")  # fmt: skip
+    print(" " * 42 + "".join(f"{c:16g}" for c in (10, 30)) + "   times as tough")
+    for name, tough in tiles(n).items():
+        found = []
+        for contrast in (10.0, 30.0):
+            gamma = np.where(tough, contrast, 1.0)
+            front = BridgedFrontProblem(gamma).solve()
+            found += [front.toughness / front.mean, CrackFrontProblem(gamma).peak() / front.mean]
+        print(
+            f"  {name:40s}"
+            + "".join(f"{a:8.2f} ({b:.2f})" for a, b in zip(found[::2], found[1::2], strict=True))
+        )
+    print("discs in a square array, five diameters apart: toughness / that of the rest")
+    x = (np.arange(n) + 0.5) / n - 0.5
+    for contrast in (4.0, 8.0, 16.0, 32.0, 64.0):
+        gamma = np.where(x[:, None] ** 2 + x**2 < 0.1**2, contrast, 1.0)
+        front = BridgedFrontProblem(gamma).solve()
+        rows = front.bridged.max() / (np.sum(gamma > 1) / n)
+        print(f"  {contrast:3g} times as tough: {front.toughness:5.2f}, "
+              f"{CrackFrontProblem(gamma).peak():5.2f} if it broke them all; "
+              f"{rows:.0f} rows of bridges at most")  # fmt: skip
 
 
 def disorder(contrast: float = 2.0) -> None:
@@ -140,8 +170,8 @@ def growth() -> None:
 
 
 if __name__ == "__main__":
-    cases = {"patterns": patterns, "disorder": disorder, "cell": cell, "specimens": specimens,
-             "time": growth}  # fmt: skip
+    cases = {"patterns": patterns, "bridges": bridges, "disorder": disorder, "cell": cell,
+             "specimens": specimens, "time": growth}  # fmt: skip
     for name in sys.argv[1:] or cases:
         started = time.perf_counter()
         cases[name]()

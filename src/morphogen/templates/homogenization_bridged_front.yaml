@@ -1,0 +1,32 @@
+# Balls so tough that the front of a crack goes round them and leaves them behind: bridges,
+# that hold the crack closed behind its front. A crack that stays in a plane of the cell bows
+# out between the balls, closes behind them (from some eight times the toughness of the matrix
+# on, in energies; theory notes §444), and the bridges break further back, where the crack
+# opens more (Bower & Ortiz 1991). The load rises while the crack grows, until as many bridges
+# break as its front leaves behind. The run writes, for each plane and direction of growth, the
+# toughness, the largest load of its way, with the mean toughness of the plane, whether the
+# load has stopped rising (steady) and the length of the zone that the bridges hold
+# (<name>_0000_crack_front_periodic.csv), and in results.csv the toughness by direction
+# (toughness_zx: a crack normal to z that grows along x).
+model:
+  type: hardcore_spheres
+  radius: 0.5                 # lengths in diameters of the balls
+  volume_fraction: 0.15
+domain:
+  size: 6.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 60                   # ten voxels across a ball (`refine` below cuts them for less)
+homogenization:
+  method: fft
+  properties: [crack_front]   # (the toughness alone counts: no moduli to give)
+  crack_front:
+    toughness: {0: 1.0, 1: 30.0}  # relative to the matrix: energies, 5.5 times its K_c
+    bridges: true                 # (false: a front that must break all the balls)
+    normals: [z]                  # of the planes, where the crack grows along both axes
+    planes: 4                     # by normal, evenly spaced
+    periods: 6                    # crossed at most, until the load has stopped rising
+outputs:
+  directory: out/homogenization_bridged_front
+  name: balls

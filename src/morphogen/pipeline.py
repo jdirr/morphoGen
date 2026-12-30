@@ -361,6 +361,8 @@ def _write_fronts(res: dict, path_stem: Path, tables=()) -> None:
                        mean=float(front.mean[i]))  # fmt: skip
             if front.measured.shape[1]:
                 row["measured"] = float(front.measured[i, 0])
+            if front.steady is not None:  # (the fronts that leave bridges behind)
+                row.update(steady=bool(front.steady[i]), zone=float(front.zone[i]))
             rows.append(row)
         log.info("the toughness of the planes normal to %s for the cracks that grow along %s: %.6g "
                  "(%.6g to %.6g; mean toughness %.6g)", front.normal, front.growth, front.average,

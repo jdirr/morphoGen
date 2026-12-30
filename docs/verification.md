@@ -422,6 +422,16 @@ The case studies that compare are written so that each step can be checked:
   finite perturbations): the same toughness within 0.1 % for a row of discs three times as tough as
   the rest, 1 to 3 % less at six times; from some eight times on (thirteen for close discs) the front
   goes round them, at a K 2 to 4 % above those published by Fares (1989) and Bower & Ortiz (1991).
+* A front that goes round the tough places and leaves them behind as bridges
+  (`morphogen.fracture.front_bridges`, [theory notes](theory.md) §444). The energy release rates of
+  a round island and of a straight ligament behind a front, in closed form, within 1.5 and 4 %; the
+  loads of a straight front with open strips across its path, in closed form, within 1.5 %; that
+  which takes a front past a row of unbreakable discs, by the finite perturbations above, within
+  1 %; the energy spent over a period, the mean toughness of the plane, within 1 %. Against the
+  curves of Bower & Ortiz (1991): seven rows of bridges, loads 2 to 3 % higher; discs that break in
+  their turn, the same loads within 2.5 % with their rule (a bridge breaks at once, by the mean of
+  `K` along its edge), 0 to 12 % lower in `K` where the front recedes into the bridge by the energy
+  released at each point of its edge.
 * The onset of a crack by strength and energy together (`morphogen.fracture.onset`, [theory
   notes](theory.md) §439), nothing fitted: the critical intensities of notches in PMMA within 2 % of
   Leguillon's (2002); 38 tests of notches in seven materials, gathered by Tanné et al. (2018), at

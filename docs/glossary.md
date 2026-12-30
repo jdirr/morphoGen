@@ -213,6 +213,12 @@ crack front
   between the tough places that hold it, and a load must supply more than the mean
   {term}`toughness` to drive it through (`CrackFrontProblem`; [theory notes](theory.md), §436).
 
+crack bridging
+  What holds the faces of a crack together behind its {term}`crack front`: particles, fibres or
+  spots of glue that the front has gone round and left whole. They relieve the front, so that the
+  load rises with the growth, until as many break as are left behind: the length of the bridged
+  zone (`BridgedFrontProblem`; [theory notes](theory.md), §444).
+
 coupled criterion
   The rule that a crack appears at a notch, a hole or a pore over a finite length, once the
   stress over it was the strength and its appearance releases what its surface costs (Leguillon

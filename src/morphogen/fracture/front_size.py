@@ -47,6 +47,7 @@ Typical use::
 
 from __future__ import annotations
 
+import logging
 import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -54,7 +55,9 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy import stats
 
-from morphogen.fracture.front import CrackFrontProblem, _each
+from morphogen.fracture.front import CrackFrontProblem, _each, _longer
+
+log = logging.getLogger("morphogen")
 
 #: ``1 - zeta``, ``zeta = 0.39`` the roughness exponent of the front of a crack (Rosso & Krauth
 #: 2002): the power of the width by which its toughness tends to that of a wide one
@@ -278,9 +281,14 @@ def toughness_size(problems, counts=None, *, stiffness=(0.0, 1.0), step: float |
     strips = [strip for c in counts for p in problems for strip in p.strips(c)]
 
     def measure(strip):
-        return strip.measured(tests * mean / (strip.shape[1] * dz), step=step)
+        return strip._measured(tests * mean / (strip.shape[1] * dz), step)
 
-    values = np.array(_each(measure, strips))
+    done = _each(measure, strips)
+    values, rising = np.array([row for row, *_ in done]), sum(not steady for _, steady, _ in done)
+    if rising:
+        log.warning("toughness_size: in %d of the %d specimens, the bridges left behind the front "
+                    "are still more than those that break: their toughness is that reached so far "
+                    "(%s)", rising, len(done), _longer(problems[0].periodic))  # fmt: skip
     number = np.array([c * len(problems) for c in counts])
     parts = np.split(values, np.cumsum(number)[:-1])
     toughness = np.array([part.mean(axis=0) for part in parts])

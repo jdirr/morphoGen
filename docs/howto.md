@@ -691,6 +691,16 @@ specimens = toughness_size(planes, [1, 2, 4, 8], stiffness=(0.0, 1.0))  # a dead
 print(specimens.limit, specimens.size(0.1, stiffness=1.0))  # wide; the width of one, to 10 %
 ```
 
+Spheres more than some eight times as tough as the rest (in energy) stay behind the front as
+bridges:
+
+```python
+from morphogen.fracture import BridgedFrontProblem
+
+bridged = BridgedFrontProblem.from_image(micro.voxelize(shape=32), {0: 1.0, 1: 20.0}).solve()
+print(bridged.toughness, bridged.zone)  # the load, and the length that the bridges hold
+```
+
 ### ... find the load at which a notch, a hole or a pore cracks?
 
 From the strength and the toughness together (the coupled criterion): the crack appears over a
