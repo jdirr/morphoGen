@@ -78,7 +78,8 @@ cells and of Poisson polyhedra — each fitted to the fraction and the specific 
 by its closed forms (the law of the radii to its covariance), simulated on voxels of the size of the
 image, calibrated, and ranked by how well it reproduces the shape of the covariance, the contact
 distributions and the Euler curve of the image (`morphology.identification`, §106 and §442): from a
-volume, or from one section (stereology). The lognormal candidate is left out, with the note "no
+volume, or from one section (stereology). Each model is ranked on two realizations, then the first,
+and those too near it to tell, on eight. The lognormal candidate is left out, with the note "no
 law of radii found", when the standard deviation found is a fifth of the mean or less, a law too
 near one radius to be told from it, and in images of a few spheres or of spheres under two voxels
 wide. Four more links to the images of experiments (§232; the

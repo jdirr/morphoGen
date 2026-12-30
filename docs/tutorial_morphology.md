@@ -253,14 +253,16 @@ the specific surface of the image by its closed forms, simulates it in the box o
 image on voxels of its size, calibrates its length so that its simulated images have the
 specific surface of the image, and scores how well they reproduce the rest, which was not
 fitted: the shape of the covariance, the contact distributions of balls and segments, and
-the Euler characteristic of the phase eroded and dilated by balls (its Euler curve):
+the Euler characteristic of the phase eroded and dilated by balls (its Euler curve). Two
+realizations of each candidate give a first ranking; the first, and those too near it to tell,
+are ranked again on eight:
 
 ```python
 found = identification.identify(phases)
 print(found.table())
-# hardcore_spheres  0.1842 ...   boolean_spheres  0.2751 ...   gaussian_excursion  0.5927 ...
+# hardcore_spheres  0.2385 ...   boolean_spheres  0.3491 ...   gaussian_excursion  0.5927 ...
 best = found.best.model
-print(best.to_config())  # hard spheres of radius 1.31 at a fraction of 0.22
+print(best.to_config())  # hard spheres of radius 1.28 at a fraction of 0.22
 ```
 
 The image was made of hard spheres of radius 1.2 at 0.2: the blur of the beam and the

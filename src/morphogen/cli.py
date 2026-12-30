@@ -5693,8 +5693,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="the candidate models (default: all)",
     )  # fmt: skip
     p.add_argument(
-        "--realizations", type=int, default=2,
-        help="simulated images per candidate (default 2)",
+        "--realizations", type=int,
+        help="simulated images per candidate (default: 2, then 8 for the first and those near it)",
     )  # fmt: skip
     p.add_argument("--seed", type=int, default=0, help="seed of the simulations (default 0)")
     p.add_argument("-o", "--output", help="write the best model as a configuration (.yaml)")

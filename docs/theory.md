@@ -13041,16 +13041,32 @@ and is proposed with its parameters, ready to generate realizations of any size;
 seeds serve every model (common random numbers). The lognormal law of radii is the exception: it
 was fitted to the covariance.
 
-Checked (`tests/test_model_identification.py`), on images of 64³ voxels of realizations
-of a cube of 12, two realizations per candidate: Boolean spheres (radius 1, fraction
-0.3), hard spheres (radius 1, 0.25), a Gaussian excursion (correlation length 0.8, 0.35)
-and a Voronoi mosaic (150 cells, 0.4) are each found first, of the scores 0.27, 0.08, 0.23
-and 0.29 against 0.55, 0.63, 0.42 and 0.66 for the next, with the radii 0.984 and 0.996 and
-the correlation length 0.818; from one section of 256² pixels of Boolean spheres (radius 1,
-0.3), Boolean spheres again, of radius 1.077 (its section has a fraction of 0.36), in 5 s;
-the fitted candidates hold the fraction (and the specific surface of the closed forms) of
-the image. The volume of §107, segmented: hard spheres of radius 1.31 and fraction 0.22
-(made of spheres of 1.2 at 0.2, blurred), Boolean spheres second. Lognormal radii of mean 0.6 and
+**The number of realizations.** The mean of the measures of $n$ realizations keeps $1/n$ of the
+variance of one image. With two, that luck can put a wrong model first on a small section, and give
+the right one a wrong length (§442). Unless a number is asked for (`realizations`), `identify`
+therefore ranks in rounds:
+
+1. every model is calibrated and scored on two realizations;
+2. the first model, and those whose scores exceed its own by no more than the noise of such a mean,
+   are calibrated and scored again on eight (through an imaging, going on from where they are, §232).
+   The noise is the score of the first of the two realizations against their mean, averaged over the
+   models;
+3. the second round is repeated as long as another model comes as near.
+
+The models far from the image cost two realizations each. The table of the ranking gives the number
+of each model (`n`).
+
+Checked (`tests/test_model_identification.py`), on images of 64³ voxels of realizations of a cube of
+12: Boolean spheres (radius 1, fraction 0.3), hard spheres (radius 1, 0.25), a Gaussian excursion
+(correlation length 0.8, 0.35) and a Voronoi mosaic (150 cells, 0.4) are each found first, of the
+scores 0.21, 0.10, 0.23 and 0.37 against 0.55, 0.63, 0.31 and 0.66 for the next, with the radii 0.985
+and 0.995 and the correlation length 0.814. Two realizations leave another model near the first in
+one case, the Voronoi mosaic beside the Gaussian excursion. From one section of 256² pixels of
+Boolean spheres (radius 1, 0.3), Boolean spheres again, of radius 1.009 (its section has a fraction
+of 0.36), in 3 s. On two sections of 128² pixels where two realizations put a Voronoi mosaic first,
+Boolean spheres by far. The fitted candidates hold the fraction (and the specific surface of the
+closed forms) of the image. The volume of §107, segmented: hard spheres of radius 1.28 and fraction
+0.22 (made of spheres of 1.2 at 0.2, blurred), Boolean spheres second. Lognormal radii of mean 0.6 and
 standard deviation 0.24, at a fraction of 0.3: the lognormal candidate first, from a volume of 64³
 voxels and from a section of 256² pixels. With a standard deviation of 0.2, both moments found in
 five volumes of 48³ voxels (the mean within 5 %, the coefficient of variation within 0.05) and five
@@ -27303,13 +27319,20 @@ before measuring it, and calibrates the fraction of the model with its length:
 $$p_{\text{model}} \leftarrow p_{\text{model}} + p_{\text{image}} - p_{\text{simulated}},\qquad
 \ell \leftarrow \ell\,\frac{S_V(\text{simulated})}{S_V(\text{image})}.$$
 
+Four rounds are enough on a fine scan. On a coarse one, the two corrections disturb each other, and
+leave the model with too much of the phase. A model ranked again on eight realizations (§106)
+therefore goes on from its first calibration, eight rounds in all. On scans of nine structures of
+radii of 1.6 to 3.2 voxels (64³ voxels, 85 to 96 % of them right), the mean error of the length
+falls from 7 to 3 %. At the limit of the resolution, eight rounds are not enough either: compare the
+fraction of the simulated images (`best.predicted`) with that of the scan.
+
 Take a scan of hard spheres of radius 1.2 at 0.2 (96³ voxels of 0.25), blurred by a Gaussian
 of 0.8 voxel, a noise of 12 grey levels, then smoothed and thresholded by Otsu's method:
 - 98.5 % of its voxels are right, but its fraction is 0.214;
 - fitted directly, the hard spheres come first with a radius of 1.29 and a fraction of
   0.214;
-- through the imaging, they come first with a radius of 1.2018 and a fraction of 0.2010,
-  their score 0.07 against 0.42 for the Gaussian excursion and 0.43 for the Boolean spheres.
+- through the imaging, they come first with a radius of 1.2004 and a fraction of 0.2007,
+  their score 0.05 against 0.42 for the Gaussian excursion and 0.43 for the Boolean spheres.
 
 **The global envelope test.** A ranking does not say whether the best model is right.
 `envelope_test` follows Myllymäki et al. (2017).
@@ -27362,12 +27385,12 @@ With 39 realizations:
   curve outside, a quarter of their covariance and of their capacities of balls; so is the
   Gaussian excursion (0.025). With the covariance and the capacities alone, the Boolean
   spheres pass (0.10).
-- **A scan of 48³ voxels** (some fifty spheres): nothing rejected (hard spheres and Boolean
-  spheres 0.20, the Voronoi mosaic 0.125, the Gaussian excursion 0.075); the test needs
+- **A scan of 48³ voxels** (some fifty spheres): nothing rejected (hard spheres 0.18, Boolean
+  spheres 0.20, the Gaussian excursion 0.15, the Voronoi mosaic 0.075); the test needs
   enough of the structure.
 - **Without the imaging:** the hard spheres fitted to the scan as if it were exact are
-  rejected (p = 0.025). The scan leaves their band at a quarter of the lags of the
-  covariance, a third of the lengths of the segments and an eighth of the radii of the Euler
+  rejected (p = 0.025). The scan leaves their band at three in ten of the lags of the
+  covariance, half of the lengths of the segments and an eighth of the radii of the Euler
   curve. The hard spheres that made it, on their exact voxels, are rejected as well. The blur
   and the threshold round the particles off and join some of them, which no realization on
   exact voxels shows.
@@ -27382,8 +27405,8 @@ packing) of the unfolded law:
   unit volume within 3 % (0.00222, 0.00221 and 0.00214 at three heights, against 0.00221),
   their fraction within 0.013, their mean radius 2.6 to 2.8 (the unfolding spreads one
   radius over the classes below it).
-- **A micrograph of 1000² pixels of the scan's spheres**, imaged as the scan: 0.0284 spheres
-  per unit volume (0.0276), a mean radius of 1.11 (1.2).
+- **A micrograph of 1000² pixels of the scan's spheres**, imaged as the scan: 0.0283 spheres
+  per unit volume (0.0276), a mean radius of 1.15 (1.2).
 
 **The digital rock physics benchmark** (Andrä et al. 2013). Its public data are fetched at
 run time from the supplement of the paper and checked against their MD5 sums:
@@ -27534,22 +27557,25 @@ of the identification are models of space measured on their sections: a section 
 spheres of radius `R` and intensity `θ` is a Boolean model of discs, `2Rθ` per unit area, of
 mean radius `πR/4`.
 - **Diggle's digitization:** heather 0.5006, `L_A` 1.87 m⁻¹, `χ_A` 0.26 m⁻². The Voronoi
-  mosaic and the Gaussian excursion come first (scores 0.28 and 0.31), then the Boolean discs,
-  those of spheres of lognormal radii (0.31) before those of spheres of one radius (0.40). With
-  39 realizations none is rejected (p = 0.225, 0.125, 0.075 and 0.075). With 99, both kinds of
-  discs are (0.030), and the other two are not (0.12 and 0.09). It is the Euler curve that
-  rejects the discs, 0.010 alone: eroded by 0.3 m, the heather has a `χ_A` of 0.42 m⁻², and the 99
-  realizations 0.62 to 0.93 for one radius, 0.48 to 0.70 for lognormal radii. It breaks into
-  fewer pieces than any of them, the fewer separate patches that Diggle had noted. The discs of
-  spheres of one radius number 2.03 per m², of mean radius 31.8 cm (standard deviation 9.0 cm).
-  With the law of radii found (a coefficient of variation of 0.27), they number 2.23 per m², of
-  mean radius 29.3 cm (11.6 cm): both near Diggle's fits.
-- **The digitization of 256 × 512:** the Gaussian excursion comes first (0.25), then the
-  Voronoi mosaic (0.30) and the Boolean discs, of lognormal radii (0.44) and of one radius
-  (0.48). The test rejects both kinds of discs with 39 realizations (p = 0.050 and 0.025; the first
-  0.100 with other realizations) and with 99 (0.030; their Euler curve 0.010 alone, their
-  capacities of discs 0.060 and 0.040), and neither of the first two (0.20 and 0.13 with 99). Its
-  pixels of 3.9 cm resolve the edges of the patches that Diggle's cells of 10 cm round off.
+  mosaic comes first (score 0.31), with the Boolean discs of spheres of lognormal radii (0.32)
+  and the Gaussian excursion (0.33) beside it, and the discs of spheres of one radius behind
+  (0.40). With 39 realizations the test rejects none of them (p = 0.200, 0.125, 0.100 and 0.075).
+  With 499 it rejects both kinds of discs (0.008 and 0.006), by their Euler curve (0.002 alone):
+  eroded by 0.3 m, the heather has a `χ_A` of 0.42 m⁻², and 99 realizations 0.47 to 0.78 for
+  lognormal radii, 0.63 to 0.90 for one radius. It breaks into fewer pieces than any of them, the
+  fewer separate patches that Diggle had noted. The Voronoi mosaic is not rejected (0.074), and the
+  Gaussian excursion stays in doubt (0.032). Two other tests of 999 realizations agree: 0.011 at
+  most for the discs, 0.27 and 0.28 for the mosaic, 0.02 and 0.15 for the excursion. The discs of
+  spheres of one radius number 2.07 per m², of mean radius 31.5 cm (standard deviation 8.9 cm).
+  With the law of radii found (a coefficient of variation of 0.27), they number 2.17 per m², of
+  mean radius 29.7 cm (11.8 cm): both near Diggle's fits.
+- **The digitization of 256 × 512:** the Gaussian excursion and the Voronoi mosaic come first
+  (0.275 and 0.276), then the Boolean discs, of lognormal radii (0.44) and of one radius (0.48).
+  The test rejects both kinds of discs with 39 realizations (p = 0.050 and 0.025; the first 0.100
+  with other realizations) and with 499 (0.008 and 0.006; their Euler curve 0.002 alone). With 499
+  it rejects the Voronoi mosaic too (0.026, and 0.037 with 999 others), not the Gaussian excursion
+  (0.26 and 0.15). No candidate passes clearly on both digitizations. The pixels of 3.9 cm resolve
+  the edges of the patches that Diggle's cells of 10 cm round off.
 
 **Mechanical MNIST** (Lejeune 2020). Blocks of 28 × 28 pixels whose moduli follow the grey
 levels of handwritten digits, `E = 1 + 99 b/255`, `ν = 0.3`, in plane strain, are pulled by
@@ -27601,6 +27627,9 @@ The energy `F d / 2` against the published one is within 0.27 %. The data (CC BY
 - **The tutorial from images to models:** the hard spheres first through the imaging (radius
   within 8 %, fraction 0.015), not rejected; the spheres of the micrograph unfolded; the
   conductivity of the scan from its model (3 %).
+- **The calibration through a wide blur** of coarse images of Boolean spheres
+  (`tests/test_model_identification.py`): the simulated images have the fraction (0.003) and the
+  surface (1.5 %) of the scan, the model the fraction of the structure (0.005).
 
 ## 233. Panels whose stiffness varies over them: the state before buckling, buckling and vibrations (`shells.fields`, `shells.panel`)
 
@@ -28280,7 +28309,7 @@ mosaic's Euler density is not that of Boolean grains.
 |---|---|---|
 | The tutorial's scan of hard spheres (segmented) | not a Boolean model: third order −9.9, `Q(h₁, h₂) ≥ q³` −6.0, Miles' formula −24.5 | Boolean spheres rejected (p = 0.05) |
 | Boolean spheres through the same imaging | Miles' formula alone fails, −4.2 | — |
-| Diggle's heather, Diggle's 10 cm | not rejected | Boolean discs not rejected with 39 realizations (p = 0.075), rejected with 99 (0.030) |
+| Diggle's heather, Diggle's 10 cm | not rejected | Boolean discs not rejected with 39 realizations (p = 0.075), rejected with 499 (0.006) |
 | The heather, 256 × 512 and 778 × 1570 | not a Boolean model of convex grains: `-log Q(l)` along x extrapolates below `-log q`, −4.8 and −5.1; `log Q(l)` stays convex | Boolean discs rejected on 256 × 512 (p = 0.025) |
 | The sphere pack, grains | not a Boolean model: negative correlations, `Q(h) ≥ q²` −13.6 at 4.2 (1.2 radii), third order −16.6, `Q(h₁, h₂) ≥ q³` −18.5 | Boolean spheres rejected (p = 0.05) |
 | The sphere pack, pores | not a Boolean model: eleven of the sixteen checks fail | — |
@@ -28295,7 +28324,7 @@ What the table shows:
   exponential at small lengths, `log Q(l)` convex but not linear. A Boolean model of
   non-convex grains is not rejected; one of discs is. On Diggle's own digitization the
   checks find nothing, and the envelope test rejects the discs on their Euler curve once it
-  has 99 realizations (§442).
+  has enough realizations (499 in §232).
 - **The pores of the Fontainebleau sandstone:** `Q(l)` is the lineal path of the quartz.
   It is log-concave at small lengths: fewer short chords of quartz than any infinitely
   divisible set has. Every Boolean model and every Poisson variety of the pores is
@@ -42855,44 +42884,71 @@ single number.
 
 **On known structures.** Each of eight models of known parameters gave 64 volumes of 48³ voxels
 (a cube of 12 for spheres of radius 1) and 64 sections of 128² pixels (a square of 24).
-`identify` ranked the seven candidates on each image, by two realizations of seeds of its own.
-The weight of the curve was chosen on other volumes. The table gives the share of the images
-whose right family comes first (for a Boolean image, either Boolean candidate), with a standard
-error of 6 % at most:
+`identify` ranked the seven candidates on each image: on two realizations of seeds of the
+image's own, in 1.6.0 and now, and by default (below). The weight of the curve was chosen on
+other volumes. The table gives the share of the images whose right family comes first (for a
+Boolean image, either Boolean candidate), with a standard error of 6 % at most:
 
-| Image of | Volumes, 1.6.0 | Volumes, now | Sections, 1.6.0 | Sections, now |
-|---|---|---|---|---|
-| Boolean spheres at 0.3 | 97 % | 97 % | 80 % | 92 % |
-| Boolean spheres at 0.6 | 69 % | 94 % | 81 % | 98 % |
-| Boolean spheres of lognormal radii at 0.3 | 95 % | 100 % | 78 % | 88 % |
-| Hard spheres at 0.25 | 100 % | 100 % | 67 % | 91 % |
-| Gaussian excursion at 0.35 | 88 % | 94 % | 61 % | 72 % |
-| Poisson fibres at 0.3 | 80 % | 100 % | 31 % | 75 % |
-| Voronoi mosaic at 0.4 | 36 % | 66 % | 22 % | 41 % |
-| Poisson mosaic at 0.4 | 67 % | 84 % | 27 % | 69 % |
-| Mean | 79 % | 92 % | 56 % | 78 % |
+| Image of | Volumes, 1.6.0 | Two realizations | By default | Sections, 1.6.0 | Two realizations | By default |
+|---|---|---|---|---|---|---|
+| Boolean spheres at 0.3 | 97 % | 97 % | 100 % | 80 % | 92 % | 95 % |
+| Boolean spheres at 0.6 | 69 % | 94 % | 100 % | 81 % | 98 % | 98 % |
+| Boolean spheres of lognormal radii at 0.3 | 95 % | 100 % | 100 % | 78 % | 88 % | 91 % |
+| Hard spheres at 0.25 | 100 % | 100 % | 100 % | 67 % | 91 % | 97 % |
+| Gaussian excursion at 0.35 | 88 % | 94 % | 98 % | 61 % | 72 % | 88 % |
+| Poisson fibres at 0.3 | 80 % | 100 % | 100 % | 31 % | 75 % | 92 % |
+| Voronoi mosaic at 0.4 | 36 % | 66 % | 91 % | 22 % | 41 % | 56 % |
+| Poisson mosaic at 0.4 | 67 % | 84 % | 92 % | 27 % | 69 % | 97 % |
+| Mean | 79 % | 92 % | 98 % | 56 % | 78 % | 89 % |
 
 A first count, on six images of each structure ranked by pairs of realizations, gave lower
 shares: 61 and 86 % on volumes, 49 and 73 % on sections.
 
-**The seeds of the realizations.** Unless told otherwise, `identify` measures each model on two
-realizations, of the seeds 0 and 1, whatever the image: all the images share their luck. On the
-64 sections of Boolean spheres at 0.3, the right family comes first for 55 % with these seeds, for
-77, 89 and 92 % with three other pairs, for 92 % with pairs of their own (the table), and for 95 %
-with eight realizations each. On a small section ask for eight (`realizations=8`), which take five
-times as long. A seed does not fix a realization by itself: a change in the sixth digit of the
-intensity can change the number of spheres drawn, and with it every sphere. The solver of the law of
-radii (§106) therefore takes central differences, which give the same law to eight digits with SciPy
-1.12 and 1.18.
+**The realizations of a ranking.** A score compares the image with the mean of $n$ realizations,
+which keeps $1/n$ of the variance of one image. The realizations have the same seeds for every
+model, which makes the comparison sharper, but also for every image, from `seed` on: all the images
+share their luck. On the 64 sections of Boolean spheres at 0.3, two realizations put the right
+family first for 55 % with the seeds 0 and 1, which were the default, for 77, 89 and 92 % with
+three other pairs, and for 92 % with pairs of their own.
+
+By default, every model is now ranked on two realizations, then the first, and those too near it to
+tell, on eight (§106). The right family comes first for 95 % of these sections, and for 95, 94 and
+97 % with three other first seeds. Over the eight structures, two realizations of the seeds 0 and 1
+put it first for 78 % of the sections and 94 % of the volumes; the default does for 89 and 98 %.
+Eight realizations of every model do no better: on the first 32 images of each structure, 90 % of
+the sections either way, and 97 % of the volumes of four structures against 96 %. They take four
+times the simulations of two, and the default 3.3 times on the sections and 2.1 on the volumes.
+
+The noise of the first round tells which models are too near the first: the score of one of the two
+realizations against their mean, averaged over the models. Half the difference of two realizations
+scatters as much as their mean does about its expectation, by $\sigma/\sqrt{2}$ for a scatter
+$\sigma$ of one. The noise is thus the score that a right model would have by the luck of its two
+realizations alone. A margin half as wide, or half as wide again, changes the means by 2 % at most.
+
+The realizations set the length of the model too. With two, the radius of the Boolean spheres at
+0.3 has a root mean square error of 9.7 % on the sections and 4.2 % on the volumes (32 images, four
+first seeds). With eight, it has 3.8 and 2.3 %, and by its closed form alone, before any
+realization, 5.3 and 5.9 %. The first model is therefore ranked again on eight even when it leads by
+far.
+
+Some images look more like another structure, whatever the number of realizations: small sections of
+Voronoi mosaics pass for Gaussian excursions, and the reverse. Larger images tell the two apart. On
+32 sections of 256² pixels (a square of 48), the Voronoi mosaic comes first for 81 % of its images
+and the Gaussian excursion for all of its own, against 56 and 88 % on 128².
+
+A seed does not fix a realization by itself: a change in the sixth digit of the intensity can change
+the number of spheres drawn, and with it every sphere. The solver of the law of radii (§106)
+therefore takes central differences, which give the same law to eight digits with SciPy 1.12 and
+1.18.
 
 **The law of the radii.** The gain has two sources: the curve, and the new fit of the lognormal
 candidate (§106), which 1.6.0 could not fit to a single image of its own model. With the curve
 alone, the means are 84 % on volumes and 71 % on sections, but 36 and 33 % for the spheres of
 lognormal radii (a mean of 0.6, a standard deviation of 0.2). Every model left is wrong there, and
 the curve often prefers the hard spheres to the Boolean spheres of one radius. With the fit, their
-own candidate comes first for all the volumes and 78 % of the sections. It comes first for one of
-the 256 images of spheres of one radius, and for 5 of the 640 images of the other structures,
-though a law of radii is found on 37 % of these.
+own candidate comes first for all the volumes, and for 78 % of the sections on two realizations, 86 %
+by default. By default it comes first for none of the 256 images of spheres of one radius, and for one
+of the 640 images of the other structures, though a law of radii is found on 37 % of these.
 
 On 1080 images of known laws (volumes of 48³ to 96³ voxels of a cube of 12, sections of 128² to
 256² pixels of a square of 24, fractions of 0.1 to 0.6, `E[R³] / E[R²] = 1`), the fit finds the
@@ -42933,7 +42989,7 @@ There the noise passes for a law of radii three times in ten, and that law came 
 180 such volumes. Hence the second condition of §106, that the lags reach the mean diameter found:
 with it, the lognormal candidate comes first for none of these volumes, nor for any of 360 volumes
 seven and eight radii wide. A section ten radii wide, of 5 to 44 discs, stays too small: the
-lognormal candidate comes first for 10 of 180.
+lognormal candidate comes first for 7 of 180.
 
 At the other end, the covariance of spheres of 0.6 or 0.8 voxels of radius reaches its limit within
 two voxels, and 38 of 120 images of one such radius gave a law. Hence the third condition, that the
@@ -42977,21 +43033,31 @@ four far off and the others right, the test rejects 54 % of the time with 39 rea
 78 % with 59, and 99.9 % with 79. Take `simulations=99` for a verdict. The default stays at
 39, for a first look; a single function chosen beforehand needs no more (`functions=("euler",)`).
 
+A verdict near the level needs more. The p-value rests on the few realizations that reach as far as
+the image does at its most extreme point. From one set to another, it scatters by several times the
+error of a proportion, and a small set misses a wrong model more often. For functions of ten
+independent values, one of them so far off that the limit of the p-value is 0.05, the test gives
+0.22 ± 0.07 with 99 realizations, 0.10 ± 0.04 with 499 and 0.07 ± 0.03 with 999 (mean and standard
+deviation). On Diggle's heather (§232), ten sets of 99 give 0.03 to 0.04 for the discs of one radius,
+0.03 to 0.12 for those of lognormal radii, 0.03 to 0.17 for the Gaussian excursion and 0.03 to 0.64
+for the Voronoi mosaic. `examples/heather.py` takes 499.
+
 **The images of §232 again.** The scores are larger than in 1.6.0, the Euler part now
-the largest of most of them. A right model has a total of 0.07 to 0.3 on images of 64³ to 96³
+the largest of most of them. A right model has a total of 0.05 to 0.4 on images of 64³ to 96³
 voxels:
 
 | Image | First models in 1.6.0 (score) | First models now (score) | The test, 39 realizations |
 |---|---|---|---|
-| The scan of hard spheres, through its imaging | hard spheres 0.01, Boolean spheres 0.06 | hard spheres 0.07, Gaussian excursion 0.42 | hard spheres 0.975; Gaussian and Boolean rejected |
-| The heather, Diggle's 10 cm | Voronoi 0.08, Gaussian 0.08, Boolean discs 0.10 | Voronoi 0.28, Gaussian 0.31, Boolean discs of lognormal radii 0.31, of one radius 0.40 | none rejected; both kinds of discs rejected with 99 (0.030) |
-| The heather, 256 × 512 | Gaussian 0.06, Boolean discs fourth 0.13 | Gaussian 0.25, Voronoi 0.30, Boolean discs of lognormal radii 0.44, of one radius 0.48 | both kinds of discs rejected (0.050 and 0.025) |
+| The scan of hard spheres, through its imaging | hard spheres 0.01, Boolean spheres 0.06 | hard spheres 0.05, Gaussian excursion 0.42 | hard spheres 0.975; Gaussian and Boolean rejected |
+| The heather, Diggle's 10 cm | Voronoi 0.08, Gaussian 0.08, Boolean discs 0.10 | Voronoi 0.31, Boolean discs of lognormal radii 0.32, Gaussian 0.33, discs of one radius 0.40 | none rejected; both kinds of discs rejected with 499 (0.008 and 0.006) |
+| The heather, 256 × 512 | Gaussian 0.06, Boolean discs fourth 0.13 | Gaussian 0.28, Voronoi 0.28, Boolean discs of lognormal radii 0.44, of one radius 0.48 | both kinds of discs rejected (0.050 and 0.025); the Voronoi mosaic too with 499 (0.026) |
 | The sphere pack, its grains | Poisson fibres 0.13, Boolean spheres 0.14 | Voronoi 0.81, Boolean spheres 0.89 | the first three rejected, by the curve alone too (0.025) |
 | The Fontainebleau sandstone, its pores | Poisson fibres 0.14, Poisson mosaic 0.14 | Poisson mosaic 0.61, Voronoi 0.65 | the mosaic not rejected (0.10; 0.07 with 99); the fibres rejected (0.05) |
 
 The lognormal candidate finds a law of radii on the heather, as Diggle did (§232), and none on the
-scan of hard spheres. The sphere pack and the sandstone were ranked with the first fit, by least
-squares on the covariance itself: none on the pack, and one on the sandstone that came sixth (1.14).
+scan of hard spheres. The sphere pack and the sandstone were ranked on two realizations
+(`examples/images_to_models.py`), and with the first fit of the law, by least squares on the
+covariance itself: none on the pack, and one on the sandstone that came sixth (1.14).
 
 The sandstone shows what the curve adds, and what it does not see:
 
@@ -43006,18 +43072,25 @@ The sandstone shows what the curve adds, and what it does not see:
   compute the property that the model is made for.
 
 **The cost.** The curve costs little beside the other measures, and the distance maps of §441
-give back more than it takes on periodic images. On one thread, in seconds:
+give back more than it takes on periodic images. Two changes, which leave the results as they were,
+pay for most of the eight realizations of the first models. The calibration measures the specific
+surface of the images alone, and a section looks for the spheres of each pixel near it, not among
+all those of its box. On periodic images and one thread, in seconds:
 
-| | 1.6.0 | Now |
-|---|---|---|
-| The measures of a periodic image of 96³ voxels (`describe`) | 0.46 | 0.28 |
-| The same image in a box | 0.25 | 0.25 |
-| `identify` on a periodic image of 64³ voxels | 5.1 | 3.9 |
-| `envelope_test` of Boolean spheres on it, 39 realizations | 5.6 | 3.8 |
-| `identify` on a section of 256² pixels | 4.5 | 4.9 |
+| | 1.6.0 | Two realizations, now | By default |
+|---|---|---|---|
+| `identify`, Boolean spheres, 64³ voxels | 6.1 | 2.0 | 5.0 |
+| Hard spheres, 64³ voxels | 5.1 | 2.0 | 2.8 |
+| Boolean spheres, 96³ voxels | 18.3 | 6.6 | 9.0 |
+| Boolean spheres, a section of 128² pixels | 0.8 | 0.5 | 1.6 |
+| Boolean spheres, a section of 256² pixels | 2.6 | 0.8 | 3.2 |
+| Hard spheres, a section of 256² pixels | 4.6 | 1.2 | 2.2 |
 
-The law of the radii takes 0.1 to 0.2 s to fit. When one is found, there is one candidate more to
-simulate: 2.5 s on such a section.
+One or two of the six models are ranked again on these volumes, two to five on the sections. The
+measures of an image of 96³ voxels (`describe`) take 0.28 s, against 0.46 in 1.6.0 (0.25 for both in
+a box), and `envelope_test` of Boolean spheres on 64³ voxels, with 39 realizations, 3.8 s against
+5.6. The law of the radii takes 0.1 to 0.2 s to fit. When one is found, there is one candidate more
+to simulate: 1 s on a section of 256² pixels.
 
 **Checked** (`tests/test_model_identification.py`):
 
@@ -43031,7 +43104,10 @@ simulate: 2.5 s on such a section.
   sections and small volumes that gave one to the first fit or without the condition on the lags;
 * the mean ranks of equal values, on a case by hand;
 * the known structures of §106, each found first; the Boolean image of §232 against its own
-  model and others (slow).
+  model and others (slow);
+* two sections of Boolean spheres where two realizations put a Voronoi mosaic first, and the default
+  the Boolean spheres by far, the scores those of eight realizations asked for, and of two for the
+  models left aside.
 
 ## 443. A benchmark of the descriptors of images (`benchmarks.structures`, `benchmarks.descriptors`, `kernels.benchmark_images`)
 

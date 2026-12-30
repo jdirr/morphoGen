@@ -42,6 +42,12 @@ the smallest score reproduces best the measures it was not fitted to — the sha
 covariance (but for the lognormal law), the capacities, the Euler curve — and is proposed
 with its parameters, ready to generate realizations of any size.
 
+The measures of a model are means over a few realizations, whose luck can put a wrong model
+first, or give the right one a wrong length. By default every model is ranked on two; the first,
+and those whose scores exceed its own by no more than the noise of such a mean, are then
+calibrated and ranked again on eight. (The noise: the score of the first of the two realizations
+against their mean, averaged over the models.)
+
 A ranking does not say whether the best model is good enough. :func:`envelope_test` tests a
 model against the image: each function of the image (its covariance, its capacities of
 balls and segments, its Euler curve) and those of ``s`` realizations of the model are
@@ -104,6 +110,9 @@ CANDIDATES = (
 #: radius. Spheres of one radius give more by chance on 5 % of the sections and on no volume, in
 #: images at least ten radii wide (theory §442)
 _SPREAD = 0.2
+#: The numbers of realizations of :func:`identify` unless told otherwise: of every candidate, then
+#: of the first and of those whose scores exceed its own by no more than their noise (theory §442)
+_REALIZATIONS = (2, 8)
 #: The weights of the parts of the score
 WEIGHTS = {"covariance": 1.0, "ball": 1.0, "segment": 1.0, "surface": 1.0, "euler": 1.0}
 
@@ -190,6 +199,15 @@ def boundary_length_density(image, phase: int = 1, *, periodic=None) -> float:
     return 0.5 * math.pi * float(np.mean(densities))
 
 
+def _surface(image, phase: int = 1) -> float:
+    """``S_V`` of a phase of an image, from ``L_A`` in a section."""
+    from morphogen.analysis.surface import specific_surface
+
+    if image.data.shape[2] == 1:
+        return float(4.0 / math.pi * boundary_length_density(image, phase))
+    return float(specific_surface(image, phase))
+
+
 def euler_density_2d(image, phase: int = 1, *, periodic=None) -> float:
     """``χ_A`` of a section: pixels - pairs of 4-neighbours + 2 x 2 blocks, per unit area."""
     x = indicator(image, phase)[:, :, 0]
@@ -213,7 +231,6 @@ def describe(image, phase: int = 1, *, lags: int | None = None, sizes: int = 12)
     half of the smallest side); the radii of the Euler curve, by steps of one voxel, up to a
     quarter of the smallest side on both sides of zero."""
     from morphogen.analysis.morphology import euler_characteristic
-    from morphogen.analysis.surface import specific_surface
 
     if not isinstance(image, VoxelImage):
         image = VoxelImage(np.asarray(image) if np.ndim(image) == 3 else
@@ -231,10 +248,8 @@ def describe(image, phase: int = 1, *, lags: int | None = None, sizes: int = 12)
     lag_values = np.arange(m + 1) * step
     p = float(data.mean())
     if planar:
-        surface = 4.0 / math.pi * boundary_length_density(image, phase)
         euler = euler_density_2d(image, phase)
     else:
-        surface = specific_surface(image, phase)
         volume = float(np.prod(np.asarray(data.shape) * h))
         euler = euler_characteristic(image, phase) / volume
     extent = n_min * step
@@ -254,7 +269,7 @@ def describe(image, phase: int = 1, *, lags: int | None = None, sizes: int = 12)
         shape=tuple(int(n) for n in data.shape),
         spacing=tuple(float(v) for v in h),
         volume_fraction=p,
-        specific_surface=float(surface),
+        specific_surface=_surface(image, phase),
         euler_density=float(euler),
         lags=lag_values,
         covariance=covariance,
@@ -438,9 +453,18 @@ def _imaged(image, imaging):
 
 def _mean_descriptors(images, desc: Descriptors) -> Descriptors:
     """The descriptors of the images of realizations, averaged."""
+    return _mean(_each(images, desc))
+
+
+def _each(images, desc: Descriptors) -> list[Descriptors]:
+    """The descriptors of each image, at as many lags and sizes as ``desc``."""
     lags = len(desc.lags) - 1
     sizes = len(desc.radii)
-    parts = [describe(img, 1, lags=lags, sizes=sizes) for img in images]
+    return [describe(img, 1, lags=lags, sizes=sizes) for img in images]
+
+
+def _mean(parts: list[Descriptors]) -> Descriptors:
+    """The average of descriptors."""
     first = parts[0]
 
     def mean(attr):
@@ -518,13 +542,15 @@ def score(measured: Descriptors, predicted: Descriptors) -> dict[str, float]:
 @dataclass
 class Candidate:
     """A model fitted to an image: the ``model`` (calibrated), the descriptors of its
-    simulated images (``predicted``) and the parts of its ``score``."""
+    simulated images (``predicted``), the parts of its ``score``, and the number of its
+    ``realizations`` that these rest on."""
 
     name: str
     model: object
     predicted: Descriptors | None
     score: dict[str, float]
     note: str = ""
+    realizations: int = 0
 
     @property
     def total(self) -> float:
@@ -543,9 +569,9 @@ class Identification:
         return self.candidates[0]
 
     def table(self) -> str:
-        """The ranking as a plain text table."""
+        """The ranking as a plain text table (``n``: the realizations of each model)."""
         head = (f"{'model':28s} {'score':>8s} {'cov':>7s} {'ball':>7s} {'seg':>7s} {'S_V':>7s} "
-                f"{'chi(r)':>7s}")  # fmt: skip
+                f"{'chi(r)':>7s} {'n':>3s}")  # fmt: skip
         lines = [head]
         for c in self.candidates:
             s = c.score
@@ -554,7 +580,8 @@ class Identification:
                 continue
             lines.append(
                 f"{c.name:28s} {s['total']:8.4f} {s['covariance']:7.4f} {s['ball']:7.4f} "
-                f"{s['segment']:7.4f} {s['surface']:7.4f} {s.get('euler', math.nan):7.4f}"
+                f"{s['segment']:7.4f} {s['surface']:7.4f} {s.get('euler', math.nan):7.4f} "
+                f"{c.realizations:3d}"
             )
         return "\n".join(lines)
 
@@ -563,7 +590,7 @@ class Identification:
             "descriptors": self.descriptors.as_dict(),
             "candidates": [
                 {"name": c.name, "model": c.model.to_config() if c.model is not None else None,
-                 "score": c.score, "note": c.note}
+                 "score": c.score, "note": c.note, "realizations": c.realizations}
                 for c in self.candidates
             ],
         }  # fmt: skip
@@ -574,7 +601,7 @@ def identify(
     phase: int = 1,
     *,
     candidates=CANDIDATES,
-    realizations: int = 2,
+    realizations: int | None = None,
     calibration: int = 2,
     seed: int = 0,
     imaging=None,
@@ -583,44 +610,73 @@ def identify(
     one voxel thick along z), fitted, calibrated and ranked (see the module): each is fitted
     by its closed forms (:func:`fit`), its length scaled ``calibration`` times so that
     the specific surface of its simulated images is that of the image, and scored on the
-    means of the measures of ``realizations`` images of its realizations (the same seeds for
-    every model). ``imaging``: a function of the image of phases of a realization (its phase
-    1 that of the image) giving the image of phases that the imaging and the segmentation of
-    the image would give of it (blur, noise, thresholds), so that the models are measured as
-    the image was made (their fraction calibrated too, the imaging biasing it); by default
-    their exact voxels."""
+    means of the measures of the images of its realizations, the same seeds for every model
+    from ``seed`` on. ``realizations``: their number; by default two for every model, then
+    eight for the first and for those too near it to tell. ``imaging``: a function of the image
+    of phases of a realization (its phase 1 that of the image) giving the image of phases that
+    the imaging and the segmentation of the image would give of it (blur, noise, thresholds),
+    so that the models are measured as the image was made; by default their exact voxels. The
+    imaging biases the fraction, which is then calibrated with the length, in two rounds more;
+    a model ranked again on eight realizations goes on from its first calibration."""
+    few, many = _REALIZATIONS if realizations is None else (int(realizations),) * 2
+    if few < 1:
+        raise ValueError("realizations: one at least")
     desc = describe(image, phase)
     measured = {}  # the measures of the image, by the periodicity of the realizations
-    out = Identification(desc)
-    for name in candidates:
-        model = fit(name, desc)
-        if model is None:
-            law = name == "boolean_spheres_lognormal"
-            note = "no law of radii found" if law else "cannot be fitted"
-            out.candidates.append(Candidate(name, None, None, {}, note))
-            continue
+    noise = []  # of the first realizations: the score of one of them against their mean
+
+    def simulated(model, number):
+        """The images of so many realizations, one at a time in memory."""
+        for k in range(number):
+            yield _imaged(_simulated(model, desc, seed + k), imaging)
+
+    def ranked(name, model, number) -> Candidate:
+        """The candidate calibrated and scored on so many realizations."""
         try:
             for _ in range(int(calibration) + (2 if imaging is not None else 0)):
-                images = [_imaged(_simulated(model, desc, seed + k), imaging)
-                          for k in range(int(realizations))]  # fmt: skip
-                sim = _mean_descriptors(images, desc)
-                if sim.specific_surface <= 0.0:
+                values = [(_surface(img), float(indicator(img, 1).mean()))
+                          for img in simulated(model, number)]  # fmt: skip
+                surface, fraction = (float(np.mean(v)) for v in zip(*values, strict=True))
+                if surface <= 0.0:
                     break
                 if imaging is not None:  # the bias of the imaging on the fraction too
-                    shift = desc.volume_fraction - sim.volume_fraction
+                    shift = desc.volume_fraction - fraction
                     model = _with_fraction(model, _fraction_of(model) + shift)
-                model = _rescaled(model, sim.specific_surface / desc.specific_surface)
-            images = [_imaged(_simulated(model, desc, seed + k), imaging)
-                      for k in range(int(realizations))]  # fmt: skip
-            sim = _mean_descriptors(images, desc)
+                model = _rescaled(model, surface / desc.specific_surface)
+            parts = _each(simulated(model, number), desc)
         except (ValueError, RuntimeError) as exc:
-            out.candidates.append(Candidate(name, model, None, {}, f"not simulated: {exc}"))
-            continue
+            return Candidate(name, model, None, {}, f"not simulated: {exc}")
+        sim = _mean(parts)
+        if number < many and sim.specific_surface > 0.0:
+            noise.append(score(sim, parts[0])["total"])
         if sim.periodic not in measured:
             measured[sim.periodic] = _measured_like(sim, desc, image, phase)
-        out.candidates.append(Candidate(name, model, sim, score(measured[sim.periodic], sim)))
-    out.candidates.sort(key=lambda c: c.total)
-    return out
+        return Candidate(name, model, sim, score(measured[sim.periodic], sim), "", number)
+
+    fitted = {name: fit(name, desc) for name in candidates}
+    found = []
+    for name, model in fitted.items():
+        if model is not None:
+            found.append(ranked(name, model, few))
+            continue
+        law = name == "boolean_spheres_lognormal"
+        note = "no law of radii found" if law else "cannot be fitted"
+        found.append(Candidate(name, None, None, {}, note))
+    found.sort(key=lambda c: c.total)
+    spread = float(np.mean(noise)) if noise else 0.0
+    again = set()  # the candidates ranked again on more realizations
+    while few < many:
+        near = {c.name for c in found if c.score and c.total <= found[0].total + spread}
+        if near <= again:
+            break
+        for k, c in enumerate(found):
+            if c.name in near - again:
+                # (through an imaging, the fraction and the length converge slowly: go on)
+                more = ranked(c.name, fitted[c.name] if imaging is None else c.model, many)
+                found[k] = more if more.score else c  # (one packing in eight may jam)
+        again |= near
+        found.sort(key=lambda c: c.total)
+    return Identification(desc, found)
 
 
 # ----------------------------------------------------------------------------------

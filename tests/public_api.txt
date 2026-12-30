@@ -10759,7 +10759,7 @@ morphogen.morphology.fibre_tracking.model_centrelines(micro, heights)
 morphogen.morphology.fibre_tracking.track_fibres(image, *, axis=2, phase=None, threshold=None, denoise=0.0, separate=True, prominence=None, min_pixels=4, max_shift=None, first_shift=None, max_gap=2, assignment='optimal', stitch=None, detect='sections', radius=None, score='contrast', min_score=None)
 morphogen.morphology.fibre_tracking.whole_centres(centroid, radius, slope, box, *, tol=0.0001)
 morphogen.morphology.identification.CANDIDATES
-morphogen.morphology.identification.Candidate(name, model, predicted, score, note='')
+morphogen.morphology.identification.Candidate(name, model, predicted, score, note='', realizations=0)
 morphogen.morphology.identification.Candidate.total
 morphogen.morphology.identification.Descriptors(planar, periodic, shape, spacing, volume_fraction, specific_surface, euler_density, lags, covariance, radii, ball, lengths, segment, parallel_radii=<factory>, euler_curve=<factory>)
 morphogen.morphology.identification.Descriptors.as_dict(self)
@@ -10778,7 +10778,7 @@ morphogen.morphology.identification.describe(image, phase=1, *, lags=None, sizes
 morphogen.morphology.identification.envelope_test(image, model, phase=1, *, simulations=39, alpha=0.05, seed=0, functions=('covariance', 'ball', 'segment', 'euler'), phase_of_model=1, imaging=None)
 morphogen.morphology.identification.euler_density_2d(image, phase=1, *, periodic=None)
 morphogen.morphology.identification.fit(name, desc)
-morphogen.morphology.identification.identify(image, phase=1, *, candidates=('boolean_spheres', 'boolean_spheres_lognormal', 'hardcore_spheres', 'gaussian_excursion', 'poisson_fibers', 'voronoi', 'poisson_mosaic'), realizations=2, calibration=2, seed=0, imaging=None)
+morphogen.morphology.identification.identify(image, phase=1, *, candidates=('boolean_spheres', 'boolean_spheres_lognormal', 'hardcore_spheres', 'gaussian_excursion', 'poisson_fibers', 'voronoi', 'poisson_mosaic'), realizations=None, calibration=2, seed=0, imaging=None)
 morphogen.morphology.identification.score(measured, predicted)
 morphogen.morphology.identification.spheres_from_sections(image, phase=1, *, bins=20, classes=None, hardcore=True, separate=True, min_radius=0.0)
 morphogen.morphology.measures.Chords(lengths, weights)
