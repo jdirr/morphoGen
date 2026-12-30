@@ -1,12 +1,14 @@
 """The front of a crack that crosses a plane of uneven toughness (morphogen.fracture.front) and
 the size of the specimens that measure it (morphogen.fracture.front_size; theory.md §436, §437).
 
-Exact references: homogeneous planes, layers across the path, bands along it (the mean toughness
-and the shape of the front), the mean of the energy release rate along any front, a single wave to
-the second order, the balance of the energy, the growth of a straight front in time. An independent
-algorithm: the relaxation of the front under a constant load, and a bisection on this load.
-Published: the closed form of Demery, Lecomte & Rosso (2014) for weak disorder, the roughness
-exponent of Rosso & Krauth (2002), the glass plates of Patinet et al. (2013).
+Exact references: homogeneous planes, layers across the path, bands along it (the mean toughness and
+the shape of the front), the mean of the energy release rate along any front, a single wave to the
+second order, the balance of the energy, the growth of a straight front in time, obstacles with
+straight edges (Gao & Rice 1989). Independent algorithms: the relaxation of the front under a
+constant load, and a bisection on this load; fronts of any shape (any_front.py); finite elements of
+a beam split by a wavy front (split_beam.py). Published: the closed form of Demery, Lecomte & Rosso
+(2014) for weak disorder, the roughness exponent of Rosso & Krauth (2002), the glass plates of
+Patinet et al. (2013), the rows of discs of Fares (1989) and of Bower & Ortiz (1991).
 """
 
 import csv
@@ -14,8 +16,9 @@ import math
 
 import numpy as np
 import pytest
-from scipy import fft
+from scipy import fft, integrate, optimize
 
+from any_front import AnyFront, crossing
 from morphogen.config import ConfigError, load_config
 from morphogen.fracture import (
     CrackFrontProblem,
@@ -26,11 +29,12 @@ from morphogen.fracture import (
     toughness_size,
     wide_front_toughness,
 )
-from morphogen.fracture.front import STEP, crack_front_options, front_entry_names
+from morphogen.fracture.front import ROUND, STEP, crack_front_options, front_entry_names
 from morphogen.fracture.front_size import EXPONENT, _law
 from morphogen.homogenization import homogenize
 from morphogen.homogenization.materials import Material
 from morphogen.image import VoxelImage
+from split_beam import SplitBeam, grid
 
 
 def discs(nx, n, diameter, contrast, seed=0, fraction=0.3):
@@ -68,9 +72,9 @@ def test_a_wave_of_toughness_along_the_path(arm):
     k = 2 * math.pi / n
     gamma = np.tile(1 + wave * np.cos(k * (np.arange(n) + 0.5)), (8, 1))
     options = {} if arm is None else {"kernel": plate_kernel(arm)}
-    front = CrackFrontProblem(gamma, **options).solve(step=1 / 64)
+    front = CrackFrontProblem(gamma, **options).solve(step=1 / 128)
     assert front.toughness == pytest.approx(1.0, rel=2e-3)
-    stiffer = 1.0 if arm is None else 1 + 3 / (1 + 13 * (k * arm) ** (4 / 3))
+    stiffer = 1.0 if arm is None else -float(plate_kernel(arm)(k)) / k
     shape = front.front() - front.front().mean()
     exact = -wave * np.cos(k * (np.arange(n) + 0.5)) / (k * stiffer)
     assert shape == pytest.approx(exact, abs=0.03 * wave / (k * stiffer) + 1 / 64)
@@ -329,6 +333,122 @@ def test_the_second_order_barely_moves_the_toughness():
 # --- wide fronts -------------------------------------------------------------------------------
 
 
+# --- how tough the tough places can be ----------------------------------------------------
+
+
+@pytest.mark.parametrize(("ratio", "gap"), [(2.0, 0.5), (3.0, 0.5), (2.0, 0.75)])
+def test_the_obstacles_of_gao_and_rice(ratio, gap):
+    """Rectangles tougher than the rest, in closed form (Gao & Rice 1989, eqs. 6 to 9 and 15), the
+    first order written for K, whose changes are half those of G: here the map of K_c, and half the
+    heights. Deep ones are crossed under the mean of K_c along the front, shallow ones break once
+    the front has reached their rear."""
+    n = 384
+    half, limit = n // 2, 1 + (1 - gap) * (ratio - 1)
+    between = np.abs(np.arange(n) + 0.5 - half) / half < gap
+
+    def reach(load):
+        """How far the front has gone along the sides of the rectangles, over half their period."""
+        mu = math.pi * (ratio - load) / (2 * (ratio - 1))
+        s = math.sin(math.pi * gap / 2) / math.sin(mu)
+
+        def part(p):
+            bend = math.cos(p) / math.sqrt(1 - (s * math.sin(p)) ** 2)
+            return bend * math.log(math.sin(p + mu) / math.sin(p - mu))
+
+        whole = integrate.quad(part, mu, math.pi / 2, limit=200)[0]
+        return 4 / math.pi**2 * (ratio - 1) / load * s * whole
+
+    def peak(depth):
+        tough = np.where(between, 1.0, np.full((depth + half, n), ratio))
+        tough[:2] = tough[2 + depth :] = 1.0
+        return CrackFrontProblem(tough, spacing=(0.5, 1.0), periodic=False).peak()
+
+    assert peak(n) == pytest.approx(limit, rel=1e-3)
+    depth = round(0.6 * half * reach(limit - 1e-6))
+    load = optimize.brentq(lambda v: reach(v) - depth / half, 1 + 1e-6, limit - 1e-6)
+    assert load < 0.97 * limit
+    assert peak(depth) == pytest.approx(load, rel=0.012)
+
+
+def test_a_front_of_any_shape():
+    """The reference itself: a wave, whose energy release rate leaves the second order as the cube
+    of its slope, and the mean of this rate along the front, that of the straight one."""
+    for slope in (0.2, 0.4, 1.2):
+        front = AnyFront(64)
+        for step in range(1, 17):
+            goal = step / 16 * slope / (2 * math.pi) * np.cos(2 * math.pi * front.p.imag)
+            front.advance((goal - front.p.real) * front.normals(front.p)[0].real)
+        assert front.balance() == pytest.approx(1.0, abs=1e-3)
+        if slope < 1:
+            at = 2 * math.pi * front.p.imag
+            second = 1 - slope * np.cos(at) + 0.25 * slope**2 * np.cos(2 * at)
+            assert front.k**2 == pytest.approx(second, abs=0.3 * slope**3)
+
+
+def on_a_map(inside, contrast, n=160):
+    """The front of the first order on a period of the plane whose tough places are ``inside``."""
+    x = (np.arange(n) + 0.5) / n
+    return CrackFrontProblem(np.where(inside(x[:, None] + 1j * x), contrast, 1.0))
+
+
+def row(width):
+    """Discs in a row, ``width`` times their spacing in diameter (whole pixels of a map of 160)."""
+    return lambda p: (p.real - 0.75 * width) ** 2 + (p.imag % 1.0 - 0.5) ** 2 < width**2 / 4
+
+
+@pytest.mark.parametrize(("width", "ratio", "published"), [(0.3, 1.77, 1.281), (0.3, 2.4, 1.53)])
+def test_discs_that_the_front_breaks(width, ratio, published):
+    """Discs whose K_c is ``ratio`` times that of the rest: the load (K) that a front of any shape
+    needs, against Bower & Ortiz (1991; the first, of a front that goes through all the discs at
+    once, exact), and the first order, 2.5 % too high at most (G) for discs six times as tough."""
+    needed = crossing(row(width), ratio**2, 1.5 * width)[0][:, 1].max()
+    assert math.sqrt(needed) == pytest.approx(published, rel=0.01)
+    line = 1 + width * (ratio**2 - 1)  # the mean of G along the widest line of the discs
+    assert on_a_map(row(width), ratio**2).peak() == pytest.approx(line, rel=0.01)
+    assert -0.01 < line / needed - 1 < 0.03
+
+
+@pytest.mark.parametrize(("width", "published"), [(0.2, 1.43), (0.3, 1.68), (0.5, 2.35)])
+def test_discs_that_the_front_goes_round(width, published):
+    """Unbreakable discs do not stop a front of any shape: the load (K) of Bower & Ortiz (1991) and,
+    for the last, of Fares (1989). The first order, which breaks them all, reaches it for discs 7 to
+    11 times as tough as the rest and has no limit."""
+    needed = crossing(row(width), 1e4, 1.5 * width)[0][:, 1].max()
+    assert math.sqrt(needed) == pytest.approx(published, rel=0.05)
+    contrast = 1 + (needed - 1) / width
+    assert 0.8 * ROUND < contrast < 1.4 * ROUND
+    assert on_a_map(row(width), contrast).peak() == pytest.approx(needed, rel=0.01)
+    assert on_a_map(row(width), 4 * contrast).peak() > 2.5 * needed
+
+
+def pattern(name, p):
+    """30 % of tough places in a period of 1: discs in rows or staggered, isosceles triangles."""
+    x, z = p.real % 1.0, p.imag % 1.0
+    if name == "rows":
+        return (x - 0.5) ** 2 + (z - 0.5) ** 2 < 0.3 / math.pi
+    if name == "staggered":
+        near = (x - 0.25) ** 2 + (z - 0.25) ** 2, (x - 0.75) ** 2 + (z - 0.75) ** 2
+        return np.minimum(*near) < 0.15 / math.pi
+    side = math.sqrt(0.6)
+    ahead = 0.5 + (x - 0.5) / side * (1 if name == "point first" else -1)
+    return (ahead > 0) & (ahead < 1) & (np.abs(z - 0.5) < 0.5 * side * ahead)
+
+
+@pytest.mark.parametrize(("name", "error"), [
+    ("rows", 0.01), ("staggered", 0.01), ("point first", 0.01), ("base first", 0.035),
+])  # fmt: skip
+def test_the_patterns_by_a_front_of_any_shape(name, error):
+    """Three times as tough as the rest, they need the same of the front of the first order and of
+    one of any shape, over the mean toughness of the plane."""
+
+    def inside(p):
+        return pattern(name, p)
+
+    path, _ = crossing(inside, 3.0, 1.0, n=48, blur=0.3, start=0.02)
+    first = on_a_map(inside, 3.0, n=128)
+    assert path[:, 1].max() / 1.6 == pytest.approx(first.peak() / first.mean, rel=error)
+
+
 @pytest.mark.slow
 def test_weak_disorder():
     """The closed form of Demery et al. (2014) for independent rails, the toughness interpolated
@@ -367,11 +487,70 @@ def test_the_roughness_of_the_front():
     assert (-slope - 1) / 2 == pytest.approx(0.39, abs=0.06)
 
 
+def test_the_front_between_two_arms():
+    """``plate_kernel`` against the factors of Wiener and Hopf by quadrature, for the stiffness of
+    a layer solved here from its stress function; its limits; the finite elements of Legrand et al.
+    (2011), within 1 % (2 % for the last), and the formula that they fit to them, within 4 %."""
+
+    def layer(h):
+        """The traction over the opening of the crack, over that of a thick body, for a wave of the
+        number 1: the stress function ``cosh y + b (y cosh y - sinh y) + d y sinh y``, without
+        traction on the free side ``y = h``, whose third derivative at 0 is ``2 b``."""
+        if h < 0.01:  # an arm that bends
+            return h**3 / 6
+        c, s = math.cosh(h), math.sinh(h)
+        return 1 / np.linalg.solve([[h * c - s, h * s], [h * s, s + h * c]], [-c, -s])[0]
+
+    def waves(log_t, kh):
+        t = math.exp(log_t)
+        return t * math.log(layer(min(math.hypot(t, kh), 20.0)) / layer(min(t, 20.0)))
+
+    kernel = plate_kernel(0.5)
+    for kh in (0.1, 1.0, 5.0, 30.0):
+        integral = sum(integrate.quad(waves, a, a + 2, (kh,), epsabs=1e-9)[0]
+                       for a in range(-14, 4, 2))  # fmt: skip
+        assert -kernel(kh / 0.5) == pytest.approx((kh + 2 / math.pi * integral) / 0.5, rel=1e-3)
+    k = np.geomspace(1e-3, 1e3, 40)
+    fit = k * (1 + 3 / (1 + (0.5 * k) ** (4 / 3) / 3))
+    assert fit == pytest.approx(-kernel(k), rel=0.04)
+    k = 4 * math.pi * np.array([0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 16, 32])
+    elements = [1.877, 1.774, 1.572, 1.116, 0.816, 0.657, 0.563, 0.532, 0.521, 0.519]  # (fig. 9)
+    assert -kernel(k) / (2 * k) == pytest.approx(elements, rel=0.02)
+    assert kernel(np.array([0.0, -2.0]))[0] == 0 and kernel(-2.0) == kernel(2.0)
+    assert kernel(1e-4) == pytest.approx(-4e-4, rel=1e-3)
+    assert kernel(1e4) + 1e4 == pytest.approx(-4.043 / 0.5, rel=1e-3)
+
+
+@pytest.mark.parametrize("kh", [1.0, 5.0])
+def test_finite_elements_of_a_front_between_two_arms(kh):
+    """A wavy front, its wavelength 2 and its height 0.1, in a slice of a beam split in two arms
+    (split_beam.py): what it takes off the deflection for the same area gives its response, that of
+    ``plate_kernel`` within 4 %."""
+    k, h, step = math.pi, kh / math.pi, 1 / 16
+    near, most = np.arange(-4, 5) * step, 0.6 * h + 0.2
+    x = np.r_[grid(near[0], -max(8 * h, 2), step, most=most)[::-1], near,
+              grid(near[-1], max(6 * h, 2.4), step, most=most)]  # fmt: skip
+    z = np.arange(17) * step
+    beam = SplitBeam(x, np.r_[0, grid(0, h, min(step, h / 6), most=h / 4)], z, wall=True)
+    passed = x[:, None] < 0.1 * np.cos(k * z)
+    area, wavy = beam.open(passed)
+    straight = [beam.open(np.repeat(x[:, None] < a * step, 17, axis=1)) for a in (-0.5, 0.5, 1.5)]
+    areas, deflections = np.transpose(straight)
+    second, slope, same = np.polyfit(areas - area, deflections, 2)
+    across = beam.area[0] / beam.area[0].sum()
+    front = (beam.area * passed).sum(axis=0) / across  # (the steps of the nodes)
+    spread = across @ (front - across @ front) ** 2
+    # G, the slope of the deflection, grows with the length of the crack under a given force
+    response = (2 * (wavy - same) / spread - 2 * second) / slope
+    assert response == pytest.approx(float(plate_kernel(h)(k)), rel=0.04)
+
+
 def test_published_strips_on_glass_plates():
-    """Patinet et al. (2013): strips on the path of a crack between two glass plates of 0.7 mm.
-    The front that they measured, read with the kernel of the plate, gives the energies of the
-    strips (J/m2) within some 17 % of their finite elements, against 37 % for a thick body (whose
-    values and those of a thin plate, published, give the shape of the front)."""
+    """Patinet et al. (2013): strips on the path of a crack between two glass plates of 0.7 mm,
+    thin against their width. The front that they measured, read with the kernel of the plates,
+    gives the energies of the strips (J/m2) within some 8 % of their finite elements, against 37 %
+    for a thick body (whose values and those of a thin plate, published, give the shape of the
+    front)."""
     arm, length = 0.7, 25.0  # mm: the arms, the crack
     samples = (  # the widths of the plate and of the strip (mm), its energy by three models
         (38, 2.82, 0.35, 0.46, 0.32),
@@ -380,11 +559,12 @@ def test_published_strips_on_glass_plates():
         (29.5, 3.2, 4.63, 2.23, 4.09),
     )
 
-    def thin(k):
-        x = np.minimum(2 * k * length, 500.0)
-        return 2 / length * (x * np.cosh(x) - np.sinh(x)) / (x - np.sinh(x))
+    def thin(k):  # a thin plate, for a crack of this length: -4 |k| when it is long
+        x = 2 * k * length
+        fade = 2 * x * np.exp(-x) / (1 + np.exp(-2 * x))
+        return -2 / length * (x - np.tanh(x)) / (np.tanh(x) - fade)
 
-    kernels = (thin, lambda k: -k - 4 / length, lambda k: plate_kernel(arm)(k) - 4 / length)
+    kernels = (thin, lambda k: -k - 4 / length, lambda k: thin(k) + 4 * k + plate_kernel(arm)(k))
     errors = []
     for width, strip, elements, body, plate in samples:
         n = 2048
@@ -398,7 +578,7 @@ def test_published_strips_on_glass_plates():
         ours = mean + (plate - mean) * share[2]
         errors.append([abs(value / elements - 1) for value in (ours, body)])
     ours, body = np.mean(errors, axis=0)
-    assert ours < 0.2 and body > 1.8 * ours
+    assert ours < 0.09 and body > 4 * ours
 
 
 # --- in time -------------------------------------------------------------------------------------
@@ -531,6 +711,22 @@ def test_the_planes_of_an_image():
     assert not open_ended.periodic and open_ended.edges == "mirror"
 
 
+def test_places_too_tough_for_a_front(caplog):
+    """It goes round them: a warning; not where they are the rest itself, in a solid with voids or
+    with weak interfaces."""
+    image = balls()
+    for tough, options, told in (({0: 1.0, 1: 7.0}, {}, 0), ({0: 1.0, 1: 20.0}, {}, 1),
+                                 ({0: 1.0, 1: 0.0}, {}, 0),
+                                 ({0: 1.0, 1: 1.0}, {"interfaces": 0.05}, 0),
+                                 ({0: 1.0, 1: (1.0, 1.0, 20.0)}, {}, 1)):  # fmt: skip
+        caplog.clear()
+        front_toughness(image, tough, ("z",), planes=1, **options)
+        assert sum("goes round" in r.getMessage() for r in caplog.records) == told
+    caplog.clear()  # (tough for the cracks normal to z alone)
+    front_toughness(image, {0: 1.0, 1: (1.0, 1.0, 20.0)}, ("x",), planes=1)
+    assert not caplog.records
+
+
 def test_cleavage_and_interfaces():
     """The toughness of a crystal for a crack normal to n is ``|G n|``; that of an interface is
     on the voxels at its sides."""
@@ -580,7 +776,7 @@ def test_the_property_of_the_homogenization():
     assert res["width_zx"] == study.size(0.1, stiffness=1.0)
     names = [n for n, v in res.items() if isinstance(v, float)]
     assert sorted(names) == sorted(front_entry_names(strips))
-    assert crack_front_options({"toughness": 1.0, "arm": 2.0})["kernel"](0.0) == 0.0
+    assert crack_front_options({"toughness": 1.0, "arm": 2.0})["front"]["kernel"](0.0) == 0.0
     # an image one voxel thick: the planes whose front has the pixels for the strips
     thin = image.with_data(image.data[:, :, :1])
     strips = {"toughness": 2.0, "strips": [1, 2, 4], "planes": 3}

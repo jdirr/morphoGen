@@ -508,7 +508,8 @@ class HomogenizationSpec:
     crack_energy: dict | None = None
     #: the fronts of the cracks held in the planes of the image (the property 'crack_front'):
     #: the options of morphogen.fracture.front.crack_front_options (the toughness of the
-    #: phases, the planes, the test, the strips that tell the width of the specimens)
+    #: phases, the planes, the test, the bridges left behind, the strips that tell the width of
+    #: the specimens)
     crack_front: dict | None = None
     #: the first crack of the meshes of the plane (the property 'crack_onset'): the options of
     #: morphogen.fracture.onset_search.crack_onset_options (the strength and the toughness of

@@ -5750,6 +5750,35 @@ morphogen run homogenization_crack_front.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-homogenization-bridged-front
+
+```{image} _static/gallery/homogenization_bridged_front.png
+:alt: homogenization_bridged_front
+:loading: lazy
+```
+
+```{image} _static/gallery/homogenization_bridged_front_result.png
+:alt: the result of homogenization_bridged_front
+:loading: lazy
+```
+
+**`homogenization_bridged_front`** — Balls thirty times as tough as their matrix: the front of the crack goes round them and leaves them behind, bridges that hold it until they break in their turn; the load that drives it rises until then.
+
+```bash
+morphogen template homogenization_bridged_front -o homogenization_bridged_front.yaml
+morphogen run homogenization_bridged_front.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/homogenization_bridged_front.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-homogenization-crack-onset
 
 ```{image} _static/gallery/homogenization_crack_onset.png

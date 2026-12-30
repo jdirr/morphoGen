@@ -47,7 +47,9 @@ does (:attr:`Onset.arrest`): the highest load of the growth along the path is
 
 What is not described: the cracks of the plane are through the thickness, straight, and their
 lips free (:attr:`Onset.closed` tells when they would press against each other); a corner of a
-solid in space, whose crack has a front of its own to choose, is not of the plane.
+solid in space, whose crack has a front of its own to choose, is not of the plane. The root of a
+real notch is not sharp: once its radius is as large as the length of the crack, the load is 6 to
+17 % above that of a sharp one (theory.md §439), and the root has to be meshed.
 """
 
 from __future__ import annotations

@@ -304,7 +304,7 @@ def write_damask(
     names = {int(p): f"phase_{int(p)}" for p in np.unique(phases[used])}
     names.update({int(k): str(v) for k, v in (phase_names or {}).items()})
     grid = grains.with_data(inverse.reshape(labels.shape).astype(np.int32), name="material")
-    vti = write_vti(stem.with_suffix(".vti"), [grid])
+    vti = write_vti(stem.parent / f"{stem.name}.vti", [grid])
     quats = euler_to_quaternion(orientations[used])
     lines = [
         f"# morphoGen {__version__}: DAMASK material configuration ({len(used)} grains)",

@@ -440,15 +440,40 @@ The case studies that compare are written so that each step can be checked:
   closed form; the front relaxed under a constant load, which passes at 1.006 times the toughness
   found and stops at 0.994; the excess of a wide front in a medium of weak disorder, 0.42 ± 0.03
   times the variance for 0.44 (Démery, Lecomte & Rosso 2014); the exponent of the roughness, 0.39 ±
-  0.06 for 0.390 (Rosso & Krauth 2002). Against the peeling of glass plates across four strips
-  (Patinet et al. 2013), the kernel of plates errs by 17 % on average, for 37 % with that of a thick
-  body: the three weaker strips within 16 %, the toughest one a third too low, beyond the first
-  order.
+  0.06 for 0.390 (Rosso & Krauth 2002). The front between two arms: the finite elements of Legrand
+  et al. (2011) within 1 %, 2 % for the shortest wave, and ours in three dimensions within 3 %
+  (`tests/split_beam.py`). Against the peeling of glass plates across four strips (Patinet et al.
+  2013), 8 % on average from the finite elements of the authors, for 37 % with a thick body; the
+  toughest strip 14 % too low, beyond the first order. The rectangular obstacles of Gao & Rice
+  (1989) in closed form, deep ones within 0.05 % and shallow ones within 1 %. How tough an obstacle
+  may be, by fronts of any shape (`tests/any_front.py`, finite perturbations): the same toughness
+  within 0.1 % for a row of discs three times as tough as the rest, 1 to 3 % less at six times; from
+  some eight times on (thirteen for close discs) the front goes round them, at a K 2 to 4 % above
+  those published by Fares (1989) and Bower & Ortiz (1991).
+* A front that goes round the tough places and leaves them behind as bridges
+  (`morphogen.fracture.front_bridges`, [theory notes](theory.md) §444). The energy release rates of
+  a round island and of a straight ligament behind a front, in closed form, within 1.5 and 4 %; the
+  loads of a straight front with open strips across its path, in closed form, within 1.5 %; that
+  which takes a front past a row of unbreakable discs, by the finite perturbations above, within
+  1 %; the energy spent over a period, the mean toughness of the plane, within 1 %. Against the
+  curves of Bower & Ortiz (1991): seven rows of bridges, loads 2 to 3 % higher; discs that break in
+  their turn, the same loads within 2.5 % with their rule (a bridge breaks at once, by the mean of
+  `K` along its edge), 0 to 12 % lower in `K` where the front recedes into the bridge by the energy
+  released at each point of its edge.
+  Against the loads that Mower & Argon (1995) measured on an epoxy that breaks across rows of
+  polymer rods and spheres, nothing fitted: the front goes round them and leaves them whole, as it
+  did, and the largest `K` is 4 % above to 14 % below the one measured. Rods that stay bonded hold
+  more than this front, since the arms of the specimen stiffen it: finite elements of the beam in
+  three dimensions give the loads measured within 6 % until the front has advanced by a diameter.
 * The onset of a crack by strength and energy together (`morphogen.fracture.onset`, [theory
   notes](theory.md) §439), nothing fitted: the critical intensities of notches in PMMA within 2 % of
   Leguillon's (2002); 38 tests of notches in seven materials, gathered by Tanné et al. (2018), at
   −2 % on average, 7 % in absolute value and 24 % at the most; plates of PMMA and of polystyrene
-  with a hole of 0.5 to 4 mm (Sapora et al. 2018) broken 6 to 11 % too early and within 6 %. The
+  with a hole of 0.5 to 4 mm (Sapora et al. 2018) broken 6 to 11 % too early and within 6 %; 44
+  notched beams of PMMA in bending (Dunn et al. 1997), 14 % too low with a sharp root, 4 % with a
+  root of the largest radius that they give. Not predicted with the data of their authors: the plates
+  with a hole of Li & Zhang (2006), 21 to 37 % too low (1 to 12 % with the toughness of another
+  PMMA). The
   finite elements against the closed forms within 0.5 %; the first crack of fourteen porous cells
   at five sizes, against some 300 lines of each and lines from everywhere along the pores: within
   0.5 % of the least load known in 68 cases of 70, 0.9 and 1.9 % above it in the others; that of

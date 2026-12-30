@@ -258,6 +258,12 @@ def read_path_texture(path) -> tuple[np.ndarray, np.ndarray]:
     return euler[crystals], weights[crystals]
 
 
+def _file(path_stem: Path, suffix: str) -> Path:
+    """The path of a file by its stem and its suffix (``Path.with_suffix`` would drop what follows
+    a dot of the stem, that of a sample 1.6 wide or of a name)."""
+    return path_stem.with_name(path_stem.name + suffix)
+
+
 def _write_fields(result: Apparent, path_stem: Path) -> Path:
     """Local fields of a solution: ``.vtu`` on its mesh, ``.vti`` on its image."""
     support = result.solution.support
@@ -274,9 +280,9 @@ def _write_fields(result: Apparent, path_stem: Path) -> Path:
             nodal["temperature"] = fields["temperature"]
         cell = {k: np.asarray(v, dtype=np.float32) for k, v in arrays.items()}
         write = io.write_vtu_tri if isinstance(support, TriMesh) else io.write_vtu_tet
-        return write(path_stem.with_suffix(".vtu"), support, cell, nodal)
+        return write(_file(path_stem, ".vtu"), support, cell, nodal)
     images = [support.with_data(np.asarray(v, dtype=np.float32), name=k) for k, v in arrays.items()]
-    return io.write_vti(path_stem.with_suffix(".vti"), images)
+    return io.write_vti(_file(path_stem, ".vti"), images)
 
 
 def _write_flow(pores: TriMesh | TetMesh, velocity: np.ndarray, path_stem: Path) -> Path:
@@ -284,7 +290,7 @@ def _write_flow(pores: TriMesh | TetMesh, velocity: np.ndarray, path_stem: Path)
     nodes of the triangles or the tetrahedra of the pores: ``.vtu``."""
     nodal = {f"velocity_{axis}": velocity[k] for k, axis in enumerate("xyz")}
     write = io.write_vtu_tri if isinstance(pores, TriMesh) else io.write_vtu_tet
-    return write(path_stem.with_suffix(".vtu"), pores, {}, nodal)
+    return write(_file(path_stem, ".vtu"), pores, {}, nodal)
 
 
 def _write_loop(res: dict, image, path_stem: Path, tables=(), fields: bool = False) -> None:
@@ -295,11 +301,11 @@ def _write_loop(res: dict, image, path_stem: Path, tables=(), fields: bool = Fal
     rows = res.pop("rows", [])
     states, kept = res.pop("states", []), res.pop("kept", [])
     distribution = res.pop("distribution", None)
-    write_rows(path_stem.with_suffix(".csv"), rows)
+    write_rows(_file(path_stem, ".csv"), rows)
     for fmt in tables:
-        write_table(path_stem.with_suffix(f".{fmt}"), rows)
+        write_table(_file(path_stem, f".{fmt}"), rows)
     log.info("the hysteresis loop: %s (coercive field %.5g A/m, remanence %.4g)",
-             path_stem.with_suffix(".csv").name, res["coercivity"], res["remanence"])  # fmt: skip
+             _file(path_stem, ".csv").name, res["coercivity"], res["remanence"])  # fmt: skip
     if distribution is not None:  # (first-order reversal curves: their FORC distribution)
         target = Path(f"{path_stem}_distribution.csv")
         write_rows(target, distribution)
@@ -333,13 +339,13 @@ def _write_cracks(res: dict, image, path_stem: Path, tables=(), fields: bool = F
         rows.append(row)
         log.info("the effective crack energy along %s: %.6g (%.6g to %.6g; mean toughness "
                  "%.6g)", name, crack.energy, crack.lower, crack.upper, crack.mean)  # fmt: skip
-    write_rows(path_stem.with_suffix(".csv"), rows)
+    write_rows(_file(path_stem, ".csv"), rows)
     for fmt in tables:
-        write_table(path_stem.with_suffix(f".{fmt}"), rows)
+        write_table(_file(path_stem, f".{fmt}"), rows)
     if fields and isinstance(image, VoxelImage):
         kept = [c.crack.with_data(c.crack.data, name=f"crack_{name}")
                 for name, c in cracks.items() if c.crack is not None]  # fmt: skip
-        target = path_stem.with_suffix(".vti")
+        target = _file(path_stem, ".vti")
         io.write_vti(target, [image.with_data(image.data, name="phase"), *kept])
         log.info("the cracks: %s", target.name)
 
@@ -355,13 +361,15 @@ def _write_fronts(res: dict, path_stem: Path, tables=()) -> None:
                        mean=float(front.mean[i]))  # fmt: skip
             if front.measured.shape[1]:
                 row["measured"] = float(front.measured[i, 0])
+            if front.steady is not None:  # (the fronts that leave bridges behind)
+                row.update(steady=bool(front.steady[i]), zone=float(front.zone[i]))
             rows.append(row)
         log.info("the toughness of the planes normal to %s for the cracks that grow along %s: %.6g "
                  "(%.6g to %.6g; mean toughness %.6g)", front.normal, front.growth, front.average,
                  front.least, front.toughness.max(), front.mean.mean())  # fmt: skip
-    write_rows(path_stem.with_suffix(".csv"), rows)
+    write_rows(_file(path_stem, ".csv"), rows)
     for fmt in tables:
-        write_table(path_stem.with_suffix(f".{fmt}"), rows)
+        write_table(_file(path_stem, f".{fmt}"), rows)
     sizes = res.pop("specimens")
     specimens = [{"name": name, **row} for name, size in sizes.items() for row in size.rows()]
     if specimens:
@@ -387,9 +395,9 @@ def _write_onsets(res: dict, path_stem: Path, tables=()) -> None:
                 text = "none" if found.load > 0 else "load 0, the pores cut the cell in two"
             log.info("the first crack under the stress %s, the cell of size %g: %s", name,
                      crack.size, text)  # fmt: skip
-    write_rows(path_stem.with_suffix(".csv"), rows)
+    write_rows(_file(path_stem, ".csv"), rows)
     for fmt in tables:
-        write_table(path_stem.with_suffix(f".{fmt}"), rows)
+        write_table(_file(path_stem, f".{fmt}"), rows)
 
 
 def _mesh_fractions(mesh: TetMesh | TriMesh, materials) -> dict[int, float]:

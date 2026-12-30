@@ -32,7 +32,9 @@ energy of voxel images, the least energy of a crack through their periodic cell 
 direction, by maximum flow, with bounds (:mod:`morphogen.fracture.crack_energy`); the fronts
 of the cracks held in a plane, which tough places hold back: the toughness of the plane in each
 direction, its resistance curve and the jumps of the growth (:mod:`morphogen.fracture.front`),
-and the width of the specimens that measure it (:mod:`morphogen.fracture.front_size`); the onset
+the bridges that these fronts leave behind when they go round very tough places
+(:mod:`morphogen.fracture.front_bridges`), and the width of the specimens that measure the
+toughness (:mod:`morphogen.fracture.front_size`); the onset
 of a crack at a notch, a hole or a corner by the coupled criterion of strength and energy
 (:mod:`morphogen.fracture.onset`), on any body meshed in its plane
 (:mod:`morphogen.fracture.onset_body`), and the first crack of porous cells
@@ -101,6 +103,7 @@ from morphogen.fracture.front import (
     plate_kernel,
     wide_front_toughness,
 )
+from morphogen.fracture.front_bridges import BridgedFront, BridgedFrontProblem
 from morphogen.fracture.front_size import ToughnessSize, specimen_stiffness, toughness_size
 from morphogen.fracture.lefm import (
     XFEM,
@@ -191,6 +194,8 @@ __all__ = [
     "BendingFracture",
     "BendingSpecimen",
     "Bilinear",
+    "BridgedFront",
+    "BridgedFrontProblem",
     "CamachoOrtiz",
     "CellFracture",
     "CohesiveCell",
