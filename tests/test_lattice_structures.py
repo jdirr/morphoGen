@@ -5,6 +5,7 @@ cells, random radii and nodes, mappings, trims and files."""
 import numpy as np
 import pytest
 
+from morphogen.io.printing import read_3mf
 from morphogen.lattices import (
     Expression,
     Gradient,
@@ -14,6 +15,7 @@ from morphogen.lattices import (
     lattice_structure,
     surface,
 )
+from morphogen.lattices.run import load_lattice_config, run_lattice
 from morphogen.lattices.structure import family_spec, merge_points
 
 
@@ -191,6 +193,21 @@ def test_files_and_families(tmp_path):
     assert beams["beams"].max() < len(beams["vertices"]) and len(beams["radii"]) == s.n_struts
     with pytest.raises(ValueError, match="family"):
         family_spec("nope")
+
+
+@pytest.mark.parametrize(("units", "unit"), [
+    ("MPa mm", "millimeter"), ("MPa m", "meter"), ("MPa um", "micron"), ("SI", "meter"),
+    ({"stress": "MPa", "length": "m"}, "meter"), ("MPa", "millimeter"), (None, "millimeter"),
+    ("MPa nm", "millimeter"),
+])  # fmt: skip
+def test_unit_of_the_struts_of_a_run(tmp_path, caplog, units, unit):
+    """The struts that a run writes are in the unit of its lengths: millimetres when its
+    ``units`` name none, and, with a warning, when 3MF does not have it."""
+    cell = {"cells": [1, 1, 1], "cell_size": 1.0, "families": ["bcc"], "radius": [0.1]}
+    outputs = {"directory": str(tmp_path), "beams_3mf": True}
+    run_lattice(load_lattice_config({"lattice": cell, "units": units, "outputs": outputs}))
+    assert read_3mf(tmp_path / "structure.3mf")["unit"] == unit
+    assert ["'nm'" in line for line in caplog.messages] == [True] * (units == "MPa nm")
 
 
 def test_volume_and_relative_density():
