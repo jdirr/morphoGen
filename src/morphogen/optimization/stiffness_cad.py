@@ -38,6 +38,8 @@ SKIN = 0.1
 FINEST = 1.0
 #: The least distance between the surface of a tool and the corners of these triangles, in voxels
 CLEAR = 0.2
+#: Two triangles of its surface that face each other closer than this (degrees) are a slit.
+SLIT = 20.0
 #: How far the blank goes beyond the faces of the box, in voxels
 BEYOND = 1.0
 
@@ -136,13 +138,68 @@ class Blank(DesignBody):
 
         edge = float(np.cbrt(self.part.voxel))
         if mesher == "stuffing" or (mesher == "auto" and not has_mmg()):
-            return self.mesh(size, 1, mesher=mesher).body.surface
+            return _without_slits(self.mesh(size, 1, mesher=mesher).body.surface)
         mesh = conforming_mesh(self, size=size, min_size=min(FINEST * edge, 0.5 * size),
                                hausdorff=0.2 * edge, phases="solid", order=1,
                                periodic=False)  # fmt: skip
         faces = (mesh := self._largest(mesh)).free_faces()[:, :3]
         used, corners = np.unique(faces, return_inverse=True)
-        return SurfaceMesh(mesh.nodes[used], corners.reshape(-1, 3))
+        return _without_slits(SurfaceMesh(mesh.nodes[used], corners.reshape(-1, 3)))
+
+
+def _without_slits(surface: SurfaceMesh, angle: float = SLIT) -> SurfaceMesh:
+    """A closed ``surface`` once its slits are filled: where two of its triangles face each other
+    across an edge, less than an ``angle`` (degrees) apart, the tetrahedron between them joins the
+    solid. A mesher leaves such cracks where an element without volume counts as outside."""
+    x, faces = np.asarray(surface.vertices, dtype=float), np.asarray(surface.faces)
+    filled, nodes = 0, len(x)
+    for _ in range(100):
+        t = np.arange(len(faces))
+        ends = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+        tip, own = np.concatenate([faces[:, 2], faces[:, 0], faces[:, 1]]), np.tile(t, 3)
+        key, back = ends @ [nodes, 1], ends @ [1, nodes]
+        order = np.argsort(key)
+        at = np.minimum(np.searchsorted(key[order], back), len(key) - 1)
+        other = order[at]
+        single = np.unique(key, return_counts=True)
+        alone = np.isin(key, single[0][single[1] == 1])  # (not where four triangles meet)
+        pair = np.flatnonzero((key < back) & (key[other] == back) & alone & alone[other])
+        a, b, c, d = *ends[pair].T, tip[pair], tip[other[pair]]
+        along = x[b] - x[a]
+        along /= np.linalg.norm(along, axis=1)[:, None]
+        u, v = x[c] - x[a], x[d] - x[a]
+        inner = np.einsum("ij,ij->i", np.cross(x[b] - x[a], u), v) > 0  # an inner corner
+        u -= np.einsum("ij,ij->i", u, along)[:, None] * along
+        v -= np.einsum("ij,ij->i", v, along)[:, None] * along
+        cosine = np.einsum("ij,ij->i", u, v)
+        cosine /= np.linalg.norm(u, axis=1) * np.linalg.norm(v, axis=1) + 1e-300
+        found = np.flatnonzero(inner & (cosine > np.cos(np.radians(angle))) & (c != d))
+        free, new = np.ones(len(faces), dtype=bool), []
+        for k in found[np.argsort(-cosine[found])]:  # the narrowest first
+            pair_of = [own[pair[k]], own[other[pair[k]]]]
+            if free[pair_of].all():
+                free[pair_of] = False
+                new += [(a[k], d[k], c[k]), (b[k], c[k], d[k])]
+        if not new:
+            break
+        filled += len(new) // 2
+        faces = np.vstack([faces[free], np.array(new, dtype=faces.dtype)])
+        # two triangles back to back vanish
+        turned = np.take_along_axis(
+            faces, (faces.argmin(axis=1)[:, None] + np.arange(3)) % 3, axis=1
+        )
+        left: dict = {}
+        for k, (p, q, r) in enumerate(turned.tolist()):
+            if left.get((p, r, q)):
+                left[p, r, q].pop()
+            else:
+                left.setdefault((p, q, r), []).append(k)
+        faces = faces[sorted(k for rest in left.values() for k in rest)]
+    if not filled:
+        return surface
+    log.info("slits of the surface filled by %d tetrahedra", filled)
+    used, corners = np.unique(faces, return_inverse=True)
+    return SurfaceMesh(x[used], corners.reshape(-1, 3))
 
 
 def _cleared(vertices, tools, distance: float) -> np.ndarray:

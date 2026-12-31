@@ -722,6 +722,30 @@ def test_the_fillets_leave_no_thin_web_between_two_struts(half, filled):
     assert (level[1:] < 0).all()  # the struts themselves stay
 
 
+@pytest.mark.parametrize("half, filled", [(0.05, True), (0.8, False)])
+def test_the_slits_of_a_surface_are_filled(half, filled):
+    """A bar with a notch 2 deep and 2 ``half`` wide."""
+    from morphogen.mesh.surface import SurfaceMesh
+    from morphogen.optimization.stiffness_cad import _without_slits
+
+    outline = np.array([[0, 0], [2, 0], [4, 0], [4, 3], [2 + half, 3], [2, 1], [2 - half, 3],
+                        [0, 3]])  # fmt: skip
+    n = len(outline)
+    x = np.array([[u, y, z] for y in (0.0, 5.0) for u, z in outline])
+    cap = np.array([[0, 1, 5], [1, 2, 5], [2, 3, 5], [3, 4, 5], [0, 5, 7], [5, 6, 7]])
+    k, m = np.arange(n), (np.arange(n) + 1) % n
+    faces = np.vstack([cap, cap[:, ::-1] + n, np.c_[k, k + n, m], np.c_[m, k + n, m + n]])
+    surface = SurfaceMesh(x, faces)
+    volume = 5 * (12 - 2 * half)
+    assert surface.volume() == pytest.approx(volume)
+    whole_one = _without_slits(surface)
+    assert whole_one.volume() == pytest.approx(60 if filled else volume)
+    edges = whole_one.faces[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2)
+    assert sorted(map(tuple, edges)) == sorted(map(tuple, edges[:, ::-1]))  # closed
+    if not filled:
+        assert whole_one is surface
+
+
 def test_the_run_goes_on_with_finer_voxels(tmp_path):
     spec = json.loads(json.dumps(BRACKET))
     spec["stiffness_design"].update(finer={"times": 2, "reach": 1.5, "iterations": 3}, body=False)
