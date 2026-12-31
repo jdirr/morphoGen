@@ -1178,7 +1178,7 @@ def _integration(name: str, section) -> str:
         ) from None
 
 
-def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
+def _homogenization(data, base: Path | None = None, metres=None) -> HomogenizationSpec:
     allowed = {
         "materials",
         "method",
@@ -1466,7 +1466,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         beremin=_beremin(data.get("beremin"), paths),
         plane=_plane_hypothesis(data.get("plane")),
         misaligned=_misaligned(data.get("misaligned", False), props),
-        sound=_sound(data.get("sound"), props, materials, units),
+        sound=_sound(data.get("sound"), props, materials, units, metres),
         strength=_strength(data.get("strength"), props, materials),
         collapse=_collapse(data.get("collapse"), props, materials),
         buckling=_buckling(data.get("buckling"), props, materials),
@@ -1621,6 +1621,16 @@ def _levels(value, method: str) -> dict:
 #: sound of panels (homogenization.sound)
 LENGTH_UNITS = {"m": 1.0, "mm": 1e-3, "um": 1e-6}
 STRESS_UNITS = {"Pa": 1.0, "kPa": 1e3, "MPa": 1e6, "GPa": 1e9}
+
+
+def _metres(unit) -> float | None:
+    """The metres of the ``unit`` of a domain, None without one or when it is no length (px)."""
+    from morphogen.printing.processes import length_unit
+
+    try:
+        return length_unit(unit)
+    except ValueError:
+        return None
 
 
 def _unit(name: str, value, units: dict) -> float:
@@ -1947,14 +1957,15 @@ def _collapse(value, properties, materials) -> dict | None:
             "lines": None if lines is None else int(lines), "panel": panel}  # fmt: skip
 
 
-def _sound(value, properties, materials, units=None) -> dict | None:
+def _sound(value, properties, materials, units=None, metres=None) -> dict | None:
     """``homogenization.sound``: the units and the options of the sound of the panel of the
     property 'plate_sound' (``length_unit``: m, mm, um or the metres of the unit of the
-    lengths, default mm; ``modulus_unit``: Pa, kPa, MPa, GPa or the pascals of that of the
-    moduli, default GPa, or the stresses of the ``units`` of the materials; ``density_unit``:
-    the kg/m^3 of that of the densities, default 1, or that of the ``units`` of the
-    materials; ``loss``: the loss factor or two, bending and shear, default 0.01; ``limit``:
-    the largest angle of the diffuse field from the normal, in degrees, default 78)."""
+    lengths, default the ``metres`` of that of the domain, or mm; ``modulus_unit``: Pa, kPa,
+    MPa, GPa or the pascals of that of the moduli, default GPa, or the stresses of the
+    ``units`` of the materials; ``density_unit``: the kg/m^3 of that of the densities, default
+    1, or that of the ``units`` of the materials; ``loss``: the loss factor or two, bending and
+    shear, default 0.01; ``limit``: the largest angle of the diffuse field from the normal, in
+    degrees, default 78)."""
     if "plate_sound" not in properties:
         if value is not None:
             raise ConfigError("homogenization.sound: that of the property 'plate_sound'")
@@ -1980,7 +1991,7 @@ def _sound(value, properties, materials, units=None) -> dict | None:
 
         chosen = Units.parse(units)
         stress, density = chosen.factor("stress"), chosen.factor("density")
-    return {"unit": _unit("length_unit", data.get("length_unit", "mm"), LENGTH_UNITS),
+    return {"unit": _unit("length_unit", data.get("length_unit", metres or "mm"), LENGTH_UNITS),
             "stress_unit": _unit("modulus_unit", data.get("modulus_unit", stress), STRESS_UNITS),
             "density_unit": _unit("density_unit", data.get("density_unit", density), {}),
             "loss": float(loss[0]) if loss.size == 1 else (float(loss[0]), float(loss[1])),
@@ -3770,13 +3781,16 @@ def load_config(source, *, base_dir=None) -> RunConfig:
     if "structure" in data and "model" not in data:
         raise ConfigError("this is the analysis of a structure: run it with 'morphogen structure'")
     _check_keys("configuration", data, allowed, {"model"})
+    dom = dict(data.get("domain") or {})
+    _check_keys("domain", dom, {"size", "origin", "periodic", "unit"})
+    metres = _metres(dom.get("unit"))
     try:
         model = model_from_config(_model_paths(data["model"], base))
     except ValueError as exc:
         raise ConfigError(str(exc)) from None
     homog = None
     if data.get("homogenization") is not None:
-        homog = _homogenization(data["homogenization"], base)
+        homog = _homogenization(data["homogenization"], base, metres)
     rve = _rve(data["rve"], homog) if data.get("rve") is not None else None
     for count in ("n_cells", "number"):
         if rve is not None and getattr(model, count, None) is not None:
@@ -3785,8 +3799,6 @@ def load_config(source, *, base_dir=None) -> RunConfig:
                 "a density (intensity or volume_fraction); a fixed count would change "
                 "the microstructure with the sample size"
             )
-    dom = dict(data.get("domain") or {})
-    _check_keys("domain", dom, {"size", "origin", "periodic", "unit"})
     if rve is not None:
         if "size" in dom:
             raise ConfigError("domain.size: not used by RVE studies (see rve.sizes / rve.size)")

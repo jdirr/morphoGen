@@ -719,6 +719,34 @@ def test_a_run_of_a_laminate_meshed_in_space(tmp_path):
         load_config(data, base_dir=tmp_path)
 
 
+def test_the_sound_of_a_slab_in_the_unit_of_its_domain(tmp_path):
+    """A slab 4 mm thick of 2700 kg/m^3 weighs 10.8 kg/m^2 and lets through the same sound
+    whether its domain is in mm, in um or in m; a ``length_unit`` given wins, and a domain
+    whose unit is no length is in mm."""
+    from morphogen.pipeline import read_rows, run
+
+    solid = {"young": 70.0, "poisson": 0.3, "density": 2700.0}
+
+    def config(unit, edge, **sound):
+        return load_config({
+            "model": {"type": "long_fibers", "radius": 0.1 * edge, "volume_fraction": 0.05},
+            "domain": {"size": edge, "unit": unit}, "seed": 1,
+            "mesh": {"size": 0.5 * edge, "order": 1, "plate": [{"thickness": edge}]},
+            "homogenization": {"method": "fe", "properties": ["plate_sound"], "sound": sound,
+                               "materials": {0: solid, 1: solid}},
+            "outputs": {"directory": str(tmp_path / unit)}})  # fmt: skip
+
+    losses = []
+    for unit, edge in (("mm", 4.0), ("um", 4000.0), ("m", 0.004)):
+        row = read_rows(run(config(unit, edge)) / "results.csv")[0]
+        assert row["plate_sound.periodic.mass"] == pytest.approx(2700.0 * 0.004, rel=1e-9), unit
+        losses.append([row[f"plate_sound.periodic.{k}"] for k in ("Rw", "TL100", "TL3150")])
+        assert losses[-1] == pytest.approx(losses[0], rel=1e-3), unit  # (other triangles)
+    for unit, given, metres in (("cm", {}, 1e-2), ("px", {}, 1e-3), ("", {}, 1e-3),
+                                ("um", {"length_unit": "mm"}, 1e-3)):  # fmt: skip
+        assert config(unit, 4.0, **given).homogenization.sound["unit"] == metres, unit
+
+
 def test_a_run_of_a_sieve(tmp_path):
     """A plate 0.05 thick with a random round hole through it (the section of a long fibre
     of 0.15, 7 %) run as configured (``mesh.plate``): its row has the permeance of

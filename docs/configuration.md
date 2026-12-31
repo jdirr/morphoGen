@@ -419,8 +419,9 @@ homogenization:        # apparent properties of every realization
     {length_unit: mm, modulus_unit: GPa, density_unit: 1.0, loss: 0.01, limit: 78}
                        # of the moduli (Pa ... GPa or pascals) and of the densities (kg/m^3),
                        # the loss factor (or [bending, shear]), the largest angle of the
-                       # diffuse field (degrees); the moduli and densities by default in
-                       # the units of materials.units, when the materials give them
+                       # diffuse field (degrees); by default the lengths in domain.unit (mm
+                       # without one), the moduli and densities in the units of
+                       # materials.units, when the materials give them
   strength:                  # plate_strength: von_mises (default), tresca or rankine, and
     {criterion: von_mises, strengths: {1: 0.276}}   # the strengths of the phases (rankine:
                        # [tension, compression]); the others their plasticity's yield
