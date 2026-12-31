@@ -10,6 +10,7 @@ import math
 
 import numpy as np
 import pytest
+import yaml
 
 import morphogen as mg
 from morphogen.analysis.printability import _ball_opening, thickened
@@ -61,6 +62,26 @@ def test_units_and_limits():
     with pytest.raises(ValueError, match="overhang"):
         LPBF.replace(overhang=95)
     assert LPBF.to_dict("um")["min_wall"] == pytest.approx(400.0)
+
+
+def test_limits_written_as_texts():
+    """A text of numbers alone, as YAML reads 2e-1 and the command line a build volume, is
+    in the unit of the part as the numbers are; a text with a unit keeps it."""
+    from morphogen.cli import _limits
+
+    for wall in (0.2, "0.2", "2e-1", "0.2 mm"):
+        assert LPBF.replace("mm", min_wall=wall).min_wall == pytest.approx(0.2e-3), wall
+    room = pytest.approx((0.2, 0.2, 0.2))  # metres
+    for volume in ([200, 200, 200], "200 200 200", "2e2 2e2 2e2", "200 200 200 mm"):
+        assert LPBF.replace("mm", build_volume=volume).build_volume == room, volume
+    for limits in (yaml.safe_load("{min_wall: 2e-1, build_volume: 2e2 2e2 2e2}"),
+                   _limits(["min_wall=2e-1", "build_volume=200 200 200"])):  # fmt: skip
+        mine = LPBF.replace("mm", **limits)
+        assert mine.min_wall == pytest.approx(0.2e-3) and mine.build_volume == room
+    part = image(np.ones((4, 4, 4)), h=100.0)  # 400 mm, twice the room
+    for volume, printable in (("200 200 200", False), ("5e2 5e2 5e2", True)):
+        report = printability(part, LPBF, unit="mm", checks=["size"], build_volume=volume)
+        assert report.printable is printable, volume
 
 
 def test_processes_of_morphogen():

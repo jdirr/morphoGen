@@ -118,7 +118,9 @@ The references, by their keys (the vendor documents read on 1 December 2026):
 The values are typical of a process; those of a machine, a material and a set of
 parameters replace them: in Python as limits with their units, in a configuration in the
 section `printability`, on the command line with `--limit`, or in a file of processes of
-one's own (`morphogen.printing.load_processes`).
+one's own (`morphogen.printing.load_processes`). A length written without its unit, a number
+or a text (`0.3`, `3e-1`, a build volume `200 200 200`), is in the unit of the part, and in
+metres in a file of processes.
 
 ```python
 import morphogen as mg

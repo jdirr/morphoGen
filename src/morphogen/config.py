@@ -3542,17 +3542,21 @@ def _coextrusion_phase(where: str, key, phases) -> int:
 
 def _coextrusion_value(where: str, value, kind: str, factor: float, *, infinite=False) -> float:
     """A positive value of the section ``coextrusion``: a number in the unit of SI value
-    ``factor`` (that of the materials, or the unit of length), or a string of a number and
-    its unit (``"350 MPa"``, ``"0.256 nm"``); with ``infinite``, ``inf`` or ``elastic``."""
+    ``factor`` (that of the materials, or the unit of length), which YAML may give as a
+    string (``2e-1``), or a string of a number and its unit (``"350 MPa"``, ``"0.256 nm"``);
+    with ``infinite``, ``inf`` or ``elastic``."""
     from morphogen.library.units import quantity
 
     if infinite and (value in ("elastic", "inf") or (isinstance(value, float)
                                                        and value == math.inf)):  # fmt: skip
         return math.inf
     try:
-        out = quantity(value, kind) / factor if isinstance(value, str) else float(value)
+        out = float(value)
     except (TypeError, ValueError):
-        out = -1.0
+        try:
+            out = quantity(value, kind) / factor
+        except (TypeError, ValueError):
+            out = -1.0
     if isinstance(value, bool) or not (math.isfinite(out) and out > 0.0):
         hint = ", inf or elastic" if infinite else ""
         raise ConfigError(f"{where}: a positive number, or a number and its unit{hint}; got "

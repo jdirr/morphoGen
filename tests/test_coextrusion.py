@@ -516,6 +516,21 @@ def test_runs_homogenize_the_wire(tmp_path):
         assert row["coextrusion.E1"] == pytest.approx(s["E1"])
 
 
+def test_values_written_with_an_exponent(tmp_path):
+    """A value that YAML reads as a text, 3.5e2, is in the units of the materials and of the
+    domain as the number is; a text with a unit keeps it, and one without a unit in the
+    files of the library is in SI units."""
+    from morphogen.library.units import quantity
+
+    for stress, width in ((350.0, 0.2), ("3.5e2", "2e-1"), ("350 MPa", "200 um")):
+        spec = wire_config(tmp_path, strength={1: "elastic", 2: stress}, widths={4: width})
+        spec["coextrusion"]["materials"] = {"units": "MPa", 1: "niobium", 2: "copper"}
+        options = load_config(spec).coextrusion
+        assert options["strength"][2] == pytest.approx(350.0), stress  # MPa
+        assert options["widths"][4] == pytest.approx(0.2), width  # mm
+    assert quantity("70e9", "stress") == 70e9
+
+
 def test_runs_without_size_effects(tmp_path):
     """Without conduction nor strength: the conductivities of the materials, no proof
     stress; isotropic phases of the library."""
