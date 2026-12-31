@@ -88,11 +88,11 @@ supports when the process supports its overhangs and some solid is not self-supp
 A check that fails cites what the peer-reviewed literature reports on its limits for the
 process (:mod:`morphogen.printing.literature`, the criteria of :data:`CHECK_CRITERIA`): the
 values built, failed and recommended, with their materials and sources.
-The thresholds of the process are in its units, the lengths of the realization in the
-unit of its domain (``Domain.unit``, ``unit=`` otherwise, millimetres by default, as STL
-and 3MF files are read); the voxels are fine enough to see its smallest limit (a sixth of
-it by default, with at most ``max_voxels`` voxels; coarser voxels are noted in the
-report). The measures, slow on such fine voxels, are then left out unless
+The thresholds of the process are in its units, the lengths of a realization and of its
+images in the unit of its domain (``Domain.unit``, ``unit=`` otherwise, millimetres by
+default, as STL and 3MF files are read); the voxels are fine enough to see its smallest
+limit (a sixth of it by default, with at most ``max_voxels`` voxels; coarser voxels are
+noted in the report). The measures, slow on such fine voxels, are then left out unless
 ``measures=True``.
 
 :func:`build_directions` ranks the six axes as build directions of a part for a process
@@ -134,7 +134,7 @@ import numpy as np
 from scipy import ndimage
 
 from morphogen.analysis.morphology import local_thickness
-from morphogen.image import VoxelImage
+from morphogen.image import VoxelImage, _part_unit
 from morphogen.mesh.surface import SurfaceMesh, surface_mesh
 
 #: The six build directions: the axis and its sense (``x``, ``y`` and ``z`` are read as
@@ -511,8 +511,7 @@ def printability(
     unknown = sorted(set(checks) - set(CHECKS))
     if unknown:
         raise ValueError(f"checks: unknown {unknown}; the checks are {list(CHECKS)}")
-    domain = getattr(source, "domain", None)
-    unit = unit or (getattr(domain, "unit", "") if domain is not None else "") or None
+    unit = _part_unit(source, unit, None)
     proc = None
     if process is not None:
         from morphogen.printing.processes import resolve_process
@@ -1046,8 +1045,7 @@ def make_printable(
     if unknown:
         raise ValueError(f"fixes: unknown {unknown}; the fixes are {list(FIXES)}")
     build = build_direction(build)
-    domain = getattr(source, "domain", None)
-    unit = unit or (getattr(domain, "unit", "") if domain is not None else "") or "mm"
+    unit = _part_unit(source, unit)
     proc = resolve_process(process, unit, **limits)
     image, mask = _voxels(source, solid, None, voxel_size, proc, unit, max_voxels)
     spacing = np.asarray(image.spacing, dtype=float)

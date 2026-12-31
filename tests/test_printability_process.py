@@ -272,6 +272,28 @@ def test_unit_of_the_part():
     assert f.details["thin"] == f.details["struts"]
 
 
+def test_unit_of_an_image():
+    """The image of a part in micrometres is checked and fixed as the part itself: in the unit
+    of its domain. A unit that is given wins; an image without one is in millimetres."""
+    model = mg.models.TPMS(surface="gyroid", volume_fraction=0.3, cell_size=400.0)
+    part = model.generate(mg.Domain(size=800.0, periodic=False, unit="um"))
+    voxels = part.voxelize(shape=32)
+    seen, direct = printability(voxels, LPBF), printability(part, LPBF, shape=32)
+    assert seen.unit == direct.unit == printability(voxels).unit == "um"
+    assert [f.to_dict() for f in seen.findings] == [f.to_dict() for f in direct.findings]
+    assert seen.finding("walls").value == 1.0  # walls of 0.1 mm for the 0.4 mm of the process
+    fixed = make_printable(voxels, LPBF, fixes=["walls"])
+    assert fixed.metadata["printable"]["unit"] == "um"
+    assert np.array_equal(
+        fixed.data, make_printable(part, LPBF, fixes=["walls"], voxel_size=25.0).data
+    )
+    given = printability(voxels, LPBF, unit="mm", checks=["walls"])
+    assert given.unit == "mm" and given.finding("walls").passed
+    bare = VoxelImage(voxels.data, spacing=voxels.spacing)
+    assert printability(bare, LPBF, checks=["walls"]).unit == "mm"
+    assert printability(bare).unit is None
+
+
 # -- fixes ---------------------------------------------------------------------------------
 
 

@@ -139,3 +139,14 @@ class VoxelImage:
             f"VoxelImage(name={self.name!r}, shape={self.shape}, dtype={self.data.dtype}, "
             f"spacing={self.spacing}, periodic={self.periodic})"
         )
+
+
+def _part_unit(obj, unit: str | None, default: str | None = "mm") -> str | None:
+    """The unit of the lengths of a part, a realization or an image: ``unit``, else that of
+    its domain (an image keeps it in its metadata), else ``default``."""
+    if unit:
+        return str(unit)
+    if isinstance(obj, VoxelImage):
+        domain = obj.metadata.get("domain") if isinstance(obj.metadata, dict) else None
+        return (domain.get("unit") if isinstance(domain, dict) else "") or default
+    return getattr(getattr(obj, "domain", None), "unit", "") or default

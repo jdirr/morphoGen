@@ -35,6 +35,17 @@ def test_export_surfaces(tmp_path):
     assert check_3mf(mg.export(image, tmp_path / "image.3mf")) == []
 
 
+def test_unit_of_an_image(tmp_path):
+    """The file of an image is in the unit of its domain, as that of its realization; a unit
+    that is given wins, and an image without one is in millimetres."""
+    part = lattice(size=2.0, unit="um")
+    voxels = part.voxelize(voxel_size=0.1)
+    bare = mg.VoxelImage(voxels.data, spacing=voxels.spacing)
+    for obj, given, unit in ((part, None, "micron"), (voxels, None, "micron"),
+                             (voxels, "cm", "centimeter"), (bare, None, "millimeter")):  # fmt: skip
+        assert read_3mf(write_part(obj, tmp_path / "part.3mf", unit=given))["unit"] == unit
+
+
 def test_export_beams(tmp_path):
     part = lattice(cell="cubic", radius=0.2)
     out = mg.export(part, tmp_path / "beams.3mf", beams=True)

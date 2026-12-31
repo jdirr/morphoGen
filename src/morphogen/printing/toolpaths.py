@@ -75,7 +75,7 @@ import numpy as np
 from scipy import ndimage
 from scipy.spatial import cKDTree
 
-from morphogen.image import VoxelImage
+from morphogen.image import VoxelImage, _part_unit
 from morphogen.kernels import travel as _travel
 from morphogen.models import infills
 from morphogen.printing.processes import Process, get_process, length_unit
@@ -405,16 +405,6 @@ def _ordered_layer(layer: ToolpathLayer, order: str, position):
 
 
 # -- the section of the part in a layer ----------------------------------------------------
-
-
-def _part_unit(obj, unit: str | None) -> str:
-    """The unit of a part: ``unit``, else that of its domain, else millimetres."""
-    if unit:
-        return str(unit)
-    if isinstance(obj, VoxelImage):
-        dom = obj.metadata.get("domain") if isinstance(obj.metadata, dict) else None
-        return (dom.get("unit") if isinstance(dom, dict) else "") or "mm"
-    return getattr(getattr(obj, "domain", None), "unit", "") or "mm"
 
 
 class _Section:
