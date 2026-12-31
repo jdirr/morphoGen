@@ -437,9 +437,9 @@ def _contacts(problem: BracketProblem, body, bores: dict) -> dict:
 
         def common(tools, keep=False) -> float:
             shared, _ = occ.intersect(part, tools, removeObject=False, removeTool=not keep)
-            volume = sum(occ.getMass(*e) for e in shared if e[0] == 3)
-            occ.remove([e for e in shared if e not in part], recursive=True)
-            return float(volume)
+            # (what is shared stays in the session, where nothing meets it: to take it out, its
+            # faces and edges are looked for in all of the design, minutes for thousands of faces)
+            return float(sum(occ.getMass(*e) for e in shared if e[0] == 3))
 
         def cylinder(f, radius, start, stop):
             base = f.location + start * f.side
