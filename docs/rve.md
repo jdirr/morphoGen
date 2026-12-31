@@ -78,6 +78,9 @@ morphogen fit out/rve_crystal_plasticity_fft --property tension.S11@3   # again,
 
 The template `rve_multiphysics` gives the RVE sizes of several physics at once.
 
+The samples of plates (`mesh.plate`) are counted by their areas. `morphogen fit` reads a table
+by areas when its volumes are the squares of its column `size`, and by volumes otherwise.
+
 ## Spherical volume elements
 
 A microstructure that is not periodic has no periodic conditions: kinematic conditions
