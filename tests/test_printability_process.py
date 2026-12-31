@@ -5,15 +5,17 @@ the size of the ball, closed cavities, voids out of reach of a drain, loose piec
 self-supporting angle of a staircase and of an overhang), the struts of lattices checked
 exactly; the fixes, after which the checks pass; the reports."""
 
+import itertools
 import json
 import math
 
 import numpy as np
 import pytest
 import yaml
+from scipy import ndimage
 
 import morphogen as mg
-from morphogen.analysis.printability import _ball_opening, thickened
+from morphogen.analysis.printability import _ball_opening, _undrained, thickened
 from morphogen.image import VoxelImage
 from morphogen.printing import (
     Process,
@@ -295,6 +297,35 @@ def test_unit_of_an_image():
 
 
 # -- fixes ---------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("spacing", [(1.0, 1.0, 1.0), (1.0, 1.0, 2.5)])
+def test_parts_smaller_than_the_limits(spacing, monkeypatch):
+    """A part within reach of the balls around it is checked without a margin of their radius:
+    a pore at its centre is as wide, and as well drained, as that of the same part in the
+    middle of a larger box, for parts on either side of this reach; and 16³ voxels of 8 um are
+    checked against limits of 0.4 to 2 mm in images hardly larger than their own."""
+    found = []
+    for radius, n in itertools.product((4.6, 5.0), range(2, 15)):
+        void = np.zeros((n, n, n), dtype=bool)
+        void[(slice((n - 1) // 2, n // 2 + 1),) * 3] = True
+        large, box = np.pad(void, 9, constant_values=True), (slice(9, -9),) * 3
+        opened = _ball_opening(void, radius, spacing, outside=True)
+        assert np.array_equal(opened, _ball_opening(large, radius, spacing, outside=True)[box])
+        stuck = _undrained(void, np.zeros_like(void), 2 * radius, spacing)
+        within = _undrained(large, np.zeros_like(large), 2 * radius, spacing)[box]
+        assert np.array_equal(stuck, within)
+        found.append(opened.any())
+    assert found[0] and not found[-1]
+    solid = np.ones((16, 16, 16), dtype=np.uint8)
+    solid[4:12, 4:12, 4:12] = 0
+    part = VoxelImage(solid, spacing=(8.0, 8.0, 8.0), periodic=False)
+    sizes, distances = [], ndimage.distance_transform_edt
+    monkeypatch.setattr(ndimage, "distance_transform_edt",
+                        lambda a, **k: sizes.append(a.size) or distances(a, **k))  # fmt: skip
+    report = printability(part, process=LPBF, unit="um")
+    assert not report.finding("walls").passed
+    assert max(sizes) <= 18**3
 
 
 def test_fixes_remove_the_faults():
