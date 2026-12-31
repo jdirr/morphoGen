@@ -583,7 +583,9 @@ rve:                   # turns the run into an RVE study
                # conductivity_tensor; windows: volume_fraction and these tensors (by FFT)
   relative_errors: [0.01, 0.05]
   n_realizations: [1, 10]
-  gamma: null          # impose the exponent (e.g. 0.6667 for Poisson fibres)
+  gamma: null          # impose the exponent (e.g. 0.6667 for Poisson fibres): that of the
+                       # cubes of the sizes, also for sections and meshes of the plane (2/3
+                       # of that of their areas); that of the areas for plates
   min_volume: null     # range of volumes used in the fit
   max_volume: null
   bootstrap: 1000      # replicates for the confidence intervals (0: none)

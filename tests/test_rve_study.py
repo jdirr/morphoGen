@@ -577,3 +577,36 @@ def test_fit_of_a_study_of_plates(tmp_path, monkeypatch):
     assert run["tensors"] == fit["tensors"]
     volumes = fit["tensors"]["conductivity_tensor.kubc"]["volumes"]
     assert [v["edge"] for v in volumes] == pytest.approx([2.0, 3.0])
+
+
+def test_exponents_imposed_on_plane_samples(tmp_path, monkeypatch, caplog):
+    """The volumes of the samples of the plane (sections of the voxels, meshes of the plane) are
+    the cubes of their sizes: the report names those on which an exponent of 1, that of areas,
+    is imposed, and the value to write; nothing at 0.6667, fitted, for volumes and plates."""
+    from morphogen import pipeline
+    from morphogen.config import load_config
+
+    monkeypatch.setattr(rve_report, "write", lambda report, outdir: [])
+
+    def told(gamma, method, power=3, **sections):
+        config = load_config({
+            "model": {"type": "long_fibers", "radius": 0.5, "volume_fraction": 0.3},
+            "domain": {"periodic": True}, "voxels": {"voxel_size": 0.5},
+            "homogenization": {"method": method, "properties": ["conductivity"], "materials": {
+                0: {"conductivity": 1.0}, 1: {"conductivity": 5.0}}},
+            "rve": {"sizes": [4, 8], "realizations": 2, "bootstrap": 0, "gamma": gamma},
+            **sections})  # fmt: skip
+        rows = [{"size": s, "volume": s**power, "volume_fraction": 0.3 + x / s,
+                 "conductivity.periodic": 2 + x / s} for s in (4, 8) for x in (-1, 1)]  # fmt: skip
+        caplog.clear()
+        pipeline.write_report(rows, tmp_path, config.rve, config)
+        return "".join(r.getMessage() for r in caplog.records if "rve.gamma" in r.getMessage())
+
+    section, plane = {"voxel_size": 0.5, "section": "z"}, {"size": 0.5, "plane": True}
+    message = told(1.0, "fft", voxels=section)
+    assert "volume_fraction, conductivity.periodic" in message and "0.6667" in message
+    message = told(1.0, "fe", mesh=plane)  # the fraction is that of the voxels, in the volume
+    assert "conductivity.periodic" in message and "volume_fraction" not in message
+    assert told(0.6667, "fft", voxels=section) == told(None, "fft", voxels=section) == ""
+    assert told(1.0, "fft") == ""
+    assert told(1.0, "fe", 2, mesh={"size": 0.5, "plate": [{"thickness": 0.5}]}) == ""

@@ -70,6 +70,7 @@ from morphogen.config import (
     HomogenizationSpec,
     RunConfig,
     RVESpec,
+    _meshes_of_the_plane,
     path_quantities,
     property_entries,
 )
@@ -1625,6 +1626,24 @@ def build_report(
     )
 
 
+def _check_exponent(cfg: RunConfig, report: rve.StudyReport) -> None:
+    """Warn of an exponent above 2/3 (1 on areas) imposed on samples of the plane, the sections
+    of the voxels and the meshes of the plane: their volumes are the cubes of their sizes."""
+    gamma, homog, voxels = report.options.gamma, cfg.homogenization, cfg.voxels
+    if gamma is None or gamma <= 0.67 or report.dimension == 2:  # (plates: areas)
+        return
+    section = voxels is not None and voxels.section is not None
+    meshes = _meshes_of_the_plane(cfg.mesh, cfg.model)
+    measured = meshes if voxels is None else section
+    solved = homog is not None and {"fe": meshes, "fft": section}.get(homog.method, False)
+    keys = [one.key for one in [*report.analyses, *report.tensors]]
+    plane = [k for k in keys if (measured if k in _measure_names() else solved)]
+    if plane:
+        log.warning("rve.gamma: %g is imposed on the cubes of the sizes; for the plane samples of "
+                    "%s, an exponent of %g on their areas is written %.4f",
+                    gamma, ", ".join(plane), gamma, 2.0 * gamma / 3.0)  # fmt: skip
+
+
 def write_report(
     rows, outdir: Path, spec, cfg: RunConfig | None = None, properties=None, *, fe_rows=None
 ) -> rve.StudyReport:
@@ -1642,6 +1661,8 @@ def write_report(
         bound_values=_bounds(rows, cfg.homogenization if cfg is not None else None),
         plate=cfg is not None and cfg.mesh is not None and cfg.mesh.plate is not None,
     )
+    if cfg is not None:
+        _check_exponent(cfg, report)
     rve_report.write(report, outdir)
     return report
 

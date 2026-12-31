@@ -78,8 +78,13 @@ morphogen fit out/rve_crystal_plasticity_fft --property tension.S11@3   # again,
 
 The template `rve_multiphysics` gives the RVE sizes of several physics at once.
 
-The samples of plates (`mesh.plate`) are counted by their areas. `morphogen fit` reads a table
-by areas when its volumes are the squares of its column `size`, and by volumes otherwise.
+The volumes of a study are the cubes of its sizes, also where its samples are of the plane:
+the sections of the voxels (`voxels.section`) and the finite element meshes of the plane.
+The RVE sizes are right with γ fitted, the default. To impose it there, write 2/3 of the
+exponent of the areas: 0.6667 for correlations of short range, whose variance falls as
+1/area (the run warns of a larger one). The samples of plates (`mesh.plate`) are counted by
+their areas, and take that exponent itself. `morphogen fit` reads a table by areas when its
+volumes are the squares of its column `size`, and by volumes otherwise.
 
 ## Spherical volume elements
 
