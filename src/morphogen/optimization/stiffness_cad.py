@@ -75,22 +75,26 @@ class Blank(DesignBody):
 
     def _closed(self, radius: float):
         """Its function once it is closed by a ball of a ``radius``: grown by it, then shrunk as
-        much, which leaves no inner corner sharper than the ball."""
+        much, which leaves no inner corner sharper than the ball. Where two members pass at almost
+        its diameter, a web much thinner than they are is left between them, which would break:
+        what a ball of half the radius cannot fill goes (the design itself stays, see
+        :meth:`level_set_at`)."""
         from morphogen.domain import Domain, Grid
         from morphogen.image import VoxelImage
         from morphogen.mesh.distance import _band_distances
         from morphogen.mesh.surface import surface_mesh
 
         step = min(0.5 * float(np.cbrt(self.part.voxel)), 0.4 * radius)
-        beyond = radius + 3.0 * step
+        beyond = 1.5 * radius + 3.0 * step
         shape = tuple(int(n) for n in np.ceil((self.domain.lengths + 2.0 * beyond) / step))
         origin = np.asarray(self.domain.origin) - beyond
         grid = Grid(Domain(size=tuple(step * np.array(shape)), origin=tuple(origin),
                            periodic=False), shape)  # fmt: skip
         axes = [o + (np.arange(n) + 0.5) * step for n, o in zip(shape, origin, strict=True)]
         points = np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1).reshape(-1, 3)
-        values, band = self.level_set_at(points).reshape(shape), int(np.ceil(radius / step)) + 2
-        for shift in (radius, -radius):
+        values = self.level_set_at(points).reshape(shape)
+        band = int(np.ceil(1.5 * radius / step)) + 2
+        for shift in (radius, -1.5 * radius, 0.5 * radius):
             surface = surface_mesh(VoxelImage.from_grid(values, grid, name="distance"))
             near = np.full(shape, np.inf)  # the squares of the distances, close to the surface
             _band_distances(np.ascontiguousarray(surface.vertices, dtype=float),

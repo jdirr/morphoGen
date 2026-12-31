@@ -690,11 +690,36 @@ def test_the_cad_body_of_two_parts_joined_by_a_link_and_its_fillets(tmp_path):
     left = 2 * np.pi * r**2 * ((1 - np.pi / 4) * 1.5 - r * (5 / 6 - np.pi / 4))
     seat = np.pi * 1.5**2 - left
     each = 8 * 8 * 3 + 3 * 8 * 5 + (1 - np.pi / 4) * 8 - seat
-    assert body.volume == pytest.approx(2 * each + 12 * 2 * 2, rel=1e-2)
+    # (within what triangles of 1.5 voxels leave of its smooth surface, 1.2 % without a fillet)
+    assert body.volume == pytest.approx(2 * each + 12 * 2 * 2, rel=1.5e-2)
     assert sum(f.kind == "Torus" for f in body.faces.values()) == 2
     inner = np.array([[3.4, 1.0, 3.4]])  # in the corner that a ball of radius 2 does not reach
     assert Blank(first.body, 0.0).level_set_at(inner)[0] > 0.1
     assert Blank(first.body, 0.0, 2.0).level_set_at(inner)[0] < -0.1
+
+
+@pytest.mark.parametrize("half, filled", [(1.7, True), (2.2, False)])
+def test_the_fillets_leave_no_thin_web_between_two_struts(half, filled):
+    """Two struts of radius 1.5 whose axes are 2 ``half`` apart, and fillets of radius 1: the balls
+    that touch both from either side leave a web between them, 1.7 or 0.4 thick."""
+    from morphogen.optimization.stiffness_cad import Blank
+
+    axes = [{"center": [8 + side * half, 4, 0], "axis": "z", "radius": 1.5} for side in (-1, 1)]
+    part = StiffnessPart((16, 8, 4), (32, 16, 8), [
+        {"type": "fixed", "plane": {"z": "min"}},
+        {"type": "force", "plane": {"z": "max"}, "value": [0, 0, 1]},
+    ], young=1.0, poisson=0.3, density=1.0,
+        zones=[{"type": "solid", "cylinder": c} for c in axes])  # fmt: skip
+    design = whole(StiffnessOptimization(part, limits={"volume_fraction": 0.9}))
+    design.layout = part.solid
+    design.filtered = part.solid.astype(float)
+    design.body._level = 0.0
+    points = np.array([[8.0, 4.0, 2.0], [8 + half, 4.0, 2.0], [8 + half, 5.4, 2.0]])
+    web = 2 * (np.sqrt(2.5**2 - half**2) - 1.0)  # its thickness, without what is taken away
+    assert web == pytest.approx(1.67 if filled else 0.37, abs=0.01)
+    level = Blank(design.body, 0.0, 1.0).level_set_at(points)
+    assert (level[0] < -0.2) if filled else (level[0] > 0.1)
+    assert (level[1:] < 0).all()  # the struts themselves stay
 
 
 def test_the_run_goes_on_with_finer_voxels(tmp_path):
