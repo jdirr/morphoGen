@@ -39,7 +39,7 @@ FINEST = 1.0
 #: The least distance between the surface of a tool and the corners of these triangles, in voxels
 CLEAR = 0.2
 #: Two triangles of its surface that face each other closer than this (degrees) are a slit.
-SLIT = 20.0
+_SLIT = 20.0
 #: How far the blank goes beyond the faces of the box, in voxels
 BEYOND = 1.0
 
@@ -147,7 +147,7 @@ class Blank(DesignBody):
         return _without_slits(SurfaceMesh(mesh.nodes[used], corners.reshape(-1, 3)))
 
 
-def _without_slits(surface: SurfaceMesh, angle: float = SLIT) -> SurfaceMesh:
+def _without_slits(surface: SurfaceMesh, angle: float = _SLIT) -> SurfaceMesh:
     """A closed ``surface`` once its slits are filled: where two of its triangles face each other
     across an edge, less than an ``angle`` (degrees) apart, the tetrahedron between them joins the
     solid. A mesher leaves such cracks where an element without volume counts as outside."""

@@ -330,8 +330,10 @@ class TetMesh:
         """The smallest ratio of the volume element of the 10-node elements to that of
         their straight tetrahedra, over their ten nodes and their four integration points
         (1 for a straight mesh; positive for valid elements)."""
-        if not self.curved:
-            return 1.0
+        return float(self._jacobians().min()) if self.curved else 1.0
+
+    def _jacobians(self) -> np.ndarray:
+        """The smallest ratio (:meth:`min_jacobian`) of each 10-node element."""
         a, b = 0.5854101966249685, 0.1381966011250105
         gauss = np.full((4, 4), b) + (a - b) * np.eye(4)
         dev = self.deviations()
@@ -341,7 +343,25 @@ class TetMesh:
             dev[bent],
             np.concatenate([TET10_NODES, gauss]),
         )
-        return float(ratios.min())
+        out = np.ones(self.n_elements)
+        out[bent] = ratios.min(axis=1)
+        return out
+
+    def _unfolded(self) -> TetMesh:
+        """The same 10-node mesh with the elements whose curved edges fold them (a ratio of
+        :meth:`min_jacobian` that is not positive) made straight, and then those that this
+        folds in turn; the mesh itself without any."""
+        out, folded = self, np.zeros(self.n_elements, dtype=bool)
+        while self.curved:  # ends: the edges made straight only add up
+            low = out._jacobians() <= 0.0
+            if not np.any(low & ~folded):
+                break
+            folded |= low
+            edges = self.elements[folded][:, TET_EDGES]  # (n, 6, 2)
+            nodes = self.nodes.copy()
+            nodes[self.elements[folded, 4:]] = nodes[edges].mean(axis=2)
+            out = self._derived(nodes, self.elements)
+        return out
 
     def quality(self) -> np.ndarray:
         return tet_quality(self.nodes, self.elements)

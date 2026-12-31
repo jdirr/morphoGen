@@ -1,0 +1,1 @@
+A part whose curved 10-node elements fold, as where thin round members are meshed in large elements, is now meshed: these few elements are made straight, where `mesh_cad` gave up before. The bores and the faces of a CAD body are found in one pass over its triangles, 30 times faster for a body of 6,300 faces.

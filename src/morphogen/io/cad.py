@@ -1258,12 +1258,12 @@ def mesh_cad(source, *, size: float | None = None, order: int = 1, min_size: flo
     (by default a twentieth of the diagonal of the box), ``min_size`` the smallest,
     ``curvature`` the elements along a turn of a curved face (0: none); ``order``: 4-node
     (1) or 10-node (2) tetrahedra, the middle nodes of the latter on the curved faces;
-    ``optimize``: the elements improved (their shape, and the curved 10-node ones made
-    valid); ``threads``: the threads of gmsh's mesher; ``sizes``: smaller elements at some
-    faces, pairs of their numbers and of the size of the elements on them, which grows by
-    :data:`GROWTH` of the distance to them. A triangle mesh is remeshed at
-    ``size`` when one is given (its faces reparametrized), its triangles kept as the
-    boundary otherwise."""
+    ``optimize``: the elements improved (their shape, and that of the curved 10-node ones;
+    those that stay folded are made straight); ``threads``: the threads of gmsh's mesher;
+    ``sizes``: smaller elements at some faces, pairs of their numbers and of the size of the
+    elements on them, which grows by :data:`GROWTH` of the distance to them. A triangle mesh is
+    remeshed at ``size`` when one is given (its faces reparametrized), its triangles kept as
+    the boundary otherwise."""
     if order not in (1, 2):
         raise ValueError("order: 1 (4-node tetrahedra) or 2 (10-node tetrahedra)")
     body = source if isinstance(source, CadBody) else read_cad(source, unit=unit,
@@ -1300,18 +1300,19 @@ def mesh_cad(source, *, size: float | None = None, order: int = 1, min_size: flo
         if len(sizes):
             _local_sizes(gmsh, body, sizes, h, scale)
         with _silenced():
-            gmsh.model.mesh.generate(3)
+            try:
+                gmsh.model.mesh.generate(3)
+            except Exception as error:  # some curved elements still folded: see below
+                if order == 1 or "Optimization failed" not in str(error):
+                    raise
         nodes, elements, phase, used = _volume_mesh(gmsh, volumes, order)
         nodes = nodes * scale
         mesh = TetMesh(nodes=nodes, elements=elements, phase=phase, lower=nodes.min(axis=0),
                        upper=nodes.max(axis=0), periodic=False,
                        metadata={"source": str(body.source or path), "unit": body.unit,
                                  "solids": [s.name for s in body.solids]})  # fmt: skip
-        if order == 2 and mesh.min_jacobian() <= 0.0:
-            raise RuntimeError(
-                "curved 10-node elements of non-positive Jacobian: mesh with a smaller size "
-                "or order 1"
-            )
+        if order == 2:
+            mesh = mesh._unfolded()
         faces, ids, elem, local = _labelled_faces(gmsh, mesh, used, body.faces)
     return CadMesh(mesh=mesh, faces=faces, face_ids=ids, elements=elem, sides=local, body=body)
 
