@@ -105,14 +105,22 @@ class LevelSetSample:
     def of(cls, micro, shape=None, *, spacing: float | None = None) -> LevelSetSample:
         """The sample of a periodic microstructure with a level set (a model realization,
         an :class:`~morphogen.mesh.conforming.ImplicitBody`): ``shape`` cells along the
-        longest edge of its box (or a shape per axis), or cells of edge ``spacing``."""
+        longest edge of its box (or a shape per axis), or cells of edge ``spacing``. A
+        structure that holds other phases than 0 and 1 is refused."""
         from morphogen.domain import Domain, Grid
+        from morphogen.models.implicit import implicit_phases_of
 
         domain: Domain = micro.domain
         if not domain.periodic:
             raise ValueError(
                 "XFEM homogenization is periodic: a periodic microstructure (its level set "
                 "on the torus of the grid)"
+            )
+        phases = implicit_phases_of(micro)
+        if not set(phases) <= {0, 1}:  # the level set tells phase 1 from all the others
+            raise ValueError(
+                f"{type(micro).__name__}: XFEM homogenization takes the phases 0 and 1, not "
+                f"{phases} (solve the voxels, method: fft, or the conforming mesh, method: fe)"
             )
         lengths = np.asarray(domain.lengths, dtype=float)
         if (shape is None) == (spacing is None):
