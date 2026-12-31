@@ -7,10 +7,13 @@ import math
 
 import numpy as np
 import pytest
+from scipy import ndimage
 
 import morphogen as mg
 from morphogen.analysis.fractal import box_counting
 from morphogen.models.hierarchical import FCC_NODES, frame
+from morphogen.models.laminate import Laminate
+from morphogen.models.nested import CoatedStructure
 
 CUBE = mg.Domain.cube(1.0, periodic=True)
 
@@ -132,6 +135,59 @@ def test_coatings_and_shells():
     ):
         with pytest.raises(ValueError, match=match):
             mg.models.Coating(**{"model": base, "thickness": 0.01, **bad})
+
+
+def _layer(inner, thickness, shape, side="outside"):
+    """The voxels of the coat of a structure (``outside``) or of its shell (``inside``)."""
+    micro = CoatedStructure(inner.domain, inner, thickness, side, 2, 0)
+    return micro.voxelize(shape).data == (2 if side == "outside" else 1)
+
+
+@pytest.mark.parametrize("periodic", [True, False])
+def test_layers_of_flat_walls_in_long_voxels(periodic):
+    """The coat and the shell of a wall that fills half of the box: the voxels whose centres
+    are within the thickness of its faces, across slices thicker than the pixels are wide as
+    along the pixels."""
+    for size, shape, axis, thickness in (
+        (8.0, (40, 40, 8), 2, 0.6),  # the centre of the first slice is at 0.5
+        (8.0, (40, 40, 8), 0, 0.6),
+        (5.4, (27, 27, 18), 2, 0.15),  # half a slice, 5.4 / 18 being a last digit above 0.3
+    ):
+        wall = Laminate(mg.Domain.cube(size, periodic=periodic), axis, [0.0], [size / 2])
+        x = (np.arange(shape[axis]) + 0.5) * size / shape[axis]
+        faces = (0.0, size / 2, size) if periodic else (size / 2,)
+        near = np.min([np.abs(x - f) for f in faces], axis=0) <= thickness + 1e-9
+        for side, half in (("outside", x > size / 2), ("inside", x < size / 2)):
+            layer = np.moveaxis(_layer(wall, thickness, shape, side), axis, -1)
+            assert np.any(near & half) and np.all(layer == (near & half))
+
+
+def test_coats_in_long_voxels():
+    """Coats of cells and of a gyroid in voxels of 0.4 x 0.4 x 0.1 and 0.2 x 0.2 x 1: from half
+    of the long side on, they cover every voxel that shares a face with the solid; those of
+    the cells have the volume that they have in cubes of 0.2."""
+    box = mg.Domain.cube(12.0, periodic=True)
+    cells = mg.models.Voronoi(n_cells=100, phase_fractions=(0.7, 0.3)).generate(box, seed=1)
+    gyroid = mg.models.TPMS(surface="gyroid", cell_size=4.0, volume_fraction=0.3).generate(box)
+    cubes = _layer(cells, 0.6, (60, 60, 60)).mean()
+    for shape in ((30, 30, 120), (60, 60, 12)):
+        for inner in (cells, gyroid):
+            solid = inner.voxelize(shape).data == 1
+            beside = np.any([np.roll(solid, s, a) for a in range(3) for s in (-1, 1)], axis=0)
+            assert _layer(inner, 6.0 / min(shape), shape)[beside & ~solid].all()
+        assert _layer(cells, 0.6, shape).mean() == pytest.approx(cubes, rel=0.06)
+
+
+def test_coats_in_nearly_cubic_voxels():
+    """Voxels whose sides are less than 10 % apart, as those of a thin box given one number of
+    voxels, and plane structures of one layer of thick voxels: half of the shortest side is
+    taken off the distance between the centres."""
+    for size, shape in (((10.0, 10.0, 1.0), 64), ((8.0, 8.0, 1.0), (40, 40, 1))):
+        box = mg.Domain(size, periodic=False)
+        cells = mg.models.Voronoi(n_cells=30, phase_fractions=(0.7, 0.3)).generate(box, seed=1)
+        solid, h = cells.voxelize(shape).data == 1, box.grid(shape).spacing
+        distance = ndimage.distance_transform_edt(~solid, sampling=h) - 0.5 * h.min()
+        assert np.array_equal(_layer(cells, 0.3, shape), ~solid & (distance <= 0.3))
 
 
 def test_hollow_strut_lattice():

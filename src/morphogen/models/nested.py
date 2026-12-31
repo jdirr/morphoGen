@@ -370,6 +370,9 @@ def _signed_distance(inner: Microstructure, grid: Grid, band: float) -> tuple:
     solid = phases == 1
     h = grid.spacing
     wrap = "wrap" if inner.domain.periodic else "nearest"
+    # sides more than 10 % apart (but for an axis of one voxel, along which no distance runs)
+    if np.max(h[np.array(grid.shape) > 1], initial=0.0) > 1.1 * np.min(h):
+        return phases, _to_interface(~solid, h, wrap, band) - _to_interface(solid, h, wrap, band)
     outside = _edt(~solid, h, wrap, band)
     inside = _edt(solid, h, wrap, band)
     half = 0.5 * float(np.min(h))  # from voxel centres to the interface between them
@@ -390,6 +393,34 @@ def _edt(mask: np.ndarray, spacing, mode: str, band: float = math.inf) -> np.nda
         d = ndimage.distance_transform_edt(tiled, sampling=spacing)
         return d[tuple(slice(p, p + n) for p, n in zip(pad, mask.shape, strict=True))]
     return ndimage.distance_transform_edt(mask, sampling=spacing)
+
+
+def _to_interface(mask: np.ndarray, h: np.ndarray, mode: str, band: float) -> np.ndarray:
+    """Distance from the voxels of ``mask`` to the interface with the others (0 for these), when
+    the sides ``h`` of the voxels differ; ``mode`` and ``band`` as in :func:`_edt`. The
+    interface lies half a voxel before the nearest centre outside the mask, along the line to
+    it: at ``|n h| (1 - 1 / (2 |n|))`` for a centre ``n`` voxels away. The smaller of two such
+    distances is kept, for the nearest centre by length and for the nearest by number of
+    voxels: the neighbour across a long side, at half of this side, may have its centre farther
+    than others along the short sides."""
+    if not mask.any() or mask.all():
+        return _edt(mask, h, mode, band)
+    pad = [min(n, math.ceil(band / s) + 1) if mode == "wrap" else 0
+           for n, s in zip(mask.shape, h, strict=True)]  # fmt: skip
+    tiled = np.pad(mask, [(p, p) for p in pad], mode="wrap")
+    box = tuple(slice(p, p + n) for p, n in zip(pad, mask.shape, strict=True))
+    centres = [np.broadcast_to(k, mask.shape) for k in np.ogrid[box]]
+    out = np.full(mask.shape, np.inf)
+    for sampling in (h, np.ones(3)):
+        nearest = ndimage.distance_transform_edt(
+            tiled, sampling=sampling, return_distances=False, return_indices=True
+        )
+        for x, least in enumerate(out):  # plane by plane: less memory than the whole image at once
+            n2 = [(i[box][x] - k[x]) ** 2.0 for i, k in zip(nearest, centres, strict=True)]
+            length = np.sqrt(sum(s * s * a for s, a in zip(h, n2, strict=True)))
+            np.minimum(least, length * (1.0 - 0.5 / np.sqrt(np.maximum(sum(n2), 1.0))), out=least)
+        del nearest
+    return out * (1.0 - 1e-12)  # rounding: a voxel just at the thickness of a layer is in it
 
 
 @register_kind
