@@ -328,6 +328,30 @@ def test_frames_of_one_and_two_nodes_against_the_sparse_solver():
         np.testing.assert_allclose(frame.axial_forces(e)[0], sparse, rtol=1e-9)
 
 
+@pytest.mark.parametrize("split", [False, True])
+@pytest.mark.parametrize("kind, cells", [
+    ("square", (1, 1)), ("square", (1, 2)), ("square", (2, 2)),
+    ("cubic", (1, 1, 1)), ("cubic", (1, 1, 2)),
+])  # fmt: skip
+def test_the_modes_of_cells_of_a_few_nodes(kind, cells, split):
+    """The motions of the irreps are those of the cell less its translations, which are all
+    that some irreps have in cells of a few nodes, and the first load has as many modes as by
+    the linear buckling of the whole cell."""
+    dim = len(cells)
+    frame = (Frame if dim == 2 else SpaceFrame).lattice_of(kind, cells, elements=1)
+    group, strain = None, -1e-3 * np.eye(dim)
+    if len(set(cells)) > 1:  # mirrors alone: a turn does not keep a cell of unequal sides
+        mirrors = [(np.eye(dim) - 2.0 * np.diag(axis), np.zeros(dim)) for axis in np.eye(dim)]
+        moves = frame.generators[-dim:]
+        group = sy.Group.generate(mirrors + moves, frame.lattice, frame.centre)
+    found = post_bifurcation(frame, strain, group=group, bloch=split, patterns="critical")
+    motions = sum(r.dim * m for r, m in zip(found.irreps, found.multiplicities, strict=True))
+    assert motions == frame.n_dofs - dim
+    factors, _ = frame.buckling(strain, modes=frame.n_dofs)
+    assert found.first[0] == pytest.approx(factors[0], rel=1e-9)
+    assert found.first[2] == np.sum(factors < factors[0] * (1.0 + 1e-6))
+
+
 def test_frames_of_struts_in_space():
     # a cantilever of eight beams along an oblique axis: Euler's load pi^2 EI / 4 H^2, the
     # deflection P H^3 / 3 EI of its tip and its twist T H / GJ
