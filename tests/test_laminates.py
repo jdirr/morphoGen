@@ -1233,6 +1233,30 @@ def test_the_model():
         CompositeLaminate(plies=[{"ply": "unobtainium"}])
 
 
+def test_the_laminate_in_the_unit_of_its_domain():
+    """The plies of a configuration, 8 of 0.15 mm on 5 mm of foam, are 6200 um, 6.2 mm, 0.62
+    cm or 0.0062 m thick in the box, in another model too; a ``length_unit`` given wins, and
+    a domain whose unit is no length is in mm."""
+    from morphogen.config import load_config
+
+    plies = [{"ply": {"catalog": "t700s_epoxy", "thickness": 0.15e-3}, "count": 8},
+             {"ply": {"catalog": "epoxy_foam", "thickness": 5e-3}}]  # fmt: skip
+
+    def thickness(unit, held=False, **given):
+        model = {"type": "composite_laminate", "plies": plies, **given}
+        if held:
+            model = {"type": "combination", "models": [model, model]}
+        cfg = load_config({"model": model, "domain": {"size": 1.0, "unit": unit}})
+        return (cfg.model.models[0] if held else cfg.model).thickness
+
+    stack = 8 * 0.15e-3 + 5e-3  # metres
+    for unit, metres in (("um", 1e-6), ("mm", 1e-3), ("cm", 1e-2), ("m", 1.0), ("px", 1e-3),
+                         ("", 1e-3)):  # fmt: skip
+        assert thickness(unit) == pytest.approx(stack / metres), unit
+        assert thickness(unit, held=True) == pytest.approx(stack / metres), unit
+    assert thickness("um", length_unit=1e-3) == pytest.approx(stack / 1e-3)
+
+
 def test_the_world_wide_failure_exercise():
     """The laminae of the exercise in the catalog (Soden et al. 1998, Table 1), its six
     laminates (their thicknesses: 1, 2, 1.1, 1, 1.04 and 1 mm; balanced and symmetric; the

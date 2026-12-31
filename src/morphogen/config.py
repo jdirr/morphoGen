@@ -3353,20 +3353,24 @@ def _check_method(
     return mesh
 
 
-def _model_paths(model, base: Path):
+def _model_paths(model, base: Path, metres=None):
     """The model of a configuration with its files (the ``path_parameters`` of its
     class: parameters, or keys of parameters that are mappings, ``texture.file``) taken
-    from the folder of the configuration; the models that it holds likewise."""
+    from the folder of the configuration, and the ``metres`` of the unit of the domain as
+    its ``length_unit``, when it has one and none is given; the models that it holds
+    likewise."""
     if isinstance(model, (list, tuple)):
-        return [_model_paths(item, base) for item in model]
+        return [_model_paths(item, base, metres) for item in model]
     if not isinstance(model, dict):
         return model
-    out = {key: _model_paths(value, base) for key, value in model.items()}
+    out = {key: _model_paths(value, base, metres) for key, value in model.items()}
     try:
-        names = get_model(str(model.get("type"))).path_parameters
+        kind = get_model(str(model.get("type")))
     except ValueError:
         return out
-    for name in names:
+    if metres and "length_unit" in kind.__dataclass_fields__:
+        out.setdefault("length_unit", metres)
+    for name in kind.path_parameters:
         *holders, key = name.split(".")
         target = out
         for holder in holders:
@@ -3785,7 +3789,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
     _check_keys("domain", dom, {"size", "origin", "periodic", "unit"})
     metres = _metres(dom.get("unit"))
     try:
-        model = model_from_config(_model_paths(data["model"], base))
+        model = model_from_config(_model_paths(data["model"], base, metres))
     except ValueError as exc:
         raise ConfigError(str(exc)) from None
     homog = None

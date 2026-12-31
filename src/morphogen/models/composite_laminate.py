@@ -7,7 +7,8 @@ name, or a ply given by its values, at an ``angle`` (degrees, from the first axi
 plane of the laminate), repeated ``count`` times; ``symmetric`` mirrors the plies given
 above them. The plies of one kind share a phase, numbered from 1 in the order in which they
 first appear (``outside`` beyond the stack, 0 by default). Their thicknesses are in metres,
-those of the box in ``length_unit`` metres (1e-3 by default: a box in millimetres).
+those of the box in ``length_unit`` metres (1e-3 by default: a box in millimetres; in a
+configuration, the unit of the domain when it has one).
 
 A realization is the stack of slabs (as the plates of the model ``sandwich``): exact
 implicit functions, voxels, sections and meshes, the orientation of each ply in its

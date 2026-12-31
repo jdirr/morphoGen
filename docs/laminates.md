@@ -267,12 +267,14 @@ model:
     - {ply: t700s_epoxy, angle: -45}
     - {ply: {catalog: epoxy_foam, thickness: 0.005}}
   symmetric: true
-  length_unit: 0.001        # the box in millimetres
+  length_unit: 0.001        # the metres of a unit of the box, here millimetres
 ```
 
 The model stacks the plies as slabs of their phases, one phase per kind of ply, each ply's
-angle in the metadata of the realization. Its theory is that of the laminate: thickness, mass
-per unit area, moduli, `A`, `B` and `D`, and the share of each phase. `morphogen template
+angle in the metadata of the realization. The thicknesses of the plies are in metres; without
+`length_unit`, the box is in the unit of the domain (`domain.unit`), or in millimetres when
+it has none. The theory of the model is that of the laminate: thickness, mass per unit area,
+moduli, `A`, `B` and `D`, and the share of each phase. `morphogen template
 composite_laminate` writes this configuration.
 
 ## 6. The World-Wide Failure Exercise

@@ -44,9 +44,9 @@ browser instead. `MORPHOGEN_FFMPEG` names an ffmpeg to use when none is on the p
 
 **Which units?** None are imposed: lengths are in the unit of the domain (`unit` names it
 for the files, a 3MF or STEP file of a box in `um` opening in micrometres, and for what is
-computed in SI units, such as the sound insulation of a plate), stresses in the unit of the
-moduli you give, and so on. A toughness is then in units of stress times length: with
-micrometres and MPa, J/m².
+in SI units, the sound insulation of a plate and the plies of a laminate), stresses in the
+unit of the moduli you give, and so on. A toughness is then in units of stress times length:
+with micrometres and MPa, J/m².
 
 **Which phase is which?** Phase 0 is what surrounds (the matrix, the pores of a lattice),
 phase 1 what the model places (grains, fibres, the solid of a lattice or a foam); models
