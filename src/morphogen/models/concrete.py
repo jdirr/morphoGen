@@ -61,14 +61,17 @@ from morphogen.seeding import SeedLike, make_rng
 
 def inradius(vertices) -> tuple[np.ndarray, float]:
     """The centre and radius of the largest ball inside the hull of ``vertices``."""
-    n, d = _facets(vertices)
+    v = np.asarray(vertices, dtype=float).reshape(-1, 3)
+    # the tolerances are absolute: a body smaller than 1 is taken in units of its size
+    size = min(1.0, float(np.ptp(v, axis=0).max())) or 1.0
+    n, d = _facets(v / size)
     a = np.column_stack([n, np.ones(len(n))])
     bounds = [(None, None)] * 3 + [(0.0, None)]
     res = optimize.linprog(np.array([0.0, 0.0, 0.0, -1.0]), A_ub=a, b_ub=d, bounds=bounds,
                            method="highs")  # fmt: skip
     if not res.success:
-        return np.asarray(vertices, dtype=float).mean(axis=0), 0.0
-    return res.x[:3], float(res.x[3])
+        return v.mean(axis=0), 0.0
+    return size * res.x[:3], size * float(res.x[3])
 
 
 @register
