@@ -4,6 +4,7 @@ smooth body against a CAD part."""
 
 import itertools
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -15,6 +16,7 @@ from morphogen.config import ConfigError
 from morphogen.optimization import multigrid, stiffness
 from morphogen.optimization.multigrid import CORNERS, GridStiffness, brick_stiffness
 from morphogen.optimization.stiffness import StiffnessOptimization
+from morphogen.optimization.stiffness_body import DesignBody
 from morphogen.optimization.stiffness_parts import StiffnessPart, Zone
 from morphogen.optimization.stiffness_run import (
     build_stiffness_design,
@@ -765,6 +767,23 @@ def test_a_finer_design_in_a_band_around_a_coarse_one():
     assert fine.mass <= coarse.mass * (1 + 1e-6)
     # solved on the same voxels, better than the coarse one
     assert fine.value < finer.solved(held).compliances[0]
+
+
+def test_the_body_of_a_design_ends_with_the_band_of_its_voxels():
+    """Material against the edge of the band does not go on beyond it."""
+    whole = cantilever((16, 8, 8), (16.0, 8.0, 8.0),
+                       zones=[{"type": "void", "box": [[4, -1, 4], [8, 9, 9]]}])  # fmt: skip
+    band = np.zeros(whole.shape, dtype=bool)
+    band[:, 2:6, :6] = True
+    part = whole.refined(2, band)
+    o = StiffnessOptimization(part, limits={"volume_fraction": 0.9})
+    layout = part.inside.copy()
+    filtered = np.where(layout, 1.0, 0.0)
+    design = SimpleNamespace(part=part, layout=layout, filtered=filtered, level=0.5, optimization=o)
+    body = DesignBody(design)
+    solid = body.contains(part.centres().reshape(-1, 3)).reshape(part.shape)
+    assert np.array_equal(solid, layout)
+    assert abs(body._level) < 0.1 * float(np.cbrt(part.voxel))
 
 
 def test_a_design_kept_in_the_volume_of_a_cad_file(tmp_path):

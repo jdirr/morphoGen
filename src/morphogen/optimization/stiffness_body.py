@@ -62,11 +62,14 @@ class DesignBody(Microstructure):
         edge = float(np.cbrt(part.voxel))
         away = design.optimization.filter_radius * np.abs(design.filtered - design.level)
         field = np.where(layout, 1.0, -1.0) * np.clip(away, NEAR[0] * edge, NEAR[1] * edge)
-        # the voxels out of the part, whose zones have their own shapes: the values around them
+        # the voids of the zones, which have their own shapes: the values around them; no material
+        # in the other voxels out of the part (beyond a band of finer voxels, or in a pocket)
         if not inside.all():
             place = ndimage.distance_transform_edt(~inside, return_distances=False,
                                                    return_indices=True)  # fmt: skip
             field = field[tuple(place)]
+            voids = [k for k, z in enumerate(part.zones) if not z.material]
+            field[~inside & ~np.isin(part.zone, voids)] = -NEAR[1] * edge
         self._field = field
         self._level = self._fitted()
 
