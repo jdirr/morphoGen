@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import logging
 import math
 import tomllib
 from dataclasses import dataclass, field
@@ -37,6 +38,8 @@ from morphogen.io import GEOMETRY_FORMATS, IMAGE_FORMATS
 from morphogen.library import materials_record
 from morphogen.models.base import Model, get_model, model_from_config
 from morphogen.rve.study import TENSOR_PROPERTIES
+
+log = logging.getLogger("morphogen")
 
 SURFACE_FORMATS = ("stl", "3mf", "step", "3dm")
 MESH_FORMATS = ("inp", "msh", "vtu", "xdmf", "med", "mesh", "mail", "k", "ans")
@@ -935,7 +938,32 @@ def _plate_layers(value) -> tuple:
     return tuple(layers)
 
 
-def _outputs(data, base: Path) -> OutputSpec:
+def _surface_unit(given, formats: list[str], unit: str) -> str:
+    """The unit of the 3MF, STEP and 3DM surfaces of a run: the one ``given``, or that of the
+    domain (``unit``); millimeter, with a warning, when the files cannot be in that one."""
+    from morphogen.io.printing import UNITS_3MF, UNITS_STEP, unit_3mf
+
+    known = UNITS_STEP if "step" in formats else UNITS_3MF
+    if given is not None:
+        if given not in UNITS_3MF:
+            raise ConfigError(f"outputs.surface.unit: one of {list(UNITS_3MF)}")
+        if given not in known:
+            raise ConfigError(f"outputs.surface.unit: for STEP, one of {list(UNITS_STEP)}")
+        return given
+    try:
+        name = unit_3mf(unit)
+    except ValueError:  # (nm, px...)
+        name = None
+    if name in known:
+        return name
+    if {"3mf", "step", "3dm"} & set(formats):
+        log.warning("outputs.surface: files in millimeter, the unit %r of the domain is none of "
+                    "theirs (%s); outputs.surface.unit gives another", unit,
+                    ", ".join(known))  # fmt: skip
+    return "millimeter"
+
+
+def _outputs(data, base: Path, unit: str) -> OutputSpec:
     allowed = {
         "directory",
         "name",
@@ -961,11 +989,11 @@ def _outputs(data, base: Path) -> OutputSpec:
     }
     _check_keys("outputs", data, allowed)
     surface = data.get("surface")
-    surface_phases, surface_unit = None, "millimeter"
+    surface_phases = surface_unit = None
     if isinstance(surface, dict):
         _check_keys("outputs.surface", surface, {"formats", "phases", "unit"})
         surface_phases = surface.get("phases")
-        surface_unit = str(surface.get("unit", "millimeter"))
+        surface_unit = surface.get("unit")
         surface = surface.get("formats", ["stl"])
         if surface_phases is not None and surface_phases != "all":
             if isinstance(surface_phases, (str, int)) or not all(
@@ -973,12 +1001,7 @@ def _outputs(data, base: Path) -> OutputSpec:
             ):
                 raise ConfigError("outputs.surface.phases: 'all' or a list of phases")
             surface_phases = [int(k) for k in surface_phases]
-        from morphogen.io.printing import UNITS_3MF, UNITS_STEP
-
-        if surface_unit not in UNITS_3MF:
-            raise ConfigError(f"outputs.surface.unit: one of {list(UNITS_3MF)}")
-        if "step" in surface and surface_unit not in UNITS_STEP:
-            raise ConfigError(f"outputs.surface.unit: for STEP, one of {list(UNITS_STEP)}")
+    surface = _list_of("outputs.surface", surface, SURFACE_FORMATS)
     mesh = data.get("mesh")
     phases = None
     if isinstance(mesh, dict):
@@ -1011,9 +1034,9 @@ def _outputs(data, base: Path) -> OutputSpec:
         periodic_equations=bool(data.get("periodic_equations", False)),
         damask=bool(data.get("damask", False)),
         neper=bool(data.get("neper", False)),
-        surface=_list_of("outputs.surface", surface, SURFACE_FORMATS),
+        surface=surface,
         surface_phases=surface_phases,
-        surface_unit=surface_unit,
+        surface_unit=_surface_unit(surface_unit, surface, unit),
         database=database,
         tables=[
             t for t in _list_of("outputs.tables", data.get("tables"), TABLE_FORMATS) if t != "csv"
@@ -3796,7 +3819,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         raise ConfigError("printability: give the voxel grid (voxels section), or a process")
     strand = _strand_mechanics(data.get("strand_mechanics"), model)
     coextrusion = _coextrusion(data.get("coextrusion"), model, domain)
-    outputs = _outputs(data.get("outputs") or {}, base)
+    outputs = _outputs(data.get("outputs") or {}, base, domain.unit)
     from morphogen.morphology.measures import EXACT_MEASURES
 
     analysis = _list_of("analysis", data.get("analysis"), {**MEASURES, **EXACT_MEASURES})

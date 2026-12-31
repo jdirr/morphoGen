@@ -89,11 +89,14 @@ outputs:
                        # velocity: the flow periodic along the axis at this filtration
                        # velocity, convection: linear | linearUpwind}
   surface: [stl]       # or {formats: [stl, 3mf, step, 3dm], phases: all | [0, 1], unit:
-                       # millimeter}: the closed bodies of the phases asked for, which
+                       # micron}: the closed bodies of the phases asked for, which
                        # share their interfaces and tile the box; 3MF (one file, a
                        # material per body), STEP (a solid per connected piece) and 3DM
                        # (Rhino: a layer per body, the axes of the struts, fibres and
-                       # wires as curves with their radii; needs morphogen[rhino])
+                       # wires as curves with their radii; needs morphogen[rhino]). unit:
+                       # micron, millimeter, centimeter, meter, inch or foot (the last two
+                       # not in STEP), by default that of the domain; millimeter when it
+                       # gives none or another (nm, px: a warning says so)
   database: null       # SQLite file recording the run and its results (results.py)
   tables: [txt, xlsx]  # the tables of the run in these formats too (besides .csv)
   shell_section: true  # the homogenized plate of each realization as a section of Abaqus'
