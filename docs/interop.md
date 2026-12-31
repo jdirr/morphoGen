@@ -503,6 +503,10 @@ design.body.write("shape.step")
 `limits={"frequency": floor, "stress": problem.allowed_stress}` designs it for its yield too, with
 `loads=True`, and in a configuration `limits: {stress: allowed}`.
 
+Nothing in the optimization asks for one piece. Where each screw sits beside a bore of the component, as
+in A29, the material gathers in as many separate tabs, while the challenge wants every bolt connected
+(M5): a solid zone from one to the other, in `zones`, joins them.
+
 The body is a solid of plane triangles. It shows where the material goes and what it weighs, but
 `check_design` looks for cylinders and finds no bore in it: a submission needs the shape drawn
 again in a CAD program.
