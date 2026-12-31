@@ -69,6 +69,27 @@ def test_a_brick_keeps_rigid_motions_and_uniform_strains():
     assert np.abs(k @ (x @ (g - g.T).T).ravel()).max() < 1e-12
 
 
+def test_what_hangs_in_nearly_empty_voxels_is_solved_all_the_same(monkeypatch):
+    """An island that carries the load, among voxels of any density: the residual grows a
+    hundredfold before it falls, for more iterations than the solver waited for once."""
+    shape = (52, 36, 5)
+    part = StiffnessPart((52.0, 36.0, 5.0), shape, [
+        {"type": "fixed", "box": [[0, 0, 0], [2, 2, 0]]},
+        {"type": "fixed", "box": [[50, 34, 0], [52, 36, 0]]},
+        {"type": "force", "box": [[24, 16, 5], [28, 20, 5]], "value": [0, 0, -1.0]},
+    ], young=1.0, poisson=0.33)  # fmt: skip
+    drawn = np.random.default_rng(1).random(shape)
+    scale = 1e-6 + np.where(drawn < 0.3, drawn, 0.0) ** 3
+    scale[:4, :4] = scale[-4:, -4:] = scale[22:30, 14:22] = 1.0
+    model = part.stiffness.update(scale.ravel())
+    force = np.where(part.held, 0.0, part.loads(scale.ravel())[..., 0])
+    u = model.solve(force, tolerance=1e-6)
+    assert np.linalg.norm(force - np.where(part.held, 0.0, model.product(u))) < 2e-6
+    monkeypatch.setattr("morphogen.optimization.multigrid.UNSETTLED", 60)
+    with pytest.raises(RuntimeError, match="the multigrid stopped"):
+        model.solve(force, tolerance=1e-6)
+
+
 def test_the_multigrid_gives_the_answer_of_a_direct_solver():
     rng = np.random.default_rng(1)
     part = cantilever((20, 9, 6), (20.0, 9.0, 6.0))
@@ -394,7 +415,7 @@ def test_welds_fill_the_corners_and_loose_voxels_go():
 @pytest.mark.parametrize("objective, limits, options, message", [
     ("weight", {}, {}, "objective"),
     ("compliance", {}, {}, "volume_fraction"),
-    ("compliance", {"volume_fraction": 0.5, "stress": 1}, {}, "among"),
+    ("compliance", {"volume_fraction": 0.5, "strain": 1}, {}, "among"),
     ("compliance", {"volume_fraction": 0.001}, {}, "solid voxels alone"),
     ("mass", {"volume_fraction": 0.5, "compliance": 2.0}, {}, "is the objective"),
     ("frequency", {"volume_fraction": 0.5}, {}, "density"),

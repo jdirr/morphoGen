@@ -1,0 +1,1 @@
+The solutions on the voxels of a part (`StiffnessOptimization`) no longer wait for the threads of the linear algebra library, which competed with those of the compiled loops: 0.10 s instead of 0.87 s for one solution of an L-shaped bracket on four cores.

@@ -500,6 +500,9 @@ design = StiffnessOptimization(part, "mass", limits={"frequency": floor}).run()
 design.body.write("shape.step")
 ```
 
+`limits={"frequency": floor, "stress": problem.allowed_stress}` designs it for its yield too, with
+`loads=True`, and in a configuration `limits: {stress: allowed}`.
+
 The body is a solid of plane triangles. It shows where the material goes and what it weighs, but
 `check_design` looks for cylinders and finds no bore in it: a submission needs the shape drawn
 again in a CAD program.

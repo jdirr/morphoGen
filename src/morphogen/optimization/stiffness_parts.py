@@ -43,6 +43,7 @@ from scipy import ndimage
 
 from morphogen.homogenization.eigen import lowest_modes
 from morphogen.optimization.multigrid import CORNERS, GridStiffness, _energies, brick_stiffness
+from morphogen.settings import without_blas_threads
 from morphogen.structures.conditions import PLANE_TOLERANCE, Condition, _in_box, _on_plane
 from morphogen.structures.connections import connect
 
@@ -261,6 +262,7 @@ class StiffnessPart:
         names = [z.name for z in self.zones if z.name]
         if len(set(names)) != len(names):
             raise ValueError("zones: names of their own")
+        self._mask = None if mask is None else np.array(mask) > 0
         self._mark(mask)
         self._boundary()
         self.conditions = [Condition.from_config(c, k) for k, c in enumerate(conditions)]
@@ -279,6 +281,19 @@ class StiffnessPart:
     @property
     def n_nodes(self) -> int:
         return int(np.prod(np.array(self.shape) + 1))
+
+    def refined(self, times: int) -> StiffnessPart:
+        """The same part on voxels ``times`` smaller."""
+        times = int(times)
+        if times < 1:
+            raise ValueError("refined: a number, one or more")
+        mask = None
+        if self._mask is not None:
+            mask = self._mask.repeat(times, 0).repeat(times, 1).repeat(times, 2)
+        return StiffnessPart(self.size, tuple(times * n for n in self.shape), self.conditions,
+                             young=self.young, poisson=self.poisson, density=self.density,
+                             cases=self.cases or None, zones=self.zones, origin=self.origin,
+                             mask=mask)  # fmt: skip
 
     def centres(self) -> np.ndarray:
         """The centres of the voxels (nx x ny x nz x 3)."""
@@ -544,12 +559,16 @@ class StiffnessPart:
             out += link.loads(value * link.motion(x), self.n_nodes)
         return out
 
+    @without_blas_threads
     def solve(self, scale, weights, *, modes: int = 0, start: StiffnessState | None = None,
               tolerance: float = 1e-8, mode_tolerance: float = 1e-8) -> StiffnessState:  # fmt: skip
         """The cases and the ``modes`` lowest modes of the part, whose voxels have ``scale``
-        times the stiffness and ``weights`` times the density of the solid; ``start``: a
-        :class:`StiffnessState` close to it, from which the iterations go on."""
-        k = self.stiffness.update(np.asarray(scale, dtype=float).ravel())
+        times the stiffness of the solid (or the matrices ``scale``, N x 24 x 24) and ``weights``
+        times its density; ``start``: a :class:`StiffnessState` close to it, from which the
+        iterations go on."""
+        scale = np.asarray(scale, dtype=float)
+        own = scale.shape == (self.n_elements, 24, 24)
+        k = self.stiffness.update(scale if own else scale.ravel())
         weights = np.asarray(weights, dtype=float).ravel()
         if start is not None:  # nothing moves where there is no material
             there = k.matrices[0][:, 13, 0, 0] > 0.0

@@ -38,8 +38,12 @@
   frequencies or their mass, solid and void, and the proved bound of every design of their grid;
   :mod:`morphogen.optimization.stiffness_parts`, their voxels, zones, supports, loads and carried
   masses; :mod:`morphogen.optimization.multigrid`, the solver;
+  :mod:`morphogen.optimization.stiffness_stress`, the limits on their stresses;
   :mod:`morphogen.optimization.stiffness_body`, the smooth body of a design, meshed and solved
-  again; :mod:`morphogen.optimization.stiffness_run`, their configuration files.
+  again; :mod:`morphogen.optimization.stiffness_run`, their configuration files;
+* :mod:`morphogen.optimization.stiffness_architecture`: the same parts made of walls or struts
+  turned along what they bear; :mod:`morphogen.optimization.stiffness_drawing`, the walls and the
+  struts themselves, drawn with a least thickness on finer voxels.
 """
 
 from morphogen.optimization.cell import PeriodicCell
@@ -76,9 +80,15 @@ from morphogen.optimization.stiffness import (
     StiffnessDesign,
     StiffnessOptimization,
 )
+from morphogen.optimization.stiffness_architecture import (
+    ArchitectedDesign,
+    ArchitectedOptimization,
+    Architecture,
+)
 from morphogen.optimization.stiffness_body import DesignBody
 from morphogen.optimization.stiffness_parts import StiffnessPart, StiffnessState, Zone
 from morphogen.optimization.stiffness_run import load_stiffness_config, run_stiffness_design
+from morphogen.optimization.stiffness_stress import StressLimits
 from morphogen.optimization.topology import (
     METHODS,
     OBJECTIVES,
@@ -102,6 +112,9 @@ __all__ = [
     "METHODS",
     "MMA",
     "OBJECTIVES",
+    "ArchitectedDesign",
+    "ArchitectedOptimization",
+    "Architecture",
     "CellDesign",
     "CellFamily",
     "CellJoint",
@@ -127,6 +140,7 @@ __all__ = [
     "StiffnessOptimization",
     "StiffnessPart",
     "StiffnessState",
+    "StressLimits",
     "Symmetry",
     "UnitDesign",
     "UnitOptimization",

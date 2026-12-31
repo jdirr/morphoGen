@@ -773,7 +773,8 @@ stiffness_design:
     push: [{type: force, plane: {x: max}, value: [0, 0, -50]}]
   objective: mass            # compliance (default), frequency or mass
   limits: {frequency: 300, compliance: {push: 5}}      # at least one: mass, volume_fraction,
-                             # frequency, compliance (a value, or one for each case)
+                             # frequency, compliance and stress (a value, or one for each case)
+  # apart: 1.0               # the stresses are not limited closer than this to what is held
   # weights: {push: 1}       # of the cases in the objective compliance
   symmetry: y                # the design the same on both sides of the middle plane
   filter_radius: 3.0         # a length (2 voxels by default)
@@ -781,17 +782,27 @@ stiffness_design:
   bound: {tolerance: 1.0e-2, iterations: 80}    # or true; none by default: it takes about as
                              # long as the design
   body: {size: 2.5}          # the smooth body meshed and solved again (true by default); its order,
-                             # its mesher (mmg or stuffing)
+                             # its mesher (mmg or stuffing); passes: how many designs, each with the
+                             # stresses of the last body, until one bears its loads (2 by default
+                             # with limits on the stresses, else 1)
+  # architecture:            # voxels of oriented walls first, then the walls drawn
+  #   {kind: walls, cell: 4.0, thickness: 0.8}   # or struts; the distance between the walls and
+                             # their least thickness; gap; refine: voxels so many times smaller;
+                             # polish: iterations on them (40), with a filter of 1.5 thicknesses;
+                             # iterations and filter_radius of the first design, else those above.
+                             # The body is then left out, unless it is asked for
 outputs:
   directory: out/bracket
   name: bracket
-  image: [vti]               # layout, density and zones
+  image: [vti]               # layout, density, zones and stress (that of von Mises over the one
+                             # allowed); architecture_density and architecture_share
   body: [stl, step]          # the surface of the smooth body
 ```
 
 A section `bracket` stands for the part of a problem of NASA's challenge
 ([interop.md](interop.md)): `problem` (its file), `voxel`, and optionally `margin`, `lower`,
-`upper`, `depth`, `wall` and `loads`.
+`upper`, `depth`, `wall` and `loads`. `limits: {stress: allowed}` then stands for the yield stress
+of the problem over its safety factor.
 
 Results: `stiffness_design.json` (settings, mass, compliances, frequencies, bound, the body solved
 again), `history.csv`, the images, `<name>.stl` or `.step`, and `<name>_body.vtu` with the

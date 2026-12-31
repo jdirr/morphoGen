@@ -3,7 +3,7 @@
 Architected materials are designed as much as they are drawn at random: assemblies of
 compatible building blocks, strut lattices with defects and their rigidity, periodic
 cells optimized for their homogenized properties, whole parts designed for the conduction of
-heat or for their stiffness and their frequencies, holes shaped on their exact geometry,
+heat or for their stiffness, their strength and their frequencies, holes shaped on their exact geometry,
 and the patterns a periodic material may take after buckling. The designs are
 microstructures like the others: they are meshed, homogenized and exported.
 
@@ -464,7 +464,7 @@ design.body.write("bracket.step")  # or .stl
   of the zones by their `names`: supports, forces, pressures, gravity, carried masses. Loads that do
   not act together go in `cases`.
 * **The objective** is `compliance`, `frequency` or `mass`; the `limits` are `mass` or
-  `volume_fraction`, `frequency` and `compliance`. The compliance of a force $F$ is $F$ times the
+  `volume_fraction`, `frequency`, `compliance` and `stress`. The compliance of a force $F$ is $F$ times the
   deflection of its point: a deflection under 0.1 mm for 50 N is `limits={"compliance": 5}`.
 * **`filter_radius`** sets the thickness of the members, 2 voxels by default; 3 often gives a better
   design as well as thicker webs.
@@ -473,9 +473,65 @@ Four habits spare surprises:
 
 * give at least three or four voxels to the height and the diameter of the bores that hold the part;
 * keep a margin on a frequency, 1 or 2 % on fine voxels: the smooth body is not the voxels;
-* read the stresses of `design.body.check()`: the design does not limit them;
+* read the stresses of `design.body.check()`: the design limits them only when it is asked to, on
+  its voxels, and its body shows more in the corners;
 * heed the warning of a design that loses more than 10 % when it becomes solid and void: its
   members are too thin for the grid.
+
+### Limits on the stresses
+
+`limits={"stress": 184}` keeps the stress of von Mises of every voxel, in every case, under 184 MPa
+([theory notes](theory.md) §448). The stresses along the edge of a held face grow without end with
+the resolution: those closer than `apart` to it are left out. Voxels do not see the corners of the
+smooth body, whose stresses are higher. `refine` designs again with the limits lowered by what the
+body shows:
+
+```python
+shaken = StiffnessPart(
+    part.size, part.shape, part.conditions, zones=part.zones,
+    young=68900, poisson=0.33, density=2.7e-9,
+    cases={"launch": [{"type": "gravity", "value": [0, 0, 69 * 9810.0]}]},  # 69 g, in mm/s2
+)  # fmt: skip
+study = StiffnessOptimization(shaken, "mass", limits={"stress": 184, "frequency": 180}, apart=0.9)
+design = study.run()
+found = design.body.check(size=2.5)["stresses"]  # over 184 in a corner
+better = study.refine(design, found)  # None when the body bears its loads
+```
+
+A configuration does this by itself, `body: {passes: 2}`. The bracket of `optimize_bracket`, designed
+for its yield under 69 g, goes from 11.7 to 13.6 g between the two designs, and its body from 260 to
+163 MPa.
+
+### Walls and struts turned along the loads
+
+`ArchitectedOptimization` gives each voxel three families of walls (or of struts), whose density, shares
+and directions follow what the voxel bears ([theory notes](theory.md) §449). Such a part is lighter than
+any solid one on the same voxels. `draw` then makes the walls themselves, on finer voxels, with a least
+thickness, and optimizes them from there:
+
+```python
+from morphogen.optimization import ArchitectedOptimization
+
+study = ArchitectedOptimization(
+    part, "frequency", limits={"volume_fraction": 0.3}, architecture="walls", symmetry="y"
+)
+first = study.run()  # densities, shares and frames
+print(first.frequencies[0])  # 418 Hz, where the solid design has 367 Hz and the bound is 430 Hz
+design = first.draw(cell=8.0, thickness=1.0, refine=2, polish=60)  # solid and void, 3 minutes
+print(design.frequencies[0])  # 419 Hz, on voxels of 1 mm
+```
+
+A solid design made directly on the voxels of 1 mm (`part.refined(2)`, `filter_radius=1.5`) reaches
+433 Hz in three and a half minutes. `draw` leaves out the walls that the design wants thinner than half
+of `thickness`, and warns when they hold more than a tenth of the material: the part drawn is then
+poor, and a smaller thickness or a wider cell is needed.
+
+What it is good for depends on the voxels that can be afforded. On coarse ones the walls are much
+lighter than solid members (12.0 g against 13.1 g for the bracket of `optimize_bracket` on voxels of
+1.6 mm), and tell in a minute what a finer design will weigh. On fine ones a solid design makes the thin
+walls by itself (12.0 g on 0.8 mm), and the walls drawn end 2 to 4 % heavier, sooner: in about half of
+the time on 0.53 mm. The drawing is therefore for fine grids, where a direct optimization takes too
+long. Struts leave the cells open, for a powder or a resin to come out, and are less stiff than walls.
 
 From a configuration file: `morphogen template optimize_bracket -o bracket.yaml`, then
 `morphogen optimize bracket.yaml` ([configuration.md](configuration.md)). The brackets of NASA's

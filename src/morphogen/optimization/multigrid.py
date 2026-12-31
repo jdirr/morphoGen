@@ -20,13 +20,14 @@ from __future__ import annotations
 
 import itertools
 import logging
+from functools import cached_property
 
 import numpy as np
 from numba import njit, prange
 
-from morphogen.settings import blas_on_one_thread
+from morphogen.settings import without_blas_threads
 
-__all__ = ["GridStiffness", "brick_stiffness"]
+__all__ = ["GridStiffness", "brick_stiffness", "brick_stresses"]
 
 log = logging.getLogger("morphogen")
 
@@ -36,39 +37,68 @@ CORNERS = np.array(list(itertools.product((0, 1), repeat=3)))
 COARSEST = 700
 #: The nodes under which a level is relaxed by one thread
 SERIAL = 6000
-#: The iterations without progress after which a solution stops, and the relative residual under
-#: which it is then that of the round-off
-STALLED, ACCEPTED = 60, 1e-5
+#: The iterations without progress after which a solution stops: under the relative residual
+#: ``ACCEPTED``, which is then that of the round-off, and over it (what hangs in nearly empty voxels
+#: moves far: the residual grows for a hundred iterations before it falls)
+STALLED, UNSETTLED, ACCEPTED = 60, 300, 1e-5
 
 
-def brick_stiffness(spacing, poisson: float, young: float = 1.0, *,
-                    incompatible: bool = True) -> np.ndarray:  # fmt: skip
-    """The stiffness (24 x 24) of a brick of edges ``spacing`` of an isotropic solid; with
-    ``incompatible``, its internal quadratic modes condensed (see the module)."""
-    h = np.asarray(spacing, dtype=float)
+def _brick_law(young: float, poisson: float) -> np.ndarray:
+    """The stiffness of an isotropic solid (components xx, yy, zz, yz, zx, xy, with the shear
+    strains doubled)."""
     lame = young * poisson / ((1.0 + poisson) * (1.0 - 2.0 * poisson))
     shear = 0.5 * young / (1.0 + poisson)
     law = np.zeros((6, 6))
     law[:3, :3] = lame
     law[range(3), range(3)] += 2.0 * shear
     law[range(3, 6), range(3, 6)] = shear
+    return law
+
+
+def _brick_strains(h, point) -> np.ndarray:
+    """The strains (6 x 33) at a ``point`` of a brick of edges ``h`` (from -1 to 1 along each),
+    of the displacements of its 8 nodes and of the 3 incompatible modes ``1 - p_i²``."""
     sides = 2.0 * CORNERS - 1.0
-    k = np.zeros((33, 33))
-    for point in itertools.product((-1.0 / np.sqrt(3.0), 1.0 / np.sqrt(3.0)), repeat=3):
-        p = np.array(point)
-        factors = 1.0 + sides * p
-        gradients = np.stack([sides[:, i] * np.prod(np.delete(factors, i, 1), 1) / (4.0 * h[i])
-                              for i in range(3)], axis=1)  # fmt: skip
-        gradients = np.vstack([gradients, np.diag(-4.0 * p / h)])  # those of 1 - p_i²
-        b = np.zeros((6, 33))
-        for a, (x, y, z) in enumerate(gradients):
-            b[:, 3 * a : 3 * a + 3] = [[x, 0, 0], [0, y, 0], [0, 0, z],
-                                       [0, z, y], [z, 0, x], [y, x, 0]]  # fmt: skip
-        k += np.prod(h) / 8.0 * b.T @ law @ b
+    p = np.asarray(point, dtype=float)
+    factors = 1.0 + sides * p
+    gradients = np.stack([sides[:, i] * np.prod(np.delete(factors, i, 1), 1) / (4.0 * h[i])
+                          for i in range(3)], axis=1)  # fmt: skip
+    gradients = np.vstack([gradients, np.diag(-4.0 * p / h)])
+    b = np.zeros((6, 33))
+    for a, (x, y, z) in enumerate(gradients):
+        b[:, 3 * a : 3 * a + 3] = [[x, 0, 0], [0, y, 0], [0, 0, z],
+                                   [0, z, y], [z, 0, x], [y, x, 0]]  # fmt: skip
+    return b
+
+
+#: The points of Gauss of a brick
+GAUSS = np.array(list(itertools.product((-1.0 / np.sqrt(3.0), 1.0 / np.sqrt(3.0)), repeat=3)))
+
+
+def _whole_brick(h, law) -> np.ndarray:
+    """The stiffness (33 x 33) of a brick, its incompatible modes included."""
+    return sum(np.prod(h) / 8.0 * b.T @ law @ b for b in (_brick_strains(h, p) for p in GAUSS))
+
+
+def brick_stiffness(spacing, poisson: float, young: float = 1.0, *,
+                    incompatible: bool = True) -> np.ndarray:  # fmt: skip
+    """The stiffness (24 x 24) of a brick of edges ``spacing`` of an isotropic solid; with
+    ``incompatible``, its internal quadratic modes condensed (see the module)."""
+    k = _whole_brick(np.asarray(spacing, dtype=float), _brick_law(young, poisson))
     out = k[:24, :24]
     if incompatible:
         out = out - k[:24, 24:] @ np.linalg.solve(k[24:, 24:], k[24:, :24])
     return 0.5 * (out + out.T)
+
+
+def brick_stresses(spacing, poisson: float, young: float, points) -> np.ndarray:
+    """The stresses at ``points`` of a brick (m x 3, from -1 to 1) from the displacements of its
+    nodes (m x 6 x 24), its incompatible modes included."""
+    h, law = np.asarray(spacing, dtype=float), _brick_law(young, poisson)
+    k = _whole_brick(h, law)
+    modes = -np.linalg.solve(k[24:, 24:], k[24:, :24])
+    strains = np.array([_brick_strains(h, p) for p in points])
+    return law @ (strains[..., :24] + strains[..., 24:] @ modes)
 
 
 # -- the kernels ----------------------------------------------------------------------------------
@@ -426,15 +456,33 @@ class GridStiffness:
         #: The iterations of the last solution
         self.iterations = 0
 
+    @cached_property
+    def _open(self) -> np.ndarray:
+        """Which of the 24 components of each element are free (n x 24)."""
+        n = np.array(self.shape) + 1
+        cells = np.stack(np.unravel_index(np.arange(self.n_elements), self.shape), axis=1)
+        nodes = (cells[:, None, :] + CORNERS.astype(int)) @ np.array([n[1] * n[2], n[2], 1])
+        return self.free[nodes].reshape(self.n_elements, 24)
+
     def update(self, scale) -> GridStiffness:
-        """The factors of the elements (0: no element there), and the levels made again."""
-        scale = np.ascontiguousarray(scale, dtype=float).ravel()
-        if scale.size != self.n_elements:
-            raise ValueError(f"scale: {self.n_elements} values")
-        _assemble_scaled(self.shape, scale, self.element, self.free, self.matrices[0])
+        """The factors of the elements (0: no element there), or their own matrices (n x 24 x 24),
+        and the levels made again."""
+        scale = np.ascontiguousarray(scale, dtype=float)
+        own = scale.ndim == 3
+        if scale.shape != (self.n_elements, 24, 24) and (own or scale.size != self.n_elements):
+            raise ValueError(f"scale: {self.n_elements} values, or matrices of 24 x 24")
+        if own:
+            held = ~self._open
+            scale = np.where(held[:, :, None] | held[:, None, :], 0.0, scale)
+            _assemble_elements(self.shape, scale, self.matrices[0])
+        else:
+            scale = scale.ravel()
+            _assemble_scaled(self.shape, scale, self.element, self.free, self.matrices[0])
         for level in range(1, len(self.shapes)):
             out = self._elements[level - 1]
-            if level == 1:
+            if level == 1 and own:
+                _coarsen(self.shape, scale, self._weights, out)
+            elif level == 1:
                 _coarsen_scaled(self.shape, scale, self.element, self.free, self._projected,
                                 self._weights, out)  # fmt: skip
             else:
@@ -445,13 +493,13 @@ class GridStiffness:
         self._coarsest = self._factorize()
         return self
 
+    @without_blas_threads  # (small: they would wait for one another)
     def _factorize(self) -> np.ndarray:
         """The inverse of the matrix of the last level, on its stiff motions."""
         n = 3 * len(self.matrices[-1])
         dense = np.zeros((n, n))
         _dense(self.shapes[-1], self.matrices[-1], dense)
-        with blas_on_one_thread():  # (small: the threads would wait for one another)
-            values, vectors = np.linalg.eigh(0.5 * (dense + dense.T))
+        values, vectors = np.linalg.eigh(0.5 * (dense + dense.T))
         kept = values > 1e-12 * values[-1]
         return (vectors[:, kept] / values[kept]) @ vectors[:, kept].T
 
@@ -495,7 +543,8 @@ class GridStiffness:
             return self._cycle(0, np.where(self.free, r, 0.0))
         return np.stack([self.precondition(r[..., c]) for c in range(r.shape[2])], axis=2)
 
-    def solve(self, b, start=None, *, tolerance: float = 1e-8, maxiter: int = 500) -> np.ndarray:
+    @without_blas_threads
+    def solve(self, b, start=None, *, tolerance: float = 1e-8, maxiter: int = 1000) -> np.ndarray:
         """``K x = b`` to a relative residual ``tolerance``, from ``start``."""
         b = np.where(self.free, np.asarray(b, dtype=float), 0.0)
         x = np.zeros_like(b) if start is None else np.where(self.free, start, 0.0)
@@ -510,7 +559,8 @@ class GridStiffness:
             if error < 0.9 * best:
                 best, kept, since = error, x.copy(), 0
             since += 1
-            if since > STALLED or self.iterations >= maxiter or not np.isfinite(error):
+            patience = STALLED if best <= ACCEPTED * size else UNSETTLED
+            if since > patience or self.iterations >= maxiter or not np.isfinite(error):
                 break
             z = self.precondition(r)
             new = float(np.vdot(r, z))

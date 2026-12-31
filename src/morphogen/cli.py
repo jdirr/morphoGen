@@ -3050,10 +3050,18 @@ def cmd_stiffness_design(args) -> int:
         parts += [f"compliance {name} {c:.6g}" for name, c in data["compliances"].items()]
         if data["frequencies"]:
             parts.append("frequencies " + ", ".join(f"{f:.6g}" for f in data["frequencies"][:3]))
+        if limited and "stresses" in data:
+            parts += [f"largest stress {name} {s:.6g}" for name, s in data["stresses"].items()]
         return "; ".join(parts)
 
+    limited = "stress" in cfg.design["limits"]
     design, checked, outdir = run_stiffness_design(cfg, callback=progress)
     print(f"results written to {outdir}")
+    if cfg.architecture is not None:
+        path = outdir / "stiffness_design.json"
+        first = json.loads(path.read_text(encoding="utf-8"))["architecture"]
+        kind = first["optimization"]["architecture"]
+        print(f"voxels of oriented {kind}, before their drawing: {told(first)}")
     state = "converged" if design.converged else "not converged"
     print(
         f"{design.iterations} iterations ({state}), {design.time_s:.1f} s; {design.fraction:.1%} "

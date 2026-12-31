@@ -11,9 +11,11 @@ frequency is as high as can be (:class:`StiffnessOptimization`).
 * ``mass``: the least mass;
 
 under the ``limits`` given, at least one: ``mass`` or ``volume_fraction`` (of the voxels that
-are not void) at most, ``frequency`` at least, ``compliance`` at most (one value for each case, or
-a mapping of cases). A limit on the compliance ``C`` of a force ``F`` is one on the deflection
-``C / F`` of its point.
+are not void) at most, ``frequency`` at least, ``compliance`` at most and ``stress`` at most, the
+largest one of von Mises (one value for each case, or a mapping of cases). A limit on the compliance
+``C`` of a force ``F`` is one on the deflection ``C / F`` of its point. Those on the stresses, for
+the yield of the solid, are those of :mod:`morphogen.optimization.stiffness_stress`: away from what
+is held, by more than ``apart``.
 
 **The density** of a voxel is that of its variable averaged over a ball of ``filter_radius``
 (Bruns & Tortorelli 2001; Bourdin 2001) and sharpened by a smoothed step (Wang, Lazarov & Sigmund
@@ -45,7 +47,8 @@ K(x) v``, and any fields ``φ`` that ``λ₁(x) Σ φᵀ M(x) φ ≤ Σ φᵀ K(
 the densities, under which a linear program finds the best that a design could reach. With the
 fields of the best distribution of densities they are tight. What the bound leaves above it is
 the price of being solid or void (thin walls and plates, that the grid does not resolve, would pay
-less), of the filter and of a local optimum.
+less), of the filter and of a local optimum. The limits on the stresses are left out of it: they
+only make the best design worse, so that it holds under them, less tight.
 """
 
 from __future__ import annotations
@@ -63,6 +66,8 @@ from scipy import ndimage
 from morphogen.optimization.filters import heaviside, heaviside_derivative
 from morphogen.optimization.mma import MMA
 from morphogen.optimization.stiffness_parts import StiffnessPart, StiffnessState
+from morphogen.optimization.stiffness_stress import StressLimits
+from morphogen.settings import without_blas_threads
 from morphogen.stopping import checkpoint
 
 if TYPE_CHECKING:
@@ -75,7 +80,7 @@ log = logging.getLogger("morphogen")
 #: What a design may seek
 OBJECTIVES = ("compliance", "frequency", "mass")
 #: What may limit it
-LIMITS = ("mass", "volume_fraction", "frequency", "compliance")
+LIMITS = ("mass", "volume_fraction", "frequency", "compliance", "stress")
 #: The stiffness of an empty voxel during the optimization, over that of the solid
 VOID = 1e-6
 #: The mass of an empty voxel in the vibrations and in the weight, over that of the solid
@@ -96,6 +101,18 @@ CUTS = 12
 #: A step that makes the objective this much worse, or that misses a limit by this much more, is
 #: taken again, shorter
 SPOILT = 0.15
+#: The relative excess of the largest stress at which the iterations may stop
+STRESSED = 0.02
+#: The iterations without a better design that meets its limits on the stresses, after which it is
+#: taken as converged
+PATIENCE = 40
+#: How many times the voxels of the optimized density the layout may take to meet the limits on the
+#: stresses
+THICKER = 1.2
+#: How many times voxels are added around those of a layout whose stresses pass their limits
+MENDS = 15
+#: How far from them, in voxels, at the most
+REACH = 4
 #: What a design may lose when it is made solid and void without a warning, relative
 LOST = 0.1
 
@@ -208,13 +225,15 @@ class StiffnessOptimization:
     ``symmetry``: the axes (``"x"``, ``"yz"``...) across whose middle planes the design is made
     symmetric; ``modes``: the number of the lowest modes followed; ``move``: the largest step of
     a variable; ``tolerance``: the relative change of the objective over 10 iterations at which
-    the design is taken as converged, once the projection is sharp."""
+    the design is taken as converged, once the projection is sharp; ``apart``: the distance to what
+    is held under which the stresses are not limited (one voxel by default)."""
 
     def __init__(self, part: StiffnessPart, objective: str = "compliance", *, limits: dict,
                  weights: dict | None = None, penalty: float = 3.0,
                  filter_radius: float | None = None, projection: float = 32.0,
                  symmetry: str = "", modes: int = 4, iterations: int = 200,
-                 tolerance: float = 1e-3, move: float = 0.2):  # fmt: skip
+                 tolerance: float = 1e-3, move: float = 0.2,
+                 apart: float | None = None):  # fmt: skip
         if objective not in OBJECTIVES:
             raise ValueError(f"objective: one of {', '.join(OBJECTIVES)}, got {objective!r}")
         if not penalty >= 1.0 or not 0.0 < move <= 1.0 or iterations < 1 or modes < 1:
@@ -247,6 +266,13 @@ class StiffnessOptimization:
         if self.vibrates and not (part.density > 0 or part.carried):
             raise ValueError("frequency: the density of the part, or a carried mass")
         self.smooth = _Filter(part, self.filter_radius)
+        self.apart = largest if apart is None else float(apart)
+        if not self.apart >= 0:
+            raise ValueError("apart: a distance, zero or more")
+        #: The limits on the stresses of the voxels (None: they are not limited)
+        self.strength = None
+        if "stress" in self.limits:
+            self.strength = StressLimits(part, self.limits["stress"], self.apart)
 
     def _set_limits(self, limits: dict) -> None:
         part = self.part
@@ -259,23 +285,28 @@ class StiffnessOptimization:
         amount = {"mass", "volume_fraction"} & set(limits)
         if self.objective == "mass" and amount:
             raise ValueError("limits: the mass is the objective")
-        needed = {"frequency", "compliance"} & set(limits) if self.objective == "mass" else amount
+        needed = amount
+        if self.objective == "mass":
+            needed = {"frequency", "compliance", "stress"} & set(limits)
         if not needed:
-            what = "a frequency or a compliance" if self.objective == "mass" else "a mass or a "\
-                   "volume_fraction"  # fmt: skip
+            what = "a mass or a volume_fraction"
+            if self.objective == "mass":
+                what = "a frequency, a compliance or a stress"
             raise ValueError(f"limits: {what}, without which the objective {self.objective} has no "
                              "design")  # fmt: skip
         if self.objective in limits:
             raise ValueError(f"limits: {self.objective} is the objective")
-        caps = limits.get("compliance")
-        if caps is not None:
+        for key in ("compliance", "stress"):  # one value for each case
+            caps = limits.get(key)
+            if caps is None:
+                continue
             if not part.case_names:
-                raise ValueError("limits.compliance: a load at least")
+                raise ValueError(f"limits.{key}: a load at least")
             if not isinstance(caps, dict):
                 caps = dict.fromkeys(part.case_names, caps)
             if unknown := sorted(set(caps) - set(part.case_names)):
-                raise ValueError(f"limits.compliance: no case named {', '.join(unknown)}")
-            limits["compliance"] = {n: float(caps[n]) for n in part.case_names if n in caps}
+                raise ValueError(f"limits.{key}: no case named {', '.join(unknown)}")
+            limits[key] = {n: float(caps[n]) for n in part.case_names if n in caps}
         for key, value in limits.items():
             values = value.values() if isinstance(value, dict) else [value]
             if not all(0.0 < float(v) < math.inf for v in values):
@@ -323,8 +354,9 @@ class StiffnessOptimization:
         """The part of the densities ``rho`` solved (to the ``tolerance`` of the displacements and
         that of the eigenvalues), and the values of the responses with their
         gradients with respect to ``rho``: ``compliances`` (c, and c x N), ``eigenvalues`` (those
-        of the modes, and m x N, each as if it were alone) and ``fraction`` (the share of
-        material)."""
+        of the modes, and m x N, each as if it were alone), ``fraction`` (the share of
+        material) and ``stress`` (the limits on the stresses, met when zero or less, and their
+        gradients)."""
         part = self.part
         p = self.penalty if penalty is None else float(penalty)
         rho = np.asarray(rho, dtype=float).ravel()
@@ -332,6 +364,7 @@ class StiffnessOptimization:
         scale = np.where(inside, VOID + (1.0 - VOID) * rho**p, 0.0)
         d_scale = np.where(inside, (1.0 - VOID) * p * rho ** (p - 1.0), 0.0)
         weight, d_weight = _vibrating(rho) if p > 1.0 else (rho, np.ones_like(rho))
+        weight = weight * inside  # (no weight where nothing bears it)
         state = part.solve(scale, weight, modes=self.modes if self.vibrates else 0, start=start,
                            tolerance=tolerance[0], mode_tolerance=tolerance[1])  # fmt: skip
         out = {"compliances": (state.compliances,
@@ -343,6 +376,8 @@ class StiffnessOptimization:
             out["eigenvalues"] = (
                 values, (stiff * d_scale[:, None] - heavy * values * d_weight[:, None]).T
             )  # fmt: skip
+        if self.strength is not None and penalty is None:
+            out["stress"] = self.strength.measure(rho, state, d_scale, d_weight, tolerance[0])
         return state, out
 
     def _mode_energies(self, state) -> tuple[np.ndarray, np.ndarray]:
@@ -397,6 +432,9 @@ class StiffnessOptimization:
             c = self.part.case_names.index(name)
             values.append(compliances[c] / cap - 1.0)
             slopes.append(gradients[c] / cap)
+        if "stress" in out:
+            values.extend(float(v) for v in out["stress"][0])
+            slopes.extend(out["stress"][1])
         return scale, scale * value, scale * slope, values, slopes, raised
 
     def value(self, state, fraction: float) -> float:
@@ -422,25 +460,34 @@ class StiffnessOptimization:
                 "penalty": self.penalty, "filter_radius": self.filter_radius,
                 "projection": self.projection, "symmetry": self.symmetry, "modes": self.modes,
                 "iterations": self.iterations, "tolerance": self.tolerance,
-                "move": self.move}  # fmt: skip
+                "move": self.move, "apart": self.apart}  # fmt: skip
 
     def _start(self) -> np.ndarray:
-        """Everywhere the same: up to the mass allowed, or half."""
+        """Everywhere the same: up to the mass allowed, or half; nearly full under a limit on the
+        stresses, from a part that meets it when one can."""
         n, m = int(self.part.inside.sum()), int(self.free.sum())
         if self.fraction is None:
-            return np.full(m, 0.5)
+            return np.full(m, 0.5 if self.strength is None else 0.9)
         left = self.fraction * n - (n - m)
         return np.full(m, min(max(left / m, 0.01), 1.0))
 
-    def run(self, callback=None) -> StiffnessDesign:
+    @without_blas_threads
+    def run(self, callback=None, *, start=None) -> StiffnessDesign:
         """Optimize; ``callback(iteration, density, value)`` follows the iterations and stops
-        them there when it returns True."""
+        them there when it returns True. ``start``: the ``variables`` of a design to go on from,
+        its projection sharp from :data:`GENTLE`."""
         t0 = time.perf_counter()
-        x = self._start()
+        x = self._start() if start is None else np.array(start, dtype=float)
         beta = 1.0 if self.projection > 0 else 0.0
+        if start is not None:
+            beta = min(GENTLE, self.projection)
         history = {k: [] for k in ("iteration", "objective", "fraction", "compliance",
-                                   "frequency", "excess", "change", "beta")}  # fmt: skip
+                                   "frequency", "stress", "excess", "change", "beta")}  # fmt: skip
         steps, state, scale, since, converged, it = None, None, None, 0, False, 0
+        # under limits on the stresses: the best design that met them, and the iterations since
+        best, idle, sign = None, 0, -1.0 if self.objective == "frequency" else 1.0
+        if self.strength is not None:
+            self.strength.restart()
         for it in range(1, self.iterations + 1):
             checkpoint()
             rho, slope = self.physical(x, beta)
@@ -451,12 +498,16 @@ class StiffnessOptimization:
             scale, f0, df0, values, slopes, raised = self._functions(state, out, scale)
             if steps is None:
                 steps = _Steps(x.size, len(values), raised, self.move)
-            worst = float(max(values[raised:]))
+            worst, stress = float(max(values[raised:])), 0.0
+            if self.strength is not None:
+                stress = float(self.strength.worst(state.displacements, rho).max())
+                worst = max(worst, stress - 1.0)
             log.debug("stiffness %d: %s %.6g, worst limit %+.2e, beta %g, iterations %s", it,
                       self.objective, value, worst, beta, state.iterations)  # fmt: skip
             new, kept, state = steps.next(
                 x, f0, self.backward(df0, slope), values,
-                [self.backward(s, slope) for s in slopes], state, self.objective != "mass",
+                [self.backward(s, slope) for s in slopes], state,
+                self.objective != "mass" and self.strength is None,
             )  # fmt: skip
             change = float(np.abs(new - x).max())
             x = new
@@ -464,16 +515,27 @@ class StiffnessOptimization:
             if kept:
                 for key, one in (("iteration", it), ("objective", value),
                                  ("fraction", out["fraction"]), ("compliance", compliance),
-                                 ("frequency", frequency), ("excess", worst), ("change", change),
-                                 ("beta", beta)):  # fmt: skip
+                                 ("frequency", frequency), ("stress", stress), ("excess", worst),
+                                 ("change", change), ("beta", beta)):  # fmt: skip
                     history[key].append(one)
+                if self.strength is not None:
+                    self.strength.update()
+                    gain = math.inf if best is None else sign * (1.0 - value / best[0])
+                    if beta >= self.projection and worst <= STRESSED and gain > 0:
+                        best = (value, steps.last["functions"][0], state)
+                        idle = 0 if gain > self.tolerance else idle
+                    idle += 1
+                if best is not None and idle > PATIENCE:
+                    converged = True
+                    break
             if callback is not None and callback(it, rho, value) is True:
                 break
             recent = history["objective"][-10:]
+            near = 1e-3 if self.strength is None else STRESSED
             settled = (since >= 10 and np.ptp(recent) <= self.tolerance * abs(value)
-                       and worst < 1e-2)  # fmt: skip
+                       and worst < max(1e-2, near))  # fmt: skip
             sharp = beta == 0.0 or beta >= self.projection
-            if settled and sharp and worst <= 1e-3:
+            if settled and sharp and worst <= near:
                 converged = True
                 break
             if not sharp and (settled or since >= SHARPEN):
@@ -482,19 +544,29 @@ class StiffnessOptimization:
                 since = 0
         if steps.last is not None:  # the last design kept, not the one to try after it
             x = steps.last["functions"][0]
+        if best is not None:
+            x, state = best[1:]
+        last = history["objective"][-1] if best is None else best[0]
         rho, _ = self.physical(x, beta)
         filtered, _ = self.physical(x, 0.0)
         layout, state, level = self._finish(filtered, state)
         design = StiffnessDesign(self, layout, rho, filtered, level, state, history=history,
-                                 iterations=it, converged=converged,
+                                 iterations=it, converged=converged, variables=x,
                                  time_s=time.perf_counter() - t0)  # fmt: skip
-        last = history["objective"][-1]
         worse = (last / design.value if self.objective == "frequency" else design.value / last) - 1
         if worse > LOST:
             log.warning("the design is %.0f %% worse once solid and void: some of its members are "
                         "too thin for the grid (a finer grid, or a longer filter_radius)",
                         100.0 * worse)  # fmt: skip
         return design
+
+    def refine(self, design: StiffnessDesign, stresses: dict, callback=None):
+        """Another design from a ``design`` whose smooth body has shown ``stresses`` (the mapping of
+        its check) over those allowed: the limits of the voxels lowered in the same ratio. None
+        when none of them is."""
+        if self.strength is None or not self.strength.tighten(stresses):
+            return None
+        return self.run(callback, start=design.variables)
 
     # -- solid and void ----------------------------------------------------------------------
 
@@ -540,8 +612,10 @@ class StiffnessOptimization:
         return self.part.solve(scale, scale, modes=self.modes if self.vibrates else 0, start=start,
                                tolerance=tolerance, mode_tolerance=tolerance)  # fmt: skip
 
-    def excess(self, state, layout) -> float:
-        """The worst of the limits for a part solved, relative; negative when all are met."""
+    def excess(self, state, layout, *, lowered: bool = True, stressed: bool = True) -> float:
+        """The worst of the limits for a part solved, relative; negative when all are met.
+        ``lowered``: with the limits of the stresses as :meth:`refine` lowered them, or those that
+        are allowed; ``stressed``: with those of the stresses at all."""
         out = []
         if self.fraction is not None:
             out.append(float(np.sum(layout)) / self.part.inside.sum() / self.fraction - 1.0)
@@ -549,6 +623,11 @@ class StiffnessOptimization:
             out.append(float(self.limits["frequency"]) / float(state.frequencies[0]) - 1.0)
         for name, cap in self.limits.get("compliance", {}).items():
             out.append(float(state.compliances[self.part.case_names.index(name)]) / cap - 1.0)
+        if self.strength is not None and stressed:
+            ratios = self.strength.worst(state.displacements, layout)
+            if not lowered:
+                ratios = ratios * self.strength.limits / list(self.strength.allowed.values())
+            out.append(float(ratios.max()) - 1.0)
         return max(out)
 
     def _finish(self, rho, state):
@@ -584,30 +663,74 @@ class StiffnessOptimization:
         # the fewest that meet the limits
         low, high = 0, len(places)
         count = min(max(round(float(rho.sum())) - fixed, 1), high)
+        most = math.inf if self.strength is None else THICKER * (count + fixed)
         step = max(1, len(places) // 50)
-        best = None
+        best, fewest, closest = None, math.inf, (math.inf, 0)
         while high - low > max(1, len(places) // 1000):
-            kept = layout(count)
-            try:
-                state = self.solved(kept, state, 1e-6)
-                met = bool(kept[part.solid].all()) and self.excess(state, kept) <= 0.0
-            except RuntimeError:  # a load that nothing holds
-                met = False
+            kept, state, excess = self._mended(layout(count), state, rho)
+            closest = min(closest, (excess, count))
+            met = excess <= 0.0 and kept.sum() < fewest  # (mending may cost more than it saves)
             if met:
-                high, best = count, kept
+                high, best, fewest = count, kept, kept.sum()
                 count = max(count - step, (low + high) // 2) if low == 0 else (low + high) // 2
             else:
                 low = count
                 count = min(count + step, (low + high + 1) // 2)
+                if best is None and count + fixed > most and closest[0] < math.inf:
+                    log.warning("the largest stress of the solid and void design passes its limit "
+                                "by %.0f %%", 100.0 * closest[0])  # fmt: skip
+                    high = closest[1]
+                    best = self._mended(layout(high), state, rho)[0]
+                    break
         kept = layout(high) if best is None else best
         return kept, self.solved(kept, state), level(high)
 
+    def _mended(self, kept, state, rho):
+        """A layout with voxels added around those whose stresses pass their limits, until none
+        does (at most :data:`MENDS` times): the nearest ones, or further away when there is no
+        room (the inner side of a web along the box) or when they do not help; its solution, and
+        the worst of its limits. Without limits on the stresses, the layout as it is."""
+        best, reach = (kept, state, math.inf), 1
+        for _ in range(1 if self.strength is None else MENDS):
+            if not kept[self.part.solid].all():
+                break
+            try:
+                state = self.solved(kept, state, 1e-6)
+            except RuntimeError:  # a load that nothing holds
+                break
+            excess = self.excess(state, kept)
+            if excess < best[2]:
+                best = kept, state, excess
+            else:
+                reach += 1
+            if excess <= 0.0 or self.strength is None:
+                break
+            around = self.strength.passed(state.displacements, kept)
+            for a in self.symmetry:
+                around |= np.flip(around, "xyz".index(a))
+            added = self._around(around, reach) & self.free & ~kept
+            while not added.any() and reach < REACH and around.any():
+                reach += 1
+                added = self._around(around, reach) & self.free & ~kept
+            if not added.any() or reach > REACH:
+                break
+            kept = self.joined(self.welded(kept | added, rho))
+        return best
+
+    @staticmethod
+    def _around(voxels, reach: int) -> np.ndarray:
+        return ndimage.binary_dilation(voxels, np.ones((3, 3, 3), dtype=bool), iterations=reach)
+
     # -- the bound ---------------------------------------------------------------------------
 
+    @without_blas_threads
     def bound(self, *, tolerance: float = 1e-2, iterations: int = 80) -> StiffnessBound:
         """The bound of the module, until it is within ``tolerance`` of the best distribution of
         densities found, or for ``iterations``: it holds whenever it stops."""
         part = self.part
+        if self.objective == "mass" and set(self.limits) == {"stress"}:
+            raise ValueError("bound: a limit on a frequency or a compliance (the stresses alone "
+                             "prove no least mass)")  # fmt: skip
         n = int(part.inside.sum())
         x = np.clip(self._start(), 0.0, 1.0)
         steps, state, scale = None, None, None
@@ -750,8 +873,8 @@ class StiffnessDesign:
     voxels), solved in ``state``; the ``density`` of the last iteration, before it was made
     solid or void, that ``filtered`` before the projection, and the ``level`` of the latter from
     which the voxels are kept; the ``history`` of the iterations (the objective, the share of
-    material, the compliance, the first frequency, the worst of the limits, the largest step and
-    the sharpness of the projection)."""
+    material, the compliance, the first frequency, the largest stress over its limit, the worst of
+    the limits, the largest step and the sharpness of the projection)."""
 
     optimization: StiffnessOptimization = field(repr=False)
     layout: np.ndarray = field(repr=False)
@@ -763,6 +886,8 @@ class StiffnessDesign:
     iterations: int = 0
     converged: bool = False
     time_s: float = 0.0
+    #: Those of the optimizer, from which another run may start
+    variables: np.ndarray | None = field(default=None, repr=False)
     #: What no design can do better than (:meth:`certify`)
     bound: StiffnessBound | None = None
 
@@ -796,10 +921,20 @@ class StiffnessDesign:
         ask for them)."""
         return self.state.frequencies
 
+    @cached_property
+    def stresses(self) -> dict:
+        """The largest stress of von Mises of each case whose stresses are limited, over the voxels
+        of the design farther than ``apart`` from what is held."""
+        strength = self.optimization.strength
+        if strength is None:
+            return {}
+        worst = strength.worst(self.state.displacements, self.layout) * strength.limits
+        return dict(zip(strength.allowed, worst.tolist(), strict=True))
+
     @property
     def excess(self) -> float:
         """The worst of the limits, relative: negative or zero when all are met."""
-        return self.optimization.excess(self.state, self.layout)
+        return self.optimization.excess(self.state, self.layout, lowered=False)
 
     @property
     def joins(self) -> bool:
@@ -845,6 +980,7 @@ class StiffnessDesign:
             "mass" if part.density > 0 else "volume": self.mass,
             "compliances": self.compliances,
             "frequencies": self.frequencies.tolist(),
+            "stresses": self.stresses,
             "excess": self.excess,
             "joins": self.joins,
             "before_projection": {k: self.history[k][-1] for k in
@@ -858,8 +994,12 @@ class StiffnessDesign:
         return out
 
     def fields(self) -> dict[str, np.ndarray]:
-        """The fields of the voxels: the ``layout``, the ``density`` before it, and the zones that
-        are not to design (1: solid, -1: void)."""
+        """The fields of the voxels: the ``layout``, the ``density`` before it, the zones that
+        are not to design (1: solid, -1: void) and, when the stresses are limited, the largest one
+        of von Mises over the cases, over the one allowed (``stress``, zero in the void)."""
         part = self.part
-        return {"layout": self.layout.astype(float), "density": self.density,
-                "zones": part.solid.astype(float) - (~part.inside)}  # fmt: skip
+        out = {"layout": self.layout.astype(float), "density": self.density,
+               "zones": part.solid.astype(float) - (~part.inside)}  # fmt: skip
+        if self.optimization.strength is not None:
+            out["stress"] = self.optimization.strength.field(self.state.displacements, self.layout)
+        return out

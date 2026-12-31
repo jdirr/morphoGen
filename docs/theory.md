@@ -45686,9 +45686,11 @@ largest ratio of two linear functions, found by Dinkelbach's iterations (Dinkelb
 Ferland & Schaible 1985). When no design meets the limits, a second program, that of the least of
 the worst miss, proves it in the same way.
 
-The bound holds for the parts made of whole voxels of this grid, with its elements. It does not hold
-for thin walls inside a voxel, nor for a finer grid, whose elements are softer and whose designs are
-richer. The distance between a design and its bound is the price of being solid or void, of the
+The bound holds for the parts made of whole voxels of this grid, with its elements. It also holds for
+voxels that hold any architecture, thin walls included, with its homogenized stiffness: none is
+stiffer than its share of the solid (Voigt), $C \preceq x_e\,C_\text{solid}$ (§449). It does not hold
+for a finer grid, whose elements are softer, whose loads and supports hold fewer voxels solid and
+whose bound is its own. The distance between a design and its bound is the price of being solid or void, of the
 radius $R$, of a local optimum and of the bound itself.
 
 **The smooth body** (`optimization.stiffness_body`). Voxels are stairs, and a bore on voxels is not
@@ -45721,7 +45723,7 @@ check.
 
 **What it does not say.**
 
-* The stresses are not limited by the design. The check of the smooth body gives them.
+* The stresses are limited only when it is asked for (§448). The check of the smooth body gives them.
 * What holds the part and what it carries needs three or four voxels across, bores first. Held by
   bores two voxels high, a full block had twice the frequency of its smooth body.
 * On a grid of a dozen voxels a threshold may be far from the best layout. The run warns when the
@@ -45742,6 +45744,201 @@ check.
   impossible;
 * the hinges filled, the loose pieces removed, and a beam cut by a void wall against the shorter beam;
 * the body of a full block with a bore: the area of the cylinder within 2 %, the mass within 0.5 %.
+
+## 448. Limits on the stresses of the parts designed for their stiffness (`optimization.stiffness_stress`)
+
+**The question.** The lightest bracket whose frequency is high enough may still yield. A limit on the
+stress of von Mises of every point, in every case, is one limit for each voxel, and three
+difficulties: the empty voxels, the number of the limits and the corners.
+
+**The stress of a voxel** is that of the solid, $\sigma = D\,\varepsilon(u)$, whatever its density,
+at the centres of its six faces. At its own centre, half a voxel under the surface, a web of $n$
+voxels that bends shows $1 - 1/n$ of the stress of its skin: none for a web of one voxel. The strains
+hold the incompatible modes of the element.
+
+**The empty voxels.** This stress does not vanish with the density. A limit on it would keep the
+voxels from emptying: the best designs are then singular points that a gradient does not reach (Sved
+& Ginos 1968; Kirsch 1990). It is relaxed,
+
+$$s_e = \sqrt{x_e}\,\frac{\sigma_\text{vM}(u)}{\sigma_\text{allowed}}$$
+
+(Bruggi 2008; Le et al. 2010): an empty voxel meets the limit, a solid one bears its true stress.
+
+**One limit for each case.** The largest value has no gradient. The norm
+$\lVert s\rVert_P = (\sum s^P)^{1/P}$, $P = 8$, has one but overstates the largest value, by a factor
+that depends on how many points come near the limit. The factor is measured at every iteration and
+carried to the next (Le et al. 2010),
+
+$$c\,\lVert s\rVert_P \le 1, \qquad
+c \leftarrow 0.3\,\frac{\max \sigma_\text{vM}/\sigma_\text{allowed}}{\lVert s\rVert_P} + 0.7\,c ,$$
+
+so that the largest stress itself is limited in the end. The gradient takes one more solution for
+each case, $K\psi = \partial\lVert s\rVert_P/\partial u$, and
+
+$$\frac{d\lVert s\rVert_P}{dx_e} = \frac{\partial\lVert s\rVert_P}{\partial x_e}
++ \psi^T\left(\frac{\partial f}{\partial x_e} - \frac{\partial K}{\partial x_e}u\right).$$
+
+An augmented Lagrangian with one multiplier for each voxel (Senhora et al. 2020) was tried first. On
+an L-shaped bracket of 40 voxels a side it did not settle, and left between 0.41 and 0.59 of the box
+full where the norm leaves between 0.31 and 0.41.
+
+**The course.** The optimization starts from a part nearly full, which meets the limits when one can.
+It does not come to rest as those without stresses do, since members that vanish move the largest
+stress. The lightest design within 2 % of its limits is kept, and the run ends after 40 iterations
+that found no better one.
+
+**Solid and void.** A threshold leaves a few voxels over the limit, in the corners of the stairs. More
+material everywhere would pay for them with a third of the mass. Voxels are added around the
+overstressed ones instead, layer after layer, until the limits are met.
+
+**What is held.** Along the edge of a held face the stress of elasticity has no bound: the finer the
+mesh, the higher. The points closer to one than a distance `apart` are left out, on the voxels as on
+the smooth body. The part to design of NASA's challenge takes 0.15 of the diameter of the bolts, as its
+rules do.
+
+**The smooth body has the last word.** Voxels do not see the corners where members meet. When these
+are three voxels wide or more the body passes the limit by 5 to 10 %; when they are one or two wide,
+by half as much again or more. The way that the surface is drawn is not the cause: every variant
+of it tried on one bracket gave between 424 and 546 MPa for a limit of 184. When the body passes the
+limit, the limits of the voxels are lowered in the same ratio, by 30 % at most at a time, and the
+design goes on from its variables (`refine`; the `passes` of a configuration). The limit judged is
+always the one asked for.
+
+**Results.** The bracket of `optimize_bracket`, under 69 g on its own mass and on 1 kg that it
+carries, for the least mass with 184 MPa allowed, voxels of 1.2 mm and 1 mm, $R = 3$ mm:
+
+| Limits | Voxels | First design, its body | Second one, its body |
+|---|---|---|---|
+| 184 MPa, along $z$ | 50 × 30 × 8 | 11.72 g, 260 MPa | 13.57 g, 163 MPa |
+| 184 MPa, along $z$ | 60 × 36 × 10 | 11.17 g, 312 MPa | 13.58 g, 152 MPa |
+| 184 MPa along $x$, $y$ and $z$ in turn, 180 Hz | 50 × 30 × 8 | 11.56 g, 312 MPa | 16.49 g, 167 MPa |
+
+The final mass moves by less than 0.1 % from one grid to the other; the first designs, whose bodies
+break the limit, by 5 %. The second designs keep a margin of 9 to 17 % that they were not asked for:
+the limits of the voxels are lowered by the worst corner of the body before, wherever it was.
+
+**What it does not say.**
+
+* The limit is that of a static load on a perfect material. Fatigue, notches and defects are not in it.
+* The bound of §447 is not made tighter by the stresses: it is that of the other limits, and there is
+  none when the stresses alone are limited.
+* The optimum is local, and more so than without stresses.
+
+**Checked** (`tests/test_stiffness_stress.py`):
+
+* the stresses of a beam of three voxels against its bending, on its skin;
+* the gradients against finite differences, weight and several cases included;
+* a cantilever as light as its yield allows: within its limit, under half of the box;
+* an overstressed corner mended by the voxels around it, and by them alone;
+* a design taken again until its smooth body bears its loads; the limits judged those that were asked
+  for.
+
+## 449. Parts made of oriented walls or struts, and their drawing (`optimization.stiffness_architecture`, `stiffness_drawing`)
+
+**The question.** Can a lattice be lighter than a solid design? An isotropic one cannot: its stiffness
+is at most that of Hashin & Shtrikman (1963), always less than its share of material. An oriented one can.
+Along its plane a wall is as stiff as its material, and walls turned everywhere along what they bear
+lose nothing in the other directions. They make parts that solid and void voxels of the same size
+cannot, and the solid part is only the special case of a density of 1.
+
+**The architecture** of a voxel, of density $\rho$, is made of three families of parallel walls,
+orthogonal, of the shares $m_1 + m_2 + m_3 = 1$ of its material, in a frame $Q$ of its own. At
+scales far apart they are laminates of rank 3, whose stiffness is exact:
+
+$$C^{-1} = S + \frac{1-\rho}{\rho}\,A^{-1}, \qquad A = \sum_i m_i P_i ,$$
+
+with $S$ the compliance of the solid and $P_i$ the stiffness of a wall in its plane, in plane stress.
+Under one load they are the stiffest of all architectures of that density (Avellaneda 1987; Allaire
+2002). For struts, $P_i$ is $E$ along the axis and 2 % of the shear of the walls: an interpolation,
+right for slender struts and for a full voxel.
+
+**The frames and the shares** are those that store the least energy under the stresses $\sigma_k$ of
+the voxel, over the cases and the modes, each with the weight $w_k$ that the optimizer gives it (its
+multipliers, averaged over the iterations: they go from one limit to another, and the frames would with
+them):
+
+$$\min_{Q,\,m} \ \left\langle A^{-1}, \sum_k w_k\,\sigma_k\sigma_k^T \right\rangle .$$
+
+The best frame under one load is that of the principal directions of its stress (Pedersen 1989). With
+several, those of each field, of their weighted squares and of the frame before are tried, and the
+best is kept. The shares follow from $m_i \leftarrow m_i\,\langle P_i, A^{-1} \sum w \sigma\sigma^T
+A^{-1}\rangle^{1/2}$, scaled to a sum of 1. Modes above the first weigh little, not nothing: without them a
+frame would follow one mode and lose the next. The densities go to the same optimizer as in §447,
+with neither penalty nor projection: every density can be made.
+
+**The bound of §447 holds for these parts**, since no architecture is stiffer than its share of the
+solid. It is the same bound as for the solid parts of the grid, and these come much closer to it.
+
+**The drawing** (`stiffness_drawing.draw`) turns the densities, shares and frames into walls (Pantz &
+Trabelsi 2008; Groen & Sigmund 2018). Three steps:
+
+* *the families in order.* Those of a voxel have neither names nor signs. They are matched with those
+  of the neighbours, the best aligned first, along a tree that spans the part;
+* *the phases.* Each family is given a field $\varphi_i$, whose levels $0, 1, 2\dots$ are its walls:
+  the one whose gradient is the closest to $n_i/\ell_i$, $n_i$ the normal of the walls and $\ell_i$
+  the distance between them. A turned wall costs ten times what a misplaced one does;
+* *the walls*, where $|\varphi_i - \text{round}\,\varphi_i| < f_i/2$, with $1 - \prod(1 - f_i) = \rho$.
+  Walls thinner than half the least thickness are left out, the others take it at least.
+
+Homogenization knows no scale. A part does: the arm of a bracket holds one web, not an endless number.
+In a layer hardly thicker than the cell, the number of walls is therefore a whole one, the same along the
+layer; the walls are laid about the middle of its material and numbered from voxel to voxel. Without this
+the web of an arm jumped sideways half way along it, and broke.
+
+**The limits again.** The densities are multiplied by the least factor for which the part drawn, solved
+on its own voxels, meets the limits. A few iterations of §447 (`polish`) then start from the part
+drawn. The stresses, which mean nothing in a voxel that stands for many walls, may be limited there
+(§448).
+
+**Results.** The bracket of `optimize_bracket`, the lightest over 500 Hz with 200 g to carry. The bound
+is that of any part on the voxels of the line, solid or not:
+
+| Voxels | Design | Mass | Bound |
+|---|---|---|---|
+| 2.4 mm | solid, the best of several filters | 15.71 g | 11.12 g |
+| | struts | 11.80 g | |
+| | walls | 11.29 g | |
+| 1.6 mm | solid, the best of several filters | 13.11 g | 11.84 g |
+| | walls | 12.01 g | |
+| 0.8 mm | solid, $R = 1.2$ mm | 11.96 g | 11.33 g |
+| | the walls of the 1.6 mm voxels drawn, at least 0.8 mm thick, 459 Hz | 12.96 g | |
+| | the same after their polish, $R = 1.2$ mm | 12.20 g | |
+| 0.53 mm | solid, $R = 0.8$ mm | 12.07 g | |
+| | the walls of the 1.6 mm voxels drawn, after their polish, $R = 0.8$ mm | 12.49 g | |
+
+On the same voxels, walls are 8 to 28 % lighter than solid members, and within 1.5 % of the bound. The
+solid design catches up on voxels two to three times finer, where it makes the walls by itself: two
+skins, thick near the bolts, joined by one web of 0.8 mm along each arm. The walls of the coarse voxels give
+that mass, 12.0 g, in one minute on one core, where the solid designs of 0.8 and 0.53 mm take four and fifteen.
+Drawn and polished, they end 2 to 4 % heavier than these, in less time (about half of it at 0.53 mm, the
+coarse design counted): the polish improves the layout that the drawing gave it and does not leave it.
+Groen et al. (2020) found 5 to 10 % between the two on 200 million voxels, for a thousandth of the
+computation: the finer the voxels, the more the drawing is worth.
+
+The smooth body of the 12.20 g design weighs 12.19 g and has its first frequency at 490 Hz, 2 % under the
+limit: webs of one voxel lose more than thicker members when their steps are smoothed. The
+limit deserves a margin, and `draw` puts two voxels across the thinnest wall unless told otherwise.
+
+**What it does not say.**
+
+* The scale is not optimized. The thickness and the cell are given, and the design does not know of them.
+  Skins that it wants thinner than half of the least thickness are left out of the drawing, with a warning
+  over a tenth of the material: the part drawn then has little in common with the design.
+* The walls close cells: a powder or a resin stays inside. Struts let it out, and are less stiff.
+* Thin walls buckle, and nothing here computes the load at which they do.
+* The shear stiffness of the struts is an interpolation, not a computation of their joints.
+
+**Checked** (`tests/test_stiffness_architecture.py`):
+
+* one family against the plane stress of a wall, and three equal ones against the bulk modulus of
+  Hashin and Shtrikman, which they reach;
+* the stiffness never over its share of the solid, its slope and the sensitivities of the compliances
+  and of the eigenvalues against finite differences;
+* the frames and the shares against 150 frames drawn at random, under single loads;
+* a cantilever of walls of a lower compliance than the solid one of the same mass, over its bound, and
+  stiffer than one of struts; walls under three load cases, which come to rest near the limit of each;
+* the phases of parallel walls, a plane wave; the density of the walls and of the struts drawn; uniform
+  walls at their thickness; a web that bends, one wall from end to end.
 
 ## References
 
@@ -49037,3 +49234,23 @@ See [specification.md](specification.md#14-references). In addition:
   34, 91–110.
 * Taylor, R. L., Beresford, P. J., Wilson, E. L. (1976). A non-conforming element for stress analysis.
   *Int. J. Numer. Methods Eng.* 10, 1211–1219.
+* Bruggi, M. (2008). On an alternative approach to stress constraints relaxation in topology
+  optimization. *Struct. Multidiscip. Optim.* 36, 125–141.
+* Kirsch, U. (1990). On singular topologies in optimum structural design. *Struct. Optim.* 2, 133–142.
+* Le, C., Norato, J., Bruns, T., Ha, C., Tortorelli, D. (2010). Stress-based topology optimization for
+  continua. *Struct. Multidiscip. Optim.* 41, 605–620.
+* Senhora, F. V., Giraldo-Londoño, O., Menezes, I. F. M., Paulino, G. H. (2020). Topology optimization
+  with local stress constraints: a stress aggregation-free approach. *Struct. Multidiscip. Optim.* 62,
+  1639–1668.
+* Sved, G., Ginos, Z. (1968). Structural optimization under multiple loading. *Int. J. Mech. Sci.* 10,
+  803–805.
+* Allaire, G. (2002). *Shape Optimization by the Homogenization Method*. Applied Mathematical Sciences
+  146, Springer, New York.
+* Avellaneda, M. (1987). Optimal bounds and microgeometries for elastic two-phase composites. *SIAM J.
+  Appl. Math.* 47, 1216–1228.
+* Groen, J. P., Sigmund, O. (2018). Homogenization-based topology optimization for high-resolution
+  manufacturable microstructures. *Int. J. Numer. Methods Eng.* 113, 1148–1163.
+* Groen, J. P., Stutz, F. C., Aage, N., Bærentzen, J. A., Sigmund, O. (2020). De-homogenization of
+  optimal multi-scale 3D topologies. *Comput. Methods Appl. Mech. Eng.* 364, 112979.
+* Pantz, O., Trabelsi, K. (2008). A post-treatment of the homogenization method for shape optimization.
+  *SIAM J. Control Optim.* 47, 1380–1398.

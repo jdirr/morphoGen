@@ -116,7 +116,7 @@ volume, the integral range, the volume and the number of realizations for a prec
 **[Design](design.md)**
 
 Periodic cells optimized for their homogenized properties, parts designed for the conduction of
-heat, their stiffness or their frequencies, active structures designed for
+heat, their stiffness, their strength or their frequencies, active structures designed for
 the shapes they take along a stimulus, compatible assemblies of building blocks, lattices
 with defects and their rigidity, holes shaped on their exact geometry, patterns after
 buckling.

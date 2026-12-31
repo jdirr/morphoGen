@@ -8,6 +8,7 @@ import pytest
 
 from morphogen.cli import main
 from morphogen.interop import t2s
+from morphogen.optimization.stiffness_run import build_stiffness_design, load_stiffness_config
 from morphogen.structures.conditions import gravity
 from morphogen.structures.material import von_mises
 from morphogen.structures.problem import StructuralProblem
@@ -299,6 +300,13 @@ def test_the_part_to_design_for_a_problem(tmp_path):
     # its weights: 30 g on the component, and on the part
     assert part.accelerations[:, 0] == pytest.approx([30 * t2s.GRAVITY, 0, 0])
     assert part.forces.sum(axis=0)[2, 1] == pytest.approx(-30 * t2s.GRAVITY * 5e-4)
+    # held to the yield of its aluminium as the rules have it, by a configuration
+    config = load_stiffness_config({"stiffness_design": {
+        "bracket": {"problem": str(tmp_path / "case" / "problem.json"), "voxel": 2.0},
+        "objective": "mass", "limits": {"stress": "allowed"}}})  # fmt: skip
+    strength = build_stiffness_design(config).strength
+    assert strength.allowed == dict.fromkeys("xz", problem.allowed_stress)
+    assert strength.apart == pytest.approx(t2s.HOLE_SHARE * 2 * HOLE)
     light = t2s.design_part(problem, 2.0, loads=False)
     assert light.case_names == () and light.size[2] == pytest.approx(8.0)
     with pytest.raises(ValueError, match="no bolt named X"):

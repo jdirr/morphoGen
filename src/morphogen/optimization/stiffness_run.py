@@ -21,11 +21,13 @@ allows)::
       cases:                        # the loads, each case solved apart
         lift: [{type: force, names: [bore], value: [0, 0, 100]}]
       objective: mass               # compliance, frequency or mass
-      limits: {frequency: 200}      # mass or volume_fraction, frequency, compliance
+      limits: {frequency: 200}      # mass or volume_fraction, frequency, compliance, stress
       filter_radius: 2.5            # a length of the part
       iterations: 200
       bound: true                   # what no design on this grid can do better than, proved
-      body: {size: 2.0}             # the smooth body, meshed at this size and solved again
+      body: {size: 2.0}             # the smooth body, meshed at this size and solved again;
+                                    # passes: how many times the design is taken again when the
+                                    # stresses of the body pass their limits (2 by default)
     outputs:
       directory: out/bracket
       name: bracket
@@ -41,7 +43,22 @@ its ``problem`` (the file ``problem.json``), the edge of its ``voxel``, and the 
     stiffness_design:
       bracket: {problem: cases/A65/problem.json, voxel: 1.0, depth: 17.6}
       objective: mass
-      limits: {frequency: 103}
+      limits: {frequency: 103, stress: allowed}
+
+where ``stress: allowed`` is the yield stress over the safety factor of the problem, and ``apart``
+the distance to the held bores within which its rules leave the stresses out.
+
+``architecture`` designs voxels of oriented walls or struts first (:mod:`morphogen.optimization.
+stiffness_architecture`), on ``grid``, then draws them (:mod:`morphogen.optimization.
+stiffness_drawing`) on voxels ``refine`` times smaller and optimizes what is drawn for ``polish``
+iterations, with a filter of 1.5 times the ``thickness``; its ``iterations`` and its
+``filter_radius`` are those of the first design, that of the section by default::
+
+    stiffness_design:
+      architecture: {kind: walls, cell: 4.0, thickness: 0.8, refine: 2, polish: 40}
+
+The body is then left out unless it is asked for: its walls make a large mesh. The limits on the
+stresses are those of the last design alone, when ``polish`` is not zero.
 
 Results: ``stiffness_design.json`` (the settings, the objective, the compliances, the frequencies,
 the bound, the body solved again), ``history.csv`` and the files above, the body solved with its
@@ -51,7 +68,9 @@ fields as ``<name>_body.vtu``.
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 
 from morphogen.config import ConfigError, _check_keys, _list_of, read_config_file
@@ -60,14 +79,24 @@ from morphogen.optimization.stiffness_parts import StiffnessPart, Zone
 
 __all__ = ["StiffnessDesignConfig", "load_stiffness_config", "run_stiffness_design"]
 
+log = logging.getLogger("morphogen")
+
 IMAGE_FORMATS = ("vti", "vtk", "mhd", "npz", "npy", "tif", "tiff", "raw")
 #: The files of the surface of the body
 BODY_FORMATS = ("stl", "step")
 #: The keys of the part (a box), of the design and of the checks
 PART = ("size", "grid", "origin", "young", "poisson", "density", "conditions", "cases")
 DESIGN = ("objective", "limits", "weights", "penalty", "filter_radius", "projection", "symmetry",
-          "modes", "iterations", "tolerance", "move")  # fmt: skip
+          "modes", "iterations", "tolerance", "move", "apart")  # fmt: skip
 CHECKS = ("bound", "body")
+#: The keys of an architecture, and those of the design that it leaves out
+ARCHITECTURE = ("kind", "cell", "thickness", "gap", "refine", "polish", "iterations",
+                "filter_radius")  # fmt: skip
+SOLID = ("penalty", "projection", "apart")
+#: The iterations of the drawing of an architecture, by default
+POLISH = 40
+#: What a smooth body may miss a limit by, relative, without another pass
+MISSED = 5e-3
 #: The keys of the part of a problem of the Text-to-Structure challenge
 BRACKET = ("problem", "voxel", "margin", "lower", "upper", "depth", "wall", "loads")
 
@@ -80,6 +109,7 @@ class StiffnessDesignConfig:
     bracket: dict | None
     zones: list[Zone]
     design: dict
+    architecture: dict | None
     bound: dict | None
     body: dict | None
     directory: Path
@@ -89,15 +119,21 @@ class StiffnessDesignConfig:
     base: Path
     source: dict
 
+    @cached_property
+    def problem(self):
+        """The problem of the bracket."""
+        from morphogen.interop.t2s import read_problem
+
+        path = Path(self.bracket["problem"])
+        return read_problem(path if path.is_absolute() else self.base / path)
+
     def build_part(self) -> StiffnessPart:
         """The part to design."""
         if self.bracket is not None:
-            from morphogen.interop.t2s import design_part, read_problem
+            from morphogen.interop.t2s import design_part
 
-            spec = dict(self.bracket)
-            path = Path(spec.pop("problem"))
-            problem = read_problem(path if path.is_absolute() else self.base / path)
-            return design_part(problem, spec.pop("voxel"), zones=self.zones, **spec)
+            spec = {k: v for k, v in self.bracket.items() if k not in ("problem", "voxel")}
+            return design_part(self.problem, self.bracket["voxel"], zones=self.zones, **spec)
         spec = dict(self.part)
         return StiffnessPart(spec.pop("size"), spec.pop("grid"), spec.pop("conditions"),
                              zones=self.zones, **spec)  # fmt: skip
@@ -132,7 +168,8 @@ def load_stiffness_config(source, *, base_dir=None) -> StiffnessDesignConfig:
                 {"stiffness_design"})  # fmt: skip
     where = "stiffness_design"
     spec = _mapping(where, data[where])
-    _check_keys(where, spec, {*PART, *DESIGN, *CHECKS, "zones", "bracket"}, {"limits"})
+    _check_keys(where, spec, {*PART, *DESIGN, *CHECKS, "zones", "bracket", "architecture"},
+                {"limits"})  # fmt: skip
     part = {k: spec[k] for k in PART if k in spec}
     bracket = spec.get("bracket")
     if bracket is not None:
@@ -159,7 +196,23 @@ def load_stiffness_config(source, *, base_dir=None) -> StiffnessDesignConfig:
     out = dict(data.get("outputs") or {})
     _check_keys("outputs", out, {"directory", "name", "image", "body"})
     directory = Path(out.get("directory", "morphogen_stiffness_design"))
-    body = _switched(f"{where}.body", spec.get("body", True), {"size", "order", "mesher"})
+    if limits.get("stress") == "allowed" and bracket is None:
+        raise ConfigError(f"{where}.limits.stress: a value (allowed: with a bracket)")
+    if spec.get("bound") and spec.get("objective") == "mass" and set(limits) == {"stress"}:
+        raise ConfigError(f"{where}.bound: a limit on a frequency or a compliance (the stresses "
+                          "alone prove no least mass)")  # fmt: skip
+    architecture = spec.get("architecture")
+    if architecture is not None:
+        architecture = _mapping(f"{where}.architecture", architecture)
+        _check_keys(f"{where}.architecture", architecture, set(ARCHITECTURE),
+                    {"cell", "thickness"})  # fmt: skip
+        if limits.get("stress") is not None and not architecture.get("polish", POLISH):
+            raise ConfigError(f"{where}.limits.stress: with an architecture, its polish")
+    body = _switched(f"{where}.body", spec.get("body", architecture is None),
+                     {"size", "order", "mesher", "passes"})  # fmt: skip
+    passes = (body or {}).get("passes", 0)
+    if isinstance(passes, bool) or not isinstance(passes, int) or passes < 0:
+        raise ConfigError(f"{where}.body.passes: a number, zero or more")
     surface = _list_of("outputs.body", out.get("body"), BODY_FORMATS)
     if surface and body is None:
         raise ConfigError("outputs.body: the files of the body, which stiffness_design.body leaves "
@@ -169,6 +222,7 @@ def load_stiffness_config(source, *, base_dir=None) -> StiffnessDesignConfig:
         bracket=bracket,
         zones=zones,
         design={**{k: spec[k] for k in DESIGN if k in spec}, "limits": limits},
+        architecture=architecture,
         bound=_switched(f"{where}.bound", spec.get("bound"), {"tolerance", "iterations"}),
         body=body,
         directory=directory if directory.is_absolute() else base / directory,
@@ -180,39 +234,120 @@ def load_stiffness_config(source, *, base_dir=None) -> StiffnessDesignConfig:
     )
 
 
+def _options(cfg: StiffnessDesignConfig) -> dict:
+    """The options of the optimization, the stresses that a bracket allows in their place."""
+    options = {**cfg.design, "limits": dict(cfg.design["limits"])}
+    if options["limits"].get("stress") == "allowed":
+        from morphogen.interop.t2s import HOLE_SHARE
+
+        options["limits"]["stress"] = cfg.problem.allowed_stress
+        options.setdefault("apart", HOLE_SHARE * min(f.hole for f in cfg.problem.fixed))
+    return options
+
+
 def build_stiffness_design(cfg: StiffnessDesignConfig) -> StiffnessOptimization:
-    """The optimization of a configuration."""
+    """The optimization of a configuration: with an ``architecture``, that of the voxels that hold
+    it, without the limits on the stresses, which come with its drawing."""
     try:
-        options = dict(cfg.design)
-        return StiffnessOptimization(cfg.build_part(), options.pop("objective", "compliance"),
-                                     **options)  # fmt: skip
+        options = _options(cfg)
+        objective = options.pop("objective", "compliance")
+        if cfg.architecture is None:
+            return StiffnessOptimization(cfg.build_part(), objective, **options)
+        from morphogen.optimization.stiffness_architecture import ArchitectedOptimization
+
+        options = {k: v for k, v in options.items() if k not in SOLID}
+        options["limits"].pop("stress", None)
+        for key in ("iterations", "filter_radius"):
+            if key in cfg.architecture:
+                options[key] = cfg.architecture[key]
+        kind = cfg.architecture.get("kind", "walls")
+        return ArchitectedOptimization(cfg.build_part(), objective, architecture=kind, **options)
     except ConfigError:
         raise
     except (TypeError, ValueError) as exc:
         raise ConfigError(f"stiffness_design: {exc}") from None
 
 
+def _drawn(cfg: StiffnessDesignConfig, architected, callback) -> StiffnessDesign:
+    """The drawing of an architected design, optimized from there."""
+    from morphogen.optimization.stiffness_drawing import draw
+
+    keys = ("cell", "thickness", "gap", "refine")
+    options = _options(cfg)
+    final = {k: options[k] for k in ("penalty", "projection", "apart", "move") if k in options}
+    if "stress" in options["limits"]:
+        final["limits"] = options["limits"]
+    return draw(architected, **{k: cfg.architecture[k] for k in keys if k in cfg.architecture},
+                polish=cfg.architecture.get("polish", POLISH), callback=callback,
+                **final)  # fmt: skip
+
+
+def _passed(optimization, design, options: dict, callback):
+    """The best design of the passes whose bodies are held to the limits on the stresses, the mesh
+    of its body, and what each pass gave."""
+    passes = options.pop("passes", 2)
+    sign = -1.0 if optimization.objective == "frequency" else 1.0
+    best, tried = None, []
+    while True:
+        mesh = design.body.mesh(**options)
+        checked = design.body.check(mesh=mesh)
+        missed = max(checked["excess"], design.excess)
+        limits = dict(zip(checked["stresses"], optimization.strength.limits.tolist(), strict=False))
+        tried.append({"objective": design.value, "stresses": checked["stresses"],
+                      "limits_of_the_voxels": limits, "excess": missed})  # fmt: skip
+        rank = (max(missed - MISSED, 0.0), sign * design.value)
+        if best is None or rank < best[0]:
+            best = (rank, design, mesh)
+        if len(tried) > passes or missed <= MISSED:
+            return best[1], best[2], tried
+        log.info("the stresses of the body pass their limits: the design is taken again")
+        after = optimization.refine(design, checked["stresses"], callback)
+        if after is None:  # another limit is missed
+            return best[1], best[2], tried
+        design = after
+
+
 def run_stiffness_design(cfg: StiffnessDesignConfig, callback=None):
     """The design of a configuration (:class:`~morphogen.optimization.stiffness.StiffnessDesign`),
     the check of its body (:meth:`~morphogen.optimization.stiffness_body.DesignBody.check`; None
     when it is left out) and the folder of its results; ``callback(iteration, density, value)``
-    follows the iterations."""
+    follows the iterations. A body whose stresses pass their limits sends the design back to
+    :meth:`~morphogen.optimization.stiffness.StiffnessOptimization.refine`, ``passes`` times at the
+    most; the best design whose body meets the limits is kept, or the one that misses them the
+    least."""
     from morphogen import io, pipeline
     from morphogen._utils import to_jsonable
 
     optimization = build_stiffness_design(cfg)
-    design: StiffnessDesign = optimization.run(callback=callback)
-    if cfg.bound is not None:
+    design = optimization.run(callback=callback)
+    architected = None
+    if cfg.architecture is not None:
+        architected = design
+        if cfg.bound is not None:
+            architected.certify(**cfg.bound)
+        design = _drawn(cfg, architected, callback)
+        optimization = design.optimization
+    mesh, tried = None, []
+    if cfg.body is not None and optimization.strength is not None:
+        design, mesh, tried = _passed(optimization, design, dict(cfg.body), callback)
+    if cfg.bound is not None and architected is None:
         design.certify(**cfg.bound)
     outdir = cfg.directory
     outdir.mkdir(parents=True, exist_ok=True)
     for name, values in design.fields().items():
         for fmt in cfg.image:
             io.save_image(design.part.image(values, name), outdir / f"{cfg.name}_{name}.{fmt}")
+    if architected is not None:
+        for name, values in architected.fields().items():
+            for fmt in cfg.image:
+                image = architected.part.image(values, name)
+                io.save_image(image, outdir / f"{cfg.name}_architecture_{name}.{fmt}")
     rows = [dict(zip(design.history, values, strict=True))
             for values in zip(*design.history.values(), strict=True)]  # fmt: skip
     pipeline.write_rows(outdir / "history.csv", rows)
     data = {"versions": pipeline.versions(), "config": cfg.source, **design.summary()}
+    if architected is not None:
+        data["architecture"] = architected.summary()
 
     def write() -> None:
         text = json.dumps(to_jsonable(data), indent=2) + "\n"
@@ -221,10 +356,11 @@ def run_stiffness_design(cfg: StiffnessDesignConfig, callback=None):
     write()  # before the body, whose mesh may fail
     checked = None
     if cfg.body is not None:
-        mesh = design.body.mesh(**cfg.body)
+        if mesh is None:
+            mesh = design.body.mesh(**{k: v for k, v in cfg.body.items() if k != "passes"})
         for fmt in cfg.surface:
             design.body.write(outdir / f"{cfg.name}.{fmt}", mesh=mesh)
         checked = design.body.check(mesh=mesh, path=outdir / f"{cfg.name}_body.vtu")
-        data["body"] = checked
+        data["body"] = checked if len(tried) < 2 else {**checked, "passes": tried}
         write()
     return design, checked, outdir

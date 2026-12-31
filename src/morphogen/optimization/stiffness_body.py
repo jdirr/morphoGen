@@ -33,6 +33,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy import ndimage
+from scipy.spatial import cKDTree
 
 from morphogen.models.base import Microstructure
 
@@ -308,9 +309,9 @@ class DesignBody(Microstructure):
               solver: str = "auto", path=None) -> dict:  # fmt: skip
         """The body solved on its mesh: its ``mass`` (its volume without a density), the
         ``frequencies`` when the design follows them, the ``compliances`` of the cases, the largest
-        von Mises ``stresses`` at the nodes (which the design does not bound: they grow with the
-        refinement along the edges of what is held), and the ``excess`` of the worst of the limits,
-        relative; its fields in the file ``path`` (.vtu)."""
+        von Mises ``stresses`` at the nodes farther than ``apart`` (an option of the design) from
+        what is held, along whose edges they grow without end with the refinement, and the
+        ``excess`` of the worst of the limits, relative; its fields in the file ``path`` (.vtu)."""
         from morphogen.structures.material import von_mises
         from morphogen.structures.problem import StructuralResult
         from morphogen.structures.vibration import natural_modes
@@ -326,6 +327,9 @@ class DesignBody(Microstructure):
         fields = {}
         model = self.problem(mesh=mesh)  # one factorization for the cases and the modes
         values, _ = model.prescribed()
+        nodes = mesh.mesh.nodes
+        held = nodes[~np.isnan(values).reshape(-1, 3).all(axis=1)]
+        counted = cKDTree(held).query(nodes)[0] > optimization.apart
         free = np.flatnonzero(np.isnan(values))
         factor = model._solver(model.stiffness()[free][:, free], free, solver, 1e-9)
         for name in part.case_names:
@@ -336,10 +340,12 @@ class DesignBody(Microstructure):
                                       stress=None, von_mises=None, energy=None)  # fmt: skip
             nodal = von_mises(result.nodal_stresses())
             out["compliances"][name] = float(load @ u)
-            out["stresses"][name] = float(nodal.max())
+            out["stresses"][name] = float(nodal[counted].max())
             fields[f"displacement_{name}"], fields[f"von_mises_{name}"] = result.displacement, nodal
         for name, cap in optimization.limits.get("compliance", {}).items():
             missed.append(out["compliances"][name] / cap - 1.0)
+        for name, cap in optimization.limits.get("stress", {}).items():
+            missed.append(out["stresses"][name] / cap - 1.0)
         if optimization.vibrates:
             modes = natural_modes(model, optimization.modes, solver=solver, factor=factor)
             out["frequencies"] = np.asarray(modes.frequencies).tolist()
