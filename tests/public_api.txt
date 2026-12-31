@@ -11487,6 +11487,7 @@ morphogen.optimization.stiffness_parts.StiffnessPart(size, shape, conditions, *,
 morphogen.optimization.stiffness_parts.StiffnessPart.centres(self)
 morphogen.optimization.stiffness_parts.StiffnessPart.gather(self, values)
 morphogen.optimization.stiffness_parts.StiffnessPart.image(self, values, name='density')
+morphogen.optimization.stiffness_parts.StiffnessPart.joined(self, layout)
 morphogen.optimization.stiffness_parts.StiffnessPart.loads(self, weights)
 morphogen.optimization.stiffness_parts.StiffnessPart.mass_energies(self, u)
 morphogen.optimization.stiffness_parts.StiffnessPart.mass_product(self, weights, x)

@@ -186,6 +186,30 @@ def test_parts_refused(change, message):
         cantilever(**change)
 
 
+def test_a_pocket_that_nothing_holds_is_left_out():
+    """A wall of void cuts the end of a beam off, which would vibrate at no frequency at all."""
+    wall = {"type": "void", "name": "wall", "box": [[6, 0, 0], [6.5, 1, 1]]}
+    held = {"type": "fixed", "plane": {"x": "min"}}
+    part = cantilever(conditions=[held], zones=[wall])
+    assert part.loose == 12 and part.inside[:12].all() and not part.inside[12:].any()
+    short = cantilever((12, 2, 2), (6.0, 1.0, 1.0), conditions=[held])
+    assert short.loose == 0
+    first = [p.solve(p.inside, p.inside, modes=2, mode_tolerance=1e-9).frequencies
+             for p in (part, short)]  # fmt: skip
+    assert first[0] == pytest.approx(first[1], rel=1e-7) and first[1][0] > 0
+    # a load on the pocket alone is refused; a force that acts on both sides keeps its total, on
+    # what is left, where a pressure would lose some
+    with pytest.raises(ValueError, match="nothing joins to the supports"):
+        cantilever(zones=[wall])
+    above = {"plane": {"z": "max"}}
+    part = cantilever(conditions=[held, {"type": "force", **above, "value": [0, 0, 2.0]}],
+                      zones=[wall])  # fmt: skip
+    assert part.forces.sum(axis=0)[:, 0] == pytest.approx([0, 0, 2.0]) and part.loose == 12
+    assert part.nodes[np.abs(part.forces[..., 0]).sum(axis=1) > 0][:, 0].max() == 6.0
+    with pytest.raises(ValueError, match="nothing joins to the supports"):
+        cantilever(conditions=[held, {"type": "pressure", **above, "value": 1.0}], zones=[wall])
+
+
 # -- the sensitivities ----------------------------------------------------------------------------
 
 

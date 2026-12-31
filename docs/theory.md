@@ -45664,7 +45664,9 @@ the modes by §445 with the same preconditioner.
 **Solid and void.** The densest voxels are kept, as few as the limits need or as many as the mass
 allows. Two of them that would meet by an edge alone, a hinge, are joined by a third. A piece that
 its supports leave a rigid motion is removed. The part is solved again with nothing in the void, and
-it is this part whose mass, compliance and frequencies are reported.
+it is this part whose mass, compliance and frequencies are reported. Voxels of the box that nothing
+joins to the supports, such as a pocket that an obstacle cuts off, are left out from the start: free
+to move, they would have modes of no frequency.
 
 **The bound.** Let the stiffness of a voxel be proportional to its density, $K(x) = \sum x_e K_e$.
 Every solid and void part on the grid is still one of those allowed, but the problem is now convex.
@@ -45738,7 +45740,7 @@ check.
   by dense matrices. None passes the proved bound, for the least compliance, the highest frequency
   and the least masses under a limit of each; a frequency that the full box does not reach is proved
   impossible;
-* the hinges filled, the loose pieces removed;
+* the hinges filled, the loose pieces removed, and a beam cut by a void wall against the shorter beam;
 * the body of a full block with a bore: the area of the cylinder within 2 %, the mass within 0.5 %.
 
 ## References

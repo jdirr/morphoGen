@@ -50,7 +50,6 @@ less), of the filter and of a local optimum.
 
 from __future__ import annotations
 
-import itertools
 import logging
 import math
 import time
@@ -500,30 +499,9 @@ class StiffnessOptimization:
     # -- solid and void ----------------------------------------------------------------------
 
     def joined(self, layout) -> np.ndarray:
-        """The voxels of a layout that their faces join in pieces that the supports hold: against
-        their six motions as rigid bodies, those of a part held in one direction included."""
-        part = self.part
-        pieces, count = ndimage.label(layout)
-        held = part.held.reshape(*(np.array(part.shape) + 1), 3)
-        x = part.nodes.reshape(held.shape) - np.asarray(part.origin) - 0.5 * np.asarray(part.size)
-        x = x / max(part.size)
-        # the motions of a node, three translations and three rotations: u = t + w x r
-        motions = np.zeros((*held.shape, 6))
-        motions[..., [0, 1, 2], [0, 1, 2]] = 1.0
-        for i, j, k in ((0, 1, 2), (1, 2, 0), (2, 0, 1)):
-            motions[..., i, 3 + j], motions[..., i, 3 + k] = x[..., k], -x[..., j]
-        own = np.einsum("...ia,...i,...ib->...ab", motions, held.astype(float), motions,
-                        optimize=True)  # fmt: skip
-        nx, ny, nz = part.shape
-        stops = np.zeros((count + 1, 36))
-        for i, j, k in itertools.product((0, 1), repeat=3):
-            corner = own[i : nx + i, j : ny + j, k : nz + k].reshape(-1, 36)
-            for c in np.flatnonzero(corner.any(axis=0)):
-                stops[:, c] += np.bincount(pieces.ravel(), corner[:, c], count + 1)
-        values = np.linalg.eigvalsh(stops.reshape(-1, 6, 6))
-        firm = values[:, 0] > 1e-10 * np.maximum(values[:, -1], 1e-300)
-        firm[0] = False
-        return firm[pieces]
+        """The voxels of a layout that the supports hold (:meth:`~morphogen.optimization.
+        stiffness_parts.StiffnessPart.joined`)."""
+        return self.part.joined(layout)
 
     def welded(self, layout, rho) -> np.ndarray:
         """A layout whose voxels never meet by an edge alone, which would be a hinge: the denser

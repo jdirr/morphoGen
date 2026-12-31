@@ -22,6 +22,8 @@ those of a solid zone). ``fixed`` holds; ``force``, ``traction``, ``pressure`` a
 load; ``mass`` is carried, joined as in :mod:`morphogen.structures.connections`. The voxels that
 bear a load or a mass are kept solid: there would be nothing to load otherwise. The loads may
 come in several ``cases``, each solved apart; those among the conditions act in all of them.
+Voxels that nothing joins to the supports, such as a pocket that an obstacle cuts off, are left
+out of the part (:attr:`StiffnessPart.loose` counts them).
 
 **Units.** Any consistent ones: with MPa, mm and t/mm³, forces are in newtons, masses in tonnes
 and frequencies in hertz.
@@ -30,12 +32,14 @@ and frequencies in hertz.
 from __future__ import annotations
 
 import itertools
+import logging
 from dataclasses import dataclass, field, replace
 from functools import cached_property
 from pathlib import Path
 
 import numpy as np
 from numba import njit, prange
+from scipy import ndimage
 
 from morphogen.homogenization.eigen import lowest_modes
 from morphogen.optimization.multigrid import CORNERS, GridStiffness, _energies, brick_stiffness
@@ -43,6 +47,8 @@ from morphogen.structures.conditions import PLANE_TOLERANCE, Condition, _in_box,
 from morphogen.structures.connections import connect
 
 __all__ = ["StiffnessPart", "StiffnessState", "Zone"]
+
+log = logging.getLogger("morphogen")
 
 #: The keys of the shapes of a zone (one of them)
 SHAPES = ("box", "sphere", "cylinder", "beyond", "file", "outside", "solid")
@@ -262,6 +268,7 @@ class StiffnessPart:
         self.cases = {str(name): [Condition.from_config(c, k) for k, c in enumerate(loads)]
                       for name, loads in given.items()}  # fmt: skip
         self._apply()
+        self._drop_loose()
 
     # -- the grid ----------------------------------------------------------------------------
 
@@ -379,7 +386,7 @@ class StiffnessPart:
         """What is held, what is carried and the loads of the cases."""
         n = self.n_nodes
         held = np.zeros((n, 3), dtype=bool)
-        self.carried, common = [], []
+        self.carried, self._bearing, common = [], [], []
         for c in [*self.conditions, *(c for loads in self.cases.values() for c in loads)]:
             if c.kind not in KINDS:
                 raise ValueError(f"{c.label}: a grid takes {', '.join(KINDS)}, not {c.kind}")
@@ -394,7 +401,7 @@ class StiffnessPart:
                     held[nodes, axis] = True
             elif c.kind == "mass":
                 chosen = self._selected(c)
-                self._keep(chosen)
+                self._keep(c, chosen)
                 self.carried.append((float(c.value), self._connection(c, chosen)))
             else:
                 common.append(c)
@@ -413,9 +420,55 @@ class StiffnessPart:
         if np.any(self.accelerations) and not (self.density > 0 or self.carried):
             raise ValueError("gravity: a density, or a carried mass")
 
-    def _keep(self, chosen) -> None:
-        """The voxels behind faces kept solid."""
+    def _drop_loose(self) -> None:
+        """Leave out the voxels that nothing joins to the supports, such as a pocket that an
+        obstacle cuts off: they would move freely, and the design has nothing to gain there."""
+        firm = self.joined(self.inside)
+        loose = self.inside & ~firm
+        #: The number of voxels left out because nothing joins them to the supports
+        self.loose = 0
+        if not firm.any() or not loose.any():  # (a part that nothing holds fails when solved)
+            return
+        for c, cells in self._bearing:
+            lost = loose[tuple(cells.T)]
+            # a force or a mass keeps its total on the faces left; a pressure would lose some
+            if lost.all() or (lost.any() and c.kind in ("pressure", "traction")):
+                raise ValueError(f"{c.label}: acts on voxels that nothing joins to the supports")
+        self.inside, self.solid, self.loose = firm, self.solid & firm, int(loose.sum())
+        self._boundary()
+        self._apply()
+        log.warning("%d voxels of the part that nothing joins to the supports are left out",
+                    self.loose)  # fmt: skip
+
+    def joined(self, layout) -> np.ndarray:
+        """The voxels of a layout that their faces join in pieces that the supports hold: against
+        their six motions as rigid bodies, those of a part held in one direction included."""
+        pieces, count = ndimage.label(layout)
+        held = self.held.reshape(*(np.array(self.shape) + 1), 3)
+        x = self.nodes.reshape(held.shape) - np.asarray(self.origin) - 0.5 * np.asarray(self.size)
+        x = x / max(self.size)
+        # the motions of a node, three translations and three rotations: u = t + w x r
+        motions = np.zeros((*held.shape, 6))
+        motions[..., [0, 1, 2], [0, 1, 2]] = 1.0
+        for i, j, k in ((0, 1, 2), (1, 2, 0), (2, 0, 1)):
+            motions[..., i, 3 + j], motions[..., i, 3 + k] = x[..., k], -x[..., j]
+        own = np.einsum("...ia,...i,...ib->...ab", motions, held.astype(float), motions,
+                        optimize=True)  # fmt: skip
+        nx, ny, nz = self.shape
+        stops = np.zeros((count + 1, 36))
+        for i, j, k in itertools.product((0, 1), repeat=3):
+            corner = own[i : nx + i, j : ny + j, k : nz + k].reshape(-1, 36)
+            for c in np.flatnonzero(corner.any(axis=0)):
+                stops[:, c] += np.bincount(pieces.ravel(), corner[:, c], count + 1)
+        values = np.linalg.eigvalsh(stops.reshape(-1, 6, 6))
+        firm = values[:, 0] > 1e-10 * np.maximum(values[:, -1], 1e-300)
+        firm[0] = False
+        return firm[pieces]
+
+    def _keep(self, condition: Condition, chosen) -> None:
+        """The voxels behind the faces that bear a load or a mass, kept solid."""
         self.solid[tuple(self.face_cells[chosen].T)] = True
+        self._bearing.append((condition, self.face_cells[chosen]))
 
     def _load(self, c: Condition, case: int) -> None:
         if c.kind == "gravity":
@@ -425,7 +478,7 @@ class StiffnessPart:
                 self.forces[..., case] += link.loads(value * a, self.n_nodes)
             return
         chosen = self._selected(c)
-        self._keep(chosen)
+        self._keep(c, chosen)
         nodes, areas = self.faces[chosen], self._areas[chosen]
         if c.kind == "force" and c.at is not None:
             link = self._connection(c, chosen)
