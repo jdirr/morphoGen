@@ -1456,7 +1456,7 @@ def run_windows(cfg: RunConfig, outdir: Path) -> None:
     micro = cfg.model.generate(domain, derive_seed(cfg.seed, 0))
     _process(micro, cfg, f"{cfg.outputs.name}_L{size:g}", outdir, [], homogenize=False)
     image = micro.voxelize(**cfg.voxels.kwargs())
-    h = float(np.mean(image.spacing))
+    h = float(np.mean(image.spacing[:2] if image.shape[2] == 1 else image.spacing))
     edges = sorted({max(1, round(w / h)) for w in spec.window_sizes})
     options = study_options(spec)
     options.bootstrap = 0
