@@ -77,6 +77,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from morphogen.domain import Domain, Grid
+from morphogen.models.affine import AffineStructure
 from morphogen.models.aggregates import AggregateUnion
 from morphogen.models.beads import BeadStructure
 from morphogen.models.bouligand import BouligandStructure
@@ -105,6 +106,7 @@ from morphogen.models.laminate import Laminate
 from morphogen.models.lattice_field import LatticeField
 from morphogen.models.levelset_foam import DistanceFieldFoam
 from morphogen.models.markov_jump import MarkovJumpFunction
+from morphogen.models.mesh_particles import MeshParticles
 from morphogen.models.microgen import MicrogenStructure
 from morphogen.models.mosaic_functions import MosaicRandomFunction
 from morphogen.models.multivariate_functions import (
@@ -438,6 +440,49 @@ def _pointwise(micro) -> bool:
     if isinstance(micro, GradedStructure):  # each band at the points of its band
         return all(_pointwise(b) for b in micro.bands)
     return isinstance(micro, _POINTWISE)
+
+
+def _sampled(micro) -> list:
+    """``micro`` and the structures inside it that are sampled on the grids it is given."""
+    held = []
+    if isinstance(micro, (Combined, HybridStructure)):
+        held = micro.parts
+    elif isinstance(micro, GradedStructure):
+        held = micro.bands
+    elif isinstance(micro, (AffineStructure, CoatedStructure)):
+        held = [micro.inner]
+    elif isinstance(micro, PartStructure):
+        held = [micro.infill]
+    elif isinstance(micro, ClusteredSpheres) and micro.aggregate_phase is not None:
+        held = [micro.aggregates]
+    return [micro, *(m for one in held for m in _sampled(one))]
+
+
+def _wrapped_leaves(micro) -> bool:
+    """Whether ``micro`` holds periodic leaves, which wrap over the grids they are given: in
+    parts, their image is made one layer at a time, on cells as thick as the box."""
+    return any(isinstance(m, _LEAVES) and m.domain.periodic for m in _sampled(micro))
+
+
+def _coats_reach(micro, voxel: float = 0.0) -> float:
+    """How far from a voxel the coats of ``micro`` measured on its voxels look (0: none):
+    their thickness and one ``voxel``, added up for a coat on a coat."""
+    coats = [m for m in _sampled(micro) if isinstance(m, CoatedStructure)]
+    return max((m.thickness + voxel + _coats_reach(m.inner, voxel) for m in coats
+                if not isinstance(m.inner, PrimitiveUnion)), default=0.0)  # fmt: skip
+
+
+def _only_whole(micro, shape) -> bool:
+    """Whether ``shape`` voxels of ``micro`` are right only when they are made at once, apart
+    from its coats: periodic meshes wrap over the grid, a smoothed lattice gives its own cells
+    as they are, and a hierarchy shows no level finer than the thick layers of leaves."""
+    leaves = _wrapped_leaves(micro)
+    return any(
+        (isinstance(m, MeshParticles) and m.domain.periodic)
+        or (isinstance(m, LatticeField) and m.binary and m.smoothing > 0 and m.shape == shape)
+        or (isinstance(m, HierarchicalStructure) and leaves)
+        for m in _sampled(micro)
+    )
 
 
 def _display(a: np.ndarray) -> np.ndarray:

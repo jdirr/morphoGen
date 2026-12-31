@@ -66,6 +66,7 @@ bead width and height), the powers and speeds given by ``profiles``.
 from __future__ import annotations
 
 import itertools
+import logging
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
@@ -79,6 +80,8 @@ from morphogen.image import VoxelImage, _part_unit
 from morphogen.kernels import travel as _travel
 from morphogen.models import infills
 from morphogen.printing.processes import Process, get_process, length_unit
+
+log = logging.getLogger("morphogen")
 
 #: The most samples of the grid of a layer (the resolution is coarsened beyond).
 MAX_SAMPLES = 4_000_000
@@ -486,16 +489,39 @@ class _Section:
 
     def _voxels(self, k: int) -> np.ndarray:
         """The solid of layer ``k`` from the voxels of a slab of layers (a batch of them),
-        voxelized at the mid-heights of the layers."""
+        voxelized at the mid-heights of the layers: with the layers beyond the batch that the
+        coats measured on the voxels look at (those of the box in a window, around it in a
+        periodic box); periodic leaves one layer at a time, on cells as thick as the box; the
+        other structures right only as a whole, all the layers at once."""
         from morphogen.domain import Domain, Grid
+        from morphogen.viz.sections import _coats_reach, _only_whole, _slab, _wrapped_leaves
 
         if self._slab is None or not 0 <= k - self._slab[0] < self._slab[1].shape[2]:
-            batch = max(1, min(MAX_SAMPLES // (self.nx * self.ny), self.n_layers - k))
-            size = (*(self.upper[:2] - self.lower[:2]), batch * self.layer)
-            origin = (self.lower[0], self.lower[1], self.lower[2] + k * self.layer)
-            grid = Grid(Domain(size=size, origin=origin, periodic=False), (self.nx, self.ny, batch))
+            leaves = _wrapped_leaves(self.obj)
+            reach = _coats_reach(self.obj, max(self.hx, self.hy, self.layer))
+            beyond = math.ceil(reach / self.layer)
+            start, batch = k, max(1, beyond, MAX_SAMPLES // (self.nx * self.ny))
+            if (leaves and beyond) or _only_whole(self.obj, (self.nx, self.ny, self.n_layers)):
+                start, batch, beyond, leaves = 0, self.n_layers, 0, False
+            batch = min(batch, self.n_layers - start)
+            first, last = start - beyond, start + batch + beyond
+            most = batch + 2 * beyond  # layers held at once, away from the ends of the part
+            if not self.obj.domain.periodic:
+                first, last = max(first, 0), min(last, self.n_layers)
+                most = min(most, self.n_layers)
+            n, voxels = last - first, most * self.nx * self.ny
+            if self._slab is None and voxels > 4 * MAX_SAMPLES:
+                log.warning("toolpath: the voxels of this structure (%s) depend on those around "
+                            "them: up to %d voxels in memory at once (fewer with a coarser "
+                            "resolution)", self.obj.kind, voxels)  # fmt: skip
+            size = (*(self.upper[:2] - self.lower[:2]), n * self.layer)
+            origin = (self.lower[0], self.lower[1], self.lower[2] + first * self.layer)
+            grid = Grid(Domain(size=size, origin=origin, periodic=False), (self.nx, self.ny, n))
+            if leaves:
+                grid = _slab(grid, 2, 0, thickness=float(self.obj.domain.lengths[2]))
             data = np.asarray(self.obj.voxelize(grid=grid).data)
-            self._slab = (k, data >= 0.5 if data.dtype.kind == "f" else np.isin(data, self.solid))
+            inside = data >= 0.5 if data.dtype.kind == "f" else np.isin(data, self.solid)
+            self._slab = (start, inside[:, :, start - first : start - first + batch])
         start, inside = self._slab
         return inside[:, :, k - start]
 

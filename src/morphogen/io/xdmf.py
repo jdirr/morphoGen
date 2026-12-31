@@ -4,17 +4,20 @@ An XDMF image is an XML header (``.xdmf``, read by ParaView and VisIt) referring
 little-endian binary files, one per array, with the x index varying fastest. The
 MetaImage format (``.mhd`` + ``.raw``) has the same layout. :func:`voxelize_to_file`
 samples a microstructure slab by slab along z into a memory-mapped raw file, so that the
-volume never needs to fit in memory.
+volume never needs to fit in memory, but for the few kinds that it voxelizes at once.
 """
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import numpy as np
 
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
+
+log = logging.getLogger("morphogen")
 
 _TYPES = {
     "uint8": ("UChar", 1),
@@ -150,8 +153,14 @@ def voxelize_to_file(
 ) -> Path:
     """Phase (or with ``labels``, cell label) image of a microstructure written to an
     ``.xdmf`` or ``.mhd`` file slab by slab along z: memory holds one slab (about
-    ``max_voxels`` voxels, or ``slab`` layers), whatever the size of the image. The
-    models whose images are computed pointwise give the same voxels as at once."""
+    ``max_voxels`` voxels, or ``slab`` layers), whatever the size of the image. The voxels
+    are those of the image made at once, to the rounding of their centres. The structures
+    whose voxels depend on those around them (the coats of any structure but unions of spheres
+    and segments, periodic particles given by their surfaces, smoothed lattices on their own
+    cells) are voxelized at once: ``slab`` has then no effect, and an image beyond
+    ``max_voxels`` is told by a warning."""
+    from morphogen.viz.sections import _coats_reach, _only_whole, _slab, _wrapped_leaves
+
     path = Path(path)
     ext = path.suffix.lower()
     if ext not in (".xdmf", ".mhd"):
@@ -159,12 +168,26 @@ def voxelize_to_file(
     grid = micro.grid(shape, voxel_size=voxel_size)
     nx, ny, nz = grid.shape
     step = int(slab) if slab else max(1, int(max_voxels) // (nx * ny))
+    leaves = _wrapped_leaves(micro)
+    if not labels and (_coats_reach(micro) > 0 or _only_whole(micro, grid.shape)):
+        step = nz
+        if grid.n_voxels > max_voxels:
+            log.warning("voxelize_to_file: the voxels of this structure (%s) depend on those "
+                        "around them: image made at once, %d voxels in memory", micro.kind,
+                        grid.n_voxels)  # fmt: skip
+    elif leaves and step < nz:
+        step = 1
     name = "cell" if labels else "phase"
     raw = path.parent / (f"{path.stem}_{name}.raw" if ext == ".xdmf" else f"{path.stem}.raw")
     out = None
     for k0 in range(0, nz, step):
         k1 = min(nz, k0 + step)
-        sub = _slab_grid(grid, k0, k1)
+        if step >= nz:
+            sub = grid
+        elif leaves:
+            sub = _slab(grid, 2, k0, thickness=float(grid.domain.lengths[2]))
+        else:
+            sub = _slab_grid(grid, k0, k1)
         img = micro.labels(grid=sub) if labels else micro.voxelize(grid=sub)
         dtype = _dtype(img.data.dtype)
         if out is None:
