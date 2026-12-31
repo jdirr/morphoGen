@@ -36261,12 +36261,12 @@ and at 90°, ±45° on the faces:
   proven in 17 nodes (0.05 s), a load factor of 8.640, 0.053 % above the best of the
   algorithm (2109 stacks, seed 0);
 - 32 plies of 0°, 45°, −45° and 90° (4¹⁶ stacks), a tenth at ±45° too, on 0.508 × 0.254 m:
-  proven in 4496 nodes (1.5 s), 0.021 % above the algorithm.
+  proven in 2305 nodes (1 s), 0.021 % above the algorithm.
 
 Single plies at `+θ` and `−θ` have the same `D11`, `D22`, `D12` and `D66`, which Whitney's
 load factor reads: only the rules tell them apart, many stacks share the value of the
-optimum, and the tree grows quickly, 22, 4496 and 20 192 nodes for 24, 32 and 40 plies.
-Stacks of two take 0, 17 and 114 nodes for 48, 64 and 80 plies.
+optimum, and the tree grows quickly, 55, 2305 and 11 476 nodes for 24, 32 and 40 plies.
+Stacks of two take 0, 17 and 100 nodes for 48, 64 and 80 plies.
 
 The lightest symmetric stack of glass and carbon at 0° and 90° in five slots that carries
 `(300, 100)` kN/m times 1.5 at its first ply failure, `[0/0/90/90/0/0]` of carbon, takes 12
@@ -36276,8 +36276,8 @@ is cut off alone. Unsymmetric, at the first failure, the same design takes 309 p
 (35 s, against 0.7 s for the enumeration): where a failure depends on the order of the
 plies, the loop costs a program for each lighter stack that fails. With the foam core of
 the page of laminates (§3 there: carbon, glass and an inner foam, 12 slots, `τ` = 0.025 mm,
-the foam 400 of them), the lightest stack is two 0° carbon plies on each face of the foam,
-3.35 kg/m², proven in two programs.
+the foam 400 of them), three stacks share the least mass, 3.35 kg/m²: 0/0, 0/90 and 90/0 of
+carbon on each face of the foam. One of them is proven in one program.
 
 **Against the papers.** The values below are those of the report of Haftka & Walsh (1991,
 NASA TM-104033, also AIAA Paper 91-0970; the paper of 1992 bears its title) and of Nagendra

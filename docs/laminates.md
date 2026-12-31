@@ -170,7 +170,8 @@ proven.solver.status, proven.solver.bound, proven.solver.gap  # 'optimal', -3.14
 Nagendra, Haftka & Gürdal 1992; theory notes, §341). A symmetric stack is a path of binary
 variables from its mid-plane outwards, each laying an allele from a height, so that the
 stiffness, the mass and Whitney's buckling are linear in them, and so are the rules. HiGHS
-(`scipy.optimize.milp`) solves the program to a relative gap of 10⁻⁹. `proven.solver`
+(`scipy.optimize.milp`) solves the program to a relative gap of 10⁻⁹, in units of its own:
+the design may be in any consistent units (m and Pa, mm and MPa, in and psi). `proven.solver`
 tells its status, its bound (no stack that meets the constraints does better) and the gap
 between them, and the programs, cuts, nodes and modes it took. The stack above is proven in
 one program, against the 1092 stacks of the enumeration.
@@ -188,14 +189,15 @@ one program, against the 1092 stacks of the enumeration.
   membrane or `buckling="ritz"`, is checked on each optimum: one that fails is cut off and
   the program solved again, at most `cuts` times. Where the failure does not depend on the
   order of the plies, as the first ply failure of a symmetric stack under resultants, every
-  stack of the same plies is cut off with it. The lightest stack of the first design of
-  this section (`design`), two 0° carbon plies on each face of the foam (3.35 kg/m²),
-  takes two programs.
+  stack of the same plies is cut off with it. In the first design of this section
+  (`design`), three stacks share the least mass, 3.35 kg/m²: 0/0, 0/90 and 90/0 of carbon on
+  each face of the foam. One of them comes out; ±45° and 90/90, as light but too weak, are cut
+  off where they come first.
 - **An objective that is not linear** (a function, the strength, Ritz's buckling) takes
   every stack that meets the rules in turn: for small designs.
 - **Single plies at +θ and −θ** have the same bending stiffness, so many stacks share the
   optimum of a buckling load and the tree of branch and bound grows quickly: 32 single
-  plies of four angles take 4496 nodes, 64 plies in stacks of two (0₂, ±45°, 90₂) 17.
+  plies of four angles take 2305 nodes, 64 plies in stacks of two (0₂, ±45°, 90₂) 17.
   `gap` and `time_limit` stop it sooner, the result then not proven.
 - **Against the papers.** The optima that Haftka & Walsh (1991, the report of their paper
   of 1992) and Nagendra, Haftka & Gürdal (1992) print for their graphite-epoxy plates come

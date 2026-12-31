@@ -1,10 +1,11 @@
 """Laminates: plies of every kind, the classical lamination theory with its transverse shear,
 the failure criteria and the failure of plies one by one, panels, the genetic algorithm of
 stacking against the enumeration of every stack, the integer program of stacking against
-the enumeration, beyond it and against the optima of Haftka & Walsh and of Nagendra, Haftka
-& Gürdal, filament-wound vessels and their isotensoid domes, and the model
+the enumeration, in any units, beyond it and against the optima of Haftka & Walsh and of
+Nagendra, Haftka & Gürdal, filament-wound vessels and their isotensoid domes, and the model
 ``composite_laminate``."""
 
+import dataclasses
 import itertools
 import math
 
@@ -441,6 +442,44 @@ def test_the_integer_program_against_every_stack(name):
     if ranked[1].objective - best > 1e-6 * abs(best):  # the stack is unique
         design = make()
         assert design.plies(found.best.genes) == design.plies(ranked[0].genes)
+
+
+def _in_units(design, length, stress):
+    """A design given in metres and pascals, in units of ``length`` metres and ``stress``
+    pascals."""
+
+    def ply(p):
+        names = ("E1", "E2", "G12", "G13", "G23", "Xt", "Xc", "Yt", "Yc", "S")
+        values = {k: getattr(p, k) / stress for k in names if getattr(p, k) is not None}
+        return dataclasses.replace(p, thickness=p.thickness / length,
+                                   density=p.density * length**3, **values)  # fmt: skip
+
+    n, d = stress * length, stress * length**3  # the units of the resultants and of D
+    return LaminateDesign(
+        [dataclasses.replace(o, ply=ply(o.ply)) for o in design.options], design.slots,
+        [dataclasses.replace(case, N=tuple(x / n for x in case.N)) for case in design.loads],
+        objective=design.objective, panel=tuple(x / length for x in design.panel),
+        buckling_factor=design.buckling_factor, rules=design.rules,
+        stiffness={k: x / d for k, x in design.stiffness.items()})  # fmt: skip
+
+
+@pytest.mark.parametrize("name", ["buckling, contiguity and shares", "unsymmetric and balanced",
+                                  "mass under buckling, contiguity and shares",
+                                  "positions and outer angles"])  # fmt: skip
+def test_the_integer_program_in_any_unit(name):
+    """Written in metres and pascals, millimetres and MPa, micrometres and MPa, metres and GPa
+    or inches and psi, a design has the same best stack: the integer program proves the
+    optimum of the enumeration (made in metres and pascals), its bound the objective, and
+    cuts no stack off, every constraint of these designs being among its rows."""
+    make = _small_designs()[name]
+    best = enumerate_designs(make()).best.objective
+    for length, stress in ((1, 1), (1e-3, 1e6), (1e-6, 1e6), (1, 1e9), (0.0254, 6894.757293168)):
+        found = milp_laminate(_in_units(make(), length, stress))
+        unit = {"buckling": 1.0, "mass": length**2, "thickness": 1 / length}[make().objective]
+        assert found.solver.status == "optimal" and found.best.feasible
+        assert found.best.objective / unit == pytest.approx(best, rel=1e-9)
+        assert found.solver.bound / unit == pytest.approx(best, rel=1e-6)
+        assert found.solver.cuts == 0
 
 
 def test_the_integer_program_cuts_off_the_stacks_that_fail():
