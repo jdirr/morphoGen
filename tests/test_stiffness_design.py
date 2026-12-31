@@ -12,7 +12,7 @@ import scipy.sparse as sp
 
 from morphogen.cli import main
 from morphogen.config import ConfigError
-from morphogen.optimization import multigrid
+from morphogen.optimization import multigrid, stiffness
 from morphogen.optimization.multigrid import CORNERS, GridStiffness, brick_stiffness
 from morphogen.optimization.stiffness import StiffnessOptimization
 from morphogen.optimization.stiffness_parts import StiffnessPart, Zone
@@ -709,6 +709,46 @@ def test_the_run_goes_on_with_finer_voxels(tmp_path):
     spec["stiffness_design"]["finer"] = {"times": 0}
     with pytest.raises(ConfigError, match="finer: refined"):
         run_stiffness_design(load_stiffness_config(spec, base_dir=tmp_path))
+
+
+def test_voxels_that_touch_no_material_are_left_out(monkeypatch):
+    part = cantilever((16, 4, 8), (16.0, 4.0, 8.0))
+    o = StiffnessOptimization(part, limits={"volume_fraction": 0.4})
+    rho = np.full(part.shape, 1e-3)
+    rho[:, :, :3] = np.linspace(0.4, 1.0, 16)[:, None, None]
+    rho[-1] = 0.8  # (the end that bears the load)
+    solved = o._solved(rho.ravel())
+    assert solved[:, :, :4].all() and solved[-2:].all() and not solved[:14, :, 4:].any()
+    found, out = o.analyse(rho, tolerance=(1e-10, 1e-8))
+    monkeypatch.setattr(stiffness, "MOST", 0.0)  # every voxel solved
+    assert np.array_equal(o._solved(rho.ravel()), part.inside)
+    whole, complete = o.analyse(rho, tolerance=(1e-10, 1e-8))
+    # (stiffer by the voxels of a millionth, four layers on the three of a beam)
+    assert found.compliances == pytest.approx(whole.compliances, rel=1e-3)
+    assert found.compliances[0] > whole.compliances[0]
+    assert out["fraction"] == complete["fraction"]
+    ours, all_of_them = (r["compliances"][1].reshape(part.shape) for r in (out, complete))
+    held = rho > stiffness.ABSENT
+    assert ours[held] == pytest.approx(all_of_them[held], abs=1e-3 * np.abs(all_of_them).max())
+    # a load that the dense voxels do not reach: every voxel is solved
+    monkeypatch.undo()
+    rho[-1] = 1e-3
+    assert np.array_equal(o._solved(rho.ravel()), part.inside)
+
+
+def test_a_part_refined_within_some_of_its_voxels():
+    zone = {"type": "solid", "box": [[0, 0, 0], [1, 1, 1]]}
+    part = cantilever((8, 2, 4), (8.0, 2.0, 4.0), zones=[zone])
+    within = np.zeros(part.shape, dtype=bool)
+    within[:, :, 1:3] = True
+    fine = part.refined(3, within)
+    assert fine.shape == (24, 6, 12) and fine.voxel == pytest.approx(part.voxel / 27)
+    wanted = within.repeat(3, 0).repeat(3, 1).repeat(3, 2)
+    wanted[:3, :3, :3] = True  # the solid zone, apart
+    assert np.array_equal(fine.inside, wanted)
+    assert np.array_equal(part.refined(3).inside, np.ones((24, 6, 12), dtype=bool))
+    with pytest.raises(ValueError, match="the shape of the grid"):
+        part.refined(2, within[1:])
 
 
 def test_a_finer_design_in_a_band_around_a_coarse_one():
