@@ -819,16 +819,20 @@ def _faces_of_triangles(vertices, tri, labels, solid_of, kinds, names) -> dict[i
     v = vertices[tri]
     cross = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0])
     area = 0.5 * np.linalg.norm(cross, axis=1)
-    centre = v.mean(axis=1)
+    moment = v.mean(axis=1) * area[:, None]
+    ids, which = np.unique(labels, return_inverse=True)
+    areas = np.bincount(which, area, minlength=len(ids))
+    normals = np.stack([np.bincount(which, cross[:, i], minlength=len(ids))
+                        for i in range(3)], axis=1)  # fmt: skip
+    moments = np.stack([np.bincount(which, moment[:, i], minlength=len(ids))
+                        for i in range(3)], axis=1)  # fmt: skip
     out = {}
-    for k in np.unique(labels):
-        sel = labels == k
-        a = float(area[sel].sum())
-        normal = cross[sel].sum(axis=0) / max(2.0 * a, 1e-300)  # the mean unit normal
+    for k, a, normal, first in zip(ids, areas.tolist(), normals, moments, strict=True):
+        normal = normal / max(2.0 * a, 1e-300)  # the mean unit normal
         # a face that turns around (a whole cylinder) has no mean direction: zero
         size = float(np.linalg.norm(normal))
         normal = normal / size if size >= 0.5 else np.zeros(3)
-        centroid = (centre[sel] * area[sel, None]).sum(axis=0) / max(a, 1e-300)
+        centroid = first / max(a, 1e-300)
         out[int(k)] = CadFace(int(k), kinds.get(int(k), "Discrete"), a, centroid, normal,
                               int(solid_of.get(int(k), 0)), names.get(int(k), ""))  # fmt: skip
     return out

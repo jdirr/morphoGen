@@ -354,15 +354,18 @@ def find_bore(body, fastener: Fastener) -> Bore | None:
     outward = np.einsum("ij,ij->i", normal, radial.mean(axis=1))
     nominal, _, loose, _ = BOLTS[fastener.size]
     loose = loose or nominal
+    # of each face: its mean radius, the largest distance to it, and whether it is hollow
+    ids, which = np.unique(body.face_ids, return_inverse=True)
+    mean = np.bincount(which, radius.mean(axis=1)) / np.bincount(which)
+    away = np.zeros(len(ids))
+    np.maximum.at(away, which, np.abs(radius - mean[which, None]).max(axis=1))
+    round_ = (away <= 2e-3 * mean + 1e-3) & (np.bincount(which, outward) < 0.0)
+    fits = (0.995 * nominal <= 2.0 * mean) & (2.0 * mean <= 1.01 * loose)
     near = []
-    for face in body.boundary_faces:
-        own = body.face_ids == face
-        r = float(radius[own].mean())
-        if np.abs(radius[own] - r).max() > 2e-3 * r + 1e-3 or outward[own].sum() >= 0.0:
-            continue
-        if 0.995 * nominal <= 2.0 * r <= 1.01 * loose:
-            low, high = float(along[own].min()), float(along[own].max())
-            near.append((max(low, -high, 0.0), low, high, r, face))
+    for k in np.flatnonzero(round_ & fits & np.isin(ids, body.boundary_faces)):
+        own = which == k
+        low, high = float(along[own].min()), float(along[own].max())
+        near.append((max(low, -high, 0.0), low, high, float(mean[k]), int(ids[k])))
     if not near or min(near)[0] > 5.0 * nominal:
         return None
     _, low, high, r, face = min(near)
