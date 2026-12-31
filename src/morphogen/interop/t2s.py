@@ -471,6 +471,91 @@ def _contacts(problem: BracketProblem, body, bores: dict) -> dict:
     return out
 
 
+# -- the part to design ---------------------------------------------------------------------------
+
+
+def design_part(
+    problem: BracketProblem,
+    voxel: float,
+    *,
+    margin: float = 10.0,
+    lower=None,
+    upper=None,
+    depth=None,
+    wall: float = 0.4,
+    loads: bool = True,
+    zones=(),
+):
+    """The part to design for a problem (:class:`~morphogen.optimization.stiffness_parts.
+    StiffnessPart`, in MPa, mm and t/mm³): a box of voxels of about ``voxel``, that holds the
+    bolts with a ``margin`` around them, up to the planes on which they are mounted (or from the
+    corner ``lower`` to ``upper``, None for the axes left to it).
+
+    Each bolt has its boss, always solid, of the radius of its head plus ``wall``, over a length
+    ``depth`` from its location (a number, or a mapping of the names of the bolts; by default 3
+    nominal diameters), and its bore, never solid; the way of the heads and of their tools beyond
+    the bosses of the bolts that pass through, the ``obstacles`` and what lies behind the planes of
+    the bolts are not to design either; ``zones`` adds others. The bores of the bolts that fix it
+    are held, each component is a mass on its own bolts, and the three load cases (x, y, z) are
+    its weight times the factors of the problem (left out when ``loads`` is false)."""
+    from morphogen.optimization.stiffness_parts import StiffnessPart
+
+    bolts = problem.fasteners
+    places = np.array([f.location for f in bolts])
+    low, high = places.min(axis=0) - margin, places.max(axis=0) + margin
+    planes = []
+    for f in bolts:  # the bracket is on one side of the plane on which each is mounted
+        axis = int(np.argmax(np.abs(f.side)))
+        if abs(f.side[axis]) < 1.0 - 1e-9:
+            planes.append({"type": "void", "beyond": {"point": f.location.tolist(),
+                                                      "normal": (-f.side).tolist()}})  # fmt: skip
+        elif f.side[axis] > 0:
+            low[axis] = max(low[axis], f.location[axis])
+        else:
+            high[axis] = min(high[axis], f.location[axis])
+    for given, corner in ((lower, low), (upper, high)):
+        if given is not None:
+            for a, value in enumerate(given):
+                corner[a] = corner[a] if value is None else float(value)
+    if not np.all(high - low > 0):
+        raise ValueError(f"the planes of the bolts leave no box from {low.tolist()} to "
+                         f"{high.tolist()} (mm): give its corners, lower and upper")  # fmt: skip
+    given = depth if isinstance(depth, dict) else {}
+    if unknown := sorted(set(given) - {f.name for f in bolts}):
+        raise ValueError(f"depth: no bolt named {', '.join(unknown)}")
+    reach = float(np.linalg.norm(high - low)) + 1.0
+    solid, void = [], []
+    for f in bolts:
+        long = float(given.get(f.name, 3.0 * f.nominal if depth is None or given else depth))
+        # (the largest heads of these screws are 1.5 diameters wide)
+        axis = {"center": f.location.tolist(), "axis": f.side.tolist()}
+        wide = {**axis, "radius": 0.5 * (f.head or 1.5 * f.nominal) + wall}
+        solid.append({"type": "solid", "name": f"boss {f.name}",
+                      "cylinder": {**wide, "from": 0.0, "to": long}})  # fmt: skip
+        if not f.threaded:
+            void.append({"type": "void", "name": f"path {f.name}",
+                         "cylinder": {**wide, "from": long, "to": long + reach}})  # fmt: skip
+        void.append({"type": "void", "name": f.name,
+                     "cylinder": {**axis, "radius": 0.5 * f.hole, "from": -reach,
+                                  "to": long}})  # fmt: skip
+    if problem.obstacles is not None:
+        void.insert(0, {"type": "void", "name": "obstacles", "file": str(problem.obstacles)})
+    conditions = [{"type": "fixed", "name": "bolts", "names": [f.name for f in problem.fixed]}]
+    for c in problem.components:
+        own = [f.name for f in c.fasteners]
+        conditions.append({"type": "mass", "name": c.name, "value": c.mass * 1e-3,
+                           "at": c.position.tolist(), "names": own})  # fmt: skip
+    cases = {name: [{"type": "gravity", "value": (GRAVITY * factor * np.eye(3)[a]).tolist()}]
+             for a, (name, factor) in enumerate(zip("xyz", problem.factors, strict=True))
+             if factor}  # fmt: skip
+    m = problem.material
+    size = high - low
+    shape = np.maximum(np.round(size / float(voxel)), 1).astype(int)
+    return StiffnessPart(size, shape, conditions, young=m["young"], poisson=m["poisson"],
+                         density=m["density"] * 1e-12, cases=cases if loads else None,
+                         zones=[*zones, *solid, *planes, *void], origin=low)  # fmt: skip
+
+
 # -- the check of a design ------------------------------------------------------------------------
 
 
@@ -752,6 +837,7 @@ __all__ = [
     "Fastener",
     "bracket_model",
     "check_design",
+    "design_part",
     "find_bore",
     "read_problem",
 ]

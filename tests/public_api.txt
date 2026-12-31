@@ -4766,6 +4766,7 @@ morphogen.interop.t2s.THREAD
 morphogen.interop.t2s.TOUCH
 morphogen.interop.t2s.bracket_model(problem, body, bores, *, size=None, order=2, loading_size=None)
 morphogen.interop.t2s.check_design(problem, design, *, size=None, order=2, loading_size=None, solver='auto', modes=3, analysis=True)
+morphogen.interop.t2s.design_part(problem, voxel, *, margin=10.0, lower=None, upper=None, depth=None, wall=0.4, loads=True, zones=())
 morphogen.interop.t2s.find_bore(body, fastener)
 morphogen.interop.t2s.read_problem(path)
 morphogen.interop.vimseo.DENSITIES
@@ -11192,6 +11193,7 @@ morphogen.optimization: ConductionBound
 morphogen.optimization: Coverage
 morphogen.optimization: DensityFilter
 morphogen.optimization: DensityLaw
+morphogen.optimization: DesignBody
 morphogen.optimization: FractureDesign
 morphogen.optimization: GridPart
 morphogen.optimization: HeatDesign
@@ -11203,10 +11205,16 @@ morphogen.optimization: MorphingDesign
 morphogen.optimization: MorphingOptimization
 morphogen.optimization: MorphingTarget
 morphogen.optimization: PeriodicCell
+morphogen.optimization: StiffnessBound
+morphogen.optimization: StiffnessDesign
+morphogen.optimization: StiffnessOptimization
+morphogen.optimization: StiffnessPart
+morphogen.optimization: StiffnessState
 morphogen.optimization: Symmetry
 morphogen.optimization: UnitDesign
 morphogen.optimization: UnitOptimization
 morphogen.optimization: UnitSet
+morphogen.optimization: Zone
 morphogen.optimization: cell_frame
 morphogen.optimization: cell_joint
 morphogen.optimization: conduction_bound
@@ -11219,10 +11227,12 @@ morphogen.optimization: heaviside
 morphogen.optimization: initial_density
 morphogen.optimization: load_heat_config
 morphogen.optimization: load_optimization_config
+morphogen.optimization: load_stiffness_config
 morphogen.optimization: model_law
 morphogen.optimization: optimize_fracture
 morphogen.optimization: run_heat_design
 morphogen.optimization: run_optimization
+morphogen.optimization: run_stiffness_design
 morphogen.optimization: sample_law
 morphogen.optimization: tensor_properties
 morphogen.optimization: unit_coverage
@@ -11391,6 +11401,17 @@ morphogen.optimization.morphing.MorphingOptimization.verify(self, design, thresh
 morphogen.optimization.morphing.MorphingTarget(points, component, values, time=-1, weight=1.0)
 morphogen.optimization.morphing.STIMULI
 morphogen.optimization.morphing.hat_filter(shape, radius)
+morphogen.optimization.multigrid.ACCEPTED
+morphogen.optimization.multigrid.COARSEST
+morphogen.optimization.multigrid.GridStiffness(shape, element, held)
+morphogen.optimization.multigrid.GridStiffness.energies(self, u, v=None)
+morphogen.optimization.multigrid.GridStiffness.precondition(self, r)
+morphogen.optimization.multigrid.GridStiffness.product(self, x)
+morphogen.optimization.multigrid.GridStiffness.solve(self, b, start=None, *, tolerance=1e-08, maxiter=500)
+morphogen.optimization.multigrid.GridStiffness.update(self, scale)
+morphogen.optimization.multigrid.SERIAL
+morphogen.optimization.multigrid.STALLED
+morphogen.optimization.multigrid.brick_stiffness(spacing, poisson, young=1.0, *, incompatible=True)
 morphogen.optimization.run.DESIGNS
 morphogen.optimization.run.IMAGE_FORMATS
 morphogen.optimization.run.INTENSITY_SETTINGS
@@ -11408,6 +11429,90 @@ morphogen.optimization.shape.parameter_speed(structure, theta, step)
 morphogen.optimization.shape.shape_velocity(mesh, micro, speed=-1.0, *, weight=0.001)
 morphogen.optimization.shape.tensor_sensitivity(problem, velocity, *, relative_step=1e-06)
 morphogen.optimization.shape.volume_sensitivity(mesh, velocity, phases=None)
+morphogen.optimization.stiffness.CLOSE
+morphogen.optimization.stiffness.CUTS
+morphogen.optimization.stiffness.EMPTY
+morphogen.optimization.stiffness.GENTLE
+morphogen.optimization.stiffness.LIGHT
+morphogen.optimization.stiffness.LIMITS
+morphogen.optimization.stiffness.LOST
+morphogen.optimization.stiffness.OBJECTIVES
+morphogen.optimization.stiffness.ROUGH
+morphogen.optimization.stiffness.SHARPEN
+morphogen.optimization.stiffness.SPOILT
+morphogen.optimization.stiffness.StiffnessBound(objective, value, relaxed, density, iterations=0)
+morphogen.optimization.stiffness.StiffnessBound.gap
+morphogen.optimization.stiffness.StiffnessBound.possible
+morphogen.optimization.stiffness.StiffnessDesign(optimization, layout, density, filtered, level, state, history=<factory>, iterations=0, converged=False, time_s=0.0, bound=None)
+morphogen.optimization.stiffness.StiffnessDesign.certify(self, **options)
+morphogen.optimization.stiffness.StiffnessDesign.compliances
+morphogen.optimization.stiffness.StiffnessDesign.distance
+morphogen.optimization.stiffness.StiffnessDesign.excess
+morphogen.optimization.stiffness.StiffnessDesign.fields(self)
+morphogen.optimization.stiffness.StiffnessDesign.fraction
+morphogen.optimization.stiffness.StiffnessDesign.frequencies
+morphogen.optimization.stiffness.StiffnessDesign.joins
+morphogen.optimization.stiffness.StiffnessDesign.mass
+morphogen.optimization.stiffness.StiffnessDesign.part
+morphogen.optimization.stiffness.StiffnessDesign.summary(self)
+morphogen.optimization.stiffness.StiffnessDesign.value
+morphogen.optimization.stiffness.StiffnessOptimization(part, objective='compliance', *, limits, weights=None, penalty=3.0, filter_radius=None, projection=32.0, symmetry='', modes=4, iterations=200, tolerance=0.001, move=0.2)
+morphogen.optimization.stiffness.StiffnessOptimization.analyse(self, rho, start=None, *, penalty=None, tolerance=(1e-06, 1e-05))
+morphogen.optimization.stiffness.StiffnessOptimization.backward(self, gradient, slope)
+morphogen.optimization.stiffness.StiffnessOptimization.bound(self, *, tolerance=0.01, iterations=80)
+morphogen.optimization.stiffness.StiffnessOptimization.compliance_gradients(self, state, d_scale, d_weight)
+morphogen.optimization.stiffness.StiffnessOptimization.excess(self, state, layout)
+morphogen.optimization.stiffness.StiffnessOptimization.full_mass
+morphogen.optimization.stiffness.StiffnessOptimization.joined(self, layout)
+morphogen.optimization.stiffness.StiffnessOptimization.physical(self, x, beta)
+morphogen.optimization.stiffness.StiffnessOptimization.run(self, callback=None)
+morphogen.optimization.stiffness.StiffnessOptimization.settings(self)
+morphogen.optimization.stiffness.StiffnessOptimization.solved(self, layout, start=None, tolerance=1e-08)
+morphogen.optimization.stiffness.StiffnessOptimization.value(self, state, fraction)
+morphogen.optimization.stiffness.StiffnessOptimization.welded(self, layout, rho)
+morphogen.optimization.stiffness.VOID
+morphogen.optimization.stiffness_body.DesignBody(design)
+morphogen.optimization.stiffness_body.DesignBody.check(self, *, size=None, order=2, mesh=None, solver='auto', path=None)
+morphogen.optimization.stiffness_body.DesignBody.contains(self, points)
+morphogen.optimization.stiffness_body.DesignBody.implicit_tree(self, depth=0.0)
+morphogen.optimization.stiffness_body.DesignBody.level_set_at(self, points, reach=inf)
+morphogen.optimization.stiffness_body.DesignBody.mesh(self, size=None, order=2, *, mesher='auto')
+morphogen.optimization.stiffness_body.DesignBody.problem(self, case=None, *, size=None, order=2, mesh=None)
+morphogen.optimization.stiffness_body.DesignBody.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.optimization.stiffness_body.DesignBody.write(self, path, *, size=None, mesh=None)
+morphogen.optimization.stiffness_body.NEAR
+morphogen.optimization.stiffness_parts.KINDS
+morphogen.optimization.stiffness_parts.SHAPES
+morphogen.optimization.stiffness_parts.StiffnessPart(size, shape, conditions, *, young, poisson, density=0.0, cases=None, zones=(), origin=(0.0, 0.0, 0.0), mask=None)
+morphogen.optimization.stiffness_parts.StiffnessPart.centres(self)
+morphogen.optimization.stiffness_parts.StiffnessPart.gather(self, values)
+morphogen.optimization.stiffness_parts.StiffnessPart.image(self, values, name='density')
+morphogen.optimization.stiffness_parts.StiffnessPart.loads(self, weights)
+morphogen.optimization.stiffness_parts.StiffnessPart.mass_energies(self, u)
+morphogen.optimization.stiffness_parts.StiffnessPart.mass_product(self, weights, x)
+morphogen.optimization.stiffness_parts.StiffnessPart.n_elements
+morphogen.optimization.stiffness_parts.StiffnessPart.n_nodes
+morphogen.optimization.stiffness_parts.StiffnessPart.solve(self, scale, weights, *, modes=0, start=None, tolerance=1e-08, mode_tolerance=1e-08)
+morphogen.optimization.stiffness_parts.StiffnessPart.spread(self, values)
+morphogen.optimization.stiffness_parts.StiffnessPart.strain_energies(self, u, v=None)
+morphogen.optimization.stiffness_parts.StiffnessState(part, loads, displacements, compliances, frequencies, shapes, iterations=<factory>)
+morphogen.optimization.stiffness_parts.Zone(material, shape, name='')
+morphogen.optimization.stiffness_parts.Zone.distance(self, points)
+morphogen.optimization.stiffness_parts.Zone.drawn
+morphogen.optimization.stiffness_parts.Zone.from_config(cls, spec, base=None)
+morphogen.optimization.stiffness_parts.Zone.sides(self)
+morphogen.optimization.stiffness_parts.Zone.to_dict(self)
+morphogen.optimization.stiffness_run.BODY_FORMATS
+morphogen.optimization.stiffness_run.BRACKET
+morphogen.optimization.stiffness_run.CHECKS
+morphogen.optimization.stiffness_run.DESIGN
+morphogen.optimization.stiffness_run.IMAGE_FORMATS
+morphogen.optimization.stiffness_run.PART
+morphogen.optimization.stiffness_run.StiffnessDesignConfig(part, bracket, zones, design, bound, body, directory, name, image, surface, base, source)
+morphogen.optimization.stiffness_run.StiffnessDesignConfig.build_part(self)
+morphogen.optimization.stiffness_run.build_stiffness_design(cfg)
+morphogen.optimization.stiffness_run.load_stiffness_config(source, *, base_dir=None)
+morphogen.optimization.stiffness_run.run_stiffness_design(cfg, callback=None)
 morphogen.optimization.tobs.SLACK
 morphogen.optimization.tobs.binary_step(x, objective, constraints=(), changes=(), flips=None, *, weights=None, time_limit=60.0)
 morphogen.optimization.tobs.relaxed_changes(values, limits, relaxation)

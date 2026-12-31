@@ -110,6 +110,17 @@ def lowest_modes(stiffness, mass, count: int, precondition, *, null=None, start=
         x = np.column_stack([x, _columns(precondition, forces)])
     x = apart(x)
     x, kx, mx = _orthonormalized(x, apply_k(x), apply_m(x))
+    for _ in range(3):
+        # a heavy point mass draws nearly the same answers to all these forces, or the vectors
+        # given repeat one another: others, to forces drawn alike on all the unknowns
+        if x.shape[1] >= block:
+            break
+        more = _columns(precondition, rng.standard_normal((n, block - x.shape[1])))
+        for _ in range(2):
+            more = apart(more)
+            more = more - x @ (mx.T @ more)
+        more = _orthonormalized(more, apply_k(more), apply_m(more))
+        x, kx, mx = (np.column_stack(pair) for pair in zip((x, kx, mx), more, strict=True))
     values, turn = eigh(x.T @ kx)
     x, kx, mx = x @ turn, kx @ turn, mx @ turn
     p = kp = mp = np.zeros((n, 0))

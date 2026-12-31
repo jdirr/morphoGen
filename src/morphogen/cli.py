@@ -3033,9 +3033,53 @@ def cmd_heat_design(args) -> int:
     return 0
 
 
+def cmd_stiffness_design(args) -> int:
+    """The design of a part for its stiffness from a configuration file (a section
+    ``stiffness_design``)."""
+    from morphogen.optimization.stiffness_run import load_stiffness_config, run_stiffness_design
+
+    cfg = load_stiffness_config(args.config)
+    if args.output is not None:
+        cfg.directory = Path(args.output)
+
+    def progress(iteration, density, value):
+        log.info("iteration %d: objective %.6g", iteration, value)
+
+    def told(data) -> str:
+        parts = [f"mass {data['mass']:.6g}" if "mass" in data else f"volume {data['volume']:.6g}"]
+        parts += [f"compliance {name} {c:.6g}" for name, c in data["compliances"].items()]
+        if data["frequencies"]:
+            parts.append("frequencies " + ", ".join(f"{f:.6g}" for f in data["frequencies"][:3]))
+        return "; ".join(parts)
+
+    design, checked, outdir = run_stiffness_design(cfg, callback=progress)
+    print(f"results written to {outdir}")
+    state = "converged" if design.converged else "not converged"
+    print(
+        f"{design.iterations} iterations ({state}), {design.time_s:.1f} s; {design.fraction:.1%} "
+        "of the box"
+    )
+    print(f"solid and void: {told(design.summary())}")
+    if design.excess > 1e-3:
+        print(f"a limit is missed by {design.excess:.2%}")
+    if design.bound is not None:
+        if design.bound.possible:
+            print(
+                f"no design on this grid does better than {design.bound.value:.6g} (proved): this "
+                f"one is {design.distance:.1%} away"
+            )
+        else:
+            print("no design on this grid meets the limits (proved)")
+    if checked is not None:
+        print(f"its smooth body, {checked['nodes']} nodes: {told(checked)}")
+        if checked["excess"] > 1e-3:
+            print(f"the body misses a limit by {checked['excess']:.2%}")
+    return 0
+
+
 def cmd_optimize(args) -> int:
     """Topology optimization of a periodic cell, or the design of a part for the conduction of
-    heat, from a configuration file."""
+    heat or for its stiffness, from a configuration file."""
     from morphogen.config import read_config_file
     from morphogen.optimization.run import load_optimization_config, run_optimization
 
@@ -3044,6 +3088,8 @@ def cmd_optimize(args) -> int:
         return cmd_fracture_design(args)
     if "heat_design" in data:
         return cmd_heat_design(args)
+    if "stiffness_design" in data:
+        return cmd_stiffness_design(args)
     cfg = load_optimization_config(args.config)
     if args.output is not None:
         cfg.directory = Path(args.output)
@@ -6320,13 +6366,13 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser(
         "optimize",
         help="topology optimization of a periodic cell (inverse homogenization, FFT solver; "
-        "or the fracture design of a cell of the plane, or the design of a part for the "
-        "conduction of heat)",
+        "or the fracture design of a cell of the plane, or the design of a part for its "
+        "stiffness, its natural frequencies, or the conduction of heat)",
     )
     p.add_argument(
         "config",
-        help="configuration file with an 'optimization', 'fracture_design' or 'heat_design' "
-        "section",
+        help="configuration file with an 'optimization', 'fracture_design', 'heat_design' or "
+        "'stiffness_design' section",
     )
     p.add_argument("-o", "--output", help="output directory (overrides outputs.directory)")
     p.add_argument("--seed", type=int, help="seed (random initial designs)")

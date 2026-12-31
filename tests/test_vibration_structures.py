@@ -8,6 +8,7 @@ import json
 
 import numpy as np
 import pytest
+import scipy.linalg
 import scipy.sparse as sp
 from scipy.optimize import brentq
 from scipy.sparse.linalg import splu
@@ -90,6 +91,21 @@ def test_lowest_modes_of_a_discrete_laplacian():
     np.testing.assert_allclose(x.sum(axis=0), 0.0, atol=1e-8)
     with pytest.raises(ValueError, match="modes of a model"):
         lowest_modes(sp.identity(3), sp.identity(3), 4, lambda r: r)
+
+
+def test_lowest_modes_from_repeated_vectors_and_a_heavy_node():
+    """A start whose vectors repeat one another, and a mass that outweighs all the others: the
+    block is filled again, and no mode is missed."""
+    k = _laplacian(9, free=False)[0]
+    n = k.shape[0]
+    weight = np.ones(n)
+    weight[n // 2] = 1e9
+    m = sp.diags(weight).tocsr()
+    exact = 1.0 / scipy.linalg.eigh(m.toarray(), k.toarray(), eigvals_only=True)[::-1][:4]
+    one = np.ones((n, 1))
+    values, x, _ = lowest_modes(k, m, 4, splu(k.tocsc()).solve, start=np.repeat(one, 4, axis=1))
+    np.testing.assert_allclose(values, exact, rtol=1e-6)
+    np.testing.assert_allclose(x.T @ (m @ x), np.eye(4), atol=1e-6)
 
 
 # -- closed forms ----------------------------------------------------------------------------------

@@ -751,6 +751,52 @@ drawings solved, the law of the cells), `history.csv` and the images; `<name>.vt
 a CAD file, whose cells cannot be drawn. The `optimization` of a cell takes no voxels held: they are
 in the Python interface (`held_solid`, `held_void` of `CellOptimization`).
 
+The parts designed for their stiffness
+([design.md](design.md#parts-designed-for-their-stiffness)) are run by `morphogen optimize` from a
+section `stiffness_design`:
+
+```yaml
+stiffness_design:
+  size: [60, 36, 10]         # a box and its voxels; origin: its lowest corner
+  grid: [50, 30, 8]
+  young: 68900
+  poisson: 0.33
+  density: 2.7e-9            # for a mass, a frequency or gravity
+  zones:                     # solid or void: box, sphere, cylinder (with inner, from, to), beyond
+                             # (point, normal), file or outside (a CAD file); the last one wins
+    - {type: solid, name: boss, cylinder: {center: [6, 18, 0], axis: z, radius: 6}}
+    - {type: void, name: bolt, cylinder: {center: [6, 18, 0], axis: z, radius: 3}}
+  conditions:                # required: fixed, force, traction, pressure, gravity, mass, on a plane,
+    - {type: fixed, names: [bolt]}       # a box, a sphere, a normal or the names of zones
+    - {type: mass, plane: {x: max}, value: 2.0e-4, at: [70, 18, 5]}
+  cases:                     # optional: the loads that do not act together, by name
+    push: [{type: force, plane: {x: max}, value: [0, 0, -50]}]
+  objective: mass            # compliance (default), frequency or mass
+  limits: {frequency: 300, compliance: {push: 5}}      # at least one: mass, volume_fraction,
+                             # frequency, compliance (a value, or one for each case)
+  # weights: {push: 1}       # of the cases in the objective compliance
+  symmetry: y                # the design the same on both sides of the middle plane
+  filter_radius: 3.0         # a length (2 voxels by default)
+  iterations: 200            # and penalty, projection, modes, move, tolerance
+  bound: {tolerance: 1.0e-2, iterations: 80}    # or true; none by default: it takes about as
+                             # long as the design
+  body: {size: 2.5}          # the smooth body meshed and solved again (true by default); its order,
+                             # its mesher (mmg or stuffing)
+outputs:
+  directory: out/bracket
+  name: bracket
+  image: [vti]               # layout, density and zones
+  body: [stl, step]          # the surface of the smooth body
+```
+
+A section `bracket` stands for the part of a problem of NASA's challenge
+([interop.md](interop.md)): `problem` (its file), `voxel`, and optionally `margin`, `lower`,
+`upper`, `depth`, `wall` and `loads`.
+
+Results: `stiffness_design.json` (settings, mass, compliances, frequencies, bound, the body solved
+again), `history.csv`, the images, `<name>.stl` or `.step`, and `<name>_body.vtu` with the
+displacements, the stresses and the modes.
+
 Laser-architectured sheets have their own configuration files (`morphogen laser`,
 [laser.md](laser.md)): a `laser_sheet` section (the material, a preset or a mapping
 `preset` + changes; the `treatment` and its `alloying`; the `configuration`, single or
@@ -889,7 +935,7 @@ learning:
 | `morphogen template [NAME] [-o FILE]` | example configurations |
 | `morphogen info` | versions, threads, models, the GPU (or why none is usable) |
 | `morphogen doctor [NAME ...] [--quick] [--json]` | the programs (MMG, CalculiX, ParaView, Code_Aster, OpenSG, OpenFOAM, OpenRadioss, MPI, AMITEX_FFTP, MFront, Blender, ffmpeg) and the Python packages (the extras, MGIS, FEniCSx, mpi4py, h5py) that morphoGen uses when they are installed: each one found or missing, where, its version, an environment variable that names nothing, how to install it; `NAME`: only these, with the exit status 1 when one is missing; `--quick`: without running the programs or importing the packages ([installation](installation.md#check-the-installation)) |
-| `morphogen optimize CONFIG [-o DIR] [--seed S]` | topology optimization of a periodic cell (`optimization`), a cell designed for its fracture (`fracture_design`), a part designed for the conduction of heat (`heat_design`) |
+| `morphogen optimize CONFIG [-o DIR] [--seed S]` | topology optimization of a periodic cell (`optimization`), a cell designed for its fracture (`fracture_design`), a part designed for the conduction of heat (`heat_design`) or for its stiffness (`stiffness_design`) |
 | `morphogen laser CONFIG [-o DIR] [--seed S] [--evaluations N] [--no-optimization] [--json]` | laser-architectured sheet: the treatment of its pattern, its tensile test, the reference patterns and the optimization of the laser path |
 | `morphogen lattice CONFIG [-o DIR] [--iterations N] [--no-optimization] [--json]` | lattice structure of struts (a section `lattice`): its frame of beams with stiffened joints, solved whole or cell by cell, the optimization of its radii and the stiffness of its periodic cell ([lattice structures](lattices.md)) |
 | `morphogen alloy ALLOY [--config DIR] [--homogenize] [--shape N] [--seed S] [--json FILE]` | the scales of an alloy described by a tool of alloy design (`.json`, `.yaml`: its phases, fractions, radii and elastic constants; `morphogen.interop.alloys`): the configuration of each scale for `morphogen run`, and their effective elasticity by FFT beside the modulus predicted |

@@ -270,3 +270,38 @@ def test_the_table_of_bolts():
             assert nominal == pytest.approx(25.4 * (0.060 + 0.013 * int(size[1:])))
         if normal is not None:
             assert nominal < normal < loose < 1.6 * nominal and normal < head
+
+
+def test_the_part_to_design_for_a_problem(tmp_path):
+    problem = t2s.read_problem(problem_of(tmp_path / "case"))
+    part = t2s.design_part(problem, 1.0, margin=8.0, upper=(None, None, 12.0),
+                           depth={"F0": 8.0, "F1": 8.0})  # fmt: skip
+    # from the plane of the bolts that hold it, 8 mm around them, up to 12 mm
+    assert part.origin == pytest.approx((0, 0, 0)) and part.size == pytest.approx((50, 30, 12))
+    assert part.shape == (50, 30, 12)
+    assert part.density == pytest.approx(2.7e-9) and part.case_names == ("x", "z")
+    x = part.centres()
+
+    def ring(x0, y0):
+        return np.hypot(x[..., 0] - x0, x[..., 1] - y0)
+
+    for x0, y0 in HELD:  # a boss of 8 mm around a hole, and nothing above it
+        r, z = ring(x0, y0), x[..., 2]
+        assert part.solid[(r > HOLE) & (r < 3.9) & (z < 8)].all()
+        assert not part.inside[(r < HOLE) | ((r < 3.9) & (z > 8))].any()
+    # the component stands on the plate, at 8 mm: nothing of the bracket in it
+    assert not part.inside[(x[..., 0] > 34) & (x[..., 2] > 8)].any()
+    for x0, y0 in CARRYING:  # threads of three diameters are deeper than the plate
+        assert not part.inside[ring(x0, y0) < 2.0].any()
+        assert part.solid[(ring(x0, y0) > 2.0) & (ring(x0, y0) < 3.9) & (x[..., 2] < 8)].all()
+    ((mass, link),) = part.carried
+    assert mass == pytest.approx(5e-4) and link.point == pytest.approx([42, 15, 14])
+    # its weights: 30 g on the component, and on the part
+    assert part.accelerations[:, 0] == pytest.approx([30 * t2s.GRAVITY, 0, 0])
+    assert part.forces.sum(axis=0)[2, 1] == pytest.approx(-30 * t2s.GRAVITY * 5e-4)
+    light = t2s.design_part(problem, 2.0, loads=False)
+    assert light.case_names == () and light.size[2] == pytest.approx(8.0)
+    with pytest.raises(ValueError, match="no bolt named X"):
+        t2s.design_part(problem, 1.0, depth={"X": 1})
+    with pytest.raises(ValueError, match="leave no box"):
+        t2s.design_part(problem, 1.0, lower=(0, 0, 9))

@@ -2,7 +2,8 @@
 
 Architected materials are designed as much as they are drawn at random: assemblies of
 compatible building blocks, strut lattices with defects and their rigidity, periodic
-cells optimized for their homogenized properties, holes shaped on their exact geometry,
+cells optimized for their homogenized properties, whole parts designed for the conduction of
+heat or for their stiffness and their frequencies, holes shaped on their exact geometry,
 and the patterns a periodic material may take after buckling. The designs are
 microstructures like the others: they are meshed, homogenized and exported.
 
@@ -420,6 +421,65 @@ print(cell_joint(a, b, "x").efficiency)  # 0.97; 0.02 without the frame
 `held_solid` and `held_void` work with every method of `CellOptimization`, and count in the volume
 fraction. From a configuration file: `morphogen template optimize_heat_sink -o sink.yaml`, then
 `morphogen optimize sink.yaml` ([configuration.md](configuration.md)).
+
+## Parts designed for their stiffness
+
+`morphogen.optimization.StiffnessOptimization` places the material of a part so that it is as stiff
+as its mass allows, as light as its first frequency and its deflections allow, or so that its first
+frequency is as high as can be, with the masses that it carries. The design is solid or void on the
+voxels of a box. It comes with a proved bound, the value that no other design on these voxels can
+pass, and with a smooth body that is meshed and solved again ([theory notes](theory.md) §447).
+
+```python
+from morphogen.optimization import StiffnessOptimization, StiffnessPart
+
+bolt = {"center": [6, 12, 0], "axis": "z"}
+part = StiffnessPart(
+    (60, 24, 24),  # mm, and its voxels
+    (30, 12, 12),
+    [
+        {"type": "fixed", "names": ["bolt"]},
+        {"type": "mass", "plane": {"x": "max"}, "box": [[60, 6, 0], [60, 18, 12]],
+         "value": 5e-4, "at": [75, 12, 6]},
+    ],
+    young=68900, poisson=0.33, density=2.7e-9,  # MPa, t/mm3
+    zones=[
+        {"type": "solid", "name": "boss", "cylinder": {**bolt, "radius": 6}},
+        {"type": "void", "name": "bolt", "cylinder": {**bolt, "radius": 3}},
+    ],
+)  # fmt: skip
+study = StiffnessOptimization(part, "frequency", limits={"volume_fraction": 0.3}, symmetry="y")
+design = study.run()  # 35 s
+print(design.frequencies[0], design.mass)  # 367 Hz, 27.7 g
+design.certify(iterations=40)
+print(design.bound.value, design.distance)  # no design passes 430 Hz: this one is 15 % away
+print(design.body.check(size=3.0))  # its smooth body: 355 Hz
+design.body.write("bracket.step")  # or .stl
+```
+
+* **The part** is a box. Zones say where the material must be and where it may not go: boxes, spheres,
+  cylinders, what lies beyond a plane, the solids of a CAD file (`file`) or what is outside of them
+  (`outside`). The last zone wins.
+* **The conditions** are those of the [parts from CAD files](structures.md), on the faces of the box or
+  of the zones by their `names`: supports, forces, pressures, gravity, carried masses. Loads that do
+  not act together go in `cases`.
+* **The objective** is `compliance`, `frequency` or `mass`; the `limits` are `mass` or
+  `volume_fraction`, `frequency` and `compliance`. The compliance of a force $F$ is $F$ times the
+  deflection of its point: a deflection under 0.1 mm for 50 N is `limits={"compliance": 5}`.
+* **`filter_radius`** sets the thickness of the members, 2 voxels by default; 3 often gives a better
+  design as well as thicker webs.
+
+Four habits spare surprises:
+
+* give at least three or four voxels to the height and the diameter of the bores that hold the part;
+* keep a margin on a frequency, 1 or 2 % on fine voxels: the smooth body is not the voxels;
+* read the stresses of `design.body.check()`: the design does not limit them;
+* heed the warning of a design that loses more than 10 % when it becomes solid and void: its
+  members are too thin for the grid.
+
+From a configuration file: `morphogen template optimize_bracket -o bracket.yaml`, then
+`morphogen optimize bracket.yaml` ([configuration.md](configuration.md)). The brackets of NASA's
+challenge give their part directly ([interoperability](interop.md)).
 
 ## Inverse design of active structures
 

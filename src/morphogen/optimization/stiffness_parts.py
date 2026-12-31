@@ -1,0 +1,565 @@
+"""The parts designed for their stiffness (:mod:`morphogen.optimization.stiffness`): a box cut
+into voxels, where the material may go, must go or may not go, what holds the part, the loads
+of its cases and the masses that it carries.
+
+**The grid** (:class:`StiffnessPart`): bricks of 8 nodes with incompatible modes, of an
+isotropic solid (:mod:`morphogen.optimization.multigrid`). A layer of one voxel already bends
+as a beam, but a voxel is a coarse drawing of a bore or of an oblique face: the design ends on
+a finer mesh of its own shape.
+
+**The zones** (:class:`Zone`) say what the design may not change. A ``solid`` one is always
+material (the boss of a bolt, a pad), a ``void`` one never is (a bore, an obstacle, the way of a
+tool). A voxel belongs to a zone when its centre does, and to the last one that holds it. Their
+shapes: a ``box``, a ``sphere``, a ``cylinder`` (with an ``inner`` radius, a tube; from one
+distance to another along its axis), what lies beyond a plane (``beyond``), the solids of a CAD
+``file``, or all that is ``outside`` of them (a void one then leaves the design the volume that the
+file draws).
+
+**The conditions** are those of :mod:`morphogen.structures.conditions`, on the faces of the
+voxels between the part and what is not it: selected by a ``plane``, a ``box``, a ``sphere``, a
+``normal``, or by the ``names`` of zones (the faces that a void zone leaves in the part, or
+those of a solid zone). ``fixed`` holds; ``force``, ``traction``, ``pressure`` and ``gravity``
+load; ``mass`` is carried, joined as in :mod:`morphogen.structures.connections`. The voxels that
+bear a load or a mass are kept solid: there would be nothing to load otherwise. The loads may
+come in several ``cases``, each solved apart; those among the conditions act in all of them.
+
+**Units.** Any consistent ones: with MPa, mm and t/mm³, forces are in newtons, masses in tonnes
+and frequencies in hertz.
+"""
+
+from __future__ import annotations
+
+import itertools
+from dataclasses import dataclass, field, replace
+from functools import cached_property
+from pathlib import Path
+
+import numpy as np
+from numba import njit, prange
+
+from morphogen.homogenization.eigen import lowest_modes
+from morphogen.optimization.multigrid import CORNERS, GridStiffness, _energies, brick_stiffness
+from morphogen.structures.conditions import PLANE_TOLERANCE, Condition, _in_box, _on_plane
+from morphogen.structures.connections import connect
+
+__all__ = ["StiffnessPart", "StiffnessState", "Zone"]
+
+#: The keys of the shapes of a zone (one of them)
+SHAPES = ("box", "sphere", "cylinder", "beyond", "file", "outside", "solid")
+#: The conditions that a grid takes
+KINDS = ("fixed", "force", "traction", "pressure", "gravity", "mass")
+
+
+@njit(cache=True, parallel=True)
+def _multiply_mass(shape, scale, element, x, out):
+    """``out = M x`` (n, 3) for elements of the matrices ``scale[e] element`` (8 x 8), the same
+    for the three components."""
+    nx, ny, nz = shape
+    sy, sx = nz + 1, (ny + 1) * (nz + 1)
+    for i in prange(nx + 1):
+        for j in range(ny + 1):
+            for k in range(nz + 1):
+                node = i * sx + j * sy + k
+                s0 = s1 = s2 = 0.0
+                for a in range(8):
+                    ei, ej, ek = i - (a >> 2), j - ((a >> 1) & 1), k - (a & 1)
+                    if ei < 0 or ej < 0 or ek < 0 or ei >= nx or ej >= ny or ek >= nz:
+                        continue
+                    s = scale[(ei * ny + ej) * nz + ek]
+                    if s == 0.0:
+                        continue
+                    first = ei * sx + ej * sy + ek
+                    for b in range(8):
+                        other = first + (b >> 2) * sx + ((b >> 1) & 1) * sy + (b & 1)
+                        w = s * element[a, b]
+                        s0 += w * x[other, 0]
+                        s1 += w * x[other, 1]
+                        s2 += w * x[other, 2]
+                out[node, 0], out[node, 1], out[node, 2] = s0, s1, s2
+
+
+# -- the zones ------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Zone:
+    """What the design may not change (see the module): ``material``, whether it is solid or
+    void there; its ``shape``, a mapping of one of the keys of :data:`SHAPES`; a ``name``, by
+    which the conditions select its faces::
+
+        {"box": [[0, 0, 0], [10, 10, 2]]}
+        {"sphere": {"center": [0, 0, 0], "radius": 5}}
+        {"cylinder": {"center": [8, 8, 0], "axis": "z", "radius": 4, "inner": 2, "from": 0,
+                      "to": 6}}
+        {"beyond": {"point": [0, 0, 0], "normal": [0, 0, -1]}}     # where the normal points
+        {"file": "obstacles.step", "unit": "millimeter"}
+        {"outside": "space.step"}
+    """
+
+    material: bool
+    shape: dict
+    name: str = ""
+
+    @classmethod
+    def from_config(cls, spec, base=None) -> Zone:
+        """A zone of a mapping: ``type`` (``solid`` or ``void``), ``name`` and its shape, the
+        path of a file relative to the folder ``base``."""
+        if isinstance(spec, Zone):
+            return spec
+        spec = dict(spec)
+        kind, name = spec.pop("type", None), str(spec.pop("name", "") or "")
+        if kind not in ("solid", "void"):
+            raise ValueError(f"zone {name}: type, solid or void")
+        for key in ("file", "outside"):
+            if key in spec and base is not None and not Path(spec[key]).is_absolute():
+                spec[key] = str(Path(base) / spec[key])
+        return cls(kind == "solid", spec, name)
+
+    def __post_init__(self):
+        given = [k for k in SHAPES if k in self.shape]
+        extra = set(self.shape) - set(given) - ({"unit"} if self.drawn else set())
+        if len(given) != 1 or extra:
+            raise ValueError(f"zone {self.name}: a shape among {', '.join(SHAPES)}, got "
+                             f"{', '.join(sorted(self.shape)) or 'none'}")  # fmt: skip
+
+    @property
+    def drawn(self) -> bool:
+        """Whether its shape is that of the solids of a CAD file."""
+        return any(k in self.shape for k in ("file", "outside", "solid"))
+
+    def sides(self) -> dict:
+        """The smooth surfaces that bound it: functions of points (... x 3), negative inside, whose
+        largest is its own, by the names of its sides."""
+        from morphogen.structures.conditions import _direction
+
+        kind = next(k for k in SHAPES if k in self.shape)
+        spec = self.shape[kind]
+
+        def plane(normal, point):
+            normal, point = np.asarray(normal, dtype=float), np.asarray(point, dtype=float)
+            return lambda x: (x - point) @ normal
+
+        if kind == "box":
+            low, high = np.asarray(spec, dtype=float)
+            unit = np.eye(3)
+            return {**{f"{'xyz'[a]}0": plane(-unit[a], low) for a in range(3)},
+                    **{f"{'xyz'[a]}1": plane(unit[a], high) for a in range(3)}}  # fmt: skip
+        if kind == "sphere":
+            centre, radius = np.asarray(spec["center"], dtype=float), float(spec["radius"])
+            return {"": lambda x: np.linalg.norm(x - centre, axis=-1) - radius}
+        if kind == "beyond":
+            normal = np.asarray(_direction(spec["normal"], "beyond"))
+            return {"": plane(-normal, spec["point"])}
+        if kind == "outside":
+            return {"": lambda x: -self._solid_distance(x)}
+        if kind != "cylinder":
+            return {"": self._solid_distance}
+        if extra := set(spec) - {"center", "axis", "radius", "inner", "from", "to"}:
+            raise ValueError(f"zone {self.name}: cylinder: unknown keys {sorted(extra)}")
+        axis = np.asarray(_direction(spec.get("axis", "z"), "cylinder"))
+        centre = np.asarray(spec["center"], dtype=float)
+
+        def radial(x):
+            y = x - centre
+            return np.linalg.norm(y - (y @ axis)[..., None] * axis, axis=-1)
+
+        out = {"": lambda x: radial(x) - float(spec["radius"])}
+        if spec.get("inner"):
+            out["inner"] = lambda x: float(spec["inner"]) - radial(x)
+        if spec.get("from") is not None:
+            out["from"] = plane(-axis, centre + float(spec["from"]) * axis)
+        if spec.get("to") is not None:
+            out["to"] = plane(axis, centre + float(spec["to"]) * axis)
+        return out
+
+    def distance(self, points) -> np.ndarray:
+        """The signed distance of points (... x 3) to its boundary, negative inside; exact near the
+        boundary, and a lower bound beyond the edges of a cylinder or of a box (for a CAD file, the
+        points of a regular grid, nx x ny x nz x 3)."""
+        x = np.asarray(points, dtype=float)
+        return np.max([side(x) for side in self.sides().values()], axis=0)
+
+    @cached_property
+    def _surface(self):
+        """The closed triangles of the solids of its CAD file."""
+        if "solid" in self.shape:
+            return self.shape["solid"]
+        from morphogen.io.cad import read_cad
+
+        path = self.shape.get("file") or self.shape["outside"]
+        return read_cad(path, unit=self.shape.get("unit", "millimeter")).surface
+
+    def _solid_distance(self, x) -> np.ndarray:
+        """That to the solids of a CAD file, for the points of a regular grid (nx x ny x nz x
+        3)."""
+        from morphogen.domain import Domain, Grid
+        from morphogen.mesh.distance import signed_distance_grid
+
+        if x.ndim != 4 or min(x.shape[:3]) < 2:
+            raise ValueError(f"zone {self.name}: the distance to a CAD file, at the points of a "
+                             "grid")  # fmt: skip
+        spacing = np.array([x[1, 0, 0, 0] - x[0, 0, 0, 0], x[0, 1, 0, 1] - x[0, 0, 0, 1],
+                            x[0, 0, 1, 2] - x[0, 0, 0, 2]])  # fmt: skip
+        shape = x.shape[:3]
+        box = Domain(size=tuple(spacing * shape), origin=tuple(x[0, 0, 0] - 0.5 * spacing),
+                     periodic=False)  # fmt: skip
+        grid = Grid(box, shape)
+        return signed_distance_grid(self._surface, grid)
+
+    def to_dict(self) -> dict:
+        shape = {k: v for k, v in self.shape.items() if k != "solid"}
+        return {"type": "solid" if self.material else "void", "name": self.name, **shape}
+
+
+# -- the part -------------------------------------------------------------------------------------
+
+
+@dataclass
+class StiffnessState:
+    """A part solved (:meth:`StiffnessPart.solve`): the ``displacements`` of its cases (n x 3 x
+    c), their ``compliances`` (the work of the loads), the ``frequencies`` and the ``shapes``
+    of its lowest modes (n x 3 x m, of unit mass); the ``iterations`` of the solutions."""
+
+    part: StiffnessPart = field(repr=False)
+    loads: np.ndarray = field(repr=False)
+    displacements: np.ndarray = field(repr=False)
+    compliances: np.ndarray
+    frequencies: np.ndarray
+    shapes: np.ndarray = field(repr=False)
+    iterations: dict = field(default_factory=dict)
+
+
+class StiffnessPart:
+    """A box of edges ``size`` from its lower corner ``origin``, cut into ``shape`` voxels of a
+    solid of ``young`` modulus, ``poisson`` ratio and ``density`` (see the module), with its
+    ``zones`` (:class:`Zone` or their mappings), its ``conditions`` and the ``cases`` of its
+    loads (a mapping of names to lists of loads; without it, the loads among the conditions
+    make one case). ``mask``: the voxels that belong to the part (all by default)."""
+
+    def __init__(self, size, shape, conditions, *, young: float, poisson: float,
+                 density: float = 0.0, cases=None, zones=(), origin=(0.0, 0.0, 0.0),
+                 mask=None):  # fmt: skip
+        self.size = tuple(float(v) for v in size)
+        self.shape = tuple(int(n) for n in shape)
+        self.origin = tuple(float(v) for v in origin)
+        if len(self.size) != 3 or len(self.shape) != 3 or not min(self.size) > 0:
+            raise ValueError("size and shape: three positive edges and their voxels")
+        if min(self.shape) < 1:
+            raise ValueError("shape: one voxel at least along each axis")
+        if not young > 0 or not -1.0 < poisson < 0.5 or density < 0:
+            raise ValueError("young > 0, -1 < poisson < 1/2, density >= 0")
+        self.young, self.poisson, self.density = float(young), float(poisson), float(density)
+        self.spacing = tuple(s / n for s, n in zip(self.size, self.shape, strict=True))
+        self.voxel = float(np.prod(self.spacing))
+        self.zones = tuple(Zone.from_config(z) for z in zones)
+        names = [z.name for z in self.zones if z.name]
+        if len(set(names)) != len(names):
+            raise ValueError("zones: names of their own")
+        self._mark(mask)
+        self._boundary()
+        self.conditions = [Condition.from_config(c, k) for k, c in enumerate(conditions)]
+        given = {} if cases is None else dict(cases)
+        self.cases = {str(name): [Condition.from_config(c, k) for k, c in enumerate(loads)]
+                      for name, loads in given.items()}  # fmt: skip
+        self._apply()
+
+    # -- the grid ----------------------------------------------------------------------------
+
+    @property
+    def n_elements(self) -> int:
+        return int(np.prod(self.shape))
+
+    @property
+    def n_nodes(self) -> int:
+        return int(np.prod(np.array(self.shape) + 1))
+
+    def centres(self) -> np.ndarray:
+        """The centres of the voxels (nx x ny x nz x 3)."""
+        axes = [o + (np.arange(n) + 0.5) * h
+                for n, h, o in zip(self.shape, self.spacing, self.origin, strict=True)]  # fmt: skip
+        return np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1)
+
+    @cached_property
+    def nodes(self) -> np.ndarray:
+        axes = [o + np.arange(n + 1) * h
+                for n, h, o in zip(self.shape, self.spacing, self.origin, strict=True)]  # fmt: skip
+        return np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1).reshape(-1, 3)
+
+    def _mark(self, mask) -> None:
+        """The voxels of the part (``inside``), those always ``solid``, and the zone of each
+        (-1: none)."""
+        self.inside = np.ones(self.shape, dtype=bool) if mask is None else np.array(mask) > 0
+        if self.inside.shape != self.shape:
+            raise ValueError("mask: an image of the shape of the grid")
+        self.solid = np.zeros(self.shape, dtype=bool)
+        self.zone = np.full(self.shape, -1, dtype=np.int64)
+        x = self.centres()
+        for k, z in enumerate(self.zones):
+            own = z.distance(x) <= 0.0
+            self.zone[own] = k
+            self.solid[own], self.inside[own] = z.material, z.material
+        if not self.inside.any():
+            raise ValueError("a part with a voxel at least")
+
+    def _boundary(self) -> None:
+        """The faces of the voxels between the part and what is not it: their nodes (k x 4), the
+        voxel and the zone behind each, their normals and areas."""
+        strides = np.array([(self.shape[1] + 1) * (self.shape[2] + 1), self.shape[2] + 1, 1])
+        padded = np.pad(self.inside, 1)
+        zones = np.pad(self.zone, 1, constant_values=-1)
+        inner = (slice(1, -1),) * 3
+        faces, cells, behind, normals, areas = [], [], [], [], []
+        across = np.array(list(itertools.product((0, 1), repeat=2)))
+        for axis in range(3):
+            others = [a for a in range(3) if a != axis]
+            for side in (0, 1):
+                beyond = np.roll(padded, 1 - 2 * side, axis=axis)[inner]
+                own = np.argwhere(self.inside & ~beyond)
+                offsets = np.zeros((4, 3), dtype=np.int64)
+                offsets[:, axis] = side
+                offsets[:, others] = across
+                faces.append((own[:, None, :] + offsets[None]) @ strides)
+                cells.append(own)
+                behind.append(np.roll(zones, 1 - 2 * side, axis=axis)[inner][tuple(own.T)])
+                normal = np.zeros(3)
+                normal[axis] = 2 * side - 1
+                normals.append(np.broadcast_to(normal, own.shape))
+                areas.append(np.full(len(own), self.voxel / self.spacing[axis]))
+        self.faces, self.face_cells = np.concatenate(faces), np.concatenate(cells)
+        self._behind, self._normals = np.concatenate(behind), np.concatenate(normals)
+        self._areas = np.concatenate(areas)
+
+    def _selected(self, condition: Condition) -> np.ndarray:
+        """The faces that a condition acts on."""
+        where, label = condition.where, condition.label
+        spec = {k for k, v in where.to_dict().items() if v is not None}
+        if extra := spec - {"names", "plane", "box", "sphere", "normal", "angle"}:
+            raise ValueError(
+                f"{label}: a grid selects its faces by the names of zones, plane, box, sphere and "
+                f"normal, not by {', '.join(sorted(extra))}"
+            )
+        lower = np.asarray(self.origin)
+        upper = lower + np.asarray(self.size)
+        slack = PLANE_TOLERANCE * float(np.linalg.norm(upper - lower))
+        points = self.nodes[self.faces]
+        mask = np.ones(len(points), dtype=bool)
+        if where.names is not None:
+            known = {z.name: k for k, z in enumerate(self.zones) if z.name}
+            if missing := sorted(set(where.names) - set(known)):
+                raise ValueError(f"{label}: no zone named {', '.join(missing)}")
+            own = [known[n] for n in where.names]
+            mask &= (np.isin(self._behind, own)
+                     | np.isin(self.zone[tuple(self.face_cells.T)], own))  # fmt: skip
+        if where.plane is not None:
+            mask &= np.all(_on_plane(points, where.plane, lower, upper, slack), axis=1)
+        if where.box is not None:
+            mask &= np.all(_in_box(points, where.box, slack), axis=1)
+        if where.sphere is not None:
+            gap = np.linalg.norm(points - np.asarray(where.sphere["center"]), axis=2)
+            mask &= np.all(gap <= float(where.sphere["radius"]) + slack, axis=1)
+        if where.normal is not None:
+            direction = np.asarray(where.normal) / np.linalg.norm(where.normal)
+            mask &= self._normals @ direction >= np.cos(np.radians(where.angle))
+        if not mask.any():
+            raise ValueError(f"{label}: the selection ({where.describe()}) holds no face of the "
+                             "part (whole faces of its voxels)")  # fmt: skip
+        return mask
+
+    # -- the conditions ----------------------------------------------------------------------
+
+    def _connection(self, condition: Condition, chosen):
+        points = 0.5 + np.array(list(itertools.product((-1, 1), repeat=2))) / (2.0 * np.sqrt(3.0))
+        corners = np.array(list(itertools.product((0, 1), repeat=2)))
+        shapes = np.prod(np.where(corners[None] == 1, points[:, None], 1.0 - points[:, None]),
+                         axis=2)  # fmt: skip
+        areas = np.repeat(self._areas[chosen][:, None] / 4.0, 4, axis=1)
+        return connect(self.nodes, self.faces[chosen], shapes, areas, condition.at)
+
+    def _apply(self) -> None:
+        """What is held, what is carried and the loads of the cases."""
+        n = self.n_nodes
+        held = np.zeros((n, 3), dtype=bool)
+        self.carried, common = [], []
+        for c in [*self.conditions, *(c for loads in self.cases.values() for c in loads)]:
+            if c.kind not in KINDS:
+                raise ValueError(f"{c.label}: a grid takes {', '.join(KINDS)}, not {c.kind}")
+        for name, loads in self.cases.items():
+            if bad := [c.label for c in loads if c.kind in ("fixed", "mass")]:
+                raise ValueError(f"case {name}: {', '.join(bad)}: among the conditions, which hold "
+                                 "for all the cases")  # fmt: skip
+        for c in self.conditions:
+            if c.kind == "fixed":
+                nodes = self.faces[self._selected(c)]
+                for axis in c.components:
+                    held[nodes, axis] = True
+            elif c.kind == "mass":
+                chosen = self._selected(c)
+                self._keep(chosen)
+                self.carried.append((float(c.value), self._connection(c, chosen)))
+            else:
+                common.append(c)
+        if not held.any():
+            raise ValueError("a part held: a condition fixed")
+        self.held = held
+        cases = self.cases if self.cases else ({"loads": []} if common else {})
+        self.case_names = tuple(cases)
+        #: The nodal forces of each case that do not depend on the design (n x 3 x c), and
+        #: the acceleration of its weight (3 x c)
+        self.forces = np.zeros((n, 3, len(cases)))
+        self.accelerations = np.zeros((3, len(cases)))
+        for k, loads in enumerate(cases.values()):
+            for c in [*common, *loads]:
+                self._load(c, k)
+        if np.any(self.accelerations) and not (self.density > 0 or self.carried):
+            raise ValueError("gravity: a density, or a carried mass")
+
+    def _keep(self, chosen) -> None:
+        """The voxels behind faces kept solid."""
+        self.solid[tuple(self.face_cells[chosen].T)] = True
+
+    def _load(self, c: Condition, case: int) -> None:
+        if c.kind == "gravity":
+            a = np.asarray(c.value)
+            self.accelerations[:, case] += a
+            for value, link in self.carried:
+                self.forces[..., case] += link.loads(value * a, self.n_nodes)
+            return
+        chosen = self._selected(c)
+        self._keep(chosen)
+        nodes, areas = self.faces[chosen], self._areas[chosen]
+        if c.kind == "force" and c.at is not None:
+            link = self._connection(c, chosen)
+            self.forces[..., case] += link.loads(np.asarray(c.value), self.n_nodes)
+            return
+        if c.kind == "pressure":
+            traction = -c.value * self._normals[chosen]
+        else:
+            traction = np.broadcast_to(np.asarray(c.value, dtype=float), (len(nodes), 3))
+            if c.kind == "force":
+                traction = traction / float(areas.sum())
+        share = np.repeat((traction * areas[:, None] / 4.0)[:, None, :], 4, axis=1)
+        np.add.at(self.forces[..., case], nodes, share)
+
+    # -- the finite elements -----------------------------------------------------------------
+
+    @cached_property
+    def stiffness(self) -> GridStiffness:
+        """The multigrid of its elements, of a factor to set (:meth:`solve` does)."""
+        element = brick_stiffness(self.spacing, self.poisson, self.young)
+        return GridStiffness(self.shape, element, self.held)
+
+    @cached_property
+    def element_mass(self) -> np.ndarray:
+        """The consistent mass matrix of a voxel of the solid (8 x 8, for each component)."""
+        line = np.array([[2.0, 1.0], [1.0, 2.0]]) / 6.0
+        return self.density * self.voxel * np.kron(np.kron(line, line), line)
+
+    def loads(self, weights) -> np.ndarray:
+        """The nodal forces of the cases (n x 3 x c) for voxels of the density ``weights``
+        (fractions of that of the solid)."""
+        out = self.forces.copy()
+        if self.density > 0 and np.any(self.accelerations):
+            nodal = self.gather(np.asarray(weights, dtype=float)) * self.density * self.voxel
+            out += nodal[:, None, None] * self.accelerations[None]
+        return out
+
+    def gather(self, values) -> np.ndarray:
+        """The sum over the voxels around each node of an eighth of their ``values``."""
+        grid = np.zeros(np.array(self.shape) + 1)
+        values = np.asarray(values, dtype=float).reshape(self.shape) / 8.0
+        for corner in CORNERS:
+            place = tuple(slice(c, n + c) for c, n in zip(corner, self.shape, strict=True))
+            grid[place] += values
+        return grid.ravel()
+
+    def spread(self, values) -> np.ndarray:
+        """The mean over the nodes of each voxel of nodal ``values`` (the transpose of
+        :meth:`gather`)."""
+        grid = np.asarray(values, dtype=float).reshape(np.array(self.shape) + 1)
+        out = np.zeros(self.shape)
+        for corner in CORNERS:
+            out += grid[tuple(slice(c, n + c) for c, n in zip(corner, self.shape, strict=True))]
+        return (out / 8.0).ravel()
+
+    def mass_product(self, weights, x) -> np.ndarray:
+        """``M x`` (n x 3) for voxels of the density ``weights``, the carried masses
+        included."""
+        out = np.empty_like(x)
+        _multiply_mass(self.shape, np.ascontiguousarray(weights, dtype=float).ravel(),
+                       self.element_mass, x, out)  # fmt: skip
+        for value, link in self.carried:
+            out += link.loads(value * link.motion(x), self.n_nodes)
+        return out
+
+    def solve(self, scale, weights, *, modes: int = 0, start: StiffnessState | None = None,
+              tolerance: float = 1e-8, mode_tolerance: float = 1e-8) -> StiffnessState:  # fmt: skip
+        """The cases and the ``modes`` lowest modes of the part, whose voxels have ``scale``
+        times the stiffness and ``weights`` times the density of the solid; ``start``: a
+        :class:`StiffnessState` close to it, from which the iterations go on."""
+        k = self.stiffness.update(np.asarray(scale, dtype=float).ravel())
+        weights = np.asarray(weights, dtype=float).ravel()
+        if start is not None:  # nothing moves where there is no material
+            there = k.matrices[0][:, 13, 0, 0] > 0.0
+            there |= k.matrices[0][:, 13, 1, 1] > 0.0
+            there |= k.matrices[0][:, 13, 2, 2] > 0.0
+            start = replace(start, displacements=start.displacements * there[:, None, None],
+                            shapes=start.shapes * there[:, None, None])  # fmt: skip
+        loads = np.where(self.held[..., None], 0.0, self.loads(weights))
+        u = np.zeros_like(loads)
+        counts = []
+        for c in range(loads.shape[2]):
+            first = None if start is None else start.displacements[..., c]
+            u[..., c] = k.solve(loads[..., c], first, tolerance=tolerance)
+            counts.append(k.iterations)
+        frequencies, shapes = np.zeros(0), np.zeros((self.n_nodes, 3, 0))
+        info = {"cases": counts}
+        if modes:
+            if not (self.density > 0 or self.carried):
+                raise ValueError("modes: a density, or a carried mass")
+            frequencies, shapes, course = self._modes(k, weights, int(modes), start,
+                                                      mode_tolerance)  # fmt: skip
+            info["modes"] = course["iterations"]
+        return StiffnessState(self, loads, u, np.einsum("nic,nic->c", loads, u), frequencies,
+                              shapes, info)  # fmt: skip
+
+    def _modes(self, k: GridStiffness, weights, count: int, start, tolerance: float):
+        n = self.n_nodes
+        free = k.free
+
+        def columns(function, x):
+            return np.stack([function(np.ascontiguousarray(c).reshape(n, 3)).ravel()
+                             for c in x.T], axis=1)  # fmt: skip
+
+        def mass(x):
+            return columns(lambda c: np.where(free, self.mass_product(weights, c), 0.0), x)
+
+        if start is not None and start.shapes.shape[2]:
+            first = start.shapes.reshape(3 * n, -1)
+        else:  # the answers to forces drawn on the nodes
+            rng = np.random.default_rng(0)
+            first = columns(k.precondition, mass(rng.standard_normal((3 * n, count + 2))))
+        values, x, info = lowest_modes(lambda v: columns(k.product, v), mass, count,
+                                       lambda r: k.precondition(r.reshape(n, 3)).ravel(),
+                                       start=first, guard=2, tolerance=tolerance)  # fmt: skip
+        return np.sqrt(np.maximum(values, 0.0)) / (2.0 * np.pi), x.reshape(n, 3, -1), info
+
+    # -- the sensitivities -------------------------------------------------------------------
+
+    def strain_energies(self, u, v=None) -> np.ndarray:
+        """``uᵀ K_e v`` of each voxel of the solid (N, or N x m for n x 3 x m)."""
+        return self.stiffness.energies(u, v)
+
+    def mass_energies(self, u) -> np.ndarray:
+        """``uᵀ M_e u`` of each voxel of the solid, for m fields (n x 3 x m -> N x m)."""
+        out = np.empty((self.n_elements, u.shape[2]))
+        element = np.kron(self.element_mass, np.eye(3))
+        u = np.ascontiguousarray(u)
+        _energies(self.shape, element, u, u, out)
+        return out
+
+    def image(self, values, name: str = "density"):
+        """A field of the voxels as an image of the grid."""
+        from morphogen.image import VoxelImage
+
+        data = np.asarray(values, dtype=np.float32).reshape(self.shape)
+        return VoxelImage(data, self.spacing, self.origin, name=name)

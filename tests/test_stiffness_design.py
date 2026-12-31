@@ -1,0 +1,501 @@
+"""Parts designed for their stiffness: the solver against closed forms and a direct one, the
+sensitivities against finite differences, the bounds against every design of small grids, and the
+smooth body against a CAD part."""
+
+import itertools
+import json
+
+import numpy as np
+import pytest
+import scipy.linalg
+import scipy.sparse as sp
+
+from morphogen.cli import main
+from morphogen.config import ConfigError
+from morphogen.optimization.multigrid import CORNERS, GridStiffness, brick_stiffness
+from morphogen.optimization.stiffness import StiffnessOptimization
+from morphogen.optimization.stiffness_parts import StiffnessPart, Zone
+from morphogen.optimization.stiffness_run import (
+    build_stiffness_design,
+    load_stiffness_config,
+    run_stiffness_design,
+)
+
+
+def assembled(part, scale, weight):
+    """The stiffness and the mass of a part as sparse matrices, element by element."""
+    n = np.array(part.shape) + 1
+    cells = np.stack(np.meshgrid(*(np.arange(s) for s in part.shape), indexing="ij"), -1)
+    nodes = (cells.reshape(-1, 1, 3) + CORNERS.astype(int)) @ np.array([n[1] * n[2], n[2], 1])
+    dofs = (3 * nodes[:, :, None] + np.arange(3)).reshape(len(nodes), -1)
+    rows, columns = np.repeat(dofs, 24, axis=1).ravel(), np.tile(dofs, (1, 24)).ravel()
+    size = 3 * part.n_nodes
+    k = brick_stiffness(part.spacing, part.poisson, part.young)
+    points = np.array([1.0 / 3.0, 1.0 / 6.0])
+    m = np.prod([points[np.abs(CORNERS[:, None, a] - CORNERS[None, :, a]).astype(int)]
+                 for a in range(3)], axis=0)  # fmt: skip
+    m = np.kron(m, np.eye(3)) * part.density * part.voxel
+    stiffness = sp.csc_matrix(((scale.ravel()[:, None] * k.ravel()).ravel(), (rows, columns)),
+                              shape=(size, size))  # fmt: skip
+    mass = sp.csc_matrix(((weight.ravel()[:, None] * m.ravel()).ravel(), (rows, columns)),
+                         shape=(size, size))  # fmt: skip
+    return stiffness, mass
+
+
+def cantilever(shape=(16, 2, 2), size=(8.0, 1.0, 1.0), **options):
+    given = {"young": 1000.0, "poisson": 0.3, "density": 1e-3, **options}
+    conditions = given.pop("conditions", [
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "force", "plane": {"x": "max"}, "value": [0, 0, 1.0]},
+    ])  # fmt: skip
+    return StiffnessPart(size, shape, conditions, **given)
+
+
+# -- the solver -----------------------------------------------------------------------------------
+
+
+def test_a_brick_keeps_rigid_motions_and_uniform_strains():
+    spacing, poisson = (1.0, 0.7, 1.4), 0.3
+    k = brick_stiffness(spacing, poisson)
+    x = CORNERS * spacing
+    assert np.allclose(k, k.T)
+    assert (np.linalg.eigvalsh(k) > 1e-9).sum() == 18
+    g = np.random.default_rng(0).normal(size=(3, 3))
+    strain = 0.5 * (g + g.T)
+    lame, shear = poisson / ((1 + poisson) * (1 - 2 * poisson)), 0.5 / (1 + poisson)
+    energy = lame * np.trace(strain) ** 2 + 2 * shear * np.sum(strain**2)
+    u = (x @ g.T).ravel()
+    assert u @ k @ u == pytest.approx(energy * np.prod(spacing), rel=1e-12)
+    assert np.abs(k @ (x @ (g - g.T).T).ravel()).max() < 1e-12
+
+
+def test_the_multigrid_gives_the_answer_of_a_direct_solver():
+    rng = np.random.default_rng(1)
+    part = cantilever((20, 9, 6), (20.0, 9.0, 6.0))
+    scale = np.where(rng.random(part.shape) < 0.5, 1.0, 1e-6)
+    scale[:, 3:6, 2:4] = 1.0
+    state = part.solve(scale.ravel(), scale.ravel(), modes=3, tolerance=1e-10,
+                       mode_tolerance=1e-10)  # fmt: skip
+    stiffness, mass = assembled(part, scale, scale)
+    free = np.flatnonzero(~part.held.ravel())
+    k, m = (a[free][:, free] for a in (stiffness, mass))
+    load = part.forces[..., 0].ravel()[free]
+    u = sp.linalg.spsolve(k, load)
+    assert state.compliances[0] == pytest.approx(load @ u, rel=1e-8)
+    found = part.held.ravel().astype(float)
+    found[free] = state.displacements[..., 0].ravel()[free] - u
+    assert np.abs(found[free]).max() < 1e-6 * np.abs(u).max()
+    values = sp.linalg.eigsh(k, 3, m, sigma=0.0, which="LM", return_eigenvectors=False)
+    assert state.frequencies == pytest.approx(np.sqrt(np.sort(values)) / (2 * np.pi), rel=1e-6)
+    assert max(state.iterations["cases"]) < 80
+
+
+def test_the_cycles_are_symmetric_and_do_not_grow_with_the_contrast():
+    rng = np.random.default_rng(2)
+    shape = (24, 12, 8)
+    held = np.zeros((25 * 13 * 9, 3), dtype=bool)
+    held[: 13 * 9] = True
+    solver = GridStiffness(shape, brick_stiffness((1.0, 1.0, 1.0), 0.3), held)
+    layout = np.zeros(shape, dtype=bool)
+    layout[:, 4:8, 2:6] = True
+    counts = []
+    for void in (1e-2, 1e-6):
+        solver.update(np.where(layout, 1.0, void).ravel())
+        a, b = rng.normal(size=(2, len(held), 3)) * ~held
+        assert np.sum(a * solver.precondition(b)) == pytest.approx(
+            np.sum(b * solver.precondition(a)), rel=1e-8
+        )
+        load = np.zeros(held.shape)
+        load[-1, 1] = 1.0
+        solver.solve(load, None, tolerance=1e-8)
+        counts.append(solver.iterations)
+    assert counts[1] < 2 * counts[0] + 20
+
+
+def test_a_cantilever_of_one_layer_of_voxels_bends_as_a_beam():
+    length, young, density = 40.0, 1000.0, 1e-3
+    part = cantilever((40, 1, 1), (length, 1.0, 1.0), poisson=0.0, young=young, density=density)
+    one = np.ones(part.n_elements)
+    state = part.solve(one, one, modes=2, tolerance=1e-10, mode_tolerance=1e-10)
+    inertia, shear = 1.0 / 12.0, 5.0 / 6.0 * 0.5 * young
+    tip = length**3 / (3 * young * inertia) + length / shear
+    assert state.compliances[0] == pytest.approx(tip, rel=2e-3)
+    first = 1.8751040687**2 / (2 * np.pi * length**2) * np.sqrt(young * inertia / density)
+    assert state.frequencies == pytest.approx([first, first], rel=3e-3)
+
+
+def test_a_carried_mass_and_the_weight_of_the_part():
+    length, young, inertia, mass = 20.0, 1000.0, 1.0 / 12.0, 0.5
+    end = {"plane": {"x": "max"}}
+    part = cantilever((20, 1, 1), (length, 1.0, 1.0), poisson=0.0, conditions=[
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "mass", **end, "value": mass, "at": [length, 0.5, 0.5]},
+    ], cases={"weight": [{"type": "gravity", "value": [0, 0, -10.0]}]})  # fmt: skip
+    one = np.ones(part.n_elements)
+    state = part.solve(one, one, modes=1, tolerance=1e-10, mode_tolerance=1e-10)
+    own = 1e-3 * length
+    first = np.sqrt(3 * young * inertia / length**3 / (mass + 33.0 / 140.0 * own)) / (2 * np.pi)
+    assert state.frequencies[0] == pytest.approx(first, rel=5e-3)
+    # the work of the weights: the mass at the end, and the line load of the part
+    p, q, flex = 10 * mass, 10 * 1e-3, young * inertia
+    work = (p**2 * length**3 / 3 + p * q * length**4 / 4 + q**2 * length**5 / 20) / flex
+    assert state.compliances[0] == pytest.approx(work, rel=1e-2)
+    assert part.solid.reshape(-1)[-1]  # the voxel that bears the mass stays
+
+
+# -- the zones ------------------------------------------------------------------------------------
+
+
+def test_the_zones_mark_voxels_and_name_faces():
+    zones = [
+        {"type": "solid", "name": "boss", "cylinder": {"center": [5, 5, 0], "radius": 4}},
+        {"type": "void", "name": "bore", "cylinder": {"center": [5, 5, 0], "radius": 2}},
+        {"type": "void", "name": "above", "beyond": {"point": [0, 0, 6], "normal": [0, 0, 2]}},
+        {"type": "void", "name": "ball", "sphere": {"center": [18, 5, 0], "radius": 1.5}},
+        {"type": "void", "name": "corner", "box": [[16, 8, 0], [20, 10, 8]]},
+    ]
+    part = StiffnessPart((20, 10, 8), (40, 20, 16), [
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "force", "names": ["bore"], "value": [0, 0, 3.0]},
+    ], young=1.0, poisson=0.3, zones=zones)  # fmt: skip
+    x = part.centres()
+    r = np.hypot(x[..., 0] - 5, x[..., 1] - 5)
+    ball = np.linalg.norm(x - [18, 5, 0], axis=-1) < 1.5
+    void = (r < 2) | (x[..., 2] > 6) | ball | ((x[..., 0] > 16) & (x[..., 1] > 8))
+    assert np.array_equal(~part.inside, void)
+    assert np.all(part.solid[(r < 4) & ~void])
+    assert part.forces.sum(axis=0)[:, 0] == pytest.approx([0, 0, 3.0])
+    loaded = part.nodes[np.abs(part.forces[..., 0]).sum(axis=1) > 0]
+    assert np.hypot(*(loaded[:, :2] - 5).T).max() < 2.6 and loaded[:, 2].max() == 6.0
+    tube = Zone(True, {"cylinder": {"center": [0, 0, 1], "axis": "x", "radius": 3, "inner": 1,
+                                    "from": -2, "to": 4}})  # fmt: skip
+    points = [[0, 0, 3], [0, 0, 1.5], [5, 0, 3], [-3, 2, 1], [0, 0, 5]]
+    assert tube.distance(points) == pytest.approx([-1.0, 0.5, 1.0, 1.0, 1.0])
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"zones": [{"type": "solid", "ball": 1}]}, "a shape among"),
+    ({"zones": [{"type": "hard", "box": [[0, 0, 0], [1, 1, 1]]}]}, "solid or void"),
+    ({"conditions": [{"type": "force", "plane": {"x": "max"}, "value": [1, 0, 0]}]}, "a part held"),
+    ({"conditions": [{"type": "fixed", "names": ["a"]}]}, "no zone named a"),
+    ({"poisson": 0.5}, "poisson"),
+    ({"cases": {"a": [{"type": "fixed", "plane": {"x": "min"}}]}}, "among the conditions"),
+])  # fmt: skip
+def test_parts_refused(change, message):
+    with pytest.raises(ValueError, match=message):
+        cantilever(**change)
+
+
+# -- the sensitivities ----------------------------------------------------------------------------
+
+
+def test_the_sensitivities_are_those_of_finite_differences():
+    rng = np.random.default_rng(3)
+    part = StiffnessPart((6, 3, 3), (6, 3, 3), [
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "mass", "box": [[6, 0, 0], [6, 1, 3]], "value": 2.0, "at": [7, 0, 1]},
+    ], young=100.0, poisson=0.3, density=0.05, cases={
+        "push": [{"type": "traction", "plane": {"z": "max"}, "value": [0.1, 0, -0.2]}],
+        "weight": [{"type": "gravity", "value": [0, 1.0, -3.0]}],
+    })  # fmt: skip
+    o = StiffnessOptimization(part, "mass", limits={"frequency": 0.1}, modes=2,
+                              filter_radius=1.5)  # fmt: skip
+    x = 0.05 + 0.9 * rng.random(int(o.free.sum()))
+    d = rng.normal(size=x.size)
+
+    def responses(values):
+        rho, _ = o.physical(values, 4.0)
+        state, out = o.analyse(rho, tolerance=(1e-11, 1e-11))
+        return np.concatenate([state.compliances, out["eigenvalues"][0], [out["fraction"]]])
+
+    rho, slope = o.physical(x, 4.0)
+    _, out = o.analyse(rho, tolerance=(1e-11, 1e-11))
+    gradients = [*out["compliances"][1], *out["eigenvalues"][1],
+                 np.full(rho.size, 1.0 / part.inside.sum())]  # fmt: skip
+    slopes = [o.backward(g, slope) @ d for g in gradients]
+    h = 1e-5
+    differences = (responses(x + h * d) - responses(x - h * d)) / (2 * h)
+    assert slopes == pytest.approx(differences, rel=1e-5)
+
+
+# -- every design of small grids ------------------------------------------------------------------
+
+
+def all_designs(part, layouts):
+    """The compliance and the first eigenvalue of layouts, by dense solutions with a weak void
+    (nan where the loads or the masses hang on it)."""
+    free = np.flatnonzero(~part.held.ravel())
+    single = []
+    for e in range(part.n_elements):
+        one = np.zeros(part.n_elements)
+        one[e] = 1.0
+        k, m = assembled(part, one, one)
+        single.append([a[free][:, free].toarray() for a in (k, m)])
+    k, m = (np.array(s) for s in zip(*single, strict=True))
+    carried = np.zeros((len(free), len(free)))
+    for value, link in part.carried:
+        b = np.zeros((3, part.n_nodes, 3))
+        for axis in range(3):
+            b[axis] = link.loads(np.eye(3)[axis], part.n_nodes)
+        b = b.reshape(3, -1)[:, free]
+        carried += value * b.T @ b
+    load = part.forces[..., 0].ravel()[free] if part.forces.shape[-1] else None
+    out = []
+    for layout in layouts:
+        own = layout.astype(float)
+        stiffness = np.tensordot(np.maximum(own, 1e-7), k, 1)
+        mass = np.tensordot(np.maximum(own, 1e-10), m, 1) + carried
+        compliance = load @ np.linalg.solve(stiffness, load) if load is not None else 0.0
+        first = 1.0 / scipy.linalg.eigh(mass, stiffness, eigvals_only=True)[-1]
+        out.append((compliance, first))
+    return np.array(out)
+
+
+def small(objective):
+    end = {"box": [[4, 0, 0], [4, 1, 1]]}
+    conditions = [{"type": "fixed", "plane": {"x": "min"}, "box": [[0, 0, 0], [0, 3, 1]]}]
+    if objective == "compliance":
+        conditions.append({"type": "force", **end, "value": [0, -1.0, 0]})
+    else:
+        conditions.append({"type": "mass", **end, "value": 0.05, "at": [4, 0.5, 0.5]})
+    part = StiffnessPart((4, 3, 1), (4, 3, 1), conditions, young=1.0, poisson=0.3, density=0.01)
+    free = np.flatnonzero(~part.solid.ravel())
+    layouts = []
+    for chosen in itertools.product((False, True), repeat=len(free)):
+        layout = part.solid.ravel().copy()
+        layout[free] = chosen
+        layouts.append(layout)
+    layouts = np.array(layouts)
+    return part, layouts, all_designs(part, layouts)
+
+
+@pytest.mark.slow
+def test_no_design_of_a_small_grid_beats_the_proved_bounds():
+    part, layouts, values = small("compliance")
+    count = layouts.sum(axis=1)
+    o = StiffnessOptimization(part, "compliance", limits={"volume_fraction": 7.0 / 12.0},
+                              filter_radius=1.0, iterations=120)  # fmt: skip
+    best = values[count <= 7, 0].min()
+    bound = o.bound(tolerance=2e-3)
+    assert 0.6 * best < bound.value <= best * (1 + 1e-9)
+    assert bound.value <= bound.relaxed * (1 + 1e-9) and bound.gap < 0.02
+    design = o.run()
+    assert design.layout.sum() <= 7 and design.joins
+    assert best * (1 - 1e-6) <= design.value
+    # the least mass under a compliance
+    cap = 1.02 * best
+    least = count[values[:, 0] <= cap].min()
+    light = StiffnessOptimization(part, "mass", limits={"compliance": cap}, filter_radius=1.0)
+    bound = light.bound(tolerance=5e-3)
+    assert 0.6 * least < bound.value / (part.density * part.voxel) <= least * (1 + 1e-9)
+
+
+@pytest.mark.slow
+def test_no_design_of_a_small_grid_vibrates_faster_than_its_bound():
+    part, layouts, values = small("frequency")
+    count, first = layouts.sum(axis=1), np.sqrt(values[:, 1]) / (2 * np.pi)
+    o = StiffnessOptimization(part, "frequency", limits={"volume_fraction": 7.0 / 12.0},
+                              filter_radius=1.0, modes=3, iterations=120)  # fmt: skip
+    best = first[count <= 7].max()
+    bound = o.bound(tolerance=5e-3)
+    assert best * (1 - 1e-9) <= bound.value < 1.5 * best and bound.possible
+    design = o.run()
+    assert design.layout.sum() <= 7
+    assert 0.0 < design.value <= best * (1 + 1e-6)
+    light = StiffnessOptimization(part, "mass", limits={"frequency": best}, filter_radius=1.0,
+                                  modes=3)  # fmt: skip
+    bound = light.bound(tolerance=5e-3)
+    assert bound.value / (part.density * part.voxel) <= 7 * (1 + 1e-9)
+    # more than the whole box can do: proved impossible
+    most = StiffnessOptimization(part, "mass", limits={"frequency": 3 * first[-1]},
+                                 filter_radius=1.0, modes=3)  # fmt: skip
+    assert not most.bound(iterations=60).possible
+
+
+# -- designs --------------------------------------------------------------------------------------
+
+
+def half_beam(shape=(30, 10, 1)):
+    """Half of a beam on two supports, loaded in the middle of its top."""
+    x, y = shape[:2]
+    return StiffnessPart((x, y, 1), shape, [
+        {"type": "fixed", "plane": {"x": "min"}, "components": ["x"]},
+        {"type": "fixed", "plane": {"y": "min"}, "box": [[x - 1, 0, 0], [x, 0, 1]],
+         "components": ["y"]},
+        {"type": "fixed", "plane": {"z": "min"}, "components": ["z"]},
+        {"type": "force", "plane": {"y": "max"}, "box": [[0, y, 0], [1, y, 1]],
+         "value": [0, -1.0, 0]},
+    ], young=1.0, poisson=0.3)  # fmt: skip
+
+
+@pytest.mark.slow
+def test_a_beam_designed_close_to_its_bound_is_solid_and_joined():
+    o = StiffnessOptimization(half_beam(), "compliance", limits={"volume_fraction": 0.5},
+                              filter_radius=1.5, iterations=200)  # fmt: skip
+    design = o.run()
+    assert design.joins and design.converged
+    assert design.excess <= 1e-9 and design.fraction == pytest.approx(0.5, abs=5e-3)
+    assert design.value == pytest.approx(design.history["objective"][-1], rel=0.04)
+    design.certify(tolerance=5e-3)
+    assert design.bound.gap < 0.01
+    assert 0.0 < design.distance < 0.3
+    # better than a uniform sheet of the same mass, and than the same beam without its middle
+    uniform = np.full(o.part.shape, 0.5)
+    assert design.value < o.part.solve(uniform.ravel(), uniform.ravel()).compliances[0]
+    # no voxel hangs by an edge
+    joined = design.layout[:, :, 0]
+    a, b, c, d = joined[:-1, :-1], joined[1:, 1:], joined[1:, :-1], joined[:-1, 1:]
+    assert not np.any((a & b & ~c & ~d) | (~a & ~b & c & d))
+    summary = design.summary()
+    assert summary["bound"]["value"] == design.bound.value and summary["joins"]
+
+
+def test_welds_fill_the_corners_and_loose_voxels_go():
+    o = StiffnessOptimization(half_beam((8, 6, 1)), "compliance",
+                              limits={"volume_fraction": 0.5})  # fmt: skip
+    layout = np.zeros((8, 6, 1), dtype=bool)
+    layout[:4, 5] = layout[4:, 4] = True
+    layout[2, 1] = True  # held by nothing
+    rho = np.zeros(layout.shape)
+    rho[4, 5] = 0.3
+    welded = o.welded(layout, rho)
+    assert welded[4, 5, 0] and welded.sum() == layout.sum() + 1
+    kept = o.joined(welded)
+    assert not kept.any()  # nothing of it is on the support of the right
+    layout[7] = True
+    kept = o.joined(o.welded(layout, rho))
+    assert not kept[2, 1, 0] and kept[0, 5, 0] and kept[7, 0, 0]
+
+
+@pytest.mark.parametrize("objective, limits, options, message", [
+    ("weight", {}, {}, "objective"),
+    ("compliance", {}, {}, "volume_fraction"),
+    ("compliance", {"volume_fraction": 0.5, "stress": 1}, {}, "among"),
+    ("compliance", {"volume_fraction": 0.001}, {}, "solid voxels alone"),
+    ("mass", {"volume_fraction": 0.5, "compliance": 2.0}, {}, "is the objective"),
+    ("frequency", {"volume_fraction": 0.5}, {}, "density"),
+    ("compliance", {"volume_fraction": 0.5}, {"symmetry": "x"}, "not symmetric along x"),
+    ("compliance", {"volume_fraction": 0.5}, {"weights": {"a": 1}}, "no case named a"),
+])  # fmt: skip
+def test_optimizations_refused(objective, limits, options, message):
+    with pytest.raises(ValueError, match=message):
+        StiffnessOptimization(half_beam((8, 6, 1)), objective, limits=limits, **options)
+
+
+# -- the body and the run -------------------------------------------------------------------------
+
+BRACKET = {
+    "stiffness_design": {
+        "size": [30, 16, 5],
+        "grid": [30, 16, 5],
+        "young": 68900,
+        "poisson": 0.33,
+        "density": 2.7e-9,
+        "zones": [
+            {"type": "solid", "name": "pad", "cylinder": {"center": [25, 8, 0], "radius": 4}},
+            {"type": "void", "name": "bore", "cylinder": {"center": [25, 8, 0], "radius": 2}},
+        ],
+        "conditions": [
+            {"type": "fixed", "plane": {"x": "min"}},
+            {"type": "mass", "names": ["bore"], "value": 2e-4, "at": [25, 8, 10]},
+        ],
+        "cases": {"down": [{"type": "force", "names": ["bore"], "value": [0, 0, -10]}]},
+        "objective": "mass",
+        "limits": {"frequency": 300},
+        "symmetry": "y",
+        "iterations": 6,
+        "modes": 2,
+        "body": {"size": 1.0, "order": 1, "mesher": "stuffing"},
+    },
+    "outputs": {"directory": "out", "name": "b", "image": ["npz"], "body": ["stl", "step"]},
+}
+
+
+def test_a_section_stiffness_design_run_by_morphogen_optimize(tmp_path, capsys):
+    (tmp_path / "b.json").write_text(json.dumps(BRACKET), encoding="utf-8")
+    assert main(["optimize", str(tmp_path / "b.json"), "-o", str(tmp_path / "out")]) == 0
+    text = capsys.readouterr().out
+    assert "solid and void: mass" in text and "its smooth body" in text
+    out = tmp_path / "out"
+    data = json.loads((out / "stiffness_design.json").read_text(encoding="utf-8"))
+    assert data["excess"] <= 0.0 and data["joins"]
+    assert data["frequencies"][0] >= 300
+    assert data["body"]["mass"] == pytest.approx(data["mass"], rel=0.05)
+    assert data["body"]["frequencies"][0] == pytest.approx(data["frequencies"][0], rel=0.15)
+    assert data["body"]["compliances"]["down"] == pytest.approx(data["compliances"]["down"],
+                                                                rel=0.25)  # fmt: skip
+    for name in ("b_layout.npz", "b_density.npz", "b_zones.npz", "b.stl", "b.step", "b_body.vtu",
+                 "history.csv"):  # fmt: skip
+        assert (out / name).stat().st_size > 0
+
+
+def test_the_body_of_a_whole_block_is_the_block_with_its_bore():
+    from morphogen.mesh.conforming import has_mmg
+
+    if not has_mmg():
+        pytest.skip("MMG")
+    o = build_stiffness_design(load_stiffness_config(BRACKET))
+    design = whole(o)
+    mesh = design.body.mesh(2.5, 2)
+    areas = {f.name: f.area for f in mesh.body.faces.values()}
+    assert areas["bore"] == pytest.approx(2 * np.pi * 2 * 5, rel=0.02)
+    checked = design.body.check(mesh=mesh)
+    exact = (30 * 16 - np.pi * 4) * 5 * 2.7e-9
+    assert checked["mass"] == pytest.approx(exact, rel=5e-3)
+    # the bore of radius 2 on voxels of 1: the frequency within a few per cent
+    assert checked["frequencies"][0] == pytest.approx(design.frequencies[0], rel=0.05)
+
+
+def whole(o):
+    """The design that keeps every voxel."""
+    from morphogen.optimization.stiffness import StiffnessDesign
+
+    part = o.part
+    layout = part.inside.copy()
+    density = layout.astype(float)
+    return StiffnessDesign(o, layout, density, density, 0.5, o.solved(layout), history={},
+                           iterations=0, converged=True, time_s=0.0)  # fmt: skip
+
+
+def test_a_design_kept_in_the_volume_of_a_cad_file(tmp_path):
+    pytest.importorskip("gmsh")
+    from morphogen.io.cad import shape_step
+
+    shape_step(tmp_path / "space.step", {"box": {"size": [20, 10, 4], "origin": [0, 0, 0]},
+                                         "holes": [{"center": [14, 5], "radius": 3, "axis": "z"}]},
+               unit="millimeter")  # fmt: skip
+    zones = [Zone.from_config({"type": "void", "outside": "space.step"}, tmp_path)]
+    part = StiffnessPart((24, 14, 6), (24, 14, 6), [
+        {"type": "fixed", "plane": {"x": "min"}, "box": [[0, 0, 0], [0, 10, 4]]},
+        {"type": "force", "box": [[20, 0, 0], [20, 10, 4]], "value": [0, 0, 1]},
+    ], young=1.0, poisson=0.3, density=1.0, origin=(0, -2, -1), zones=zones)  # fmt: skip
+    x = part.centres()
+    inside = np.all((x > 0) & (x < [20, 10, 4]), axis=-1)
+    assert np.array_equal(part.inside, inside & (np.hypot(x[..., 0] - 14, x[..., 1] - 5) > 3))
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"young": None}, "young"),
+    ({"bracket": {"problem": "p.json", "voxel": 1.0}}, "given by the problem"),
+    ({"limits": 3}, "a mapping"),
+    ({"zones": [{"type": "solid"}]}, "a shape among"),
+    ({"body": {"points": 1}}, "points"),
+    ({"objective": "stress"}, "objective"),
+    ({"conditions": []}, "a list of conditions"),
+])  # fmt: skip
+def test_configurations_refused(change, message, tmp_path):
+    spec = {**BRACKET["stiffness_design"], **change}
+    spec = {k: v for k, v in spec.items() if v is not None}
+    with pytest.raises(ConfigError, match=message):
+        build_stiffness_design(load_stiffness_config({"stiffness_design": spec},
+                                                     base_dir=tmp_path))  # fmt: skip
+
+
+def test_the_run_gives_its_design_its_check_and_its_folder(tmp_path):
+    spec = {**BRACKET["stiffness_design"], "body": False, "iterations": 2}
+    cfg = load_stiffness_config({"stiffness_design": spec, "outputs": {"directory": "x"}},
+                                base_dir=tmp_path)  # fmt: skip
+    seen = []
+    design, checked, folder = run_stiffness_design(cfg, lambda i, rho, value: seen.append(i))
+    assert checked is None and folder == tmp_path / "x" and seen == [1, 2]
+    assert not design.converged and design.iterations == 2

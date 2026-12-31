@@ -486,6 +486,24 @@ check.write("checked", team="A University: A. Name", method="5-axis milling")
 author; nothing is sent. `fields.vtu` holds the displacements, the von Mises stresses and the
 modes for ParaView. Whether the part can be made by the method named (M7) is not checked.
 
+`design_part` makes the part to design of a problem, a box of voxels where the bosses of the bolts
+are solid, and their bores, the ways of their heads and the obstacles void
+([parts designed for their stiffness](design.md#parts-designed-for-their-stiffness)):
+
+```python
+from morphogen.interop.t2s import design_part
+from morphogen.optimization import StiffnessOptimization
+
+part = design_part(problem, voxel=1.5, depth=17.5, loads=False)
+floor = 1.02 * problem.min_frequency  # a margin over the limit
+design = StiffnessOptimization(part, "mass", limits={"frequency": floor}).run()
+design.body.write("shape.step")
+```
+
+The body is a solid of plane triangles. It shows where the material goes and what it weighs, but
+`check_design` looks for cylinders and finds no bore in it: a submission needs the shape drawn
+again in a CAD program.
+
 ## VIMSEO: the credibility of the simulations
 
 VIMSEO (IRT Saint Exupéry, LGPL-3.0) demonstrates the credibility of simulations with the
