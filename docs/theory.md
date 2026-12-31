@@ -45659,7 +45659,25 @@ the sum of their gradients does not depend on the rotation: each takes the mean 
 **The elements** are bricks of 8 nodes with incompatible modes (Taylor, Beresford & Wilson 1976): one
 layer of voxels bends as a beam does. The equations are solved by conjugate gradients with a geometric
 multigrid, whose coarse elements hold what the eight below them do (Amir, Aage & Lazarov 2014), and
-the modes by §445 with the same preconditioner.
+the modes by §445 with the same preconditioner. The finest matrix is not stored: it holds the same
+24 × 24 numbers for every voxel, times a factor, and computing them line by line takes less time than
+reading them. Voxels of a density under 0.02 that touch none above it are left out of the solutions,
+once supports and loads hold together without them; their stiffness would be under $10^{-5}$ of that of
+the solid.
+
+The coarse levels take the motions of members a few voxels wide for stiffer than they are, and the
+iterations on a slender frame last. Its sparse factors are light, on the other hand: with its nodes
+taken by layers of $m_l$ nodes across its longest axis, a Cholesky factorization takes at most
+$27\sum_l m_l^3$ operations. Once the iterations have cost more, at 4000 operations for each node of
+the grid, the matrix is factorized, and its factors take the place of the cycle of the multigrid (one
+or two iterations); the matrices that follow are factorized at once. On a tab of 25 000 voxels in a
+grid of 274 000, the six solutions of a step then take 5 s instead of 40.
+
+**From coarse voxels to fine ones.** The members of a light part fill a few per cent of its box. The
+layout is therefore sought on coarse voxels, and refined on smaller ones only within a couple of
+coarse voxels of what it holds (`finer`), starting from its variables. The filter keeps its width in
+voxels, so that the members may become thinner. What the band leaves out cannot come back: a better
+layout elsewhere is not seen, and the bound below, which covers every design of a grid, is not given.
 
 **Solid and void.** The densest voxels are kept, as few as the limits need or as many as the mass
 allows. Two of them that would meet by an edge alone, a hinge, are joined by a third. A piece that
@@ -45704,6 +45722,21 @@ planes, cylinders and solids of a CAD file. The mesh of 10-node tetrahedra follo
 its sharp edges, with elements down to half a voxel, and §200 and §445 solve it: other elements,
 another geometry and another solver than those of the design.
 
+**The CAD body** (`optimization.stiffness_cad`). A solid of plane triangles has no bore that a CAD
+program, or a checker, could recognize. The smooth body is therefore made as a rough part first, a
+tenth of a voxel thicker than the solid zones and without any of the void ones, as if they held
+material; then the CAD kernel cuts it with the planes of the box and with the cylinders, planes and
+solids of the void zones. The bores, the seats of the screws and the mounting planes are exact, and
+no triangle runs along a cylinder that is almost the same. The corners of the triangles closer than a
+fifth of a voxel to a plane or a cylinder of the tools are first moved as far into them: a cut beside
+a corner would leave edges of a few micrometres, which no mesh of the part survives.
+
+The inner corners of the body raise the stresses. The rough part is closed by a ball of the radius of
+a `fillet`: its surface is moved out by this radius, then back by as much, at the distances to the
+surface of each step, which fills the corners sharper than the ball and changes nothing else. A
+cylinder of the void zones may have a `round` edge, as that of the tool that would cut the seat of a
+screw, which leaves its fillet around the seat.
+
 **Results.**
 
 | Design | Value | Bound | Distance |
@@ -45743,7 +45776,12 @@ check.
   and the least masses under a limit of each; a frequency that the full box does not reach is proved
   impossible;
 * the hinges filled, the loose pieces removed, and a beam cut by a void wall against the shorter beam;
-* the body of a full block with a bore: the area of the cylinder within 2 %, the mass within 0.5 %.
+* the body of a full block with a bore: the area of the cylinder within 2 %, the mass within 0.5 %;
+  its CAD body: the bore, the seat and the planes within 0.1 %, one solid;
+* the products and the sweeps of the finest level against those of its stored matrix, on threads and
+  on one; the solutions of a slender frame by its factors and by the multigrid;
+* the round ends of a cylinder, the corners moved clear of a tool, and the volume of two parts joined
+  by a link, with a fillet.
 
 ## 448. Limits on the stresses of the parts designed for their stiffness (`optimization.stiffness_stress`)
 

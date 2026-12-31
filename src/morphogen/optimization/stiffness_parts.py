@@ -98,9 +98,13 @@ class Zone:
         {"sphere": {"center": [0, 0, 0], "radius": 5}}
         {"cylinder": {"center": [8, 8, 0], "axis": "z", "radius": 4, "inner": 2, "from": 0,
                       "to": 6}}
+        {"cylinder": {"center": [8, 8, 0], "axis": "z", "radius": 6, "from": 6, "round": 1}}
         {"beyond": {"point": [0, 0, 0], "normal": [0, 0, -1]}}     # where the normal points
         {"file": "obstacles.step", "unit": "millimeter"}
         {"outside": "space.step"}
+
+    ``round``: the radius of the edges at the ends of a cylinder, as those of the tool that cuts a
+    seat: a fillet is left around it.
     """
 
     material: bool
@@ -161,7 +165,7 @@ class Zone:
             return {"": lambda x: -self._solid_distance(x)}
         if kind != "cylinder":
             return {"": self._solid_distance}
-        if extra := set(spec) - {"center", "axis", "radius", "inner", "from", "to"}:
+        if extra := set(spec) - {"center", "axis", "radius", "inner", "from", "to", "round"}:
             raise ValueError(f"zone {self.name}: cylinder: unknown keys {sorted(extra)}")
         axis = np.asarray(_direction(spec.get("axis", "z"), "cylinder"))
         centre = np.asarray(spec["center"], dtype=float)
@@ -177,6 +181,19 @@ class Zone:
             out["from"] = plane(-axis, centre + float(spec["from"]) * axis)
         if spec.get("to") is not None:
             out["to"] = plane(axis, centre + float(spec["to"]) * axis)
+        if spec.get("round") and len(out) > 1:
+            r, wall = float(spec["round"]), out.pop("")
+            if not 0 < r <= float(spec["radius"]) or "inner" in out:
+                raise ValueError(f"zone {self.name}: cylinder: round, from 0 to the radius, of a "
+                                 "cylinder without inner")  # fmt: skip
+            ends = list(out.values())
+
+            def rounded(x):
+                a, b = wall(x) + r, np.max([f(x) for f in ends], axis=0) + r
+                out = np.hypot(np.maximum(a, 0.0), np.maximum(b, 0.0))
+                return out + np.minimum(np.maximum(a, b), 0.0) - r
+
+            return {"": rounded}
         return out
 
     def distance(self, points) -> np.ndarray:
@@ -282,14 +299,20 @@ class StiffnessPart:
     def n_nodes(self) -> int:
         return int(np.prod(np.array(self.shape) + 1))
 
-    def refined(self, times: int) -> StiffnessPart:
-        """The same part on voxels ``times`` smaller."""
+    def refined(self, times: int, within=None) -> StiffnessPart:
+        """The same part on voxels ``times`` smaller; ``within``: the voxels of this one (an image
+        of its grid) to which it is limited, its solid zones apart."""
         times = int(times)
         if times < 1:
             raise ValueError("refined: a number, one or more")
-        mask = None
-        if self._mask is not None:
-            mask = self._mask.repeat(times, 0).repeat(times, 1).repeat(times, 2)
+        mask = self._mask
+        if within is not None:
+            within = np.asarray(within) > 0
+            if within.shape != self.shape:
+                raise ValueError("within: an image of the shape of the grid")
+            mask = within if mask is None else mask & within
+        if mask is not None:
+            mask = mask.repeat(times, 0).repeat(times, 1).repeat(times, 2)
         return StiffnessPart(self.size, tuple(times * n for n in self.shape), self.conditions,
                              young=self.young, poisson=self.poisson, density=self.density,
                              cases=self.cases or None, zones=self.zones, origin=self.origin,
@@ -459,23 +482,23 @@ class StiffnessPart:
         """The voxels of a layout that their faces join in pieces that the supports hold: against
         their six motions as rigid bodies, those of a part held in one direction included."""
         pieces, count = ndimage.label(layout)
-        held = self.held.reshape(*(np.array(self.shape) + 1), 3)
-        x = self.nodes.reshape(held.shape) - np.asarray(self.origin) - 0.5 * np.asarray(self.size)
+        held = np.flatnonzero(self.held.any(axis=1))
+        x = self.nodes[held] - np.asarray(self.origin) - 0.5 * np.asarray(self.size)
         x = x / max(self.size)
         # the motions of a node, three translations and three rotations: u = t + w x r
-        motions = np.zeros((*held.shape, 6))
-        motions[..., [0, 1, 2], [0, 1, 2]] = 1.0
+        motions = np.zeros((len(held), 3, 6))
+        motions[:, [0, 1, 2], [0, 1, 2]] = 1.0
         for i, j, k in ((0, 1, 2), (1, 2, 0), (2, 0, 1)):
-            motions[..., i, 3 + j], motions[..., i, 3 + k] = x[..., k], -x[..., j]
-        own = np.einsum("...ia,...i,...ib->...ab", motions, held.astype(float), motions,
+            motions[:, i, 3 + j], motions[:, i, 3 + k] = x[:, k], -x[:, j]
+        own = np.einsum("nia,ni,nib->nab", motions, self.held[held].astype(float), motions,
                         optimize=True)  # fmt: skip
-        nx, ny, nz = self.shape
-        stops = np.zeros((count + 1, 36))
-        for i, j, k in itertools.product((0, 1), repeat=3):
-            corner = own[i : nx + i, j : ny + j, k : nz + k].reshape(-1, 36)
-            for c in np.flatnonzero(corner.any(axis=0)):
-                stops[:, c] += np.bincount(pieces.ravel(), corner[:, c], count + 1)
-        values = np.linalg.eigvalsh(stops.reshape(-1, 6, 6))
+        stops = np.zeros((count + 1, 6, 6))
+        at = np.stack(np.unravel_index(held, np.array(self.shape) + 1), axis=1)
+        for corner in CORNERS.astype(int):  # the voxels around each node
+            cell = at - corner
+            there = np.all((cell >= 0) & (cell < self.shape), axis=1)
+            np.add.at(stops, pieces[tuple(cell[there].T)], own[there])
+        values = np.linalg.eigvalsh(stops)
         firm = values[:, 0] > 1e-10 * np.maximum(values[:, -1], 1e-300)
         firm[0] = False
         return firm[pieces]
@@ -571,9 +594,7 @@ class StiffnessPart:
         k = self.stiffness.update(scale if own else scale.ravel())
         weights = np.asarray(weights, dtype=float).ravel()
         if start is not None:  # nothing moves where there is no material
-            there = k.matrices[0][:, 13, 0, 0] > 0.0
-            there |= k.matrices[0][:, 13, 1, 1] > 0.0
-            there |= k.matrices[0][:, 13, 2, 2] > 0.0
+            there = k.stiff
             start = replace(start, displacements=start.displacements * there[:, None, None],
                             shapes=start.shapes * there[:, None, None])  # fmt: skip
         loads = np.where(self.held[..., None], 0.0, self.loads(weights))

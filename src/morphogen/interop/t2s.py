@@ -474,6 +474,48 @@ def _contacts(problem: BracketProblem, body, bores: dict) -> dict:
 # -- the part to design ---------------------------------------------------------------------------
 
 
+def _lengths(bolts, depth) -> dict:
+    """The length of the boss of each bolt: ``depth`` (a number, or a mapping of some names), or 3
+    nominal diameters."""
+    given = depth if isinstance(depth, dict) else {}
+    if unknown := sorted(set(given) - {f.name for f in bolts}):
+        raise ValueError(f"depth: no bolt named {', '.join(unknown)}")
+    return {f.name: float(given.get(f.name, 3.0 * f.nominal if depth is None or given else depth))
+            for f in bolts}  # fmt: skip
+
+
+def bolt_forces(problem: BracketProblem, depth=None) -> dict[str, dict[str, np.ndarray]]:
+    """The force (N) that each bolt of the components puts on its bore in each load case, by the
+    names of the cases and of the bolts: the share that the connection of the rules gives it, which
+    depends on the places and the lengths of the bores (``depth``, as :func:`design_part`) and not
+    on the shape of the bracket. The moment about the middle of a bore is left out: it is that of
+    the force times a few hundredths of a millimetre when the bolts are far apart."""
+    long = _lengths(problem.fasteners, depth)
+    out: dict = {}
+    for a, (name, factor) in enumerate(zip("xyz", problem.factors, strict=True)):
+        if not factor:
+            continue
+        found = out[name] = {}
+        for c in problem.components:
+            radius = np.array([0.5 * f.hole for f in c.fasteners])
+            length = np.array([long[f.name] for f in c.fasteners])
+            axes = np.array([f.side for f in c.fasteners])
+            area = radius * length
+            middle = np.array([f.location for f in c.fasteners]) + 0.5 * length[:, None] * axes
+            centre = area @ middle / area.sum()
+            arm = middle - centre
+            across = 0.5 * radius**2 + length**2 / 12.0  # the inertia of a cylinder, by its area
+            own = across + (arm**2).sum(axis=1)
+            inertia = (area @ own) * np.eye(3) - np.einsum("k,ki,kj->ij", area, arm, arm)
+            inertia += np.einsum("k,ki,kj->ij", area * (radius**2 - across), axes, axes)
+            force = c.mass * factor * GRAVITY * 1e-3 * np.eye(3)[a]
+            turn = np.linalg.solve(inertia, np.cross(c.position - centre, force))
+            shares = area[:, None] * (force / area.sum() + np.cross(turn, arm))
+            for f, share in zip(c.fasteners, shares, strict=True):
+                found[f.name] = found.get(f.name, 0.0) + share
+    return out
+
+
 def design_part(
     problem: BracketProblem,
     voxel: float,
@@ -483,7 +525,11 @@ def design_part(
     upper=None,
     depth=None,
     wall: float = 0.4,
+    thread_wall: float | None = None,
+    runout: float = 0.0,
+    fillet: float = 0.0,
     loads: bool = True,
+    only=None,
     zones=(),
 ):
     """The part to design for a problem (:class:`~morphogen.optimization.stiffness_parts.
@@ -497,10 +543,28 @@ def design_part(
     the bosses of the bolts that pass through, the ``obstacles`` and what lies behind the planes of
     the bolts are not to design either; ``zones`` adds others. The bores of the bolts that fix it
     are held, each component is a mass on its own bolts, and the three load cases (x, y, z) are
-    its weight times the factors of the problem (left out when ``loads`` is false)."""
+    its weight times the factors of the problem (left out when ``loads`` is false).
+    ``thread_wall``: the least thickness around a threaded bore, in the place of the width of its
+    head; ``runout``: how much deeper than its boss its bore goes, for the end of the tap.
+    ``fillet``: the radius of the one left around the seat of each head, by a way wider by as
+    much, whose edge is round.
+
+    ``only``, the names of some of the bolts: the part of the bracket that joins these alone, such
+    as a tab between a screw and a bore of the component beside it. Its loads are the forces that
+    the bores bear (:func:`bolt_forces`, whose shares follow the ``depth`` of all of them), and it
+    carries no mass: a limit on its frequency would mean nothing."""
     from morphogen.optimization.stiffness_parts import StiffnessPart
 
     bolts = problem.fasteners
+    long_of = _lengths(bolts, depth)
+    if only is not None:
+        if unknown := sorted(set(only) - {f.name for f in bolts}):
+            raise ValueError(f"only: no bolt named {', '.join(unknown)}")
+        if not loads:
+            raise ValueError("only: with the loads, the forces that its bores bear")
+        bolts = [f for f in bolts if f.name in only]
+        if not any(f in problem.fixed for f in bolts) or all(f in problem.fixed for f in bolts):
+            raise ValueError("only: a bolt that fixes the bracket and one of a component at least")
     places = np.array([f.location for f in bolts])
     low, high = places.min(axis=0) - margin, places.max(axis=0) + margin
     planes = []
@@ -520,34 +584,42 @@ def design_part(
     if not np.all(high - low > 0):
         raise ValueError(f"the planes of the bolts leave no box from {low.tolist()} to "
                          f"{high.tolist()} (mm): give its corners, lower and upper")  # fmt: skip
-    given = depth if isinstance(depth, dict) else {}
-    if unknown := sorted(set(given) - {f.name for f in bolts}):
-        raise ValueError(f"depth: no bolt named {', '.join(unknown)}")
     reach = float(np.linalg.norm(high - low)) + 1.0
     solid, void = [], []
     for f in bolts:
-        long = float(given.get(f.name, 3.0 * f.nominal if depth is None or given else depth))
+        long = long_of[f.name]
         # (the largest heads of these screws are 1.5 diameters wide)
         axis = {"center": f.location.tolist(), "axis": f.side.tolist()}
         wide = {**axis, "radius": 0.5 * (f.head or 1.5 * f.nominal) + wall}
+        if f.threaded and thread_wall is not None:
+            wide["radius"] = 0.5 * f.hole + thread_wall
         solid.append({"type": "solid", "name": f"boss {f.name}",
                       "cylinder": {**wide, "from": 0.0, "to": long}})  # fmt: skip
         if not f.threaded:
-            void.append({"type": "void", "name": f"path {f.name}",
-                         "cylinder": {**wide, "from": long, "to": long + reach}})  # fmt: skip
+            way = {**wide, "from": long}
+            if fillet:
+                way.update(radius=wide["radius"] + float(fillet), round=float(fillet))
+            else:
+                way["to"] = long + reach
+            void.append({"type": "void", "name": f"path {f.name}", "cylinder": way})
         void.append({"type": "void", "name": f.name,
                      "cylinder": {**axis, "radius": 0.5 * f.hole, "from": -reach,
-                                  "to": long}})  # fmt: skip
+                                  "to": long + (runout if f.threaded else 0.0)}})  # fmt: skip
     if problem.obstacles is not None:
         void.insert(0, {"type": "void", "name": "obstacles", "file": str(problem.obstacles)})
-    conditions = [{"type": "fixed", "name": "bolts", "names": [f.name for f in problem.fixed]}]
-    for c in problem.components:
+    held = [f.name for f in problem.fixed if f in bolts]
+    conditions = [{"type": "fixed", "name": "bolts", "names": held}]
+    for c in problem.components if only is None else ():
         own = [f.name for f in c.fasteners]
         conditions.append({"type": "mass", "name": c.name, "value": c.mass * 1e-3,
                            "at": c.position.tolist(), "names": own})  # fmt: skip
     cases = {name: [{"type": "gravity", "value": (GRAVITY * factor * np.eye(3)[a]).tolist()}]
              for a, (name, factor) in enumerate(zip("xyz", problem.factors, strict=True))
              if factor}  # fmt: skip
+    if only is not None:
+        for name, forces in bolt_forces(problem, depth).items():
+            cases[name] += [{"type": "force", "name": k, "names": [k], "value": v.tolist()}
+                            for k, v in forces.items() if k in only]  # fmt: skip
     m = problem.material
     size = high - low
     shape = np.maximum(np.round(size / float(voxel)), 1).astype(int)
@@ -835,6 +907,7 @@ __all__ = [
     "Component",
     "DesignCheck",
     "Fastener",
+    "bolt_forces",
     "bracket_model",
     "check_design",
     "design_part",

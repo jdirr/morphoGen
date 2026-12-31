@@ -273,6 +273,49 @@ def test_the_table_of_bolts():
             assert nominal < normal < loose < 1.6 * nominal and normal < head
 
 
+def test_the_forces_on_the_bores_and_the_part_between_two_bolts(tmp_path):
+    problem = t2s.read_problem(problem_of(tmp_path / "case"))
+    forces = t2s.bolt_forces(problem, 6.0)
+    (component,) = problem.components
+    assert set(forces) == {"x", "z"}
+    names = {f.name: f for f in component.fasteners}
+    for case, factor in (("x", 30.0), ("z", -30.0)):
+        assert set(forces[case]) == set(names)
+        total = component.mass * abs(factor) * t2s.GRAVITY * 1e-3
+        axis = np.eye(3)["xyz".index(case)] * np.sign(factor)
+        assert sum(forces[case].values()) == pytest.approx(total * axis, abs=1e-9)
+    # those that the connection of the rules puts on the nodes of the bores
+    part = t2s.design_part(problem, 0.5, depth=6.0, margin=4.0)
+    x, held = part.nodes, dict.fromkeys(names, 0.0)
+    for name, f in names.items():
+        near = np.linalg.norm((x - f.location)[:, :2], axis=1) < 4.0
+        held[name] = part.forces[near, :, 0].sum(axis=0)
+        assert held[name] == pytest.approx(forces["x"][name], abs=0.06 * total)
+    first, bolt = component.fasteners[0], problem.fixed[0]
+    tab = t2s.design_part(problem, 1.0, depth=6.0, only=(first.name, bolt.name), margin=5.0,
+                          thread_wall=1.0)  # fmt: skip
+    assert tab.forces.sum(axis=0).T == pytest.approx(
+        np.array([forces[c][first.name] for c in ("x", "z")]), abs=1e-9)  # fmt: skip
+    assert tab.carried == [] and tab.case_names == ("x", "z")
+    radial = np.linalg.norm((tab.centres() - first.location)[..., :2], axis=-1)
+    assert tab.solid[(radial > 0.5 * first.hole + 1.6)
+                     & (radial < 5.0)].sum() < 0.1 * tab.solid.sum()  # fmt: skip
+    part = t2s.design_part(problem, 1.0, depth=6.0, fillet=1.0, runout=2.0)
+    (path,) = [z for z in part.zones if z.name == f"path {bolt.name}"]
+    ends = {z.name: z.shape["cylinder"]["to"] for z in part.zones if z.name in (first.name, "F0")}
+    assert ends == {first.name: 8.0, "F0": 6.0}
+    seat = bolt.location + 6.0 * bolt.side
+    edge = np.eye(3)[0] * (0.5 * bolt.head + 0.4)
+    away = np.array([0.9, 0.0, 0.0])
+    assert path.distance(seat + np.stack([0.9 * edge, edge, edge + away])) == pytest.approx(
+        [0.0, 0.0, np.hypot(0.9, 1.0) - 1.0], abs=1e-9)  # fmt: skip
+    for only, message in ((("X",), "no bolt named X"), ((first.name,), "a bolt that fixes")):
+        with pytest.raises(ValueError, match=message):
+            t2s.design_part(problem, 1.0, only=only)
+    with pytest.raises(ValueError, match="with the loads"):
+        t2s.design_part(problem, 1.0, only=(first.name, bolt.name), loads=False)
+
+
 def test_the_part_to_design_for_a_problem(tmp_path):
     problem = t2s.read_problem(problem_of(tmp_path / "case"))
     part = t2s.design_part(problem, 1.0, margin=8.0, upper=(None, None, 12.0),

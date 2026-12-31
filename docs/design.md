@@ -454,7 +454,7 @@ print(design.frequencies[0], design.mass)  # 367 Hz, 27.7 g
 design.certify(iterations=40)
 print(design.bound.value, design.distance)  # no design passes 430 Hz: this one is 15 % away
 print(design.body.check(size=3.0))  # its smooth body: 355 Hz
-design.body.write("bracket.step")  # or .stl
+design.body.write("bracket.stl")
 ```
 
 * **The part** is a box. Zones say where the material must be and where it may not go: boxes, spheres,
@@ -532,6 +532,25 @@ lighter than solid members (12.0 g against 13.1 g for the bracket of `optimize_b
 walls by itself (12.0 g on 0.8 mm), and the walls drawn end 2 to 4 % heavier, sooner: in about half of
 the time on 0.53 mm. The drawing is therefore for fine grids, where a direct optimization takes too
 long. Struts leave the cells open, for a powder or a resin to come out, and are less stiff than walls.
+
+### Finer voxels, and the CAD body
+
+The members of a light part fill a few per cent of its box. `finer` goes on with a design on smaller
+voxels, only within `reach` coarse voxels of it, and `write_design` writes its smooth body for a CAD
+program, with the true cylinders of its bores and the true planes of its seats:
+
+```python
+from morphogen.optimization.stiffness_cad import write_design
+
+study = StiffnessOptimization(part, "frequency", limits={"volume_fraction": 0.12}, symmetry="y")
+coarse = study.run()
+finer, start = study.finer(coarse, times=2, reach=2, iterations=60)
+design = finer.run(start=start)
+write_design(design, "part.step", size=2.0)  # the largest triangle of the smooth surface
+```
+
+In a configuration: `finer: {times: 2, reach: 2, iterations: 60}`, and `body: [step]` among the
+outputs. A layout that the coarse voxels did not see is not found on the fine ones either.
 
 From a configuration file: `morphogen template optimize_bracket -o bracket.yaml`, then
 `morphogen optimize bracket.yaml` ([configuration.md](configuration.md)). The brackets of NASA's

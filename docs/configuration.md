@@ -762,7 +762,7 @@ stiffness_design:
   young: 68900
   poisson: 0.33
   density: 2.7e-9            # for a mass, a frequency or gravity
-  zones:                     # solid or void: box, sphere, cylinder (with inner, from, to), beyond
+  zones:                     # solid or void: box, sphere, cylinder (with inner, from, to, round), beyond
                              # (point, normal), file or outside (a CAD file); the last one wins
     - {type: solid, name: boss, cylinder: {center: [6, 18, 0], axis: z, radius: 6}}
     - {type: void, name: bolt, cylinder: {center: [6, 18, 0], axis: z, radius: 3}}
@@ -785,6 +785,9 @@ stiffness_design:
                              # its mesher (mmg or stuffing); passes: how many designs, each with the
                              # stresses of the last body, until one bears its loads (2 by default
                              # with limits on the stresses, else 1)
+  # finer: {times: 2, reach: 2, iterations: 80}      # designed again on voxels times smaller, within
+                             # reach (in the first voxels) of the first design; tolerance, move and
+                             # filter_radius too. Without a bound nor an architecture
   # architecture:            # voxels of oriented walls first, then the walls drawn
   #   {kind: walls, cell: 4.0, thickness: 0.8}   # or struts; the distance between the walls and
                              # their least thickness; gap; refine: voxels so many times smaller;
@@ -796,7 +799,7 @@ outputs:
   name: bracket
   image: [vti]               # layout, density, zones and stress (that of von Mises over the one
                              # allowed); architecture_density and architecture_share
-  body: [stl, step]          # the surface of the smooth body
+  body: [stl, step]          # the smooth body: its surface, or a CAD solid with true bores
 ```
 
 A section `bracket` stands for the part of a problem of NASA's challenge

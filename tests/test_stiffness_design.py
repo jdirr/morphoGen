@@ -12,6 +12,7 @@ import scipy.sparse as sp
 
 from morphogen.cli import main
 from morphogen.config import ConfigError
+from morphogen.optimization import multigrid
 from morphogen.optimization.multigrid import CORNERS, GridStiffness, brick_stiffness
 from morphogen.optimization.stiffness import StiffnessOptimization
 from morphogen.optimization.stiffness_parts import StiffnessPart, Zone
@@ -81,13 +82,18 @@ def test_what_hangs_in_nearly_empty_voxels_is_solved_all_the_same(monkeypatch):
     drawn = np.random.default_rng(1).random(shape)
     scale = 1e-6 + np.where(drawn < 0.3, drawn, 0.0) ** 3
     scale[:4, :4] = scale[-4:, -4:] = scale[22:30, 14:22] = 1.0
+    monkeypatch.setattr(multigrid, "CYCLE", 1e-300)  # the multigrid alone
     model = part.stiffness.update(scale.ravel())
     force = np.where(part.held, 0.0, part.loads(scale.ravel())[..., 0])
     u = model.solve(force, tolerance=1e-6)
     assert np.linalg.norm(force - np.where(part.held, 0.0, model.product(u))) < 2e-6
-    monkeypatch.setattr("morphogen.optimization.multigrid.UNSETTLED", 60)
+    monkeypatch.setattr(multigrid, "UNSETTLED", 60)
     with pytest.raises(RuntimeError, match="the multigrid stopped"):
         model.solve(force, tolerance=1e-6)
+    monkeypatch.undo()  # sparse factors take over once it has cost more than they do
+    v = model.update(scale.ravel()).solve(force, tolerance=1e-6)
+    assert model._factors is not None
+    assert v == pytest.approx(u, abs=1e-3 * np.abs(u).max())
 
 
 def test_the_multigrid_gives_the_answer_of_a_direct_solver():
@@ -131,6 +137,94 @@ def test_the_cycles_are_symmetric_and_do_not_grow_with_the_contrast():
         solver.solve(load, None, tolerance=1e-8)
         counts.append(solver.iterations)
     assert counts[1] < 2 * counts[0] + 20
+
+
+def test_the_finest_level_is_that_of_the_matrix_it_does_not_store():
+    """Products and sweeps from the elements and from the stored blocks, on threads and on one."""
+    rng = np.random.default_rng(4)
+    for shape in ((7, 5, 6), (6, 4, 9), (3, 2, 1)):
+        scale = rng.random(shape)
+        scale[rng.random(shape) < 0.4] = 0.0
+        scale[:, 0], scale[-1, :, 2:] = 0.0, 0.0
+        held = np.zeros((int(np.prod(np.array(shape) + 1)), 3), dtype=bool)
+        held[: shape[2] + 3], held[-2, 1] = True, True
+        solver = GridStiffness(shape, brick_stiffness((1.0, 1.2, 0.7), 0.3), held)
+        solver.update(scale.ravel())
+        assert solver.matrices[0] is None
+        blocks = np.zeros((len(held), 27, 3, 3))
+        multigrid._assemble_scaled(shape, scale.ravel(), solver.element, solver.free, blocks)
+        x, b = rng.normal(size=(2, len(held), 3)) * ~held
+        for threads in (True, False):
+            relax, multiply, _, _, relax_scaled, multiply_scaled = multigrid._CYCLE[threads]
+            stored, own = np.empty_like(x), np.empty_like(x)
+            multiply(shape, blocks, x, stored)
+            multiply_scaled(shape, solver._scale, solver.element, solver.free, solver._lengths,
+                            x, own)  # fmt: skip
+            assert own == pytest.approx(stored, abs=1e-12)
+            for forward in (True, False):
+                stored, own = x.copy(), x.copy()
+                relax(shape, blocks, solver.inverses[0], stored, b, forward)
+                relax_scaled(shape, solver._scale, solver.element, solver._lengths,
+                             solver.inverses[0], own, b, forward)  # fmt: skip
+                assert own == pytest.approx(stored, rel=1e-9, abs=1e-9)
+
+
+def slender(shape=(40, 9, 9), leg=2):
+    """A frame of four legs of ``leg`` voxels in a grid, joined at its end, held at the other."""
+    scale = np.zeros(shape)
+    for y in (slice(0, leg), slice(-leg, None)):
+        for z in (slice(0, leg), slice(-leg, None)):
+            scale[:, y, z] = 1.0
+    scale[-leg:] = 1.0
+    n = np.array(shape) + 1
+    held = np.zeros((int(np.prod(n)), 3), dtype=bool)
+    held[: n[1] * n[2]] = True
+    forces = np.zeros((len(held), 3))
+    forces[-1], forces[-n[2]] = (0.0, 1.0, 0.3), (0.0, 0.0, -1.0)
+    return shape, scale, held, forces
+
+
+def test_a_slender_part_is_solved_by_its_factors(monkeypatch):
+    shape, scale, held, forces = slender()
+    element = brick_stiffness((1.0, 1.0, 1.0), 0.3)
+    monkeypatch.setattr(multigrid, "CYCLE", 1e-300)  # the factors never cost less
+    solver = GridStiffness(shape, element, held).update(scale.ravel())
+    expected = solver.solve(forces, tolerance=1e-10)
+    slow = solver.iterations
+    assert solver._factors is None and slow > 10
+    monkeypatch.undo()
+    solver = GridStiffness(shape, element, held).update(scale.ravel())
+    x = solver.solve(forces, tolerance=1e-10)  # the multigrid first, then the factors
+    assert solver._factors is not None and solver.iterations < slow
+    assert x == pytest.approx(expected, abs=1e-8 * np.abs(expected).max())
+    solver.update(0.5 * scale.ravel())  # the factors at once, those of the new matrix
+    x = solver.solve(forces, tolerance=1e-10)
+    assert solver.iterations <= 2
+    assert x == pytest.approx(2.0 * expected, abs=1e-8 * np.abs(expected).max())
+    own = 0.5 * scale.reshape(-1, 1, 1) * element
+    y = solver.update(own).solve(forces, tolerance=1e-10)
+    assert solver._factors is not None and y == pytest.approx(x, abs=1e-8 * np.abs(x).max())
+    with pytest.raises(RuntimeError, match="a load on nodes without stiffness"):
+        solver.solve(np.ones_like(forces))
+    # a compact part stays with the multigrid
+    full = GridStiffness(shape, element, held).update(np.ones(scale.size))
+    full.solve(forces)
+    assert full.update(np.ones(scale.size))._factors is None
+    # and so does one with a loose piece, which no factors hold
+    loose = scale.copy()
+    loose[10:14, 4:6, 4:6] = 1.0
+    solver.update(loose.ravel())
+    x = solver.solve(forces, tolerance=1e-10) * (expected != 0.0)
+    assert solver._factors is None
+    assert x == pytest.approx(expected, abs=1e-7 * np.abs(expected).max())
+
+
+def test_the_loops_on_threads_and_on_one_have_names_of_their_own_in_the_cache():
+    """The cache of the compiled functions would give either version for both otherwise."""
+    kernels = [f for own in multigrid._CYCLE.values() for f in own]
+    assert len({f.py_func.__qualname__ for f in kernels}) == len(kernels)
+    assert all(f.targetoptions.get("parallel") for f in multigrid._CYCLE[True])
+    assert not any(f.targetoptions.get("parallel") for f in multigrid._CYCLE[False])
 
 
 def test_a_cantilever_of_one_layer_of_voxels_bends_as_a_beam():
@@ -500,6 +594,137 @@ def whole(o):
     density = layout.astype(float)
     return StiffnessDesign(o, layout, density, density, 0.5, o.solved(layout), history={},
                            iterations=0, converged=True, time_s=0.0)  # fmt: skip
+
+
+def test_the_cad_body_has_the_true_bores_seats_and_planes(tmp_path):
+    from morphogen.mesh.conforming import has_mmg
+
+    pytest.importorskip("gmsh")
+    if not has_mmg():
+        pytest.skip("MMG")
+    from morphogen.io.cad import read_cad
+    from morphogen.optimization.stiffness_cad import write_design
+
+    bolt = {"center": [4, 5, 0], "axis": "z"}
+    part = StiffnessPart((16, 10, 6), (16, 10, 6), [
+        {"type": "fixed", "names": ["bolt"]},
+        {"type": "force", "plane": {"x": "max"}, "value": [0, 0, 1]},
+    ], young=1.0, poisson=0.3, density=1.0, zones=[
+        {"type": "solid", "cylinder": {**bolt, "radius": 3, "from": 0, "to": 2}},
+        {"type": "void", "name": "head", "cylinder": {**bolt, "radius": 3, "from": 2}},
+        {"type": "void", "name": "bolt", "cylinder": {**bolt, "radius": 1.5, "to": 2}},
+        {"type": "void", "beyond": {"point": [16, 5, 2], "normal": [1, 0, 1]}},
+    ])  # fmt: skip
+    o = StiffnessOptimization(part, limits={"volume_fraction": 0.9})
+    path = write_design(whole(o), tmp_path / "part.step", size=2.0)
+    body = read_cad(path, unit="millimeter")
+    assert len(body.solids) == 1
+    wedge = 10 * 4**2 / 2  # beyond the slanted plane
+    exact = 16 * 10 * 6 - np.pi * 9 * 4 - np.pi * 1.5**2 * 2 - wedge
+    assert body.volume == pytest.approx(exact, rel=5e-3)
+    round_ = [f.area for f in body.faces.values() if f.kind == "Cylinder"]
+    assert sorted(round_) == pytest.approx([2 * np.pi * 1.5 * 2, 2 * np.pi * 3 * 4], rel=1e-3)
+    seat = [f for f in body.faces.values() if f.kind == "Plane" and abs(f.centroid[2] - 2) < 1e-6]
+    assert seat[0].area == pytest.approx(np.pi * (9 - 1.5**2), rel=1e-3)
+
+
+def test_a_cylinder_with_round_ends():
+    spec = {"center": [0, 0, 1], "axis": "z", "radius": 3, "from": 0, "round": 1}
+    zone = Zone.from_config({"type": "void", "cylinder": spec})
+    x = np.array([[0, 0, 1.5], [0, 0, 0.5], [3, 0, 9], [4, 0, 5], [3, 0, 1], [2, 0, 1], [2, 0, 3]])
+    corner = np.sqrt(2.0) - 1.0
+    assert zone.distance(x) == pytest.approx([-0.5, 0.5, 0.0, 1.0, corner, 0.0, -1.0])
+    for wrong in ({"round": 4}, {"inner": 1}):
+        with pytest.raises(ValueError, match="round, from 0 to the radius"):
+            Zone.from_config({"type": "void", "cylinder": {**spec, **wrong}}).sides()
+
+
+def test_corners_close_to_a_tool_are_moved_into_it():
+    from morphogen.optimization.stiffness_cad import _cleared
+
+    disc = Zone.from_config({"type": "void", "cylinder": {"center": [0, 0, 0], "axis": "z",
+                                                          "radius": 2, "from": 0}})  # fmt: skip
+    tool = list(disc.sides().values())
+    x = np.array([[2.05, 0, 3], [1.95, 0, 3], [0.5, 0, 0.02], [2.05, 0, -0.05], [2.3, 0, 3],
+                  [0, 0, 1.0]])  # fmt: skip
+    y = _cleared(x, [tool], 0.1)
+    assert y[:4] == pytest.approx(np.array([[1.9, 0, 3], [1.9, 0, 3], [0.5, 0, 0.1],
+                                            [1.9, 0, 0.1]]), abs=1e-6)  # fmt: skip
+    assert (y[4:] == x[4:]).all()
+
+
+def test_the_cad_body_of_two_parts_joined_by_a_link_and_its_fillets(tmp_path):
+    from morphogen.mesh.conforming import has_mmg
+
+    pytest.importorskip("gmsh")
+    if not has_mmg():
+        pytest.skip("MMG")
+    from morphogen.io.cad import read_cad
+    from morphogen.optimization.stiffness_cad import Blank, write_design
+
+    def post(at):  # a foot, a wall on it, and a seat cut by a tool with a round corner
+        part = StiffnessPart((8, 8, 8), (8, 8, 8), [
+            {"type": "fixed", "plane": {"z": "min"}},
+            {"type": "force", "plane": {"x": "min"}, "value": [0, 0, 1]},
+        ], young=1.0, poisson=0.3, density=1.0, origin=(at, 0, 0), zones=[
+            {"type": "solid", "box": [[at, 0, 0], [at + 8, 8, 3]]},
+            {"type": "solid", "box": [[at, 0, 0], [at + 3, 8, 8]]},
+            {"type": "void", "cylinder": {"center": [at + 6, 4, 2], "axis": "z", "radius": 1.5,
+                                          "from": 0, "round": 0.5}},
+        ])  # fmt: skip
+        design = whole(StiffnessOptimization(part, limits={"volume_fraction": 0.9}))
+        design.layout = part.solid
+        design.filtered = part.solid.astype(float)
+        design.body._level = 0.0  # (its surfaces on the faces of the voxels)
+        return design
+
+    first, second = post(0.0), post(20.0)
+    link = {"type": "solid", "box": [[7.7, 3, 0.5], [20.3, 5, 2.5]]}
+    path = write_design([first, second], tmp_path / "pair.step", joined=[link], fillet=1.0,
+                        skin=0.0)  # fmt: skip
+    body = read_cad(path, unit="millimeter")
+    assert len(body.solids) == 1
+    r = 0.5  # what the round corner of the tool leaves around the seat
+    left = 2 * np.pi * r**2 * ((1 - np.pi / 4) * 1.5 - r * (5 / 6 - np.pi / 4))
+    seat = np.pi * 1.5**2 - left
+    each = 8 * 8 * 3 + 3 * 8 * 5 + (1 - np.pi / 4) * 8 - seat
+    assert body.volume == pytest.approx(2 * each + 12 * 2 * 2, rel=1e-2)
+    assert sum(f.kind == "Torus" for f in body.faces.values()) == 2
+    inner = np.array([[3.4, 1.0, 3.4]])  # in the corner that a ball of radius 2 does not reach
+    assert Blank(first.body, 0.0).level_set_at(inner)[0] > 0.1
+    assert Blank(first.body, 0.0, 2.0).level_set_at(inner)[0] < -0.1
+
+
+def test_the_run_goes_on_with_finer_voxels(tmp_path):
+    spec = json.loads(json.dumps(BRACKET))
+    spec["stiffness_design"].update(finer={"times": 2, "reach": 1.5, "iterations": 3}, body=False)
+    spec["outputs"] = {"directory": "fine", "image": ["npz"]}
+    design, checked, out = run_stiffness_design(load_stiffness_config(spec, base_dir=tmp_path))
+    assert checked is None and out == tmp_path / "fine"
+    assert design.part.shape == (60, 32, 10) and design.excess <= 0.0
+    spec["stiffness_design"]["bound"] = True
+    with pytest.raises(ConfigError, match="nor with a bound"):
+        load_stiffness_config(spec)
+    del spec["stiffness_design"]["bound"]
+    spec["stiffness_design"]["finer"] = {"times": 0}
+    with pytest.raises(ConfigError, match="finer: refined"):
+        run_stiffness_design(load_stiffness_config(spec, base_dir=tmp_path))
+
+
+def test_a_finer_design_in_a_band_around_a_coarse_one():
+    part = cantilever((12, 4, 8), (24.0, 8.0, 16.0), poisson=0.3, young=100.0, density=1.0)
+    o = StiffnessOptimization(part, limits={"volume_fraction": 0.3}, iterations=80)
+    coarse = o.run()
+    finer, start = o.finer(coarse, 2, reach=1.0, limits={"mass": coarse.mass}, iterations=12)
+    assert finer.part.shape == (24, 8, 16)
+    assert finer.filter_radius == pytest.approx(o.filter_radius / 2)
+    assert 0.2 < finer.part.inside.mean() < 0.9
+    held = coarse.layout.repeat(2, 0).repeat(2, 1).repeat(2, 2)
+    assert np.all(finer.part.inside[held])
+    fine = finer.run(start=start)
+    assert fine.mass <= coarse.mass * (1 + 1e-6)
+    # solved on the same voxels, better than the coarse one
+    assert fine.value < finer.solved(held).compliances[0]
 
 
 def test_a_design_kept_in_the_volume_of_a_cad_file(tmp_path):

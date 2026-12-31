@@ -493,11 +493,12 @@ are solid, and their bores, the ways of their heads and the obstacles void
 ```python
 from morphogen.interop.t2s import design_part
 from morphogen.optimization import StiffnessOptimization
+from morphogen.optimization.stiffness_cad import write_design
 
 part = design_part(problem, voxel=1.5, depth=17.5, loads=False)
 floor = 1.02 * problem.min_frequency  # a margin over the limit
 design = StiffnessOptimization(part, "mass", limits={"frequency": floor}).run()
-design.body.write("shape.step")
+write_design(design, "shape.step")
 ```
 
 `limits={"frequency": floor, "stress": problem.allowed_stress}` designs it for its yield too, with
@@ -505,11 +506,31 @@ design.body.write("shape.step")
 
 Nothing in the optimization asks for one piece. Where each screw sits beside a bore of the component, as
 in A29, the material gathers in as many separate tabs, while the challenge wants every bolt connected
-(M5): a solid zone from one to the other, in `zones`, joins them.
+(M5). `only` designs such a tab, between a screw and the bore beside it, under the forces that the
+component puts on this bore (`bolt_forces`): the four tabs of A29 are four small problems, each on
+finer voxels than the whole bracket could have. Links then join them in the CAD body:
 
-The body is a solid of plane triangles. It shows where the material goes and what it weighs, but
-`check_design` looks for cylinders and finds no bore in it: a submission needs the shape drawn
-again in a CAD program.
+```python
+designs = []
+for screw, bore in (("CF1", "TL1"), ("CF2", "TL2"), ("CF3", "TL4"), ("CF4", "TL3")):
+    tab = design_part(
+        problem,
+        voxel=0.5,
+        margin=7,
+        only=(screw, bore),
+        thread_wall=1.0,
+        fillet=0.7,
+        depth={**{f"CF{k}": 1.0 for k in range(1, 5)}, **{f"TL{k}": 5.3 for k in range(1, 5)}},
+    )
+    coarse = StiffnessOptimization(tab, "mass", limits={"stress": problem.allowed_stress}).run()
+    finer, start = coarse.optimization.finer(coarse, times=2)
+    designs.append(finer.run(start=start))
+write_design(designs, "a29.step", fillet=0.6, joined=links)  # boxes: {"type": "solid", "box": ...}
+```
+
+The body of `write_design` has the true bores, seats and mounting planes, which `check_design` finds.
+`check_design` has the last word on the stresses: those of the smooth shape pass the ones of the
+voxels at the corners of members one or two voxels wide.
 
 ## VIMSEO: the credibility of the simulations
 

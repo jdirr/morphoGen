@@ -83,6 +83,9 @@ OBJECTIVES = ("compliance", "frequency", "mass")
 LIMITS = ("mass", "volume_fraction", "frequency", "compliance", "stress")
 #: The stiffness of an empty voxel during the optimization, over that of the solid
 VOID = 1e-6
+#: The density under which the voxels that touch none over it are left out of the solutions (their
+#: stiffness would be some millionths of that of the solid), when they make a good part of it
+ABSENT, MOST = 0.02, 0.9
 #: The mass of an empty voxel in the vibrations and in the weight, over that of the solid
 EMPTY = 1e-8
 #: The relative gap of the eigenvalues within which the modes share their sensitivities
@@ -361,15 +364,19 @@ class StiffnessOptimization:
         p = self.penalty if penalty is None else float(penalty)
         rho = np.asarray(rho, dtype=float).ravel()
         inside = part.inside.ravel()
+        amount = float(rho.sum() / inside.sum())
+        if penalty is None:
+            inside = self._solved(rho).ravel()
+            rho = rho * inside
         scale = np.where(inside, VOID + (1.0 - VOID) * rho**p, 0.0)
         d_scale = np.where(inside, (1.0 - VOID) * p * rho ** (p - 1.0), 0.0)
         weight, d_weight = _vibrating(rho) if p > 1.0 else (rho, np.ones_like(rho))
-        weight = weight * inside  # (no weight where nothing bears it)
+        weight, d_weight = weight * inside, d_weight * inside  # (none where nothing bears it)
         state = part.solve(scale, weight, modes=self.modes if self.vibrates else 0, start=start,
                            tolerance=tolerance[0], mode_tolerance=tolerance[1])  # fmt: skip
         out = {"compliances": (state.compliances,
                                self.compliance_gradients(state, d_scale, d_weight)),
-               "fraction": float(rho.sum() / inside.sum())}  # fmt: skip
+               "fraction": amount}  # fmt: skip
         if self.vibrates:
             values = (2.0 * np.pi * state.frequencies) ** 2
             stiff, heavy = self._mode_energies(state)
@@ -379,6 +386,20 @@ class StiffnessOptimization:
         if self.strength is not None and penalty is None:
             out["stress"] = self.strength.measure(rho, state, d_scale, d_weight, tolerance[0])
         return state, out
+
+    def _solved(self, rho) -> np.ndarray:
+        """The voxels to solve: those of a density over :data:`ABSENT` and the ones they touch, in
+        the pieces that the supports hold. All those of the part as long as a piece that bears a
+        load or a mass is not one of these."""
+        part = self.part
+        there = part.inside & (rho.reshape(part.shape) > ABSENT)
+        there = part.inside & self._around(there, 1)
+        if there.sum() > MOST * part.inside.sum():
+            return part.inside
+        firm = part.joined(there)
+        if any(not firm[tuple(cells.T)].all() for _, cells in part._bearing):
+            return part.inside
+        return firm
 
     def _mode_energies(self, state) -> tuple[np.ndarray, np.ndarray]:
         return self.part.strain_energies(state.shapes), self.part.mass_energies(state.shapes)
@@ -567,6 +588,33 @@ class StiffnessOptimization:
         if self.strength is None or not self.strength.tighten(stresses):
             return None
         return self.run(callback, start=design.variables)
+
+    def finer(self, design: StiffnessDesign, times: int = 2, *, reach: float = 2.0,
+              **options) -> tuple[StiffnessOptimization, np.ndarray]:  # fmt: skip
+        """This optimization on voxels ``times`` smaller, only around a ``design``: within ``reach``
+        (in voxels of the design) of what it holds. Returns it, with the variables of the design on
+        its voxels, from which its :meth:`run` starts. Its settings are those of this one, the
+        filter as many voxels wide, but for the ``options`` given."""
+        part = self.part
+        if not reach > 0:
+            raise ValueError("reach: positive")
+        there = design.layout | (design.density > 0.5)
+        away = ndimage.distance_transform_edt(~there, sampling=part.spacing)
+        band = away <= reach * max(part.spacing)
+        for a in self.symmetry:
+            band |= np.flip(band, "xyz".index(a))
+        fine = part.refined(times, band)
+        own = self.settings()
+        del own["objective"]
+        own["filter_radius"] /= times
+        if not own["weights"]:
+            del own["weights"]
+        out = StiffnessOptimization(fine, self.objective, **{**own, **options})
+        full = part.solid.astype(float)
+        full[self.free] = design.variables
+        for a in range(3):
+            full = full.repeat(times, a)
+        return out, full[out.free]
 
     # -- solid and void ----------------------------------------------------------------------
 
