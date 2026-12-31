@@ -518,13 +518,14 @@ def _sewn_solids(gmsh) -> None:
     gmsh.model.occ.synchronize()
 
 
-def _open_cad(session: _Session, path: Path, unit: str, file_unit: str | None) -> dict:
+def _open_cad(session: _Session, path: Path, unit: str, file_unit: str | None,
+              apart: bool = False) -> dict:  # fmt: skip
     """The solids of a STEP, IGES or BREP file in the current model: fragmented when there
-    are several, named; their unit, names and ``scale``, the length in ``unit`` of a unit
-    of the coordinates of the model (1 where the reader converts them; the coordinates of
-    a BREP file, or those of a file whose ``file_unit`` overrides the declared unit, are
-    kept as written and scaled in the results: a scaling of the shapes themselves would
-    turn their surfaces into splines)."""
+    are several (unless they are to stay ``apart``), named; their unit, names and ``scale``,
+    the length in ``unit`` of a unit of the coordinates of the model (1 where the reader
+    converts them; the coordinates of a BREP file, or those of a file whose ``file_unit``
+    overrides the declared unit, are kept as written and scaled in the results: a scaling of
+    the shapes themselves would turn their surfaces into splines)."""
     gmsh = session.gmsh
     suffix = path.suffix.lower()
     declared = None
@@ -554,7 +555,7 @@ def _open_cad(session: _Session, path: Path, unit: str, file_unit: str | None) -
             "closed solid from the CAD program"
         )
     names = {v: _leaf(gmsh.model.getEntityName(3, v)) for v in volumes}
-    if len(volumes) > 1:  # the solids cut along their contacts: shared faces
+    if len(volumes) > 1 and not apart:  # the solids cut along their contacts: shared faces
         _, mapping = gmsh.model.occ.fragment([(3, v) for v in volumes], [])
         gmsh.model.occ.synchronize()
         renamed = {}
@@ -907,6 +908,41 @@ def _solids(gmsh, names: dict, bounding: dict, faces: dict, scale: float = 1.0) 
         area = float(sum(faces[s].area for s in own if len(bounding[s]) == 1))
         volume = float(gmsh.model.occ.getMass(3, v)) * scale**3
         out.append(CadSolid(int(v), names[v] or f"solid {v}", volume, area, own))
+    return out
+
+
+def _solid_surfaces(path, unit: str = "millimeter") -> list[SurfaceMesh]:
+    """The closed triangles of each solid of a file, by itself: the envelope of
+    :func:`read_cad` is that of their union, cut along their contacts, and lacks faces where
+    solids overlap that nearly coincide."""
+    path = Path(path)
+    suffix = _suffix(path)
+    if suffix not in CAD_SUFFIXES:  # a mesh, or the file of another program
+        body = read_cad(path, unit=unit)
+        return [body.surface] if body.kind == "mesh" else _solid_surfaces(body.path, unit)
+    with _session("morphogen_solids") as session:
+        gmsh = session.gmsh
+        scale = _open_cad(session, path, unit_name(unit), None, apart=True)["scale"]
+        low, high = np.array(gmsh.model.getBoundingBox(-1, -1)).reshape(2, 3)
+        session.number("Mesh.MeshSizeMax", np.linalg.norm(high - low) / ENVELOPE_DIVISIONS)
+        session.number("Mesh.MeshSizeMin", 0.0)
+        session.number("Mesh.MeshSizeFromCurvature", 2 * CURVATURE)
+        session.number("Mesh.ElementOrder", 1)
+        gmsh.model.mesh.generate(2)
+        nodes, index = _mesh_nodes(gmsh)
+        out = []
+        for _, solid in gmsh.model.getEntities(3):
+            parts, labels = [], []
+            for face in gmsh.model.getAdjacencies(3, solid)[1]:
+                types, _, conn = gmsh.model.mesh.getElements(2, face)
+                for kind, corners in zip(types, conn, strict=True):
+                    if kind == 2:
+                        parts.append(index[np.asarray(corners, dtype=np.int64)].reshape(-1, 3))
+                        labels.append(np.full(len(parts[-1]), face))
+            used, inverse = np.unique(np.concatenate(parts), return_inverse=True)
+            vertices = nodes[used] * scale
+            faces = _outwards(vertices, inverse.reshape(-1, 3), np.concatenate(labels))[0]
+            out.append(SurfaceMesh(vertices, faces))
     return out
 
 

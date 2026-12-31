@@ -204,14 +204,14 @@ class Zone:
         return np.max([side(x) for side in self.sides().values()], axis=0)
 
     @cached_property
-    def _surface(self):
-        """The closed triangles of the solids of its CAD file."""
+    def _surfaces(self) -> list:
+        """The closed triangles of each solid of its CAD file (they may overlap)."""
         if "solid" in self.shape:
-            return self.shape["solid"]
-        from morphogen.io.cad import read_cad
+            return [self.shape["solid"]]
+        from morphogen.io.cad import _solid_surfaces
 
         path = self.shape.get("file") or self.shape["outside"]
-        return read_cad(path, unit=self.shape.get("unit", "millimeter")).surface
+        return _solid_surfaces(path, self.shape.get("unit", "millimeter"))
 
     def _solid_distance(self, x) -> np.ndarray:
         """That to the solids of a CAD file, for the points of a regular grid (nx x ny x nz x
@@ -228,7 +228,7 @@ class Zone:
         box = Domain(size=tuple(spacing * shape), origin=tuple(x[0, 0, 0] - 0.5 * spacing),
                      periodic=False)  # fmt: skip
         grid = Grid(box, shape)
-        return signed_distance_grid(self._surface, grid)
+        return np.min([signed_distance_grid(s, grid) for s in self._surfaces], axis=0)
 
     def to_dict(self) -> dict:
         shape = {k: v for k, v in self.shape.items() if k != "solid"}

@@ -4,6 +4,7 @@ smooth body against a CAD part."""
 
 import itertools
 import json
+import warnings
 from types import SimpleNamespace
 
 import numpy as np
@@ -850,6 +851,39 @@ def test_a_design_kept_in_the_volume_of_a_cad_file(tmp_path):
     x = part.centres()
     inside = np.all((x > 0) & (x < [20, 10, 4]), axis=-1)
     assert np.array_equal(part.inside, inside & (np.hypot(x[..., 0] - 14, x[..., 1] - 5) > 3))
+
+
+def test_the_solids_of_a_cad_file_that_touch_are_all_seen(tmp_path):
+    # a ball in the bore of a ring, of the same radius: the envelope of the two is not closed
+    from morphogen.mesh.distance import is_closed
+
+    gmsh = pytest.importorskip("gmsh")
+    gmsh.initialize(interruptible=False)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        occ = gmsh.model.occ
+        occ.cut([(3, occ.addCylinder(0, 0, 0, 4, 0, 0, 10))],
+                [(3, occ.addCylinder(-1, 0, 0, 6, 0, 0, 8))])  # fmt: skip
+        occ.addSphere(2, 0, 0, 8)
+        occ.synchronize()
+        gmsh.write(str(tmp_path / "touching.step"))
+    finally:
+        gmsh.finalize()
+    zone = Zone.from_config({"type": "void", "file": "touching.step"}, tmp_path)
+    axis = np.arange(-11.5, 12.0)
+    x = np.stack(np.meshgrid(axis + 2.0, axis, axis, indexing="ij"), axis=-1)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # that of a surface which is not closed
+        distance = zone.distance(x)
+    assert all(is_closed(s) for s in zone._surfaces)
+    exact = [np.pi * (10**2 - 8**2) * 4, 4 / 3 * np.pi * 8**3]
+    assert [s.volume() for s in zone._surfaces] == pytest.approx(exact, rel=0.01)
+    radial = np.hypot(x[..., 1], x[..., 2])
+    ring = np.max([8 - radial, radial - 10, np.abs(x[..., 0] - 2) - 2], axis=0)
+    exact = np.minimum(ring, np.linalg.norm(x - [2, 0, 0], axis=-1) - 8)
+    away = np.abs(exact) > 0.15  # the triangles stand inside the curved faces
+    assert np.array_equal(distance[away] < 0, exact[away] < 0)
+    assert (exact[away] < 0).sum() > 2000
 
 
 @pytest.mark.parametrize("change, message", [
