@@ -55,12 +55,8 @@ import json
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import numpy as np
-
-if TYPE_CHECKING:  # (a layer above: imported where it is used)
-    from morphogen.optimization.solid_parts.bolts import Component, Fastener
 
 #: The acceleration of gravity of the challenge (mm/s²)
 GRAVITY = 9806.65
@@ -78,16 +74,18 @@ TOUCH = 1e-2
 @dataclass(frozen=True)
 class BracketProblem:
     """A problem of the challenge (:func:`read_problem`; lengths in mm, masses in kg,
-    stresses in MPa): the bolts that fix the bracket (``fixed``), the ``components`` that it
-    carries, the ``material`` (``young``, ``poisson``, ``density`` in kg/m³, ``strength``), the
+    stresses in MPa): the bolts that fix the bracket (``fixed``:
+    :class:`~morphogen.optimization.solid_parts.bolts.Fastener`), the ``components`` that it
+    carries (:class:`~morphogen.optimization.solid_parts.bolts.Component`), the ``material``
+    (``young``, ``poisson``, ``density`` in kg/m³, ``strength``), the
     load ``factors`` along x, y and z (g), the ``safety`` factor, the floor of the first
     frequency (``min_frequency``, Hz) and the largest mass (``max_mass``), None without one,
     the ``objective`` and the file of the ``obstacles`` (None without one)."""
 
     id: str
     version: str
-    fixed: tuple[Fastener, ...]
-    components: tuple[Component, ...]
+    fixed: tuple
+    components: tuple
     material: dict
     factors: np.ndarray
     safety: float
@@ -97,7 +95,7 @@ class BracketProblem:
     obstacles: Path | None
 
     @property
-    def fasteners(self) -> tuple[Fastener, ...]:
+    def fasteners(self) -> tuple:
         """All the bolts, those that fix the bracket first."""
         return self.fixed + tuple(f for c in self.components for f in c.fasteners)
 
@@ -152,7 +150,7 @@ def _vector(spec, where: str) -> np.ndarray:
     return v
 
 
-def _fastener(spec: dict) -> Fastener:
+def _fastener(spec: dict):
     from morphogen.optimization.solid_parts.bolts import BOLTS, Fastener
 
     name = str(spec.get("name", ""))
