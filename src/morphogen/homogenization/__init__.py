@@ -5,7 +5,8 @@ Two solvers, chosen by the representation of the sample:
 * finite elements on conforming tetrahedral meshes of the implicit morphologies
   (:func:`morphogen.mesh.conforming.conforming_mesh`), with kinematic (``kubc``),
   mixed, periodic or static (``subc``) boundary conditions;
-* an FFT-preconditioned solver on voxel images, with periodic conditions;
+* an FFT-preconditioned solver on voxel images, with periodic conditions, or kinematic ones
+  for images that are not periodic (:mod:`morphogen.homogenization.voxel_kubc`);
 * extended finite elements on a regular grid cut by the level set of the morphology
   (:mod:`morphogen.homogenization.xfem`), with periodic conditions: no mesher, no stairs;
 * finite elements of the plane on triangular meshes of the structures invariant across it

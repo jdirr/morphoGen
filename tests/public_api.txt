@@ -4396,6 +4396,8 @@ morphogen.homogenization.voxel_fe.VoxelFEElasticProblem(image, materials, bc='pe
 morphogen.homogenization.voxel_fe.VoxelFEThermalProblem(image, materials, bc='periodic', *, tol=1e-08, maxiter=None, grains=None, orientations=None, shift=1e-12)
 morphogen.homogenization.voxel_fe.load_bearing(mask, axis)
 morphogen.homogenization.voxel_fe.voxel_stiffness(shape, mat, matrices, nd)
+morphogen.homogenization.voxel_kubc.KinematicElasticProblem(image, materials, *, tol=1e-08, maxiter=None, grains=None, orientations=None, **options)
+morphogen.homogenization.voxel_kubc.KinematicThermalProblem(image, materials, *, tol=1e-08, maxiter=None, grains=None, orientations=None, **options)
 morphogen.homogenization.worst_stress.WORST_ENTRIES
 morphogen.homogenization.worst_stress.WorstStress(values, loadings, phases, weights, support)
 morphogen.homogenization.worst_stress.WorstStress.critical(self, phase=None)

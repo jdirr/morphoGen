@@ -111,7 +111,7 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
     "homogenization": {
         "problems and their solvers": (
             "core", "apparent", "fe", "elements", "solvers", "amg", "anderson", "fft", "kernels",
-            "voxel_fe", "gpu", "xfem", "gaps", "plane", "plane_specimens", "pixels",
+            "voxel_fe", "voxel_kubc", "gpu", "xfem", "gaps", "plane", "plane_specimens", "pixels",
             "periodic_element", "dilatation", "fenicsx"),
         "materials and behaviours of the phases": (
             "materials", "behaviours", "crystal", "dislocations", "porous", "laws", "finite",

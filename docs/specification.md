@@ -494,6 +494,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H163 | A crack front of any shape that goes round the tough places of its plane, closes behind them and leaves them whole, bridges that hold the crack until they break in their turn: the load that it needs, its rise with the growth until as many bridges break as are left behind, the length of the bridged zone and the share that they cover, the plane at the largest load and on the way, the energy measured by specimens of any stiffness, voids open from the start; on patterns, sections of voxel images and strips; from Python, a configuration (`crack_front: {bridges: true}`) and RVE studies. Against closed forms, the finite perturbations of a front, the published loads of rows of bridges, unbreakable or not (Bower & Ortiz 1991), and those measured on an epoxy across rows of polymer rods and spheres (Mower & Argon 1995) (`fracture.front_bridges`; theory notes §444) | S | Done |
 | FR-H166 | The scatter of the stiffness of parts of a finite number of grains, to the first order, from the influence of one grain on the estimates of Voigt, Reuss, Hill and the self-consistent scheme, the number of grains for an error, uncertain textures and crystals together in closed form, and the texture of the best property under bounds held by the means or by a share of the parts of N grains (`homogenization.texture_scatter`; theory notes §451) | S | Done |
 | FR-H167 | Periodic networks of beams tuned by the beams taken out of them, one at a time, pinned or welded, in the plane and in space: the exact stiffness without each beam, the cuts that lower the Poisson's ratio or any function of the stiffness the most, a floor for the Young's modulus, the beams that would free a part kept (`homogenization.network_tuning`; theory notes §452) | S | Done |
+| FR-H168 | Kinematic conditions on the faces of voxel images that are not periodic, in elasticity and conduction, by the FFT solver with its fluctuation held on the faces, without a mesh (`homogenization.voxel_kubc`; theory notes §454) | S | Done |
 
 ### 4.6 Automata, design and optimization
 
@@ -994,6 +995,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.238 | 2027-01-01 | The scatter of the stiffness of parts of a finite number of grains, and the textures chosen for it (`homogenization.texture_scatter`) (FR-H166; theory notes §451) |
 | 2.239 | 2027-01-01 | Random networks made auxetic by the beams taken out of them (`homogenization.network_tuning`) (FR-H167; theory notes §452) |
 | 2.240 | 2027-01-01 | Cells that keep their properties with their outline moved (`outline_tolerance`, `optimization.outlines`) (FR-O23; theory notes §453) |
+| 2.241 | 2027-01-01 | Kinematic conditions on voxel images without a mesh (`homogenization.voxel_kubc`) (FR-H168; theory notes §454) |
 
 ## 14. References
 

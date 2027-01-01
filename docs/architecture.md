@@ -209,6 +209,7 @@ src/morphogen/
     solvers.py        direct, multigrid and Krylov solvers of the FE systems
     amg.py            smoothed-aggregation algebraic multigrid
     fft.py            FFT solver of periodic voxel images
+    voxel_kubc.py     kinematic conditions on the faces of voxel images, by the same solver
     gpu.py            the FFT solvers on the GPU
     xfem.py           extended finite elements: interfaces that cut a regular grid
     plane.py          finite elements of the plane

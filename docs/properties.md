@@ -39,6 +39,12 @@ its property; this page shows the main uses.
 Which one to choose is the subject of a [recipe](howto.md) and of the
 [guide to the physics](physics.md#8-dependence-on-the-mesh-and-how-to-control-it).
 
+An image that is not periodic, a part cut from a medium or from a scan, has its walls broken
+where the FFT solver repeats it. `morphogen.homogenization.voxel_kubc` solves it under
+kinematic conditions (`u = E x` on its faces) on the same voxels, without a mesh
+([theory notes](theory.md) §454): `KinematicElasticProblem` and `KinematicThermalProblem` take
+the place of `FFTElasticProblem` and `FFTThermalProblem`.
+
 ## Elasticity and conduction
 
 ```python
