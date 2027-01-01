@@ -34272,7 +34272,10 @@ centres of two particles present $\lambda (r_i + r_j)$ apart, by the constraint
 $\sum_{i<j} y_i y_j (1 - d_{ij} / \lambda (r_i + r_j))_+^2 \le 0.02^2$ (a pair 2 % short
 at most): $\lambda = 1$ for particles that touch without entering each other. The design
 is the units kept where they moved, their tensor that of their exact coverage, the move
-of each unit the history's `moved` (in voxels).
+of each unit the history's `moved` (in voxels). With a `hard_core`, it is the last design
+evaluated whose units kept, each with $y_i = 1$, meet the constraint, and the history ends
+there; when none of the last ten does, it is the step after the last one, with a warning if
+that step does not meet it either.
 
 With `turn`, the units turn too, rigidly about their pivots (the mean of their centres and
 ends): a rotation vector $\theta_i$ per unit that can turn (fibres, struts, groups of
@@ -34454,7 +34457,8 @@ conductors with 30 to 72 % of the material of the units in place, which fall sho
 realization holds, reach a quarter (particles) to two thirds (grains) of the bound: what
 keeping the units where they are costs. Moving them takes most of it back: the particles
 gather into rods along x, of spheres entering each other (0.94 of the bound) or held apart
-by their hard cores (0.65); the fibres reach 0.64 when they translate and keep their
+by their hard cores (0.65, the nearest pair at 0.80 of the sum of its radii for the 0.9
+asked); the fibres reach 0.64 when they translate and keep their
 directions, 0.83 when they also turn, the mean of $(e \cdot x)^2$ over their segments
 rising from 0.32 (the network) and 0.39 (moving) to 0.63; the grains, moving their germs,
 form a slab along x (0.97), freely (24 of the 100 grains, one 4 times its volume, 12 pairs

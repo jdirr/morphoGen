@@ -229,9 +229,9 @@ quarter of the box, as well as kept or removed, and the design is the units kept
 moved; grains move by their germs, their faces following (the design: the tessellation of
 the germs moved), the volume of each within a factor of its start with `size_limit`;
 `hard_core` keeps particles from entering each other (1: they may touch, 0.9: a tenth of
-the sum of their radii). Fibres may turn as well (`turn=True`), each rigidly about its
-centre, curved ones included. The particles of the Cox model above, at 27 %, gather into
-rods along x:
+the sum of their radii), and a warning tells when some come closer. Fibres may turn as well
+(`turn=True`), each rigidly about its centre, curved ones included. The particles of the Cox
+model above, at 27 %, gather into rods along x:
 
 ```python
 moving = UnitOptimization(
@@ -250,13 +250,13 @@ rods = design.to_microstructure()  # the particles kept, where they moved
 `examples/unit_designs.py` sets units in place, moving and moving apart against designs of
 voxels of the same volume and feature size ([theory notes](theory.md) §323): the largest
 $k_x$ reaches 0.24 of the bound of Wiener with the particles in place, 0.94 when they move
-(0.65 with hard cores of 0.9), 0.99 with voxels; 0.31 with the fibres in place, 0.64
-moving, 0.83 moving and turning, 0.97 with voxels; 0.65 with the grains in place, 0.97 when
-their germs move (a slab along x), freely or within a factor of 1.25 to 8 of their volumes,
-0.98 when their Laguerre weights vary too (`weights=True`), 0.99 with voxels. A conductor
-insulated across, a target along x and maxima across, takes 0.071 to 0.206 of the cell with
-voxels, 0.134 to 0.238 with units that move, and the units in place fall short along x to
-stay insulated.
+(0.65 with hard cores of 0.9, the nearest pair at 0.8), 0.99 with voxels; 0.31 with the
+fibres in place, 0.64 moving, 0.83 moving and turning, 0.97 with voxels; 0.65 with the
+grains in place, 0.97 when their germs move (a slab along x), freely or within a factor of
+1.25 to 8 of their volumes, 0.98 when their Laguerre weights vary too (`weights=True`),
+0.99 with voxels. A conductor insulated across, a target along x and maxima across, takes
+0.071 to 0.206 of the cell with voxels, 0.134 to 0.238 with units that move, and the units
+in place fall short along x to stay insulated.
 
 The units in place may also stay kept or removed at every iteration, their presences 0 or 1
 without projection (`method="tobs"`, TOBS: each step an integer linear program; [theory
