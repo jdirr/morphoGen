@@ -473,7 +473,10 @@ def test_directions_edges_and_units():
     assert BridgedFrontProblem(gamma[::-1], growth="-x").peak() == peak
     assert BridgedFrontProblem(gamma.T, growth="y").peak() == peak
     assert BridgedFrontProblem(gamma.T[:, ::-1], growth="-y").peak() == peak
-    assert BridgedFrontProblem(5 * gamma, spacing=0.1).peak() == pytest.approx(5 * peak, rel=0.02)
+    # units that differ by powers of two, which round nothing: the last digits of a map choose the
+    # path of the crack, and 5 times this one on points of 0.1 moved its peak by 0.4 to 3 %
+    assert BridgedFrontProblem(4 * gamma, spacing=0.125).peak() == 4 * peak
+    assert BridgedFrontProblem(gamma / 1024, spacing=8.0).peak() == peak / 1024
     half = gamma[:, :16]
     doubled = BridgedFrontProblem(np.hstack([half, half[:, ::-1]])).solve()
     alone = BridgedFrontProblem(half, edges="mirror").solve()
