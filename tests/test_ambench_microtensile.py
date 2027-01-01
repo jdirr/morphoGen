@@ -160,7 +160,12 @@ def test_a_specimen_necks_where_its_grains_are_soft():
     # what the neck has lost where it is asked for, and nothing past the end
     elongation, stress, width = graded.at_necking(0.4)
     assert at < elongation < graded.elongation[-1] and stress < peak
-    assert width == pytest.approx(1 - np.exp(-0.2), abs=0.05)
+    # (several sections of the neck are equally thin: rounding picks the one whose width is given,
+    # and only their mean tells how much the neck has narrowed)
+    neck = graded.necking[-1] > 0.98 * graded.necking[-1].max()
+    lost = [np.interp(elongation, graded.elongation, 1.0 - w) for w in graded.widths[:, neck].T]
+    assert min(lost) - 1e-9 <= width <= max(lost) + 1e-9
+    assert np.mean(lost) == pytest.approx(1 - np.exp(-0.2), abs=0.02)
     assert np.isnan(graded.at_necking(0.9)).all()
 
 
