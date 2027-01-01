@@ -46019,7 +46019,8 @@ the largest over these points. $d_f$ is the distance to the surface once its val
 ball of 2.5 voxels: in a valley the fillet widens, which lowers the stress for next to nothing;
 elsewhere the member thickens. With `trim`, the surface goes back by that many voxels where the
 stresses around stay under half of those allowed, less as they come near, and nowhere in a member
-thinner than `least` or two voxels; less in each round, and not at all in the last one. The displacement is smoothed and the distance measured again.
+thinner than `least` or two voxels; less in each round, and not at all in the last one. The
+displacement is smoothed and the distance measured again.
 
 Each round writes the CAD body, reads it back, meshes it with 10-node tetrahedra and solves it. When
 it keeps its limits by the `margin`, a second mesh, its elements 0.7 times smaller, and smaller again
@@ -46041,8 +46042,18 @@ again in triangles of another size.
 | Corrected | 19.2 MPa | 3.477 g | 6 |
 | With `trim` 0.3 | 19.3 MPa | 3.430 g | 6 |
 
-The nominal stress of the L is 18 MPa. The second mesh, of 41,000 nodes for 7,400 on the first, caught
+The nominal stress of the L is 18 MPa. The second mesh, of 41,000 nodes for 7,200 on the first, caught
 a stress over the limit in one round of each run.
+
+| A tab of NASA's bracket A29 (§446), three load cases | Largest stress | Mass | Corrections |
+|---|---|---|---|
+| From its voxels of 0.254 mm, limit 180 MPa | 488 MPa | 0.744 g | |
+| Corrected, `trim` 0.3, `least` 0.5 mm | 208 MPa | 0.662 g | 8 |
+| Another tab, worked on before; its flakes under 0.35 mm taken off, limit 176 MPa | 174 MPa | 0.566 g | 5 |
+
+The first tab does not pass: what remains is one spot on the rim of its mounting face, which the plane
+of the support cuts and where nothing moves. The second passes on both meshes (103,000 and 217,000
+nodes).
 
 **What it does not say.**
 
