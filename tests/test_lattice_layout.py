@@ -738,6 +738,20 @@ def test_programs_that_the_solver_does_not_solve(status, monkeypatch):
         truss_layout(line, np.array([True, False, True]), np.array([[0, 0], [0, -1.0], [0, 0]]))
 
 
+@pytest.mark.parametrize("digits", [4, 6])
+def test_loads_that_nearly_balance(digits):
+    """A free beam loaded at a third of its span, its reactions 2/3 and 1/3 written with a few
+    digits: their moment is not zero, and no forces of the bars carry them. HiGHS finds it on
+    the first bars, or only once bars are added."""
+    g = ground_structure((3.0, 1.0), (24, 8), level=3)
+    at = [int(np.argmin(np.abs(g.nodes - p).sum(axis=1))) for p in ([0, 0], [3, 0], [1, 1])]
+    loads = np.zeros((g.n_nodes, 2))
+    loads[at, 1] = round(2.0 / 3.0, digits), round(1.0 / 3.0, digits), -1.0
+    assert abs(3.0 * loads[at[1], 1] - 1.0) < 1.1 * 10.0**-digits
+    with pytest.raises(ValueError, match="no forces of the bars"):
+        truss_layout(g, None, loads)
+
+
 # -- conversions --------------------------------------------------------------------------------
 
 

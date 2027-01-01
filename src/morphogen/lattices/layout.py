@@ -671,23 +671,30 @@ class _Program:
             "duals": duals,
         }
 
-    @staticmethod
-    def _check(res) -> None:
-        if res.status != 0:  # the user is told so only where forces exist (_solve_layout)
+    def _check(self, res) -> None:
+        if res.status == 0:
+            return
+        if self.balanced:
             raise RuntimeError(
                 f"layout: the linear program failed, though it has a solution ({res.message})"
             )
+        raise ValueError(
+            "layout: no forces of the bars are in equilibrium with the loads or the stresses "
+            "(supports that leave the structure free to move, loads at nodes without bars, or "
+            "bars too few)"
+        )
 
+    @cached_property
     def balanced(self) -> bool:
         """Whether forces of all the bars are in equilibrium with the loads or the stresses of
-        each case, within 1e-6 of them (least squares): HiGHS also calls infeasible some
-        programs that have a solution. Forces beyond 1e8 times the loads do not count: those
-        of bars in line but for round-off, which carry nothing across."""
+        each case, within 1e-9 of their norm (sparse least squares): HiGHS also calls
+        infeasible some programs that have a solution. Forces beyond 1e8 times the loads do not
+        count: those of bars in line but for round-off, which carry nothing across."""
         b = self._equilibrium(np.arange(self.ground.n_bars))
         for f in self._rhs():
-            q = lsmr(b, f, atol=1e-14, btol=1e-9, conlim=0, maxiter=20 * max(b.shape))[0]
-            load = np.abs(f).max()
-            if np.abs(b @ q - f).max() > 1e-6 * load or np.abs(q).max() > 1e8 * load:
+            q, stop = lsmr(b, f, atol=1e-14, btol=1e-9, conlim=0, maxiter=20 * max(b.shape))[:2]
+            solved = stop == 1 or not f.any()  # 0: no bar where the loads are
+            if not solved or np.abs(q).max() > 1e8 * np.abs(f).max():
                 return False
         return True
 
@@ -992,13 +999,7 @@ def _solve_layout(program: _Program, *, adding: bool, start, tolerance, fraction
             break
         except (ValueError, RuntimeError):
             if active.all():
-                if program.balanced():
-                    raise
-                raise ValueError(
-                    "layout: no forces of the bars are in equilibrium with the loads or the "
-                    "stresses (supports that leave the structure free to move, loads at nodes "
-                    "without bars, or bars too few)"
-                ) from None
+                raise
             reach = 2.0 * float(g.lengths()[active].max()) if active.any() else 0.0
             more = g.lengths() <= reach * (1.0 + 1e-9)
             active = more if more.sum() > active.sum() else np.ones(g.n_bars, dtype=bool)

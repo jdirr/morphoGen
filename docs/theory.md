@@ -36763,8 +36763,9 @@ the least volume of the whole ground structure.
 the bars between near neighbours first (`neighbours()`: no longer than $\sqrt d$ times the
 median over the nodes of their shortest bar, on a grid the sides and diagonals of its
 squares or cubes; twice as long while HiGHS does not solve their program). When it does not
-solve that of all the bars either, the least squares of $B q = f$ tell whether any forces carry
-the loads (to $10^{-6}$): HiGHS also calls infeasible some programs that have a solution. The
+solve that of all the bars either, or a later one, the least squares of $B q = f$ on all the bars
+tell whether any forces carry the loads (to $10^{-9}$): HiGHS also calls infeasible some programs
+that have a solution. The
 virtual strains of the bars left out are computed from its duals; of the $m_V$ bars whose
 left-hand side exceeds $1 + 10^{-6}$ (`tolerance`) the most violated are added,
 $\lceil \min(m_V, \alpha \max(\beta m_P, m_V))\rceil$ of them, $m_P$ the bars left out and
