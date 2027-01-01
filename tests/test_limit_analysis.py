@@ -6,6 +6,7 @@ laminates and of layered plates, and the bracket that closes on porous cells."""
 from __future__ import annotations
 
 import math
+import warnings
 
 import numpy as np
 import pytest
@@ -469,10 +470,49 @@ def test_limits_far_below_the_largest_strength():
         assert [load.lower, load.upper] == pytest.approx([8 / 3 * radius**3] * 2, rel=1e-5)
     cell, found = _cell(np.arange(8).reshape(2, 2, 2) % 2), []
     for weak in (1e-5, 1e-7):
-        load = la.LimitAnalysis(cell, {0: weak, 1: 1.0}).strength({"31": 1.0}, bounds="static")
+        analysis = la.LimitAnalysis(cell, {0: weak, 1: 1.0})
+        with pytest.warns(RuntimeWarning, match="times apart"):
+            load = analysis.strength({"31": 1.0}, bounds="static")
         found.append(load.lower / (weak / S3))
     assert found[0] == pytest.approx(1.0, rel=1e-4)
     assert found[1] < 1.0 + 1e-4
+
+
+@pytest.mark.parametrize(("n", "wide", "weak"), [(8, 2, 1e-3), (16, 4, 1e-4), (16, 12, 1e-3)])
+def test_a_matrix_much_weaker_than_its_inclusions(n, wide, weak):
+    """Strong squares in a weak matrix, in tension and under a stretch 1 along x and -1 along y
+    (the mean pressure is free): squares ten times as strong are already rigid, and both bounds
+    over the strength of the matrix are those found there. Squares a quarter of the period wide
+    leave straight bands of matrix at 45 degrees: 2/sqrt 3, that of the matrix alone."""
+    image = np.zeros((n, n), dtype=int)
+    image[2 : 2 + wide, 2 : 2 + wide] = 1
+    ten = la.LimitAnalysis(_cell(image), {0: 0.1, 1: 1.0}).strength({"11": 1.0})
+    exact = [10 * weak * ten.lower, 10 * weak * ten.upper]
+    if n == 4 * wide:
+        assert exact == pytest.approx([2 / S3 * weak] * 2, rel=1e-4)
+    analysis = la.LimitAnalysis(_cell(image), {0: weak, 1: 1.0})
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        load = analysis.strength({"11": 1.0})
+        assert [load.lower, load.upper] == pytest.approx(exact, rel=1e-2)
+        assert analysis.support([1.0, -1.0, 0.0]) == pytest.approx(exact, rel=1e-2)
+
+
+@pytest.mark.parametrize(("n", "weak"), [(8, 1e-5), (4, 1e-6)])
+def test_layers_of_strengths_too_far_apart(n, weak):
+    """Weak and strong layers sheared along them: the exact limit is that of the weak ones,
+    1/sqrt 3, each bound with the report and the fields of the program that gives it. A warning
+    of each call, the only one, says that the bounds may be far from the limit."""
+    image = np.zeros((n, n), dtype=int)
+    image[:, n // 2 :] = 1
+    analysis = la.LimitAnalysis(_cell(image), {0: weak, 1: 1.0})
+    with pytest.warns(RuntimeWarning, match="times apart") as told:
+        load = analysis.strength({"12": 1.0})
+        found = [load.lower, load.upper, *analysis.support({"12": 1.0})]
+    assert len(told) == 2
+    assert found == pytest.approx([weak / S3] * 4, rel=1e-2)
+    assert load.info["static"]["feasible"] and load.info["kinematic"]["feasible"]
+    assert load.rate[2] == pytest.approx(1.0) and len(load.fields["kinematic"])
 
 
 @pytest.mark.slow

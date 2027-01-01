@@ -36018,10 +36018,14 @@ is $k\operatorname{tr} d/(3\alpha)$ on the cone $\operatorname{tr} d \ge 3\sqrt2
 Mises's criterion of strength $\sqrt3 k$. Both programs are second-order cone programs,
 solved by the interior point method of Clarabel (Goulart & Chen 2024; the optional
 dependency `conic`) with the supernodal factorization of faer, the stresses relative to
-the largest strength. A direction that the cell carries without limit (a mean pressure on
-a dense cell of von Mises's phases) leaves the static program unbounded and the kinematic
-one infeasible: both bounds are infinite. A program that ends `AlmostSolved` has fields
-that are feasible, with an optimality gap of the order of $10^{-6}$, so its bound stands.
+the largest strength. Its tolerances are absolute: with strengths more than 100 times apart
+the programs are solved once more, the stresses relative to the geometric mean of the
+largest and the smallest, and the better value of each bound is kept; more than 10,000
+times apart, both bounds may stay far from the limit, which a warning says. A direction that
+the cell carries without limit (a mean pressure on a dense cell of von Mises's phases)
+leaves the static program unbounded and the kinematic one infeasible: both bounds are
+infinite. A program that ends `AlmostSolved` has fields that are feasible, with an
+optimality gap of the order of $10^{-6}$, so its bound stands.
 
 **The cells.** An image of phases is meshed by its pixels cut into four triangles by their
 centres (or two by a diagonal), or by its voxels cut into the six tetrahedra of their Kuhn

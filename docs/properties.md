@@ -747,7 +747,10 @@ the same geometry on a finer mesh). Meshes of triangles or tetrahedra with match
 opposite faces are read by `LimitCell.from_mesh`. The phases follow von Mises's criterion
 or Drucker and Prager's (`la.DruckerPrager(k, alpha)`, plane strain and 3D), or are
 pores (`None`). Parts of the solid held by nothing but pores are left out, with a
-warning, since they carry no mean stress.
+warning, since they carry no mean stress. Strengths more than 100 times apart are solved
+twice, in two units of stress, and the better value of each bound is kept. More than
+10,000 times apart, a warning says that the bounds may be far from the limit (a pore is
+`None`, not a phase of tiny strength).
 
 **Plates.** The cell of the whole thickness of a plate, periodic along `x` and `y` and
 free on its faces, gives the domain of the resultants `N11` ... `M12` per unit length (the
