@@ -1534,7 +1534,7 @@ def heat_design_image(name: str, canvas=CANVAS) -> np.ndarray:
     return _plane_tile(design.draw(**cfg.resolve[0])[:, :, 0], canvas)
 
 
-def stiffness_design_image(name: str, canvas=CANVAS) -> np.ndarray:
+def solid_part_design_image(name: str, canvas=CANVAS) -> np.ndarray:
     """RGBA of a part designed for its stiffness: its smooth body in axonometry, lit from above
     (the design run, without its bound nor its check)."""
     from matplotlib.backends.backend_agg import FigureCanvasAgg
@@ -2464,7 +2464,7 @@ def render(name: str) -> tuple[int, float]:
         size = save_png(heat_design_image(name), IMAGES / f"{name}.png")
         return size, time.perf_counter() - t0
     if is_solid_part_design(config(name)):
-        size = save_png(stiffness_design_image(name), IMAGES / f"{name}.png")
+        size = save_png(solid_part_design_image(name), IMAGES / f"{name}.png")
         return size, time.perf_counter() - t0
     if is_structure(config(name)):
         size = save_png(structure_image(name), IMAGES / f"{name}.png")

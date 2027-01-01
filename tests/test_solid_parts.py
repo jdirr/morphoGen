@@ -554,7 +554,7 @@ BRACKET = {
 }
 
 
-def test_a_section_stiffness_design_run_by_morphogen_optimize(tmp_path, capsys):
+def test_a_section_solid_part_design_run_by_morphogen_optimize(tmp_path, capsys):
     (tmp_path / "b.json").write_text(json.dumps(BRACKET), encoding="utf-8")
     assert main(["optimize", str(tmp_path / "b.json"), "-o", str(tmp_path / "out")]) == 0
     text = capsys.readouterr().out

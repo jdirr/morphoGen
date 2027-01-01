@@ -387,6 +387,12 @@ wrinkling
   {term}`periodic plate` give both, and its homogenized plate the buckling of the panel as
   a whole ([tutorial](tutorial_plates.md); [theory notes](theory.md), §128).
 
+buckling factor
+  The number by which the loads of a part must be multiplied for it to give way sideways: above
+  1, it holds, and a negative one is that of the loads reversed. Computed on the whole solid from
+  the stresses of its static analysis ([parts](structures.md#buckling);
+  [theory notes](theory.md), §456).
+
 thermal buckling
   The buckling of a plate whose expansion its supports hold back: heated between edges
   that do not move, it takes membrane forces in compression and buckles at a critical
