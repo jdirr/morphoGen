@@ -5195,7 +5195,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--volume-column", default="volume", help="column holding the sample volume")
     p.add_argument("--eps", nargs="+", type=float, default=[0.01, 0.05], help="relative errors")
     p.add_argument("--n", nargs="+", type=int, default=[1, 10], help="numbers of realizations")
-    p.add_argument("--gamma", type=float, help="impose the scaling exponent")
+    p.add_argument(
+        "--gamma",
+        type=float,
+        help="impose the scaling exponent (sections and meshes of the plane, whose volumes are "
+        "the cubes of their sizes: 2/3 of that of their areas, 0.6667 for 1)",
+    )
     p.add_argument("--min-volume", type=float, help="smallest volume used in the fit")
     p.add_argument("--max-volume", type=float, help="largest volume used in the fit")
     p.add_argument(

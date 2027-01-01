@@ -605,7 +605,8 @@ them the members are added as they are needed (Gilbert & Tyas 2003; He, Gilbert 
 2019): the program starts from the bars between near neighbours, and the bars of the
 ground structure that the virtual displacements would stretch beyond their limits are
 added until none is. The layout is then that of the whole ground structure, though its
-program held a fraction of the bars.
+program held a fraction of the bars. The program is written in units of its own, so the layout
+is the same in any consistent units: mm, N and MPa, or m, N and Pa.
 
 ```python
 from morphogen.lattices import force, ground_structure, pinned, truss_layout

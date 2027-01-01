@@ -6,14 +6,14 @@ cantilever of He et al. by the closed form of Lewiński, Zhou & Rozvany (1994), 
 table of Graczykowski & Lewiński (2010); the cantilever of He et al. against their volumes
 and that exact one; the half strips of unequal strengths against the tables of Graczykowski
 & Lewiński; the member adding against the program on the whole ground structure; periodic
-cells against Michell's bound for a uniform stress; the conversions to lattice structures
-and periodic frames."""
+cells against Michell's bound for a uniform stress; the same layouts in other systems of
+units; the conversions to lattice structures and periodic frames."""
 
 import math
 
 import numpy as np
 import pytest
-from scipy.optimize import brentq
+from scipy.optimize import brentq, linprog
 
 from morphogen.lattices import (
     analyze,
@@ -558,6 +558,121 @@ def test_cells_under_several_stresses():
     assert np.max(np.sum(np.abs(strain), axis=0)) == pytest.approx(1.0)
     # each stress alone: σ/σ0
     assert cell_layout(cell, [1.0, 0.0, 0.0]).density == pytest.approx(1.0, rel=1e-9)
+
+
+# -- units --------------------------------------------------------------------------------------
+
+#: Systems of units: their length in metres and their force in newtons
+UNITS = {"mm, N, MPa": (1e-3, 1.0), "um, uN, MPa": (1e-6, 1e-6), "m, N, Pa": (1.0, 1.0)}
+
+
+@pytest.mark.parametrize("units", list(UNITS))
+@pytest.mark.parametrize(
+    "size, load, strength", [(50e-6, 1e-3, 100e6), (10e-3, 100.0, 40e6), (1.0, 50e3, 250e6)]
+)
+def test_parts_in_any_unit(size, load, strength, units):
+    """Parts of 50 µm, 10 mm and 1 m (given in metres, newtons and pascals) in three systems
+    of units: the two bars of the cantilever, V = 2PL/σ0, and a cantilever 1.5 L x L on 6 x 4
+    divisions, V = 4.65 PL/σ0, proven by its duals: their bound is the volume. A second load
+    case, a hundredth of the first and reversed, is carried by the same bars."""
+    length, force = UNITS[units]
+    size, load, strength = size / length, load / force, strength * length**2 / force
+    two = ground_structure((size, 2 * size), (2, 4), origin=(0.0, -size))
+    six = ground_structure((1.5 * size, size), (6, 4))
+    for g, tip, volume in ((two, (size, 0.0), 2.0), (six, (1.5 * size, 0.5 * size), 4.65)):
+        f = np.zeros((2, g.n_nodes, 2))
+        f[0, np.argmin(np.linalg.norm(g.nodes - tip, axis=1)), 1] = -load
+        f[1] = -0.01 * f[0]
+        for cases in (f[:1], f):
+            layout = truss_layout(g, g.nodes[:, 0] == 0.0, cases, tension=strength)
+            unit = load * size / strength
+            assert layout.volume / unit == pytest.approx(volume, rel=1e-9)
+            assert layout.bound() / unit == pytest.approx(volume, rel=1e-5)
+            limit = layout.areas * strength / load  # every bar at its strength
+            assert np.allclose(np.abs(layout.forces).max(axis=0) / load, limit, atol=1e-6)
+
+
+@pytest.mark.parametrize("strength", [1.0, 1e7, 1e9])
+def test_cells_in_any_unit(strength):
+    """The least density of a cell, Σ_k |σ_k|/σ0, whatever its period and the unit of its
+    strength, in the plane and in space, and with a node 1e-5 of the period away from
+    another; its duals give it too, and its forces carry the stress, (1/Y) Σ q L t⊗t."""
+    for d, n, stress in ((2, 4, [1.0, -0.4, 0.0]), (3, 2, [1.0, -0.4, 0.3, 0.0, 0.0, 0.0])):
+        least = least_density(stress)
+        for period in (1.0, 1e-3, 1e3):
+            grid = ground_structure(period, (n,) * d, periodic=True)
+            close = np.vstack([grid.nodes, grid.nodes[-1] + 1e-5 * period / math.sqrt(d)])
+            near = ground_structure_of(close, radius=1.01 * period, periods=(period,) * d)
+            for cell in (grid, near):
+                layout = cell_layout(cell, stress, tension=strength)
+                assert layout.density * strength == pytest.approx(least, rel=1e-9)
+                assert layout.bound() * strength == pytest.approx(least, rel=1e-5)
+                t = cell.directions()
+                carried = np.einsum("b,bi,bj->ij", layout.forces[0] * cell.lengths(), t, t)
+                assert np.allclose(carried / cell.volume, np.diag(stress[:d]), atol=1e-6)
+
+
+@pytest.mark.parametrize("strength, ratio", [(1.0, 1e-4), (250.0, 1e-6), (250e6, 1e-2)])
+def test_strengths_far_apart_under_two_stresses(strength, ratio):
+    """A cell under (3, −1) and (1, 2) with struts far weaker than ties: its bars along x are
+    sized by 3/σT, those along y by 1/σC, the least density of the first stress alone, below
+    which no cell carries both."""
+    cell = ground_structure(1.0, (4, 4), periodic=True)
+    stresses = [[3.0, -1.0, 0.0], [1.0, 2.0, 0.0]]
+    layout = cell_layout(cell, stresses, tension=strength, compression=ratio * strength)
+    assert layout.density * strength == pytest.approx(3.0 + 1.0 / ratio, rel=1e-9)
+    assert layout.bound() == pytest.approx(layout.density, rel=1e-5, abs=0.0)
+
+
+def test_struts_a_million_times_stronger_than_ties():
+    """A part 4 x 2 pulled at its two free corners in turn. HiGHS's interior point takes its
+    program for one without a solution; the simplex solves it, and the duals prove the volume."""
+    g = ground_structure((4.0, 2.0), (4, 2))
+    f = np.zeros((2, g.n_nodes, 2))
+    for case, (y, load) in enumerate([(0.0, -1.0), (2.0, 1.0)]):
+        f[case, np.argmin(np.linalg.norm(g.nodes - [4.0, y], axis=1)), 1] = load
+    layout = truss_layout(g, g.nodes[:, 0] == 0.0, f, tension=1.0, compression=1e6)
+    assert layout.volume == pytest.approx(16.000002, rel=1e-9)
+    assert layout.bound() == pytest.approx(layout.volume, rel=1e-5)
+
+
+@pytest.mark.parametrize("ratio, simplex", [(1.0, False), (1e-4, True)])
+def test_first_bars_that_carry_nothing(ratio, simplex, monkeypatch):
+    """A cell of 1 x 10 with two nodes 1e-5 apart: its shortest bars carry no stress, more are
+    taken until the layout is found, proven by its duals. The simplex, much slower to refuse,
+    is asked for strengths far apart alone; it leaves one of these programs open."""
+    asked = []
+
+    def spied(**problem):
+        res = linprog(**problem)
+        if problem["method"] == "highs-ds":
+            asked.append(res.status)
+        return res
+
+    monkeypatch.setattr("morphogen.lattices.layout.linprog", spied)
+    rng = np.random.default_rng(5)
+    nodes = rng.random((12, 2)) * [0.99, 9.9]
+    nodes = np.vstack([nodes, nodes[-1] + 1e-5 * np.array([0.6, 0.8])])
+    cell = ground_structure_of(nodes, radius=3.3, periods=(1.0, 10.0))
+    stresses = [[1.0, 0.5, 0.2], [0.3, -1.0, 0.1]]
+    layout = cell_layout(cell, stresses, compression=ratio)
+    assert layout.bound() == pytest.approx(layout.density, rel=1e-5)
+    assert bool(asked) is simplex
+
+
+@pytest.mark.parametrize("method", ["highs-ipm", "highs-ds"])
+def test_loads_far_apart(method):
+    """A cantilever of 1 m (mm, N, MPa) under 1 MN at its tip and, in a second case or in the
+    same one, 0.01 N at another node: the bars carry both."""
+    g = ground_structure((1000.0, 500.0), (4, 2))
+    tip, other = (np.argmin(np.linalg.norm(g.nodes - x, axis=1)) for x in [(1000, 250), (500, 500)])
+    f = np.zeros((2, g.n_nodes, 2))
+    f[0, tip, 1], f[1, other, 0] = -1e6, 0.01
+    for loads in (f, f.sum(axis=0)):
+        layout = truss_layout(g, g.nodes[:, 0] == 0.0, loads, tension=250.0, method=method)
+        pull = layout.forces[-1][:, None] * g.directions()
+        carried = pull[g.bars[:, 1] == other].sum(axis=0) - pull[g.bars[:, 0] == other].sum(axis=0)
+        assert carried == pytest.approx([0.01, 0.0], abs=1e-4)
 
 
 # -- conversions --------------------------------------------------------------------------------

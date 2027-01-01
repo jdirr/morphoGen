@@ -373,6 +373,108 @@ def test_space_frames_against_their_closed_forms():
     assert all(cc > 0 for _, _, cc in inner)  # the centre inside the inner polygon
 
 
+#: the length and the strength of the same cells in millimetres or micrometres and MPa, and
+#: in metres and Pa when they are a millimetre or a micrometre wide
+UNITS = [(1.0, 250.0), (1e3, 250.0), (1e-3, 250e6), (1e-6, 250e6)]
+
+
+@pytest.mark.parametrize(("length", "s"), UNITS)
+def test_dense_cells_and_plates_in_any_unit(length, s):
+    """Along directions of 1, of the size of the strength and of 1e-6: a dense cell in plane
+    strain, a plate under a force, a shear and a moment. The fields too: the strain rate of a
+    unit power and the velocity across a bent plate, whose thickness thins by z K11 / 2, a
+    range of h² K11 / 16. And the dissipation of rates of 1 and of 1e-8."""
+    h = 0.4 * length
+    dense = la.LimitAnalysis(_cell(np.zeros((2, 2), dtype=int), size=length), {0: s})
+    slab = _cell(np.zeros((1, 1, 4), dtype=int), size=h, periodic=(True, True, False))
+    plate = la.LimitAnalysis(slab, {0: s})
+    cases = [(dense, "11", 2 / S3 * s), (plate, "N11", s * h), (plate, "N12", s * h / S3),
+             (plate, "M11", s * h * h / 4)]  # fmt: skip
+    for analysis, name, exact in cases:
+        k = analysis.names.index(name)
+        for size in (1.0, s, 1e-6):
+            load = analysis.strength({name: size})
+            assert load.direction[k] == size
+            found = [load.lower * size, load.upper * size, load.stress[k]]
+            assert found == pytest.approx([exact] * 3, rel=1e-6)
+            assert load.rate[k] * size == pytest.approx(1.0, rel=1e-6)
+        if name == "M11":
+            across = np.r_[0.0, load.fields["kinematic"][2::3]]  # 0: the node held fixed
+            assert np.ptp(across) * size == pytest.approx(h * h / 16, rel=1e-4)
+    for rate in (1.0, 1e-8):
+        exact = 2 / S3 * s * rate
+        assert dense.support([rate, -rate, 0.0]) == pytest.approx([exact] * 2, rel=1e-6)
+        assert plate.support({"M11": rate}) == pytest.approx([exact * h * h / 4] * 2, rel=1e-6)
+
+
+@pytest.mark.parametrize(("length", "s"), UNITS)
+def test_frames_in_any_unit(length, s):
+    """A cubic lattice of rods in shear and a honeycomb of walls, their struts cut into one to
+    four elements: hinges at their ends, of 4/3 r³ s and of t² s / 4, thus 8/3 (r/l)³ s and
+    2/3 (t/l)² s; the moments and the forces given back are those of the hinges."""
+    from morphogen.homogenization.frames import Frame, SpaceFrame
+
+    r, t = 0.03 * length, 1e-3 * length
+    rod, wall = 4 / 3 * r**3 * s, t * t / 4 * s
+    for n in (1, 2, 4):
+        cubic = SpaceFrame.lattice_of("cubic", size=length, radius=0.03, elements=n)
+        walls = Frame.lattice_of("honeycomb", (1, 1), length=length, elements=n, thickness=t)
+        for size in (1.0, s, 1e-6):
+            load = la.FrameLimitAnalysis(cubic, s).strength({"12": size})
+            found = np.array([load.lower * size, load.upper * size, load.stress[5]])
+            assert found == pytest.approx([2 * rod / length**3] * 3, rel=1e-6)
+            forces = np.abs(load.fields["forces"])
+            assert forces[:, 3:].max() == pytest.approx(rod, rel=1e-5)
+            assert forces[:, :3].max() == pytest.approx(2 * rod / length, rel=1e-5)
+            load = la.FrameLimitAnalysis(walls, s).strength({"22": size})
+            assert load.lower * size == pytest.approx(8 / 3 * wall / length**2, rel=1e-6)
+            assert np.abs(load.fields["forces"][:, 1:]).max() == pytest.approx(wall, rel=1e-5)
+
+
+def test_the_fields_of_porous_cells_in_any_unit():
+    """A square pore and a cubic one, in materials of von Mises and of Drucker and Prager: the
+    bounds, the strain rates and the velocities are those of a cell of period 1 and of
+    strength 1 along a direction of 1, converted; the static bound of the first is the net
+    section of its ligaments."""
+    square, cube = np.zeros((4, 4), dtype=int), np.zeros((2, 2, 2), dtype=int)
+    square[1:3, 1:3] = cube[0, 0, 0] = 1
+
+    def loads(length, s, size):
+        for image, law in ((square, s), (square, la.DruckerPrager(s, 0.1)), (cube, s)):
+            analysis = la.LimitAnalysis(_cell(image, size=length), {0: law, 1: None})
+            yield analysis.strength({"11": size})
+
+    units = list(loads(1.0, 1.0, 1.0))
+    assert units[0].lower == pytest.approx(1 / S3, rel=1e-6)
+    for (length, s), size in zip(UNITS, (1e-6, 1.0, 250e6, 250e6), strict=True):
+        for load, unit in zip(loads(length, s, size), units, strict=True):
+            found = np.array([load.lower, load.upper]) * size / s
+            assert found == pytest.approx([unit.lower, unit.upper], rel=1e-6)
+            assert np.allclose(load.rate * size, unit.rate, atol=1e-4)
+            velocity = load.fields["kinematic"] * size / length
+            assert np.allclose(velocity, unit.fields["kinematic"], atol=1e-4)
+
+
+def test_limits_far_below_the_largest_strength():
+    """Stresses are relative to the largest strength, and the tolerances of the solver are
+    absolute: thin rods in shear, 8/3 (r/l)³ s, also when those along the third axis, which
+    bear nothing, are a million times as strong; a weak layer between strong ones, sheared.
+    Where it is too weak for the solver, the static bound stays below its strength."""
+    from morphogen.homogenization.frames import SpaceFrame
+
+    for radius, third in ((1e-3, 1.0), (1e-4, 1.0), (0.03, 1e6)):
+        frame = SpaceFrame.lattice_of("cubic", radius=radius, elements=1)
+        strength = np.where(np.abs(frame.vectors()[:, 2]) > 0.5, third, 1.0)
+        load = la.FrameLimitAnalysis(frame, strength).strength({"12": 1.0})
+        assert [load.lower, load.upper] == pytest.approx([8 / 3 * radius**3] * 2, rel=1e-5)
+    cell, found = _cell(np.arange(8).reshape(2, 2, 2) % 2), []
+    for weak in (1e-5, 1e-7):
+        load = la.LimitAnalysis(cell, {0: weak, 1: 1.0}).strength({"31": 1.0}, bounds="static")
+        found.append(load.lower / (weak / S3))
+    assert found[0] == pytest.approx(1.0, rel=1e-4)
+    assert found[1] < 1.0 + 1e-4
+
+
 @pytest.mark.slow
 def test_a_porous_cell_against_the_paths_of_its_plastic_flow():
     """A cubic pore of an eighth of a cell of voxels: the macroscopic flow stress of the

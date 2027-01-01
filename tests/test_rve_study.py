@@ -519,3 +519,94 @@ def test_rve_study_of_the_stiffness(tmp_path, capsys):
     assert (outdir / "rve_stiffness_periodic.png").exists() or not _has_matplotlib()
     assert cli.main(["fit", str(outdir), "--property", "stiffness", "--bootstrap", "0"]) == 0
     assert "## Compliance S_ij = Cbar^-1 +/- 2 D (PBC" in capsys.readouterr().out
+
+
+def test_tables_of_areas_and_of_cubes():
+    """The exact law of the sections of Boolean spheres, D^2 = p (1 - p) A2 / area, A2 = 0.3626
+    from their covariance integrated over the plane: the edge for 1 % is 184.0, from areas with
+    an exponent of 1 and from the cubes of the sizes with 2/3, imposed or fitted."""
+    from scipy.integrate import quad
+
+    p, d = 0.3, 0.8
+
+    def covariance(h):  # two spheres at h share 1 - 1.5 h / d + 0.5 (h / d)^3 of their volume
+        return (1 - p) ** 2 * ((1 - p) ** -(1 - 1.5 * h / d + 0.5 * (h / d) ** 3) - 1)
+
+    k = quad(lambda h: 2 * math.pi * h * covariance(h), 0, d)[0]  # p (1 - p) A2
+    exact = 2 * math.sqrt(k) / (0.01 * p)
+    assert exact == pytest.approx(184.0, abs=0.1)
+
+    def series(power, sizes=(8.0, 16.0, 32.0), keep=("size", "volume", "z")):
+        rows = [{"size": s, "volume": s**power, "z": p + x * math.sqrt(k / 2) / s}
+                for s in sizes for x in (-1, 1)]  # fmt: skip
+        return rve.series_from_rows([{c: row[c] for c in keep} for row in rows], properties=["z"])
+
+    for power, gamma in ((2, 1.0), (3, 2 / 3), (2, None), (3, None)):
+        options = rve.StudyOptions(gamma=gamma, relative_errors=(0.01,), bootstrap=0)
+        (z,) = rve.analyze_study(series(power), options).analyses
+        assert z.rve[0]["edge"] == pytest.approx(exact, rel=1e-9)
+    # the squares of sizes of 1 are cubes too; without sizes, volumes
+    assert series(2, sizes=(1.0,))[0].dimension == 3
+    assert series(2, keep=("volume", "z"))[0].dimension == 3
+
+
+def test_fit_of_a_study_of_plates(tmp_path, monkeypatch):
+    """The tables of a study of plates hold the areas of its windows: ``morphogen fit`` on its
+    folder gives the edges of its own report (measures, properties and tensors)."""
+    from morphogen import cli, pipeline
+    from morphogen.config import load_config
+
+    monkeypatch.setattr(rve_report, "plot", lambda report, outdir: [])
+    names = ["volume_fraction", "conductivity", "conductivity_tensor"]
+    pipeline.run(load_config({
+        "model": {"type": "long_fibers", "radius": 0.3, "volume_fraction": 0.2, "min_gap": 0.1},
+        "domain": {"periodic": True}, "seed": 3,
+        "mesh": {"size": 0.4, "plate": [{"thickness": 0.4}]},
+        "homogenization": {"method": "fe", "boundary_conditions": ["kubc"], "properties": names[1:],
+                           "materials": {0: {"conductivity": 1.0}, 1: {"conductivity": 5.0}}},
+        "rve": {"sizes": [2, 3], "realizations": [3, 2], "bootstrap": 0, "properties": names},
+        "outputs": {"directory": str(tmp_path / "run")}}))  # fmt: skip
+    command = ["fit", str(tmp_path / "run"), "--property", *names, "--bootstrap", "0"]
+    assert cli.main([*command, "-o", str(tmp_path / "fit")]) == 0
+    run, fit = (json.loads((tmp_path / d / "rve_report.json").read_text(encoding="utf-8"))
+                for d in ("run", "fit"))  # fmt: skip
+    for key in ("volume_fraction", "conductivity.kubc"):
+        for table in ("statistics", "rve"):
+            edges = [[v["edge"] for v in x["properties"][key][table]] for x in (run, fit)]
+            assert edges[0] == edges[1]
+    assert run["tensors"] == fit["tensors"]
+    volumes = fit["tensors"]["conductivity_tensor.kubc"]["volumes"]
+    assert [v["edge"] for v in volumes] == pytest.approx([2.0, 3.0])
+
+
+def test_exponents_imposed_on_plane_samples(tmp_path, monkeypatch, caplog):
+    """The volumes of the samples of the plane (sections of the voxels, meshes of the plane) are
+    the cubes of their sizes: the report names those on which an exponent of 1, that of areas,
+    is imposed, and the value to write; nothing at 0.6667, fitted, for volumes and plates."""
+    from morphogen import pipeline
+    from morphogen.config import load_config
+
+    monkeypatch.setattr(rve_report, "write", lambda report, outdir: [])
+
+    def told(gamma, method, power=3, **sections):
+        config = load_config({
+            "model": {"type": "long_fibers", "radius": 0.5, "volume_fraction": 0.3},
+            "domain": {"periodic": True}, "voxels": {"voxel_size": 0.5},
+            "homogenization": {"method": method, "properties": ["conductivity"], "materials": {
+                0: {"conductivity": 1.0}, 1: {"conductivity": 5.0}}},
+            "rve": {"sizes": [4, 8], "realizations": 2, "bootstrap": 0, "gamma": gamma},
+            **sections})  # fmt: skip
+        rows = [{"size": s, "volume": s**power, "volume_fraction": 0.3 + x / s,
+                 "conductivity.periodic": 2 + x / s} for s in (4, 8) for x in (-1, 1)]  # fmt: skip
+        caplog.clear()
+        pipeline.write_report(rows, tmp_path, config.rve, config)
+        return "".join(r.getMessage() for r in caplog.records if "rve.gamma" in r.getMessage())
+
+    section, plane = {"voxel_size": 0.5, "section": "z"}, {"size": 0.5, "plane": True}
+    message = told(1.0, "fft", voxels=section)
+    assert "volume_fraction, conductivity.periodic" in message and "0.6667" in message
+    message = told(1.0, "fe", mesh=plane)  # the fraction is that of the voxels, in the volume
+    assert "conductivity.periodic" in message and "volume_fraction" not in message
+    assert told(0.6667, "fft", voxels=section) == told(None, "fft", voxels=section) == ""
+    assert told(1.0, "fft") == ""
+    assert told(1.0, "fe", 2, mesh={"size": 0.5, "plate": [{"thickness": 0.5}]}) == ""

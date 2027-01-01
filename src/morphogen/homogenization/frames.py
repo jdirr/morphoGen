@@ -462,8 +462,9 @@ class Frame:
             strict=True,
         ):  # fmt: skip
             e, g = beam_matrices(d, a, b, f, q)
-            ke[np.ix_(dofs, dofs)] += e
-            kg[np.ix_(dofs, dofs)] += g
+            # each dof twice where a beam joins a node to its own image: += adds it once
+            np.add.at(ke, np.ix_(dofs, dofs), e)
+            np.add.at(kg, np.ix_(dofs, dofs), g)
         return ke, kg
 
     def stiffness(self) -> np.ndarray:
@@ -495,9 +496,8 @@ class Frame:
             u = np.zeros(6)
             u[3:5] = e @ d  # the affine motion of the second end relative to the first
             affine.append(u)
-            force[idx] += k @ u
-        z = self.complement()
-        w = z @ np.linalg.solve(z.T @ ke @ z, -z.T @ force)
+            np.add.at(force, idx, k @ u)
+        w = _fluctuations(self, ke, force)
         forces = np.empty(len(self.beams))
         for k, (d, a, idx, u) in enumerate(
             zip(self.vectors(), self.axial, dofs, affine, strict=True)
@@ -551,8 +551,8 @@ class Frame:
             for (e, g), dofs, period in zip(mats, self._dofs(), periods, strict=True):
                 p = np.ones(6, complex)
                 p[3:] = np.exp(1j * (k @ period))
-                ke[np.ix_(dofs, dofs)] += np.conj(p)[:, None] * e * p[None, :]
-                kg[np.ix_(dofs, dofs)] += np.conj(p)[:, None] * g * p[None, :]
+                np.add.at(ke, np.ix_(dofs, dofs), np.conj(p)[:, None] * e * p[None, :])
+                np.add.at(kg, np.ix_(dofs, dofs), np.conj(p)[:, None] * g * p[None, :])
             frac = self.lattice.T @ k / (2.0 * np.pi)  # Γ or its images: translations
             basis = self.complement() if np.allclose(frac, np.round(frac), atol=1e-9) else np.eye(n)
             ke, kg = basis.T @ ke @ basis, basis.T @ kg @ basis
@@ -604,6 +604,28 @@ def positive_subspace(k: np.ndarray, tol: float = 1e-10) -> np.ndarray:
     mechanisms (eigenvalues below ``tol`` times the largest) left out."""
     w, v = eigh(0.5 * (k + k.T))
     return v[:, w > tol * max(float(np.abs(w).max()), 1e-300)]
+
+
+def _held(frame, ke: np.ndarray) -> np.ndarray:
+    """A basis of the fluctuations of ``frame``, of stiffness ``ke``, without those that take
+    no energy: a chain of struts turns freely about its axis. The turns count in lengths of
+    the beams, for the same threshold in any unit."""
+    z = frame.complement()
+    turns = np.arange(len(z)) % (len(z) // len(frame.nodes)) >= len(frame.lattice)
+    length = np.linalg.norm(frame.vectors(), axis=1).mean()
+    z = np.where(turns[:, None], z / length, z)
+    return z @ positive_subspace(z.T @ ke @ z)
+
+
+def _fluctuations(frame, ke: np.ndarray, force: np.ndarray) -> np.ndarray:
+    """The periodic fluctuations of ``frame``, of stiffness ``ke``, that balance ``force``:
+    the motions that take no energy at rest."""
+    z = frame.complement()
+    try:
+        return z @ np.linalg.solve(z.T @ ke @ z, -z.T @ force)
+    except np.linalg.LinAlgError:
+        z = _held(frame, ke)
+        return z @ np.linalg.solve(z.T @ ke @ z, -z.T @ force)
 
 
 def _buckling(ke: np.ndarray, kg: np.ndarray, basis: np.ndarray, modes: int, floor=None):
@@ -970,8 +992,8 @@ class SpaceFrame:
         n = self.n_dofs
         ke, kg = np.zeros((n, n)), np.zeros((n, n))
         for (e, g), dofs in zip(self._matrices(forces), self._dofs(), strict=True):
-            ke[np.ix_(dofs, dofs)] += e
-            kg[np.ix_(dofs, dofs)] += g
+            np.add.at(ke, np.ix_(dofs, dofs), e)
+            np.add.at(kg, np.ix_(dofs, dofs), g)
         return ke, kg
 
     def stiffness(self) -> np.ndarray:
@@ -1000,13 +1022,12 @@ class SpaceFrame:
         force = np.zeros(n)
         affine = []
         for (k, _), d, idx in zip(mats, self.vectors(), dofs, strict=True):
-            ke[np.ix_(idx, idx)] += k
+            np.add.at(ke, np.ix_(idx, idx), k)
             u = np.zeros(12)
             u[6:9] = e @ d  # the affine motion of the second end relative to the first
             affine.append(u)
-            force[idx] += k @ u
-        z = self.complement()
-        w = z @ np.linalg.solve(z.T @ ke @ z, -z.T @ force)
+            np.add.at(force, idx, k @ u)
+        w = _fluctuations(self, ke, force)
         forces = np.empty(len(self.beams))
         for k, (d, a, idx, u) in enumerate(
             zip(self.vectors(), self.axial, dofs, affine, strict=True)
@@ -1041,8 +1062,12 @@ class SpaceFrame:
         n = self.n_dofs
         ke = np.zeros((n, n))
         for (k, _), idx in zip(mats, dofs, strict=True):
-            ke[np.ix_(idx, idx)] += k
-        factor = np.linalg.cholesky(z.T @ ke @ z)
+            np.add.at(ke, np.ix_(idx, idx), k)
+        try:
+            factor = np.linalg.cholesky(z.T @ ke @ z)
+        except np.linalg.LinAlgError:
+            z = _held(self, ke)
+            factor = np.linalg.cholesky(z.T @ ke @ z)
         states = []
         for a, b in VOIGT:
             e = np.zeros((3, 3))
@@ -1051,7 +1076,7 @@ class SpaceFrame:
             local[:, 6:9] = self.vectors() @ e.T
             force = np.zeros(n)
             for (k, _), idx, u in zip(mats, dofs, local, strict=True):
-                force[idx] += k @ u
+                np.add.at(force, idx, k @ u)
             y = np.linalg.solve(factor, -z.T @ force)
             w = z @ np.linalg.solve(factor.T, y)
             states.append(local + w[dofs])
@@ -1088,8 +1113,8 @@ class SpaceFrame:
             for (e, g), dofs, period in zip(mats, self._dofs(), periods, strict=True):
                 p = np.ones(12, complex)
                 p[6:] = np.exp(1j * (k @ period))
-                ke[np.ix_(dofs, dofs)] += np.conj(p)[:, None] * e * p[None, :]
-                kg[np.ix_(dofs, dofs)] += np.conj(p)[:, None] * g * p[None, :]
+                np.add.at(ke, np.ix_(dofs, dofs), np.conj(p)[:, None] * e * p[None, :])
+                np.add.at(kg, np.ix_(dofs, dofs), np.conj(p)[:, None] * g * p[None, :])
             frac = self.lattice.T @ k / (2.0 * np.pi)
             basis = self.complement() if np.allclose(frac, np.round(frac), atol=1e-9) else np.eye(n)
             ke, kg = basis.T @ ke @ basis, basis.T @ kg @ basis

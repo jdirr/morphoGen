@@ -89,11 +89,14 @@ outputs:
                        # velocity: the flow periodic along the axis at this filtration
                        # velocity, convection: linear | linearUpwind}
   surface: [stl]       # or {formats: [stl, 3mf, step, 3dm], phases: all | [0, 1], unit:
-                       # millimeter}: the closed bodies of the phases asked for, which
+                       # micron}: the closed bodies of the phases asked for, which
                        # share their interfaces and tile the box; 3MF (one file, a
                        # material per body), STEP (a solid per connected piece) and 3DM
                        # (Rhino: a layer per body, the axes of the struts, fibres and
-                       # wires as curves with their radii; needs morphogen[rhino])
+                       # wires as curves with their radii; needs morphogen[rhino]). unit:
+                       # micron, millimeter, centimeter, meter, inch or foot (the last two
+                       # not in STEP), by default that of the domain; millimeter when it
+                       # gives none or another (nm, px: a warning says so)
   database: null       # SQLite file recording the run and its results (results.py)
   tables: [txt, xlsx]  # the tables of the run in these formats too (besides .csv)
   shell_section: true  # the homogenized plate of each realization as a section of Abaqus'
@@ -416,8 +419,9 @@ homogenization:        # apparent properties of every realization
     {length_unit: mm, modulus_unit: GPa, density_unit: 1.0, loss: 0.01, limit: 78}
                        # of the moduli (Pa ... GPa or pascals) and of the densities (kg/m^3),
                        # the loss factor (or [bending, shear]), the largest angle of the
-                       # diffuse field (degrees); the moduli and densities by default in
-                       # the units of materials.units, when the materials give them
+                       # diffuse field (degrees); by default the lengths in domain.unit (mm
+                       # without one), the moduli and densities in the units of
+                       # materials.units, when the materials give them
   strength:                  # plate_strength: von_mises (default), tresca or rankine, and
     {criterion: von_mises, strengths: {1: 0.276}}   # the strengths of the phases (rankine:
                        # [tension, compression]); the others their plasticity's yield
@@ -583,7 +587,9 @@ rve:                   # turns the run into an RVE study
                # conductivity_tensor; windows: volume_fraction and these tensors (by FFT)
   relative_errors: [0.01, 0.05]
   n_realizations: [1, 10]
-  gamma: null          # impose the exponent (e.g. 0.6667 for Poisson fibres)
+  gamma: null          # impose the exponent (e.g. 0.6667 for Poisson fibres): that of the
+                       # cubes of the sizes, also for sections and meshes of the plane (2/3
+                       # of that of their areas); that of the areas for plates
   min_volume: null     # range of volumes used in the fit
   max_volume: null
   bootstrap: 1000      # replicates for the confidence intervals (0: none)

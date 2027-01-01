@@ -137,11 +137,25 @@ class Process:
         return out
 
 
+def _numbers(value):
+    """The number, or the list of the numbers, of a text that holds nothing else (``"2e-1"``,
+    ``"200 200 200"``); any other value as it is."""
+    if not isinstance(value, str):
+        return value
+    try:
+        found = [quantity(v, "length") for v in value.replace(",", " ").split()]
+    except ValueError:  # a unit, or no number
+        return value
+    return found[0] if len(found) == 1 else found or value
+
+
 def _value(key: str, value, scale: float = 1.0):
-    """A value of a process from a file or from ``replace``: numbers are in units of
-    ``scale`` metres for the lengths."""
+    """A value of a process from a file or from ``replace``: numbers, given as such or as a
+    text without a unit, are in units of ``scale`` metres for the lengths."""
     if value is None:
         return None
+    if key in LENGTHS or key == "build_volume":
+        value = _numbers(value)
     if key in LENGTHS:
         if isinstance(value, str):
             out = float(quantity(value, "length"))

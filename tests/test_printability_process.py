@@ -5,14 +5,17 @@ the size of the ball, closed cavities, voids out of reach of a drain, loose piec
 self-supporting angle of a staircase and of an overhang), the struts of lattices checked
 exactly; the fixes, after which the checks pass; the reports."""
 
+import itertools
 import json
 import math
 
 import numpy as np
 import pytest
+import yaml
+from scipy import ndimage
 
 import morphogen as mg
-from morphogen.analysis.printability import _ball_opening, thickened
+from morphogen.analysis.printability import _ball_opening, _undrained, thickened
 from morphogen.image import VoxelImage
 from morphogen.printing import (
     Process,
@@ -61,6 +64,26 @@ def test_units_and_limits():
     with pytest.raises(ValueError, match="overhang"):
         LPBF.replace(overhang=95)
     assert LPBF.to_dict("um")["min_wall"] == pytest.approx(400.0)
+
+
+def test_limits_written_as_texts():
+    """A text of numbers alone, as YAML reads 2e-1 and the command line a build volume, is
+    in the unit of the part as the numbers are; a text with a unit keeps it."""
+    from morphogen.cli import _limits
+
+    for wall in (0.2, "0.2", "2e-1", "0.2 mm"):
+        assert LPBF.replace("mm", min_wall=wall).min_wall == pytest.approx(0.2e-3), wall
+    room = pytest.approx((0.2, 0.2, 0.2))  # metres
+    for volume in ([200, 200, 200], "200 200 200", "2e2 2e2 2e2", "200 200 200 mm"):
+        assert LPBF.replace("mm", build_volume=volume).build_volume == room, volume
+    for limits in (yaml.safe_load("{min_wall: 2e-1, build_volume: 2e2 2e2 2e2}"),
+                   _limits(["min_wall=2e-1", "build_volume=200 200 200"])):  # fmt: skip
+        mine = LPBF.replace("mm", **limits)
+        assert mine.min_wall == pytest.approx(0.2e-3) and mine.build_volume == room
+    part = image(np.ones((4, 4, 4)), h=100.0)  # 400 mm, twice the room
+    for volume, printable in (("200 200 200", False), ("5e2 5e2 5e2", True)):
+        report = printability(part, LPBF, unit="mm", checks=["size"], build_volume=volume)
+        assert report.printable is printable, volume
 
 
 def test_processes_of_morphogen():
@@ -251,7 +274,58 @@ def test_unit_of_the_part():
     assert f.details["thin"] == f.details["struts"]
 
 
+def test_unit_of_an_image():
+    """The image of a part in micrometres is checked and fixed as the part itself: in the unit
+    of its domain. A unit that is given wins; an image without one is in millimetres."""
+    model = mg.models.TPMS(surface="gyroid", volume_fraction=0.3, cell_size=400.0)
+    part = model.generate(mg.Domain(size=800.0, periodic=False, unit="um"))
+    voxels = part.voxelize(shape=32)
+    seen, direct = printability(voxels, LPBF), printability(part, LPBF, shape=32)
+    assert seen.unit == direct.unit == printability(voxels).unit == "um"
+    assert [f.to_dict() for f in seen.findings] == [f.to_dict() for f in direct.findings]
+    assert seen.finding("walls").value == 1.0  # walls of 0.1 mm for the 0.4 mm of the process
+    fixed = make_printable(voxels, LPBF, fixes=["walls"])
+    assert fixed.metadata["printable"]["unit"] == "um"
+    assert np.array_equal(
+        fixed.data, make_printable(part, LPBF, fixes=["walls"], voxel_size=25.0).data
+    )
+    given = printability(voxels, LPBF, unit="mm", checks=["walls"])
+    assert given.unit == "mm" and given.finding("walls").passed
+    bare = VoxelImage(voxels.data, spacing=voxels.spacing)
+    assert printability(bare, LPBF, checks=["walls"]).unit == "mm"
+    assert printability(bare).unit is None
+
+
 # -- fixes ---------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("spacing", [(1.0, 1.0, 1.0), (1.0, 1.0, 2.5)])
+def test_parts_smaller_than_the_limits(spacing, monkeypatch):
+    """A part within reach of the balls around it is checked without a margin of their radius:
+    a pore at its centre is as wide, and as well drained, as that of the same part in the
+    middle of a larger box, for parts on either side of this reach; and 16³ voxels of 8 um are
+    checked against limits of 0.4 to 2 mm in images hardly larger than their own."""
+    found = []
+    for radius, n in itertools.product((4.6, 5.0), range(2, 15)):
+        void = np.zeros((n, n, n), dtype=bool)
+        void[(slice((n - 1) // 2, n // 2 + 1),) * 3] = True
+        large, box = np.pad(void, 9, constant_values=True), (slice(9, -9),) * 3
+        opened = _ball_opening(void, radius, spacing, outside=True)
+        assert np.array_equal(opened, _ball_opening(large, radius, spacing, outside=True)[box])
+        stuck = _undrained(void, np.zeros_like(void), 2 * radius, spacing)
+        within = _undrained(large, np.zeros_like(large), 2 * radius, spacing)[box]
+        assert np.array_equal(stuck, within)
+        found.append(opened.any())
+    assert found[0] and not found[-1]
+    solid = np.ones((16, 16, 16), dtype=np.uint8)
+    solid[4:12, 4:12, 4:12] = 0
+    part = VoxelImage(solid, spacing=(8.0, 8.0, 8.0), periodic=False)
+    sizes, distances = [], ndimage.distance_transform_edt
+    monkeypatch.setattr(ndimage, "distance_transform_edt",
+                        lambda a, **k: sizes.append(a.size) or distances(a, **k))  # fmt: skip
+    report = printability(part, process=LPBF, unit="um")
+    assert not report.finding("walls").passed
+    assert max(sizes) <= 18**3
 
 
 def test_fixes_remove_the_faults():

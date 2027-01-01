@@ -12,7 +12,7 @@ from morphogen.homogenization import Material, homogenize
 from morphogen.io import meshes
 from morphogen.mesh.conforming import conforming_mesh, has_mmg
 from morphogen.mesh.polycrystal import _mesh_polygon, _orient, _triangulate_pslg, initial_mesh
-from morphogen.mesh.polyhedra import CellComplex, power_complex, torus_classes
+from morphogen.mesh.polyhedra import CellComplex, periodic_cells, power_complex, torus_classes
 from morphogen.mesh.regularize import regularize
 
 needs_mmg = pytest.mark.skipif(not has_mmg(), reason="MMG (pymmg) is not installed")
@@ -241,6 +241,18 @@ def test_power_complex_of_a_lattice():
         cx = power_complex(g, weights, np.zeros(3), np.ones(3), periodic=True)
         vol = cx.cell_volumes(len(g))
         assert np.allclose(vol, 1 / 27, rtol=0.02) and vol.sum() == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("size", [1e-6, 1e7])
+@pytest.mark.parametrize("cells", [power_complex, periodic_cells])
+def test_laguerre_cells_in_any_unit(cells, size):
+    """The cells of a box of 1e-6 or of 1e7, cut by its faces or whole, are those of a box of
+    1, on another scale, and fill it."""
+    rng = np.random.default_rng(3)
+    g, w = rng.random((60, 3)), rng.uniform(0.05, 0.25, 60) ** 2
+    one = cells(g, w).cell_volumes(60)
+    other = cells(size * g, size**2 * w, upper=np.full(3, size)).cell_volumes(60)
+    assert other / size**3 == pytest.approx(one, abs=1e-12) and one.sum() == pytest.approx(1.0)
 
 
 def outer_pairs(cx: CellComplex) -> list:

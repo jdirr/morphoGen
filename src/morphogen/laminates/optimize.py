@@ -57,7 +57,9 @@ load cases, the moduli of the membrane, ``buckling="ritz"``) are checked on each
 by :meth:`LaminateDesign.evaluate`; an optimum that fails is cut off, with every stack of
 the same plies where the failure does not depend on their order, and the program solved
 again: the first stack that passes is the best. HiGHS solves the programs
-(:func:`scipy.optimize.milp`). The binaries of the plies of the papers are the arcs of the
+(:func:`scipy.optimize.milp`); its tolerances are absolute, so the bending stiffnesses and
+the load factor count there in units of the design's own, and the best stack does not depend
+on those of the user. The binaries of the plies of the papers are the arcs of the
 path, their buckling and contiguity the rows above; not among the constraints are the
 limits of Nagendra, Haftka & Gürdal on the strains of the plies (the strength of a load
 case is that of the failure criteria of the plies), nor is Haftka & Walsh's choice, among
@@ -843,8 +845,17 @@ class _Program:
                 cols = self.mode_cols = list(range(self.columns, self.columns + 3))
                 self.columns += 3
                 self.free += cols
-                parts = (d_arc[:, 0, 0], d_arc[:, 1, 1], d_arc[:, 0, 1] + 2.0 * d_arc[:, 2, 2])
-                for col, values in zip(cols, parts, strict=True):
+                parts = np.array([d_arc[:, 0, 0], d_arc[:, 1, 1],
+                                  d_arc[:, 0, 1] + 2.0 * d_arc[:, 2, 2]])  # fmt: skip
+                # in thousandths of the largest that an arc gives, and t in the load factor of an
+                # isotropic plate of that stiffness: numbers of about a thousand in any units,
+                # which HiGHS compares with its tolerance of 1e-6
+                self.d_unit = 1e-3 * float(parts.max())
+                self.t_unit = min(
+                    _whitney(self.d_unit * _ISOTROPIC, d.panel[0], d.panel[1], load)[0]
+                    for load in self.compressed.values()
+                )
+                for col, values in zip(cols, parts / self.d_unit, strict=True):
                     add({col: -1.0, **dict(enumerate(values))}, 0.0, 0.0)
                 if guide:
                     self.t_col = self.columns
@@ -862,7 +873,7 @@ class _Program:
                        "cost": (ply.cost or 0.0) * ply.areal_mass}[d.objective]  # fmt: skip
                 c[k] = mult * n[j] * per
         elif self.t_col is not None:
-            c[self.t_col] = -1.0
+            c[self.t_col] = -self.t_unit
         self.scale = float(np.abs(c).max()) or 1.0
         self.c = c / self.scale
         self.count_col: dict[tuple[int, int], int] = {}
@@ -895,9 +906,9 @@ class _Program:
         if load <= 0.0:
             return False
         weights = (alpha**4 / load, beta**4 / load, 2.0 * alpha**2 * beta**2 / load)
-        row = dict(zip(self.mode_cols, weights, strict=True))
+        row = {col: self.d_unit * w for col, w in zip(self.mode_cols, weights, strict=True)}
         if self.t_col is not None:
-            self._add({self.t_col: -1.0, **row}, 0.0, np.inf)
+            self._add({self.t_col: -self.t_unit, **row}, 0.0, np.inf)
         if self.bounded:
             self._add(row, self.factor, np.inf)
         self.modes.add((case, m, n))

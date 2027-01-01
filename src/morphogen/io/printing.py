@@ -83,7 +83,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 import numpy as np
 
-from morphogen.image import VoxelImage
+from morphogen.image import VoxelImage, _part_unit
 from morphogen.mesh.surface import SurfaceMesh
 
 # -- namespaces, content types, relationships ------------------------------------------
@@ -2294,8 +2294,7 @@ def write_part(
         raise ValueError(f"write_part: a part is written as {' or '.join(SUFFIXES)}")
     if not isinstance(obj, (Microstructure, VoxelImage)):
         raise TypeError("write_part: a realization or a voxel image")
-    domain = getattr(obj, "domain", None)
-    unit = unit or (getattr(domain, "unit", "") if domain is not None else "") or "mm"
+    unit = _part_unit(obj, unit)
     written = []
     part = obj
     if printability is not None:

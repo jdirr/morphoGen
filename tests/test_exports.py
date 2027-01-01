@@ -5,6 +5,7 @@ import dataclasses
 import shutil
 import subprocess
 import xml.etree.ElementTree as ET
+from unittest import mock
 
 import numpy as np
 import pytest
@@ -18,6 +19,8 @@ from morphogen.homogenization.porous import PorousPlasticity
 from morphogen.io.solvers import euler_to_quaternion, periodic_images
 from morphogen.mesh.conforming import conforming_mesh, has_mmg
 from morphogen.mesh.voxel import voxel_mesh
+from morphogen.models import LatticeField, model_from_config
+from morphogen.models.mesh_particles import MeshParticles
 from morphogen.orientations import euler_to_matrix, random_orientations
 
 
@@ -162,6 +165,63 @@ def test_xdmf_images_and_chunked_volumes(tmp_path):
     assert np.array_equal(io.load_image(lab).data, voronoi.labels((8, 8, 8)).data)
     with pytest.raises(ValueError, match="xdmf"):
         io.voxelize_to_file(voronoi, tmp_path / "x.vti", (4, 4, 4))
+
+
+GYROID = {"type": "tpms", "cell_size": 4.0, "volume_fraction": 0.3}
+SPHERES = {"type": "boolean_spheres", "radius": 0.8, "volume_fraction": 0.2}
+LEAVES = {"type": "dead_leaves", "radius": 1.0}
+TRANSPARENT = {"type": "transparent_dead_leaves", "radius": 1.0, "volume_fraction": 0.4}
+COAT = {"type": "coating", "model": GYROID, "thickness": 0.6}
+
+
+@pytest.mark.parametrize("config", [
+    {"type": "gaussian_excursion", "correlation_length": 1.5, "volume_fraction": 0.4},
+    {"type": "gaussian_excursion", "correlation_length": 1.5, "thresholds": [0.0, 1.0]},
+    {"type": "markov_jump_function", "correlation_length": 1.5, "phase_fractions": [0.6, 0.4]},
+    LEAVES, TRANSPARENT, {**LEAVES, "anisotropy": [1, 1, 2]}, COAT,
+    {"type": "combination", "operation": "union", "models": [TRANSPARENT, SPHERES]},
+    {"type": "graded", "model": TRANSPARENT, "parameter": "volume_fraction", "values": [0.3, 0.5],
+     "bands": 2},
+    {"type": "cox_spheres", "radius": 0.4, "aggregates": TRANSPARENT, "local_fraction": 0.3,
+     "aggregate_phase": 2},
+])  # fmt: skip
+def test_files_written_in_parts_hold_the_image_at_once(config, tmp_path):
+    """Waves longer than the slabs, leaves that come back through the faces of the box, coats
+    measured on the voxels: in parts, the voxels of the image made at once."""
+    micro = model_from_config(config).generate(mg.Domain.cube(8.0), seed=1)
+    for slab in (16, 24):
+        out = io.voxelize_to_file(micro, tmp_path / "a.xdmf", 32, slab=slab)
+        assert np.array_equal(io.load_image(out).data, micro.voxelize(32).data)
+    if config is LEAVES:
+        out = io.voxelize_to_file(micro, tmp_path / "a.xdmf", 32, labels=True, slab=24)
+        assert np.array_equal(io.load_image(out).data, micro.labels(32).data)
+
+
+def test_layers_voxelized_at_a_time(tmp_path, caplog):
+    """Slabs for the structures right in any part, which keep their memory; one layer for
+    periodic leaves; all of them, with a warning beyond ``max_voxels``, for coats measured on
+    the voxels, leaves with a hierarchy (whose finest levels need the voxels), meshes across
+    the faces of the box and smoothed lattices on their own cells."""
+    box, cells = mg.Domain.cube(8.0), np.random.default_rng(1).integers(0, 2, (16, 16, 16))
+    stretched = {"type": "voronoi", "n_cells": 20, "phase_fractions": [0.5, 0.5],
+                 "anisotropy": [1, 1, 2]}  # fmt: skip
+    hierarchy = {"type": "hierarchy", "models": [SPHERES, GYROID], "scales": [1.0]}
+    union = {"type": "combination", "operation": "union", "models": [TRANSPARENT, hierarchy]}
+    octahedron = 2.0 * np.vstack([np.eye(3), -np.eye(3)]) + 0.3
+    faces = [[i, j, k] for i in (0, 3) for j in (1, 4) for k in (2, 5)]
+    configs = {(6, 6, 4): [stretched, {**COAT, "model": SPHERES}], (1,) * 16: [LEAVES],
+               (16,): [COAT, union]}  # fmt: skip
+    cases = [(model_from_config(c).generate(box, seed=1), n) for n in configs for c in configs[n]]
+    cases += [(MeshParticles(box, [(octahedron, faces)]), (16,)),
+              (LatticeField(box, cells, smoothing=1.0), (16,))]  # fmt: skip
+    for micro, layers in cases:
+        whole = micro.voxelize(grid=micro.grid(16)).data
+        with mock.patch.object(micro, "voxelize", wraps=micro.voxelize) as voxelize:
+            out = io.voxelize_to_file(micro, tmp_path / "a.xdmf", 16, slab=6)
+        assert tuple(c.kwargs["grid"].shape[2] for c in voxelize.call_args_list) == layers
+        assert np.array_equal(io.load_image(out).data, whole) and not caplog.records
+    io.voxelize_to_file(micro, tmp_path / "a.xdmf", 16, max_voxels=1000)
+    assert "at once, 4096 voxels" in caplog.text
 
 
 def test_export_outputs_of_runs(tmp_path):

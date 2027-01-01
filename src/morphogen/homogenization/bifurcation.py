@@ -500,9 +500,11 @@ def _isotypic_basis(mats, weights, translations, rng, traces) -> np.ndarray:
         return np.zeros((translations.shape[0], 0))
     s = rng.normal(size=(translations.shape[0], rank + 8))
     y = sum(w * (mats[g] @ s) for g, w in enumerate(weights) if w != 0.0)
+    # the size with the translations: without them y may be round-off alone, no motion of the cell
+    size = float(np.vdot(y, y)) / y.shape[1]
     y = y - translations @ (translations.T @ y)
     values, vectors = eigh(y.T @ y)  # the range by the Gram matrix of a random sample
-    keep = values > 1e-12 * max(float(values[-1]), 1e-300)
+    keep = values > 1e-12 * max(size, 1e-300)
     basis = y @ (vectors[:, keep] / np.sqrt(values[keep]))
     return basis[:, ::-1][:, :rank]
 

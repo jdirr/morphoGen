@@ -216,8 +216,16 @@ class CellComplex:
 # -- geometry of one piece -------------------------------------------------------------------
 
 
-def _chebyshev_centre(a: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, float]:
-    """Centre and radius of the largest ball inside ``a x <= b``."""
+def _chebyshev_centre(
+    a: np.ndarray, b: np.ndarray, size: float, n: int = 0
+) -> tuple[np.ndarray, float]:
+    """Centre and radius of the largest ball inside ``a x <= b``, a polyhedron in a box of
+    ``size``. The first ``n`` rows of ``a`` are lengths, the others numbers."""
+    # the tolerances are absolute: a box smaller than 1, or beyond 30 000, is taken in units
+    # of its size
+    size = 1.0 if 1.0 <= size <= 3e4 else size
+    unit = np.where(np.arange(len(b)) < n, size, 1.0)
+    a, b = a / unit[:, None], b / (unit * size)
     norms = np.linalg.norm(a, axis=1)
     res = linprog(
         c=[0.0, 0.0, 0.0, -1.0],
@@ -228,7 +236,7 @@ def _chebyshev_centre(a: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, float]:
     )
     if res.status != 0:
         return np.zeros(3), 0.0
-    return res.x[:3], float(res.x[3])
+    return size * res.x[:3], size * float(res.x[3])
 
 
 def _loop_on_plane(points: np.ndarray, normal: np.ndarray) -> np.ndarray:
@@ -376,7 +384,7 @@ def power_complex(
             if inside:
                 centre, radius = pc, 1.0
             else:
-                centre, radius = _chebyshev_centre(a, b)
+                centre, radius = _chebyshev_centre(a, b, scale, nb.size)
             if radius <= 10.0 * tol:
                 piece = None
                 break
@@ -513,7 +521,7 @@ def _whole_pieces(g, w, shifts, steps, image, half, tol, neighbours):
             nb = np.asarray(near, dtype=np.int64)
             a = np.vstack([2.0 * (pts[nb] - pc), box_a])
             b = np.concatenate([(pts[nb] ** 2).sum(axis=1) - pc @ pc - wts[nb] + wc, box_b])
-            centre, r = (pc, 1.0) if voronoi else _chebyshev_centre(a, b)
+            centre, r = (pc, 1.0) if voronoi else _chebyshev_centre(a, b, scale, nb.size)
             if r <= 10.0 * tol:
                 piece = None
                 break
