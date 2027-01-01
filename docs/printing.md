@@ -496,6 +496,11 @@ outputs:
                                # {process: mex, infill: 0.2, pattern: gyroid}
 ```
 
+The 3MF files are in the unit of the domain. When 3MF lacks it (`nm`, `px`), the surface, the
+struts and the part made printable are in millimetres, which a warning says, and a toolpath is
+refused when the configuration is read. So is a `process` when the unit is no length (`px`),
+unless `printability` gives a `unit` of its own.
+
 The report goes to `<name>_printability.json` (and that of the part made printable to
 `<name>_printability_fixed.json`), its values to the results of the run
 (`printability.printable`, `printability.process.walls`, `printability.process.walls_passed`

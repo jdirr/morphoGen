@@ -71,6 +71,7 @@ from morphogen.config import (
     RunConfig,
     RVESpec,
     _meshes_of_the_plane,
+    _unit_in_3mf,
     path_quantities,
     property_entries,
 )
@@ -1092,7 +1093,8 @@ def _printability(micro, cfg: RunConfig, stem: str, outdir: Path):
                                unit=report.unit, **keep)  # fmt: skip
         again = printability(fixed, report.process, unit=report.unit, build=report.build)
         again.write(outdir / f"{stem}_printability_fixed.json")
-        write_part(fixed, outdir / f"{stem}_printable.3mf", unit=report.unit)
+        write_part(fixed, outdir / f"{stem}_printable.3mf",
+                   unit=_unit_in_3mf(report.unit) or "millimeter")  # fmt: skip
         out["printability.fixed_printable"] = float(again.printable)
     return out, fixed
 
@@ -1108,7 +1110,8 @@ def _printing_files(micro, cfg: RunConfig, stem: str, outdir: Path, fixed=None) 
     if out.beams:
         from morphogen.io.printing import write_part
 
-        write_part(micro, outdir / f"{stem}_beams.3mf", beams=True, unit=unit)
+        write_part(micro, outdir / f"{stem}_beams.3mf", beams=True,
+                   unit=_unit_in_3mf(unit) or "millimeter")  # fmt: skip
     if out.toolpath is not None:
         from morphogen.printing.toolpaths import toolpath
 

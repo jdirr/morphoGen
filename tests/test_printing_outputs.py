@@ -164,6 +164,67 @@ def test_the_unit_of_the_files_of_a_run(tmp_path, caplog):
         assert (cfg.outputs.surface_unit, len(caplog.records)) == (name, told), (unit, formats)
 
 
+def part_in(unit, folder, printability=None, **outputs):
+    """The configuration of a run on two lattices in a box of 6 ``unit``."""
+    return {"model": {"type": "strut_lattice", "cell": "cubic", "cell_size": 2.0,
+                      "strut_radius": 0.3},
+            "domain": {"size": 6.0, "periodic": False, "unit": unit},
+            "voxels": {"shape": 24}, "seed": 1, "realizations": 2, "printability": printability,
+            "outputs": {"directory": str(folder), "name": "part", **outputs}}  # fmt: skip
+
+
+def test_struts_and_repaired_parts_in_nanometres(tmp_path, caplog):
+    """3MF has no nanometre: the struts and the part made printable are written as the surfaces,
+    the numbers of the domain in millimetres, the files of the same box in mm. It is told once
+    for each output, when the configuration is read, not at each realization."""
+    from morphogen.config import load_config
+
+    section = {"process": "pbf_lb_m", "checks": ["islands"], "fixes": ["islands"],
+               "voxel_size": 0.25}  # fmt: skip
+    for unit, told in (("mm", 0), ("nm", 3)):
+        cfg = load_config(part_in(unit, tmp_path / unit, section, surface=["3mf"], beams=True))
+        assert len(caplog.records) == told
+        mg.pipeline.run(cfg)
+        assert len(caplog.records) == told
+    for key in ("outputs.surface", "outputs.beams", "printability.fixes"):
+        assert sum(r.getMessage().startswith(f"{key}: files in millimeter")
+                   and "'nm'" in r.getMessage() for r in caplog.records) == 1, key  # fmt: skip
+    for name in ("part_0001.3mf", "part_0001_beams.3mf", "part_0001_printable.3mf"):
+        here, reference = (read_3mf(tmp_path / unit / name) for unit in ("nm", "mm"))
+        assert here["unit"] == reference["unit"] == "millimeter", name
+        kind = "lattices" if "beams" in name else "meshes"
+        assert np.array_equal(here[kind][0]["vertices"], reference[kind][0]["vertices"]), name
+
+
+def test_units_without_toolpath_or_process(tmp_path, caplog):
+    """A toolpath in a unit that 3MF lacks, and the limits of a process in one that is no
+    length, are refused when the configuration is read; a unit given to the checks is theirs,
+    and what needs no unit is never refused."""
+    from morphogen.config import ConfigError, load_config
+
+    process = {"process": "pbf_lb_m"}
+    in_mm = {**process, "unit": "mm"}
+    for unit, section, outputs, message in (
+        ("nm", None, {"toolpath": True}, "outputs.toolpath: .*'nm'"),
+        ("px", in_mm, {"toolpath": {"layer": 0.1}}, "outputs.toolpath: .*'px'"),
+        ("px", process, {}, "printability.process: .*'px'"),
+        ("mm", {**process, "unit": "px"}, {}, "printability.process: .*'px'"),
+    ):
+        with pytest.raises(ConfigError, match=message):
+            load_config(part_in(unit, tmp_path, section, **outputs))
+    for unit, section, outputs, told in (
+        ("px", None, {"image": ["npz"], "beams": False, "toolpath": False}, 0),
+        ("px", {"min_wall": 0.3}, {"surface": ["stl"]}, 0),
+        ("px", {**in_mm, "fixes": ["islands"]}, {"beams": True}, 1),  # (the struts)
+        ("nm", process, {}, 0),
+        ("um", {**process, "fixes": ["islands"]}, {"beams": True, "toolpath": True}, 0),
+        ("", {**process, "fixes": ["islands"]}, {"beams": True, "toolpath": True}, 0),
+    ):
+        caplog.clear()
+        load_config(part_in(unit, tmp_path, section, **outputs))
+        assert len(caplog.records) == told, (unit, section, outputs)
+
+
 def test_section_printability():
     """The section printability: the measures need the voxels of the run, a process does
     not; its limits, fixes and checks are checked."""
