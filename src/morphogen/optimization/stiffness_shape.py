@@ -31,6 +31,7 @@ from __future__ import annotations
 import copy
 import logging
 import tempfile
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -188,6 +189,19 @@ def _neighbours(points, centres, reach: float):
     return away.reshape(len(centres), -1), which.reshape(len(centres), -1)
 
 
+class _Unmeshed(RuntimeError):
+    """A body that the CAD kernel does not cut, or that cannot be meshed."""
+
+
+@contextmanager
+def _kernel():
+    """The errors of gmsh, which have no class of their own, made :class:`_Unmeshed`."""
+    try:
+        yield
+    except Exception as error:
+        raise _Unmeshed(str(error)) from error
+
+
 class _Shaping:
     """The bodies of the rounds, written, meshed and solved."""
 
@@ -202,9 +216,10 @@ class _Shaping:
         for n, share in enumerate(_SIZES):
             path = folder / f"{len(list(folder.iterdir()))}.brep"
             try:
-                write_design(body, path, iron=True,
-                             **{**self.options, "size": share * self.options["size"]})  # fmt: skip
-                cad = read_cad(path, unit="millimeter")
+                options = {**self.options, "size": share * self.options["size"]}
+                with _kernel():
+                    write_design(body, path, iron=True, **options)
+                    cad = read_cad(path, unit="millimeter")
                 checked, points, ratios, high = self.solved(body, cad)
                 stresses, confirmed = dict(checked["stresses"]), None
                 if _worst(stresses, self.limits) <= 1.0 - margin:
@@ -212,11 +227,10 @@ class _Shaping:
                     points, ratios = np.vstack([points, others]), np.concatenate([ratios, more])
                     stresses = {k: max(s, confirmed["stresses"][k]) for k, s in stresses.items()}
                 break
-            except Exception as error:  # the errors of gmsh have no class of their own
+            except _Unmeshed as error:
                 if n + 1 == len(_SIZES):
                     raise
-                log.warning("the body in triangles of %.3g is left: %s",
-                            share * self.options["size"], error)  # fmt: skip
+                log.warning("the body in triangles of %.3g is left: %s", options["size"], error)
         return {"path": path, "mass": cad.volume * (body.part.density or 1.0), "body": body,
                 "stresses": stresses, "checked": checked, "confirmed": confirmed,
                 "points": points, "ratios": ratios}  # fmt: skip
@@ -241,7 +255,8 @@ class _Shaping:
         size = self.element if high is None else self.finer * self.element
         small = [*self.bores(body, cad), *(high or [])]
         sizes = [(sorted(set(small)), NEAR * size)] if small else []
-        mesh = mesh_cad(cad, size=size, order=2, curvature=0, sizes=sizes)
+        with _kernel():
+            mesh = mesh_cad(cad, size=size, order=2, curvature=0, sizes=sizes)
         checked, fields, counted = body._solved(body._named(mesh.mesh, _edge(body)), self.solver)
         ratios = np.max([fields[f"von_mises_{name}"] / cap for name, cap in self.limits.items()],
                         axis=0)  # fmt: skip
