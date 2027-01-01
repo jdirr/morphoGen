@@ -46056,6 +46056,11 @@ The first tab does not pass: what remains is one spot on the rim of its mounting
 of the support cuts and where nothing moves. The second passes on both meshes (103,000 and 217,000
 nodes).
 
+The whole bracket, its four tabs shaped in this way and joined by three thin links, weighs 2.647 g. Its
+largest stress is 170.9 MPa on 270,000 nodes and 170.6 MPa on 486,000, for 184 MPa allowed. CalculiX,
+on the first mesh, finds 170.9 MPa at the same node, and at least 98 % of the stresses over 60 MPa
+within 0.1 %.
+
 **What it does not say.**
 
 * Nothing moves where a void zone cuts the part: the rim of a bore keeps its edge, unless the zone has

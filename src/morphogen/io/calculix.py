@@ -24,7 +24,8 @@ the CalculiX launchers). ``ccx -i <job>``, run in the folder of ``<job>.inp``, w
 PRINT``: :func:`read_dat`), ``<job>.sta`` and ``<job>.cvg`` (the increments and their
 convergence); its output goes to ``<job>.log``, and a run fails on its ``*ERROR``
 messages. ``threads`` sets ``OMP_NUM_THREADS`` and the ``CCX_NPROC_*`` variables of its
-assembly and solvers.
+assembly and solvers. Some builds give wrong results on several threads without a message:
+compare with a run on one.
 
 **The results file** (:class:`FrdResults`) is in the format of CGX, the post-processor of
 CalculiX, ASCII or binary: its header (``1U`` records: the program, its version, the

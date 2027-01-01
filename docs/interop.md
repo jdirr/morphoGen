@@ -250,7 +250,10 @@ Behaviours written in MFront also take the place of morphoGen's own along loadin
 Windows) on an input deck, its output in `<job>.log`, and reads its results file
 (`read_frd`: the nodes, the elements, the outputs of every step, increment and mode with
 their fields) and the tables of its `*NODE PRINT` and `*EL PRINT` (`read_dat`); a run that
-fails raises its errors. `frd_to_vtu` writes the results for ParaView, a `.vtu` per output
+fails raises its errors. Compare a result on several `threads` with one on a single thread once:
+on three threads, CalculiX 2.21 (the package of Ubuntu 24.04) gave stresses a hundred times too
+large at some nodes of a part of 270,000 nodes, without a message, and the right ones on one.
+`frd_to_vtu` writes the results for ParaView, a `.vtu` per output
 (the quadratic elements as the quadratic cells of VTK, the stresses and strains as
 tensors with their von Mises and principal values) and their `.pvd` collection, and
 `write_paraview_script` the script of ParaView that draws the deformed part coloured by
