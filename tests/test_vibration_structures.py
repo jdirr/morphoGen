@@ -291,7 +291,7 @@ def test_conditions_of_masses_and_bores(bracket):
 
 
 def test_nafems_fv32():
-    case = verify("fv32", size=0.6)
+    case = verify("fv32")
     assert case.passed
     np.testing.assert_allclose(case.details["frequencies"], FV32, rtol=1e-3)
 
