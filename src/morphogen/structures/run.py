@@ -123,6 +123,7 @@ bolts that carries 0.5 kg, 40 mm above its plate)::
         - {type: fixed, cylinder: {center: [5, 5, 0], axis: z, radius: 2.25}}
         - {type: fixed, cylinder: {center: [55, 5, 0], axis: z, radius: 2.25}}
         - {type: mass, value: 5.0e-4, at: [30, 20, 40], plane: {z: max}}
+        - {type: gravity, value: [0, 0, -98100]}          # 10 g on the part and the mass
 
 **Buckling.** ``buckling: 4`` computes the four factors nearest to zero by which the loads can
 grow before the part gives way sideways (:mod:`morphogen.structures.buckling`), beside the static
@@ -132,7 +133,6 @@ positive one, below 1 when the part buckles under its loads; ``places``, the poi
 most in each shape) and the shapes ``structure_buckling.vtu``; the ``solvers`` abaqus and
 calculix get its file too (``structure_calculix_buckling.inp``), and ``run: [calculix]``
 compares the smallest (``calculix_buckling``). Meshes of order 2, as above.
-        - {type: gravity, value: [0, 0, -98100]}          # 10 g on the part and the mass
 
 ``solver: {method: feti}`` cuts the mesh into subdomains (:mod:`morphogen.structures.domains`):
 ``subdomains`` their number, ``directions`` (adaptive, single or all), ``threshold`` the test of
