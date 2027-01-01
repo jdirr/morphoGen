@@ -9034,7 +9034,9 @@ voxels:
 * *coatings and shells*, from the signed distance $d$ to the phase 1 of the structure:
   a coating of thickness $t$ is $\max(-d, d - t)$, a shell $\max(d, -d - t)$ and its core
   $d + t$ ($d$ is exact for unions of spheres and segments; for the other structures it
-  is the distance of their voxels on the grid, as in their images).
+  is the distance of their voxels on the grid, as in their images). Other phases $k > 1$ of the
+  structure keep their $\varphi_k$: the coating, and the space left by it ($t - d$) or by the
+  shell ($-d$), are the maximum of their function and of $-\min_{k > 1} \varphi_k$.
 
 **On grids and at any point.** The same functions are given at any point of space, not
 only at the centres of the voxels of a grid: `phase_level_sets_at(points, reach)` gives
