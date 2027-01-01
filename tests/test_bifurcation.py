@@ -351,6 +351,27 @@ def test_kinked_chains_alone_in_their_cell(depth):
     np.testing.assert_allclose(found, np.tile(expected, (9, 1)), rtol=1e-6)
 
 
+@pytest.mark.parametrize("kind", [SpaceFrame, Frame])
+def test_sheets_and_strips_of_struts(kind):
+    """A square grid that does not cross its cell along one axis, a sheet in space or a strip of
+    the plane, has no free motion but its translations. A node very near the end of one strut
+    changes neither its load nor that of a wave across it, which no strut feels: the same."""
+    n, cells = 6, product(range(6), range(6), [(1, 0), (0, 1)])
+    ends = [(i, j, i + a, j + b) for i, j, (a, b) in cells if kind is SpaceFrame or j + b < 6]
+    bars = [(n * i + j, n * (p % n) + q % n) for i, j, p, q in ends]
+    shifts = [(p // n, q // n, 0) for _, _, p, q in ends]
+    nodes, found = [(i / n, j / n, 0.0) for i, j in product(range(n), range(n))], []
+    for _ in range(2):
+        grid = Framework(np.array(nodes), bars, np.array(shifts), np.ones(3))
+        frame = kind.from_framework(grid, 0.02 / n)
+        strain = -1e-3 * np.diag([1.0, 1.0, 0.0][: len(frame.lattice)])
+        found.append(frame.buckling(strain, modes=1)[0][0])
+        found.append(frame.bloch_buckling(strain, frame.reciprocal()[:, -1] / 2.0)[0, 0])
+        nodes, shifts = [*nodes, (1e-4 / n, 0.0, 0.0)], [(0, 0, 0), *shifts]  # its first strut cut
+        bars = [(0, n * n), (n * n, n), *bars[1:]]
+    assert found[1:] == pytest.approx([found[0]] * 3, rel=1e-2)
+
+
 def test_frames_of_one_and_two_nodes_against_the_sparse_solver():
     """The stiffness of three unequal struts that join a node to its own images, and the axial
     forces of a frame of two nodes with such struts, are those of the sparse solver."""

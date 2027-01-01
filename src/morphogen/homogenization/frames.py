@@ -566,9 +566,9 @@ class Frame:
                 p[3:] = np.exp(1j * (k @ period))
                 np.add.at(ke, np.ix_(dofs, dofs), np.conj(p)[:, None] * e * p[None, :])
                 np.add.at(kg, np.ix_(dofs, dofs), np.conj(p)[:, None] * g * p[None, :])
-            frac = self.lattice.T @ k / (2.0 * np.pi)  # Γ or its images: translations
-            basis = self.complement() if np.allclose(frac, np.round(frac), atol=1e-9) else np.eye(n)
-            basis = _motions(self, ke, basis)
+            phases = np.exp(1j * (periods @ k))[:, None]  # 1: Γ, or a wave that no beam feels
+            basis = self.complement() if np.abs(phases - 1.0).max() < 1e-8 else np.eye(n)
+            basis = _motions(self, ke, basis, phases)
             ke, kg = basis.conj().T @ ke @ basis, basis.conj().T @ kg @ basis
 
             def real(h):
@@ -630,16 +630,19 @@ def _held(frame, ke: np.ndarray, z: np.ndarray, tol: float = 1e-10) -> np.ndarra
     return z @ positive_subspace(z.conj().T @ ke @ z, tol)
 
 
-def _motions(frame, ke: np.ndarray, z: np.ndarray) -> np.ndarray:
+def _motions(frame, ke: np.ndarray, z: np.ndarray, phases=1.0) -> np.ndarray:
     """The motions ``z`` of ``frame``, of stiffness ``ke``, less those that take no energy: a
     chain of struts alone in its cell turns freely about its axis, separate parts move apart.
-    A frame in one part whose closed paths along the beams cross the cell along every axis
-    has none beside its translations and keeps them all, as round-off does not tell a free
-    motion from the bending of a very thin or short beam."""
+    A frame in one part whose closed paths along the beams cross the cell along every axis but
+    one at most has none beside its translations (free too under a wave, of ``phases`` along
+    the beams, that no closed path feels) and keeps them all, as round-off does not tell a
+    free motion from the bending of a very thin or short beam."""
     node = np.eye(len(frame.nodes))
-    ends = node[frame.beams[:, 1]] - node[frame.beams[:, 0]]
-    rank = np.linalg.matrix_rank(np.column_stack([ends, frame.shifts]))
-    if rank == len(node) - 1 + len(frame.lattice):  # nodes - parts + axes crossed
+    start, end = node[frame.beams[:, 0]], node[frame.beams[:, 1]]
+    lacks = len(node) - 1 + len(frame.lattice)  # parts beyond the first + axes not crossed
+    lacks -= np.linalg.matrix_rank(np.column_stack([end - start, frame.shifts]))
+    fixed = len(node) - (z.shape[1] < len(z))  # less the translations that z leaves out
+    if not lacks or (lacks == 1 and fixed == np.linalg.matrix_rank(phases * end - start, tol=1e-9)):
         return z
     return _held(frame, ke, z, 10 * z.shape[1] * np.finfo(float).eps)
 
@@ -1145,9 +1148,9 @@ class SpaceFrame:
                 p[6:] = np.exp(1j * (k @ period))
                 np.add.at(ke, np.ix_(dofs, dofs), np.conj(p)[:, None] * e * p[None, :])
                 np.add.at(kg, np.ix_(dofs, dofs), np.conj(p)[:, None] * g * p[None, :])
-            frac = self.lattice.T @ k / (2.0 * np.pi)
-            basis = self.complement() if np.allclose(frac, np.round(frac), atol=1e-9) else np.eye(n)
-            basis = _motions(self, ke, basis)
+            phases = np.exp(1j * (periods @ k))[:, None]
+            basis = self.complement() if np.abs(phases - 1.0).max() < 1e-8 else np.eye(n)
+            basis = _motions(self, ke, basis, phases)
             ke, kg = basis.conj().T @ ke @ basis, basis.conj().T @ kg @ basis
 
             def real(h):
