@@ -36711,7 +36711,8 @@ conductivity (Sivapuram, Picelli & Xie 2018).
 greatest common divisor 1: no node lies on them, and the bar along $2o$ would be the chain
 of two bars along $o$, which carries what it carries for the same volume. Among nodes given,
 the bars of all the pairs (or of those within a radius) are kept but the longer of two
-collinear bars from a node. In a periodic box of periods $Y_a$ (a cell, of volume
+collinear bars from a node; two nodes closer than $10^{-8}$ of the longest bar, which would
+each lose bars to the other, are refused. In a periodic box of periods $Y_a$ (a cell, of volume
 $Y = \prod_a Y_a$), a bar joins a node $p$ to the image of a node $r$ shifted by $s$
 periods, its vector $x_r + Y s - x_p$; on a grid each bar once, the first non-zero component
 of its offset positive.
@@ -36754,9 +36755,11 @@ the least volume of the whole ground structure.
 **Member adding** (Gilbert & Tyas 2003; He, Gilbert & Song 2019). The program is solved on
 the bars between near neighbours first (`neighbours()`: no longer than $\sqrt d$ times the
 median over the nodes of their shortest bar, on a grid the sides and diagonals of its
-squares or cubes; twice as long while they cannot carry the loads). The virtual strains of
-the bars left out are computed from its duals; of the $m_V$ bars whose left-hand side
-exceeds $1 + 10^{-6}$ (`tolerance`) the most violated are added,
+squares or cubes; twice as long while HiGHS does not solve their program). When it does not
+solve that of all the bars either, the least squares of $B q = f$ tell whether any forces carry
+the loads (to $10^{-6}$): HiGHS also calls infeasible some programs that have a solution. The
+virtual strains of the bars left out are computed from its duals; of the $m_V$ bars whose
+left-hand side exceeds $1 + 10^{-6}$ (`tolerance`) the most violated are added,
 $\lceil \min(m_V, \alpha \max(\beta m_P, m_V))\rceil$ of them, $m_P$ the bars left out and
 $\alpha = \beta = 0.05$ (He et al., eq. 7), and the program is solved again. When none
 exceeds it, $u^c/(1 + 10^{-6})$ is admissible for every bar: the least volume of the whole

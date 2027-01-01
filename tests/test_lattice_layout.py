@@ -7,7 +7,8 @@ table of Graczykowski & Lewiński (2010); the cantilever of He et al. against th
 and that exact one; the half strips of unequal strengths against the tables of Graczykowski
 & Lewiński; the member adding against the program on the whole ground structure; periodic
 cells against Michell's bound for a uniform stress; the same layouts in other systems of
-units; the conversions to lattice structures and periodic frames."""
+units; nodes that nearly coincide, and programs that the solver does not solve; the
+conversions to lattice structures and periodic frames."""
 
 import math
 
@@ -675,6 +676,68 @@ def test_loads_far_apart(method):
         assert carried == pytest.approx([0.01, 0.0], abs=1e-4)
 
 
+# -- what the solver cannot tell ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("unit", [1e-6, 1.0, 1e3])
+def test_nodes_that_nearly_coincide(unit):
+    """The two-bar cantilever, V = 2PL/σ0 = 4, its loaded node given twice. Nodes closer than
+    1e-9 of the longest bar are on one line from afar: each would lose bars to the other, and
+    the layout would weigh up to 6. They are refused, and 1e-6 apart they weigh 4."""
+    g, supports, _ = _wall(1)
+    tip = np.flatnonzero(np.all(g.nodes == [2.0, 0.0], axis=1))
+    for distance in (1e-16, 1e-12, 1e-10, 1e-6):
+        nodes = np.vstack([g.nodes, g.nodes[tip] + [0.0, distance]])
+        if distance < 1e-6:
+            with pytest.raises(ValueError, match="nodes that coincide"):
+                ground_structure_of(unit * nodes)
+            continue
+        load = np.zeros_like(nodes)
+        load[-1, 1] = -1.0
+        layout = truss_layout(ground_structure_of(unit * nodes), supports, load)
+        assert layout.volume / unit == pytest.approx(4.0, rel=1e-5)
+    # the node of a cell on its face x = 0 given on the face x = 1 as well
+    cell = np.array([[0.0, 0.5], [0.5, 0.5], [np.nextafter(1.0, 0.0), 0.5]])
+    with pytest.raises(ValueError, match="nodes that coincide"):
+        ground_structure_of(unit * cell, radius=0.8 * unit, periods=(unit, unit))
+
+
+@pytest.mark.parametrize("status", [2, 4])
+def test_programs_that_the_solver_does_not_solve(status, monkeypatch):
+    """HiGHS gives up some programs that have a solution (status 4) and calls others
+    infeasible (2): one or the other takes the place of some of its answers here. More bars
+    are tried after either. With all of them, that no forces carry the loads is said only
+    where it is true: a part free to turn, or whose bars are in line but for round-off."""
+    g, supports, loads = _wall(2)
+
+    def unsolved(when):
+        """The answers replaced: those of ``when(bars, programs before)``."""
+        bars = []
+
+        def solver(**problem):
+            res = linprog(**problem)
+            if when(len(problem["c"]) // 2, len(bars)):  # one case: q+ and q- of each bar
+                res.status = status
+            bars.append(len(problem["c"]) // 2)
+            return res
+
+        monkeypatch.setattr("morphogen.lattices.layout.linprog", solver)
+
+    unsolved(lambda bars, before: bars < g.n_bars)
+    assert truss_layout(g, supports, loads).volume == pytest.approx(4.0, rel=1e-12)
+    unsolved(lambda bars, before: before > 0)  # after a first layout
+    with pytest.raises(RuntimeError, match="the linear program failed"):
+        truss_layout(g, supports, loads)
+    unsolved(lambda bars, before: True)
+    with pytest.raises(RuntimeError, match="the linear program failed"):
+        truss_layout(g, supports, loads)
+    with pytest.raises(ValueError, match="no forces of the bars"):
+        truss_layout(g, [pinned({"point": [0, 0, 0]})], loads)
+    line = GroundStructure([[0.0, 0.0], [1.0, 1e-12], [2.0, 0.0]], [[0, 1], [1, 2]])
+    with pytest.raises(ValueError, match="no forces of the bars"):
+        truss_layout(line, np.array([True, False, True]), np.array([[0, 0], [0, -1.0], [0, 0]]))
+
+
 # -- conversions --------------------------------------------------------------------------------
 
 
@@ -751,6 +814,8 @@ def test_errors():
         ground_structure_of([[0.1, 0.1], [1.5, 0.5]], radius=0.5, periods=(1.0, 1.0))
     with pytest.raises(ValueError, match="shifts"):
         GroundStructure([[0.0, 0.0], [1.0, 0.0]], [[0, 1]], [[1, 0]])
+    with pytest.raises(ValueError, match="zero length"):
+        GroundStructure([[0.3, 0.0], [0.1 + 0.2, 0.0], [1.0, 0.0]], [[0, 1], [0, 2]])
     with pytest.raises(ValueError, match="cell_layout"):
         truss_layout(cell, None, np.ones((1, 2)))
     with pytest.raises(ValueError, match="periodic=True"):
@@ -767,6 +832,9 @@ def test_errors():
         truss_layout(g, supports, [force({"point": [1, 0, 0]}, [0, 0, 1.0])])
     with pytest.raises(ValueError, match="no forces of the bars"):
         truss_layout(g, None, loads)  # nothing holds it
+    tip = np.all(g.nodes == [2.0, 0.0], axis=1)
+    with pytest.raises(ValueError, match="no forces of the bars"):  # no bar at the loaded node
+        truss_layout(g.subset(~tip[g.bars].any(axis=1)), supports, tip[:, None] * [0.0, -1.0])
     with pytest.raises(ValueError, match="no forces of the bars"):
         cell_layout(cell.subset(np.all(cell.shifts[:, :1] == 0, axis=1)), [1.0, 0.0, 0.0])
     with pytest.raises(ValueError, match="tension"):

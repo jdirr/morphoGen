@@ -645,7 +645,7 @@ its nodes; a `level` keeps those of the nodes a few steps apart.
 
 | Step | How |
 |---|---|
-| Ground structures | grids of boxes in the plane or in space (`ground_structure`; `level`: the steps a bar spans at most along each axis), any set of nodes (`ground_structure_of`, within a `radius`), periodic cells (`periodic=True`, `periods`); no bar through a node |
+| Ground structures | grids of boxes in the plane or in space (`ground_structure`; `level`: the steps a bar spans at most along each axis), any set of nodes (`ground_structure_of`, within a `radius`), periodic cells (`periodic=True`, `periods`); no bar through a node, no two nodes closer than 1e-8 of the longest bar |
 | Supports and loads | the conditions `fixed` and `pinned` (their translations held) and `force` of section 1, or masks of the nodes or of their dofs and nodal forces; a list of the conditions of each load case |
 | Strengths | `tension` and `compression` |
 | Member adding | from the bars between near neighbours (or those no longer than `start`), the violated bars added (`tolerance`, `fraction`) until none is; `adding=False`: the program of all the bars at once |

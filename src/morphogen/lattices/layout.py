@@ -68,6 +68,7 @@ from itertools import product
 import numpy as np
 import scipy.sparse as sp
 from scipy.optimize import OptimizeWarning, linprog
+from scipy.sparse.linalg import lsmr
 from scipy.spatial import cKDTree
 
 from morphogen._utils import check_positive
@@ -140,7 +141,7 @@ class GroundStructure:
         if self.periods is not None:
             vectors = vectors + self.shifts * self.periods
         lengths = np.linalg.norm(vectors, axis=1)
-        if np.any(lengths <= 0):
+        if np.any(lengths <= 1e-12 * np.abs(self.nodes).max()):  # the round-off of the nodes
             raise ValueError("ground structure: bars of zero length")
         self._vectors = vectors
         self._lengths = lengths
@@ -326,9 +327,10 @@ def ground_structure_of(
     """The ground structure of any set of ``nodes`` (n x 2 or n x 3): the bars of every
     pair of nodes within ``radius`` (None: all the pairs of a part) that no other node lies
     on (two bars from a node along directions within ``tolerance`` of each other are
-    collinear: the longer is left out). With the ``periods`` of a cell, the nodes lie in
-    it and the bars join each node to the images of the nodes within ``radius``
-    (required)."""
+    collinear: the longer is left out). Two nodes closer than 1e-8 of the longest bar, or
+    than ten times a smaller ``tolerance``, coincide and are refused. With the ``periods`` of
+    a cell, the nodes lie in it and the bars join each node to the images of the nodes within
+    ``radius`` (required)."""
     p = np.asarray(nodes, dtype=float)
     if p.ndim != 2 or p.shape[1] not in (2, 3) or len(p) < 2:
         raise ValueError("ground_structure_of: at least two nodes of two or three coordinates")
@@ -373,7 +375,10 @@ def ground_structure_of(
     if periods is not None:
         vectors = vectors + shift * periods
     lengths = np.linalg.norm(vectors, axis=1)
-    if np.any(lengths <= 0):
+    # two nodes closer than the tolerance of a line seen from afar would each lose bars to the
+    # other; ten times as far apart, a bar gives way only to a chain bent by 6 degrees at most
+    close = 10.0 * min(tolerance, COLLINEAR) * lengths.max()
+    if np.any(lengths <= max(close, 1e-12 * np.abs(p).max())):
         raise ValueError("ground_structure_of: nodes that coincide")
     m = len(pairs)
     source = np.concatenate([pairs[:, 0], pairs[:, 1]])
@@ -668,14 +673,23 @@ class _Program:
 
     @staticmethod
     def _check(res) -> None:
-        if res.status == 2:
-            raise ValueError(
-                "layout: no forces of the bars are in equilibrium with the loads or the "
-                "stresses (supports that leave the structure free to move, loads at nodes "
-                "without bars, or bars too few)"
+        if res.status != 0:  # the user is told so only where forces exist (_solve_layout)
+            raise RuntimeError(
+                f"layout: the linear program failed, though it has a solution ({res.message})"
             )
-        if res.status != 0:
-            raise RuntimeError(f"layout: the linear program failed ({res.message})")
+
+    def balanced(self) -> bool:
+        """Whether forces of all the bars are in equilibrium with the loads or the stresses of
+        each case, within 1e-6 of them (least squares): HiGHS also calls infeasible some
+        programs that have a solution. Forces beyond 1e8 times the loads do not count: those
+        of bars in line but for round-off, which carry nothing across."""
+        b = self._equilibrium(np.arange(self.ground.n_bars))
+        for f in self._rhs():
+            q = lsmr(b, f, atol=1e-14, btol=1e-9, conlim=0, maxiter=20 * max(b.shape))[0]
+            load = np.abs(f).max()
+            if np.abs(b @ q - f).max() > 1e-6 * load or np.abs(q).max() > 1e8 * load:
+                return False
+        return True
 
     def displacements(self, duals: np.ndarray) -> np.ndarray:
         """The virtual displacements of the nodes (cases x n x d) from the duals of the
@@ -972,13 +986,19 @@ def _solve_layout(program: _Program, *, adding: bool, start, tolerance, fraction
         active = np.ones(g.n_bars, dtype=bool)
     history = []
     converged = not adding
-    while True:  # the first set of bars enlarged until it carries the loads
+    while True:  # the first set of bars enlarged until its program is solved
         try:
             solution = program.solve(np.flatnonzero(active), central=adding)
             break
-        except ValueError:
+        except (ValueError, RuntimeError):
             if active.all():
-                raise
+                if program.balanced():
+                    raise
+                raise ValueError(
+                    "layout: no forces of the bars are in equilibrium with the loads or the "
+                    "stresses (supports that leave the structure free to move, loads at nodes "
+                    "without bars, or bars too few)"
+                ) from None
             reach = 2.0 * float(g.lengths()[active].max()) if active.any() else 0.0
             more = g.lengths() <= reach * (1.0 + 1e-9)
             active = more if more.sum() > active.sum() else np.ones(g.n_bars, dtype=bool)
