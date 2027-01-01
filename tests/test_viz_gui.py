@@ -651,6 +651,7 @@ def test_interface_actions(tmp_path):
     assert moving.optimization.motion and moving.optimization.hard_core == 0.9
     moving._run()
     assert moving.status()["result"]["units"]["moved"] > 0
+    assert any("closer than their hard cores" in note for note in moving.status()["notes"])
     with pytest.raises(ValueError, match="lone spheres"):  # particles alone do not turn
         api.OptimizationJob(
             {"start": coarse["item"]["key"], "grid": [20, 20, 20], "design": "units",

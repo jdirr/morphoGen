@@ -47,7 +47,8 @@ A ``hard_core`` keeps the particles present from entering each other: the centre
 spheres stay ``hard_core (r_i + r_j)`` apart (1: they may touch, not overlap), a constraint
 on the sum of the squares of what they lack, relative to that distance (2 % for one pair at
 most). The design is the units kept, moved; with a ``hard_core``, the last one evaluated that
-holds it, if one of the last ten does (a warning tells when the design returned does not).
+holds it, if one of the last ten does and no later one keeps more than twice its particles (a
+warning tells when the design returned does not hold it).
 
 Grains move by their germs (all the germs of a grain of seeds by the same translation),
 and their faces follow. The cells are then soft, every face blurred over a voxel: with
@@ -1757,7 +1758,8 @@ class UnitOptimization(CellOptimization):
         rotations of the units too); ``callback(iteration, density, objective)`` is called
         every iteration and stops the optimization there when it returns True (the units of
         presence above 1/2 so far). With a ``hard_core``, the design and its history end at the
-        last iteration whose particles kept are apart, if one of the last ten is."""
+        last iteration whose particles kept are apart, if one of the last ten is and no later one
+        keeps more than twice as many."""
         rng = np.random.default_rng() if rng is None else rng
         if self.method == "tobs":
             return self._tobs(rng, callback)
@@ -1912,6 +1914,9 @@ class UnitOptimization(CellOptimization):
                                                  d_root.ravel() * self.travel, *tail]))  # fmt: skip
             z_new = mma.update(z, scale0 * value, scale0 * g_z, cons, np.array(grads))
             z_new = np.clip(z_new, mma.xmin, mma.xmax)
+            if held is not None:  # no design where the first steps empty the cell for the volume
+                few, more = (np.count_nonzero(v[:n_units] > 0.5) for v in (held[1], z_new))
+                held = held if more <= 2 * few else None
             change = float(np.max(np.abs(z_new[:n_units] - z[:n_units])))
             if moving:  # a tenth of a voxel at the ends counts as the tolerance
                 before_s, before_t, before_w = self._places(z)

@@ -480,6 +480,23 @@ def test_the_design_returned_keeps_its_hard_cores():
         assert design.iterations == iterations and design.history["moved"][-1] > 0.5  # voxels
 
 
+@pytest.mark.parametrize("iterations", [6, 12])
+def test_hard_cores_of_a_run_that_ends_early(iterations):
+    """Twice more particles than the volume holds: the first steps empty the cell, and the one
+    that they leave is apart. That is not the design, which fills the volume, with a warning as
+    its particles are not apart yet."""
+    particles = mg.model_from_config(
+        {"type": "boolean_spheres", "radius": 0.13, "volume_fraction": 0.3}
+    ).generate(BOX, 3)
+    opt = UnitOptimization(particles, (16, 16, 16), 0.12, objective="conductivity", motion=True,
+                           hard_core=0.9, iterations=iterations)  # fmt: skip
+    with pytest.warns(UserWarning, match="closer than their hard cores"):
+        design = opt.run(np.random.default_rng(0))
+    kept = design.history["kept"]
+    assert min(kept) <= 2 and kept[-1] == design.kept.sum() and design.iterations == iterations
+    assert 0.5 < design.volume_fraction / 0.12 < 1.5
+
+
 def test_fibres_move_whole():
     """A curved fibre moves as one: its segments translated alike."""
     micro = _fibres()

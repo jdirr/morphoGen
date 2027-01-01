@@ -34276,8 +34276,9 @@ at most): $\lambda = 1$ for particles that touch without entering each other. Th
 is the units kept where they moved, their tensor that of their exact coverage, the move
 of each unit the history's `moved` (in voxels). With a `hard_core`, it is the last design
 evaluated whose units kept, each with $y_i = 1$, meet the constraint, and the history ends
-there; when none of the last ten does, it is the step after the last one, with a warning if
-that step does not meet it either.
+there. When none of the last ten does, or a later one keeps more than twice its units (the
+first steps empty the cell to meet the bound on the volume), it is the step after the last one,
+with a warning if that step does not meet it either.
 
 With `turn`, the units turn too, rigidly about their pivots (the mean of their centres and
 ends): a rotation vector $\theta_i$ per unit that can turn (fibres, struts, groups of
