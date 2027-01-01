@@ -11336,7 +11336,7 @@ morphogen.optimization.heat_run.load_heat_config(source, *, base_dir=None)
 morphogen.optimization.heat_run.run_heat_design(cfg, callback=None)
 morphogen.optimization.intensity.CHECKING
 morphogen.optimization.intensity.INTENSITY_INITIAL
-morphogen.optimization.intensity.IntensityDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, retention=<factory>, base=None, domain=None, seed=0, training=<factory>, validation=<factory>)
+morphogen.optimization.intensity.IntensityDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, outlines=<factory>, retention=<factory>, base=None, domain=None, seed=0, training=<factory>, validation=<factory>)
 morphogen.optimization.intensity.IntensityDesign.measure(self, realizations=0, *, seeds=None, shape=None)
 morphogen.optimization.intensity.IntensityDesign.model
 morphogen.optimization.intensity.IntensityDesign.realization(self, seed=None)
@@ -11379,6 +11379,11 @@ morphogen.optimization.morphing.MorphingOptimization.verify(self, design, thresh
 morphogen.optimization.morphing.MorphingTarget(points, component, values, time=-1, weight=1.0)
 morphogen.optimization.morphing.STIMULI
 morphogen.optimization.morphing.hat_filter(shape, radius)
+morphogen.optimization.outlines.SHARPNESS
+morphogen.optimization.outlines.moved_outline(design, offset, factor=3)
+morphogen.optimization.outlines.moved_outlines(design, offsets=(-1.0, -0.5, 0.0, 0.5, 1.0), *, factor=3, tol=1e-06)
+morphogen.optimization.outlines.optimize_outlines(problem, rng, callback=None)
+morphogen.optimization.outlines.outline_threshold(radius, offset, dims=3)
 morphogen.optimization.run.DESIGNS
 morphogen.optimization.run.IMAGE_FORMATS
 morphogen.optimization.run.INTENSITY_SETTINGS
@@ -11400,14 +11405,14 @@ morphogen.optimization.tobs.SLACK
 morphogen.optimization.tobs.binary_step(x, objective, constraints=(), changes=(), flips=None, *, weights=None, time_limit=60.0)
 morphogen.optimization.tobs.relaxed_changes(values, limits, relaxation)
 morphogen.optimization.tobs.settled(values, window=5, tolerance=0.001)
-morphogen.optimization.topology.CellDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>)
+morphogen.optimization.topology.CellDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, outlines=<factory>)
 morphogen.optimization.topology.CellDesign.binary
 morphogen.optimization.topology.CellDesign.hinges
 morphogen.optimization.topology.CellDesign.planar
 morphogen.optimization.topology.CellDesign.properties(self, tensor=None)
 morphogen.optimization.topology.CellDesign.refined_properties(self, factor=2, *, tol=1e-06)
 morphogen.optimization.topology.CellDesign.to_microstructure(self, domain=None, *, smoothing=0.0)
-morphogen.optimization.topology.CellOptimization(shape, volume_fraction, *, objective='bulk_modulus', material=None, voxel_size=1.0, method='mma', penalty=3.0, filter_radius=1.5, projection=0.0, symmetry='cubic', stiffness_floor=0.001, iterations=200, tolerance=None, move=0.2, target=None, min_stiffness=0.05, evolution_rate=0.02, initial='centered_void', solver_tol=0.0001, target_error='absolute', max_conductivity=None, flip_limit=0.02, relaxation=0.02, window=5, held_solid=None, held_void=None)
+morphogen.optimization.topology.CellOptimization(shape, volume_fraction, *, objective='bulk_modulus', material=None, voxel_size=1.0, method='mma', penalty=3.0, filter_radius=1.5, projection=0.0, symmetry='cubic', stiffness_floor=0.001, iterations=200, tolerance=None, move=0.2, target=None, min_stiffness=0.05, evolution_rate=0.02, initial='centered_void', solver_tol=0.0001, target_error='absolute', max_conductivity=None, flip_limit=0.02, relaxation=0.02, window=5, held_solid=None, held_void=None, outline_tolerance=0.0)
 morphogen.optimization.topology.CellOptimization.extra_constraints(self)
 morphogen.optimization.topology.CellOptimization.initial_design(self, rng)
 morphogen.optimization.topology.CellOptimization.objective_value(self, tensor, cell, energies, iteration)
@@ -11439,7 +11444,7 @@ morphogen.optimization.units.GRAIN_SAMPLES
 morphogen.optimization.units.HARD_CORE_SLACK
 morphogen.optimization.units.UNIT_INITIAL
 morphogen.optimization.units.UNIT_METHODS
-morphogen.optimization.units.UnitDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, units=None, kept=<factory>, shifts=None, turns=None, powers=None)
+morphogen.optimization.units.UnitDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, outlines=<factory>, units=None, kept=<factory>, shifts=None, turns=None, powers=None)
 morphogen.optimization.units.UnitDesign.refined_properties(self, factor=2, *, tol=1e-06)
 morphogen.optimization.units.UnitDesign.to_microstructure(self, domain=None, *, smoothing=0.0)
 morphogen.optimization.units.UnitOptimization(units, shape, volume_fraction=None, *, domain=None, groups=None, projection=32.0, initial='start', supersampling=4, motion=False, travel=None, step=0.5, hard_core=None, turn=False, turn_limit=90.0, size_limit=None, weights=False, weight_limit=1.0, **kwargs)

@@ -532,6 +532,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-O15 | Parts designed for the conduction of heat (boxes of voxels, CAD files), of solid, uniform or graded cells, cells turned along the flux, or walls of independent thicknesses; the certified lower bound of the compliance of every structure of their volume; the cells drawn at a size and the part solved again; a section `heat_design` of `morphogen optimize`; checked against exact solutions, finite differences and a published benchmark | S | Done |
 | FR-O16 | Joints between different cells: the thermal resistance of a joint, its contact and its efficiency, checked against the exact resistance of a step; frames shared by cells, and voxels held solid or void in the optimization of a cell, by all its methods | S | Done |
 | FR-O17 | The holes and the squeeze of a confined sheet chosen for the energy that a cycle dissipates, with the least change of this energy when the ligaments are off by a tolerance (`snapping.design_loop`; theory notes §425) | S | Done |
+| FR-O23 | Cells designed for an outline that the process moves, thinner or thicker by a distance: the worst of the three outlines optimized at the volume of the cell as drawn, the constraints held by the three, and any design checked with its outline moved by true distances (`outline_tolerance`, `optimization.outlines`; theory notes §453) | S | Done |
 
 ### 4.7 Laser-architectured sheets
 
@@ -992,6 +993,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.230 | 2026-12-30 | The realizations of a ranking: every candidate model of an image on two, then the first and those too near it on eight, where two for all put a wrong model first on small sections and gave the right one a wrong length. On 64 images of each of eight known structures, the right family comes first for 89 % of the sections and 98 % of the volumes, against 78 and 94 % with two. Through an imaging, a model ranked again goes on from its first calibration, too short for coarse scans. Images one voxel thick of unions of spheres and segments are sampled 6 to 40 times faster (FR-M6, FR-M14; theory notes §106, §232, §442) |
 | 2.238 | 2027-01-01 | The scatter of the stiffness of parts of a finite number of grains, and the textures chosen for it (`homogenization.texture_scatter`) (FR-H166; theory notes §451) |
 | 2.239 | 2027-01-01 | Random networks made auxetic by the beams taken out of them (`homogenization.network_tuning`) (FR-H167; theory notes §452) |
+| 2.240 | 2027-01-01 | Cells that keep their properties with their outline moved (`outline_tolerance`, `optimization.outlines`) (FR-O23; theory notes §453) |
 
 ## 14. References
 
