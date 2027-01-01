@@ -352,6 +352,47 @@ def test_the_modes_of_cells_of_a_few_nodes(kind, cells, split):
     assert found.first[2] == np.sum(factors < factors[0] * (1.0 + 1e-6))
 
 
+@pytest.mark.parametrize("kind, cells, order", [
+    ("square", (1, 2), 8), ("square", (2, 1), 8), ("triangular", (1, 3), 12),
+    ("honeycomb", (3, 2), 12), ("cubic", (1, 1, 2), 32), ("diamond", (2, 1, 1), 128),
+])  # fmt: skip
+def test_cells_of_unequal_numbers_of_primitive_cells(kind, cells, order):
+    """The operations of the lattice that map the cell onto itself, each with the translations
+    (two squares keep their mirrors and half turn, no quarter turn), make its group, and its
+    first load is that of the linear buckling of the whole cell."""
+    dim = len(cells)
+    frame = (Frame if dim == 2 else SpaceFrame).lattice_of(kind, cells, elements=2)
+    assert sy.Group.generate(frame.generators, frame.lattice, frame.centre).order == order
+    for strain in (-1e-3 * np.eye(dim), np.diag([-1e-3, -5e-4, -2e-4][:dim])):
+        found = post_bifurcation(frame, strain, patterns="critical")
+        assert found.first[0] == pytest.approx(frame.buckling(strain, modes=1)[0][0], rel=1e-9)
+
+
+@pytest.mark.parametrize("kind, split", [
+    ("honeycomb", False), ("honeycomb", True), ("octet", False),
+])  # fmt: skip
+def test_the_patterns_of_a_lattice_do_not_depend_on_the_unit_of_length(kind, split):
+    """A lattice of micrometres in metres: the first load is that of the linear buckling, and
+    the patterns are those of the lattice in micrometres, whose turns are a millionth for the
+    same displacements."""
+
+    def lattice(unit):
+        if kind == "octet":
+            return SpaceFrame.lattice_of(kind, elements=2, size=unit)
+        return Frame.lattice_of(kind, elements=2, length=unit, thickness=0.05 * unit, depth=unit)
+
+    metres, micrometres = lattice(1e-6), lattice(1.0)
+    strain = -1e-3 * np.eye(len(metres.lattice))
+    small, large = (post_bifurcation(frame, strain, bloch=split, patterns="critical")
+                    for frame in (metres, micrometres))  # fmt: skip
+    assert small.first[0] == pytest.approx(metres.buckling(strain, modes=1)[0][0], rel=1e-9)
+    assert small.first[2] == large.first[2]
+    units = np.where(metres.translations().any(axis=1), 1.0, 1e-6)
+    for p, q in zip(small.patterns, large.patterns, strict=True):
+        for a, b in ((units * p.mode, q.mode), (units * p.buckling_mode, q.buckling_mode)):
+            assert abs(a @ b) == pytest.approx(np.linalg.norm(a) * np.linalg.norm(b), rel=1e-9)
+
+
 def test_frames_of_struts_in_space():
     # a cantilever of eight beams along an oblique axis: Euler's load pi^2 EI / 4 H^2, the
     # deflection P H^3 / 3 EI of its tip and its twist T H / GJ

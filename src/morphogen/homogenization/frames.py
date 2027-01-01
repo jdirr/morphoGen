@@ -49,6 +49,8 @@ from itertools import product
 import numpy as np
 from scipy.linalg import block_diag, eigh
 
+from morphogen.symmetry import Group
+
 #: Primitive cells (wall length 1): lattice vectors (columns), nodes, walls ``(i, j, s)``
 #: from node ``i`` to node ``j`` shifted by the primitive periods ``s``, and the centre
 #: and generators of the point group of the lattice.
@@ -276,6 +278,20 @@ def _complement(nodes: int, per_node: int, translations: int) -> np.ndarray:
     return out
 
 
+def _cell_operations(point: list, vectors: np.ndarray, cells) -> list:
+    """The generators ``point`` of the operations ``(R, t)`` of a lattice of ``vectors``
+    (columns), for a cell of ``n_j`` of them along each; where the ``n_j`` are not equal, all
+    the operations that map the cell onto itself: ``R`` turns ``n_j a_j`` into ``Σ_i T_ij n_j
+    a_i``, a period of the cell when each ``n_i`` divides ``T_ij n_j``."""
+    n = np.array(cells)
+    if np.all(n == n[0]):
+        return point
+    group = Group.generate(point, vectors)
+    turned = np.rint(np.linalg.inv(vectors) @ group.rotations @ vectors).astype(np.int64) * n
+    kept = np.all(turned % n[:, None] == 0, axis=(1, 2))
+    return list(zip(group.rotations[kept], group.translations[kept], strict=True))
+
+
 @dataclass
 class Frame:
     """A periodic frame: ``nodes`` (positions in the cell), ``beams`` (node pairs),
@@ -398,12 +414,9 @@ class Frame:
         m = len(beams)
         rot = _rotation(spec["rotation"])
         mirror = np.array([[-1.0, 0.0], [0.0, 1.0]])
-        generators = [
-            (rot, np.zeros(2)),
-            (mirror, np.zeros(2)),
-            (np.eye(2), a[:, 0]),
-            (np.eye(2), a[:, 1]),
-        ]
+        point = [(rot, np.zeros(2)), (mirror, np.zeros(2))]
+        generators = _cell_operations(point, a, (n1, n2))
+        generators += [(np.eye(2), a[:, k]) for k in range(2)]
         return cls(
             np.array(nodes),
             np.array(beams, dtype=np.int64),
@@ -884,7 +897,7 @@ class SpaceFrame:
         shear = young / (2.0 * (1.0 + poisson))
         m = len(beams)
         point = spec.get("generators") or [(g, np.zeros(3)) for g in CUBIC_GENERATORS]
-        generators = [(g, a @ t) for g, t in point]
+        generators = _cell_operations([(g, a @ t) for g, t in point], a, counts)
         generators += [(np.eye(3), a[:, k]) for k in range(3)]
         generators += [(np.eye(3), a @ t) for t in spec["centring"]]
         return cls(

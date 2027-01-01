@@ -108,7 +108,8 @@ class Pattern:
     description, the dimension of ``Fix(H) ∩ V_μ``, the unit displacement (dofs of the
     cell: nodes of a frame, master nodes of a mesh) that minimizes the elastic energy
     there and that energy, and the lowest critical load factor and buckling mode of the
-    loading in that subspace (NaN and None without loading)."""
+    loading in that subspace (NaN and None without loading). The norm counts the turns of a
+    frame with the power of 1000 nearest to the length of its walls."""
 
     irrep: int
     subgroups: list
@@ -429,7 +430,8 @@ def mesh_symmetries(mesh: TetMesh, cells=(1, 1, 1), tol: float = 1e-6) -> Group:
 class _Cell:
     """The fluctuations of a cell: master node positions, the action of a rotation on the
     dofs of a node, the elastic and geometric stiffness (sparse) of the dofs, the
-    translations (orthonormal columns) and the map to all the nodes of a mesh."""
+    translations (orthonormal columns), the map to all the nodes of a mesh and the units in
+    which these dofs are counted (times them, they are those of the sample)."""
 
     positions: np.ndarray
     lattice: np.ndarray
@@ -440,21 +442,35 @@ class _Cell:
     translations: np.ndarray
     mesh: TetMesh | None = None
     lift: sp.spmatrix | None = None
+    units: np.ndarray | float = 1.0
 
 
 def _frame_cell(frame, strain) -> _Cell:
+    """The turns are counted with a length, for the group analysis mixes them with the
+    displacements: the power of 1000 nearest to the mean length of the walls, from joint to
+    joint whatever their number of beams (1 for lengths about one)."""
+    ends = np.bincount(frame.beams.ravel(), minlength=len(frame.nodes))
+    walls = max(len(frame.beams) - np.count_nonzero(ends == 2), 1)
+    length = np.linalg.norm(frame.vectors(), axis=1).sum() / walls
+    turn = 1000.0 ** -round(np.log10(length) / 3)
+    units = np.where(frame.translations().any(axis=1), 1.0, turn)
+
+    def scaled(matrix):
+        return sp.csr_matrix(units[:, None] * matrix * units)
+
     kg = None
     if strain is not None:
         forces, _ = frame.axial_forces(strain)
-        kg = sp.csr_matrix(frame._assemble(forces)[1])
+        kg = scaled(frame._assemble(forces)[1])
     return _Cell(
         frame.nodes,
         frame.lattice,
         frame.centre,
         frame.block,
-        sp.csr_matrix(frame.stiffness()),
+        scaled(frame.stiffness()),
         kg,
         frame.translations(),
+        units=units,
     )
 
 
@@ -689,7 +705,7 @@ def _bloch_stars(group: Group, cell: _Cell):
 
 
 def _star_patterns(group: Group, i: int, star: _Star, q, reduced, point, shift, operators,
-                   floor) -> list:  # fmt: skip
+                   floor, units) -> list:  # fmt: skip
     """The patterns of the irrep ``i`` of a cell split by its translations (see the module),
     in the coordinates of its block ``q`` on each arm of its star: an element ``h`` carries
     the block of arm ``a`` to that of arm ``b`` by the matrix of ``g_b^-1 h g_a = t p``
@@ -714,7 +730,7 @@ def _star_patterns(group: Group, i: int, star: _Star, q, reduced, point, shift, 
 
     def lift(x):
         local = star.space @ (q @ np.reshape(x, (s, d)).T)
-        return sum(operators[ga] @ local[:, a] for a, ga in enumerate(star.arms))
+        return units * sum(operators[ga] @ local[:, a] for a, ga in enumerate(star.arms))
 
     ke, kg = reduced
     kq = q.T @ (ke @ q)
@@ -769,7 +785,7 @@ def _bloch_bifurcation(cell: _Cell, group: Group, decomposition, rtol, which, se
         s, j = of[i]  # the basis again, with the same seed
         q = stars[s].basis(j, [seed, s, j])
         found += _star_patterns(group, i, stars[s], q, reduced[s], point, shift, operators,
-                                floors[i])  # fmt: skip
+                                floors[i], cell.units)  # fmt: skip
     return Bifurcation(group, irreps, multiplicities, found, loads, first, None, cell.mesh,
                        cell.lift)  # fmt: skip
 
@@ -890,8 +906,8 @@ def post_bifurcation(
         def fixed(members, q=q):
             return q.T @ (sum(mats[h] for h in members) @ q) / len(members)
 
-        found += _axial_patterns(group, i, irreps[i], kq, gq, fixed, lambda x, q=q: q @ x,
-                                 floors[i])  # fmt: skip
+        found += _axial_patterns(group, i, irreps[i], kq, gq, fixed,
+                                 lambda x, q=q: cell.units * (q @ x), floors[i])  # fmt: skip
     return Bifurcation(
         group, irreps, multiplicities, found, loads, first, projections, cell.mesh, cell.lift
     )
