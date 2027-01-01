@@ -17,8 +17,21 @@
   under antipodal conditions (Glüge, Weber and Bertram 2012), and the comparison of the
   shapes (:func:`shape_study`: the statistics of their moduli, the logarithmic
   anisotropy of their mean stiffness).
+* :mod:`morphogen.rve.reliability`: the parameters of a random model for which a part of a
+  given size misses a requirement with a given probability at most: the laws of the mean
+  and of the scatter of its properties, from one realization per point.
 """
 
+from morphogen.rve.reliability import (
+    ModelProperties,
+    PropertyLaws,
+    ReliableDesign,
+    Requirement,
+    design_by_rounds,
+    fit_laws,
+    realize,
+    sample_points,
+)
 from morphogen.rve.scaling import (
     ScalingLaw,
     SizeStatistics,
@@ -50,6 +63,10 @@ from morphogen.rve.study import (
 from morphogen.rve.windows import WindowTensors, window_tensors
 
 __all__ = [
+    "ModelProperties",
+    "PropertyLaws",
+    "ReliableDesign",
+    "Requirement",
     "ScalingLaw",
     "Series",
     "SeriesAnalysis",
@@ -63,15 +80,19 @@ __all__ = [
     "analyze_statistics",
     "analyze_study",
     "cubic_window",
+    "design_by_rounds",
     "discrepancy",
     "ensemble_statistics",
+    "fit_laws",
     "fit_scaling_law",
     "fit_statistics",
     "is_tensor",
     "point_variance",
     "point_variance_multiphase",
+    "realize",
     "rve_table",
     "rve_volume_classic",
+    "sample_points",
     "series_from_rows",
     "shape_study",
     "spherical_window",

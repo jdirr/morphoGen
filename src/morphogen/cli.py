@@ -3145,6 +3145,12 @@ def cmd_optimize(args) -> int:
         if key in refined:
             line += f"  {refined[key]:12.6g}"
         print(line)
+    if design.outlines:  # the cell with its outline moved (outline_tolerance)
+        print(f"{'outline moved':>16s}  " + "  ".join(
+            f"{q['offset']:+.3g} voxel".rjust(12) for q in design.outlines))  # fmt: skip
+        for key in ("volume_fraction", *props):
+            row = [q["properties"].get(key, q["volume_fraction"]) for q in design.outlines]
+            print(f"{key:>16s}: " + "  ".join(f"{v:12.6g}" for v in row))
     tensor = design.binary_tensor
     if np.shape(tensor) == (6, 6) and np.all(np.isfinite(tensor)):  # an elastic design
         print("thresholded design:", end=" ")

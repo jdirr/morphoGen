@@ -209,6 +209,7 @@ src/morphogen/
     solvers.py        direct, multigrid and Krylov solvers of the FE systems
     amg.py            smoothed-aggregation algebraic multigrid
     fft.py            FFT solver of periodic voxel images
+    voxel_kubc.py     kinematic conditions on the faces of voxel images, by the same solver
     gpu.py            the FFT solvers on the GPU
     xfem.py           extended finite elements: interfaces that cut a regular grid
     plane.py          finite elements of the plane
@@ -228,6 +229,8 @@ src/morphogen/
     directional.py    properties in every direction: moduli, waves, tensors, their extremes
     packed_beds.py    flow through packed beds: permeability, channelling, extraction
     bounds.py         bounds of effective properties
+    network_tuning.py random networks tuned by the beams taken out of them
+    texture_scatter.py the scatter of a finite number of grains; textures of a given stiffness
     ...               one module per further physics: waves, plates, flow, acoustics...
   fracture/           cohesive zones, cracks in 3D, phase field, debonding, sections in bending,
                       the toughness of composites (least energy, fronts), the onset of cracks
@@ -238,6 +241,7 @@ src/morphogen/
   coupling/           diffusion, oxidation, ageing, hygromorphs, thermo-chemo-elasticity
   learning/           behaviours learned from data: data, networks, training, trust, MFront sources
   rve/                statistics and scaling laws of RVE studies; window method; reports
+    reliability.py    parameters of a random model for a probability of failure
   benchmarks/         the benchmarks open to other codes: definitions, inputs, results, checks
     structures.py     the images of the benchmark of descriptors, drawn from their seeds
     descriptors.py    the scores of a descriptor on them; the descriptors of morphoGen

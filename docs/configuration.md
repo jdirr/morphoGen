@@ -647,6 +647,8 @@ optimization:
   symmetry: cubic            # none | orthotropic | cubic (square in 2D)
   stiffness_floor: 0.001     # SIMP stiffness of void voxels
   min_stiffness: 0.05        # poisson_ratio: mean normal stiffness / E
+  outline_tolerance: 0.0     # mma: voxels by which the process may move the outline of the
+                             # cell; the worst of the thinner, drawn and thicker cells
   iterations: 300
   tolerance: 0.01            # largest change of the design variables (tobs: 0.001, the
                              # change of the objective over two windows)

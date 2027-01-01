@@ -71,6 +71,42 @@ The same from a configuration file: `morphogen template optimize_auxetic -o
 auxetic.yaml`, then `morphogen optimize auxetic.yaml`; in three dimensions, the template
 `optimize_auxetic_3d` (a cell auxetic along its three axes, on 24³ voxels).
 
+**Walls thicker or thinner than drawn.** A process moves the outline of a cell, and a design
+that turns about thin hinges may lose its effect with half a voxel. `outline_tolerance`
+designs for the worst of the cell thinner, as drawn and thicker by a distance, and
+`moved_outlines` checks any design with its outline moved, on a finer grid (that of the
+design itself is in `outlines`, and in the results of `morphogen optimize`)
+([theory notes](theory.md) §453). Start from a cell that has the mechanism sought: the chiral
+cell below keeps a ratio of −0.78 at worst with its outline moved by 2 % of the cell either
+way, where the one designed as drawn comes apart with 1 %. From a void, the designs for three
+outlines end near a grid of straight walls. Designs for the bulk or the shear modulus already
+bear such errors, and gain nothing.
+
+```python
+import morphogen as mg
+from morphogen.optimization import CellOptimization, initial_density
+from morphogen.optimization.outlines import moved_outlines
+
+chiral = mg.get_model("auxetic_lattice")(cell="anti_tetrachiral", thickness=0.12)
+start = initial_density(chiral.generate(chiral.cell_domain()), (50, 50, 1))
+cell = CellOptimization(
+    (50, 50, 1),
+    float(start.mean()),
+    objective="poisson_ratio",
+    min_stiffness=0.02,
+    symmetry="none",
+    initial=start,
+    projection=32.0,
+    move=0.1,
+    iterations=130,
+    solver_tol=1e-3,
+    outline_tolerance=1.0,  # voxels: 2 % of the cell
+).run()
+for moved in moved_outlines(cell, (-1.0, 0.0, 1.0)):
+    c = moved["tensor"]
+    print(moved["offset"], moved["volume_fraction"], c[0, 1] / c[0, 0], c[0, 0])
+```
+
 `method="tobs"` keeps every voxel solid or void at every iteration (TOBS, Sivapuram & Picelli
 2018; [theory notes](theory.md) §342): each step solves an integer linear program of the
 objective and the constraints linearized (HiGHS), the volume coming down from the start by

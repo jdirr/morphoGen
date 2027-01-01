@@ -3814,6 +3814,14 @@ morphogen.homogenization.micromagnetics.micromagnetic_options(spec)
 morphogen.homogenization.micromagnetics.reversal_curves(image, magnets, amplitude, steps=20, *, direction=(0.0, 0.0, 1.0), grains=None, orientations=None, coupling=1.0, demagnetizing=None, dipolar=True, initial=None, seed=None, tol=1e-05, maxiter=20000, keep=True, vacuum=1.2566370614359173e-06, stress=None, elasticity=None)
 morphogen.homogenization.micromagnetics.run_hysteresis(image, materials, options=None, *, grains=None, orientations=None)
 morphogen.homogenization.micromagnetics.run_reversal_curves(image, materials, options=None, *, grains=None, orientations=None)
+morphogen.homogenization.network_tuning.DRIFT
+morphogen.homogenization.network_tuning.LOOSE
+morphogen.homogenization.network_tuning.REFRESH
+morphogen.homogenization.network_tuning.TunedNetwork(frame, cuts, stiffness, values, reached, kept)
+morphogen.homogenization.network_tuning.TunedNetwork.moduli(self)
+morphogen.homogenization.network_tuning.TunedNetwork.share
+morphogen.homogenization.network_tuning.isotropic_moduli(stiffness)
+morphogen.homogenization.network_tuning.tune_network(frame, objective='poisson', *, until=None, max_share=0.2, floor=0.05, keep=None)
 morphogen.homogenization.networks.BATCH
 morphogen.homogenization.networks.FrameStiffness(stiffness, stretching, bending, torsion, affine, gram, fluctuations, mean_length, density, dimension, shear=None)
 morphogen.homogenization.networks.FrameStiffness.affinity(self, axis=0)
@@ -4333,6 +4341,21 @@ morphogen.homogenization.strands.screw(strain, length)
 morphogen.homogenization.strands.strand_cell(layers, materials, length=None, **kwargs)
 morphogen.homogenization.strands.strand_mechanics(layers, materials, *, length=None, friction=0.0, tension=0.0001, elements_per_lay=24, contact_stiffness=1.0, curvature=None, steps=10, cycle=False, progress=None)
 morphogen.homogenization.strands.thin_rod_strand(geometry, materials)
+morphogen.homogenization.texture_scatter.SCHEMES
+morphogen.homogenization.texture_scatter.TextureDesign(shares, weights, scatter, value, properties, feasible, programs)
+morphogen.homogenization.texture_scatter.TextureDesign.stiffness
+morphogen.homogenization.texture_scatter.TextureScatter(scheme, stiffness, influences, weights)
+morphogen.homogenization.texture_scatter.TextureScatter.covariance(self, grains)
+morphogen.homogenization.texture_scatter.TextureScatter.grains_for(self, name, error)
+morphogen.homogenization.texture_scatter.TextureScatter.property(self, name)
+morphogen.homogenization.texture_scatter.TextureScatter.std(self, grains)
+morphogen.homogenization.texture_scatter.design_texture(stiffnesses, objective, bounds=None, *, maximize=True, components=None, scheme='self-consistent', grains=None, failure=0.01, start=None, aspect=1.0, axis=2, nodes=(8, 32), max_programs=60, tol=1e-06)
+morphogen.homogenization.texture_scatter.effective_grains(volumes)
+morphogen.homogenization.texture_scatter.product_covariance(mean_a, cov_a, mean_p, cov_p=None)
+morphogen.homogenization.texture_scatter.property_of(stiffness, name)
+morphogen.homogenization.texture_scatter.sampling_covariance(weights, grains)
+morphogen.homogenization.texture_scatter.texture_closure(stiffnesses, first, second)
+morphogen.homogenization.texture_scatter.texture_scatter(stiffnesses, weights=None, *, scheme='self-consistent', aspect=1.0, axis=2, nodes=(16, 64))
 morphogen.homogenization.thermoplastics.POLYMERS
 morphogen.homogenization.thermoplastics.Thermoplastic(young, poisson, branches=(), shear=(), bulk=(), scaling=None, sharpness=100.0, compression=None, tension=None, exponent=1.0, plastic_poisson=0.5, beta=None, viscosity=0.0, rate_exponent=1.0, kinematic=(), temperature=296.15, reference=None, wlf=None, softening=<factory>, mullins=0.0, heat_capacity=None, viscous_heat=True, convolution='exact')
 morphogen.homogenization.thermoplastics.Thermoplastic.from_config(cls, spec)
@@ -4378,6 +4401,8 @@ morphogen.homogenization.voxel_fe.VoxelFEElasticProblem(image, materials, bc='pe
 morphogen.homogenization.voxel_fe.VoxelFEThermalProblem(image, materials, bc='periodic', *, tol=1e-08, maxiter=None, grains=None, orientations=None, shift=1e-12)
 morphogen.homogenization.voxel_fe.load_bearing(mask, axis)
 morphogen.homogenization.voxel_fe.voxel_stiffness(shape, mat, matrices, nd)
+morphogen.homogenization.voxel_kubc.KinematicElasticProblem(image, materials, *, tol=1e-08, maxiter=None, grains=None, orientations=None, **options)
+morphogen.homogenization.voxel_kubc.KinematicThermalProblem(image, materials, *, tol=1e-08, maxiter=None, grains=None, orientations=None, **options)
 morphogen.homogenization.worst_stress.WORST_ENTRIES
 morphogen.homogenization.worst_stress.WorstStress(values, loadings, phases, weights, support)
 morphogen.homogenization.worst_stress.WorstStress.critical(self, phase=None)
@@ -11365,7 +11390,7 @@ morphogen.optimization.heat_run.load_heat_config(source, *, base_dir=None)
 morphogen.optimization.heat_run.run_heat_design(cfg, callback=None)
 morphogen.optimization.intensity.CHECKING
 morphogen.optimization.intensity.INTENSITY_INITIAL
-morphogen.optimization.intensity.IntensityDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, retention=<factory>, base=None, domain=None, seed=0, training=<factory>, validation=<factory>)
+morphogen.optimization.intensity.IntensityDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, outlines=<factory>, retention=<factory>, base=None, domain=None, seed=0, training=<factory>, validation=<factory>)
 morphogen.optimization.intensity.IntensityDesign.measure(self, realizations=0, *, seeds=None, shape=None)
 morphogen.optimization.intensity.IntensityDesign.model
 morphogen.optimization.intensity.IntensityDesign.realization(self, seed=None)
@@ -11423,6 +11448,11 @@ morphogen.optimization.multigrid.STALLED
 morphogen.optimization.multigrid.UNSETTLED
 morphogen.optimization.multigrid.brick_stiffness(spacing, poisson, young=1.0, *, incompatible=True)
 morphogen.optimization.multigrid.brick_stresses(spacing, poisson, young, points)
+morphogen.optimization.outlines.SHARPNESS
+morphogen.optimization.outlines.moved_outline(design, offset, factor=3)
+morphogen.optimization.outlines.moved_outlines(design, offsets=(-1.0, -0.5, 0.0, 0.5, 1.0), *, factor=3, tol=1e-06)
+morphogen.optimization.outlines.optimize_outlines(problem, rng, callback=None)
+morphogen.optimization.outlines.outline_threshold(radius, offset, dims=3)
 morphogen.optimization.run.DESIGNS
 morphogen.optimization.run.IMAGE_FORMATS
 morphogen.optimization.run.INTENSITY_SETTINGS
@@ -11657,14 +11687,14 @@ morphogen.optimization.tobs.SLACK
 morphogen.optimization.tobs.binary_step(x, objective, constraints=(), changes=(), flips=None, *, weights=None, time_limit=60.0)
 morphogen.optimization.tobs.relaxed_changes(values, limits, relaxation)
 morphogen.optimization.tobs.settled(values, window=5, tolerance=0.001)
-morphogen.optimization.topology.CellDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>)
+morphogen.optimization.topology.CellDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, outlines=<factory>)
 morphogen.optimization.topology.CellDesign.binary
 morphogen.optimization.topology.CellDesign.hinges
 morphogen.optimization.topology.CellDesign.planar
 morphogen.optimization.topology.CellDesign.properties(self, tensor=None)
 morphogen.optimization.topology.CellDesign.refined_properties(self, factor=2, *, tol=1e-06)
 morphogen.optimization.topology.CellDesign.to_microstructure(self, domain=None, *, smoothing=0.0)
-morphogen.optimization.topology.CellOptimization(shape, volume_fraction, *, objective='bulk_modulus', material=None, voxel_size=1.0, method='mma', penalty=3.0, filter_radius=1.5, projection=0.0, symmetry='cubic', stiffness_floor=0.001, iterations=200, tolerance=None, move=0.2, target=None, min_stiffness=0.05, evolution_rate=0.02, initial='centered_void', solver_tol=0.0001, target_error='absolute', max_conductivity=None, flip_limit=0.02, relaxation=0.02, window=5, held_solid=None, held_void=None)
+morphogen.optimization.topology.CellOptimization(shape, volume_fraction, *, objective='bulk_modulus', material=None, voxel_size=1.0, method='mma', penalty=3.0, filter_radius=1.5, projection=0.0, symmetry='cubic', stiffness_floor=0.001, iterations=200, tolerance=None, move=0.2, target=None, min_stiffness=0.05, evolution_rate=0.02, initial='centered_void', solver_tol=0.0001, target_error='absolute', max_conductivity=None, flip_limit=0.02, relaxation=0.02, window=5, held_solid=None, held_void=None, outline_tolerance=0.0)
 morphogen.optimization.topology.CellOptimization.extra_constraints(self)
 morphogen.optimization.topology.CellOptimization.initial_design(self, rng)
 morphogen.optimization.topology.CellOptimization.objective_value(self, tensor, cell, energies, iteration)
@@ -11696,7 +11726,7 @@ morphogen.optimization.units.GRAIN_SAMPLES
 morphogen.optimization.units.HARD_CORE_SLACK
 morphogen.optimization.units.UNIT_INITIAL
 morphogen.optimization.units.UNIT_METHODS
-morphogen.optimization.units.UnitDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, units=None, kept=<factory>, shifts=None, turns=None, powers=None)
+morphogen.optimization.units.UnitDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, outlines=<factory>, units=None, kept=<factory>, shifts=None, turns=None, powers=None)
 morphogen.optimization.units.UnitDesign.refined_properties(self, factor=2, *, tol=1e-06)
 morphogen.optimization.units.UnitDesign.to_microstructure(self, domain=None, *, smoothing=0.0)
 morphogen.optimization.units.UnitOptimization(units, shape, volume_fraction=None, *, domain=None, groups=None, projection=32.0, initial='start', supersampling=4, motion=False, travel=None, step=0.5, hard_core=None, turn=False, turn_limit=90.0, size_limit=None, weights=False, weight_limit=1.0, **kwargs)
@@ -11992,6 +12022,10 @@ morphogen.results.matches(record, conditions)
 morphogen.results.parse_condition(text)
 morphogen.results.record_run(directory, database, *, name=None)
 morphogen.results.write_records(records, path, keys=None)
+morphogen.rve: ModelProperties
+morphogen.rve: PropertyLaws
+morphogen.rve: ReliableDesign
+morphogen.rve: Requirement
 morphogen.rve: ScalingLaw
 morphogen.rve: Series
 morphogen.rve: SeriesAnalysis
@@ -12005,15 +12039,19 @@ morphogen.rve: analyze_series
 morphogen.rve: analyze_statistics
 morphogen.rve: analyze_study
 morphogen.rve: cubic_window
+morphogen.rve: design_by_rounds
 morphogen.rve: discrepancy
 morphogen.rve: ensemble_statistics
+morphogen.rve: fit_laws
 morphogen.rve: fit_scaling_law
 morphogen.rve: fit_statistics
 morphogen.rve: is_tensor
 morphogen.rve: point_variance
 morphogen.rve: point_variance_multiphase
+morphogen.rve: realize
 morphogen.rve: rve_table
 morphogen.rve: rve_volume_classic
+morphogen.rve: sample_points
 morphogen.rve: series_from_rows
 morphogen.rve: shape_study
 morphogen.rve: spherical_window
@@ -12021,6 +12059,37 @@ morphogen.rve: tensor_statistics
 morphogen.rve: tensors_from_rows
 morphogen.rve: window_statistics
 morphogen.rve: window_tensors
+morphogen.rve.reliability.Check(n, failures, interval, level, values)
+morphogen.rve.reliability.Check.share
+morphogen.rve.reliability.Check.verdict(self, target)
+morphogen.rve.reliability.KERNELS
+morphogen.rve.reliability.ModelProperties(model, settings=<factory>, size=1.0, voxels=32, bc='periodic', materials=None, tol=0.0001)
+morphogen.rve.reliability.ModelProperties.build(self, point)
+morphogen.rve.reliability.PropertyLaw(name, log, kernel, lengths, amplitude, coefficients, covariance, gamma, gamma_fitted, likelihood, elpd, residuals, _state=<factory>)
+morphogen.rve.reliability.PropertyLaw.mean(self, t)
+morphogen.rve.reliability.PropertyLaw.scatter(self, t, relative_volume=1.0)
+morphogen.rve.reliability.PropertyLaws(parameters, laws, correlation, volume, points, values, volumes, options=<factory>)
+morphogen.rve.reliability.PropertyLaws.assess(self, points, values, *, volume=None, level=0.95)
+morphogen.rve.reliability.PropertyLaws.draw(self, point, n, *, volume=None, seed=0)
+morphogen.rve.reliability.PropertyLaws.extended(self, points, values, volumes=None)
+morphogen.rve.reliability.PropertyLaws.failure(self, points, requirements, *, volume=None, confidence=None, draws=512)
+morphogen.rve.reliability.PropertyLaws.log
+morphogen.rve.reliability.PropertyLaws.mean(self, points)
+morphogen.rve.reliability.PropertyLaws.reliable_volume(self, point, requirements, target, *, confidence=None, factor=1000000.0)
+morphogen.rve.reliability.PropertyLaws.scatter(self, points, volume=None)
+morphogen.rve.reliability.ReliableDesign(point, cost, probability, bound, target, confidence, feasible, volume, mean, scatter)
+morphogen.rve.reliability.Requirement(property, at_least=None, at_most=None, over=None)
+morphogen.rve.reliability.Requirement.bound
+morphogen.rve.reliability.Requirement.satisfied(self, values)
+morphogen.rve.reliability.Requirement.sign
+morphogen.rve.reliability.check(function, point, requirements, n=200, *, seed=1000000, level=0.95, jobs=1)
+morphogen.rve.reliability.design(laws, requirements, cost, *, target=0.01, volume=None, confidence=None, samples=4096, rounds=14)
+morphogen.rve.reliability.design_by_rounds(function, laws, requirements, cost, *, target=0.01, confidence=0.95, volume=None, realized=None, batch=24, rounds=3, width=0.1, seed=100000, jobs=1)
+morphogen.rve.reliability.failure_interval(failures, n, level=0.95)
+morphogen.rve.reliability.fit_laws(parameters, points, values, *, volumes=None, gamma=1.0, degree=1, log=False, kernel='matern', restarts=3, seed=0)
+morphogen.rve.reliability.realize(function, parameters, points, *, seed=0, jobs=1)
+morphogen.rve.reliability.sample_points(parameters, n, *, seed=0, power=1.0)
+morphogen.rve.reliability.union_probability(beta, rho)
 morphogen.rve.report.BC_LABELS
 morphogen.rve.report.latex(report)
 morphogen.rve.report.markdown(report, title=None)

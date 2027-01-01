@@ -98,6 +98,7 @@ SETTINGS = {
     "target_error",
     "max_conductivity",
     "min_stiffness",
+    "outline_tolerance",
     "evolution_rate",
     "initial",
     "design",
@@ -371,6 +372,7 @@ def write_results(design: CellDesign, cfg: OptimizationConfig) -> Path:
         "density_properties": design.properties(design.tensor),
         "hinges": design.hinges,
         "check": design.check,
+        **({"outlines": design.outlines} if design.outlines else {}),
         "time_s": design.time_s,
         **extra,
     }
