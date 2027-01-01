@@ -386,7 +386,10 @@ def test_columns_of_a_table_to_fit(tmp_path):
 
     assert series() == ["E"] and series(properties="E, time_s") == ["E", "time_s"]
     windows = "window_edge,volume,n,mean,variance\n2,8,64,0.5,0.02\n4,64,8,0.5,0.003"
-    for table, message in (("volume,name\n1,a\n8,b", "no series"), (windows, "by windows")):
+    shares = "volume,fraction_1\n1,0.5\n8,0.4"
+    for table, message in (("volume,name\n1,a\n8,b", "no series"), (windows, "by windows"),
+                           (shares, "phase fractions and entries of tensors are left out, unless")
+                           ):  # fmt: skip
         job = ToolJob({"tool": "fit_table", "params": {"table": table}}, session)
         job._run()
         assert message in job.status()["error"]

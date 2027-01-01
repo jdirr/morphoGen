@@ -1540,7 +1540,10 @@ def _counter(model: Model | None, dimension: int = 3):
         return None
 
     def count(volume: float) -> float:
-        return float(model.expected_count(Domain.cube(volume ** (1.0 / dimension))))
+        try:
+            return float(model.expected_count(Domain.cube(volume ** (1.0 / dimension))))
+        except ValueError:  # a box that the model refuses, larger than its map: no count
+            return np.nan
 
     return count
 
@@ -1631,7 +1634,10 @@ def build_report(
     if not series and not tensors:
         what = f"for the properties {wanted}"
         if wanted is None:
-            what = "among the columns (volumes, sizes, seeds, times and counts are left out)"
+            what = (
+                "among the columns (volumes, sizes, seeds, times, counts, mesh data, phase "
+                "fractions and entries of tensors are left out, unless they are named)"
+            )
         raise ValueError(f"no series to analyse {what}")
     if plate:  # the windows of plates of a fixed thickness: areas
         for one in series:

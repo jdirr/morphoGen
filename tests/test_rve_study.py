@@ -584,6 +584,23 @@ def test_fit_of_a_study_of_plates(tmp_path, monkeypatch):
     assert "cube of this edge" in (tmp_path / "run" / "rve_report.md").read_text(encoding="utf-8")
 
 
+def test_objects_of_an_rve_larger_than_its_map():
+    """An orientation map of 32 x 24 um has no number of grains in a square of 40 um: the RVE
+    areas and their edges are reported all the same, this one without a count."""
+    from morphogen.config import RVESpec
+    from morphogen.pipeline import _counter, build_report
+
+    model = mg.model_from_config({"type": "ebsd", "file": "ebsd_map.ctf", "window": "random"})
+    rows = [{"size": s, "volume": s**2, "E": 100.0 + x / s} for s in (4.0, 8.0) for x in (-1, 1)]
+    spec = RVESpec(gamma=1.0, relative_errors=[3e-3, 7e-4], n_realizations=[1], bootstrap=0)
+    report = build_report(rows, spec, ["E"], count=_counter(model, 2))
+    (small, large) = report.analyses[0].rve
+    assert small["edge"] < 24 < 32 < large["edge"]
+    assert small["count"] > 0 and math.isnan(large["count"])
+    rows = [line for line in rve_report.markdown(report).splitlines() if "0.07 %" in line]
+    assert any(line.endswith("| - |") for line in rows), rows
+
+
 def test_exponents_imposed_on_plane_samples(tmp_path, monkeypatch, caplog):
     """The volumes of the samples of the plane (sections of the voxels, meshes of the plane) are
     the cubes of their sizes: the report names those on which an exponent of 1, that of areas,
