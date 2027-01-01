@@ -11,22 +11,22 @@ from scipy.stats import special_ortho_group
 from morphogen.cli import main
 from morphogen.config import ConfigError
 from morphogen.optimization.multigrid import brick_stiffness
-from morphogen.optimization.stiffness import StiffnessOptimization
-from morphogen.optimization.stiffness_architecture import (
+from morphogen.optimization.solid_parts.architecture import (
     ArchitectedDesign,
     ArchitectedOptimization,
     Architecture,
     _Bricks,
 )
-from morphogen.optimization.stiffness_drawing import (
+from morphogen.optimization.solid_parts.drawing import (
     _Drawing,
     _Phases,
     _widths,
     draw,
     matched_frames,
 )
-from morphogen.optimization.stiffness_parts import StiffnessPart
-from morphogen.optimization.stiffness_run import build_stiffness_design, load_stiffness_config
+from morphogen.optimization.solid_parts.optimizer import SolidPartOptimization
+from morphogen.optimization.solid_parts.part import SolidPart
+from morphogen.optimization.solid_parts.run import build_solid_part_design, load_solid_part_config
 
 E, NU = 70.0, 0.33
 K, G = E / (3 * (1 - 2 * NU)), E / (2 * (1 + NU))
@@ -35,7 +35,7 @@ K, G = E / (3 * (1 - 2 * NU)), E / (2 * (1 + NU))
 def beam(shape=(24, 8, 4), size=(3.0, 1.0, 0.5), **options):
     """Held at its left end, and pulled down at the middle of the other."""
     long, high, thick = size
-    return StiffnessPart(size, shape, [
+    return SolidPart(size, shape, [
         {"type": "fixed", "plane": {"x": "min"}},
         {"type": "force", "box": [[long, 0.25 * high, 0], [long, 0.75 * high, thick]],
          "value": [0, -1.0, 0]},
@@ -104,7 +104,7 @@ def test_the_matrices_of_the_voxels_are_those_of_the_solid():
 
 def test_the_sensitivities_are_those_of_finite_differences():
     rng = np.random.default_rng(3)
-    part = StiffnessPart((5, 3, 3), (5, 3, 3), [
+    part = SolidPart((5, 3, 3), (5, 3, 3), [
         {"type": "fixed", "plane": {"x": "min"}},
         {"type": "mass", "box": [[5, 0, 0], [5, 1, 3]], "value": 2.0, "at": [6, 0, 1]},
     ], young=100.0, poisson=0.3, density=0.05, cases={
@@ -133,7 +133,7 @@ def test_walls_are_stiffer_than_solid_members_and_no_stiffer_than_the_bound():
     part, limits = beam(), {"volume_fraction": 0.3}
     walls = ArchitectedOptimization(part, limits=limits, iterations=60).run()
     bound = walls.certify(tolerance=0.02)
-    solid = StiffnessOptimization(part, limits=limits, filter_radius=0.19, iterations=60).run()
+    solid = SolidPartOptimization(part, limits=limits, filter_radius=0.19, iterations=60).run()
     assert walls.fraction == pytest.approx(0.3, abs=2e-3) and walls.excess < 2e-3
     assert bound.value < walls.value < 0.95 * solid.value
     assert walls.distance == pytest.approx(walls.value / bound.value - 1.0)
@@ -147,7 +147,7 @@ def test_walls_are_stiffer_than_solid_members_and_no_stiffer_than_the_bound():
 
 def test_the_walls_of_several_cases_come_to_rest_near_the_limit_of_each():
     end = [[40, 5, 5], [40, 15, 15]]
-    part = StiffnessPart((40, 20, 20), (12, 8, 8), [{"type": "fixed", "plane": {"x": "min"}}],
+    part = SolidPart((40, 20, 20), (12, 8, 8), [{"type": "fixed", "plane": {"x": "min"}}],
                          young=68900, poisson=0.33, density=2.7e-9, cases={
         "down": [{"type": "force", "box": end, "value": [0, 0, -1000.0]}],
         "side": [{"type": "force", "box": end, "value": [0, 1000.0, 0]}],
@@ -221,7 +221,7 @@ def test_the_walls_and_the_struts_have_the_density_of_their_voxel(kind):
 
 
 def test_uniform_walls_are_drawn_at_their_density_and_thickness():
-    part = StiffnessPart((12, 6, 6), (12, 6, 6), [
+    part = SolidPart((12, 6, 6), (12, 6, 6), [
         {"type": "fixed", "plane": {"x": "min"}},
         {"type": "force", "plane": {"x": "max"}, "value": [1.0, 0, 0]},
     ], young=1.0, poisson=0.3)  # fmt: skip
@@ -242,7 +242,7 @@ def test_uniform_walls_are_drawn_at_their_density_and_thickness():
 
 
 def test_a_web_that_bends_is_one_wall_from_end_to_end():
-    part = StiffnessPart((24, 12, 4), (24, 12, 4), [
+    part = SolidPart((24, 12, 4), (24, 12, 4), [
         {"type": "fixed", "plane": {"x": "min"}},
         {"type": "force", "plane": {"x": "max"}, "value": [1.0, 0, 0]},
     ], young=1.0, poisson=0.3)  # fmt: skip
@@ -289,11 +289,11 @@ SPEC = {
 
 
 def test_an_architecture_designed_drawn_and_optimized_again(tmp_path, capsys):
-    text = json.dumps({"stiffness_design": SPEC, "outputs": {"name": "b", "image": ["npz"]}})
+    text = json.dumps({"solid_part_design": SPEC, "outputs": {"name": "b", "image": ["npz"]}})
     (tmp_path / "b.json").write_text(text, encoding="utf-8")
     assert main(["optimize", str(tmp_path / "b.json"), "-o", str(tmp_path / "out")]) == 0
     assert "oriented walls" in capsys.readouterr().out
-    data = json.loads((tmp_path / "out" / "stiffness_design.json").read_text(encoding="utf-8"))
+    data = json.loads((tmp_path / "out" / "solid_part_design.json").read_text(encoding="utf-8"))
     first = data["architecture"]
     assert first["grid"] == [12, 6, 3] and data["part"]["grid"] == [24, 12, 6]
     assert first["bound"]["value"] <= first["mass"]  # (that of the first grid, not of the second)
@@ -310,5 +310,5 @@ def test_an_architecture_designed_drawn_and_optimized_again(tmp_path, capsys):
 ])  # fmt: skip
 def test_configurations_refused(change, message, tmp_path):
     with pytest.raises(ConfigError, match=message):
-        build_stiffness_design(load_stiffness_config({"stiffness_design": {**SPEC, **change}},
+        build_solid_part_design(load_solid_part_config({"solid_part_design": {**SPEC, **change}},
                                                      base_dir=tmp_path))  # fmt: skip

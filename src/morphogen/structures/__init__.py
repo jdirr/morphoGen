@@ -19,6 +19,7 @@ morphoGen, or filled with that architecture.
   stiffness: the masses that the part carries, the forces that act away from it;
 * :mod:`~morphogen.structures.vibration`: the natural frequencies and modes of the part, with
   the masses that it carries;
+* :mod:`~morphogen.structures.buckling`: by how much its loads can grow before it buckles;
 * :mod:`~morphogen.structures.grains`: the grains of a part of a polycrystal, the stress of
   each from the homogenized analysis (the grains are not meshed), and the law of the largest;
 * :mod:`~morphogen.structures.resolved`: the analysis grain by grain, on a mesh that follows
@@ -51,6 +52,7 @@ Typical use::
     result.write_vtu("bracket.vtu")
 """
 
+from morphogen.structures.buckling import Buckling, buckling_factors
 from morphogen.structures.conditions import (
     Condition,
     Selection,
@@ -68,6 +70,7 @@ from morphogen.structures.domains import Domains, run_on_ranks
 from morphogen.structures.exports import (
     CalculixCheck,
     CalculixModes,
+    buckling_with_calculix,
     modes_with_calculix,
     solve_with_calculix,
 )
@@ -103,6 +106,7 @@ from morphogen.structures.thermal import (
 from morphogen.structures.vibration import Modes, natural_modes
 
 __all__ = [
+    "Buckling",
     "CalculixCheck",
     "CalculixModes",
     "CellFields",
@@ -123,6 +127,8 @@ __all__ = [
     "ThermalResult",
     "analyze",
     "analyze_grains",
+    "buckling_factors",
+    "buckling_with_calculix",
     "centrifugal",
     "conduct",
     "connect",

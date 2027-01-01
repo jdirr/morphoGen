@@ -218,6 +218,31 @@ In a configuration, `modes: 6` in the section `structure` adds them to the run
 computed. With `outputs.run: [calculix]`, CalculiX computes them too, and the largest
 difference is reported.
 
+## Buckling
+
+A slender part may give way sideways under loads that its solid bears easily:
+
+```python
+from morphogen.structures import buckling_factors, gravity
+
+loaded = StructuralProblem(mesh, gyroid, [*problem.conditions, gravity([0, 0, -30 * 9806.65])])
+bent = buckling_factors(loaded, 4)
+print(bent.factors)  # the nearest to zero first; negative: for the loads reversed
+print(bent.critical, bent.reversed, bent.places[0])
+bent.write_vtu("buckling.vtu")  # the shapes: warp by buckling_1 in ParaView
+```
+
+All the loads grow together, by the same factor. Under a `critical` factor of 1 the part buckles
+before its loads are reached. The analysis is that of a perfect, elastic part: a real one is bent
+from the start, and gives way somewhat before. Ask for a factor of a few: with 2, the bending of a
+member that starts slightly curved has doubled. Take a mesh of order 2, since 4-node tetrahedra are
+far too stiff in bending. The weight of a mass above the faces that bear it pushes the part over, and
+that of a mass that hangs holds it back: this is counted. Theory in the [notes](theory.md) §456.
+
+In a configuration, `buckling: 4` in the section `structure` adds the factors to the run
+(`structure_buckling.vtu`, and `buckling` in `structure.json`), and says when the part buckles. With
+`outputs.run: [calculix]`, CalculiX computes them too.
+
 ## Heat and thermal stresses
 
 ```python

@@ -1,5 +1,5 @@
 """The walls and the struts of an architected part, drawn (:func:`draw`): from the densities, the
-shares and the frames of :mod:`morphogen.optimization.stiffness_architecture` to voxels that are
+shares and the frames of :mod:`morphogen.optimization.solid_parts.architecture` to voxels that are
 solid or void, a real part.
 
 **The frames in order.** The three families of a voxel have no names and no signs. Those of
@@ -35,8 +35,8 @@ void and solid.
 **The limits.** The drawing loses some stiffness (walls that bend at their ends, thickened walls,
 cells as large as the part). The densities are all multiplied by the number, the least found, for
 which the part drawn, solved on its own voxels, meets the limits again. A few iterations of
-:class:`~morphogen.optimization.stiffness.StiffnessOptimization` from there (``polish``) take away
-what bears nothing and thicken what bears too much.
+:class:`~morphogen.optimization.solid_parts.optimizer.SolidPartOptimization` from there
+(``polish``) take away what bears nothing and thicken what bears too much.
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ import scipy.sparse as sp
 from scipy import ndimage
 
 from morphogen.optimization.multigrid import CORNERS, GAUSS
-from morphogen.optimization.stiffness import StiffnessDesign, StiffnessOptimization
+from morphogen.optimization.solid_parts.optimizer import SolidPartDesign, SolidPartOptimization
 
 __all__ = ["draw", "matched_frames"]
 
@@ -453,16 +453,16 @@ class _Drawing:
 
 def draw(design, *, cell: float, thickness: float, gap: float | None = None,
          refine: int | None = None, polish: int = 0, callback=None,
-         **options) -> StiffnessDesign:  # fmt: skip
+         **options) -> SolidPartDesign:  # fmt: skip
     """The walls or the struts of a ``design`` (:class:`~morphogen.optimization.
-    stiffness_architecture.ArchitectedDesign`), about ``cell`` apart and at least ``thickness``
+    solid_parts.architecture.ArchitectedDesign`), about ``cell`` apart and at least ``thickness``
     thick, on voxels ``refine`` times smaller (by default two across the thinnest wall): a
-    :class:`~morphogen.optimization.stiffness.StiffnessDesign` of the refined part, solved, that
-    meets the limits of the design if any factor of its densities does (see the module). ``gap``:
-    the least distance between two walls (their thickness by default); ``polish``: the iterations
-    of optimization that go on from there, whose ``options`` are those of
-    :class:`~morphogen.optimization.stiffness.StiffnessOptimization` (its ``limits``, to add some on
-    the stresses)."""
+    :class:`~morphogen.optimization.solid_parts.optimizer.SolidPartDesign` of the refined part,
+    solved, that meets the limits of the design if any factor of its densities does (see the
+    module). ``gap``: the least distance between two walls (their thickness by default); ``polish``:
+    the iterations of optimization that go on from there, whose ``options`` are those of
+    :class:`~morphogen.optimization.solid_parts.optimizer.SolidPartOptimization` (its ``limits``,
+    to add some on the stresses)."""
     if not 0.0 < thickness < cell:
         raise ValueError("thickness: positive, and less than the cell")
     optimization, part = design.optimization, design.part
@@ -477,7 +477,7 @@ def draw(design, *, cell: float, thickness: float, gap: float | None = None,
         "filter_radius": 1.5 * max(thickness, max(fine.spacing)), "modes": optimization.modes,
         "tolerance": optimization.tolerance,
     }  # fmt: skip
-    finer = StiffnessOptimization(fine, optimization.objective, iterations=max(int(polish), 1),
+    finer = SolidPartOptimization(fine, optimization.objective, iterations=max(int(polish), 1),
                                   **{**given, **options})  # fmt: skip
     if not polish and finer.strength is not None:
         raise ValueError("limits.stress: with a polish (the walls as they are drawn have corners)")
@@ -522,5 +522,5 @@ def draw(design, *, cell: float, thickness: float, gap: float | None = None,
         return finer.run(callback, start=start)
     density = layout.astype(float)
     filtered = np.clip(finer.smooth(density), 0.0, 1.0)
-    return StiffnessDesign(finer, layout, density, filtered, 0.5, finer.solved(layout),
+    return SolidPartDesign(finer, layout, density, filtered, 0.5, finer.solved(layout),
                            history={}, converged=True)  # fmt: skip

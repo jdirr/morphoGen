@@ -1,9 +1,9 @@
-"""Parts designed for their stiffness: where to put the material of a part so that it is as stiff
+"""Topology optimization of solid parts: where to put the material of a part so that it is as stiff
 as its mass allows, as light as its frequencies and its deflections allow, or so that its first
-frequency is as high as can be (:class:`StiffnessOptimization`).
+frequency is as high as can be (:class:`SolidPartOptimization`).
 
 **The problem.** One variable per voxel that is neither solid nor void by a zone
-(:mod:`morphogen.optimization.stiffness_parts`), between 0 and 1: its density. The
+(:mod:`morphogen.optimization.solid_parts.part`), between 0 and 1: its density. The
 ``objective``:
 
 * ``compliance``: the least work of the loads, summed over the cases with their ``weights``;
@@ -14,8 +14,8 @@ under the ``limits`` given, at least one: ``mass`` or ``volume_fraction`` (of th
 are not void) at most, ``frequency`` at least, ``compliance`` at most and ``stress`` at most, the
 largest one of von Mises (one value for each case, or a mapping of cases). A limit on the compliance
 ``C`` of a force ``F`` is one on the deflection ``C / F`` of its point. Those on the stresses, for
-the yield of the solid, are those of :mod:`morphogen.optimization.stiffness_stress`: away from what
-is held, by more than ``apart``.
+the yield of the solid, are those of :mod:`morphogen.optimization.solid_parts.stress`: away from
+what is held, by more than ``apart``.
 
 **The density** of a voxel is that of its variable averaged over a ball of ``filter_radius``
 (Bruns & Tortorelli 2001; Bourdin 2001) and sharpened by a smoothed step (Wang, Lazarov & Sigmund
@@ -38,9 +38,9 @@ sensitivities of those within about 1 % of it. The optimizer is the method of mo
 **The design** ends solid or void: the densest voxels, up to the mass allowed, or as few of them as
 the limits need; where two of them would meet by an edge alone, a hinge, one more joins them;
 those that their faces do not join to the supports are taken away; and the part is solved again
-with nothing in the void. What :attr:`StiffnessDesign.state` holds is that part.
+with nothing in the void. What :attr:`SolidPartDesign.state` holds is that part.
 
-**The bound** (:meth:`StiffnessOptimization.bound`). Were the stiffness of a voxel proportional to
+**The bound** (:meth:`SolidPartOptimization.bound`). Were the stiffness of a voxel proportional to
 its density, the problem would be convex, and every solid and void design on the grid, whatever
 its details, is one of those that it allows. Any displacements ``v`` prove ``C(x) ≥ 2 f·v - vᵀ
 K(x) v``, and any fields ``φ`` that ``λ₁(x) Σ φᵀ M(x) φ ≤ Σ φᵀ K(x) φ``: inequalities linear in
@@ -65,15 +65,15 @@ from scipy import ndimage
 
 from morphogen.optimization.filters import heaviside, heaviside_derivative
 from morphogen.optimization.mma import MMA
-from morphogen.optimization.stiffness_parts import StiffnessPart, StiffnessState
-from morphogen.optimization.stiffness_stress import StressLimits
+from morphogen.optimization.solid_parts.part import SolidPart, SolidPartState
+from morphogen.optimization.solid_parts.stress import StressLimits
 from morphogen.settings import without_blas_threads
 from morphogen.stopping import checkpoint
 
 if TYPE_CHECKING:
-    from morphogen.optimization.stiffness_body import DesignBody
+    from morphogen.optimization.solid_parts.body import DesignBody
 
-__all__ = ["StiffnessBound", "StiffnessDesign", "StiffnessOptimization"]
+__all__ = ["SolidPartBound", "SolidPartDesign", "SolidPartOptimization"]
 
 log = logging.getLogger("morphogen")
 
@@ -132,7 +132,7 @@ class _Filter:
     """The mean of a field of the voxels over the ball of a ``radius``, those out of the part
     left out."""
 
-    def __init__(self, part: StiffnessPart, radius: float):
+    def __init__(self, part: SolidPart, radius: float):
         reach = [min(int(radius / h), n - 1) for h, n in zip(part.spacing, part.shape, strict=True)]
         steps = np.meshgrid(*[np.arange(-r, r + 1) * h
                               for r, h in zip(reach, part.spacing, strict=True)],
@@ -195,9 +195,9 @@ class _Steps:
 
 
 @dataclass
-class StiffnessBound:
+class SolidPartBound:
     """What no solid and void design on the grid of a part can do better than (:meth:`
-    StiffnessOptimization.bound`): the ``value`` of the objective, proved; the value ``relaxed`` of
+    SolidPartOptimization.bound`): the ``value`` of the objective, proved; the value ``relaxed`` of
     the best distribution of densities found, that the bound cannot pass, and its ``density`` on
     the voxels; the ``iterations``. When it is proved that no design meets the limits
     (:attr:`possible`), the value is infinite, or a frequency of zero."""
@@ -230,8 +230,8 @@ def _by_case(where: str, caps, names) -> dict:
     return {n: float(caps[n]) for n in names if n in caps}
 
 
-class StiffnessOptimization:
-    """The design of a ``part`` (:class:`~morphogen.optimization.stiffness_parts.StiffnessPart`)
+class SolidPartOptimization:
+    """The design of a ``part`` (:class:`~morphogen.optimization.solid_parts.part.SolidPart`)
     for an ``objective`` under ``limits`` (see the module), and :meth:`run`.
 
     ``weights``: those of the cases in the compliance, a mapping of their names (1 by default);
@@ -242,7 +242,7 @@ class StiffnessOptimization:
     the design is taken as converged, once the projection is sharp; ``apart``: the distance to what
     is held under which the stresses are not limited (one voxel by default)."""
 
-    def __init__(self, part: StiffnessPart, objective: str = "compliance", *, limits: dict,
+    def __init__(self, part: SolidPart, objective: str = "compliance", *, limits: dict,
                  weights: dict | None = None, penalty: float = 3.0,
                  filter_radius: float | None = None, projection: float = 32.0,
                  symmetry: str = "", modes: int = 4, iterations: int = 200,
@@ -497,7 +497,7 @@ class StiffnessOptimization:
         return np.full(m, min(max(left / m, 0.01), 1.0))
 
     @without_blas_threads
-    def run(self, callback=None, *, start=None) -> StiffnessDesign:
+    def run(self, callback=None, *, start=None) -> SolidPartDesign:
         """Optimize; ``callback(iteration, density, value)`` follows the iterations and stops
         them there when it returns True. ``start``: the ``variables`` of a design to go on from,
         its projection sharp from :data:`GENTLE`."""
@@ -575,7 +575,7 @@ class StiffnessOptimization:
         rho, _ = self.physical(x, beta)
         filtered, _ = self.physical(x, 0.0)
         layout, state, level = self._finish(filtered, state)
-        design = StiffnessDesign(self, layout, rho, filtered, level, state, history=history,
+        design = SolidPartDesign(self, layout, rho, filtered, level, state, history=history,
                                  iterations=it, converged=converged, variables=x,
                                  time_s=time.perf_counter() - t0)  # fmt: skip
         worse = (last / design.value if self.objective == "frequency" else design.value / last) - 1
@@ -585,7 +585,7 @@ class StiffnessOptimization:
                         100.0 * worse)  # fmt: skip
         return design
 
-    def refine(self, design: StiffnessDesign, stresses: dict, callback=None):
+    def refine(self, design: SolidPartDesign, stresses: dict, callback=None):
         """Another design from a ``design`` whose smooth body has shown ``stresses`` (the mapping of
         its check) over those allowed: the limits of the voxels lowered in the same ratio. None
         when none of them is."""
@@ -593,8 +593,8 @@ class StiffnessOptimization:
             return None
         return self.run(callback, start=design.variables)
 
-    def finer(self, design: StiffnessDesign, times: int = 2, *, reach: float = 2.0,
-              **options) -> tuple[StiffnessOptimization, np.ndarray]:  # fmt: skip
+    def finer(self, design: SolidPartDesign, times: int = 2, *, reach: float = 2.0,
+              **options) -> tuple[SolidPartOptimization, np.ndarray]:  # fmt: skip
         """This optimization on voxels ``times`` smaller, only around a ``design``: within ``reach``
         (in voxels of the design) of what it holds. Returns it, with the variables of the design on
         its voxels, from which its :meth:`run` starts. Its settings are those of this one, the
@@ -613,7 +613,7 @@ class StiffnessOptimization:
         own["filter_radius"] /= times
         if not own["weights"]:
             del own["weights"]
-        out = StiffnessOptimization(fine, self.objective, **{**own, **options})
+        out = SolidPartOptimization(fine, self.objective, **{**own, **options})
         full = part.solid.astype(float)
         full[self.free] = design.variables
         for a in range(3):
@@ -624,7 +624,7 @@ class StiffnessOptimization:
 
     def joined(self, layout) -> np.ndarray:
         """The voxels of a layout that the supports hold (:meth:`~morphogen.optimization.
-        stiffness_parts.StiffnessPart.joined`)."""
+        solid_parts.part.SolidPart.joined`)."""
         return self.part.joined(layout)
 
     def welded(self, layout, rho) -> np.ndarray:
@@ -658,7 +658,7 @@ class StiffnessOptimization:
                 break
         return out
 
-    def solved(self, layout, start=None, tolerance: float = 1e-8) -> StiffnessState:
+    def solved(self, layout, start=None, tolerance: float = 1e-8) -> SolidPartState:
         """The part of a layout (a mask of the voxels), solved with nothing in the void."""
         scale = np.asarray(layout, dtype=float).ravel()
         return self.part.solve(scale, scale, modes=self.modes if self.vibrates else 0, start=start,
@@ -776,7 +776,7 @@ class StiffnessOptimization:
     # -- the bound ---------------------------------------------------------------------------
 
     @without_blas_threads
-    def bound(self, *, tolerance: float = 1e-2, iterations: int = 80) -> StiffnessBound:
+    def bound(self, *, tolerance: float = 1e-2, iterations: int = 80) -> SolidPartBound:
         """The bound of the module, until it is within ``tolerance`` of the best distribution of
         densities found, or for ``iterations``: it holds whenever it stops."""
         part = self.part
@@ -809,7 +809,7 @@ class StiffnessOptimization:
             free = self.free.ravel()
             x, _, state = steps.next(x, f0, df0[free], values, [s[free] for s in slopes], state,
                                      self.objective != "mass")  # fmt: skip
-        return StiffnessBound(self.objective, best, relaxed, kept, done)
+        return SolidPartBound(self.objective, best, relaxed, kept, done)
 
     def _cut(self, state) -> dict:
         """What the fields of a state prove of the densities of any design (see the module), on
@@ -920,20 +920,20 @@ class StiffnessOptimization:
 
 
 @dataclass
-class StiffnessDesign:
-    """A design of :class:`StiffnessOptimization`: the ``layout`` of the part (a mask of its
+class SolidPartDesign:
+    """A design of :class:`SolidPartOptimization`: the ``layout`` of the part (a mask of its
     voxels), solved in ``state``; the ``density`` of the last iteration, before it was made
     solid or void, that ``filtered`` before the projection, and the ``level`` of the latter from
     which the voxels are kept; the ``history`` of the iterations (the objective, the share of
     material, the compliance, the first frequency, the largest stress over its limit, the worst of
     the limits, the largest step and the sharpness of the projection)."""
 
-    optimization: StiffnessOptimization = field(repr=False)
+    optimization: SolidPartOptimization = field(repr=False)
     layout: np.ndarray = field(repr=False)
     density: np.ndarray = field(repr=False)
     filtered: np.ndarray = field(repr=False)
     level: float
-    state: StiffnessState = field(repr=False)
+    state: SolidPartState = field(repr=False)
     history: dict = field(default_factory=dict, repr=False)
     iterations: int = 0
     converged: bool = False
@@ -941,10 +941,10 @@ class StiffnessDesign:
     #: Those of the optimizer, from which another run may start
     variables: np.ndarray | None = field(default=None, repr=False)
     #: What no design can do better than (:meth:`certify`)
-    bound: StiffnessBound | None = None
+    bound: SolidPartBound | None = None
 
     @property
-    def part(self) -> StiffnessPart:
+    def part(self) -> SolidPart:
         return self.optimization.part
 
     @property
@@ -993,8 +993,8 @@ class StiffnessDesign:
         """Whether the solid zones, the loads and the masses are all joined to the supports."""
         return bool(self.layout[self.part.solid].all())
 
-    def certify(self, **options) -> StiffnessBound:
-        """The bound of every solid and void design (:meth:`StiffnessOptimization.bound`), kept
+    def certify(self, **options) -> SolidPartBound:
+        """The bound of every solid and void design (:meth:`SolidPartOptimization.bound`), kept
         in ``bound``."""
         self.bound = self.optimization.bound(**options)
         return self.bound
@@ -1011,8 +1011,8 @@ class StiffnessDesign:
 
     @cached_property
     def body(self) -> DesignBody:
-        """The smooth body of the design (:mod:`morphogen.optimization.stiffness_body`)."""
-        from morphogen.optimization.stiffness_body import DesignBody
+        """The smooth body of the design (:mod:`morphogen.optimization.solid_parts.body`)."""
+        from morphogen.optimization.solid_parts.body import DesignBody
 
         return DesignBody(self)
 

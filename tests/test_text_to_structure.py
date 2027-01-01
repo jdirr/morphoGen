@@ -7,8 +7,10 @@ import numpy as np
 import pytest
 
 from morphogen.cli import main
-from morphogen.interop import t2s
-from morphogen.optimization.stiffness_run import build_stiffness_design, load_stiffness_config
+from morphogen.interop import text_to_structure as t2s
+from morphogen.optimization.solid_parts.bolts import BOLTS, Fastener, bolt_forces, find_bore
+from morphogen.optimization.solid_parts.run import build_solid_part_design, load_solid_part_config
+from morphogen.structures.buckling import buckling_factors
 from morphogen.structures.conditions import gravity
 from morphogen.structures.material import von_mises
 from morphogen.structures.problem import StructuralProblem
@@ -167,16 +169,16 @@ def test_a_bore_that_begins_askew(tmp_path):
     gmsh.finalize()
     from morphogen.io.cad import read_cad
 
-    bolt = t2s.Fastener("a", np.array([10.0, 10, 14]), np.array([0, 0, -1.0]), True, "M4")
-    bore = t2s.find_bore(read_cad(tmp_path / "askew.step"), bolt)
+    bolt = Fastener("a", np.array([10.0, 10, 14]), np.array([0, 0, -1.0]), True, "M4")
+    bore = find_bore(read_cad(tmp_path / "askew.step"), bolt)
     top = 10 + 2.0 / np.cos(np.arctan(0.25))  # on the axis
     np.testing.assert_allclose([bore.start.min(), bore.start.max()],
                                [14 - top - 0.5, 14 - top + 0.5], atol=5e-3)  # fmt: skip
     np.testing.assert_allclose(bore.depth, top - 0.5, atol=5e-3)
     np.testing.assert_allclose(bore.stop, 14.0, atol=1e-6)
     # a bolt beside the bore has none
-    beside = t2s.Fastener("b", np.array([10.5, 10, 14]), np.array([0, 0, -1.0]), True, "M4")
-    assert t2s.find_bore(read_cad(tmp_path / "askew.step"), beside) is None
+    beside = Fastener("b", np.array([10.5, 10, 14]), np.array([0, 0, -1.0]), True, "M4")
+    assert find_bore(read_cad(tmp_path / "askew.step"), beside) is None
 
 
 def test_the_analysis_of_a_design(tmp_path, capsys):
@@ -219,22 +221,29 @@ def test_the_analysis_of_a_design(tmp_path, capsys):
     assert results["case"] == "P1" and results["dataset_version"] == "v0.56"
     assert results["team"] == "A team" and results["verified"] is False
     assert set(results["max_von_mises (MPa)"]) == {"x", "z"}
-    code = main(["t2s", str(folder), str(design), "--size", "5", "--loading-size", "0.4", "-o",
-                 str(tmp_path / "cli")])  # fmt: skip
+    code = main(["text-to-structure", str(folder), str(design), "--size", "5", "--loading-size",
+                 "0.4", "--buckling", "-o", str(tmp_path / "cli")])  # fmt: skip
     out = capsys.readouterr().out
-    assert code == 0 and "M2 met" in out and "M7" in out
+    assert code == 0 and "M2 met" in out and "M7" in out and "gives credit" in out
     assert (tmp_path / "cli" / "results.json").is_file()
+    # a plate this thick is far from buckling; the analysis itself gives the same factors
+    data = json.loads((tmp_path / "cli" / "check.json").read_text())["buckling"]
+    assert data["factor"] > 100 and data["extra_credit"] and set(data["cases"]) == {"x", "z"}
+    own = buckling_factors(alone.problem, 2)
+    np.testing.assert_allclose(data["cases"]["z"]["factors"], own.factors, rtol=1e-4)
+    assert check.buckling_factor is None and "buckling" not in check.summary()
 
 
 def test_limits_and_the_command_line(tmp_path, capsys):
     folder = problem_of(tmp_path / "case", **{"max_mass (kg)": 0.01})
     design = write(tmp_path / "plate.step", [PLATE], bores(), 0.0)
-    assert main(["t2s", str(folder)]) == 0
+    assert main(["text-to-structure", str(folder)]) == 0
     out = capsys.readouterr().out
     assert "P1: minimize_mass" in out and "0.01 kg at most" in out and "hole 4.5 mm" in out
-    assert main(["t2s", str(folder / "problem.json"), "--json"]) == 0
+    assert main(["text-to-structure", str(folder / "problem.json"), "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["allowed_stress"] == 184.0
-    assert main(["t2s", str(folder), str(design), "--geometry", "--json"]) == 1  # too heavy
+    told = ["text-to-structure", str(folder), str(design), "--geometry", "--json"]
+    assert main(told) == 1  # too heavy
     data = json.loads(capsys.readouterr().out)
     assert data["requirements"]["M3"]["passed"] is False and data["passed"] is False
     assert data["requirements"]["M4"]["passed"] is True
@@ -266,7 +275,7 @@ def test_problems_that_are_none(tmp_path):
 
 def test_the_table_of_bolts():
     """The numbered sizes follow 0.060 + 0.013 n inches; holes and heads grow with the bolts."""
-    for size, (nominal, normal, loose, head) in t2s.BOLTS.items():
+    for size, (nominal, normal, loose, head) in BOLTS.items():
         if size.startswith("#"):
             assert nominal == pytest.approx(25.4 * (0.060 + 0.013 * int(size[1:])))
         if normal is not None:
@@ -275,7 +284,7 @@ def test_the_table_of_bolts():
 
 def test_the_forces_on_the_bores_and_the_part_between_two_bolts(tmp_path):
     problem = t2s.read_problem(problem_of(tmp_path / "case"))
-    forces = t2s.bolt_forces(problem, 6.0)
+    forces = bolt_forces(problem.components, problem.cases, 6.0)
     (component,) = problem.components
     assert set(forces) == {"x", "z"}
     names = {f.name: f for f in component.fasteners}
@@ -312,7 +321,7 @@ def test_the_forces_on_the_bores_and_the_part_between_two_bolts(tmp_path):
     for only, message in ((("X",), "no bolt named X"), ((first.name,), "a bolt that fixes")):
         with pytest.raises(ValueError, match=message):
             t2s.design_part(problem, 1.0, only=only)
-    with pytest.raises(ValueError, match="with the loads"):
+    with pytest.raises(ValueError, match="with the load cases"):
         t2s.design_part(problem, 1.0, only=(first.name, bolt.name), loads=False)
 
 
@@ -344,10 +353,10 @@ def test_the_part_to_design_for_a_problem(tmp_path):
     assert part.accelerations[:, 0] == pytest.approx([30 * t2s.GRAVITY, 0, 0])
     assert part.forces.sum(axis=0)[2, 1] == pytest.approx(-30 * t2s.GRAVITY * 5e-4)
     # held to the yield of its aluminium as the rules have it, by a configuration
-    config = load_stiffness_config({"stiffness_design": {
+    config = load_solid_part_config({"solid_part_design": {
         "bracket": {"problem": str(tmp_path / "case" / "problem.json"), "voxel": 2.0},
         "objective": "mass", "limits": {"stress": "allowed"}}})  # fmt: skip
-    strength = build_stiffness_design(config).strength
+    strength = build_solid_part_design(config).strength
     assert strength.allowed == dict.fromkeys("xz", problem.allowed_stress)
     assert strength.apart == pytest.approx(t2s.HOLE_SHARE * 2 * HOLE)
     light = t2s.design_part(problem, 2.0, loads=False)

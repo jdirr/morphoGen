@@ -1,5 +1,5 @@
 """Limits on the stresses of the parts designed for their stiffness
-(:mod:`morphogen.optimization.stiffness`): the stress of von Mises of every voxel, in every case,
+(:mod:`morphogen.optimization.solid_parts`): the stress of von Mises of every voxel, in every case,
 under the one allowed.
 
 **The stress** of a voxel is that of the solid at the centres of its six faces, ``σ = D ε(u)``,
@@ -27,9 +27,9 @@ without end as the mesh is refined, and mean nothing: the voxels whose centre is
 **What the voxels do not see.** The corners where the members meet, whose shape is that of the steps
 of the voxels: when the members are three voxels wide or more the smooth body passes the limit by
 some 5 to 10 %, when they are one or two wide by half as much again or more. The smooth body has the
-last word (:meth:`~morphogen.optimization.stiffness_body.DesignBody.check`):
+last word (:meth:`~morphogen.optimization.solid_parts.body.DesignBody.check`):
 :meth:`StressLimits.tighten` lowers the limits of the voxels by what it shows, for another design
-(:meth:`~morphogen.optimization.stiffness.StiffnessOptimization.refine`).
+(:meth:`~morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.refine`).
 """
 
 from __future__ import annotations

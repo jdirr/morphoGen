@@ -1130,7 +1130,7 @@ def is_optimization(spec: dict) -> bool:
     return (
         any(
             section in spec
-            for section in ("optimization", "fracture_design", "heat_design", "stiffness_design")
+            for section in ("optimization", "fracture_design", "heat_design", "solid_part_design")
         )
         and "model" not in spec
         and (not is_laser(spec))
@@ -1147,8 +1147,8 @@ def is_heat_design(spec: dict) -> bool:
     return "heat_design" in spec
 
 
-def is_stiffness_design(spec: dict) -> bool:
-    return "stiffness_design" in spec
+def is_solid_part_design(spec: dict) -> bool:
+    return "solid_part_design" in spec
 
 
 def commands(name: str, spec: dict) -> list[str]:
@@ -1175,7 +1175,7 @@ def needs(spec: dict) -> list[str]:
     out = []
     if is_structure(spec):
         out.append("gmsh (extra `cad`)")
-    if is_stiffness_design(spec):
+    if is_solid_part_design(spec):
         out.append("the mesher MMG (extra `mesh`)")
     homogenization = spec.get("homogenization") or {}
     if "mesh" in spec or "conforming_mesh" in outputs:
@@ -1541,12 +1541,12 @@ def stiffness_design_image(name: str, canvas=CANVAS) -> np.ndarray:
     from matplotlib.figure import Figure
     from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
-    from morphogen.optimization.stiffness_run import (
-        build_stiffness_design,
-        load_stiffness_config,
+    from morphogen.optimization.solid_parts.run import (
+        build_solid_part_design,
+        load_solid_part_config,
     )
 
-    design = build_stiffness_design(load_stiffness_config(TEMPLATES / f"{name}.yaml")).run()
+    design = build_solid_part_design(load_solid_part_config(TEMPLATES / f"{name}.yaml")).run()
     surface = design.body.mesh(order=1).body.surface
     triangles = surface.vertices[surface.faces]
     light = np.array([-0.35, -0.55, 0.76])
@@ -2463,7 +2463,7 @@ def render(name: str) -> tuple[int, float]:
     if is_heat_design(config(name)):
         size = save_png(heat_design_image(name), IMAGES / f"{name}.png")
         return size, time.perf_counter() - t0
-    if is_stiffness_design(config(name)):
+    if is_solid_part_design(config(name)):
         size = save_png(stiffness_design_image(name), IMAGES / f"{name}.png")
         return size, time.perf_counter() - t0
     if is_structure(config(name)):

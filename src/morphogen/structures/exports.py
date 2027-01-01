@@ -42,6 +42,11 @@ nodes of the faces: the same connection as here to the round-off, where ``*COUPL
 the weight of the carried masses is among the nodal forces.) :func:`modes_with_calculix`
 runs it by CalculiX and compares the frequencies.
 
+**Buckling** (``buckling`` of :func:`write_abaqus`): the static file with the step ``*BUCKLE``
+of so many factors, its loads those that grow (:mod:`morphogen.structures.buckling`). The
+forces at points are nodal forces in it, which do not turn with the faces:
+:func:`buckling_with_calculix`, which runs it, compares factors without this turning.
+
 **Runs of CalculiX** (:func:`solve_with_calculix`): the input file written, run by
 ``ccx`` (:func:`morphogen.io.calculix.run_calculix`), its results turned into the files of
 ParaView with the script that shows the deformed part coloured by its von Mises stress
@@ -316,11 +321,13 @@ def _held_lines(held) -> str:
     return "*BOUNDARY\n" + "".join(lines) if lines else ""
 
 
-def write_abaqus(path, source, *, flavour: str = "abaqus", modes: int | None = None) -> Path:
+def write_abaqus(path, source, *, flavour: str = "abaqus", modes: int | None = None,
+                 buckling: int | None = None) -> Path:  # fmt: skip
     """The input file of the analysis of a structure for Abaqus (``flavour="abaqus"``) or
     CalculiX (``"calculix"``; see the module): ``source`` a
     :class:`~morphogen.structures.problem.StructuralProblem` or its result; ``modes``: that
-    of so many natural frequencies instead of the static analysis."""
+    of so many natural frequencies instead of the static analysis, ``buckling``: that of so
+    many buckling factors of its loads."""
     from morphogen.io.meshes import abaqus_anisotropic
 
     if flavour not in ("abaqus", "calculix"):
@@ -330,6 +337,13 @@ def write_abaqus(path, source, *, flavour: str = "abaqus", modes: int | None = N
     path = Path(path)
     etype = "C3D4" if mesh.order == 1 else "C3D10"
     temperature = getattr(problem, "temperature", None) if modes is None else None
+    if buckling is not None:
+        if modes is not None:
+            raise ValueError("modes or buckling, not both")
+        moved = [c for c in problem.conditions if c.kind == "displacement" and np.any(c.value)]
+        if temperature is not None or moved:
+            raise ValueError("buckling: written for loads, without a temperature or prescribed "
+                             "displacements other than zero")  # fmt: skip
     sections = problem.sections()
     if modes is not None:
         problem.densities("modes")  # (an error where one is not known)
@@ -392,7 +406,11 @@ def write_abaqus(path, source, *, flavour: str = "abaqus", modes: int | None = N
             out.write("*OUTPUT, FIELD\n*NODE OUTPUT\nU\n*END STEP\n" if flavour == "abaqus"
                       else "*NODE FILE\nU\n*END STEP\n")  # fmt: skip
             return path
-        out.write("*STEP\n*STATIC\n")
+        if buckling is None:
+            out.write("*STEP\n*STATIC\n")
+        else:  # (CalculiX: the relative error of the factors)
+            out.write(f"*STEP\n*BUCKLE\n{int(buckling)}"
+                      + (", 1e-5\n" if flavour == "calculix" else "\n"))  # fmt: skip
         if temperature is not None:
             out.write("** the temperature of the part, from the reference at which it is free "
                       "of stress\n*TEMPERATURE\n")  # fmt: skip
@@ -414,6 +432,10 @@ def write_abaqus(path, source, *, flavour: str = "abaqus", modes: int | None = N
                 for c in range(3):
                     if part[node, c] != 0.0:
                         out.write(f"{node + 1}, {c + 1}, {part[node, c]:.13g}\n")
+        if buckling is not None:
+            out.write("*OUTPUT, FIELD\n*NODE OUTPUT\nU\n*END STEP\n" if flavour == "abaqus"
+                      else "*NODE FILE\nU\n*END STEP\n")  # fmt: skip
+            return path
         if flavour == "abaqus":
             out.write("*OUTPUT, FIELD\n*NODE OUTPUT\nU, RF\n*ELEMENT OUTPUT\nS, E\n")
         else:
@@ -452,9 +474,10 @@ def _isotropic(stiffness) -> tuple[float, float] | None:
     return float(young), float(poisson)
 
 
-def write_calculix(path, source, *, modes: int | None = None) -> Path:
+def write_calculix(path, source, *, modes: int | None = None,
+                   buckling: int | None = None) -> Path:  # fmt: skip
     """The input file of the analysis of a structure for CalculiX (:func:`write_abaqus`)."""
-    return write_abaqus(path, source, flavour="calculix", modes=modes)
+    return write_abaqus(path, source, flavour="calculix", modes=modes, buckling=buckling)
 
 
 # -- runs of CalculiX ------------------------------------------------------------------------------
@@ -620,6 +643,59 @@ def modes_with_calculix(modes, directory, *, name: str = "structure_modes", ccx=
         raise RuntimeError(f"{run.files['dat']}: {len(theirs)} frequencies of {count}")
     return CalculixModes(run=run, frequencies=theirs[:count],
                          morphogen_frequencies=np.asarray(modes.frequencies))  # fmt: skip
+
+
+@dataclass
+class CalculixBuckling:
+    """The buckling factors of a part computed by CalculiX (:func:`buckling_with_calculix`):
+    the run, the positive ``factors`` of CalculiX, lowest first, and those of morphoGen on the
+    same mesh, without the turning of the forces at points (``morphogen_factors``), and the
+    relative ``difference`` of the lowest."""
+
+    run: object = field(repr=False)
+    factors: np.ndarray
+    morphogen_factors: np.ndarray
+
+    @property
+    def difference(self) -> float:
+        return float(abs(self.factors[0] / self.morphogen_factors[0] - 1.0))
+
+    def summary(self) -> dict:
+        return {
+            "factors": self.factors.tolist(),
+            "morphogen_factors": self.morphogen_factors.tolist(),
+            "difference": self.difference,
+            "time_s": self.run.time_s,
+            "files": {k: str(v) for k, v in self.run.files.items()},
+        }
+
+
+def buckling_with_calculix(buckling, directory, *, name: str = "structure_buckling", ccx=None,
+                           timeout: float | None = None) -> CalculixBuckling:  # fmt: skip
+    """The buckling factors of a part solved by CalculiX too: ``buckling`` a
+    :class:`~morphogen.structures.buckling.Buckling` of the loads of its problem, with a positive
+    factor among its own, whose input deck (:func:`write_calculix`, ``<name>.inp`` in
+    ``directory``) is run by ``ccx`` on one thread (with several, CalculiX 2.21 gives wrong
+    stresses in this step). The factors of morphoGen are computed again without the turning of
+    the forces at points, which the nodal forces of the deck do not have, where there are any."""
+    from morphogen.io.calculix import read_buckling_factors, run_calculix
+    from morphogen.structures.buckling import _turnings, buckling_factors
+
+    problem, directory = buckling.problem, Path(directory)
+    if buckling.critical is None:
+        raise ValueError("buckling: a positive factor to compare (more of them, or the loads "
+                         "reversed)")  # fmt: skip
+    directory.mkdir(parents=True, exist_ok=True)
+    if buckling.turning and _turnings(problem, buckling.loads):
+        buckling = buckling_factors(problem, len(buckling.factors), turning=False)
+    own = np.sort(buckling.factors[buckling.factors > 0.0])
+    inp = write_calculix(directory / f"{name}.inp", problem, buckling=len(own))
+    run = run_calculix(inp, ccx=ccx, threads=1, timeout=timeout)
+    theirs = read_buckling_factors(run.files["dat"])
+    theirs = np.sort(theirs[theirs > 0.0])
+    if not len(theirs):
+        raise RuntimeError(f"{run.files['dat']}: no positive buckling factor")
+    return CalculixBuckling(run=run, factors=theirs, morphogen_factors=own)
 
 
 # -- Code_Aster ------------------------------------------------------------------------------------
@@ -828,8 +904,10 @@ def write_code_aster(directory, source, *, name: str = "structure", memory: floa
 __all__ = [
     "FIELD_FORMATS",
     "SOLVERS",
+    "CalculixBuckling",
     "CalculixCheck",
     "CalculixModes",
+    "buckling_with_calculix",
     "modes_with_calculix",
     "solve_with_calculix",
     "write_abaqus",

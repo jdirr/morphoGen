@@ -1,7 +1,7 @@
 # A bracket held by two bolts, that carries 200 g at its other end: the lightest whose first
 # natural frequency stays over 500 Hz (run with: morphogen optimize optimize_bracket.yaml). The
 # design is solid or void on its voxels; its smooth body is then meshed and solved again.
-stiffness_design:
+solid_part_design:
   size: [60, 36, 10]               # mm; a box, and its voxels
   grid: [50, 30, 8]
   young: 68900                     # MPa: an aluminium alloy

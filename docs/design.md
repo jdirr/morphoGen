@@ -1,11 +1,11 @@
 # Design and optimization
 
-Architected materials are designed as much as they are drawn at random: assemblies of
-compatible building blocks, strut lattices with defects and their rigidity, periodic
-cells optimized for their homogenized properties, whole parts designed for the conduction of
-heat or for their stiffness, their strength and their frequencies, holes shaped on their exact geometry,
-and the patterns a periodic material may take after buckling. The designs are
-microstructures like the others: they are meshed, homogenized and exported.
+Architected materials are designed as much as they are drawn at random: assemblies of compatible
+building blocks, strut lattices with defects and their rigidity, periodic cells optimized for their
+homogenized properties, whole parts designed for the conduction of heat or for their stiffness,
+their strength and their frequencies, holes shaped on their exact geometry, and the patterns a
+periodic material may take after buckling. The designs are microstructures like the others: they are
+meshed, homogenized and exported.
 
 ## Combinatorial design
 
@@ -422,19 +422,19 @@ print(cell_joint(a, b, "x").efficiency)  # 0.97; 0.02 without the frame
 fraction. From a configuration file: `morphogen template optimize_heat_sink -o sink.yaml`, then
 `morphogen optimize sink.yaml` ([configuration.md](configuration.md)).
 
-## Parts designed for their stiffness
+## Topology optimization of solid parts
 
-`morphogen.optimization.StiffnessOptimization` places the material of a part so that it is as stiff
+`morphogen.optimization.SolidPartOptimization` places the material of a part so that it is as stiff
 as its mass allows, as light as its first frequency and its deflections allow, or so that its first
 frequency is as high as can be, with the masses that it carries. The design is solid or void on the
 voxels of a box. It comes with a proved bound, the value that no other design on these voxels can
 pass, and with a smooth body that is meshed and solved again ([theory notes](theory.md) §447).
 
 ```python
-from morphogen.optimization import StiffnessOptimization, StiffnessPart
+from morphogen.optimization import SolidPartOptimization, SolidPart
 
 bolt = {"center": [6, 12, 0], "axis": "z"}
-part = StiffnessPart(
+part = SolidPart(
     (60, 24, 24),  # mm, and its voxels
     (30, 12, 12),
     [
@@ -448,7 +448,7 @@ part = StiffnessPart(
         {"type": "void", "name": "bolt", "cylinder": {**bolt, "radius": 3}},
     ],
 )  # fmt: skip
-study = StiffnessOptimization(part, "frequency", limits={"volume_fraction": 0.3}, symmetry="y")
+study = SolidPartOptimization(part, "frequency", limits={"volume_fraction": 0.3}, symmetry="y")
 design = study.run()  # 35 s
 print(design.frequencies[0], design.mass)  # 367 Hz, 27.7 g
 design.certify(iterations=40)
@@ -478,6 +478,34 @@ Four habits spare surprises:
 * heed the warning of a design that loses more than 10 % when it becomes solid and void: its
   members are too thin for the grid.
 
+### Parts held and loaded by bolts
+
+`bolted_part` makes the part to design from its bolts: those that hold it, and those on which it
+carries something. It draws the boss of each bolt, its bore and the way of its head, and keeps the
+part on its own side of the planes on which it is mounted. The sizes are the metric ones from M2 on
+and the numbered inch ones:
+
+```python
+from morphogen.optimization.solid_parts import Component, Fastener, bolted_part
+
+# a bolt: its place, the direction from its head to its thread, whether it is threaded in the part
+fixed = [Fastener(name, [x, 0, 6], [0, 0, -1], False, "M4") for name, x in (("A", 0), ("B", 60))]
+own = [Fastener(name, [x, 30, 6], [0, 0, 1], True, "M4") for name, x in (("C", 10), ("D", 50))]
+camera = Component("camera", 0.2, [30, 30, -15], own)  # 0.2 kg, its centre of gravity, its bolts
+part = bolted_part(
+    fixed,
+    [camera],
+    {"young": 70e3, "poisson": 0.33, "density": 2700},  # MPa, kg/m3
+    {"launch": [0, 0, -30 * 9806.65]},  # the accelerations of the load cases, mm/s2
+    1.5,  # the edge of a voxel, mm
+    upper=(None, None, 20),  # from the plane of its bolts, z = 6, up to 20 mm
+)
+```
+
+`only=("A", "C")` designs the piece between these two bolts alone, under the forces that the bores
+bear (`bolt_forces`). `find_bore` finds the bore of a bolt in a finished CAD body. The brackets of
+NASA's challenge are read into such parts ([interop.md](interop.md)).
+
 ### Limits on the stresses
 
 `limits={"stress": 184}` keeps the stress of von Mises of every voxel, in every case, under 184 MPa
@@ -487,12 +515,12 @@ smooth body, whose stresses are higher. `refine` designs again with the limits l
 body shows:
 
 ```python
-shaken = StiffnessPart(
+shaken = SolidPart(
     part.size, part.shape, part.conditions, zones=part.zones,
     young=68900, poisson=0.33, density=2.7e-9,
     cases={"launch": [{"type": "gravity", "value": [0, 0, 69 * 9810.0]}]},  # 69 g, in mm/s2
 )  # fmt: skip
-study = StiffnessOptimization(shaken, "mass", limits={"stress": 184, "frequency": 180}, apart=0.9)
+study = SolidPartOptimization(shaken, "mass", limits={"stress": 184, "frequency": 180}, apart=0.9)
 design = study.run()
 found = design.body.check(size=2.5)["stresses"]  # over 184 in a corner
 better = study.refine(design, found)  # None when the body bears its loads
@@ -510,7 +538,7 @@ widen, the part thickens around a peak, and goes back where it bears little. The
 keeps its limits on two meshes, the second one finer:
 
 ```python
-from morphogen.optimization.stiffness_shape import shape_design
+from morphogen.optimization.solid_parts.shape import shape_design
 
 shaped = shape_design(design, "part.step", trim=0.15, least=0.5)
 shaped.passed, shaped.mass, shaped.stresses  # the largest stresses of both meshes, by case
@@ -518,9 +546,24 @@ shaped.passed, shaped.mass, shaped.stresses  # the largest stresses of both mesh
 
 `least` takes off the flakes thinner than it, `trim` is how far the surface goes back where the
 stresses stay under half of their limits, in voxels (in the first round, less in each of the next),
-and `rounds` how many corrections are made at most. In a configuration: `body: {shaping: {trim: 0.15, least: 0.5}}`. Start from a design
-whose voxels keep the limits: what is corrected here are local peaks, not members too thin by half.
-It needs gmsh.
+and `rounds` how many corrections are made at most. In a configuration: `body: {shaping: {trim:
+0.15, least: 0.5}}`. Start from a design whose voxels keep the limits: what is corrected here are
+local peaks, not members too thin by half. It needs gmsh.
+
+### Slender members and buckling
+
+The optimization does not follow buckling, and a part of least mass has slender members. Check the
+body, as it is or as `shape_design` leaves it:
+
+```python
+checked = design.body.check(buckling=True)
+checked["buckling"]["launch"]  # critical: by how much the loads can grow; reversed: once reversed
+shape_design(design, "part.step", buckling=True).buckling
+```
+
+In a configuration: `body: {buckling: true}`. Ask for a factor of 2 at least, and give a member that
+buckles a larger section, or a shorter length ([parts](structures.md#buckling),
+[theory notes](theory.md) §456).
 
 ### Walls and struts turned along the loads
 
@@ -560,9 +603,9 @@ voxels, only within `reach` coarse voxels of it, and `write_design` writes its s
 program, with the true cylinders of its bores and the true planes of its seats:
 
 ```python
-from morphogen.optimization.stiffness_cad import write_design
+from morphogen.optimization.solid_parts.cad import write_design
 
-study = StiffnessOptimization(part, "frequency", limits={"volume_fraction": 0.12}, symmetry="y")
+study = SolidPartOptimization(part, "frequency", limits={"volume_fraction": 0.12}, symmetry="y")
 coarse = study.run()
 finer, start = study.finer(coarse, times=2, reach=2, iterations=60)
 design = finer.run(start=start)

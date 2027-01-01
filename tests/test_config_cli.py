@@ -78,13 +78,13 @@ def test_all_templates_are_valid(tmp_path):
             with pytest.raises(ConfigError, match="morphogen optimize"):
                 load_config(data)
             continue
-        if "stiffness_design" in data:
-            from morphogen.optimization.stiffness_run import (
-                build_stiffness_design,
-                load_stiffness_config,
+        if "solid_part_design" in data:
+            from morphogen.optimization.solid_parts.run import (
+                build_solid_part_design,
+                load_solid_part_config,
             )
 
-            part = build_stiffness_design(load_stiffness_config(data, base_dir=tmp_path)).part
+            part = build_solid_part_design(load_solid_part_config(data, base_dir=tmp_path)).part
             assert part.n_elements > 0, name
             with pytest.raises(ConfigError, match="morphogen optimize"):
                 load_config(data)

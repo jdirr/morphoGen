@@ -1,4 +1,4 @@
-"""The body of a stiffness design (:mod:`morphogen.optimization.stiffness`): a smooth part in the
+"""The body of a design (:mod:`morphogen.optimization.solid_parts`): a smooth part in the
 place of its voxels, meshed by tetrahedra fitted to its shape and solved again.
 
 **The shape** is a function of the points of space, negative in the part (:class:`DesignBody`).
@@ -47,10 +47,10 @@ NEAR = (0.35, 0.7)
 
 
 class DesignBody(Microstructure):
-    """The smooth body of a ``design`` (:class:`~morphogen.optimization.stiffness.
-    StiffnessDesign`; see the module)."""
+    """The smooth body of a ``design`` (:class:`~morphogen.optimization.solid_parts.
+    SolidPartDesign`; see the module)."""
 
-    kind = "stiffness_design"
+    kind = "solid_part_design"
 
     def __init__(self, design):
         from morphogen.domain import Domain
@@ -315,23 +315,27 @@ class DesignBody(Microstructure):
         return [*common, *self.part.cases.get(case, [])]
 
     def check(self, *, size: float | None = None, order: int = 2, mesh=None,
-              solver: str = "auto", path=None) -> dict:  # fmt: skip
+              solver: str = "auto", path=None, buckling: bool = False) -> dict:  # fmt: skip
         """The body solved on its mesh: its ``mass`` (its volume without a density), the
         ``frequencies`` when the design follows them, the ``compliances`` of the cases, the largest
         von Mises ``stresses`` at the nodes farther than ``apart`` (an option of the design) from
         what is held, along whose edges they grow without end with the refinement, and the
-        ``excess`` of the worst of the limits, relative; its fields in the file ``path`` (.vtu)."""
+        ``excess`` of the worst of the limits, relative; its fields in the file ``path`` (.vtu).
+        ``buckling``: by how much the loads of each case can grow before the body buckles
+        (:mod:`morphogen.structures.buckling`), as they are (``critical``) and ``reversed``."""
         mesh = self.mesh(size, order) if mesh is None else mesh
-        out, fields, _ = self._solved(mesh, solver)
+        out, fields, _ = self._solved(mesh, solver, buckling)
         if path is not None:
             from morphogen.io.meshes import write_vtu_tet
 
             write_vtu_tet(path, mesh.mesh, point_data=fields)
         return out
 
-    def _solved(self, mesh, solver: str = "auto") -> tuple[dict, dict, np.ndarray]:
+    def _solved(self, mesh, solver: str = "auto",
+                buckling: bool = False) -> tuple[dict, dict, np.ndarray]:  # fmt: skip
         """The body solved on a ``mesh``: what :meth:`check` gives, the fields at the nodes and
         whether the stresses of each count."""
+        from morphogen.structures.buckling import buckling_factors
         from morphogen.structures.material import von_mises
         from morphogen.structures.problem import StructuralResult
         from morphogen.structures.vibration import natural_modes
@@ -371,6 +375,16 @@ class DesignBody(Microstructure):
             fields.update(modes.point_data())
             if "frequency" in optimization.limits:
                 missed.append(optimization.limits["frequency"] / out["frequencies"][0] - 1.0)
+        if buckling:
+            if not part.case_names:
+                raise ValueError("buckling: a part with loads")
+            out["buckling"] = {}
+            for name in part.case_names:
+                found = buckling_factors(model, 2, loads=self._loads(name), factor=factor)
+                out["buckling"][name] = {"critical": found.critical, "reversed": found.reversed,
+                                         "factors": found.factors.tolist(),
+                                         "places": found.places.tolist()}  # fmt: skip
+                fields[f"buckling_{name}"] = found.shapes[0]
         out["excess"] = float(max(missed))
         return out, fields, counted
 

@@ -666,6 +666,23 @@ def read_frequencies(path) -> np.ndarray:
     return np.array(out)
 
 
+def read_buckling_factors(path) -> np.ndarray:
+    """The factors of the table that a step ``*BUCKLE`` of CalculiX writes in its ``.dat``
+    file, in its order."""
+    lines = Path(path).read_text(encoding="latin-1").splitlines()
+    titles = [i for i, line in enumerate(lines) if "B U C K L I N G" in line]
+    if not titles:
+        raise ValueError(f"{path}: no table of buckling factors")
+    out = []
+    for line in lines[titles[0] + 1 :]:
+        words = line.split()
+        if len(words) == 2 and words[0].isdigit():
+            out.append(float(words[1]))
+        elif out:
+            break
+    return np.array(out)
+
+
 # -- the files of ParaView -------------------------------------------------------------------------
 
 
@@ -1009,6 +1026,7 @@ __all__ = [
     "frd_von_mises",
     "paraview_executable",
     "principal_values",
+    "read_buckling_factors",
     "read_dat",
     "read_frd",
     "read_frequencies",

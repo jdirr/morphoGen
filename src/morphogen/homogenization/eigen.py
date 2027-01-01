@@ -21,6 +21,10 @@ norm, relative to its energy, up to the ratio of the gap between the eigenvalues
 the relative error of the eigenvalue. The iterations stop when it is below the tolerance
 for every eigenvalue asked for. Unlike the norm of the residual, it is not swamped by the
 round-off of the stiff high modes of a fine mesh.
+
+**Buckling** (:func:`largest_ratios`): the same iterations for ``G x = μ K x``, ``G`` symmetric,
+of any sign: the ``μ`` of the largest ``|μ|`` are at both ends of the spectrum. The basis is
+orthonormal for ``K``, and the relative error of ``μ`` is ``rᵀ T r / μ²``, ``r = G x - μ K x``.
 """
 
 from __future__ import annotations
@@ -170,4 +174,76 @@ def lowest_modes(stiffness, mass, count: int, precondition, *, null=None, start=
     return values[:count], x[:, :count], info
 
 
-__all__ = ["DEPENDENT", "TOLERANCE", "lowest_modes"]
+@without_blas_threads
+def largest_ratios(numerator, stiffness, count: int, precondition, *, tolerance: float = 1e-8,
+                   maxiter: int = 300, guard: int | None = None, seed: int = 0):  # fmt: skip
+    """The ``count`` eigenvalues of ``G x = μ K x`` of the largest ``|μ|`` (see the module), the
+    largest first, their vectors (n x count, ``xᵀ K x = 1``) and the course of the solution.
+    ``numerator``: a function that multiplies a block of vectors by ``G``, symmetric;
+    ``stiffness``: the matrix ``K``, positive definite; ``precondition``, ``guard``: as for
+    :func:`lowest_modes`."""
+    t0 = time.perf_counter()
+    n, count = stiffness.shape[0], int(count)
+    if not 1 <= count <= n:
+        raise ValueError(f"largest_ratios: {count} eigenvalues of a model of {n} unknowns")
+    guard = min(max(count, 2), 5) if guard is None else int(guard)
+    block = min(count + guard, n)
+
+    def ritz(s, ks, gs):  # the vectors of a basis orthonormal for K, by |μ|
+        small = s.T @ gs
+        values, c = eigh(0.5 * (small + small.T))
+        first = np.argsort(-np.abs(values))[:block]
+        return values[first], c[:, first]
+
+    forces = np.random.default_rng(seed).standard_normal((n, block))
+    # two steps of the power method: forces that the loads themselves put on a bent part
+    x = _columns(precondition, numerator(_columns(precondition, forces)))
+    x, kx, _ = _orthonormalized(x, *(2 * (stiffness @ x,)))
+    gx = numerator(x)
+    values, c = ritz(x, kx, gx)
+    x, kx, gx = x @ c, kx @ c, gx @ c
+    p = kp = gp = np.zeros((n, 0))
+    error, iterations = np.inf, 0
+    for step in range(int(maxiter) + 1):
+        checkpoint()
+        r = gx - kx * values
+        w = _columns(precondition, r)
+        errors = np.einsum("ij,ij->j", r, w) / np.maximum(values**2, 1e-300)
+        iterations, error = step, float(np.abs(errors[:count]).max())
+        if error <= tolerance or step == maxiter:
+            break
+        w = w[:, np.abs(errors) > 1e-3 * tolerance]
+        for _ in range(2):
+            w = w - x @ (kx.T @ w)
+        w, _, kw = _orthonormalized(w, *(2 * (stiffness @ w,)))
+        gw = numerator(w)
+        if p.shape[1]:
+            for _ in range(2):
+                for v, kv, gv in ((x, kx, gx), (w, kw, gw)):
+                    c = kv.T @ p
+                    p, kp, gp = p - v @ c, kp - kv @ c, gp - gv @ c
+            p, gp, kp = _orthonormalized(p, gp, kp)
+        s, ks = np.column_stack([x, w, p]), np.column_stack([kx, kw, kp])
+        gs = np.column_stack([gx, gw, gp])
+        size = x.shape[1]
+        values, c = ritz(s, ks, gs)
+        rest = c.copy()
+        rest[:size] = 0.0
+        p, kp, gp = s @ rest, ks @ rest, gs @ rest
+        x = s @ c
+        if step % 10 == 9:  # (the products recomputed: their round-off grows)
+            x, _, kx = _orthonormalized(x, *(2 * (stiffness @ x,)))
+            gx = numerator(x)
+            values, c = ritz(x, kx, gx)
+            x, kx, gx = x @ c, kx @ c, gx @ c
+        else:
+            kx, gx = ks @ c, gs @ c
+    if error > tolerance:
+        log.warning("the buckling: relative error %.1e of the factors after %d iterations "
+                    "(tolerance %.1e)", error, iterations, tolerance)  # fmt: skip
+    info = {"unknowns": int(n), "iterations": int(iterations), "error": error,
+            "time_s": round(time.perf_counter() - t0, 4)}  # fmt: skip
+    return values[:count], x[:, :count], info
+
+
+__all__ = ["DEPENDENT", "TOLERANCE", "largest_ratios", "lowest_modes"]

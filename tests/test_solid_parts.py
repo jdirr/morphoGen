@@ -14,15 +14,16 @@ import scipy.sparse as sp
 
 from morphogen.cli import main
 from morphogen.config import ConfigError
-from morphogen.optimization import multigrid, stiffness
+from morphogen.optimization import multigrid
 from morphogen.optimization.multigrid import CORNERS, GridStiffness, brick_stiffness
-from morphogen.optimization.stiffness import StiffnessOptimization
-from morphogen.optimization.stiffness_body import DesignBody
-from morphogen.optimization.stiffness_parts import StiffnessPart, Zone
-from morphogen.optimization.stiffness_run import (
-    build_stiffness_design,
-    load_stiffness_config,
-    run_stiffness_design,
+from morphogen.optimization.solid_parts import optimizer
+from morphogen.optimization.solid_parts.body import DesignBody
+from morphogen.optimization.solid_parts.optimizer import SolidPartOptimization
+from morphogen.optimization.solid_parts.part import SolidPart, Zone
+from morphogen.optimization.solid_parts.run import (
+    build_solid_part_design,
+    load_solid_part_config,
+    run_solid_part_design,
 )
 
 
@@ -52,7 +53,7 @@ def cantilever(shape=(16, 2, 2), size=(8.0, 1.0, 1.0), **options):
         {"type": "fixed", "plane": {"x": "min"}},
         {"type": "force", "plane": {"x": "max"}, "value": [0, 0, 1.0]},
     ])  # fmt: skip
-    return StiffnessPart(size, shape, conditions, **given)
+    return SolidPart(size, shape, conditions, **given)
 
 
 # -- the solver -----------------------------------------------------------------------------------
@@ -77,7 +78,7 @@ def test_what_hangs_in_nearly_empty_voxels_is_solved_all_the_same(monkeypatch):
     """An island that carries the load, among voxels of any density: the residual grows a
     hundredfold before it falls, for more iterations than the solver waited for once."""
     shape = (52, 36, 5)
-    part = StiffnessPart((52.0, 36.0, 5.0), shape, [
+    part = SolidPart((52.0, 36.0, 5.0), shape, [
         {"type": "fixed", "box": [[0, 0, 0], [2, 2, 0]]},
         {"type": "fixed", "box": [[50, 34, 0], [52, 36, 0]]},
         {"type": "force", "box": [[24, 16, 5], [28, 20, 5]], "value": [0, 0, -1.0]},
@@ -272,7 +273,7 @@ def test_the_zones_mark_voxels_and_name_faces():
         {"type": "void", "name": "ball", "sphere": {"center": [18, 5, 0], "radius": 1.5}},
         {"type": "void", "name": "corner", "box": [[16, 8, 0], [20, 10, 8]]},
     ]
-    part = StiffnessPart((20, 10, 8), (40, 20, 16), [
+    part = SolidPart((20, 10, 8), (40, 20, 16), [
         {"type": "fixed", "plane": {"x": "min"}},
         {"type": "force", "names": ["bore"], "value": [0, 0, 3.0]},
     ], young=1.0, poisson=0.3, zones=zones)  # fmt: skip
@@ -333,14 +334,14 @@ def test_a_pocket_that_nothing_holds_is_left_out():
 
 def test_the_sensitivities_are_those_of_finite_differences():
     rng = np.random.default_rng(3)
-    part = StiffnessPart((6, 3, 3), (6, 3, 3), [
+    part = SolidPart((6, 3, 3), (6, 3, 3), [
         {"type": "fixed", "plane": {"x": "min"}},
         {"type": "mass", "box": [[6, 0, 0], [6, 1, 3]], "value": 2.0, "at": [7, 0, 1]},
     ], young=100.0, poisson=0.3, density=0.05, cases={
         "push": [{"type": "traction", "plane": {"z": "max"}, "value": [0.1, 0, -0.2]}],
         "weight": [{"type": "gravity", "value": [0, 1.0, -3.0]}],
     })  # fmt: skip
-    o = StiffnessOptimization(part, "mass", limits={"frequency": 0.1}, modes=2,
+    o = SolidPartOptimization(part, "mass", limits={"frequency": 0.1}, modes=2,
                               filter_radius=1.5)  # fmt: skip
     x = 0.05 + 0.9 * rng.random(int(o.free.sum()))
     d = rng.normal(size=x.size)
@@ -400,7 +401,7 @@ def small(objective):
         conditions.append({"type": "force", **end, "value": [0, -1.0, 0]})
     else:
         conditions.append({"type": "mass", **end, "value": 0.05, "at": [4, 0.5, 0.5]})
-    part = StiffnessPart((4, 3, 1), (4, 3, 1), conditions, young=1.0, poisson=0.3, density=0.01)
+    part = SolidPart((4, 3, 1), (4, 3, 1), conditions, young=1.0, poisson=0.3, density=0.01)
     free = np.flatnonzero(~part.solid.ravel())
     layouts = []
     for chosen in itertools.product((False, True), repeat=len(free)):
@@ -415,7 +416,7 @@ def small(objective):
 def test_no_design_of_a_small_grid_beats_the_proved_bounds():
     part, layouts, values = small("compliance")
     count = layouts.sum(axis=1)
-    o = StiffnessOptimization(part, "compliance", limits={"volume_fraction": 7.0 / 12.0},
+    o = SolidPartOptimization(part, "compliance", limits={"volume_fraction": 7.0 / 12.0},
                               filter_radius=1.0, iterations=120)  # fmt: skip
     best = values[count <= 7, 0].min()
     bound = o.bound(tolerance=2e-3)
@@ -427,7 +428,7 @@ def test_no_design_of_a_small_grid_beats_the_proved_bounds():
     # the least mass under a compliance
     cap = 1.02 * best
     least = count[values[:, 0] <= cap].min()
-    light = StiffnessOptimization(part, "mass", limits={"compliance": cap}, filter_radius=1.0)
+    light = SolidPartOptimization(part, "mass", limits={"compliance": cap}, filter_radius=1.0)
     bound = light.bound(tolerance=5e-3)
     assert 0.6 * least < bound.value / (part.density * part.voxel) <= least * (1 + 1e-9)
 
@@ -436,7 +437,7 @@ def test_no_design_of_a_small_grid_beats_the_proved_bounds():
 def test_no_design_of_a_small_grid_vibrates_faster_than_its_bound():
     part, layouts, values = small("frequency")
     count, first = layouts.sum(axis=1), np.sqrt(values[:, 1]) / (2 * np.pi)
-    o = StiffnessOptimization(part, "frequency", limits={"volume_fraction": 7.0 / 12.0},
+    o = SolidPartOptimization(part, "frequency", limits={"volume_fraction": 7.0 / 12.0},
                               filter_radius=1.0, modes=3, iterations=120)  # fmt: skip
     best = first[count <= 7].max()
     bound = o.bound(tolerance=5e-3)
@@ -444,12 +445,12 @@ def test_no_design_of_a_small_grid_vibrates_faster_than_its_bound():
     design = o.run()
     assert design.layout.sum() <= 7
     assert 0.0 < design.value <= best * (1 + 1e-6)
-    light = StiffnessOptimization(part, "mass", limits={"frequency": best}, filter_radius=1.0,
+    light = SolidPartOptimization(part, "mass", limits={"frequency": best}, filter_radius=1.0,
                                   modes=3)  # fmt: skip
     bound = light.bound(tolerance=5e-3)
     assert bound.value / (part.density * part.voxel) <= 7 * (1 + 1e-9)
     # more than the whole box can do: proved impossible
-    most = StiffnessOptimization(part, "mass", limits={"frequency": 3 * first[-1]},
+    most = SolidPartOptimization(part, "mass", limits={"frequency": 3 * first[-1]},
                                  filter_radius=1.0, modes=3)  # fmt: skip
     assert not most.bound(iterations=60).possible
 
@@ -460,7 +461,7 @@ def test_no_design_of_a_small_grid_vibrates_faster_than_its_bound():
 def half_beam(shape=(30, 10, 1)):
     """Half of a beam on two supports, loaded in the middle of its top."""
     x, y = shape[:2]
-    return StiffnessPart((x, y, 1), shape, [
+    return SolidPart((x, y, 1), shape, [
         {"type": "fixed", "plane": {"x": "min"}, "components": ["x"]},
         {"type": "fixed", "plane": {"y": "min"}, "box": [[x - 1, 0, 0], [x, 0, 1]],
          "components": ["y"]},
@@ -472,7 +473,7 @@ def half_beam(shape=(30, 10, 1)):
 
 @pytest.mark.slow
 def test_a_beam_designed_close_to_its_bound_is_solid_and_joined():
-    o = StiffnessOptimization(half_beam(), "compliance", limits={"volume_fraction": 0.5},
+    o = SolidPartOptimization(half_beam(), "compliance", limits={"volume_fraction": 0.5},
                               filter_radius=1.5, iterations=200)  # fmt: skip
     design = o.run()
     assert design.joins and design.converged
@@ -493,7 +494,7 @@ def test_a_beam_designed_close_to_its_bound_is_solid_and_joined():
 
 
 def test_welds_fill_the_corners_and_loose_voxels_go():
-    o = StiffnessOptimization(half_beam((8, 6, 1)), "compliance",
+    o = SolidPartOptimization(half_beam((8, 6, 1)), "compliance",
                               limits={"volume_fraction": 0.5})  # fmt: skip
     layout = np.zeros((8, 6, 1), dtype=bool)
     layout[:4, 5] = layout[4:, 4] = True
@@ -521,13 +522,13 @@ def test_welds_fill_the_corners_and_loose_voxels_go():
 ])  # fmt: skip
 def test_optimizations_refused(objective, limits, options, message):
     with pytest.raises(ValueError, match=message):
-        StiffnessOptimization(half_beam((8, 6, 1)), objective, limits=limits, **options)
+        SolidPartOptimization(half_beam((8, 6, 1)), objective, limits=limits, **options)
 
 
 # -- the body and the run -------------------------------------------------------------------------
 
 BRACKET = {
-    "stiffness_design": {
+    "solid_part_design": {
         "size": [30, 16, 5],
         "grid": [30, 16, 5],
         "young": 68900,
@@ -559,7 +560,7 @@ def test_a_section_stiffness_design_run_by_morphogen_optimize(tmp_path, capsys):
     text = capsys.readouterr().out
     assert "solid and void: mass" in text and "its smooth body" in text
     out = tmp_path / "out"
-    data = json.loads((out / "stiffness_design.json").read_text(encoding="utf-8"))
+    data = json.loads((out / "solid_part_design.json").read_text(encoding="utf-8"))
     assert data["excess"] <= 0.0 and data["joins"]
     assert data["frequencies"][0] >= 300
     assert data["body"]["mass"] == pytest.approx(data["mass"], rel=0.05)
@@ -576,7 +577,7 @@ def test_the_body_of_a_whole_block_is_the_block_with_its_bore():
 
     if not has_mmg():
         pytest.skip("MMG")
-    o = build_stiffness_design(load_stiffness_config(BRACKET))
+    o = build_solid_part_design(load_solid_part_config(BRACKET))
     design = whole(o)
     mesh = design.body.mesh(2.5, 2)
     areas = {f.name: f.area for f in mesh.body.faces.values()}
@@ -590,12 +591,12 @@ def test_the_body_of_a_whole_block_is_the_block_with_its_bore():
 
 def whole(o):
     """The design that keeps every voxel."""
-    from morphogen.optimization.stiffness import StiffnessDesign
+    from morphogen.optimization.solid_parts.optimizer import SolidPartDesign
 
     part = o.part
     layout = part.inside.copy()
     density = layout.astype(float)
-    return StiffnessDesign(o, layout, density, density, 0.5, o.solved(layout), history={},
+    return SolidPartDesign(o, layout, density, density, 0.5, o.solved(layout), history={},
                            iterations=0, converged=True, time_s=0.0)  # fmt: skip
 
 
@@ -606,10 +607,10 @@ def test_the_cad_body_has_the_true_bores_seats_and_planes(tmp_path):
     if not has_mmg():
         pytest.skip("MMG")
     from morphogen.io.cad import read_cad
-    from morphogen.optimization.stiffness_cad import write_design
+    from morphogen.optimization.solid_parts.cad import write_design
 
     bolt = {"center": [4, 5, 0], "axis": "z"}
-    part = StiffnessPart((16, 10, 6), (16, 10, 6), [
+    part = SolidPart((16, 10, 6), (16, 10, 6), [
         {"type": "fixed", "names": ["bolt"]},
         {"type": "force", "plane": {"x": "max"}, "value": [0, 0, 1]},
     ], young=1.0, poisson=0.3, density=1.0, zones=[
@@ -618,7 +619,7 @@ def test_the_cad_body_has_the_true_bores_seats_and_planes(tmp_path):
         {"type": "void", "name": "bolt", "cylinder": {**bolt, "radius": 1.5, "to": 2}},
         {"type": "void", "beyond": {"point": [16, 5, 2], "normal": [1, 0, 1]}},
     ])  # fmt: skip
-    o = StiffnessOptimization(part, limits={"volume_fraction": 0.9})
+    o = SolidPartOptimization(part, limits={"volume_fraction": 0.9})
     path = write_design(whole(o), tmp_path / "part.step", size=2.0)
     body = read_cad(path, unit="millimeter")
     assert len(body.solids) == 1
@@ -643,7 +644,7 @@ def test_a_cylinder_with_round_ends():
 
 
 def test_corners_close_to_a_tool_are_moved_into_it():
-    from morphogen.optimization.stiffness_cad import _cleared
+    from morphogen.optimization.solid_parts.cad import _cleared
 
     disc = Zone.from_config({"type": "void", "cylinder": {"center": [0, 0, 0], "axis": "z",
                                                           "radius": 2, "from": 0}})  # fmt: skip
@@ -663,10 +664,10 @@ def test_the_cad_body_of_two_parts_joined_by_a_link_and_its_fillets(tmp_path):
     if not has_mmg():
         pytest.skip("MMG")
     from morphogen.io.cad import read_cad
-    from morphogen.optimization.stiffness_cad import Blank, write_design
+    from morphogen.optimization.solid_parts.cad import Blank, write_design
 
     def post(at):  # a foot, a wall on it, and a seat cut by a tool with a round corner
-        part = StiffnessPart((8, 8, 8), (8, 8, 8), [
+        part = SolidPart((8, 8, 8), (8, 8, 8), [
             {"type": "fixed", "plane": {"z": "min"}},
             {"type": "force", "plane": {"x": "min"}, "value": [0, 0, 1]},
         ], young=1.0, poisson=0.3, density=1.0, origin=(at, 0, 0), zones=[
@@ -675,7 +676,7 @@ def test_the_cad_body_of_two_parts_joined_by_a_link_and_its_fillets(tmp_path):
             {"type": "void", "cylinder": {"center": [at + 6, 4, 2], "axis": "z", "radius": 1.5,
                                           "from": 0, "round": 0.5}},
         ])  # fmt: skip
-        design = whole(StiffnessOptimization(part, limits={"volume_fraction": 0.9}))
+        design = whole(SolidPartOptimization(part, limits={"volume_fraction": 0.9}))
         design.layout = part.solid
         design.filtered = part.solid.astype(float)
         design.body._level = 0.0  # (its surfaces on the faces of the voxels)
@@ -703,15 +704,15 @@ def test_the_cad_body_of_two_parts_joined_by_a_link_and_its_fillets(tmp_path):
 def test_the_fillets_leave_no_thin_web_between_two_struts(half, filled):
     """Two struts of radius 1.5 whose axes are 2 ``half`` apart, and fillets of radius 1: the balls
     that touch both from either side leave a web between them, 1.7 or 0.4 thick."""
-    from morphogen.optimization.stiffness_cad import Blank
+    from morphogen.optimization.solid_parts.cad import Blank
 
     axes = [{"center": [8 + side * half, 4, 0], "axis": "z", "radius": 1.5} for side in (-1, 1)]
-    part = StiffnessPart((16, 8, 4), (32, 16, 8), [
+    part = SolidPart((16, 8, 4), (32, 16, 8), [
         {"type": "fixed", "plane": {"z": "min"}},
         {"type": "force", "plane": {"z": "max"}, "value": [0, 0, 1]},
     ], young=1.0, poisson=0.3, density=1.0,
         zones=[{"type": "solid", "cylinder": c} for c in axes])  # fmt: skip
-    design = whole(StiffnessOptimization(part, limits={"volume_fraction": 0.9}))
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 0.9}))
     design.layout = part.solid
     design.filtered = part.solid.astype(float)
     design.body._level = 0.0
@@ -727,7 +728,7 @@ def test_the_fillets_leave_no_thin_web_between_two_struts(half, filled):
 def test_the_slits_of_a_surface_are_filled(half, filled):
     """A bar with a notch 2 deep and 2 ``half`` wide."""
     from morphogen.mesh.surface import SurfaceMesh
-    from morphogen.optimization.stiffness_cad import _without_slits
+    from morphogen.optimization.solid_parts.cad import _without_slits
 
     outline = np.array([[0, 0], [2, 0], [4, 0], [4, 3], [2 + half, 3], [2, 1], [2 - half, 3],
                         [0, 3]])  # fmt: skip
@@ -750,14 +751,14 @@ def test_the_slits_of_a_surface_are_filled(half, filled):
 def test_flakes_thinner_than_a_size_are_taken_off():
     """A block with a flake 0.5 thick on a side and a rib 2 thick on the other, and a zone as thin
     as the flake, which stays."""
-    from morphogen.optimization.stiffness_cad import Blank
+    from morphogen.optimization.solid_parts.cad import Blank
 
     thin = {"type": "solid", "box": [[6, 2, 6], [12, 2.5, 8]]}
-    part = StiffnessPart((12, 8, 8), (24, 16, 16), [
+    part = SolidPart((12, 8, 8), (24, 16, 16), [
         {"type": "fixed", "plane": {"z": "min"}},
         {"type": "force", "plane": {"z": "max"}, "value": [0, 0, 1]},
     ], young=1.0, poisson=0.3, density=1.0, zones=[thin])  # fmt: skip
-    design = whole(StiffnessOptimization(part, limits={"volume_fraction": 0.9}))
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 0.9}))
     x = part.centres()
     block = x[..., 0] < 6
     flake = (np.abs(x[..., 1] - 1.25) < 0.25) & (x[..., 2] < 4)
@@ -775,13 +776,13 @@ def cornered():
     """An L held at its top and pulled down at a bore of its foot: a design whose voxels know
     nothing of the peak in its sharp corner."""
     bore = {"center": [14, 0, 3], "axis": "y"}
-    part = StiffnessPart((17, 4, 17), (17, 4, 17), [
+    part = SolidPart((17, 4, 17), (17, 4, 17), [
         {"type": "fixed", "plane": {"z": "max"}},
     ], young=68900, poisson=0.33, density=2.7e-9, zones=[
         {"type": "solid", "cylinder": {**bore, "radius": 2.9}},
         {"type": "void", "name": "bore", "cylinder": {**bore, "radius": 1.5}},
     ], cases={"down": [{"type": "force", "names": ["bore"], "value": [0, 0, -30]}]})  # fmt: skip
-    design = whole(StiffnessOptimization(part, limits={"volume_fraction": 0.9, "stress": 30},
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 0.9, "stress": 30},
                                          apart=2.0))  # fmt: skip
     x = part.centres()
     design.layout = part.solid | (part.inside & ((x[..., 0] < 5) | (x[..., 2] < 5)))
@@ -797,7 +798,7 @@ def test_the_corner_of_a_part_is_rounded_until_its_stresses_keep_their_limit(tmp
     if not has_mmg():
         pytest.skip("MMG")
     from morphogen.io.cad import read_cad
-    from morphogen.optimization.stiffness_shape import shape_design
+    from morphogen.optimization.solid_parts.shape import shape_design
 
     design = cornered()
     shaped = shape_design(design, tmp_path / "l.step", limits=27.0, rounds=4)
@@ -816,7 +817,7 @@ def test_the_corner_of_a_part_is_rounded_until_its_stresses_keep_their_limit(tmp
 
 
 def test_the_surface_moves_out_where_it_is_hot_and_back_where_it_is_cold():
-    from morphogen.optimization.stiffness_shape import _as_distance, _reshaped
+    from morphogen.optimization.solid_parts.shape import _as_distance, _reshaped
 
     body = _as_distance(cornered().body)
     assert body._level == 0.0
@@ -834,7 +835,7 @@ def test_the_surface_moves_out_where_it_is_hot_and_back_where_it_is_cold():
 
 
 def test_a_body_that_cannot_be_meshed_is_written_again_in_other_triangles(tmp_path, monkeypatch):
-    from morphogen.optimization import stiffness_shape
+    from morphogen.optimization.solid_parts import shape as shaping
 
     sizes, solved = [], []
 
@@ -850,29 +851,29 @@ def test_a_body_that_cannot_be_meshed_is_written_again_in_other_triangles(tmp_pa
         checked = {"stresses": {"down": largest}, "nodes": 1}
         return checked, np.array([[5.0, 2, 5]]), np.array([largest / 32.0]), [7]
 
-    monkeypatch.setattr(stiffness_shape, "write_design", written)
-    monkeypatch.setattr(stiffness_shape._Shaping, "solved", stresses)
-    monkeypatch.setattr(stiffness_shape, "_converted", lambda source, path: None)
+    monkeypatch.setattr(shaping, "write_design", written)
+    monkeypatch.setattr(shaping._Shaping, "solved", stresses)
+    monkeypatch.setattr(shaping, "_converted", lambda source, path: None)
     monkeypatch.setattr("morphogen.io.cad.read_cad", lambda *a, **k: SimpleNamespace(volume=1.0))
     design = cornered()
-    shaped = stiffness_shape.shape_design(design, tmp_path / "l.step", rounds=1, limits=32.0)
+    shaped = shaping.shape_design(design, tmp_path / "l.step", rounds=1, limits=32.0)
     assert sizes == pytest.approx([1.5, 1.35, 1.65, 1.5]) and solved == [None, [7], None, [7]]
     assert not shaped.passed and shaped.stresses == {"down": 33.0}
     assert [r["confirmed"] for r in shaped.rounds] == [True, True]
     sizes[:] = []
-    monkeypatch.setattr(stiffness_shape, "_SIZES", (1.0, 0.9))
+    monkeypatch.setattr(shaping, "_SIZES", (1.0, 0.9))
     with pytest.raises(RuntimeError, match="overlapping"):
-        stiffness_shape.shape_design(design, tmp_path / "l.step", limits=32.0)
+        shaping.shape_design(design, tmp_path / "l.step", limits=32.0)
     with pytest.raises(ValueError, match="finer: between 0 and 1"):
-        stiffness_shape.shape_design(design, tmp_path / "l.step", finer=1.0)
+        shaping.shape_design(design, tmp_path / "l.step", finer=1.0)
     design.optimization.limits.pop("stress")
     with pytest.raises(ValueError, match="the design has none"):
-        stiffness_shape.shape_design(design, tmp_path / "l.step")
+        shaping.shape_design(design, tmp_path / "l.step")
 
 
 def test_the_run_shapes_the_cad_body(tmp_path, capsys, monkeypatch):
-    from morphogen.optimization import stiffness_shape
-    from morphogen.optimization.stiffness_cad import write_design
+    from morphogen.optimization.solid_parts import shape as shaping
+    from morphogen.optimization.solid_parts.cad import write_design
 
     pytest.importorskip("gmsh")
     asked = []
@@ -882,20 +883,22 @@ def test_the_run_shapes_the_cad_body(tmp_path, capsys, monkeypatch):
         write_design(design, path, size=3.0, mesher="stuffing")
         checked = design.body.check(mesh=design.body.mesh(2.0, 1, mesher="stuffing"))
         rounds = [{"mass": 1.0, "stresses": {"down": s}, "confirmed": s < 9} for s in (9.0, 8.0)]
-        return stiffness_shape.ShapedDesign(path, design.body, {"down": 7.0}, 1.5, {"down": 8.0},
+        return shaping.ShapedDesign(path, design.body, {"down": 7.0}, 1.5, {"down": 8.0},
                                             checked, checked, rounds)  # fmt: skip
 
-    monkeypatch.setattr(stiffness_shape, "shape_design", shaped)
+    monkeypatch.setattr(shaping, "shape_design", shaped)
     spec = json.loads(json.dumps(BRACKET))
-    spec["stiffness_design"].update(limits={"stress": 50}, apart=2.0, iterations=3)
-    spec["stiffness_design"]["body"]["shaping"] = {"trim": 0.1, "least": 0.5}
+    spec["solid_part_design"].update(limits={"stress": 50}, apart=2.0, iterations=3)
+    spec["solid_part_design"]["body"]["shaping"] = {"trim": 0.1, "least": 0.5}
+    spec["solid_part_design"]["body"]["buckling"] = True
     spec["outputs"]["body"] = ["stl"]
     (tmp_path / "b.json").write_text(json.dumps(spec), encoding="utf-8")
     assert main(["optimize", str(tmp_path / "b.json"), "-o", str(tmp_path / "out")]) == 0
     text = capsys.readouterr().out
     assert "its CAD body, 1 correction: mass 1.5" in text and "pass their limits" in text
-    assert asked == [{"mesher": "stuffing", "trim": 0.1, "least": 0.5}]
-    data = json.loads((tmp_path / "out" / "stiffness_design.json").read_text(encoding="utf-8"))
+    assert "buckling factor down: " in text
+    assert asked == [{"mesher": "stuffing", "buckling": True, "trim": 0.1, "least": 0.5}]
+    data = json.loads((tmp_path / "out" / "solid_part_design.json").read_text(encoding="utf-8"))
     assert data["shaped"]["stresses"] == {"down": 8.0} and not data["shaped"]["passed"]
     assert "passes" not in data["body"]  # the design is not taken again
     for name in ("b.step", "b.stl"):
@@ -904,30 +907,30 @@ def test_the_run_shapes_the_cad_body(tmp_path, capsys, monkeypatch):
 
 def test_the_run_goes_on_with_finer_voxels(tmp_path):
     spec = json.loads(json.dumps(BRACKET))
-    spec["stiffness_design"].update(finer={"times": 2, "reach": 1.5, "iterations": 3}, body=False)
+    spec["solid_part_design"].update(finer={"times": 2, "reach": 1.5, "iterations": 3}, body=False)
     spec["outputs"] = {"directory": "fine", "image": ["npz"]}
-    design, checked, out = run_stiffness_design(load_stiffness_config(spec, base_dir=tmp_path))
+    design, checked, out = run_solid_part_design(load_solid_part_config(spec, base_dir=tmp_path))
     assert checked is None and out == tmp_path / "fine"
     assert design.part.shape == (60, 32, 10) and design.excess <= 0.0
-    spec["stiffness_design"]["bound"] = True
+    spec["solid_part_design"]["bound"] = True
     with pytest.raises(ConfigError, match="nor with a bound"):
-        load_stiffness_config(spec)
-    del spec["stiffness_design"]["bound"]
-    spec["stiffness_design"]["finer"] = {"times": 0}
+        load_solid_part_config(spec)
+    del spec["solid_part_design"]["bound"]
+    spec["solid_part_design"]["finer"] = {"times": 0}
     with pytest.raises(ConfigError, match="finer: refined"):
-        run_stiffness_design(load_stiffness_config(spec, base_dir=tmp_path))
+        run_solid_part_design(load_solid_part_config(spec, base_dir=tmp_path))
 
 
 def test_voxels_that_touch_no_material_are_left_out(monkeypatch):
     part = cantilever((16, 4, 8), (16.0, 4.0, 8.0))
-    o = StiffnessOptimization(part, limits={"volume_fraction": 0.4})
+    o = SolidPartOptimization(part, limits={"volume_fraction": 0.4})
     rho = np.full(part.shape, 1e-3)
     rho[:, :, :3] = np.linspace(0.4, 1.0, 16)[:, None, None]
     rho[-1] = 0.8  # (the end that bears the load)
     solved = o._solved(rho.ravel())
     assert solved[:, :, :4].all() and solved[-2:].all() and not solved[:14, :, 4:].any()
     found, out = o.analyse(rho, tolerance=(1e-10, 1e-8))
-    monkeypatch.setattr(stiffness, "MOST", 0.0)  # every voxel solved
+    monkeypatch.setattr(optimizer, "MOST", 0.0)  # every voxel solved
     assert np.array_equal(o._solved(rho.ravel()), part.inside)
     whole, complete = o.analyse(rho, tolerance=(1e-10, 1e-8))
     # (stiffer by the voxels of a millionth, four layers on the three of a beam)
@@ -935,7 +938,7 @@ def test_voxels_that_touch_no_material_are_left_out(monkeypatch):
     assert found.compliances[0] > whole.compliances[0]
     assert out["fraction"] == complete["fraction"]
     ours, all_of_them = (r["compliances"][1].reshape(part.shape) for r in (out, complete))
-    held = rho > stiffness.ABSENT
+    held = rho > optimizer.ABSENT
     assert ours[held] == pytest.approx(all_of_them[held], abs=1e-3 * np.abs(all_of_them).max())
     # a load that the dense voxels do not reach: every voxel is solved
     monkeypatch.undo()
@@ -960,7 +963,7 @@ def test_a_part_refined_within_some_of_its_voxels():
 
 def test_a_finer_design_in_a_band_around_a_coarse_one():
     part = cantilever((12, 4, 8), (24.0, 8.0, 16.0), poisson=0.3, young=100.0, density=1.0)
-    o = StiffnessOptimization(part, limits={"volume_fraction": 0.3}, iterations=80)
+    o = SolidPartOptimization(part, limits={"volume_fraction": 0.3}, iterations=80)
     coarse = o.run()
     finer, start = o.finer(coarse, 2, reach=1.0, limits={"mass": coarse.mass}, iterations=12)
     assert finer.part.shape == (24, 8, 16)
@@ -981,7 +984,7 @@ def test_the_body_of_a_design_ends_with_the_band_of_its_voxels():
     band = np.zeros(whole.shape, dtype=bool)
     band[:, 2:6, :6] = True
     part = whole.refined(2, band)
-    o = StiffnessOptimization(part, limits={"volume_fraction": 0.9})
+    o = SolidPartOptimization(part, limits={"volume_fraction": 0.9})
     layout = part.inside.copy()
     filtered = np.where(layout, 1.0, 0.0)
     design = SimpleNamespace(part=part, layout=layout, filtered=filtered, level=0.5, optimization=o)
@@ -999,7 +1002,7 @@ def test_a_design_kept_in_the_volume_of_a_cad_file(tmp_path):
                                          "holes": [{"center": [14, 5], "radius": 3, "axis": "z"}]},
                unit="millimeter")  # fmt: skip
     zones = [Zone.from_config({"type": "void", "outside": "space.step"}, tmp_path)]
-    part = StiffnessPart((24, 14, 6), (24, 14, 6), [
+    part = SolidPart((24, 14, 6), (24, 14, 6), [
         {"type": "fixed", "plane": {"x": "min"}, "box": [[0, 0, 0], [0, 10, 4]]},
         {"type": "force", "box": [[20, 0, 0], [20, 10, 4]], "value": [0, 0, 1]},
     ], young=1.0, poisson=0.3, density=1.0, origin=(0, -2, -1), zones=zones)  # fmt: skip
@@ -1048,23 +1051,24 @@ def test_the_solids_of_a_cad_file_that_touch_are_all_seen(tmp_path):
     ({"zones": [{"type": "solid"}]}, "a shape among"),
     ({"body": {"points": 1}}, "points"),
     ({"body": {"shaping": True}}, "a limit on the stresses"),
+    ({"body": {"buckling": 2}}, "true or false"),
     ({"body": {"shaping": {"points": 1}}, "limits": {"stress": 1}}, "points"),
     ({"objective": "stress"}, "objective"),
     ({"conditions": []}, "a list of conditions"),
 ])  # fmt: skip
 def test_configurations_refused(change, message, tmp_path):
-    spec = {**BRACKET["stiffness_design"], **change}
+    spec = {**BRACKET["solid_part_design"], **change}
     spec = {k: v for k, v in spec.items() if v is not None}
     with pytest.raises(ConfigError, match=message):
-        build_stiffness_design(load_stiffness_config({"stiffness_design": spec},
+        build_solid_part_design(load_solid_part_config({"solid_part_design": spec},
                                                      base_dir=tmp_path))  # fmt: skip
 
 
 def test_the_run_gives_its_design_its_check_and_its_folder(tmp_path):
-    spec = {**BRACKET["stiffness_design"], "body": False, "iterations": 2}
-    cfg = load_stiffness_config({"stiffness_design": spec, "outputs": {"directory": "x"}},
+    spec = {**BRACKET["solid_part_design"], "body": False, "iterations": 2}
+    cfg = load_solid_part_config({"solid_part_design": spec, "outputs": {"directory": "x"}},
                                 base_dir=tmp_path)  # fmt: skip
     seen = []
-    design, checked, folder = run_stiffness_design(cfg, lambda i, rho, value: seen.append(i))
+    design, checked, folder = run_solid_part_design(cfg, lambda i, rho, value: seen.append(i))
     assert checked is None and folder == tmp_path / "x" and seen == [1, 2]
     assert not design.converged and design.iterations == 2

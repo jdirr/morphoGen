@@ -34,18 +34,9 @@
   graded cells, and the certified lower bound of the compliance of every structure of their
   volume; :mod:`morphogen.optimization.heat_parts`, their finite elements (grids, CAD files);
   :mod:`morphogen.optimization.heat_run`, their configuration files (``morphogen optimize``);
-* :mod:`morphogen.optimization.stiffness`: parts designed for their stiffness, their natural
-  frequencies or their mass, solid and void, and the proved bound of every design of their grid;
-  :mod:`morphogen.optimization.stiffness_parts`, their voxels, zones, supports, loads and carried
-  masses; :mod:`morphogen.optimization.multigrid`, the solver;
-  :mod:`morphogen.optimization.stiffness_stress`, the limits on their stresses;
-  :mod:`morphogen.optimization.stiffness_body`, the smooth body of a design, meshed and solved
-  again; :mod:`morphogen.optimization.stiffness_cad`, its CAD body;
-  :mod:`morphogen.optimization.stiffness_shape`, this body corrected from its stresses;
-  :mod:`morphogen.optimization.stiffness_run`, their configuration files;
-* :mod:`morphogen.optimization.stiffness_architecture`: the same parts made of walls or struts
-  turned along what they bear; :mod:`morphogen.optimization.stiffness_drawing`, the walls and the
-  struts themselves, drawn with a least thickness on finer voxels.
+* :mod:`morphogen.optimization.solid_parts`: the topology optimization of solid parts for their
+  stiffness, their strength, their natural frequencies or their mass, from the voxels to a CAD
+  body checked again; :mod:`morphogen.optimization.multigrid`, its solver.
 """
 
 from morphogen.optimization.cell import PeriodicCell
@@ -77,20 +68,20 @@ from morphogen.optimization.morphing import (
     hat_filter,
 )
 from morphogen.optimization.run import load_optimization_config, run_optimization
-from morphogen.optimization.stiffness import (
-    StiffnessBound,
-    StiffnessDesign,
-    StiffnessOptimization,
-)
-from morphogen.optimization.stiffness_architecture import (
+from morphogen.optimization.solid_parts.architecture import (
     ArchitectedDesign,
     ArchitectedOptimization,
     Architecture,
 )
-from morphogen.optimization.stiffness_body import DesignBody
-from morphogen.optimization.stiffness_parts import StiffnessPart, StiffnessState, Zone
-from morphogen.optimization.stiffness_run import load_stiffness_config, run_stiffness_design
-from morphogen.optimization.stiffness_stress import StressLimits
+from morphogen.optimization.solid_parts.body import DesignBody
+from morphogen.optimization.solid_parts.optimizer import (
+    SolidPartBound,
+    SolidPartDesign,
+    SolidPartOptimization,
+)
+from morphogen.optimization.solid_parts.part import SolidPart, SolidPartState, Zone
+from morphogen.optimization.solid_parts.run import load_solid_part_config, run_solid_part_design
+from morphogen.optimization.solid_parts.stress import StressLimits
 from morphogen.optimization.topology import (
     METHODS,
     OBJECTIVES,
@@ -137,11 +128,11 @@ __all__ = [
     "MorphingOptimization",
     "MorphingTarget",
     "PeriodicCell",
-    "StiffnessBound",
-    "StiffnessDesign",
-    "StiffnessOptimization",
-    "StiffnessPart",
-    "StiffnessState",
+    "SolidPart",
+    "SolidPartBound",
+    "SolidPartDesign",
+    "SolidPartOptimization",
+    "SolidPartState",
     "StressLimits",
     "Symmetry",
     "UnitDesign",
@@ -160,12 +151,12 @@ __all__ = [
     "initial_density",
     "load_heat_config",
     "load_optimization_config",
-    "load_stiffness_config",
+    "load_solid_part_config",
     "model_law",
     "optimize_fracture",
     "run_heat_design",
     "run_optimization",
-    "run_stiffness_design",
+    "run_solid_part_design",
     "sample_law",
     "tensor_properties",
     "unit_coverage",

@@ -1,14 +1,14 @@
-"""The final shape of a stiffness design (:mod:`morphogen.optimization.stiffness`): its CAD body
+"""The final shape of a design (:mod:`morphogen.optimization.solid_parts`): its CAD body
 corrected until its own stresses, on a fine mesh, keep their limits.
 
 The voxels of an optimization do not resolve the peaks of the stresses at the surface of the part,
 and the body drawn from them has corners and rims that they know nothing of. :func:`shape_design`
 therefore works on the body alone, as a manufacturer would rework it, in rounds:
 
-1. the CAD body is written (:func:`~morphogen.optimization.stiffness_cad.write_design`): its inner
+1. the CAD body is written (:func:`~morphogen.optimization.solid_parts.cad.write_design`): its inner
    corners rounded, its flakes taken off, the folds of its triangles ironed out;
 2. it is meshed from its file, its faces named again by the zones, and solved
-   (:meth:`~morphogen.optimization.stiffness_body.DesignBody.check`);
+   (:meth:`~morphogen.optimization.solid_parts.body.DesignBody.check`);
 3. where its stresses pass :data:`AIM` of the limits, its surface moves outwards, as a tree grows
    (C. Mattheck, S. Burkhardt, *International Journal of Fatigue* 12 (1990) 185): in the valleys
    the fillet widens, up to the radius of a ball of :data:`BALL` voxels, and elsewhere the part
@@ -39,9 +39,9 @@ import numpy as np
 from scipy import ndimage
 from scipy.spatial import cKDTree
 
-from morphogen.optimization.stiffness import _by_case
-from morphogen.optimization.stiffness_body import DesignBody
-from morphogen.optimization.stiffness_cad import _distance, write_design
+from morphogen.optimization.solid_parts.body import DesignBody
+from morphogen.optimization.solid_parts.cad import _distance, write_design
+from morphogen.optimization.solid_parts.optimizer import _by_case
 
 __all__ = ["ShapedDesign", "shape_design"]
 
@@ -77,7 +77,8 @@ class ShapedDesign:
     whether it ``passed`` (its ``stresses``, the largest of the two meshes, by case, under their
     ``limits``), its ``mass`` (its volume without a density), its checks on the first mesh
     (``checked``) and on the finer one (``confirmed``; None when the first already missed), and
-    what each of the ``rounds`` gave, with the ``place`` of its largest stress."""
+    what each of the ``rounds`` gave, with the ``place`` of its largest stress, and the
+    ``buckling`` of the body by case, when it is asked for."""
 
     path: Path
     body: DesignBody
@@ -87,6 +88,7 @@ class ShapedDesign:
     checked: dict
     confirmed: dict | None
     rounds: list = field(default_factory=list)
+    buckling: dict | None = None
 
     @property
     def passed(self) -> bool:
@@ -95,7 +97,8 @@ class ShapedDesign:
     def summary(self) -> dict:
         return {"design": str(self.path), "passed": self.passed, "limits": self.limits,
                 "mass": self.mass, "stresses": self.stresses, "checked": self.checked,
-                "confirmed": self.confirmed, "rounds": self.rounds}  # fmt: skip
+                "confirmed": self.confirmed, "rounds": self.rounds,
+                **({} if self.buckling is None else {"buckling": self.buckling})}  # fmt: skip
 
 
 def _worst(stresses: dict, limits: dict) -> float:
@@ -249,17 +252,29 @@ class _Shaping:
         ids = np.asarray(cad.face_ids)
         return [k for k in cad.faces if k in set(ids[on].tolist()) - set(ids[~on].tolist())]
 
-    def solved(self, body: DesignBody, cad, high=None):
-        """The check of a body on the mesh of its CAD file, the nodes of its surface and their
-        stresses as shares of the limits, and the faces with the largest; ``high``: these faces, of
-        the first mesh, for the second one."""
+    def mesh(self, body: DesignBody, cad, high=None):
+        """The mesh of a CAD body; ``high``: the faces of the largest stresses on the first one, for
+        the second."""
         from morphogen.io.cad import mesh_cad
 
         size = self.element if high is None else self.finer * self.element
         small = [*self.bores(body, cad), *(high or [])]
         sizes = [(sorted(set(small)), NEAR * size)] if small else []
         with _kernel():
-            mesh = mesh_cad(cad, size=size, order=2, curvature=0, sizes=sizes)
+            return mesh_cad(cad, size=size, order=2, curvature=0, sizes=sizes)
+
+    def buckling(self, body: DesignBody, path: Path) -> dict:
+        """The buckling of the body of a CAD file, by case."""
+        from morphogen.io.cad import read_cad
+
+        mesh = self.mesh(body, read_cad(path, unit="millimeter")).mesh
+        return body._solved(body._named(mesh, _edge(body)), self.solver, True)[0]["buckling"]
+
+    def solved(self, body: DesignBody, cad, high=None):
+        """The check of a body on the mesh of its CAD file, the nodes of its surface and their
+        stresses as shares of the limits, and the faces with the largest; ``high``: these faces, of
+        the first mesh, for the second one."""
+        mesh = self.mesh(body, cad, high)
         checked, fields, counted = body._solved(body._named(mesh.mesh, _edge(body)), self.solver)
         ratios = np.max([fields[f"von_mises_{name}"] / cap for name, cap in self.limits.items()],
                         axis=0)  # fmt: skip
@@ -274,16 +289,17 @@ def shape_design(design, path, *, limits: dict | float | None = None, margin: fl
                  rounds: int = 6, trim: float = 0.0, size: float | None = None,
                  element: float | None = None, finer: float = 0.7, skin: float | None = None,
                  fillet: float | None = None, least: float = 0.0, mesher: str = "auto",
-                 solver: str = "auto") -> ShapedDesign:  # fmt: skip
-    """The CAD body of a stiffness ``design`` (:class:`~morphogen.optimization.stiffness.
-    StiffnessDesign`) in the file ``path`` (STEP, IGES or BREP), corrected until its stresses keep
+                 solver: str = "auto", buckling: bool = False) -> ShapedDesign:  # fmt: skip
+    """The CAD body of a stiffness ``design`` (:class:`~morphogen.optimization.solid_parts.
+    SolidPartDesign`) in the file ``path`` (STEP, IGES or BREP), corrected until its stresses keep
     their ``limits`` (by case, or one for all; those of the design by default) by a ``margin``, a
     share of them, on two meshes (see the module): a :class:`ShapedDesign`. ``rounds``: how many
     corrections, at most; ``trim``: how far the surface goes back where the stresses are small, in
     voxels, in the first round, and less in each of the next (0: nowhere). ``element``: the largest
     elements of the first mesh (two voxels by default), ``finer`` the share of them in the second.
     ``size``, ``skin``, ``fillet`` (a voxel by default), ``least`` and ``mesher`` are those of
-    :func:`~morphogen.optimization.stiffness_cad.write_design`."""
+    :func:`~morphogen.optimization.solid_parts.cad.write_design`; ``buckling``: the buckling
+    factors of the body that is kept, by case (the corrections do not follow them)."""
     body = design if isinstance(design, DesignBody) else design.body
     part, edge, path = body.part, _edge(body), Path(path)
     if limits is None:
@@ -321,8 +337,9 @@ def shape_design(design, path, *, limits: dict | float | None = None, margin: fl
             body = _reshaped(body, found["points"], ratios, less, least)
         found = best[1]
         _converted(found["path"], path)
+        bent = work.buckling(found["body"], found["path"]) if buckling else None
     return ShapedDesign(path, found["body"], limits, found["mass"], found["stresses"],
-                        found["checked"], found["confirmed"], tried)  # fmt: skip
+                        found["checked"], found["confirmed"], tried, bent)  # fmt: skip
 
 
 def _converted(source: Path, path: Path) -> None:

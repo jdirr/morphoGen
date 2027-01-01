@@ -123,6 +123,15 @@ bolts that carries 0.5 kg, 40 mm above its plate)::
         - {type: fixed, cylinder: {center: [5, 5, 0], axis: z, radius: 2.25}}
         - {type: fixed, cylinder: {center: [55, 5, 0], axis: z, radius: 2.25}}
         - {type: mass, value: 5.0e-4, at: [30, 20, 40], plane: {z: max}}
+
+**Buckling.** ``buckling: 4`` computes the four factors nearest to zero by which the loads can
+grow before the part gives way sideways (:mod:`morphogen.structures.buckling`), beside the static
+analysis: a slender part may do so well before its solid yields. Results: ``buckling`` in
+``structure.json`` (``factors``, a negative one for the loads reversed; ``critical``, the smallest
+positive one, below 1 when the part buckles under its loads; ``places``, the point that moves the
+most in each shape) and the shapes ``structure_buckling.vtu``; the ``solvers`` abaqus and
+calculix get its file too (``structure_calculix_buckling.inp``), and ``run: [calculix]``
+compares the smallest (``calculix_buckling``). Meshes of order 2, as above.
         - {type: gravity, value: [0, 0, -98100]}          # 10 g on the part and the mass
 
 ``solver: {method: feti}`` cuts the mesh into subdomains (:mod:`morphogen.structures.domains`):
@@ -152,7 +161,8 @@ from morphogen.config import ConfigError, _check_keys, read_config_file
 
 #: The keys of the section ``structure`` and of its parts
 SECTION = {"part", "unit", "file_unit", "angle", "mesh", "material", "materials", "conditions",
-           "solver", "local", "fill", "integration", "thermal", "grains", "modes"}  # fmt: skip
+           "solver", "local", "fill", "integration", "thermal", "grains", "modes",
+           "buckling"}  # fmt: skip
 MESH = {"size", "order", "min_size", "curvature", "optimize"}
 MATERIAL = {"architecture", "stiffness", "density", "rotation", "units", "name", "expansion",
             "conductivity", "capacity", "polycrystal"}  # fmt: skip
@@ -201,6 +211,7 @@ class StructureConfig:
     thermal: dict | None = None
     grains: dict | None = None
     modes: int | None = None
+    buckling: int | None = None
 
 
 def _library_strength(spec, units) -> float | None:
@@ -377,6 +388,10 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
     if modes is not None:
         if isinstance(modes, bool) or not isinstance(modes, int) or modes < 1:
             raise ConfigError("structure.modes: the number of natural frequencies")
+    buckling = sec.get("buckling")
+    if buckling is not None and (isinstance(buckling, bool) or not isinstance(buckling, int)
+                                 or buckling < 1):  # fmt: skip
+        raise ConfigError("structure.buckling: the number of buckling factors")
     if not conditions and thermal is None and modes is None:
         raise ConfigError("structure.conditions: the supports and loads of the part (or "
                           "thermal: the conduction of heat in it)")  # fmt: skip
@@ -444,7 +459,7 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
                            directory=directory, fields=fields, solvers=solvers,
                            name=str(out.get("name", "structure")), base=base,
                            source=data, run=runs, thermal=thermal, grains=grains,
-                           modes=modes)  # fmt: skip
+                           modes=modes, buckling=buckling)  # fmt: skip
 
 
 def _resolve_orientations(spec: dict, base: Path) -> None:
@@ -602,7 +617,12 @@ def run_structure(
     (:func:`~morphogen.structures.domains.run_on_ranks`), each on ``threads`` threads."""
     from morphogen import __version__
     from morphogen.io.cad import mesh_cad, read_cad, shape_step
-    from morphogen.structures.exports import modes_with_calculix, write_abaqus
+    from morphogen.structures.buckling import buckling_factors
+    from morphogen.structures.exports import (
+        buckling_with_calculix,
+        modes_with_calculix,
+        write_abaqus,
+    )
     from morphogen.structures.problem import StructuralProblem
     from morphogen.structures.vibration import natural_modes
 
@@ -698,6 +718,26 @@ def run_structure(
             say("the natural frequencies by CalculiX")
             theirs = modes_with_calculix(modes, outdir / "calculix", name=f"{cfg.name}_modes")
             summary["calculix_modes"] = theirs.summary()
+    if cfg.buckling is not None:
+        if not loaded:
+            raise ValueError("structure.buckling: a part that is loaded")
+        say("the buckling factors")
+        method = cfg.solver.get("method", "auto")
+        bent = buckling_factors(
+            problem, cfg.buckling, solver="auto" if method == "feti" else method
+        )
+        summary["buckling"] = bent.summary()
+        if "vtu" in cfg.fields:
+            files["buckling"] = str(bent.write_vtu(outdir / f"{cfg.name}_buckling.vtu"))
+        for solver in cfg.solvers:
+            if solver != "code_aster":
+                target = outdir / f"{cfg.name}_{solver}_buckling.inp"
+                files[f"{solver}_buckling"] = str(write_abaqus(target, problem, flavour=solver,
+                                                               buckling=cfg.buckling))  # fmt: skip
+        if "calculix" in cfg.run and bent.critical is not None:
+            say("the buckling factors by CalculiX")
+            theirs = buckling_with_calculix(bent, outdir / "calculix", name=f"{cfg.name}_buckling")
+            summary["calculix_buckling"] = theirs.summary()
     if loaded or cfg.modes is None:
         _solve(cfg, problem, comm, threads, grains, outdir, files, summary, say)
     _fill(cfg, problem.materials, body, outdir, files, summary, say)

@@ -191,7 +191,7 @@ STAGES: tuple[Stage, ...] = (
           "the benchmarks that compare codes, the analysis of parts checked on published "
           "references, brackets checked against the rules of a challenge",
           ("export", "amitex", "calculix", "code-aster", "opensg", "openfoam", "cad",
-           "benchmark", "verify", "t2s"),
+           "benchmark", "verify", "text-to-structure"),
           "share"),
     Stage("studies", "Run studies and gather their results",
           "split runs and job arrays, their status and merge, RVE scaling laws, databases "

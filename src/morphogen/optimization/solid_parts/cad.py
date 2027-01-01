@@ -1,19 +1,20 @@
-"""The CAD body of a stiffness design (:mod:`morphogen.optimization.stiffness`): the design as a
+"""The CAD body of a design (:mod:`morphogen.optimization.solid_parts`): the design as a
 solid whose bores, seats and mounting planes are true cylinders and planes.
 
 **The blank** (:class:`Blank`) is the smooth body of the design
-(:class:`~morphogen.optimization.stiffness_body.DesignBody`) before anything is cut in it: the
+(:class:`~morphogen.optimization.solid_parts.body.DesignBody`) before anything is cut in it: the
 design goes on through the void zones that follow its solid ones, and beyond the faces of the box,
 and the solid zones are thicker by a ``skin``. Its surface is that of a mesh of tetrahedra fitted to
 it, written as plane triangles.
 
 **The tools** then cut it in the CAD kernel, as a machine would the rough part: the faces of the box
 it passes, and the void zones, each with its own shape. What they leave are the exact planes and
-cylinders of the zones, that CAD programs and :func:`morphogen.interop.t2s.check_design` recognize
-(a bore cut in triangles that follow it would leave slivers along its edges; here the tools only
-cross them, and a corner of the triangles that is close to the surface of a tool is moved into it
-first, by two fifths of a voxel at most: a cut beside it would leave a tiny face). A solid zone that
-comes after a void one is joined with its own shape as well.
+cylinders of the zones, that CAD programs and
+:func:`morphogen.interop.text_to_structure.check_design` recognize (a bore cut in triangles that
+follow it would leave slivers along its edges; here the tools only cross them, and a corner of the
+triangles that is close to the surface of a tool is moved into it first, by two fifths of a voxel at
+most: a cut beside it would leave a tiny face). A solid zone that comes after a void one is joined
+with its own shape as well.
 
 **What is smoothed before** (:func:`write_design`): inner corners are rounded to the radius of a
 ball (``fillet``), flakes and spikes thinner than ``least`` are taken off, and the folds of the
@@ -32,7 +33,7 @@ import numpy as np
 from scipy import ndimage
 
 from morphogen.mesh.surface import SurfaceMesh
-from morphogen.optimization.stiffness_body import DesignBody
+from morphogen.optimization.solid_parts.body import DesignBody
 
 __all__ = ["Blank", "write_design"]
 
@@ -377,20 +378,20 @@ def write_design(design, path, *, size: float | None = None, skin: float | None 
                  fillet: float = 0.0, least: float = 0.0, iron: bool = False, joined=(),
                  mesher: str = "auto") -> Path:  # fmt: skip
     """The CAD body (see the module) of a stiffness ``design``
-    (:class:`~morphogen.optimization.stiffness.StiffnessDesign`, or its
-    :class:`~morphogen.optimization.stiffness_body.DesignBody`), or of several made one, in the
+    (:class:`~morphogen.optimization.solid_parts.optimizer.SolidPartDesign`, or its
+    :class:`~morphogen.optimization.solid_parts.body.DesignBody`), or of several made one, in the
     file ``path`` (STEP, IGES or BREP, in millimetres). ``size``: the largest triangle of its smooth
     surface (1.5 voxels by default); ``skin``: the extra thickness of the solid zones, a length;
     ``fillet``: the least radius of the inner corners of the smooth surface (those that the tools
     leave have that of the ``round`` cylinders among the zones); ``least``: the least thickness of
     the design between the solid zones, which what is thinner leaves; ``iron``: whether the folds
     of the surface are ironed out (:func:`morphogen.mesh.folds.ironed`);
-    ``joined``: solid zones (:class:`~morphogen.optimization.stiffness_parts.Zone` or their
+    ``joined``: solid zones (:class:`~morphogen.optimization.solid_parts.part.Zone` or their
     mappings) joined to it at the end, such as the links between the parts of a bracket designed
     one by one; ``mesher``: that of the smooth surface
-    (:meth:`~morphogen.optimization.stiffness_body.DesignBody.mesh`)."""
+    (:meth:`~morphogen.optimization.solid_parts.body.DesignBody.mesh`)."""
     from morphogen.io.cad import _finish_step, _session, _write_shapes
-    from morphogen.optimization.stiffness_parts import Zone
+    from morphogen.optimization.solid_parts.part import Zone
 
     designs = list(design) if isinstance(design, (list, tuple)) else [design]
     bodies = [d if isinstance(d, DesignBody) else d.body for d in designs]

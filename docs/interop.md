@@ -463,19 +463,20 @@ same results as morphoGen's own solver.
 ## The brackets of NASA's Text-to-Structure challenge
 
 The [Text-to-Structure Design Challenge](https://github.com/nasa/T2S) of NASA Goddard publishes
-problems of spacecraft brackets: bolts that fix them, components to carry, volumes to keep out
-of, and limits of stress, frequency and mass. `morphogen t2s` reads a problem, and checks a
-design (a STEP file in the frame of the problem) against the requirements by the conventions
-of the challenge ([theory notes](theory.md) §446):
+problems of spacecraft brackets: bolts that fix them, components to carry, volumes to keep out of,
+and limits of stress, frequency and mass. `morphogen text-to-structure` reads a problem, and
+checks a design (a STEP file in the frame of the problem) against the requirements by the
+conventions of the challenge ([theory notes](theory.md) §446):
 
 ```bash
-morphogen t2s cases/A65                          # its bolts, components and limits
-morphogen t2s cases/A65 design.step --geometry   # the volumes, the bores, the mass (1 s)
-morphogen t2s cases/A65 design.step -o checked   # the stresses and the frequencies too
+morphogen text-to-structure cases/A65                          # its bolts, components and limits
+morphogen text-to-structure cases/A65 design.step --geometry   # the volumes, the bores, the mass (1 s)
+morphogen text-to-structure cases/A65 design.step -o checked   # the stresses and the frequencies too
+morphogen text-to-structure cases/A65 design.step --buckling   # and the buckling factors
 ```
 
 ```python
-from morphogen.interop.t2s import check_design, read_problem
+from morphogen.interop.text_to_structure import check_design, read_problem
 
 problem = read_problem("cases/A65")
 check = check_design(problem, "design.step", size=2.0)
@@ -488,19 +489,22 @@ check.write("checked", team="A University: A. Name", method="5-axis milling")
 `checked/results.json` holds the numbers that a submission asks for, to be read over by its
 author; nothing is sent. `fields.vtu` holds the displacements, the von Mises stresses and the
 modes for ParaView. Whether the part can be made by the method named (M7) is not checked.
+`--buckling` (`check_design(..., buckling=True)`) adds the factors by which the loads of each case can
+grow before the design buckles. No requirement asks for them, but the rules give credit for 2 at least.
 
 `design_part` makes the part to design of a problem, a box of voxels where the bosses of the bolts
 are solid, and their bores, the ways of their heads and the obstacles void
-([parts designed for their stiffness](design.md#parts-designed-for-their-stiffness)):
+([topology optimization of solid parts](design.md#topology-optimization-of-solid-parts)). It is
+[`bolted_part`](design.md#parts-held-and-loaded-by-bolts) with the bolts of the problem:
 
 ```python
-from morphogen.interop.t2s import design_part
-from morphogen.optimization import StiffnessOptimization
-from morphogen.optimization.stiffness_cad import write_design
+from morphogen.interop.text_to_structure import design_part
+from morphogen.optimization import SolidPartOptimization
+from morphogen.optimization.solid_parts.cad import write_design
 
 part = design_part(problem, voxel=1.5, depth=17.5, loads=False)
 floor = 1.02 * problem.min_frequency  # a margin over the limit
-design = StiffnessOptimization(part, "mass", limits={"frequency": floor}).run()
+design = SolidPartOptimization(part, "mass", limits={"frequency": floor}).run()
 write_design(design, "shape.step")
 ```
 
@@ -525,7 +529,7 @@ for screw, bore in (("CF1", "TL1"), ("CF2", "TL2"), ("CF3", "TL4"), ("CF4", "TL3
         fillet=0.7,
         depth={**{f"CF{k}": 1.0 for k in range(1, 5)}, **{f"TL{k}": 5.3 for k in range(1, 5)}},
     )
-    coarse = StiffnessOptimization(tab, "mass", limits={"stress": problem.allowed_stress}).run()
+    coarse = SolidPartOptimization(tab, "mass", limits={"stress": problem.allowed_stress}).run()
     finer, start = coarse.optimization.finer(coarse, times=2)
     designs.append(finer.run(start=start))
 write_design(designs, "a29.step", fillet=0.6, joined=links)  # boxes: {"type": "solid", "box": ...}
@@ -538,7 +542,7 @@ voxels at the corners of members one or two voxels wide.
 keep their limits, before the tabs are joined:
 
 ```python
-from morphogen.optimization.stiffness_shape import shape_design
+from morphogen.optimization.solid_parts.shape import shape_design
 
 tabs = [shape_design(d, f"tab_{k}.step", least=0.5) for k, d in enumerate(designs)]
 write_design([t.body for t in tabs], "a29.step", fillet=0.6, least=0.5, iron=True, joined=links)

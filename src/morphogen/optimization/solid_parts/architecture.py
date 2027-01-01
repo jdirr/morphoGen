@@ -27,13 +27,13 @@ multipliers). The frames tried are that of the voxel, the principal directions o
 each field and those of ``Σ w σ²``; the shares come from ``mᵢ ← mᵢ ⟨Pᵢ, A⁻¹ Σ w σσᵀ A⁻¹⟩^½``, scaled
 to a sum of 1. These steps never make the part less stiff.
 
-**The densities** are those of :mod:`morphogen.optimization.stiffness` (the same objectives and
+**The densities** are those of :mod:`morphogen.optimization.solid_parts` (the same objectives and
 limits, but for the stresses; the same optimizer), without a penalty or a projection. The bound of
-that module (:meth:`~morphogen.optimization.stiffness.StiffnessOptimization.bound`), for voxels as
-stiff as their share of the solid, holds for these parts too: nothing is stiffer.
+that module (:meth:`~morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.bound`), for
+voxels as stiff as their share of the solid, holds for these parts too: nothing is stiffer.
 
 What comes out is a map of densities, shares and frames. :mod:`morphogen.optimization.
-stiffness_drawing` draws the walls and the struts themselves.
+solid_parts.drawing` draws the walls and the struts themselves.
 """
 
 from __future__ import annotations
@@ -47,14 +47,14 @@ import numpy as np
 from numba import njit, prange
 
 from morphogen.optimization.multigrid import CORNERS, GAUSS, _brick_law, _brick_strains
-from morphogen.optimization.stiffness import (
+from morphogen.optimization.solid_parts.optimizer import (
     CLOSE,
     ROUGH,
-    StiffnessBound,
-    StiffnessOptimization,
+    SolidPartBound,
+    SolidPartOptimization,
     _Steps,
 )
-from morphogen.optimization.stiffness_parts import StiffnessPart, StiffnessState
+from morphogen.optimization.solid_parts.part import SolidPart, SolidPartState
 from morphogen.settings import without_blas_threads
 from morphogen.stopping import checkpoint
 
@@ -252,7 +252,7 @@ class _Bricks:
     """The matrices of the voxels of a part from their stiffnesses, and the moments of their
     strains."""
 
-    def __init__(self, part: StiffnessPart):
+    def __init__(self, part: SolidPart):
         h = np.asarray(part.spacing)
         self.weight = part.voxel / 8.0
         self.strains = np.array([_brick_strains(h, p) for p in GAUSS])  # (8, 6, 33)
@@ -289,20 +289,20 @@ class _Fields:
     """A part of an architecture solved: its ``state`` and, on the voxels of the part, the moments
     of the strains of its cases and of its modes, and the ``stiffness`` of the voxels."""
 
-    state: StiffnessState
+    state: SolidPartState
     moments: list
     stiffness: np.ndarray
     shares: np.ndarray
     frames: np.ndarray
 
 
-class ArchitectedOptimization(StiffnessOptimization):
+class ArchitectedOptimization(SolidPartOptimization):
     """The design of a ``part`` whose voxels hold an ``architecture``, ``"walls"`` or ``"struts"``
     (see the module), for an ``objective`` under ``limits``; the options are those of
-    :class:`~morphogen.optimization.stiffness.StiffnessOptimization` that keep a sense. Its
-    ``filter_radius`` (1.5 voxels by default) only smooths the densities."""
+    :class:`~morphogen.optimization.solid_parts.optimizer.SolidPartOptimization` that keep a sense.
+    Its ``filter_radius`` (1.5 voxels by default) only smooths the densities."""
 
-    def __init__(self, part: StiffnessPart, objective: str = "compliance", *, limits: dict,
+    def __init__(self, part: SolidPart, objective: str = "compliance", *, limits: dict,
                  architecture: str = "walls", weights: dict | None = None,
                  filter_radius: float | None = None, symmetry: str = "", modes: int = 4,
                  iterations: int = 150, tolerance: float = 1e-3,
@@ -328,8 +328,8 @@ class ArchitectedOptimization(StiffnessOptimization):
 
     def solve_with(self, density, shares, frames, start=None, tolerance=ROUGH):
         """The part of an architecture solved: its fields (:class:`_Fields`) and the values and the
-        gradients of the responses, as :meth:`~morphogen.optimization.stiffness.
-        StiffnessOptimization.analyse` gives them."""
+        gradients of the responses, as :meth:`~morphogen.optimization.solid_parts.
+        SolidPartOptimization.analyse` gives them."""
         part = self.part
         rho = np.asarray(density, dtype=float).ravel()
         inside, solid = part.inside.ravel(), part.solid.ravel()
@@ -480,16 +480,16 @@ class ArchitectedDesign:
     density: np.ndarray = field(repr=False)
     shares: np.ndarray = field(repr=False)
     frames: np.ndarray = field(repr=False)
-    state: StiffnessState = field(repr=False)
+    state: SolidPartState = field(repr=False)
     history: dict = field(default_factory=dict, repr=False)
     iterations: int = 0
     converged: bool = False
     time_s: float = 0.0
     #: What no design on this grid can do better than (:meth:`certify`)
-    bound: StiffnessBound | None = None
+    bound: SolidPartBound | None = None
 
     @property
-    def part(self) -> StiffnessPart:
+    def part(self) -> SolidPart:
         return self.optimization.part
 
     @property
@@ -521,9 +521,9 @@ class ArchitectedDesign:
         """The worst of the limits, relative: negative or zero when all are met."""
         return self.optimization.excess(self.state, self.density)
 
-    def certify(self, **options) -> StiffnessBound:
-        """The bound of every design (:meth:`~morphogen.optimization.stiffness.
-        StiffnessOptimization.bound`), kept in ``bound``."""
+    def certify(self, **options) -> SolidPartBound:
+        """The bound of every design (:meth:`~morphogen.optimization.solid_parts.
+        SolidPartOptimization.bound`), kept in ``bound``."""
         self.bound = self.optimization.bound(**options)
         return self.bound
 
@@ -536,9 +536,9 @@ class ArchitectedDesign:
         return 1.0 - ratio if self.optimization.objective == "frequency" else ratio - 1.0
 
     def draw(self, **options):
-        """Its walls or its struts, drawn (:func:`morphogen.optimization.stiffness_drawing.
+        """Its walls or its struts, drawn (:func:`morphogen.optimization.solid_parts.drawing.
         draw`)."""
-        from morphogen.optimization.stiffness_drawing import draw
+        from morphogen.optimization.solid_parts.drawing import draw
 
         return draw(self, **options)
 

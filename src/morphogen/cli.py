@@ -3033,12 +3033,12 @@ def cmd_heat_design(args) -> int:
     return 0
 
 
-def cmd_stiffness_design(args) -> int:
+def cmd_solid_part_design(args) -> int:
     """The design of a part for its stiffness from a configuration file (a section
-    ``stiffness_design``)."""
-    from morphogen.optimization.stiffness_run import load_stiffness_config, run_stiffness_design
+    ``solid_part_design``)."""
+    from morphogen.optimization.solid_parts.run import load_solid_part_config, run_solid_part_design
 
-    cfg = load_stiffness_config(args.config)
+    cfg = load_solid_part_config(args.config)
     if args.output is not None:
         cfg.directory = Path(args.output)
 
@@ -3054,11 +3054,18 @@ def cmd_stiffness_design(args) -> int:
             parts += [f"largest stress {name} {s:.6g}" for name, s in data["stresses"].items()]
         return "; ".join(parts)
 
+    def bent(data) -> None:
+        for name, b in (data.get("buckling") or {}).items():
+            kinds = (("critical", ""), ("reversed", " with its loads reversed"))
+            words = [f"{b[k]:.4g}{more}" for k, more in kinds if b[k]]
+            below = b["critical"] is not None and b["critical"] <= 1.0
+            print(f"buckling factor {name}: {', '.join(words)}" + below * " (IT BUCKLES)")
+
     limited = "stress" in cfg.design["limits"]
-    design, checked, outdir = run_stiffness_design(cfg, callback=progress)
+    design, checked, outdir = run_solid_part_design(cfg, callback=progress)
     print(f"results written to {outdir}")
     if cfg.architecture is not None:
-        path = outdir / "stiffness_design.json"
+        path = outdir / "solid_part_design.json"
         first = json.loads(path.read_text(encoding="utf-8"))["architecture"]
         kind = first["optimization"]["architecture"]
         print(f"voxels of oriented {kind}, before their drawing: {told(first)}")
@@ -3082,12 +3089,14 @@ def cmd_stiffness_design(args) -> int:
         print(f"its smooth body, {checked['nodes']} nodes: {told(checked)}")
         if checked["excess"] > 1e-3:
             print(f"the body misses a limit by {checked['excess']:.2%}")
+        bent(checked)
     if cfg.shaping is not None:
-        path = outdir / "stiffness_design.json"
+        path = outdir / "solid_part_design.json"
         shaped = json.loads(path.read_text(encoding="utf-8"))["shaped"]
         found = {**shaped["checked"], "mass": shaped["mass"], "stresses": shaped["stresses"]}
         corrections = len(shaped["rounds"]) - 1
         print(f"its CAD body, {corrections} correction{'s' * (corrections != 1)}: {told(found)}")
+        bent(shaped)
         if not shaped["passed"]:
             print("its stresses pass their limits")
     return 0
@@ -3104,8 +3113,8 @@ def cmd_optimize(args) -> int:
         return cmd_fracture_design(args)
     if "heat_design" in data:
         return cmd_heat_design(args)
-    if "stiffness_design" in data:
-        return cmd_stiffness_design(args)
+    if "solid_part_design" in data:
+        return cmd_solid_part_design(args)
     cfg = load_optimization_config(args.config)
     if args.output is not None:
         cfg.directory = Path(args.output)
@@ -3971,6 +3980,16 @@ def cmd_structure(args) -> int:
     if "calculix_modes" in summary:
         print("  by CalculiX: largest relative difference "
               f"{summary['calculix_modes']['difference']:.2g}")  # fmt: skip
+    if "buckling" in summary:
+        b = summary["buckling"]
+        print(f"buckling factors of the loads: {', '.join(f'{f:.5g}' for f in b['factors'])}"
+              + (" (negative: of the loads reversed)" if b["reversed"] else ""))  # fmt: skip
+        if b["critical"] is not None and b["critical"] <= 1.0:
+            at = ", ".join(f"{v:.5g}" for v in b["places"][b["factors"].index(b["critical"])])
+            print(f"  THE PART BUCKLES under its loads, the most at ({at})")
+    if "calculix_buckling" in summary:
+        print("  by CalculiX: relative difference "
+              f"{summary['calculix_buckling']['difference']:.2g}")  # fmt: skip
     if r is not None:
         _print_static(summary, r)
     if "fill" in summary:
@@ -4047,12 +4066,12 @@ def cmd_verify(args) -> int:
     return 0 if all(r.passed for r in results) else 1
 
 
-def cmd_t2s(args) -> int:
+def cmd_text_to_structure(args) -> int:
     """A problem of NASA's Text-to-Structure Design Challenge, or a design checked against its
-    requirements (:mod:`morphogen.interop.t2s`). The exit status is 1 when a requirement that
-    was checked is not met."""
+    requirements (:mod:`morphogen.interop.text_to_structure`). The exit status is 1 when a
+    requirement that was checked is not met."""
     from morphogen import settings
-    from morphogen.interop.t2s import check_design, read_problem
+    from morphogen.interop.text_to_structure import check_design, read_problem
 
     problem = read_problem(args.problem)
     if not args.design:
@@ -4087,6 +4106,7 @@ def cmd_t2s(args) -> int:
         solver=args.solver,
         modes=args.modes,
         analysis=not args.geometry,
+        buckling=args.buckling,
     )
     written = []
     if args.output:
@@ -4107,6 +4127,12 @@ def cmd_t2s(args) -> int:
         words = {True: "met", False: "NOT MET", None: "not checked"}
         for name, r in check.requirements.items():
             print(f"  {name} {words[r['passed']]}: {r['text']}")
+        if check.buckling:
+            cases = "; ".join(f"{k} {', '.join(f'{v:.4g}' for v in b.factors)}"
+                              for k, b in check.buckling.items())  # fmt: skip
+            least = check.buckling_factor
+            print(f"  buckling factor {least:.4g} (2 at least gives credit; by load case, negative "
+                  f"for the load reversed: {cases})")  # fmt: skip
         print("  M7 (that it can be made by the method named) is for its designer to show")
         for path in written:
             print(f"written: {path}")
@@ -6393,7 +6419,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "config",
         help="configuration file with an 'optimization', 'fracture_design', 'heat_design' or "
-        "'stiffness_design' section",
+        "'solid_part_design' section",
     )
     p.add_argument("-o", "--output", help="output directory (overrides outputs.directory)")
     p.add_argument("--seed", type=int, help="seed (random initial designs)")
@@ -6762,7 +6788,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_verify)
 
     p = sub.add_parser(
-        "t2s",
+        "text-to-structure",
         help="a problem of the Text-to-Structure Design Challenge of NASA (spacecraft "
         "brackets): its bolts and limits, or a design in STEP checked against its "
         "requirements (stress, frequency, mass, obstacles, interfaces, installation)",
@@ -6776,6 +6802,9 @@ def build_parser() -> argparse.ArgumentParser:
                         "(default: 0.15, as the rules ask at the fixed bores)")  # fmt: skip
     p.add_argument("--solver", choices=("auto", "direct", "amg", "cg"), default="auto")
     p.add_argument("--modes", type=int, default=3, help="natural frequencies (default 3)")
+    p.add_argument("--buckling", action="store_true",
+                   help="the buckling factors of the load cases too (the rules give credit for 2 "
+                        "at least)")  # fmt: skip
     p.add_argument("--geometry", action="store_true", help="the geometry and the mass only")
     p.add_argument("--team", default="", help="results.json: institution and lead author")
     p.add_argument("--method", default="", help="results.json: the manufacturing method")
@@ -6785,7 +6814,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-o", "--output", help="folder of check.json, results.json and fields.vtu")
     p.add_argument("--threads", type=int, help="number of threads")
     p.add_argument("--json", action="store_true", help="print the check as JSON")
-    p.set_defaults(func=cmd_t2s)
+    p.set_defaults(func=cmd_text_to_structure)
 
     p = sub.add_parser(
         "calculix",

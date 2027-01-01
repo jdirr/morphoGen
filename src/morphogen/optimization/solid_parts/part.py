@@ -1,8 +1,8 @@
-"""The parts designed for their stiffness (:mod:`morphogen.optimization.stiffness`): a box cut
+"""The parts designed for their stiffness (:mod:`morphogen.optimization.solid_parts`): a box cut
 into voxels, where the material may go, must go or may not go, what holds the part, the loads
 of its cases and the masses that it carries.
 
-**The grid** (:class:`StiffnessPart`): bricks of 8 nodes with incompatible modes, of an
+**The grid** (:class:`SolidPart`): bricks of 8 nodes with incompatible modes, of an
 isotropic solid (:mod:`morphogen.optimization.multigrid`). A layer of one voxel already bends
 as a beam, but a voxel is a coarse drawing of a bore or of an oblique face: the design ends on
 a finer mesh of its own shape.
@@ -23,7 +23,7 @@ load; ``mass`` is carried, joined as in :mod:`morphogen.structures.connections`.
 bear a load or a mass are kept solid: there would be nothing to load otherwise. The loads may
 come in several ``cases``, each solved apart; those among the conditions act in all of them.
 Voxels that nothing joins to the supports, such as a pocket that an obstacle cuts off, are left
-out of the part (:attr:`StiffnessPart.loose` counts them).
+out of the part (:attr:`SolidPart.loose` counts them).
 
 **Units.** Any consistent ones: with MPa, mm and t/mm³, forces are in newtons, masses in tonnes
 and frequencies in hertz.
@@ -47,7 +47,7 @@ from morphogen.settings import without_blas_threads
 from morphogen.structures.conditions import PLANE_TOLERANCE, Condition, _in_box, _on_plane
 from morphogen.structures.connections import connect
 
-__all__ = ["StiffnessPart", "StiffnessState", "Zone"]
+__all__ = ["SolidPart", "SolidPartState", "Zone"]
 
 log = logging.getLogger("morphogen")
 
@@ -239,12 +239,12 @@ class Zone:
 
 
 @dataclass
-class StiffnessState:
-    """A part solved (:meth:`StiffnessPart.solve`): the ``displacements`` of its cases (n x 3 x
+class SolidPartState:
+    """A part solved (:meth:`SolidPart.solve`): the ``displacements`` of its cases (n x 3 x
     c), their ``compliances`` (the work of the loads), the ``frequencies`` and the ``shapes``
     of its lowest modes (n x 3 x m, of unit mass); the ``iterations`` of the solutions."""
 
-    part: StiffnessPart = field(repr=False)
+    part: SolidPart = field(repr=False)
     loads: np.ndarray = field(repr=False)
     displacements: np.ndarray = field(repr=False)
     compliances: np.ndarray
@@ -253,7 +253,7 @@ class StiffnessState:
     iterations: dict = field(default_factory=dict)
 
 
-class StiffnessPart:
+class SolidPart:
     """A box of edges ``size`` from its lower corner ``origin``, cut into ``shape`` voxels of a
     solid of ``young`` modulus, ``poisson`` ratio and ``density`` (see the module), with its
     ``zones`` (:class:`Zone` or their mappings), its ``conditions`` and the ``cases`` of its
@@ -299,7 +299,7 @@ class StiffnessPart:
     def n_nodes(self) -> int:
         return int(np.prod(np.array(self.shape) + 1))
 
-    def refined(self, times: int, within=None) -> StiffnessPart:
+    def refined(self, times: int, within=None) -> SolidPart:
         """The same part on voxels ``times`` smaller; ``within``: the voxels of this one (an image
         of its grid) to which it is limited, its solid zones apart."""
         times = int(times)
@@ -313,7 +313,7 @@ class StiffnessPart:
             mask = within if mask is None else mask & within
         if mask is not None:
             mask = mask.repeat(times, 0).repeat(times, 1).repeat(times, 2)
-        return StiffnessPart(self.size, tuple(times * n for n in self.shape), self.conditions,
+        return SolidPart(self.size, tuple(times * n for n in self.shape), self.conditions,
                              young=self.young, poisson=self.poisson, density=self.density,
                              cases=self.cases or None, zones=self.zones, origin=self.origin,
                              mask=mask)  # fmt: skip
@@ -583,11 +583,11 @@ class StiffnessPart:
         return out
 
     @without_blas_threads
-    def solve(self, scale, weights, *, modes: int = 0, start: StiffnessState | None = None,
-              tolerance: float = 1e-8, mode_tolerance: float = 1e-8) -> StiffnessState:  # fmt: skip
+    def solve(self, scale, weights, *, modes: int = 0, start: SolidPartState | None = None,
+              tolerance: float = 1e-8, mode_tolerance: float = 1e-8) -> SolidPartState:  # fmt: skip
         """The cases and the ``modes`` lowest modes of the part, whose voxels have ``scale``
         times the stiffness of the solid (or the matrices ``scale``, N x 24 x 24) and ``weights``
-        times its density; ``start``: a :class:`StiffnessState` close to it, from which the
+        times its density; ``start``: a :class:`SolidPartState` close to it, from which the
         iterations go on."""
         scale = np.asarray(scale, dtype=float)
         own = scale.shape == (self.n_elements, 24, 24)
@@ -612,7 +612,7 @@ class StiffnessPart:
             frequencies, shapes, course = self._modes(k, weights, int(modes), start,
                                                       mode_tolerance)  # fmt: skip
             info["modes"] = course["iterations"]
-        return StiffnessState(self, loads, u, np.einsum("nic,nic->c", loads, u), frequencies,
+        return SolidPartState(self, loads, u, np.einsum("nic,nic->c", loads, u), frequencies,
                               shapes, info)  # fmt: skip
 
     def _modes(self, k: GridStiffness, weights, count: int, start, tolerance: float):
