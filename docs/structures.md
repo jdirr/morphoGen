@@ -109,8 +109,8 @@ its thermal properties too ([below](#heat-and-thermal-stresses)).
 
 Conditions act on CAD faces by their numbers (`faces`), on faces named in the file
 (`names`), or on faces selected by their geometry: on a `plane` (`{x: 0}`, or `{x: max}`
-for the face of the box of the part), in a `box` or a `sphere`, of outward `normal` within
-an `angle`; or on the node nearest to a `point`. A `line` holds the nodes of the faces
+for the face of the box of the part), in a `box` or a `sphere`, on a `cylinder` (`{center:
+[8, 8, 0], axis: z, radius: 2.25}`: the bore of a bolt), of outward `normal` within an `angle`; or on the node nearest to a `point`. A `line` holds the nodes of the faces
 selected (of the whole boundary when no other key is given) that lie on its `plane` and in
 its `box`: the line where a face meets a plane, an edge of the part, a knife edge along a
 box flat in two directions. The mesh has nodes there when the line is an edge of the CAD
@@ -132,7 +132,8 @@ fixed({"line": {"box": [[0, 0, 0], [0, 20, 0]]}}, "z")
 | `displacement` | a vector, or some components `{x: 0.1}` |
 | `pressure` | a pressure along the inward normal of the faces |
 | `traction` | a force per unit area |
-| `force` | a total force spread over the faces by their area, or at a point |
+| `force` | a total force spread over the faces by their area, or at a point; with `at`, applied at a point away from the faces that bear it |
+| `mass` | a mass that the part carries at the point `at`, joined to the faces that bear it |
 | `gravity` | the acceleration acting on the mass of the part |
 | `centrifugal` | the rotation of the part: `{speed (rad/s) or rpm, axis, center}` |
 
@@ -182,6 +183,65 @@ its reference temperature and the temperature of each node) and Code_Aster
 cell, the loads of Code_Aster's own; its 3D elasticity being orthotropic at most, a cell
 that couples normal and shear components in its axes is refused there, and so is a part
 under a temperature).
+
+## Natural frequencies and carried masses
+
+```python
+from morphogen.structures import StructuralProblem, fixed, mass, natural_modes
+
+bore = {"cylinder": {"center": [8, 8, 0], "axis": "z", "radius": 2.25}}
+problem = StructuralProblem(
+    mesh,
+    gyroid,  # its density counts
+    [
+        fixed(bore),
+        # 2 kg (in tonnes) whose centre of gravity stands 60 mm away from the faces
+        mass({"plane": {"x": "max"}}, 2e-3, at=[160, 10, 40]),
+    ],
+)
+modes = natural_modes(problem, 6)
+print(modes.frequencies)  # Hz, with MPa, mm and t/mm^3
+print(modes.effective_masses, modes.mass, modes.carried_mass)
+modes.write_vtu("modes.vtu")  # the shapes: warp by mode_1 in ParaView
+```
+
+The frequencies are those of the part on its supports with the masses that it carries; the
+effective masses say along which axis a shaken base excites each mode. A part that its
+supports leave free keeps its rigid motions, counted apart (`modes.rigid`). A carried mass, or
+a force `at` a point, is joined to the faces that bear it by a load-distributing connection:
+their mean motion follows the point, and they deform freely (the RBE3 of other codes; no
+stiffness is added). Under `gravity` or `centrifugal`, the masses weigh on the part too. Theory
+in the [notes](theory.md) §445.
+
+In a configuration, `modes: 6` in the section `structure` adds them to the run
+(`structure_modes.vtu`, and `modes` in `structure.json`); without any load, only the modes are
+computed. With `outputs.run: [calculix]`, CalculiX computes them too, and the largest
+difference is reported.
+
+## Buckling
+
+A slender part may give way sideways under loads that its solid bears easily:
+
+```python
+from morphogen.structures import buckling_factors, gravity
+
+loaded = StructuralProblem(mesh, gyroid, [*problem.conditions, gravity([0, 0, -30 * 9806.65])])
+bent = buckling_factors(loaded, 4)
+print(bent.factors)  # the nearest to zero first; negative: for the loads reversed
+print(bent.critical, bent.reversed, bent.places[0])
+bent.write_vtu("buckling.vtu")  # the shapes: warp by buckling_1 in ParaView
+```
+
+All the loads grow together, by the same factor. Under a `critical` factor of 1 the part buckles
+before its loads are reached. The analysis is that of a perfect, elastic part: a real one is bent
+from the start, and gives way somewhat before. Ask for a factor of a few: with 2, the bending of a
+member that starts slightly curved has doubled. Take a mesh of order 2, since 4-node tetrahedra are
+far too stiff in bending. The weight of a mass above the faces that bear it pushes the part over, and
+that of a mass that hangs holds it back: this is counted. Theory in the [notes](theory.md) §456.
+
+In a configuration, `buckling: 4` in the section `structure` adds the factors to the run
+(`structure_buckling.vtu`, and `buckling` in `structure.json`), and says when the part buckles. With
+`outputs.run: [calculix]`, CalculiX computes them too.
 
 ## Heat and thermal stresses
 
@@ -547,7 +607,8 @@ LE10 (σyy at D, −5.38 MPa), and Cook's membrane (the vertical displacement of
 of its loaded edge, 23.96); two benchmarks of NAFEMS in thermal stresses, LE11, a solid of
 revolution (a cylinder, a taper and a sphere) heated by a temperature that varies in it
 (the axial stress σzz at A, −105 MPa), and T1, a membrane whose hot spot expands (σyy at
-D, just outside the hot spot, 50 MPa); for the heat, the benchmarks of NAFEMS T3 (a bar
+D, just outside the hot spot, 50 MPa); one in natural frequencies, FV32, a cantilevered
+tapered membrane (its six lowest, from 44.623 Hz); for the heat, the benchmarks of NAFEMS T3 (a bar
 heated at one end by a temperature that varies in time, the temperature at C after 32 s,
 36.60 °C) and T4 (a plate held at 100 °C on one edge and cooled by air on two, the
 temperature at E, 18.25 °C), and the thick hollow sphere of Timoshenko and Goodier under
@@ -556,7 +617,7 @@ part with gmsh's OpenCascade kernel, meshes it with 10-node tetrahedra and compa
 value with the reference:
 
 ```bash
-morphogen verify                     # the eight cases against their references
+morphogen verify                     # the nine cases against their references
 morphogen verify le1 --refine 2      # the meshes twice as fine
 morphogen verify le11 t1             # the thermal stresses of NAFEMS
 morphogen verify t3 t4 sphere        # the conduction of heat and its stresses
@@ -596,6 +657,7 @@ With gmsh 5.0, whose meshes of the same sizes have 10 to 30 % fewer nodes:
 | T3 | 36.589 °C (−0.03 %), 1 000 nodes, 128 steps | 36.6029 °C |
 | T4 | 18.260 °C (+0.06 %), 4 000 nodes | 18.2547 °C |
 | Sphere | −203.88 MPa (−0.10 %), 8 200 nodes | −204.072 MPa (order 3.4) |
+| FV32 | 44.621 Hz (−0.006 %), 3 000 nodes | 44.617 Hz (order 2.2), reference 44.623 Hz |
 
 The two versions converge to the same values, within 0.06 % of each other, from different
 sides at times: T1 from above on the meshes of gmsh 5 (50.534, 50.489 and 50.467 MPa), T3
@@ -645,6 +707,8 @@ stresses recovered there, approaches its closed form from above (−203.96, −2
 −204.06 MPa) at an observed order (0.6) below that of the elements, so that its
 extrapolation is not to be trusted; the heat that flows through the sphere is within
 0.003 % of its closed form, and the hoop stress of its outer face within 0.13 %.
+FV32 is computed in three dimensions, its middle plane alone held across: its six
+frequencies are within 0.03 % of the reference.
 `grid_convergence` estimates the error of the finest of three meshes: the observed order
 of convergence, the extrapolated value and the grid convergence index of Roache (the
 procedure of Celik et al. for ratios of refinement that differ).

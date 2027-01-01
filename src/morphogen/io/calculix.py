@@ -24,7 +24,8 @@ the CalculiX launchers). ``ccx -i <job>``, run in the folder of ``<job>.inp``, w
 PRINT``: :func:`read_dat`), ``<job>.sta`` and ``<job>.cvg`` (the increments and their
 convergence); its output goes to ``<job>.log``, and a run fails on its ``*ERROR``
 messages. ``threads`` sets ``OMP_NUM_THREADS`` and the ``CCX_NPROC_*`` variables of its
-assembly and solvers.
+assembly and solvers. Some builds give wrong results on several threads without a message:
+compare with a run on one.
 
 **The results file** (:class:`FrdResults`) is in the format of CGX, the post-processor of
 CalculiX, ASCII or binary: its header (``1U`` records: the program, its version, the
@@ -647,6 +648,41 @@ def read_dat(path) -> list[DatTable]:
     return tables
 
 
+def read_frequencies(path) -> np.ndarray:
+    """The natural frequencies (cycles per unit of time, lowest first) of the table of the
+    eigenvalues that a step ``*FREQUENCY`` of CalculiX writes in its ``.dat`` file (zero for
+    the rigid motions, whose eigenvalues are zero to the round-off)."""
+    lines = Path(path).read_text(encoding="latin-1").splitlines()
+    titles = [i for i, line in enumerate(lines) if "E I G E N V A L U E" in line]
+    if not titles:
+        raise ValueError(f"{path}: no table of eigenvalues")
+    out = []
+    for line in lines[titles[0] + 1 :]:
+        words = line.split()
+        if len(words) == 5 and words[0].isdigit():
+            out.append(float(words[3]))
+        elif out:
+            break
+    return np.array(out)
+
+
+def read_buckling_factors(path) -> np.ndarray:
+    """The factors of the table that a step ``*BUCKLE`` of CalculiX writes in its ``.dat``
+    file, in its order."""
+    lines = Path(path).read_text(encoding="latin-1").splitlines()
+    titles = [i for i, line in enumerate(lines) if "B U C K L I N G" in line]
+    if not titles:
+        raise ValueError(f"{path}: no table of buckling factors")
+    out = []
+    for line in lines[titles[0] + 1 :]:
+        words = line.split()
+        if len(words) == 2 and words[0].isdigit():
+            out.append(float(words[1]))
+        elif out:
+            break
+    return np.array(out)
+
+
 # -- the files of ParaView -------------------------------------------------------------------------
 
 
@@ -990,8 +1026,10 @@ __all__ = [
     "frd_von_mises",
     "paraview_executable",
     "principal_values",
+    "read_buckling_factors",
     "read_dat",
     "read_frd",
+    "read_frequencies",
     "run_calculix",
     "run_paraview",
     "write_paraview_script",

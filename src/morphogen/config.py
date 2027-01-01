@@ -3783,7 +3783,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
     }
     if "lattice" in data and "model" not in data:
         raise ConfigError("this is a lattice structure: run it with 'morphogen lattice'")
-    designs = ("optimization", "fracture_design", "heat_design")
+    designs = ("optimization", "fracture_design", "heat_design", "solid_part_design")
     if any(name in data for name in designs) and "model" not in data:
         raise ConfigError("this is a topology optimization: run it with 'morphogen optimize'")
     if "structure" in data and "model" not in data:

@@ -15,6 +15,11 @@ morphoGen, or filled with that architecture.
 * :mod:`~morphogen.structures.thermal`: the conduction of heat in the part, steady or
   transient (the θ-method), under temperatures, fluxes, exchanges with a fluid and sources;
   its temperature strains the part;
+* :mod:`~morphogen.structures.connections`: the points joined to faces without added
+  stiffness: the masses that the part carries, the forces that act away from it;
+* :mod:`~morphogen.structures.vibration`: the natural frequencies and modes of the part, with
+  the masses that it carries;
+* :mod:`~morphogen.structures.buckling`: by how much its loads can grow before it buckles;
 * :mod:`~morphogen.structures.grains`: the grains of a part of a polycrystal, the stress of
   each from the homogenized analysis (the grains are not meshed), and the law of the largest;
 * :mod:`~morphogen.structures.resolved`: the analysis grain by grain, on a mesh that follows
@@ -29,7 +34,7 @@ morphoGen, or filled with that architecture.
 * :mod:`~morphogen.structures.run`: the configuration files (``morphogen structure``) and
   the part filled with the architecture;
 * :mod:`~morphogen.structures.verification`: the analysis checked on benchmarks of
-  published reference values (NAFEMS LE1, LE10, LE11, T1, T3 and T4, Cook's membrane, the
+  published reference values (NAFEMS LE1, LE10, LE11, FV32, T1, T3 and T4, Cook's membrane, the
   thick sphere under a radial flow of heat; ``morphogen verify``) and the convergence of
   its meshes (Richardson's extrapolation).
 
@@ -47,6 +52,7 @@ Typical use::
     result.write_vtu("bracket.vtu")
 """
 
+from morphogen.structures.buckling import Buckling, buckling_factors
 from morphogen.structures.conditions import (
     Condition,
     Selection,
@@ -55,11 +61,19 @@ from morphogen.structures.conditions import (
     fixed,
     force,
     gravity,
+    mass,
     pressure,
     traction,
 )
+from morphogen.structures.connections import Connection, connect
 from morphogen.structures.domains import Domains, run_on_ranks
-from morphogen.structures.exports import CalculixCheck, solve_with_calculix
+from morphogen.structures.exports import (
+    CalculixCheck,
+    CalculixModes,
+    buckling_with_calculix,
+    modes_with_calculix,
+    solve_with_calculix,
+)
 from morphogen.structures.grains import (
     GrainStresses,
     LargestGrain,
@@ -89,16 +103,21 @@ from morphogen.structures.thermal import (
     heat_source,
     temperature,
 )
+from morphogen.structures.vibration import Modes, natural_modes
 
 __all__ = [
+    "Buckling",
     "CalculixCheck",
+    "CalculixModes",
     "CellFields",
     "Condition",
+    "Connection",
     "Domains",
     "EffectiveMaterial",
     "GrainProblem",
     "GrainStresses",
     "LargestGrain",
+    "Modes",
     "PartGrains",
     "Selection",
     "StructuralProblem",
@@ -108,8 +127,11 @@ __all__ = [
     "ThermalResult",
     "analyze",
     "analyze_grains",
+    "buckling_factors",
+    "buckling_with_calculix",
     "centrifugal",
     "conduct",
+    "connect",
     "convection",
     "displacement",
     "effective_material",
@@ -121,6 +143,9 @@ __all__ = [
     "heat_flux",
     "heat_source",
     "largest_grain",
+    "mass",
+    "modes_with_calculix",
+    "natural_modes",
     "neighbour_scatter",
     "part_grains",
     "pressure",

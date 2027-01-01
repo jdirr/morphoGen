@@ -49,6 +49,8 @@ class MMA:
         self.xold2 = None
         self.low = None
         self.upp = None
+        #: Those of the constraints at the last step
+        self.multipliers = np.zeros(self.m)
 
     def reset(self, fresh=None) -> None:
         """Forget the asymptotes after a change of the problem (a continuation step):
@@ -110,7 +112,7 @@ class MMA:
         p = (p + pq) * ux2
         q = (q + pq) * xl2
         b = p @ (1.0 / ux1) + q @ (1.0 / xl1) - fval
-        xnew = _subsolve(
+        xnew, self.multipliers = _subsolve(
             self.m,
             self.n,
             self.low,
@@ -134,8 +136,9 @@ class MMA:
 
 def _subsolve(
     m, n, low, upp, alpha, beta, p0, q0, p, q, a0, a, b, c, d, epsimin: float = 1e-7
-) -> np.ndarray:
-    """Primal-dual Newton solution of the MMA subproblem (Svanberg's subsolv)."""
+) -> tuple[np.ndarray, np.ndarray]:
+    """Primal-dual Newton solution of the MMA subproblem (Svanberg's subsolv), and the multipliers
+    of its constraints."""
     een = np.ones(n)
     eem = np.ones(m)
     epsi = 1.0
@@ -235,4 +238,4 @@ def _subsolve(
             resnorm = newnorm
             resmax = np.max(np.abs(res))
         epsi *= 0.1
-    return x
+    return x, lam

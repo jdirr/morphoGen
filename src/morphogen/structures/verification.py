@@ -2,7 +2,8 @@
 published reference values: two of the standard benchmarks of NAFEMS, the elliptic membrane
 (LE1) and the thick elliptic plate under pressure (LE10), and Cook's membrane; the thermal
 stresses of two more, a solid of revolution heated by a temperature that varies in it
-(LE11) and a membrane with a hot spot (T1); and the conduction of heat and its thermal
+(LE11) and a membrane with a hot spot (T1); the natural frequencies of a third, a tapered
+membrane (FV32); and the conduction of heat and its thermal
 stresses (:mod:`morphogen.structures.thermal`): the transient (T3) and steady (T4)
 benchmarks of NAFEMS, and the thick sphere of Timoshenko and Goodier under a radial flow
 of heat.
@@ -40,6 +41,13 @@ convergence index (:func:`grid_convergence`).
     edge (48, 52), 23.96. The panel, 1 thick, is computed in three dimensions free across
     its thickness: its half, held along z on its mid-plane (a plane of symmetry) and in its
     plane on its left face, its faces free (generalized plane stress).
+``fv32``
+    NAFEMS FV32: the cantilevered tapered membrane, 10 m long, 5 m wide at its root and 1 m
+    at its tip, 0.05 m thick, of steel (E = 200 GPa, ν = 0.3, ρ = 8000 kg/m³), clamped in
+    its plane at its root: its lowest frequency in its plane, 44.623 Hz (``details``: the six
+    lowest, against 44.623, 130.03, 162.70, 246.05, 379.90 and 391.44 Hz;
+    :mod:`morphogen.structures.vibration`). Its half thickness, held along z on its mid-plane,
+    its face free (generalized plane stress).
 ``le11``
     NAFEMS LE11: the solid of revolution about the z axis bounded by the spheres of radii
     1 and 1.4 about the origin, a taper and the cylinders ``r = 1/√2`` and ``r = 1``,
@@ -128,6 +136,16 @@ CASES = {
         "source": "R. D. Cook, J. Struct. Div. ASCE 100 (1974) 1851; the converged value "
         "of the literature at the middle of the loaded edge",
     },
+    "fv32": {
+        "title": "NAFEMS FV32, cantilevered tapered membrane",
+        "quantity": "lowest natural frequency",
+        "reference": 44.623,
+        "unit": "Hz",
+        "tolerance": 0.002,
+        "size": 0.4,
+        "curvature": 0,
+        "source": "NAFEMS, The Standard NAFEMS Benchmarks, TNSB Rev. 3 (1990), test FV32",
+    },
     "le11": {
         "title": "NAFEMS LE11, solid cylinder/taper/sphere, temperature loading",
         "quantity": "sigma_zz at A (1, 0, 0)",
@@ -181,6 +199,8 @@ CASES = {
         "McGraw-Hill (1970), §152: the closed form of the steady radial flow",
     },
 }
+#: The six lowest frequencies of NAFEMS FV32 (Hz)
+FV32 = (44.623, 130.03, 162.70, 246.05, 379.90, 391.44)
 #: The safety factor of the grid convergence index of three meshes (Roache)
 SAFETY_FACTOR = 1.25
 
@@ -305,21 +325,32 @@ def ring_step(path, levels) -> Path:
         return _write_step(session, path, "meter")
 
 
-def cook_step(path, thickness: float = 0.5) -> Path:
-    """The STEP file (millimetres) of Cook's membrane, ``thickness`` thick (``z >= 0``),
-    its loaded edge split at its middle (48, 52) so that its mesh has a node there."""
+def _panel_step(path, corners, thickness: float, unit: str) -> Path:
+    """The STEP file of a panel: the polygon of ``corners`` (x, y) from ``z = 0`` to its
+    ``thickness``."""
     from morphogen.io.cad import _session
 
-    path = Path(path)
-    corners = ((0.0, 0.0), (48.0, 44.0), (48.0, 52.0), (48.0, 60.0), (0.0, 44.0))
     with _session("morphogen_verification") as session:
         occ = session.gmsh.model.occ
         points = [occ.addPoint(x, y, 0.0) for x, y in corners]
-        lines = [occ.addLine(points[k], points[(k + 1) % len(points)])
-                 for k in range(len(points))]  # fmt: skip
-        surface = occ.addPlaneSurface([occ.addCurveLoop(lines)])
-        occ.extrude([(2, surface)], 0.0, 0.0, float(thickness))
-        return _write_step(session, path, "millimeter")
+        lines = [occ.addLine(a, b) for a, b in zip(points, [*points[1:], points[0]], strict=True)]
+        face = occ.addPlaneSurface([occ.addCurveLoop(lines)])
+        occ.extrude([(2, face)], 0.0, 0.0, float(thickness))
+        return _write_step(session, Path(path), unit)
+
+
+def cook_step(path, thickness: float = 0.5) -> Path:
+    """The STEP file (millimetres) of Cook's membrane, ``thickness`` thick (``z >= 0``),
+    its loaded edge split at its middle (48, 52) so that its mesh has a node there."""
+    corners = ((0.0, 0.0), (48.0, 44.0), (48.0, 52.0), (48.0, 60.0), (0.0, 44.0))
+    return _panel_step(path, corners, thickness, "millimeter")
+
+
+def fv32_step(path, thickness: float = 0.025) -> Path:
+    """The STEP file (metres) of the tapered membrane of NAFEMS FV32, ``thickness`` thick
+    (``z >= 0``, by default the half of the benchmark's), its root on ``x = 0``."""
+    corners = ((0.0, -2.5), (10.0, -0.5), (10.0, 0.5), (0.0, 2.5))
+    return _panel_step(path, corners, thickness, "meter")
 
 
 def sphere_step(path, inner: float = 1.0, outer: float = 2.0) -> Path:
@@ -510,6 +541,24 @@ def _cook(directory: Path, size: float, curvature: int, order: int, solver: str)
     return cad, float(u[middle, 1].mean()), details
 
 
+def _fv32(directory: Path, size: float, curvature: int, order: int, solver: str):
+    from morphogen.io.cad import mesh_cad
+    from morphogen.structures.conditions import fixed
+    from morphogen.structures.material import EffectiveMaterial
+    from morphogen.structures.problem import StructuralProblem
+    from morphogen.structures.vibration import natural_modes
+
+    cad = mesh_cad(fv32_step(directory / "fv32.step"), size=size, order=order,
+                   curvature=curvature)  # fmt: skip
+    steel = EffectiveMaterial.isotropic(200e9, 0.3, density=8000.0)  # Pa, kg/m³
+    supports = [fixed({"plane": {"x": "min"}}, "xy", name="clamp"),
+                fixed({"plane": {"z": "min"}}, "z", name="symmetry_z")]  # fmt: skip
+    modes = natural_modes(StructuralProblem(cad, steel, supports), len(FV32), solver=solver)
+    details = {"frequencies": modes.frequencies.tolist(), "references": list(FV32),
+               "errors": (modes.frequencies / np.array(FV32) - 1.0).tolist()}  # fmt: skip
+    return cad, float(modes.frequencies[0]), details
+
+
 def _le11(directory: Path, size: float, curvature: int, order: int, solver: str):
     from morphogen.io.cad import mesh_cad
     from morphogen.structures.conditions import fixed
@@ -677,8 +726,8 @@ def _sphere(directory: Path, size: float, curvature: int, order: int, solver: st
     return cad, float(hoop[on_a].mean()), details
 
 
-_SOLVERS = {"le1": _le1, "le10": _le10, "cook": _cook, "le11": _le11, "t1": _t1, "t3": _t3,
-            "t4": _t4, "sphere": _sphere}  # fmt: skip
+_SOLVERS = {"le1": _le1, "le10": _le10, "cook": _cook, "fv32": _fv32, "le11": _le11,
+            "t1": _t1, "t3": _t3, "t4": _t4, "sphere": _sphere}  # fmt: skip
 
 
 def verify(case: str, *, size: float | None = None, curvature: int | None = None,
@@ -792,11 +841,13 @@ def format_table(results) -> str:
 
 __all__ = [
     "CASES",
+    "FV32",
     "SAFETY_FACTOR",
     "Verification",
     "convergence",
     "cook_step",
     "format_table",
+    "fv32_step",
     "grid_convergence",
     "le11_step",
     "plane_strain_constants",

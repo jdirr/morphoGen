@@ -33,7 +33,10 @@
 * :mod:`morphogen.optimization.heat`: parts designed for the conduction of heat, of solid or of
   graded cells, and the certified lower bound of the compliance of every structure of their
   volume; :mod:`morphogen.optimization.heat_parts`, their finite elements (grids, CAD files);
-  :mod:`morphogen.optimization.heat_run`, their configuration files (``morphogen optimize``).
+  :mod:`morphogen.optimization.heat_run`, their configuration files (``morphogen optimize``);
+* :mod:`morphogen.optimization.solid_parts`: the topology optimization of solid parts for their
+  stiffness, their strength, their natural frequencies or their mass, from the voxels to a CAD
+  body checked again; :mod:`morphogen.optimization.multigrid`, its solver.
 """
 
 from morphogen.optimization.cell import PeriodicCell
@@ -65,6 +68,20 @@ from morphogen.optimization.morphing import (
     hat_filter,
 )
 from morphogen.optimization.run import load_optimization_config, run_optimization
+from morphogen.optimization.solid_parts.architecture import (
+    ArchitectedDesign,
+    ArchitectedOptimization,
+    Architecture,
+)
+from morphogen.optimization.solid_parts.body import DesignBody
+from morphogen.optimization.solid_parts.optimizer import (
+    SolidPartBound,
+    SolidPartDesign,
+    SolidPartOptimization,
+)
+from morphogen.optimization.solid_parts.part import SolidPart, SolidPartState, Zone
+from morphogen.optimization.solid_parts.run import load_solid_part_config, run_solid_part_design
+from morphogen.optimization.solid_parts.stress import StressLimits
 from morphogen.optimization.topology import (
     METHODS,
     OBJECTIVES,
@@ -88,6 +105,9 @@ __all__ = [
     "METHODS",
     "MMA",
     "OBJECTIVES",
+    "ArchitectedDesign",
+    "ArchitectedOptimization",
+    "Architecture",
     "CellDesign",
     "CellFamily",
     "CellJoint",
@@ -96,6 +116,7 @@ __all__ = [
     "Coverage",
     "DensityFilter",
     "DensityLaw",
+    "DesignBody",
     "FractureDesign",
     "GridPart",
     "HeatDesign",
@@ -107,10 +128,17 @@ __all__ = [
     "MorphingOptimization",
     "MorphingTarget",
     "PeriodicCell",
+    "SolidPart",
+    "SolidPartBound",
+    "SolidPartDesign",
+    "SolidPartOptimization",
+    "SolidPartState",
+    "StressLimits",
     "Symmetry",
     "UnitDesign",
     "UnitOptimization",
     "UnitSet",
+    "Zone",
     "cell_frame",
     "cell_joint",
     "conduction_bound",
@@ -123,10 +151,12 @@ __all__ = [
     "initial_density",
     "load_heat_config",
     "load_optimization_config",
+    "load_solid_part_config",
     "model_law",
     "optimize_fracture",
     "run_heat_design",
     "run_optimization",
+    "run_solid_part_design",
     "sample_law",
     "tensor_properties",
     "unit_coverage",

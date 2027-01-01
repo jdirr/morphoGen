@@ -18,5 +18,7 @@
 :mod:`.vimseo`           the computations of morphoGen as models of VIMSEO (IRT Saint Exupéry):
                          the verification of the code against closed forms and of the solutions
                          against their discretization, validation, uncertainties, calibration
+:mod:`.text_to_structure`  NASA's Text-to-Structure Design Challenge (spacecraft brackets): its
+                         problems read, a design in STEP checked against its requirements
 =======================  ===========================================================================
 """

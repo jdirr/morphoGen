@@ -180,6 +180,34 @@ def test_named_solids_share_their_contact_and_mesh_conformingly(parts):
     assert not on_contact.any()
 
 
+def test_curved_elements_that_fold_are_made_straight(tmp_path, monkeypatch):
+    """A thin tube in elements as long as its radius: the curved 10-node elements that fold
+    are made straight, the others stay curved; the elements that gmsh fails to improve are
+    kept, its other errors raised."""
+    tube = {"tube": {"radius": 1.0, "inner_radius": 0.97, "length": 2.0, "axis": "z"}}
+    part = cad.shape_step(tmp_path / "tube.step", tube)
+    mesh = cad.mesh_cad(part, size=1.0, order=2, curvature=0, optimize=False).mesh
+    assert mesh.min_jacobian() > 0.0
+    kept = np.abs(mesh.deviations()).max(axis=(1, 2)) > 1e-9
+    assert 0.3 < kept.mean() < 1.0
+    generate = gmsh.model.mesh.generate
+
+    def failing(message):
+        def run(dim):
+            generate(dim)
+            if dim == 3:
+                raise Exception(message)
+
+        monkeypatch.setattr(gmsh.model.mesh, "generate", run)
+
+    failing("Optimization failed (some measures below critical value)")
+    again = cad.mesh_cad(part, size=1.0, order=2, curvature=0, optimize=False).mesh
+    np.testing.assert_allclose(again.nodes, mesh.nodes, atol=1e-12)
+    failing("No elements in volume 1")
+    with pytest.raises(Exception, match="No elements"):
+        cad.mesh_cad(part, size=1.0, order=2, curvature=0, optimize=False)
+
+
 def test_meshes_of_order_one_and_two_with_their_faces(parts):
     """The plate with a hole meshed by 4-node and 10-node tetrahedra: the curved 10-node
     elements fill its volume to 1e-5 (the hole as a polygon below it with 4 nodes); every

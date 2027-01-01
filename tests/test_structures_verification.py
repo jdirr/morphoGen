@@ -47,7 +47,7 @@ from morphogen.structures.verification import (  # noqa: E402
 
 #: The cases of the two tests of the default meshes: the mechanical ones, and those of the
 #: heat and its stresses
-MECHANICAL, THERMAL = ("le1", "le10", "cook"), ("le11", "t1", "t3", "t4", "sphere")
+MECHANICAL, THERMAL = ("le1", "le10", "cook", "fv32"), ("le11", "t1", "t3", "t4", "sphere")
 
 
 def test_the_benchmarks_within_their_tolerances():

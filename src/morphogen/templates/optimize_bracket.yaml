@@ -1,0 +1,31 @@
+# A bracket held by two bolts, that carries 200 g at its other end: the lightest whose first
+# natural frequency stays over 500 Hz (run with: morphogen optimize optimize_bracket.yaml). The
+# design is solid or void on its voxels; its smooth body is then meshed and solved again.
+solid_part_design:
+  size: [60, 36, 10]               # mm; a box, and its voxels
+  grid: [50, 30, 8]
+  young: 68900                     # MPa: an aluminium alloy
+  poisson: 0.33
+  density: 2.7e-9                  # t/mm3: masses in tonnes, frequencies in hertz
+  zones:                           # what is always solid and what never is (the last one wins)
+    - {type: solid, name: boss 1, cylinder: {center: [6, 6, 0], axis: z, radius: 5}}
+    - {type: solid, name: boss 2, cylinder: {center: [6, 30, 0], axis: z, radius: 5}}
+    - {type: solid, name: boss 3, cylinder: {center: [53, 18, 0], axis: z, radius: 6}}
+    - {type: void, name: bolt 1, cylinder: {center: [6, 6, 0], axis: z, radius: 2.5}}
+    - {type: void, name: bolt 2, cylinder: {center: [6, 30, 0], axis: z, radius: 2.5}}
+    - {type: void, name: bore, cylinder: {center: [53, 18, 0], axis: z, radius: 3}}
+  conditions:                      # as in morphogen structure, on the faces of the zones
+    - {type: fixed, names: [bolt 1, bolt 2]}
+    - {type: mass, names: [bore], value: 2.0e-4, at: [53, 18, 5]}
+  objective: mass                  # compliance, frequency or mass
+  limits: {frequency: 500}         # mass or volume_fraction, frequency, compliance
+  symmetry: yz
+  filter_radius: 3.0               # mm: the members are about as thick
+  iterations: 200
+  bound: true                      # the least mass of any design on this grid, proved
+  body: {size: 2.5}                # mm; the largest elements of the smooth body
+outputs:
+  directory: morphogen_bracket
+  name: bracket
+  image: [vti]                     # the layout, the density before it and the zones
+  body: [stl]                      # the surface of the smooth body
