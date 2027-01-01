@@ -11599,6 +11599,7 @@ morphogen.optimization.stiffness_run.StiffnessDesignConfig.build_part(self)
 morphogen.optimization.stiffness_run.build_stiffness_design(cfg)
 morphogen.optimization.stiffness_run.load_stiffness_config(source, *, base_dir=None)
 morphogen.optimization.stiffness_run.run_stiffness_design(cfg, callback=None)
+morphogen.optimization.stiffness_shape.AIM
 morphogen.optimization.stiffness_shape.BALL
 morphogen.optimization.stiffness_shape.COLD
 morphogen.optimization.stiffness_shape.FIRST
