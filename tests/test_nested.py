@@ -11,6 +11,7 @@ from scipy import ndimage
 
 import morphogen as mg
 from morphogen.analysis.fractal import box_counting
+from morphogen.mesh.surface import phase_surfaces
 from morphogen.models.hierarchical import FCC_NODES, frame
 from morphogen.models.laminate import Laminate
 from morphogen.models.nested import CoatedStructure
@@ -135,6 +136,30 @@ def test_coatings_and_shells():
     ):
         with pytest.raises(ValueError, match=match):
             mg.models.Coating(**{"model": base, "thickness": 0.01, **bad})
+
+
+def test_coats_leave_the_third_phase_of_their_structure():
+    """Hollow, filled and outer coats of a field of three phases: the phases announced are those
+    of the voxels, the function of each is negative in its own voxels alone, and the closed
+    surfaces have the volumes of the voxels."""
+    field = mg.models.GaussianExcursion(correlation_length=1.5, phase_fractions=(0.3, 0.25))
+    box = mg.Domain.cube(6.0, periodic=True)
+    for layer in (
+        {"side": "inside"},
+        {"side": "inside", "core_phase": 2},  # a core of the phase 2 of the field
+        {"side": "inside", "core_phase": 3},
+        {"side": "outside"},  # a coat of the phase 2 of the field
+        {"side": "outside", "phase": 3},
+    ):
+        micro = mg.models.Coating(model=field, thickness=0.6, **layer).generate(box, seed=1)
+        image = micro.voxelize(24)
+        phases = np.unique(image.data).tolist()
+        assert micro.implicit_phases() == phases and {0, 1, 2} <= set(phases)
+        for k in phases:
+            assert np.array_equal(micro.phase_level_set(k, 24).data < 0, image.data == k)
+        for k, surface in phase_surfaces(micro, [0, 1, 2], image.grid()).items():
+            volume = (image.data == k).mean() * box.volume
+            assert surface.volume() == pytest.approx(volume, rel=0.05), (layer, k)
 
 
 def _layer(inner, thickness, shape, side="outside"):

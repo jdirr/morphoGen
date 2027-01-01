@@ -368,6 +368,7 @@ def test_structures_of_three_phases_are_refused():
         models.GaussianExcursion(correlation_length=1.0, phase_fractions=(0.3, 0.25)),
         models.Graded(model=field, parameter="correlation_length", values=(1.0, 1.5)),
         models.Coating(model=spheres, thickness=0.3),
+        models.Coating(model=field, thickness=0.3, side="inside"),
         models.Superalloy(**alloy, **droplets),
     ):
         with pytest.raises(ValueError, match=r"\[0, 1, 2\].*method: fft.*method: fe"):
