@@ -17600,12 +17600,12 @@ void of a sheet gyroid on $32^3$ voxels add up to 0.993 of the box).
 included (`node_grid`: $n + 1$ centres from face to face), pads them by the mirror
 $\ell + |\varphi - \ell|$ about the level $\ell$ — the crossing of the padded edges half a
 cell out of the faces, on the side of the body only — moves those crossings back onto the
-faces, drops the walls it flattens and merges the vertices that meet. The caps of
+faces and merges the vertices that meet, and with them the walls it flattens. The caps of
 complementary bodies are then the two sides of the same zero curves on each face, and
-the bodies tile the box: closed (each edge of two triangles), their volumes adding up to
-the box within $10^{-12}$, their interior vertices the same (sheet and network TPMS, an
-octet lattice). Layers with more than two phases tile it within the resolution of their
-thinnest layers.
+the bodies tile the box: closed (each edge of two triangles, or of four where a body
+touches itself), their volumes adding up to the box within $10^{-12}$, their interior
+vertices the same (sheet and network TPMS, an octet lattice). Layers with more than two
+phases tile it within the resolution of their thinnest layers.
 
 **Layers of a TPMS** (`tpms_layers`). With the variable $v$ of the variant ($\varphi$,
 $|\varphi|$ or $-\varphi$, §140) and the fractions $f_k$ of the layers, the bounds

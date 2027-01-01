@@ -209,14 +209,8 @@ def surface_mesh(
         low, high = (first, last) if caps == "centres" else (lower, upper)
         verts = np.where(verts < first - eps, low, verts)
         verts = np.where(verts > last + eps, high, verts)
-        if caps == "centres":  # the walls between the planes and the caps flattened
-            v = verts[faces]
-            area = np.linalg.norm(np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]), axis=1)
-            faces = faces[area > 1e-12 * float(np.max(spacing)) ** 2]
-            used, faces = np.unique(faces, return_inverse=True)
-            verts, faces = verts[used], faces.reshape(-1, 3)
     mesh = SurfaceMesh(verts, faces.astype(np.int64))
-    if closed:  # the cap vertices moved onto the faces meet others: one vertex each
+    if closed:  # the vertices moved onto the faces meet others: one each, no wall between them
         mesh = merge_vertices(mesh)
         verts, faces = mesh.vertices, mesh.faces
     if mesh.volume() < 0:

@@ -65,6 +65,18 @@ def test_bodies_closed_at_any_resolution(shape):
     assert bodies[0].volume() + bodies[1].volume() == pytest.approx(domain.volume, rel=1e-12)
 
 
+@pytest.mark.parametrize("pattern, shape", [("menger", 27), ("menger", 18), ("vicsek", 18)])
+def test_bodies_whose_faces_pass_through_the_nodes(pattern, shape):
+    """The faces of a sponge lie on nodes of the grid: marching cubes gives flat triangles there,
+    and the bodies stay closed (every edge in two triangles, or four where a body touches
+    itself), their volumes those of the box."""
+    domain = mg.Domain.cube(1.0)
+    sponge = mg.model_from_config({"type": "fractal_sponge", "pattern": pattern, "level": 2})
+    bodies = phase_surfaces(sponge.generate(domain, seed=0), [0, 1], domain.grid(shape))
+    assert all(uses % 2 == 0 for body in bodies.values() for uses in _edge_uses(body))
+    assert bodies[0].volume() + bodies[1].volume() == pytest.approx(1.0, rel=1e-12)
+
+
 def test_node_grid():
     """The nodes of a grid, its faces included, as the centres of another grid."""
     grid = mg.Domain(size=(2.0, 1.0, 1.0), periodic=False).grid(shape=(8, 4, 4))
