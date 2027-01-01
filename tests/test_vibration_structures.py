@@ -291,7 +291,9 @@ def test_conditions_of_masses_and_bores(bracket):
 
 
 def test_nafems_fv32():
-    case = verify("fv32", size=0.6)
+    """The six frequencies within 0.1 %, on the mesh of the case: a coarser one (0.6) gives the
+    fifth 0.03 % off with gmsh 5, 0.19 % with gmsh 4, whose tetrahedra are others."""
+    case = verify("fv32")
     assert case.passed
     np.testing.assert_allclose(case.details["frequencies"], FV32, rtol=1e-3)
 
