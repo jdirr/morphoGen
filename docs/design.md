@@ -516,9 +516,9 @@ shaped = shape_design(design, "part.step", trim=0.15, least=0.5)
 shaped.passed, shaped.mass, shaped.stresses  # the largest stresses of both meshes, by case
 ```
 
-`least` takes off the flakes thinner than it, `trim` is how far the surface goes back in a round
-where the stresses stay under half of their limits, in voxels, and `rounds` how many corrections are
-made at most. In a configuration: `body: {shaping: {trim: 0.15, least: 0.5}}`. Start from a design
+`least` takes off the flakes thinner than it, `trim` is how far the surface goes back where the
+stresses stay under half of their limits, in voxels (in the first round, less in each of the next),
+and `rounds` how many corrections are made at most. In a configuration: `body: {shaping: {trim: 0.15, least: 0.5}}`. Start from a design
 whose voxels keep the limits: what is corrected here are local peaks, not members too thin by half.
 It needs gmsh.
 

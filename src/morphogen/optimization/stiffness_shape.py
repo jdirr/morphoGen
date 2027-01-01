@@ -9,7 +9,7 @@ therefore works on the body alone, as a manufacturer would rework it, in rounds:
    corners rounded, its flakes taken off, the folds of its triangles ironed out;
 2. it is meshed from its file, its faces named again by the zones, and solved
    (:meth:`~morphogen.optimization.stiffness_body.DesignBody.check`);
-3. where its stresses pass the limits, its surface moves outwards, as a bone or a tree grows
+3. where its stresses pass :data:`AIM` of the limits, its surface moves outwards, as a tree grows
    (C. Mattheck, S. Burkhardt, *International Journal of Fatigue* 12 (1990) 185): in the valleys
    the fillet widens, up to the radius of a ball of :data:`BALL` voxels, and elsewhere the part
    thickens by :data:`GAIN` voxels for a stress twice the limit, from :data:`FIRST` to :data:`MOST`
@@ -55,6 +55,9 @@ GAIN = 1.5
 FIRST, MOST = 0.05, 0.4
 #: The distance from a peak where nothing moves any more, in voxels
 REACH = 3.0
+#: The share of the stresses allowed that the corrections aim at: another surface in triangles, or
+#: another mesh, moves the largest ones by a few per cent
+AIM = 0.95
 #: The share of its limit under which a stress lets the surface go back
 COLD = 0.5
 #: The elements on the bores, and around the largest stresses of the second mesh, in those elsewhere
@@ -74,7 +77,7 @@ class ShapedDesign:
     whether it ``passed`` (its ``stresses``, the largest of the two meshes, by case, under their
     ``limits``), its ``mass`` (its volume without a density), its checks on the first mesh
     (``checked``) and on the finer one (``confirmed``; None when the first already missed), and
-    what each of the ``rounds`` gave."""
+    what each of the ``rounds`` gave, with the ``place`` of its largest stress."""
 
     path: Path
     body: DesignBody
@@ -276,10 +279,10 @@ def shape_design(design, path, *, limits: dict | float | None = None, margin: fl
     StiffnessDesign`) in the file ``path`` (STEP, IGES or BREP), corrected until its stresses keep
     their ``limits`` (by case, or one for all; those of the design by default) by a ``margin``, a
     share of them, on two meshes (see the module): a :class:`ShapedDesign`. ``rounds``: how many
-    corrections, at most; ``trim``: how far the surface goes back in a round where the stresses
-    are small, in voxels (0: nowhere). ``element``: the largest elements of the first mesh (two
-    voxels by default), ``finer`` the share of them in the second. ``size``, ``skin``, ``fillet``
-    (a voxel by default), ``least`` and ``mesher`` are those of
+    corrections, at most; ``trim``: how far the surface goes back where the stresses are small, in
+    voxels, in the first round, and less in each of the next (0: nowhere). ``element``: the largest
+    elements of the first mesh (two voxels by default), ``finer`` the share of them in the second.
+    ``size``, ``skin``, ``fillet`` (a voxel by default), ``least`` and ``mesher`` are those of
     :func:`~morphogen.optimization.stiffness_cad.write_design`."""
     body = design if isinstance(design, DesignBody) else design.body
     part, edge, path = body.part, _edge(body), Path(path)
@@ -301,17 +304,21 @@ def shape_design(design, path, *, limits: dict | float | None = None, margin: fl
         for k in range(rounds + 1):
             found = work.round(body, Path(folder), margin)
             worst = _worst(found["stresses"], limits)
-            tried.append({"mass": found["mass"], "stresses": found["stresses"],
+            place = found["points"][int(np.argmax(found["ratios"]))].tolist()
+            tried.append({"mass": found["mass"], "stresses": found["stresses"], "place": place,
                           "confirmed": found["confirmed"] is not None})  # fmt: skip
-            log.info("round %d: %.5g, the largest stress %.3g of its limit%s", k, found["mass"],
-                     worst, " on two meshes" if found["confirmed"] else "")  # fmt: skip
+            log.info("round %d: %.5g, the largest stress %.3g of its limit at (%.5g, %.5g, %.5g)%s",
+                     k, found["mass"], worst, *place,
+                     " on two meshes" if found["confirmed"] else "")  # fmt: skip
             kept = worst <= 1.0 - margin  # (then on both)
             rank = (0.0 if kept else worst - 1.0 + margin, found["mass"])
             if best is None or rank < best[0]:
                 best = (rank, found)
             if k == rounds or (kept and not trim):
                 break
-            body = _reshaped(body, found["points"], found["ratios"] / (1.0 - margin), trim, least)
+            less = trim * (1.0 - (k + 1) / rounds)  # the last round only mends
+            ratios = found["ratios"] / (AIM * (1.0 - margin))
+            body = _reshaped(body, found["points"], ratios, less, least)
         found = best[1]
         _converted(found["path"], path)
     return ShapedDesign(path, found["body"], limits, found["mass"], found["stresses"],

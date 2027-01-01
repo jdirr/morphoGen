@@ -46009,8 +46009,8 @@ thinner does not come back. The solid zones of the part stay whole.
 **The corrections** (`optimization.stiffness_shape`). Mattheck and Burkhardt [1990] let a part grow as
 trees do, where the stress at the surface is large, until it is uniform. Here the surface is the zero
 of a distance $d$ known at the centres of the voxels, and a round adds a displacement to it. At the
-distance $r$ from a point of the surface whose stress is $\rho > 1$ times the one allowed, with $h$
-the voxel and $g = 1 - (r / 3h)^2$,
+distance $r$ from a point of the surface whose stress is $\rho > 1$ times the one aimed at, 0.95 of
+the one allowed, with $h$ the voxel and $g = 1 - (r / 3h)^2$,
 
 $$ u = \max\big( g \min(\max(1.5\,(\rho - 1),\, 0.05),\, 0.4)\, h,\;
 g \min(10\,(\rho - 1),\, 1)\, (d_f - d) \big), $$
@@ -46019,7 +46019,7 @@ the largest over these points. $d_f$ is the distance to the surface once its val
 ball of 2.5 voxels: in a valley the fillet widens, which lowers the stress for next to nothing;
 elsewhere the member thickens. With `trim`, the surface goes back by that many voxels where the
 stresses around stay under half of those allowed, less as they come near, and nowhere in a member
-thinner than `least` or two voxels. The displacement is smoothed and the distance measured again.
+thinner than `least` or two voxels; less in each round, and not at all in the last one. The displacement is smoothed and the distance measured again.
 
 Each round writes the CAD body, reads it back, meshes it with 10-node tetrahedra and solves it. When
 it keeps its limits by the `margin`, a second mesh, its elements 0.7 times smaller, and smaller again
@@ -46038,11 +46038,11 @@ again in triangles of another size.
 | An L held at its top, pulled at a bore of its foot, limit 20 MPa | Largest stress | Mass | Corrections |
 |---|---|---|---|
 | Its first CAD body, a fillet of one voxel in its corner | 35.8 MPa | 3.402 g | |
-| Corrected | 19.4 MPa | 3.461 g | 5 |
-| With `trim` 0.15 | 19.3 MPa | 3.409 g | 6 |
+| Corrected | 19.2 MPa | 3.477 g | 6 |
+| With `trim` 0.3 | 19.3 MPa | 3.430 g | 6 |
 
 The nominal stress of the L is 18 MPa. The second mesh, of 41,000 nodes for 7,400 on the first, caught
-a stress over the limit in one round of the first run and in two of the second.
+a stress over the limit in one round of each run.
 
 **What it does not say.**
 
