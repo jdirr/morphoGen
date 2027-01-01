@@ -472,3 +472,19 @@ def test_superposed_tessellations():
     spheres = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.2)
     with pytest.raises(ValueError, match="tessellations"):
         SuperposedTessellation(components=(spheres,))
+
+
+def test_the_cells_of_a_superposition_are_counted():
+    """The labels of a superposition are numbers of 31 bits: its cells are measured as those of
+    the same image numbered from 0 (voxels outside every cell, below 0, included)."""
+    model = SuperposedTessellation(components=(StitTessellation(surface_density=1.0),
+                                               StitTessellation(surface_density=0.6)))  # fmt: skip
+    labels = model.generate(mg.Domain((6.0, 6.0, 6.0), periodic=False), seed=0).labels((16,) * 3)
+    labels.data[:2] = -1
+    numbers = sorted(set(labels.data.ravel().tolist()) - {-1})
+    assert numbers[-1] > 10**8
+    few = labels.with_data(np.searchsorted([-1, *numbers], labels.data) - 1)
+    measured = mg.analysis.measure(labels, ["cells"], labels=labels)
+    assert measured["n_cells_present"] == len(numbers)
+    assert measured["mean_cell_volume"] == pytest.approx(6.0**3 * 14 / 16 / len(numbers))
+    assert measured == mg.analysis.measure(few, ["cells"], labels=few)
