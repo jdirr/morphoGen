@@ -7,6 +7,7 @@ import csv
 import json
 import logging
 import os
+import re
 import sys
 from importlib import resources
 from pathlib import Path
@@ -1803,8 +1804,6 @@ def _label_rows(bands) -> list[int]:
 
 def _indices(text: str) -> tuple[int, ...]:
     """The indices of a family of planes written without spaces: 111, 10-10, 0001."""
-    import re
-
     found = re.findall(r"-?\d", text.replace(" ", "").replace(",", ""))
     if not found or "".join(found) != text.replace(" ", "").replace(",", ""):
         raise argparse.ArgumentTypeError(
@@ -4947,12 +4946,22 @@ def _rhino_info() -> str:
     return ", ".join(found) or 'not installed (pip install "morphogen[rhino]")'
 
 
+class _Parser(argparse.ArgumentParser):
+    """The parser of the command line, and of each of its commands. A word that starts as a
+    negative number (``-1e-3``, ``-1e-3,0,0``) is a value, as Python 3.14 reads it; argparse in
+    Python 3.12 and 3.13 takes it for an option, unless it is written as ``-3`` or ``-0.5``."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._negative_number_matcher = re.compile(r"-\.?\d")
+
+
 def build_parser() -> argparse.ArgumentParser:
     from morphogen.automata.tilings import LATTICES
     from morphogen.homogenization.networks import LAWS as NETWORK_LAWS
     from morphogen.homogenization.networks import MODES as NETWORK_MODES
 
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         prog="morphogen",
         description="Morphological modelling and generation of virtual microstructures.",
     )

@@ -358,6 +358,41 @@ def test_cli_fit_of_external_results(tmp_path, capsys):
     assert "| eps_rel |" in capsys.readouterr().out
 
 
+def test_negative_numbers_with_an_exponent(capsys):
+    """-1e-3 is a number after every option that takes numbers, in every version of Python
+    (argparse takes it for an option before 3.14), and so is a list that starts with one; what
+    is no number is an unknown option."""
+    import argparse
+
+    def options(parser):
+        for action in parser._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                for sub in action.choices.values():
+                    yield from options(sub)
+            elif action.option_strings and action.type is float:
+                yield parser, action
+
+    refused, found = [], list(options(cli.build_parser()))
+    for parser, action in found:
+        for other in parser._actions:
+            other.required = False  # (the option alone)
+        words = ["-1e-3"] * (action.nargs if isinstance(action.nargs, int) else 1)
+        try:
+            args, rest = parser.parse_known_args([action.option_strings[-1], *words])
+            good = not rest and np.all(np.equal(getattr(args, action.dest), -1e-3))
+        except SystemExit:
+            good = False
+        if not good:
+            refused.append(f"{parser.prog} {action.option_strings[-1]}")
+    assert len(found) > 100 and not refused, refused
+    parse = cli.build_parser().parse_args
+    assert parse(["texture", "m.npz", "--direction", "-1e-3,0,0"]).direction[0] < 0
+    for word in ("-x", "--unknown"):
+        with pytest.raises(SystemExit):
+            parse(["texture", "m.npz", "--direction", word])
+        assert "--direction: expected one argument" in capsys.readouterr().err
+
+
 def test_python_dash_m_entry_point():
     result = subprocess.run(
         [sys.executable, "-m", "morphogen", "--version"], capture_output=True, text=True, check=True
