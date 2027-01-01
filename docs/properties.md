@@ -127,6 +127,35 @@ MMG, or for voxel workflows, the same polycrystals are homogenized by FFT on the
 images with the grain labels (`homogenize(image, materials, grains=labels,
 orientations=grains.orientations)`).
 
+**Parts of a few tens of grains.** The estimates of a texture are those of infinitely many
+grains; two parts of 60 grains of the same texture differ. `texture_scatter` gives the standard
+deviation of each component, or of any property, from one part to another, for the estimates
+of Voigt, Reuss, Hill and the self-consistent scheme, and the number of grains that an error
+needs; it is that of polycrystals computed one by one (320 of copper, by FFT).
+`design_texture` finds the texture of the best property under bounds that a given share of the
+parts must hold ([theory notes](theory.md) §451):
+
+```python
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+from morphogen.homogenization import Material
+from morphogen.homogenization.materials import rotate_stiffness
+from morphogen.homogenization.texture_scatter import design_texture, texture_scatter
+from morphogen.orientations import matrix_to_euler
+
+copper = Material.cubic(168.4, 121.4, 75.4).stiffness
+angles = matrix_to_euler(Rotation.random(400, random_state=0).as_matrix())
+orientations = rotate_stiffness(copper, angles)
+law = texture_scatter(orientations)  # self-consistent; "voigt", "reuss", "hill"
+print(law.property("E1"))  # its mean, and the standard deviation of one grain
+print(law.std(60)[0, 0], law.grains_for("E1", 0.01))  # C11 of parts of 60 grains; grains for 1 %
+
+# the stiffest texture along x whose C22 is above 228 GPa in 99 % of the parts of 30 grains
+texture = design_texture(orientations, "C11", {"C22": (228.0, None)}, grains=30, scheme="voigt")
+print(texture.value, texture.properties, (texture.shares > 1e-6).sum())
+```
+
 ## Structures of the plane
 
 A structure that does not vary along z — the columnar grains of a tessellation whose germs

@@ -228,6 +228,7 @@ src/morphogen/
     directional.py    properties in every direction: moduli, waves, tensors, their extremes
     packed_beds.py    flow through packed beds: permeability, channelling, extraction
     bounds.py         bounds of effective properties
+    texture_scatter.py the scatter of a finite number of grains; textures of a given stiffness
     ...               one module per further physics: waves, plates, flow, acoustics...
   fracture/           cohesive zones, cracks in 3D, phase field, debonding, sections in bending,
                       the toughness of composites (least energy, fronts), the onset of cracks
