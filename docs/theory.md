@@ -46061,6 +46061,8 @@ nodes).
 * Nothing moves where a void zone cuts the part: the rim of a bore keeps its edge, unless the zone has
   a `round`. Near a limit close to the nominal stress of a member, the rounds come near it and may not
   pass it; a new design with lower limits (`refine`) is then the way.
+* The flakes are taken off before the void zones cut the part: a bore that comes out of a member at a
+  slant can leave a thin lip at its end, which a zone of material around the bore avoids.
 * The stresses next to what is held are left out as in §448 (`apart`).
 * The frequencies and the compliances are checked at each round, not corrected.
 * Two meshes that agree are no bound: a third one may find a little more. Hence the margin.
