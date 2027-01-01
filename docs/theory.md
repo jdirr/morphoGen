@@ -17452,7 +17452,9 @@ far from its surface (4 cells for a gyroid at a fraction 0.2), and would outweig
 other model there. The bound $D\tanh(\varphi/D)$ keeps the zero set and the slope at the
 surface ($D\tanh(x/D) = x - x^3/3D^2 + \dots$) and caps the values at $D$ (`scale`, by
 default the larger median $|\varphi_i|$ of the two realizations on 4096 points of the
-domain). The slope of the blend is then at most
+domain, or on a grid of 64 cells along its longest edge for a function known on grids only,
+that of a hollow TPMS for instance: approximate in a domain of many cells). The slope of the
+blend is then at most
 
 $$
 L \le \max(L_1, L_2) + \frac{D}{2w},
