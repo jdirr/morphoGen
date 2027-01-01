@@ -418,7 +418,7 @@ class CellOptimization:
         self.voxel_size = float(voxel_size)
         self.held_solid, self.held_void = self._held(held_solid, held_void, symmetry)
         self.outline_tolerance = float(outline_tolerance)
-        if not 0.0 <= self.outline_tolerance < filter_radius:
+        if self.outline_tolerance and not 0.0 < self.outline_tolerance < filter_radius:
             raise ValueError("outline_tolerance: voxels, from 0 to below the filter_radius")
         if self.outline_tolerance and (method != "mma" or not projection > 0):
             raise ValueError("outline_tolerance: needs the method mma and a projection")

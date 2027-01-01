@@ -122,6 +122,8 @@ def test_refusals_and_configurations():
         options = {"projection": 8.0, "filter_radius": 3.0, "outline_tolerance": 1.5, **kw}
         with pytest.raises(ValueError, match="outline_tolerance"):
             CellOptimization((8, 8, 1), 0.5, **options)
+    for radius in (0.0, 1.0):  # no tolerance asked: nothing to refuse
+        assert CellOptimization((8, 8, 1), 0.5, filter_radius=radius).outline_tolerance == 0.0
     model = mg.get_model("boolean_spheres")(radius=0.2, volume_fraction=0.3)
     with pytest.raises(ValueError, match="for a design of voxels"):
         IntensityOptimization(model, (8, 8, 8), 0.2, outline_tolerance=0.5)
