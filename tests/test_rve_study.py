@@ -552,7 +552,8 @@ def test_tables_of_areas_and_of_cubes():
 
 def test_fit_of_a_study_of_plates(tmp_path, monkeypatch):
     """The tables of a study of plates hold the areas of its windows: ``morphogen fit`` on its
-    folder gives the edges of its own report (measures, properties and tensors)."""
+    folder gives the edges of its own report (measures, properties and tensors), whose number of
+    objects is that of the fibres across these areas."""
     from morphogen import cli, pipeline
     from morphogen.config import load_config
 
@@ -577,6 +578,10 @@ def test_fit_of_a_study_of_plates(tmp_path, monkeypatch):
     assert run["tensors"] == fit["tensors"]
     volumes = fit["tensors"]["conductivity_tensor.kubc"]["volumes"]
     assert [v["edge"] for v in volumes] == pytest.approx([2.0, 3.0])
+    sizes = run["properties"]["conductivity.kubc"]["rve"]  # fibres across an area: p A / (pi r^2)
+    fibres = [0.2 * v["volume"] / (math.pi * 0.3**2) for v in sizes]
+    assert sizes and [v["count"] for v in sizes] == pytest.approx(fibres)
+    assert "cube of this edge" in (tmp_path / "run" / "rve_report.md").read_text(encoding="utf-8")
 
 
 def test_exponents_imposed_on_plane_samples(tmp_path, monkeypatch, caplog):

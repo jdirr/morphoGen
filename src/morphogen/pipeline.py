@@ -1457,7 +1457,9 @@ def run_windows(cfg: RunConfig, outdir: Path) -> None:
     micro = cfg.model.generate(domain, derive_seed(cfg.seed, 0))
     _process(micro, cfg, f"{cfg.outputs.name}_L{size:g}", outdir, [], homogenize=False)
     image = micro.voxelize(**cfg.voxels.kwargs())
-    h = float(np.mean(image.spacing[:2] if image.shape[2] == 1 else image.spacing))
+    # the mean side of a voxel, without the thickness of a single layer of them
+    sides = [s for s, n in zip(image.spacing, image.shape, strict=True) if n > 1]
+    h = float(np.mean(sides or image.spacing))
     edges = sorted({max(1, round(w / h)) for w in spec.window_sizes})
     options = study_options(spec)
     options.bootstrap = 0
@@ -1523,8 +1525,9 @@ def study_options(spec: RVESpec) -> rve.StudyOptions:
     )
 
 
-def _counter(model: Model | None):
-    """Mean number of objects of the model in a cube of the given volume."""
+def _counter(model: Model | None, dimension: int = 3):
+    """Mean number of objects of the model in a cube of the given volume, or in that whose faces
+    have the given area (``dimension`` 2): the box in which the sample of a plate is drawn."""
     if model is None:
         return None
     try:
@@ -1534,7 +1537,7 @@ def _counter(model: Model | None):
         return None
 
     def count(volume: float) -> float:
-        return float(model.expected_count(Domain.cube(volume ** (1.0 / 3.0))))
+        return float(model.expected_count(Domain.cube(volume ** (1.0 / dimension))))
 
     return count
 
@@ -1578,6 +1581,12 @@ def build_report(
     areas of their squares (the statistics in dimension 2)."""
     if not rows and not fe_rows:
         raise ValueError("no results to analyse")
+    if any("window_edge" in row and "n" in row for row in rows):
+        raise ValueError(
+            "the results of a study by windows are the statistics of its windows: their law is in "
+            "its rve_report.md (for another rve.gamma or other errors, run it again); a fit takes "
+            "the results of a study by realizations, one per row"
+        )
     wanted = list(properties) if properties is not None else None
     options = study_options(spec)
     asked = None if wanted is None else [p for p in wanted if rve.is_tensor(p)]
@@ -1617,7 +1626,10 @@ def build_report(
                 wide = []
             series += [s for s in wide if s.key not in fe_names]
     if not series and not tensors:
-        raise ValueError(f"no series to analyse for the properties {wanted}")
+        what = f"for the properties {wanted}"
+        if wanted is None:
+            what = "among the columns (volumes, sizes, seeds, times and counts are left out)"
+        raise ValueError(f"no series to analyse {what}")
     if plate:  # the windows of plates of a fixed thickness: areas
         for one in series:
             one.dimension = 2
@@ -1651,15 +1663,16 @@ def write_report(
     theory = _theory(cfg, cfg.domain) if cfg is not None else None
     if properties is None and cfg is not None and cfg.rve is not None:
         properties = cfg.rve.properties
+    plate = cfg is not None and cfg.mesh is not None and cfg.mesh.plate is not None
     report = build_report(
         rows,
         spec,
         properties,
         theory,
         fe_rows=fe_rows,
-        count=_counter(cfg.model) if cfg is not None else None,
+        count=_counter(cfg.model, 2 if plate else 3) if cfg is not None else None,
         bound_values=_bounds(rows, cfg.homogenization if cfg is not None else None),
-        plate=cfg is not None and cfg.mesh is not None and cfg.mesh.plate is not None,
+        plate=plate,
     )
     if cfg is not None:
         _check_exponent(cfg, report)

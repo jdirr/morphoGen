@@ -83,8 +83,10 @@ the sections of the voxels (`voxels.section`) and the finite element meshes of t
 The RVE sizes are right with γ fitted, the default. To impose it there, write 2/3 of the
 exponent of the areas: 0.6667 for correlations of short range, whose variance falls as
 1/area (the run warns of a larger one). The samples of plates (`mesh.plate`) are counted by
-their areas, and take that exponent itself. `morphogen fit` reads a table by areas when its
-volumes are the squares of its column `size`, and by volumes otherwise.
+their areas, and take that exponent itself; the objects of their RVE are those of the cube of
+its edge, whatever the thickness. `morphogen fit` reads a table by areas when its volumes are
+the squares of its column `size`, and by volumes otherwise. It takes one row per realization:
+it refuses the results of a study by windows, whose report has their law.
 
 ## Parameters chosen for a probability of failure
 

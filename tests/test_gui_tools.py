@@ -368,6 +368,30 @@ def test_table_fit_and_reconstruction(tmp_path):
     assert values["error of the two-point function"] < 0.05
 
 
+def test_columns_of_a_table_to_fit(tmp_path):
+    """Without names, the tool fits the columns that ``morphogen fit`` does: not the sizes, the
+    seeds and the times of a study, nor its volumes under another name; named, any of them. A
+    table without a property and that of a study by windows are refused."""
+    session = api.Session(tmp_path)
+    rng = np.random.default_rng(0)
+    lines = ["size,V,seed,time_s,E"]
+    for s in (1, 2, 4):
+        lines += [f"{s},{s**3},{rng.integers(99)},{s * rng.random()},{10 + rng.normal() / s**1.5}"
+                  for _ in range(9)]  # fmt: skip
+
+    def series(**params):
+        params = {"table": "\n".join(lines), "volume_column": "V", **params}
+        tables = _run(session, "fit_table", params)["tables"]
+        return [row[0] for row in tables[0]["rows"]]
+
+    assert series() == ["E"] and series(properties="E, time_s") == ["E", "time_s"]
+    windows = "window_edge,volume,n,mean,variance\n2,8,64,0.5,0.02\n4,64,8,0.5,0.003"
+    for table, message in (("volume,name\n1,a\n8,b", "no series"), (windows, "by windows")):
+        job = ToolJob({"tool": "fit_table", "params": {"table": table}}, session)
+        job._run()
+        assert message in job.status()["error"]
+
+
 def test_orientation_map_tool(tmp_path):
     """The tool of the orientation maps on the map that comes with morphoGen: the numbers
     of its grains and of its texture, the tables of the grains and of their boundaries,
