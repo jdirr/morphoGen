@@ -128,8 +128,8 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
             "condensed", "rows", "shunts", "dynamic_density"),
         "plates, frames and hierarchical structures": (
             "plates", "beam_sections", "panels", "plate_buckling", "plate_collapse",
-            "plate_strength", "frames", "networks", "strands", "coextrusion", "hierarchy",
-            "hierarchy_buckling"),
+            "plate_strength", "frames", "networks", "network_tuning", "strands",
+            "coextrusion", "hierarchy", "hierarchy_buckling"),
         "instabilities, fatigue and failure": (
             "bifurcation", "fatigue", "sn_curves", "random_fatigue_limit", "strain_life",
             "fatigue_indicators", "critical_distance", "pore_fatigue", "beremin",

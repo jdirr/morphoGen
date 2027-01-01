@@ -3810,6 +3810,14 @@ morphogen.homogenization.micromagnetics.micromagnetic_options(spec)
 morphogen.homogenization.micromagnetics.reversal_curves(image, magnets, amplitude, steps=20, *, direction=(0.0, 0.0, 1.0), grains=None, orientations=None, coupling=1.0, demagnetizing=None, dipolar=True, initial=None, seed=None, tol=1e-05, maxiter=20000, keep=True, vacuum=1.2566370614359173e-06, stress=None, elasticity=None)
 morphogen.homogenization.micromagnetics.run_hysteresis(image, materials, options=None, *, grains=None, orientations=None)
 morphogen.homogenization.micromagnetics.run_reversal_curves(image, materials, options=None, *, grains=None, orientations=None)
+morphogen.homogenization.network_tuning.DRIFT
+morphogen.homogenization.network_tuning.LOOSE
+morphogen.homogenization.network_tuning.REFRESH
+morphogen.homogenization.network_tuning.TunedNetwork(frame, cuts, stiffness, values, reached, kept)
+morphogen.homogenization.network_tuning.TunedNetwork.moduli(self)
+morphogen.homogenization.network_tuning.TunedNetwork.share
+morphogen.homogenization.network_tuning.isotropic_moduli(stiffness)
+morphogen.homogenization.network_tuning.tune_network(frame, objective='poisson', *, until=None, max_share=0.2, floor=0.05, keep=None)
 morphogen.homogenization.networks.BATCH
 morphogen.homogenization.networks.FrameStiffness(stiffness, stretching, bending, torsion, affine, gram, fluctuations, mean_length, density, dimension, shear=None)
 morphogen.homogenization.networks.FrameStiffness.affinity(self, axis=0)

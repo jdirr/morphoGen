@@ -690,6 +690,24 @@ bimodal, several coefficients of variation) against the exact `1 - s CV^2` and
 under a uniaxial stress (`beam_forces`) draw the force chains and the beams that bend
 (`viz.figures.frame_figure`, in the tool).
 
+**Networks tuned by cutting beams.** `tune_network` takes out of a periodic network the beams
+without which a property is the lowest, one at a time, with the exact stiffness of the network
+after each cut. By default the property is the Poisson's ratio: a triangulation of the plane
+becomes auxetic once 4 % of its beams are out, and reaches −0.8 with pinned joints, −0.4 to
+−0.7 with welded ones, the thicker the beams the less, for 8 %
+([theory notes](theory.md) §452):
+
+```python
+import morphogen as mg
+from morphogen.homogenization.network_tuning import tune_network
+from morphogen.homogenization.networks import network_frame
+
+model = mg.get_model("delaunay_network")(n_points=200, radius=0.06, regularity=0.8, dimension=2)
+network = model.generate(mg.Domain((14.1, 14.1, 1.0)), seed=1)
+tuned = tune_network(network_frame(network), until=-0.3)
+print(tuned.share, tuned.values[-1], tuned.moduli()["young"][[0, -1]])
+```
+
 ## Strength domains by limit analysis
 
 A cell whose phases are rigid and perfectly plastic has a domain of strength: the mean
