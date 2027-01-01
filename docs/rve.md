@@ -86,6 +86,51 @@ exponent of the areas: 0.6667 for correlations of short range, whose variance fa
 their areas, and take that exponent itself. `morphogen fit` reads a table by areas when its
 volumes are the squares of its column `size`, and by volumes otherwise.
 
+## Parameters chosen for a probability of failure
+
+Two parts of a random model with the same parameters differ, and parameters chosen on the
+mean miss their requirement about once in two. `morphogen.rve.reliability` fits the mean and
+the scatter of each property over the parameters from **one realization per point**, carries the
+scatter to parts of another size by the scaling law above, and finds the cheapest parameters for
+which a part misses its requirements with a given probability at most
+([theory notes](theory.md) §455):
+
+```python
+from morphogen.rve import ModelProperties, Requirement, fit_laws, realize, sample_points
+from morphogen.rve.reliability import check, design
+
+box = {"volume_fraction": (0.3, 0.6), "cone_angles[0]": (10.0, 90.0)}
+part = ModelProperties(
+    "spinodoid",
+    {"wavelength": 1.0, "cone_angles": [30.0, 30.0, 30.0]},
+    size=4.0,  # the edge of a part, in wavelengths
+    voxels=20,
+    bc="kubc",
+)
+points = sample_points(box, 60)
+found = realize(part, box, points)  # one realization per point, 1 to 2 s each
+laws = fit_laws(box, points, {k: found[k] for k in ("E1", "E2")}, volumes=4.0**3)
+
+need = [Requirement("E1", at_least=0.08), Requirement("E2", at_least=0.5, over="E1")]
+best = design(laws, need, cost="volume_fraction", target=0.01, confidence=0.95)
+print(best.point, best.probability, best.bound)
+print(laws.reliable_volume(best.point, need, target=0.001) / 4.0**3)
+print(check(part, best, need, n=100))  # fresh realizations
+```
+
+* **The margin.** The laws come from a few realizations, and a design takes advantage of their
+  errors: with `confidence=0.95` the probability is held for the errors of the laws too. In 150
+  trials from 40 realizations each, aiming at 1 %, 86 % of the designs kept it, against 31 %
+  without the margin.
+* **The check.** `check` counts the failures of fresh realizations, with their interval;
+  `design_by_rounds` adds realizations about the design, and repeats. Do not go without
+  them: the laws are smooth and normal, and a model may be neither everywhere.
+* **The cost.** A parameter, a property to lower, or to raise with a minus sign (`"-E1"`), or a
+  function of the points.
+* **Any function.** `realize` takes any function of a point and a seed that returns properties:
+  another solver, another physics; `fit_laws` takes a table of measurements as well. `jobs`
+  shares the realizations between processes (in a script, under `if __name__ == "__main__":`).
+
 ## Spherical volume elements
 
 A microstructure that is not periodic has no periodic conditions: kinematic conditions

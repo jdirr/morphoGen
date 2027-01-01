@@ -247,6 +247,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-V6 | Bootstrap confidence intervals of γ, K and V_RVE; detection of several scaling regimes | C | Partial: bootstrap done |
 | FR-V7 | RVE statistics of nonlinear responses: quantities of loading paths analysed like apparent properties | S | Done |
 | FR-V8 | Spherical and cubical volume elements cut from a non-periodic medium, with the statistics of their moduli and anisotropy | S | Done |
+| FR-V9 | The parameters of a random model for which parts of a given volume miss requirements with a given probability at most: the laws of the mean and of the scatter of the properties from one realization per point, their correlation, the scatter at other volumes, the probability of several requirements, a margin for the error of the laws, the check on fresh realizations (`rve.reliability`; theory notes §455) | S | Done |
 
 ### 4.3 Exports and interoperability
 
@@ -996,6 +997,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.239 | 2027-01-01 | Random networks made auxetic by the beams taken out of them (`homogenization.network_tuning`) (FR-H167; theory notes §452) |
 | 2.240 | 2027-01-01 | Cells that keep their properties with their outline moved (`outline_tolerance`, `optimization.outlines`) (FR-O23; theory notes §453) |
 | 2.241 | 2027-01-01 | Kinematic conditions on voxel images without a mesh (`homogenization.voxel_kubc`) (FR-H168; theory notes §454) |
+| 2.242 | 2027-01-01 | The parameters of a random model for a probability of failure, from one realization per point (`rve.reliability`) (FR-V9; theory notes §455) |
 
 ## 14. References
 

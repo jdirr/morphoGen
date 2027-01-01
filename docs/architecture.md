@@ -241,6 +241,7 @@ src/morphogen/
   coupling/           diffusion, oxidation, ageing, hygromorphs, thermo-chemo-elasticity
   learning/           behaviours learned from data: data, networks, training, trust, MFront sources
   rve/                statistics and scaling laws of RVE studies; window method; reports
+    reliability.py    parameters of a random model for a probability of failure
   benchmarks/         the benchmarks open to other codes: definitions, inputs, results, checks
     structures.py     the images of the benchmark of descriptors, drawn from their seeds
     descriptors.py    the scores of a descriptor on them; the descriptors of morphoGen

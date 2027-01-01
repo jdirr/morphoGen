@@ -11742,6 +11742,10 @@ morphogen.results.matches(record, conditions)
 morphogen.results.parse_condition(text)
 morphogen.results.record_run(directory, database, *, name=None)
 morphogen.results.write_records(records, path, keys=None)
+morphogen.rve: ModelProperties
+morphogen.rve: PropertyLaws
+morphogen.rve: ReliableDesign
+morphogen.rve: Requirement
 morphogen.rve: ScalingLaw
 morphogen.rve: Series
 morphogen.rve: SeriesAnalysis
@@ -11755,15 +11759,19 @@ morphogen.rve: analyze_series
 morphogen.rve: analyze_statistics
 morphogen.rve: analyze_study
 morphogen.rve: cubic_window
+morphogen.rve: design_by_rounds
 morphogen.rve: discrepancy
 morphogen.rve: ensemble_statistics
+morphogen.rve: fit_laws
 morphogen.rve: fit_scaling_law
 morphogen.rve: fit_statistics
 morphogen.rve: is_tensor
 morphogen.rve: point_variance
 morphogen.rve: point_variance_multiphase
+morphogen.rve: realize
 morphogen.rve: rve_table
 morphogen.rve: rve_volume_classic
+morphogen.rve: sample_points
 morphogen.rve: series_from_rows
 morphogen.rve: shape_study
 morphogen.rve: spherical_window
@@ -11771,6 +11779,37 @@ morphogen.rve: tensor_statistics
 morphogen.rve: tensors_from_rows
 morphogen.rve: window_statistics
 morphogen.rve: window_tensors
+morphogen.rve.reliability.Check(n, failures, interval, level, values)
+morphogen.rve.reliability.Check.share
+morphogen.rve.reliability.Check.verdict(self, target)
+morphogen.rve.reliability.KERNELS
+morphogen.rve.reliability.ModelProperties(model, settings=<factory>, size=1.0, voxels=32, bc='periodic', materials=None, tol=0.0001)
+morphogen.rve.reliability.ModelProperties.build(self, point)
+morphogen.rve.reliability.PropertyLaw(name, log, kernel, lengths, amplitude, coefficients, covariance, gamma, gamma_fitted, likelihood, elpd, residuals, _state=<factory>)
+morphogen.rve.reliability.PropertyLaw.mean(self, t)
+morphogen.rve.reliability.PropertyLaw.scatter(self, t, relative_volume=1.0)
+morphogen.rve.reliability.PropertyLaws(parameters, laws, correlation, volume, points, values, volumes, options=<factory>)
+morphogen.rve.reliability.PropertyLaws.assess(self, points, values, *, volume=None, level=0.95)
+morphogen.rve.reliability.PropertyLaws.draw(self, point, n, *, volume=None, seed=0)
+morphogen.rve.reliability.PropertyLaws.extended(self, points, values, volumes=None)
+morphogen.rve.reliability.PropertyLaws.failure(self, points, requirements, *, volume=None, confidence=None, draws=512)
+morphogen.rve.reliability.PropertyLaws.log
+morphogen.rve.reliability.PropertyLaws.mean(self, points)
+morphogen.rve.reliability.PropertyLaws.reliable_volume(self, point, requirements, target, *, confidence=None, factor=1000000.0)
+morphogen.rve.reliability.PropertyLaws.scatter(self, points, volume=None)
+morphogen.rve.reliability.ReliableDesign(point, cost, probability, bound, target, confidence, feasible, volume, mean, scatter)
+morphogen.rve.reliability.Requirement(property, at_least=None, at_most=None, over=None)
+morphogen.rve.reliability.Requirement.bound
+morphogen.rve.reliability.Requirement.satisfied(self, values)
+morphogen.rve.reliability.Requirement.sign
+morphogen.rve.reliability.check(function, point, requirements, n=200, *, seed=1000000, level=0.95, jobs=1)
+morphogen.rve.reliability.design(laws, requirements, cost, *, target=0.01, volume=None, confidence=None, samples=4096, rounds=14)
+morphogen.rve.reliability.design_by_rounds(function, laws, requirements, cost, *, target=0.01, confidence=0.95, volume=None, realized=None, batch=24, rounds=3, width=0.1, seed=100000, jobs=1)
+morphogen.rve.reliability.failure_interval(failures, n, level=0.95)
+morphogen.rve.reliability.fit_laws(parameters, points, values, *, volumes=None, gamma=1.0, degree=1, log=False, kernel='matern', restarts=3, seed=0)
+morphogen.rve.reliability.realize(function, parameters, points, *, seed=0, jobs=1)
+morphogen.rve.reliability.sample_points(parameters, n, *, seed=0, power=1.0)
+morphogen.rve.reliability.union_probability(beta, rho)
 morphogen.rve.report.BC_LABELS
 morphogen.rve.report.latex(report)
 morphogen.rve.report.markdown(report, title=None)
