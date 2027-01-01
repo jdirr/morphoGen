@@ -354,6 +354,42 @@ def test_samples_and_problems_are_checked():
         XFEMElasticProblem(micro, MATS)
 
 
+def test_structures_of_three_phases_are_refused():
+    """A cut grid has two materials, inside phase 1 and outside it: a structure that holds a
+    phase 2 is refused, and one of two phases is taken whatever its parts or its model may
+    hold; a hollow coating has the bulk modulus of its voxels (FFT)."""
+    models, box = mg.models, mg.Domain.cube(6.0, periodic=True)
+    field = {"type": "gaussian_excursion", "correlation_length": 1.0,
+             "phase_fractions": (0.3, 0.25)}  # fmt: skip
+    spheres = {"type": "hardcore_spheres", "radius": 1.4, "volume_fraction": 0.3}
+    alloy = {"edge": 1.5, "channel_width": 0.5}
+    droplets = {"tertiary_fraction": 0.01, "tertiary_diameter": 0.3}
+    for model in (
+        models.GaussianExcursion(correlation_length=1.0, phase_fractions=(0.3, 0.25)),
+        models.Graded(model=field, parameter="correlation_length", values=(1.0, 1.5)),
+        models.Coating(model=spheres, thickness=0.3),
+        models.Superalloy(**alloy, **droplets),
+    ):
+        with pytest.raises(ValueError, match=r"\[0, 1, 2\].*method: fft.*method: fe"):
+            LevelSetSample.of(model.generate(box, seed=1), shape=8)
+    for model in (
+        models.Superalloy(**alloy),
+        models.Superalloy(**alloy, **droplets, tertiary_phase=1),
+        models.Combination(operation="union", models=(field, spheres)),
+        models.Coating(model=spheres, thickness=0.6, side="inside"),
+    ):
+        micro = model.generate(box, seed=1)
+        image = micro.voxelize(shape=24)
+        fraction = LevelSetSample.of(micro, shape=24).phase_fractions()[1]
+        assert fraction == pytest.approx((image.data == 1).mean(), rel=0.1)
+    phases = {0: Material(young=1.0, poisson=0.3), 1: Material(young=10.0, poisson=0.3)}
+    cut, reference = (
+        homogenize(sample, phases, properties=["bulk_modulus"])["bulk_modulus.periodic"].value
+        for sample in (LevelSetSample.of(micro, shape=12), image)
+    )
+    assert cut == pytest.approx(reference, rel=0.03)
+
+
 def test_xfem_in_a_configuration(tmp_path):
     from morphogen import pipeline
     from morphogen.config import ConfigError, load_config

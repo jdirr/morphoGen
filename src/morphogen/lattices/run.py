@@ -38,7 +38,7 @@ Example (a beam of hybrid cells in three-point bending, its radii optimized cell
       directory: out/lattice
       vtu: true                         # the struts and their results (ParaView)
       structure: true                   # structure.json (and optimized.json)
-      beams_3mf: false                  # the struts as a 3MF beam lattice
+      beams_3mf: false                  # the struts as a 3MF beam lattice, lengths as in units
       figures: true                     # PNG figures
 
 The types of conditions are those of :mod:`morphogen.lattices.conditions` (``fixed``
@@ -53,6 +53,7 @@ from __future__ import annotations
 
 import csv
 import json
+import logging
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -285,6 +286,21 @@ def _surrogate(cfg: LatticeConfig):
     )
 
 
+def _unit_3mf(units) -> str:
+    """The 3MF unit of the lengths of ``units``: millimeter when they name no length, and,
+    with a warning, when 3MF does not have theirs."""
+    from morphogen.io.printing import unit_3mf
+    from morphogen.library import Units
+
+    words = units if isinstance(units, dict) else str(units).split()
+    try:
+        name = Units.parse(units).name("length")  # m too when they name no length
+        return unit_3mf(name if name != "m" or {"m", "SI", "length"} & set(words) else "mm")
+    except ValueError as exc:
+        logging.getLogger("morphogen").warning("outputs.beams_3mf: in millimeter (%s)", exc)
+        return "millimeter"
+
+
 def run_lattice(cfg: LatticeConfig, *, log=None, progress=None, figure=None) -> tuple[dict, Path]:
     """Run a configuration: the analysis of the structure, its optimization and the
     homogenization of its periodic cell; the results written in its directory. ``log(msg,
@@ -305,7 +321,7 @@ def run_lattice(cfg: LatticeConfig, *, log=None, progress=None, figure=None) -> 
     if cfg.outputs["structure"]:
         s.save(out / "structure.json")
     if cfg.outputs["beams_3mf"]:
-        s.write_3mf(out / "structure.3mf")
+        s.write_3mf(out / "structure.3mf", unit=_unit_3mf(cfg.units))
     solver = cfg.analysis.get("solver", "direct")
     if solver == "decomposition" and cfg.analysis.get("surrogate") is not None:
         step(0.05, "training the surrogate of the cells")

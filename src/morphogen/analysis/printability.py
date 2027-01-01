@@ -88,11 +88,11 @@ supports when the process supports its overhangs and some solid is not self-supp
 A check that fails cites what the peer-reviewed literature reports on its limits for the
 process (:mod:`morphogen.printing.literature`, the criteria of :data:`CHECK_CRITERIA`): the
 values built, failed and recommended, with their materials and sources.
-The thresholds of the process are in its units, the lengths of the realization in the
-unit of its domain (``Domain.unit``, ``unit=`` otherwise, millimetres by default, as STL
-and 3MF files are read); the voxels are fine enough to see its smallest limit (a sixth of
-it by default, with at most ``max_voxels`` voxels; coarser voxels are noted in the
-report). The measures, slow on such fine voxels, are then left out unless
+The thresholds of the process are in its units, the lengths of a realization and of its
+images in the unit of its domain (``Domain.unit``, ``unit=`` otherwise, millimetres by
+default, as STL and 3MF files are read); the voxels are fine enough to see its smallest
+limit (a sixth of it by default, with at most ``max_voxels`` voxels; coarser voxels are
+noted in the report). The measures, slow on such fine voxels, are then left out unless
 ``measures=True``.
 
 :func:`build_directions` ranks the six axes as build directions of a part for a process
@@ -134,7 +134,7 @@ import numpy as np
 from scipy import ndimage
 
 from morphogen.analysis.morphology import local_thickness
-from morphogen.image import VoxelImage
+from morphogen.image import VoxelImage, _part_unit
 from morphogen.mesh.surface import SurfaceMesh, surface_mesh
 
 #: The six build directions: the axis and its sense (``x``, ``y`` and ``z`` are read as
@@ -511,8 +511,7 @@ def printability(
     unknown = sorted(set(checks) - set(CHECKS))
     if unknown:
         raise ValueError(f"checks: unknown {unknown}; the checks are {list(CHECKS)}")
-    domain = getattr(source, "domain", None)
-    unit = unit or (getattr(domain, "unit", "") if domain is not None else "") or None
+    unit = _part_unit(source, unit, None)
     proc = None
     if process is not None:
         from morphogen.printing.processes import resolve_process
@@ -635,6 +634,13 @@ def _within(mask: np.ndarray, distance: float, spacing) -> np.ndarray:
     return ndimage.distance_transform_edt(~mask, sampling=spacing) <= distance * (1 + 1e-9)
 
 
+def _near_the_outside(shape, spacing, distance: float) -> bool:
+    """Whether every voxel of a box in voids is at most ``distance`` from the balls around it:
+    those of any radius cover the first or the second layer of voxels beyond each face."""
+    layers = (np.asarray(shape) + 1) // 2 + 1
+    return bool(np.min(layers * np.asarray(spacing, dtype=float)) <= distance)
+
+
 def _ball_opening(mask: np.ndarray, radius: float, spacing, outside: bool = False,
                   tolerance: float | None = None) -> np.ndarray:  # fmt: skip
     """The union of the balls of ``radius`` inside ``mask`` (``outside``: whether the
@@ -650,11 +656,13 @@ def _ball_opening(mask: np.ndarray, radius: float, spacing, outside: bool = Fals
     spacing = np.asarray(spacing, dtype=float)
     if radius <= 0:
         return mask.copy()
+    if tolerance is None:
+        tolerance = (math.sqrt(3.0) - 1.0) * radius + float(np.linalg.norm(spacing))
+    if outside and _near_the_outside(mask.shape, spacing, tolerance):
+        return mask.copy()  # without a margin of the radius, many times the box in fine voxels
     pad = math.ceil(radius / float(spacing.min())) + 1 if outside else 1
     centres = _depth(mask, spacing, outside, pad) >= radius
     covered = _within(centres, radius, spacing)
-    if tolerance is None:
-        tolerance = (math.sqrt(3.0) - 1.0) * radius + float(np.linalg.norm(spacing))
     covered = _within(covered, tolerance, spacing)
     crop = tuple(slice(pad, -pad) for _ in range(3))
     return mask & covered[crop]
@@ -665,6 +673,10 @@ def _undrained(void: np.ndarray, closed: np.ndarray, size: float, spacing) -> np
     the voids (pore morphology, Hilpert and Miller 2001), but for the closed cavities and
     the channels narrower than the ball themselves: the pockets behind those channels."""
     radius = 0.5 * size
+    # the balls, and the corners of the cavities they reach (as in _ball_opening)
+    corners = max(radius, (math.sqrt(3.0) - 1.0) * radius + float(np.linalg.norm(spacing)))
+    if _near_the_outside(void.shape, spacing, corners):
+        return np.zeros_like(void)
     six = ndimage.generate_binary_structure(3, 1)
     pad = math.ceil(radius / float(np.min(spacing))) + 1  # the outside: void
     centres = _depth(void, spacing, True, pad) >= radius
@@ -674,8 +686,6 @@ def _undrained(void: np.ndarray, closed: np.ndarray, size: float, spacing) -> np
     ]))  # fmt: skip
     reached = np.isin(clabels, outside[outside > 0])
     crop = tuple(slice(pad, -pad) for _ in range(3))
-    # the balls, and the corners of the cavities they reach (as in _ball_opening)
-    corners = max(radius, (math.sqrt(3.0) - 1.0) * radius + float(np.linalg.norm(spacing)))
     drained = _within(_within(reached, radius, spacing), corners, spacing)[crop] & void
     narrow = void & ~_ball_opening(void, radius, spacing, outside=True)
     return void & ~drained & ~closed & ~narrow
@@ -1046,8 +1056,7 @@ def make_printable(
     if unknown:
         raise ValueError(f"fixes: unknown {unknown}; the fixes are {list(FIXES)}")
     build = build_direction(build)
-    domain = getattr(source, "domain", None)
-    unit = unit or (getattr(domain, "unit", "") if domain is not None else "") or "mm"
+    unit = _part_unit(source, unit)
     proc = resolve_process(process, unit, **limits)
     image, mask = _voxels(source, solid, None, voxel_size, proc, unit, max_voxels)
     spacing = np.asarray(image.spacing, dtype=float)

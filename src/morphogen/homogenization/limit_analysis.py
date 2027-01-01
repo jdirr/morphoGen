@@ -661,6 +661,12 @@ def _clarabel():
     return clarabel
 
 
+def _relative(values: np.ndarray) -> tuple[np.ndarray, float]:
+    """``values`` over the size of the largest, and that size (1 if they are all zero)."""
+    size = float(np.abs(values).max()) or 1.0
+    return values / size, size
+
+
 def _kron_rows(block: np.ndarray, rows: sp.spmatrix, size: int) -> sp.csr_matrix:
     """``kron(I, block) @ rows``: the rows ``block @ r`` of every group of ``size``
     consecutive rows ``r`` of ``rows``."""
@@ -704,6 +710,24 @@ def _accepted(status: str, a, b, x, n_zero: int, n_lin: int, dims, info: dict,
     info["residuals"] = {"equalities": eq, "inequalities": lin, "cones": cone}
     info["feasible"] = max(eq, lin, cone) <= tol
     return "Solved" if info["feasible"] else status
+
+
+def _largest_factor(solve, q, a: sp.csc_matrix, *cones):
+    """The solution of ``solve(q, a, *cones)``, a static program whose last unknown is the
+    factor of the direction, itself in the last column of ``a``. The tolerances of the solver
+    being absolute, a small factor is sought again with the direction times its square root,
+    which gives both the same size, and kept if it is larger and its field in equilibrium to
+    1e-4 of it."""
+    x, status, info = solve(q, a, *cones)
+    if status == "Solved" and 0 < x[-1] < 1e-3:
+        size = math.sqrt(x[-1])
+        a.data[a.indptr[-2] :] *= size
+        y, again, report = solve(q, a, *cones)
+        if again == "Solved" and report["residuals"]["equalities"] < 1e-4 * size * y[-1]:
+            y[-1] *= size
+            if y[-1] > x[-1]:
+                return y, again, report
+    return x, status, info
 
 
 class LimitAnalysis:
@@ -762,12 +786,18 @@ class LimitAnalysis:
         self._kinematic = None
         ref = [c.strength if isinstance(c, VonMises) else c.k for c in crit.values() if c]
         self._scale = max(ref)  # the stresses of the programs are relative to it
+        # and their lengths to the thickness of a plate, to the longest side of another cell:
+        # the units of the macroscopic components are 1, that length for N, its square for M
+        self._length = float(cell.size[2] if kind == "plate" else cell.size.max())
+        powers = [{"N": 1, "M": 2}.get(name[0], 0) for name in self.names]
+        self._units = self._length ** np.array(powers)
 
     # -- the macroscopic means of the static field -------------------------------------
 
     def _means(self) -> sp.csr_matrix:
         """The rows of the macroscopic components (:data:`COMPONENTS`, then ``33`` in plane
-        strain) as means of the stresses at the vertices of the solid elements."""
+        strain), over their units, as means of the stresses at the vertices of the solid
+        elements."""
         cell, kind, top = self.cell, self.kind, self.topology
         es = np.flatnonzero(self.solid)
         k1, nc = cell.dim + 1, len(_STRESS[kind])
@@ -776,10 +806,9 @@ class LimitAnalysis:
         names = list(self.names) + (["33"] if kind == "strain" else [])
         rows, cols, vals = [], [], []
         if kind == "plate":
-            area = cell.size[0] * cell.size[1]
-            z = cell.corners[es, :, 2] - self.zr
-            wn = np.repeat(vol[:, None] / (k1 * area), k1, axis=1)
-            wm = vol[:, None] * (z.sum(axis=1, keepdims=True) + z) / (k1 * (k1 + 1) * area)
+            z = (cell.corners[es, :, 2] - self.zr) / self._length
+            wn = np.repeat(vol[:, None] / (k1 * cell.measure), k1, axis=1)
+            wm = vol[:, None] * (z.sum(axis=1, keepdims=True) + z) / (k1 * (k1 + 1) * cell.measure)
             index = _index(_STRESS[kind])
             for r, name in enumerate(names):
                 comp = index[_PAIRS[name[1:]]]
@@ -972,8 +1001,7 @@ class LimitAnalysis:
         b = np.r_[np.zeros(eq.shape[0]), prog["h"]]
         q = np.zeros(n + 1)
         q[-1] = -1.0
-        x, status, info = self._solve(q, a, b, eq.shape[0], prog["dims"])
-        return x, status, info
+        return _largest_factor(self._solve, q, a, b, eq.shape[0], prog["dims"])
 
     # -- the kinematic program ---------------------------------------------------------
 
@@ -1005,7 +1033,7 @@ class LimitAnalysis:
         nv = len(free_nodes) * d
         nd = len(self.names)
         # gradients of the quadratic shape functions at the vertices: (ns, k1 vertex, n_local, d)
-        g = top.grad[es]  # (ns, k1, d)
+        g = top.grad[es] * self._length  # (ns, k1, d)
         nl = k1 + len(local)
         dn = np.zeros((ns, k1, nl, d))
         for k in range(k1):
@@ -1033,7 +1061,7 @@ class LimitAnalysis:
                     vals.append(w[ok])
         # the macroscopic rates (Voigt, engineering shears)
         if kind == "plate":
-            z = cell.corners[es, :, 2] - self.zr  # (ns, k1)
+            z = (cell.corners[es, :, 2] - self.zr) / self._length  # (ns, k1)
             for c, name in enumerate(rates):
                 if name not in ("11", "22", "12"):
                     continue
@@ -1055,9 +1083,8 @@ class LimitAnalysis:
                              shape=(ns * k1 * nr, nv + nd))  # fmt: skip
         rate.sum_duplicates()
         # weights of the vertices: the measure of their element over (d + 1), per unit
-        # measure of the cell (per unit area of a plate)
-        unit = cell.size[0] * cell.size[1] if kind == "plate" else cell.measure
-        weight = np.repeat(top.volume[es] / (k1 * unit), k1)
+        # measure of the cell
+        weight = np.repeat(top.volume[es] / (k1 * cell.measure), k1)
         self._kinematic = {"rate": rate, "weight": weight, "nv": nv, "nd": nd, "dof": dof,
                            "used": used, "nodes": nodes, "es": es}  # fmt: skip
         return self._kinematic
@@ -1142,14 +1169,15 @@ class LimitAnalysis:
             raise ValueError(f"bounds: 'both', 'static' or 'kinematic', got {bounds!r}")
         s, free = self._direction(direction, free)
         load = LimitLoad(self.names, s.copy())
+        s, size = _relative(s / self._units)
         if bounds in ("both", "static"):
             x, status, info = self._static_limit(s, free)
             load.info["static"] = info
             if status == "Solved" or status == "AlmostSolved":
-                lam = x[-1] * self._scale
                 prog = self._static_program()
-                load.lower = float(lam)
+                load.lower = float(x[-1] * self._scale / size)
                 load.stress = np.asarray(prog["means"] @ x[:-1]).reshape(-1) * self._scale
+                load.stress[: len(self._units)] *= self._units
                 load.fields["static"] = x[:-1] * self._scale
             elif "DualInfeasible" in status:
                 load.lower = math.inf
@@ -1160,9 +1188,9 @@ class LimitAnalysis:
             x, status, info, nv, nd = self._kinematic_limit(s, free)
             load.info["kinematic"] = info
             if status == "Solved" or status == "AlmostSolved":
-                load.upper = float(self._power(x, nv, nd) * self._scale)
-                load.rate = x[nv : nv + nd].copy()
-                load.fields["kinematic"] = x[:nv]
+                load.upper = float(self._power(x, nv, nd) * self._scale / size)
+                load.rate = x[nv : nv + nd] / (size * self._units)
+                load.fields["kinematic"] = x[:nv] * self._length / (size * self._units[0])
             elif "PrimalInfeasible" in status:
                 load.upper = math.inf
             else:
@@ -1204,6 +1232,7 @@ class LimitAnalysis:
         ).reshape(-1)
         if len(d_rate) != len(self.names):
             raise ValueError(f"rate: {len(self.names)} components {self.names}")
+        d_rate, size = _relative(d_rate * self._units)
         lower = upper = math.nan
         if bounds in ("both", "static"):
             prog = self._static_program()
@@ -1213,13 +1242,13 @@ class LimitAnalysis:
             q = -np.asarray(means.T @ d_rate).reshape(-1)
             x, status, _ = self._solve(q, a, b, prog["eq"].shape[0], prog["dims"])
             if status in ("Solved", "AlmostSolved"):
-                lower = float(-(q @ x) * self._scale)
+                lower = float(-(q @ x) * self._scale * size)
             elif "DualInfeasible" in status:
                 lower = math.inf
         if bounds in ("both", "kinematic"):
             x, status, _, nv, nd = self._kinematic_limit(None, None, fixed_rate=d_rate)
             if status in ("Solved", "AlmostSolved"):
-                upper = float(self._power(x, nv, nd) * self._scale)
+                upper = float(self._power(x, nv, nd) * self._scale * size)
             elif "PrimalInfeasible" in status:
                 upper = math.inf
         return lower, upper
@@ -1328,7 +1357,11 @@ class FrameLimitAnalysis:
         self.points = int(points)
         self.tol, self.threads, self.max_iter = float(tol), int(threads), int(max_iter)
         self.names = COMPONENTS["strain"] if d == 2 else COMPONENTS["3d"]
-        self._scale = float(self.yield_stress.max())
+        # the lengths of the programs are relative to the longest period, their forces to the
+        # largest axial strength; the unit of the macroscopic stress follows
+        self._length = float(np.linalg.norm(frame.lattice, axis=0).max())
+        self._force = float(self.np_.max())
+        self._scale = self._force / self._length ** (d - 1)
         self._equalities = None
 
     _solve = LimitAnalysis._solve
@@ -1336,7 +1369,7 @@ class FrameLimitAnalysis:
 
     def _frames(self):
         """The unit vector of each strut and an orthonormal basis of its section."""
-        vec = self.frame.vectors()
+        vec = self.frame.vectors() / self._length
         length = np.linalg.norm(vec, axis=1)
         t = vec / length[:, None]
         if self.dim == 2:
@@ -1361,7 +1394,7 @@ class FrameLimitAnalysis:
         nn = len(frame.nodes)
         rows, cols, vals = [], [], []
         k = np.arange(m)
-        volume = abs(np.linalg.det(frame.lattice))
+        volume = abs(np.linalg.det(frame.lattice / self._length))
         if d == 2:
             nu = 3  # N, Mb, Ma; V = -(Ma + Mb) / L, F_b = N t + V n
             n_vec = e1
@@ -1429,7 +1462,7 @@ class FrameLimitAnalysis:
         frame, d, nu = self.frame, self.dim, eqs["nu"]
         m = len(frame.beams)
         k = np.arange(m)
-        np_, mp = self.np_ / self._scale, self.mp / self._scale
+        np_, mp = self.np_ / self._force, self.mp / (self._force * self._length)
         lin_rows, lin_b, cones, cone_b = [], [], [], []
 
         def row(entries):  # a row per strut from (columns, values) pairs
@@ -1458,7 +1491,7 @@ class FrameLimitAnalysis:
         else:
             n_col = k * nu
             inner, outer = disk_interaction(self.points)
-            tp = self.tp / self._scale
+            tp = self.tp / (self._force * self._length)
             t, e1, e2, length = eqs["t"], eqs["e1"], eqs["e2"], eqs["length"]
             cb = [k * nu + 3 + i for i in range(3)]
             v1, v2 = k * nu + 1, k * nu + 2
@@ -1511,6 +1544,7 @@ class FrameLimitAnalysis:
         eqs = self._equality_rows()
         m, nu = len(self.frame.beams), eqs["nu"]
         load = LimitLoad(self.names, s.copy())
+        s, size = _relative(s)
         whiches = ("lower",) if self.section == "rectangular" else ("lower", "upper")
         for which in whiches:
             extra = m if (which == "lower" and self.dim == 3) else 0  # the torques' tau
@@ -1528,10 +1562,11 @@ class FrameLimitAnalysis:
             b = np.r_[np.zeros(eq.shape[0]), lb, sb]
             q = np.zeros(n_var)
             q[-1] = -1.0
-            x, status, info = self._solve_frame(q, a, b, eq.shape[0], lin.shape[0], dims)
+            x, status, info = _largest_factor(self._solve_frame, q, a, b, eq.shape[0],
+                                              lin.shape[0], dims)  # fmt: skip
             load.info[which] = info
             if status in ("Solved", "AlmostSolved"):
-                value = float(x[-1] * self._scale)
+                value = float(x[-1] * self._scale / size)
                 stress = eqs["macro"] @ x[: nu * m] * self._scale
             elif "DualInfeasible" in status:
                 value, stress = math.inf, np.where(s != 0, math.inf, 0.0)
@@ -1540,7 +1575,8 @@ class FrameLimitAnalysis:
                 value, stress = math.nan, None
             if which == "lower":
                 load.lower, load.stress = value, stress
-                load.fields["forces"] = x[: nu * m].reshape(m, nu) * self._scale
+                load.fields["forces"] = x[: nu * m].reshape(m, nu) * self._force
+                load.fields["forces"][:, 2 * self.dim - 3 :] *= self._length  # the moments
             else:
                 load.upper = value
         if self.section == "rectangular":

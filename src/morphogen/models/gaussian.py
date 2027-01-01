@@ -110,8 +110,11 @@ class GaussianField(Microstructure):
         if len(m) == 0:
             raise ValueError("gaussian_excursion: correlation length too large for the box")
         x0 = grid.origin + 0.5 * grid.spacing - self.box_lower
-        aligned = self.domain.periodic and np.all(np.array(grid.shape) > 2 * np.abs(m).max(axis=0))
-        if aligned:
+        # the transform has the period of the grid: that of the modes on the whole box only
+        # (a slab, or the nodes of a grid, one spacing longer than the box, have another)
+        whole = np.allclose(grid.domain.lengths, self.box_lengths, rtol=1e-9, atol=0.0)
+        resolved = np.all(np.array(grid.shape) > 2 * np.abs(m).max(axis=0))
+        if self.domain.periodic and whole and resolved:
             data = self._field_fft(grid, m, amp, x0)
         else:
             data = self._field_separable(grid, m, amp, x0)

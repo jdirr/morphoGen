@@ -12,7 +12,8 @@ import pytest
 import morphogen as mg
 from morphogen.io.printing import check_3mf, read_3mf
 from morphogen.mesh.surface import SurfaceMesh
-from morphogen.models.base import Microstructure
+from morphogen.models.base import Microstructure, model_from_config
+from morphogen.printing import toolpaths
 from morphogen.printing.processes import Process
 from morphogen.printing.toolpaths import Toolpath, ToolpathLayer, process_kind, toolpath
 
@@ -407,6 +408,41 @@ def test_voxel_images_and_parts_without_implicit_function():
         np.testing.assert_allclose(np.hypot(*(rim - 2.0).T), outer - r, atol=0.6 * h)
     with pytest.raises(TypeError, match="microstructure or a voxel image"):
         toolpath(np.ones((3, 3, 3)), LASER)
+
+
+GYROID = {"type": "tpms", "cell_size": 2.0, "volume_fraction": 0.2}
+LEAVES = {"type": "transparent_dead_leaves", "radius": 0.6, "volume_fraction": 0.4}
+
+
+@pytest.mark.parametrize(
+    ("model", "coat", "periodic"),
+    [(GYROID, 0.3, True), (GYROID, 0.3, False), (LEAVES, None, True), (LEAVES, 0.3, True)],
+)
+def test_layers_voxelized_in_batches(model, coat, periodic, monkeypatch):
+    """Structures read by their voxels, a few layers at a time: coats measured on the voxels
+    and leaves that come back through the faces of the box give in each layer the paths of
+    the image of the box made at once."""
+    solid = 1 if coat is None else (1, 2)
+    config = model if coat is None else {"type": "coating", "model": model, "thickness": coat}
+    part = model_from_config(config).generate(mg.Domain.cube(4.0, periodic=periodic), seed=1)
+    monkeypatch.setattr(toolpaths, "MAX_SAMPLES", 6 * 40 * 40)
+    whole = toolpath(part.voxelize((40, 40, 40)), LASER, layer=0.1, solid=solid)
+    parts = toolpath(part, LASER, layer=0.1, resolution=0.1, solid=solid)
+    for got, want in zip(parts.layers, whole.layers, strict=True):
+        assert [len(c) for c in got.contours] == [len(c) for c in want.contours]
+        for a, b in zip([*got.contours, got.hatches], [*want.contours, want.hatches], strict=True):
+            np.testing.assert_allclose(a, b, atol=1e-9)
+
+
+def test_the_voxels_held_at_once_are_told(monkeypatch, caplog):
+    """A coat measured on the voxels needs the layers around those of a batch, many voxels in a
+    wide section: they are told once. A structure read one layer at a time says nothing."""
+    monkeypatch.setattr(toolpaths, "MAX_SAMPLES", 40 * 40)
+    for config, told in ((GYROID, 0), ({"type": "coating", "model": GYROID, "thickness": 0.3}, 1)):
+        caplog.clear()
+        part = model_from_config(config).generate(mg.Domain.cube(4.0, periodic=False), seed=1)
+        assert len(toolpath(part, LASER, layer=0.1, resolution=0.1).layers) == 40
+        assert caplog.text.count("19200 voxels in memory at once") == told
 
 
 # -- 3MF ---------------------------------------------------------------------------------------

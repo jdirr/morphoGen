@@ -62,6 +62,7 @@ import math
 import time
 import warnings
 from dataclasses import dataclass, field
+from functools import cached_property
 from itertools import product
 
 import numpy as np
@@ -522,7 +523,9 @@ def _strengths(tension, compression) -> tuple[float, float]:
 
 @dataclass
 class _Program:
-    """The linear program of a layout on some of its bars, and what its solution gives."""
+    """The linear program of a layout on some of its bars, and what its solution gives.
+    HiGHS compares its numbers with absolute tolerances of about 1e-7, so it is written in
+    units of the layout (:attr:`units`) and its solution given in those of the user."""
 
     ground: GroundStructure
     rows: np.ndarray  # the row of each dof (n * d), -1 when fixed (or dropped)
@@ -536,6 +539,27 @@ class _Program:
     @property
     def n_cases(self) -> int:
         return len(self.loads)
+
+    @cached_property
+    def units(self) -> tuple[float, float, float, float]:
+        """The units of length, strength, load and force of the program. A part: its
+        shortest bar (a millionth of the longest at least) and the largest load. A cell: the
+        edge of a cube of its volume, the largest stress and its force on a face of that cube,
+        so that the forces which carry the stress are about 1, however short a bar. The
+        strength is the larger one for one case, whose costs ``L/σ`` are then 1 at least. For
+        several it is the smaller (1e-5 of the larger at least): their variables are the
+        areas, about 1 at most then, and the interior point takes a program of large areas
+        for one without a solution."""
+        g = self.ground
+        low, high = sorted((self.tension, self.compression))
+        strength = high if self.n_cases == 1 else max(low, 1e-5 * high)
+        if self.stresses is None:
+            length = max(float(g.lengths().min()), 1e-6 * float(g.lengths().max()))
+            load = float(np.abs(self.loads).max(initial=0.0)) or 1.0
+            return length, strength, load, load
+        length = g.volume ** (1.0 / g.dimension)
+        load = float(np.abs(self.stresses).max()) or 1.0
+        return length, strength, load, load * length ** (g.dimension - 1)
 
     def _equilibrium(self, bars: np.ndarray) -> sp.csr_matrix:
         g = self.ground
@@ -551,60 +575,69 @@ class _Program:
         out = sp.csr_matrix((values[keep], (rows[keep], cols[keep])), shape=(self.n_rows, m))
         if self.stresses is None:
             return out
-        # the macroscopic rows of a cell: (1/Y) Σ q L t_a t_b = Σ_ab
-        lengths = g.lengths()[bars] / g.volume
+        # the macroscopic rows of a cell: (1/Y) Σ q L t_a t_b = Σ_ab, Y = 1 in its units
+        lengths = g.lengths()[bars] / self.units[0]
         macro = np.array([lengths * t[:, a] * t[:, b] for a, b in VOIGT[d]])
         return sp.vstack([out, sp.csr_matrix(macro)]).tocsr()
 
     def _rhs(self) -> np.ndarray:
+        load = self.units[2]
         if self.stresses is None:
-            return self.loads
+            return self.loads / load
         d = self.ground.dimension
         macro = np.array([[s[a, b] for a, b in VOIGT[d]] for s in self.stresses])
-        return np.hstack([self.loads, macro])
+        return np.hstack([self.loads, macro]) / load
 
     def _linprog(self, central: bool, **problem):
         """HiGHS on ``problem``: by ``method``, or, ``central``, by its interior point
         without the crossover to a vertex (its duals central in the face of the optimal
-        duals; the option passed to HiGHS as it is)."""
-        if not central:
-            return linprog(method=self.method, **problem)
-        with warnings.catch_warnings():
-            warnings.filterwarnings("ignore", "Unrecognized options", OptimizeWarning)
-            res = linprog(method="highs-ipm", options={"run_crossover": "off"}, **problem)
-        return res if res.status == 0 else linprog(method=self.method, **problem)
+        duals; the option passed to HiGHS as it is). Under several cases with strengths far
+        apart, the interior point takes some programs for programs without a solution: the
+        simplex is asked then, and followed if it finds one."""
+        if central:
+            with warnings.catch_warnings():
+                warnings.filterwarnings("ignore", "Unrecognized options", OptimizeWarning)
+                res = linprog(method="highs-ipm", options={"run_crossover": "off"}, **problem)
+            if res.status == 0:
+                return res
+        # by its simplex, a load below its tolerance is lost: 1e-10 (its least) of the largest
+        tight = {"primal_feasibility_tolerance": 1e-10}
+        options = None if self.method == "highs-ipm" else tight
+        res = linprog(method=self.method, options=options, **problem)
+        low, high = sorted((self.tension, self.compression))
+        if res.status == 0 or self.n_cases == 1 or low > 1e-3 * high:
+            return res
+        simplex = linprog(method="highs-ds", options=tight, **problem)
+        return simplex if simplex.status == 0 else res
 
     def solve(self, bars: np.ndarray, central: bool = False) -> dict:
         """The solution on ``bars`` (indices of the ground structure): areas, forces (cases
         x bars), objective and the duals of the equilibrium rows (cases x rows); a vertex,
         or ``central`` duals (:meth:`_linprog`)."""
-        g = self.ground
+        length, strength, load, force = self.units
+        tension, compression = self.tension / strength, self.compression / strength
         b = self._equilibrium(bars)
         rhs = self._rhs()
-        lengths = g.lengths()[bars]
-        if self.stresses is not None:
-            lengths = lengths / g.volume
+        lengths = self.ground.lengths()[bars] / length
         m, rows, k = len(bars), b.shape[0], self.n_cases
         if k == 1:
-            c = np.concatenate([lengths / self.tension, lengths / self.compression])
+            c = np.concatenate([lengths / tension, lengths / compression])
             res = self._linprog(
                 central, c=c, A_eq=sp.hstack([b, -b]).tocsc(), b_eq=rhs[0], bounds=(0, None)
             )
             self._check(res)
             plus, minus = res.x[:m], res.x[m:]
             forces = (plus - minus)[None]
-            areas = plus / self.tension + minus / self.compression
+            areas = plus / tension + minus / compression
             duals = np.asarray(res.eqlin.marginals, dtype=float)[None]
         else:  # the areas, then the forces of each case: q^c ≤ σ_T a, −q^c ≤ σ_C a
             eq = sp.hstack([sp.csr_matrix((k * rows, m)), sp.block_diag([b] * k)]).tocsc()
             eye = sp.identity(m, format="csr")
             blocks = []
             for case in range(k):
+                blocks.append([-tension * eye] + [eye if j == case else None for j in range(k)])
                 blocks.append(
-                    [-self.tension * eye] + [eye if j == case else None for j in range(k)]
-                )
-                blocks.append(
-                    [-self.compression * eye] + [-eye if j == case else None for j in range(k)]
+                    [-compression * eye] + [-eye if j == case else None for j in range(k)]
                 )
             res = self._linprog(
                 central,
@@ -621,7 +654,17 @@ class _Program:
             areas = res.x[:m]
             forces = res.x[m:].reshape(k, m)
             duals = np.asarray(res.eqlin.marginals, dtype=float).reshape(k, rows)
-        return {"areas": areas, "forces": forces, "objective": float(res.fun), "duals": duals}
+        # back to the units of the user: the objective, its duals per force and per stress
+        volume = length * force / strength
+        if self.stresses is not None:
+            volume /= self.ground.volume
+        duals = duals * volume / np.where(np.arange(rows) < self.n_rows, force, load)
+        return {
+            "areas": areas * (force / strength),
+            "forces": forces * force,
+            "objective": float(res.fun) * volume,
+            "duals": duals,
+        }
 
     @staticmethod
     def _check(res) -> None:

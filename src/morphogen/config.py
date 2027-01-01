@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import logging
 import math
 import tomllib
 from dataclasses import dataclass, field
@@ -37,6 +38,8 @@ from morphogen.io import GEOMETRY_FORMATS, IMAGE_FORMATS
 from morphogen.library import materials_record
 from morphogen.models.base import Model, get_model, model_from_config
 from morphogen.rve.study import TENSOR_PROPERTIES
+
+log = logging.getLogger("morphogen")
 
 SURFACE_FORMATS = ("stl", "3mf", "step", "3dm")
 MESH_FORMATS = ("inp", "msh", "vtu", "xdmf", "med", "mesh", "mail", "k", "ans")
@@ -935,7 +938,32 @@ def _plate_layers(value) -> tuple:
     return tuple(layers)
 
 
-def _outputs(data, base: Path) -> OutputSpec:
+def _surface_unit(given, formats: list[str], unit: str) -> str:
+    """The unit of the 3MF, STEP and 3DM surfaces of a run: the one ``given``, or that of the
+    domain (``unit``); millimeter, with a warning, when the files cannot be in that one."""
+    from morphogen.io.printing import UNITS_3MF, UNITS_STEP, unit_3mf
+
+    known = UNITS_STEP if "step" in formats else UNITS_3MF
+    if given is not None:
+        if given not in UNITS_3MF:
+            raise ConfigError(f"outputs.surface.unit: one of {list(UNITS_3MF)}")
+        if given not in known:
+            raise ConfigError(f"outputs.surface.unit: for STEP, one of {list(UNITS_STEP)}")
+        return given
+    try:
+        name = unit_3mf(unit)
+    except ValueError:  # (nm, px...)
+        name = None
+    if name in known:
+        return name
+    if {"3mf", "step", "3dm"} & set(formats):
+        log.warning("outputs.surface: files in millimeter, the unit %r of the domain is none of "
+                    "theirs (%s); outputs.surface.unit gives another", unit,
+                    ", ".join(known))  # fmt: skip
+    return "millimeter"
+
+
+def _outputs(data, base: Path, unit: str) -> OutputSpec:
     allowed = {
         "directory",
         "name",
@@ -961,11 +989,11 @@ def _outputs(data, base: Path) -> OutputSpec:
     }
     _check_keys("outputs", data, allowed)
     surface = data.get("surface")
-    surface_phases, surface_unit = None, "millimeter"
+    surface_phases = surface_unit = None
     if isinstance(surface, dict):
         _check_keys("outputs.surface", surface, {"formats", "phases", "unit"})
         surface_phases = surface.get("phases")
-        surface_unit = str(surface.get("unit", "millimeter"))
+        surface_unit = surface.get("unit")
         surface = surface.get("formats", ["stl"])
         if surface_phases is not None and surface_phases != "all":
             if isinstance(surface_phases, (str, int)) or not all(
@@ -973,12 +1001,7 @@ def _outputs(data, base: Path) -> OutputSpec:
             ):
                 raise ConfigError("outputs.surface.phases: 'all' or a list of phases")
             surface_phases = [int(k) for k in surface_phases]
-        from morphogen.io.printing import UNITS_3MF, UNITS_STEP
-
-        if surface_unit not in UNITS_3MF:
-            raise ConfigError(f"outputs.surface.unit: one of {list(UNITS_3MF)}")
-        if "step" in surface and surface_unit not in UNITS_STEP:
-            raise ConfigError(f"outputs.surface.unit: for STEP, one of {list(UNITS_STEP)}")
+    surface = _list_of("outputs.surface", surface, SURFACE_FORMATS)
     mesh = data.get("mesh")
     phases = None
     if isinstance(mesh, dict):
@@ -1011,9 +1034,9 @@ def _outputs(data, base: Path) -> OutputSpec:
         periodic_equations=bool(data.get("periodic_equations", False)),
         damask=bool(data.get("damask", False)),
         neper=bool(data.get("neper", False)),
-        surface=_list_of("outputs.surface", surface, SURFACE_FORMATS),
+        surface=surface,
         surface_phases=surface_phases,
-        surface_unit=surface_unit,
+        surface_unit=_surface_unit(surface_unit, surface, unit),
         database=database,
         tables=[
             t for t in _list_of("outputs.tables", data.get("tables"), TABLE_FORMATS) if t != "csv"
@@ -1155,7 +1178,7 @@ def _integration(name: str, section) -> str:
         ) from None
 
 
-def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
+def _homogenization(data, base: Path | None = None, metres=None) -> HomogenizationSpec:
     allowed = {
         "materials",
         "method",
@@ -1443,7 +1466,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         beremin=_beremin(data.get("beremin"), paths),
         plane=_plane_hypothesis(data.get("plane")),
         misaligned=_misaligned(data.get("misaligned", False), props),
-        sound=_sound(data.get("sound"), props, materials, units),
+        sound=_sound(data.get("sound"), props, materials, units, metres),
         strength=_strength(data.get("strength"), props, materials),
         collapse=_collapse(data.get("collapse"), props, materials),
         buckling=_buckling(data.get("buckling"), props, materials),
@@ -1598,6 +1621,16 @@ def _levels(value, method: str) -> dict:
 #: sound of panels (homogenization.sound)
 LENGTH_UNITS = {"m": 1.0, "mm": 1e-3, "um": 1e-6}
 STRESS_UNITS = {"Pa": 1.0, "kPa": 1e3, "MPa": 1e6, "GPa": 1e9}
+
+
+def _metres(unit) -> float | None:
+    """The metres of the ``unit`` of a domain, None without one or when it is no length (px)."""
+    from morphogen.printing.processes import length_unit
+
+    try:
+        return length_unit(unit)
+    except ValueError:
+        return None
 
 
 def _unit(name: str, value, units: dict) -> float:
@@ -1924,14 +1957,15 @@ def _collapse(value, properties, materials) -> dict | None:
             "lines": None if lines is None else int(lines), "panel": panel}  # fmt: skip
 
 
-def _sound(value, properties, materials, units=None) -> dict | None:
+def _sound(value, properties, materials, units=None, metres=None) -> dict | None:
     """``homogenization.sound``: the units and the options of the sound of the panel of the
     property 'plate_sound' (``length_unit``: m, mm, um or the metres of the unit of the
-    lengths, default mm; ``modulus_unit``: Pa, kPa, MPa, GPa or the pascals of that of the
-    moduli, default GPa, or the stresses of the ``units`` of the materials; ``density_unit``:
-    the kg/m^3 of that of the densities, default 1, or that of the ``units`` of the
-    materials; ``loss``: the loss factor or two, bending and shear, default 0.01; ``limit``:
-    the largest angle of the diffuse field from the normal, in degrees, default 78)."""
+    lengths, default the ``metres`` of that of the domain, or mm; ``modulus_unit``: Pa, kPa,
+    MPa, GPa or the pascals of that of the moduli, default GPa, or the stresses of the
+    ``units`` of the materials; ``density_unit``: the kg/m^3 of that of the densities, default
+    1, or that of the ``units`` of the materials; ``loss``: the loss factor or two, bending and
+    shear, default 0.01; ``limit``: the largest angle of the diffuse field from the normal, in
+    degrees, default 78)."""
     if "plate_sound" not in properties:
         if value is not None:
             raise ConfigError("homogenization.sound: that of the property 'plate_sound'")
@@ -1957,7 +1991,7 @@ def _sound(value, properties, materials, units=None) -> dict | None:
 
         chosen = Units.parse(units)
         stress, density = chosen.factor("stress"), chosen.factor("density")
-    return {"unit": _unit("length_unit", data.get("length_unit", "mm"), LENGTH_UNITS),
+    return {"unit": _unit("length_unit", data.get("length_unit", metres or "mm"), LENGTH_UNITS),
             "stress_unit": _unit("modulus_unit", data.get("modulus_unit", stress), STRESS_UNITS),
             "density_unit": _unit("density_unit", data.get("density_unit", density), {}),
             "loss": float(loss[0]) if loss.size == 1 else (float(loss[0]), float(loss[1])),
@@ -3319,20 +3353,24 @@ def _check_method(
     return mesh
 
 
-def _model_paths(model, base: Path):
+def _model_paths(model, base: Path, metres=None):
     """The model of a configuration with its files (the ``path_parameters`` of its
     class: parameters, or keys of parameters that are mappings, ``texture.file``) taken
-    from the folder of the configuration; the models that it holds likewise."""
+    from the folder of the configuration, and the ``metres`` of the unit of the domain as
+    its ``length_unit``, when it has one and none is given; the models that it holds
+    likewise."""
     if isinstance(model, (list, tuple)):
-        return [_model_paths(item, base) for item in model]
+        return [_model_paths(item, base, metres) for item in model]
     if not isinstance(model, dict):
         return model
-    out = {key: _model_paths(value, base) for key, value in model.items()}
+    out = {key: _model_paths(value, base, metres) for key, value in model.items()}
     try:
-        names = get_model(str(model.get("type"))).path_parameters
+        kind = get_model(str(model.get("type")))
     except ValueError:
         return out
-    for name in names:
+    if metres and "length_unit" in kind.__dataclass_fields__:
+        out.setdefault("length_unit", metres)
+    for name in kind.path_parameters:
         *holders, key = name.split(".")
         target = out
         for holder in holders:
@@ -3504,17 +3542,21 @@ def _coextrusion_phase(where: str, key, phases) -> int:
 
 def _coextrusion_value(where: str, value, kind: str, factor: float, *, infinite=False) -> float:
     """A positive value of the section ``coextrusion``: a number in the unit of SI value
-    ``factor`` (that of the materials, or the unit of length), or a string of a number and
-    its unit (``"350 MPa"``, ``"0.256 nm"``); with ``infinite``, ``inf`` or ``elastic``."""
+    ``factor`` (that of the materials, or the unit of length), which YAML may give as a
+    string (``2e-1``), or a string of a number and its unit (``"350 MPa"``, ``"0.256 nm"``);
+    with ``infinite``, ``inf`` or ``elastic``."""
     from morphogen.library.units import quantity
 
     if infinite and (value in ("elastic", "inf") or (isinstance(value, float)
                                                        and value == math.inf)):  # fmt: skip
         return math.inf
     try:
-        out = quantity(value, kind) / factor if isinstance(value, str) else float(value)
+        out = float(value)
     except (TypeError, ValueError):
-        out = -1.0
+        try:
+            out = quantity(value, kind) / factor
+        except (TypeError, ValueError):
+            out = -1.0
     if isinstance(value, bool) or not (math.isfinite(out) and out > 0.0):
         hint = ", inf or elastic" if infinite else ""
         raise ConfigError(f"{where}: a positive number, or a number and its unit{hint}; got "
@@ -3747,13 +3789,16 @@ def load_config(source, *, base_dir=None) -> RunConfig:
     if "structure" in data and "model" not in data:
         raise ConfigError("this is the analysis of a structure: run it with 'morphogen structure'")
     _check_keys("configuration", data, allowed, {"model"})
+    dom = dict(data.get("domain") or {})
+    _check_keys("domain", dom, {"size", "origin", "periodic", "unit"})
+    metres = _metres(dom.get("unit"))
     try:
-        model = model_from_config(_model_paths(data["model"], base))
+        model = model_from_config(_model_paths(data["model"], base, metres))
     except ValueError as exc:
         raise ConfigError(str(exc)) from None
     homog = None
     if data.get("homogenization") is not None:
-        homog = _homogenization(data["homogenization"], base)
+        homog = _homogenization(data["homogenization"], base, metres)
     rve = _rve(data["rve"], homog) if data.get("rve") is not None else None
     for count in ("n_cells", "number"):
         if rve is not None and getattr(model, count, None) is not None:
@@ -3762,8 +3807,6 @@ def load_config(source, *, base_dir=None) -> RunConfig:
                 "a density (intensity or volume_fraction); a fixed count would change "
                 "the microstructure with the sample size"
             )
-    dom = dict(data.get("domain") or {})
-    _check_keys("domain", dom, {"size", "origin", "periodic", "unit"})
     if rve is not None:
         if "size" in dom:
             raise ConfigError("domain.size: not used by RVE studies (see rve.sizes / rve.size)")
@@ -3796,7 +3839,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         raise ConfigError("printability: give the voxel grid (voxels section), or a process")
     strand = _strand_mechanics(data.get("strand_mechanics"), model)
     coextrusion = _coextrusion(data.get("coextrusion"), model, domain)
-    outputs = _outputs(data.get("outputs") or {}, base)
+    outputs = _outputs(data.get("outputs") or {}, base, domain.unit)
     from morphogen.morphology.measures import EXACT_MEASURES
 
     analysis = _list_of("analysis", data.get("analysis"), {**MEASURES, **EXACT_MEASURES})

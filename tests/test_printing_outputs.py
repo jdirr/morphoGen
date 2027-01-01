@@ -4,6 +4,7 @@ process: reports, values, the part made printable; the outputs beams and toolpat
 the command `morphogen printability`."""
 
 import json
+import logging
 
 import numpy as np
 import pytest
@@ -11,7 +12,7 @@ import yaml
 
 import morphogen as mg
 from morphogen import cli
-from morphogen.io.printing import check_3mf, read_3mf
+from morphogen.io.printing import UNITS, check_3mf, read_3mf
 from morphogen.printing import build_directions, write_part
 
 pytest.importorskip("skimage")
@@ -32,6 +33,17 @@ def test_export_surfaces(tmp_path):
     assert data["unit"] == "millimeter" and len(data["meshes"]) == 1
     image = part.voxelize(voxel_size=0.1)
     assert check_3mf(mg.export(image, tmp_path / "image.3mf")) == []
+
+
+def test_unit_of_an_image(tmp_path):
+    """The file of an image is in the unit of its domain, as that of its realization; a unit
+    that is given wins, and an image without one is in millimetres."""
+    part = lattice(size=2.0, unit="um")
+    voxels = part.voxelize(voxel_size=0.1)
+    bare = mg.VoxelImage(voxels.data, spacing=voxels.spacing)
+    for obj, given, unit in ((part, None, "micron"), (voxels, None, "micron"),
+                             (voxels, "cm", "centimeter"), (bare, None, "millimeter")):  # fmt: skip
+        assert read_3mf(write_part(obj, tmp_path / "part.3mf", unit=given))["unit"] == unit
 
 
 def test_export_beams(tmp_path):
@@ -112,6 +124,44 @@ def test_outputs_of_a_run(tmp_path):
     for key in ("printability.printable", "printability.process.walls_passed",
                 "printability.fixed_printable", "printability.toolpath_layers"):  # fmt: skip
         assert key in rows[0], key
+
+
+def test_the_unit_of_the_files_of_a_run(tmp_path, caplog):
+    """The surfaces of a run are in the unit of its domain, as its struts: a box of 6 um is
+    6e-6 m long in both. A unit given wins; millimetres for a domain without a unit, and for
+    one in a unit that a format asked for lacks, which is told once."""
+    from morphogen.config import load_config
+
+    data = {"model": {"type": "strut_lattice", "cell": "cubic", "cell_size": 2.0,
+                      "strut_radius": 0.3},
+            "domain": {"size": 6.0, "periodic": False, "unit": "um"},
+            "voxels": {"shape": 24}, "seed": 1,
+            "outputs": {"directory": str(tmp_path), "name": "part", "beams": True,
+                        "surface": ["3mf", "step"]}}  # fmt: skip
+    mg.pipeline.run(load_config(data))
+    surface, struts = (read_3mf(tmp_path / f"part_0000{k}.3mf") for k in ("", "_beams"))
+    assert surface["unit"] == struts["unit"] == "micron"
+    edges = np.ptp(surface["meshes"][0]["vertices"], axis=0) * UNITS[surface["unit"]]
+    assert edges == pytest.approx(6e-6, rel=1e-9)
+    assert "SI_UNIT(.MICRO.,.METRE.)" in (tmp_path / "part_0000.step").read_text()
+
+    both, given = ["3mf", "step"], {"formats": ["3mf"], "unit": "millimeter"}
+    for unit, formats, name, told in (
+        ("mm", both, "millimeter", 0),
+        ("", both, "millimeter", 0),
+        (None, both, "millimeter", 0),  # (left blank)
+        ("um", {"formats": both, "phases": "all"}, "micron", 0),
+        ("um", given, "millimeter", 0),
+        ("in", "3mf", "inch", 0),
+        ("in", both, "millimeter", 1),  # (none in STEP)
+        ("nm", ["3dm"], "millimeter", 1),
+        ("nm", ["stl"], "millimeter", 0),
+    ):
+        caplog.clear()
+        with caplog.at_level(logging.WARNING, logger="morphogen"):
+            cfg = load_config({**data, "domain": {"size": 6.0, "unit": unit},
+                               "outputs": {"surface": formats}})  # fmt: skip
+        assert (cfg.outputs.surface_unit, len(caplog.records)) == (name, told), (unit, formats)
 
 
 def test_section_printability():

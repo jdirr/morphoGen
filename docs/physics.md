@@ -893,6 +893,9 @@ cut = homogenize(sample, {0: matrix, 1: sphere}, properties=["bulk_modulus"])
 print(cut["bulk_modulus.periodic"].value, bulk)  # against the 16³ voxels of §4
 ```
 
+A cut grid holds two materials, inside phase 1 and outside it: a structure with other phases
+than 0 and 1 is refused, and its voxels or its conforming mesh are solved instead.
+
 **Pathological dependence of softening problems.** A local softening law dissipates less
 and less as the elements shrink. morphoGen offers four remedies: the *crack band*
 (`damage.fracture_energy` with `damage.length`: a band of one element dissipates the

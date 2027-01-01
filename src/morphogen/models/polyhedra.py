@@ -131,18 +131,21 @@ def typical_poisson_polyhedron(rng, chord_intensity: float) -> np.ndarray:
 
 
 def _chebyshev(a, b) -> np.ndarray | None:
-    """A point deep inside ``{x : a x >= b}`` (the centre of its largest ball)."""
+    """A point deep inside ``{x : a x >= b}`` (the centre of its largest ball), a body about the
+    origin whose size is the largest ``|b|``."""
     norms = np.linalg.norm(a, axis=1)
+    # the tolerances are absolute: a body smaller than 1 is taken in units of its size
+    size = min(1.0, float(np.abs(b).max()))
     res = optimize.linprog(
         np.array([0.0, 0.0, 0.0, -1.0]),
         A_ub=np.column_stack([-a, norms]),
-        b_ub=-b,
+        b_ub=-b / size,
         bounds=[(None, None)] * 3 + [(0.0, None)],
         method="highs",
     )
     if not res.success or res.x[3] <= 0.0:
         return None
-    return res.x[:3]
+    return size * res.x[:3]
 
 
 def _box_vertices(edges) -> np.ndarray:

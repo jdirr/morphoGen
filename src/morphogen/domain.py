@@ -137,7 +137,7 @@ class Domain:
             size=data["size"],
             origin=data.get("origin", (0.0, 0.0, 0.0)),
             periodic=data.get("periodic", True),
-            unit=data.get("unit", ""),
+            unit=data.get("unit") or "",
         )
 
 

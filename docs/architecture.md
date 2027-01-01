@@ -653,7 +653,8 @@ Measured timings are in [Performance](performance.md).
   the threads; `--task-id` and `--n-tasks` split a study over the tasks of a job array.
 * **Memory.** The outputs take most of it: 1 byte per voxel for phases, 4 bytes for
   labels and fields. Tessellations are labelled in slabs. `io.voxelize_to_file` writes
-  images larger than memory slab by slab (2²⁴ voxels at a time by default).
+  images larger than memory slab by slab (2²⁴ voxels at a time by default), but for the
+  structures whose voxels depend on those around them, such as the coats of a gyroid.
 * **Meshes and solvers.** MMG runs on one thread: about 0.2 to 0.5 ms per element of a
   conforming mesh. A finite element problem keeps its assembled system and its
   multigrid hierarchy for every loading of a boundary condition.

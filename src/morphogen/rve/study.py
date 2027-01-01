@@ -167,6 +167,15 @@ def _volume(row: dict, volume_column: str) -> float:
     raise ValueError(f"results need a '{volume_column}' (or 'size') column")
 
 
+def _dimension(rows: list[dict], volume_column: str) -> int:
+    """That of the samples of a table: 2 if every volume is the square of the size of its row (the
+    areas of the windows of plates); 3 otherwise, and for sizes of 1, whose squares are cubes."""
+    size = np.array([_parse(row.get("size")) for row in rows])
+    volume = np.array([_parse(row.get(volume_column)) for row in rows])
+    squares, cubes = (np.allclose(volume, size**d, rtol=1e-3, atol=0.0) for d in (2, 3))
+    return 2 if squares and not cubes else 3
+
+
 def _responses(rows: list[dict]) -> np.ndarray | None:
     tensor = [f"R{n}" for n in ("11", "22", "33", "23", "31", "12")]
     vector = ["R1", "R2", "R3"]
@@ -197,9 +206,12 @@ def series_from_rows(
     * Wide format: one column per property. Columns named ``<property>.<bc>`` (e.g.
       ``bulk_modulus.kubc``) give one series per boundary condition; with ``group_by``
       the rows are split by the values of that column instead.
+
+    The volumes are areas (``dimension`` 2) if they are the squares of the column ``size``.
     """
     if not rows:
         raise ValueError("no results to analyse")
+    dimension = _dimension(rows, volume_column)
     wanted = None if properties is None else list(properties)
     series: list[Series] = []
     if any("property" in r and "value" in r for r in rows):
@@ -222,6 +234,7 @@ def series_from_rows(
                     [_volume(r, volume_column) for r in sub],
                     [_parse(r["value"]) for r in sub],
                     _responses(sub),
+                    dimension,
                 )
             )
         if not series:
@@ -254,7 +267,8 @@ def series_from_rows(
                 prop, bc = col, g
             else:
                 prop, _, bc = col.partition(".")
-            series.append(Series(prop, bc, volumes, [_parse(r.get(col)) for r in sub]))
+            values = [_parse(r.get(col)) for r in sub]
+            series.append(Series(prop, bc, volumes, values, dimension=dimension))
     return series
 
 
@@ -944,6 +958,11 @@ def tensor_statistics(
     conductivities, k x 3 x 3, ``prop="conductivity_tensor"``) at their ``volumes``;
     ``options`` those of the study (gamma, range of the fits, precisions), its components
     analysed without bootstrap."""
+    return _tensor_statistics(prop, bc, _by_volume(volumes, tensors, f"{prop}.{bc}"), options)
+
+
+def _by_volume(volumes, tensors, key: str) -> list[tuple]:
+    """The groups (volume, finite tensors) of :func:`_tensor_statistics`."""
     v = np.asarray(volumes, dtype=float)
     c = np.asarray(tensors, dtype=float)
     if c.ndim != 3 or c.shape[1:] not in ((6, 6), (3, 3)) or len(c) != len(v):
@@ -951,8 +970,8 @@ def tensor_statistics(
     ok = np.isfinite(v) & (v > 0) & np.isfinite(c).all(axis=(1, 2))
     v, c = v[ok], c[ok]
     if not v.size:
-        raise ValueError(f"{prop}.{bc}: no finite stiffness")
-    return _tensor_statistics(prop, bc, [(x, c[v == x]) for x in np.unique(v)], options)
+        raise ValueError(f"{key}: no finite stiffness")
+    return [(x, c[v == x]) for x in np.unique(v)]
 
 
 def tensors_from_rows(
@@ -966,7 +985,7 @@ def tensors_from_rows(
     boundary condition whose stiffness the rows of results hold, in the columns
     ``stiffness.<bc>.C11`` ... ``C66`` of the runs (the upper triangle; ``C11`` ...
     ``C33`` in the plane). ``properties``: the tensors kept, ``stiffness`` or
-    ``stiffness.<bc>`` (None: all)."""
+    ``stiffness.<bc>`` (None: all). Areas are told as in :func:`series_from_rows`."""
     found: dict[tuple[str, str], dict[tuple[int, int], str]] = {}
     for row in rows:
         for column in row:
@@ -988,7 +1007,9 @@ def tensors_from_rows(
         if not np.isfinite(tensors).all(axis=(1, 2)).any():
             continue
         volumes = [_volume(row, volume_column) for row in rows]
-        out.append(tensor_statistics(volumes, tensors, prop, bc, options))
+        groups = _by_volume(volumes, tensors, f"{prop}.{bc}")
+        dimension = _dimension(rows, volume_column)
+        out.append(_tensor_statistics(prop, bc, groups, options, dimension=dimension))
     return out
 
 

@@ -179,14 +179,23 @@ def test_the_shifted_solves_of_an_indefinite_tangent():
     """Past the peak of the bar that snaps back, the tangent is indefinite (the mode of the
     snap) and the conjugate gradients of multigrid fail: the iterations of the arc length
     solve ``K + μ diag(K)`` instead (a damped Newton iteration), and reach the
-    equilibria of the direct solver: the same peak, the same work to break the bar."""
+    equilibria of the direct solver: the same peak, the same work to bring the bar down to
+    a fifth of it. Not to the last step: rounding chooses where a path ends
+    (:func:`test_a_bar_that_snaps_back`), and that alone moves the work by up to 1.4 %."""
     curves = {}
     for solver in ("direct", "amg"):
         base = _broken(40, 0.4)
         problem = NonlinearFEProblem(base.mesh, base.materials, "mixed", solver=solver)
         res = problem.run(_pull(0.03, 40), control=ArcLength(floor=0.05))
         u, sigma = _curve(res)
-        curves[solver] = (sigma.max(), np.trapezoid(sigma * (2 * HALF) ** 2, u), res.info["shift"])
+        top = int(np.argmax(sigma))
+        low = 0.2 * sigma[top]
+        assert sigma[-1] < low
+        end = top + int(np.argmax(sigma[top:] < low))  # the first step below: cut there
+        u[end] = np.interp(low, sigma[[end, end - 1]], u[[end, end - 1]])
+        sigma[end] = low
+        work = np.trapezoid(sigma[: end + 1] * (2 * HALF) ** 2, u[: end + 1])
+        curves[solver] = (sigma[top], work, res.info["shift"])
     (peak, work, _), (peak_i, work_i, shift) = curves["direct"], curves["amg"]
     assert peak_i == pytest.approx(peak, rel=1e-4) and work_i == pytest.approx(work, rel=0.01)
     assert shift > 0.0

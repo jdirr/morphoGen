@@ -608,7 +608,8 @@ def stereology(p: dict, ctx) -> dict:
     [
         Field("table", "text", label="table (CSV)", required=True,
               doc="a header line, then one line per realization: e.g. volume,E1 then 8,1.23"),
-        Field("volume_column", "str", "volume", label="column of the volumes"),
+        Field("volume_column", "str", "volume", label="column of the volumes",
+              doc="volumes: areas are read as cubes, unless a column size holds their roots"),
         Field("properties", "str", label="columns of the properties",
               doc="separated by commas (blank: every numeric column but the volume)"),
         Field("gamma", "float", label="γ imposed", doc="blank: fitted"),

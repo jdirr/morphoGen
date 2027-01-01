@@ -373,12 +373,13 @@ def grid_boxes(labels, edges) -> tuple[list, np.ndarray]:
 # -- the meshes ------------------------------------------------------------------------------
 
 
-def _width(poly) -> float:
-    """Twice the radius of the largest ball in a convex polyhedron (its Chebyshev ball)."""
+def _width(poly, box: float) -> float:
+    """Twice the radius of the largest ball in a convex polyhedron (its Chebyshev ball), of a
+    box of size ``box``."""
     from morphogen.mesh.polyhedra import _chebyshev_centre
 
     _, _, _, normals, planes = poly
-    return 2.0 * _chebyshev_centre(np.asarray(normals, float), np.asarray(planes, float))[1]
+    return 2.0 * _chebyshev_centre(np.asarray(normals, float), np.asarray(planes, float), box)[1]
 
 
 def pieces_mesh(
@@ -465,7 +466,8 @@ def pieces_mesh(
         if thin is not None:
             # sizes: at most a multiple of the width of the thinnest piece around each
             # vertex, so that thin pieces get elements of their thickness
-            width = np.array([_width(poly) for poly in pieces])
+            box = float((upper - lower).max())
+            width = np.array([_width(poly, box) for poly in pieces])
             local = np.clip(width[refs - 1] * float(thin), hmin, size)
             h = np.full(len(xyz), size)
             for k in range(4):

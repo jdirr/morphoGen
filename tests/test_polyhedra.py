@@ -30,6 +30,15 @@ def test_typical_poisson_polyhedron():
     assert np.mean(vertices) == pytest.approx(8.0, abs=0.15)
 
 
+def test_typical_poisson_polyhedra_in_any_unit():
+    """The same draws for a mean chord of 1 and of 1e-8: the same polyhedra, 1e8 times
+    smaller."""
+    for seed in range(60):
+        one = typical_poisson_polyhedron(np.random.default_rng(seed), 1.0)
+        small = typical_poisson_polyhedron(np.random.default_rng(seed), 1e8)
+        assert np.sort(1e8 * small, axis=0) == pytest.approx(np.sort(one, axis=0), abs=1e-9)
+
+
 def test_parallelepipeds_and_poisson_polyhedra_in_closed_form():
     """Aligned exponential edges: ``K(h) = Π (1/λ_i) exp(-λ_i |h_i|)``; turned boxes:
     ``K(0) = E V`` and ``K'(0) = -E S/4``; Poisson polyhedra: ``Q(h) = q^(2 - exp(-λh))``

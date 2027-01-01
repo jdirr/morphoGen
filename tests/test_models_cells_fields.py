@@ -8,6 +8,7 @@ from scipy.spatial import Voronoi as QhullVoronoi
 
 import morphogen as mg
 from morphogen import analysis, theory
+from morphogen.mesh.surface import node_grid
 from morphogen.models import (
     TPMS,
     GaussianExcursion,
@@ -15,6 +16,7 @@ from morphogen.models import (
     StrutLattice,
     Tessellation,
     Voronoi,
+    model_from_config,
 )
 from morphogen.models.lattice import lattice_fraction, unit_cell_struts
 
@@ -112,6 +114,29 @@ def test_gaussian_field_evaluation_paths_agree():
     coarse = micro.field(shape=20).data
     fine = micro.field(shape=60).data
     np.testing.assert_allclose(coarse, fine[1::3, 1::3, 1::3], atol=1e-5)
+
+
+@pytest.mark.parametrize("config", [
+    {"type": "gaussian_excursion", "correlation_length": 1.5, "volume_fraction": 0.4},
+    {"type": "gaussian_excursion", "correlation_length": 1.5, "thresholds": [0.0, 1.0]},
+    {"type": "markov_jump_function", "correlation_length": 1.5, "phase_fractions": [0.6, 0.4]},
+])  # fmt: skip
+def test_gaussian_fields_on_grids_other_than_the_box(config):
+    """The nodes of a grid (n + 1 along each axis, one spacing more than the box) and a slab
+    of a periodic box: the values are those of the modes at the same points, and the nodes
+    of opposite faces take the same."""
+    domain = mg.Domain.cube(8.0)
+    micro = model_from_config(config).generate(domain, seed=1)
+    nodes = node_grid(mg.Grid(domain, (20, 20, 20)))
+    slab = mg.Grid(mg.Domain(size=(8.0, 8.0, 5.0), periodic=False), (32, 32, 20))
+    for grid in (nodes, slab):
+        values = micro.level_set(grid=grid).data
+        exact = micro.level_set_at(grid.center_points()).reshape(grid.shape)
+        np.testing.assert_allclose(values, exact, atol=1e-5)
+    values = micro.level_set(grid=nodes).data
+    for axis in range(3):
+        first, last = np.take(values, 0, axis), np.take(values, -1, axis)
+        np.testing.assert_allclose(first, last, atol=1e-5)
 
 
 def test_gaussian_excursion_statistics():

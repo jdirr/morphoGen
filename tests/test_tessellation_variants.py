@@ -9,8 +9,10 @@ import math
 
 import numpy as np
 import pytest
+from scipy.spatial import HalfspaceIntersection
 
 import morphogen as mg
+from morphogen.mesh.polyhedra import _chebyshev_centre
 from morphogen.models import geodesic as G
 from morphogen.models import model_from_config
 from morphogen.models.concrete import Concrete, inradius
@@ -289,6 +291,27 @@ def test_the_hierarchical_mosaic_against_realizations():
         cov.append([np.mean(x[: 64 - s] * x[s:]) for s in steps])
     assert np.mean(fr) == pytest.approx(model.theory()["volume_fraction"], abs=0.015)
     assert np.mean(cov, axis=0) == pytest.approx(model.covariance(hs), abs=0.015)
+
+
+@pytest.mark.parametrize("size", [1.0, 1e-4, 1e-6, 1e-8])
+def test_largest_ball_in_any_unit(size):
+    """A cube and a regular tetrahedron (radii 1/2 and 1/√24 for edges of 1), their corners
+    cut by planes beyond the ball, ten times their size away from the origin: the ball from
+    the vertices, and from the planes, the normals of which are lengths (those of the faces)
+    or numbers."""
+    rng = np.random.default_rng(2)
+    cube = np.vstack([np.eye(3), -np.eye(3)])
+    tetra = np.array([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]) / math.sqrt(3.0)
+    for faces, radius in [(cube, 0.5), (tetra, 24**-0.5)] * 5:
+        n = np.vstack([faces, uniform_unit_vectors(rng, 20)])
+        d = radius * np.append(np.ones(len(faces)), rng.uniform(1.0, 2.0, 20))
+        centre = 10.0 * uniform_unit_vectors(rng, 1)[0]
+        v = HalfspaceIntersection(np.column_stack([n, -d]), np.zeros(3)).intersections + centre
+        rows = np.append(np.full(len(faces), 0.5 * size), np.ones(20))
+        a, b = rows[:, None] * n, rows * size * (d + n @ centre)
+        for x, r in (inradius(size * v), _chebyshev_centre(a, b, size, len(faces))):
+            assert r / size == pytest.approx(radius, rel=1e-9)
+            assert x / size == pytest.approx(centre, abs=1e-9)
 
 
 def test_concrete_of_poisson_polyhedra():

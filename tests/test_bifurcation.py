@@ -14,6 +14,7 @@ import pytest
 from scipy.linalg import eigh
 
 from morphogen import symmetry as sy
+from morphogen.design.frames import Framework
 from morphogen.domain import Domain
 from morphogen.homogenization.behaviours import Plasticity
 from morphogen.homogenization.bifurcation import (
@@ -31,6 +32,7 @@ from morphogen.homogenization.frames import (
     space_beam_matrices,
 )
 from morphogen.homogenization.materials import VOID, Material
+from morphogen.homogenization.networks import beam_forces
 from morphogen.image import VoxelImage
 from morphogen.mesh import ImplicitBody, mirrored_mesh
 from morphogen.mesh.conforming import has_mmg
@@ -267,6 +269,87 @@ def test_bloch_wave_stability_selects_the_cell():
     loads = cell.bloch_buckling(strain, grid @ b.T)[:, 0]
     assert np.nanmin(loads) == pytest.approx(m[0], rel=1e-8)
     assert tuple(grid[np.nanargmin(loads)] % 0.5) == (0.0, 0.0)
+
+
+@pytest.mark.parametrize("kind", ["square", "triangular", "cubic"])
+def test_beams_that_join_a_node_to_its_own_image(kind):
+    """One beam per wall in a cell of one node, both ends of each beam at this node: its Bloch
+    waves are, factor by factor, the periodic modes of larger cells, whose beams join
+    different nodes."""
+    lattice, dim = (SpaceFrame, 3) if kind == "cubic" else (Frame, 2)
+    cell, strain = lattice.lattice_of(kind, (1,) * dim, elements=1), -1e-3 * np.eye(dim)
+    for cells in ((3, 2, 2)[:dim], (2, 2, 2)[:dim]):
+        larger = lattice.lattice_of(kind, cells, elements=1)
+        assert np.all(larger.beams[:, 0] != larger.beams[:, 1])
+        waves = np.array(list(np.ndindex(*cells))) / cells
+        own = cell.bloch_buckling(strain, waves @ cell.reciprocal().T, modes=6)
+        factors, _ = larger.buckling(strain, modes=larger.n_dofs)
+        np.testing.assert_allclose(np.sort(own[np.isfinite(own)]), factors, rtol=1e-9)
+    rest = own[0][np.isfinite(own[0])]  # the wave of the cell itself
+    np.testing.assert_allclose(cell.buckling(strain)[0], rest, rtol=1e-9)
+
+
+@pytest.mark.parametrize("size", [1.0, 1e-6])
+def test_struts_that_turn_freely_about_their_axis(size):
+    """Struts of one node each that cross without touching, r / l = 0.05, under a strain of
+    -1e-3: they carry EA times the strain; with one beam per strut, whose bending is a cubic,
+    they buckle at 60 EI / l² (37.5 times the strain), the wave of half a period at 10 EI / l².
+    Side by side in the plane, free to slide along each other, they carry the same force."""
+    nodes = size * np.array([[0.0, 0.0, 0.0], [0.5, 0.0, 0.5]])
+    bars, box, strain = [(0, 0), (1, 1)], np.full(3, size), np.diag([-1e-3, -1e-3, 0.0])
+    struts = Framework(nodes, bars, [(1, 0, 0), (0, 1, 0)], box)
+    frame = SpaceFrame.from_framework(struts, 0.05 * size)
+    area = np.pi * (0.05 * size) ** 2
+    np.testing.assert_allclose(frame.axial_forces(strain)[0], -1e-3 * area, rtol=1e-9)
+    stiffness = np.diag([1.0, 1.0, 0.0, 0.0, 0.0, 0.0]) * area / size**2
+    np.testing.assert_allclose(frame.macroscopic_stiffness(), stiffness, atol=1e-9)
+    np.testing.assert_allclose(frame.buckling(strain, modes=4)[0], 37.5, rtol=1e-9)
+    wave = frame.bloch_buckling(strain, [frame.reciprocal()[:, 0] / 2], modes=2)
+    np.testing.assert_allclose(wave, 6.25, rtol=1e-9)
+    side = Framework(nodes * [1, 1, 0], bars, [(0, 1, 0), (0, 1, 0)], box)
+    plane = Frame.from_framework(side, 0.05 * size)
+    np.testing.assert_allclose(plane.axial_forces(strain[:2, :2])[0], -1e-3 * area, rtol=1e-9)
+
+
+def test_frames_of_one_and_two_nodes_against_the_sparse_solver():
+    """The stiffness of three unequal struts that join a node to its own images, and the axial
+    forces of a frame of two nodes with such struts, are those of the sparse solver."""
+    struts = Framework(np.zeros((1, 3)), np.zeros((3, 2)), np.eye(3), np.ones(3))
+    frame = SpaceFrame.from_framework(struts, [0.02, 0.04, 0.06])
+    sparse = frame.effective_stiffness().stiffness
+    np.testing.assert_allclose(frame.macroscopic_stiffness(), sparse, rtol=1e-9, atol=1e-15)
+    bars = [(0, 0), (0, 0), (0, 1), (1, 0), (1, 1)]
+    shifts = [(1, 0, 0), (0, 1, 0), (0, 0, 0), (1, 1, 0), (1, 0, 0)]
+    pair = Framework([(0.0, 0.0, 0.0), (0.5, 0.4, 0.0)], bars, shifts, np.ones(3))
+    strain = 1e-3 * np.array([[1.0, 0.5, -0.3], [0.5, -0.4, 0.2], [-0.3, 0.2, 0.7]])
+    for frame in (Frame.from_framework(pair, 0.05), SpaceFrame.from_framework(pair, 0.05)):
+        e = strain[: len(frame.lattice), : len(frame.lattice)]
+        sparse = beam_forces(frame, strain=e)["force"]
+        np.testing.assert_allclose(frame.axial_forces(e)[0], sparse, rtol=1e-9)
+
+
+@pytest.mark.parametrize("split", [False, True])
+@pytest.mark.parametrize("kind, cells", [
+    ("square", (1, 1)), ("square", (1, 2)), ("square", (2, 2)),
+    ("cubic", (1, 1, 1)), ("cubic", (1, 1, 2)),
+])  # fmt: skip
+def test_the_modes_of_cells_of_a_few_nodes(kind, cells, split):
+    """The motions of the irreps are those of the cell less its translations, which are all
+    that some irreps have in cells of a few nodes, and the first load has as many modes as by
+    the linear buckling of the whole cell."""
+    dim = len(cells)
+    frame = (Frame if dim == 2 else SpaceFrame).lattice_of(kind, cells, elements=1)
+    group, strain = None, -1e-3 * np.eye(dim)
+    if len(set(cells)) > 1:  # mirrors alone: a turn does not keep a cell of unequal sides
+        mirrors = [(np.eye(dim) - 2.0 * np.diag(axis), np.zeros(dim)) for axis in np.eye(dim)]
+        moves = frame.generators[-dim:]
+        group = sy.Group.generate(mirrors + moves, frame.lattice, frame.centre)
+    found = post_bifurcation(frame, strain, group=group, bloch=split, patterns="critical")
+    motions = sum(r.dim * m for r, m in zip(found.irreps, found.multiplicities, strict=True))
+    assert motions == frame.n_dofs - dim
+    factors, _ = frame.buckling(strain, modes=frame.n_dofs)
+    assert found.first[0] == pytest.approx(factors[0], rel=1e-9)
+    assert found.first[2] == np.sum(factors < factors[0] * (1.0 + 1e-6))
 
 
 def test_frames_of_struts_in_space():
