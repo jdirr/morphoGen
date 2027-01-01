@@ -179,6 +179,7 @@ COAT = {"type": "coating", "model": GYROID, "thickness": 0.6}
     {"type": "gaussian_excursion", "correlation_length": 1.5, "thresholds": [0.0, 1.0]},
     {"type": "markov_jump_function", "correlation_length": 1.5, "phase_fractions": [0.6, 0.4]},
     LEAVES, TRANSPARENT, {**LEAVES, "anisotropy": [1, 1, 2]}, COAT,
+    {**LEAVES, "radius": 5.0, "rank": 2}, {**TRANSPARENT, "radius": 5.0},
     {"type": "combination", "operation": "union", "models": [TRANSPARENT, SPHERES]},
     {"type": "graded", "model": TRANSPARENT, "parameter": "volume_fraction", "values": [0.3, 0.5],
      "bands": 2},
@@ -186,8 +187,9 @@ COAT = {"type": "coating", "model": GYROID, "thickness": 0.6}
      "aggregate_phase": 2},
 ])  # fmt: skip
 def test_files_written_in_parts_hold_the_image_at_once(config, tmp_path):
-    """Waves longer than the slabs, leaves that come back through the faces of the box, coats
-    measured on the voxels: in parts, the voxels of the image made at once."""
+    """Waves longer than the slabs, leaves that come back through the faces of the box, also from
+    both sides at once (wider than the box), coats measured on the voxels: in parts, the voxels
+    of the image made at once."""
     micro = model_from_config(config).generate(mg.Domain.cube(8.0), seed=1)
     for slab in (16, 24):
         out = io.voxelize_to_file(micro, tmp_path / "a.xdmf", 32, slab=slab)
@@ -198,10 +200,10 @@ def test_files_written_in_parts_hold_the_image_at_once(config, tmp_path):
 
 
 def test_layers_voxelized_at_a_time(tmp_path, caplog):
-    """Slabs for the structures right in any part, which keep their memory; one layer for
-    periodic leaves; all of them, with a warning beyond ``max_voxels``, for coats measured on
-    the voxels, leaves with a hierarchy (whose finest levels need the voxels), meshes across
-    the faces of the box and smoothed lattices on their own cells."""
+    """Slabs for the structures right in any part, which keep their memory (periodic leaves, alone
+    or with a hierarchy, too); all the layers, with a warning beyond ``max_voxels``, for coats
+    measured on the voxels, meshes across the faces of the box and smoothed lattices on their
+    own cells."""
     box, cells = mg.Domain.cube(8.0), np.random.default_rng(1).integers(0, 2, (16, 16, 16))
     stretched = {"type": "voronoi", "n_cells": 20, "phase_fractions": [0.5, 0.5],
                  "anisotropy": [1, 1, 2]}  # fmt: skip
@@ -209,8 +211,7 @@ def test_layers_voxelized_at_a_time(tmp_path, caplog):
     union = {"type": "combination", "operation": "union", "models": [TRANSPARENT, hierarchy]}
     octahedron = 2.0 * np.vstack([np.eye(3), -np.eye(3)]) + 0.3
     faces = [[i, j, k] for i in (0, 3) for j in (1, 4) for k in (2, 5)]
-    configs = {(6, 6, 4): [stretched, {**COAT, "model": SPHERES}], (1,) * 16: [LEAVES],
-               (16,): [COAT, union]}  # fmt: skip
+    configs = {(6, 6, 4): [stretched, {**COAT, "model": SPHERES}, LEAVES, union], (16,): [COAT]}
     cases = [(model_from_config(c).generate(box, seed=1), n) for n in configs for c in configs[n]]
     cases += [(MeshParticles(box, [(octahedron, faces)]), (16,)),
               (LatticeField(box, cells, smoothing=1.0), (16,))]  # fmt: skip

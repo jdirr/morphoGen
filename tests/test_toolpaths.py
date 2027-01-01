@@ -416,12 +416,18 @@ LEAVES = {"type": "transparent_dead_leaves", "radius": 0.6, "volume_fraction": 0
 
 @pytest.mark.parametrize(
     ("model", "coat", "periodic"),
-    [(GYROID, 0.3, True), (GYROID, 0.3, False), (LEAVES, None, True), (LEAVES, 0.3, True)],
+    [
+        (GYROID, 0.3, True),
+        (GYROID, 0.3, False),
+        (LEAVES, None, True),
+        (LEAVES, 0.3, True),
+        ({**LEAVES, "radius": 2.5}, None, True),
+    ],
 )
 def test_layers_voxelized_in_batches(model, coat, periodic, monkeypatch):
     """Structures read by their voxels, a few layers at a time: coats measured on the voxels
-    and leaves that come back through the faces of the box give in each layer the paths of
-    the image of the box made at once."""
+    and leaves that come back through the faces of the box, also wider than it, give in each
+    layer the paths of the image of the box made at once."""
     solid = 1 if coat is None else (1, 2)
     config = model if coat is None else {"type": "coating", "model": model, "thickness": coat}
     part = model_from_config(config).generate(mg.Domain.cube(4.0, periodic=periodic), seed=1)

@@ -491,18 +491,16 @@ class _Section:
         """The solid of layer ``k`` from the voxels of a slab of layers (a batch of them),
         voxelized at the mid-heights of the layers: with the layers beyond the batch that the
         coats measured on the voxels look at (those of the box in a window, around it in a
-        periodic box); periodic leaves one layer at a time, on cells as thick as the box; the
-        other structures right only as a whole, all the layers at once."""
+        periodic box); the structures right only as a whole, all the layers at once."""
         from morphogen.domain import Domain, Grid
-        from morphogen.viz.sections import _coats_reach, _only_whole, _slab, _wrapped_leaves
+        from morphogen.viz.sections import _coats_reach, _only_whole
 
         if self._slab is None or not 0 <= k - self._slab[0] < self._slab[1].shape[2]:
-            leaves = _wrapped_leaves(self.obj)
             reach = _coats_reach(self.obj, max(self.hx, self.hy, self.layer))
             beyond = math.ceil(reach / self.layer)
             start, batch = k, max(1, beyond, MAX_SAMPLES // (self.nx * self.ny))
-            if (leaves and beyond) or _only_whole(self.obj, (self.nx, self.ny, self.n_layers)):
-                start, batch, beyond, leaves = 0, self.n_layers, 0, False
+            if _only_whole(self.obj, (self.nx, self.ny, self.n_layers)):
+                start, batch, beyond = 0, self.n_layers, 0
             batch = min(batch, self.n_layers - start)
             first, last = start - beyond, start + batch + beyond
             most = batch + 2 * beyond  # layers held at once, away from the ends of the part
@@ -517,8 +515,6 @@ class _Section:
             size = (*(self.upper[:2] - self.lower[:2]), n * self.layer)
             origin = (self.lower[0], self.lower[1], self.lower[2] + first * self.layer)
             grid = Grid(Domain(size=size, origin=origin, periodic=False), (self.nx, self.ny, n))
-            if leaves:
-                grid = _slab(grid, 2, 0, thickness=float(self.obj.domain.lengths[2]))
             data = np.asarray(self.obj.voxelize(grid=grid).data)
             inside = data >= 0.5 if data.dtype.kind == "f" else np.isin(data, self.solid)
             self._slab = (start, inside[:, :, start - first : start - first + batch])

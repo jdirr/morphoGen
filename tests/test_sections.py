@@ -242,17 +242,18 @@ def test_structures_that_fall_back_to_the_volume(monkeypatch):
     assert sec.sampling == "coarse" and sec.shape == (res, res)
     coarse = micro.voxelize(shape=16).data
     np.testing.assert_array_equal(sec.phase, np.repeat(np.repeat(slice_of(coarse, 2), 2, 0), 2, 1))
-    # a hollow combination with periodic dead leaves (their kernels need the whole box)
+    # not so for periodic dead leaves, in a combination or wider than the box: on the plane
     leaves = {"type": "dead_leaves", "radius": 1.0, "phase_fractions": [0.5, 0.5]}
     spheres = {"type": "boolean_spheres", "radius": 0.8, "volume_fraction": 0.1}
-    combined = mg.models.Combination(operation="union", models=[leaves, spheres])
-    micro = combined.generate(mg.Domain.cube(8.0), seed=1)
-    monkeypatch.setattr(vs, "MAX_VOLUME", 256**3)
-    sec = vs.section(micro, 1, 0.5, 24)
-    assert sec.sampling == "volume"
-    assert_section_is_slice(sec, references(micro, vs.volume_grid(micro.domain, 1, 24)), 12)
-    # dead leaves alone are sampled on the plane, in both kinds of boxes
-    assert vs.section(realization("dead_leaves"), 0, 0.5, 24).sampling == "plane"
+    for config in (
+        {"type": "combination", "operation": "union", "models": [leaves, spheres]},
+        {**leaves, "radius": 5.0, "rank": 2},
+        {"type": "transparent_dead_leaves", "radius": 5.0, "volume_fraction": 0.4},
+    ):
+        micro = mg.models.model_from_config(config).generate(mg.Domain.cube(8.0), seed=1)
+        sec = vs.section(micro, 1, 0.5, 24)
+        assert sec.sampling == "plane"
+        assert_section_is_slice(sec, references(micro, vs.volume_grid(micro.domain, 1, 24)), 12)
 
 
 # -- images ---------------------------------------------------------------------------------
