@@ -59,13 +59,13 @@ hold for a wide flat one, which curls up or collapses, nor for surfaces held by 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy import ndimage
 
 from morphogen.domain import Domain, Grid
-from morphogen.image import VoxelImage
+from morphogen.image import VoxelImage, _part_unit
 from morphogen.lattices.asbuilt import BEAD_COVER, AsBuilt
 from morphogen.lattices.roughness import FIELDS, _Canvas
 
@@ -360,7 +360,7 @@ def as_built_part(
     are counted from there. A periodic part is built along one of its axes, its layers a whole
     number across its period. The particles and the beads of the powder are drawn from
     ``seed``; voxels too coarse for them are refused. ``field``: the ``phase`` (uint8, 1 the
-    solid) or the ``level_set`` (negative inside)."""
+    solid) or the ``level_set`` (negative inside). The image keeps the unit of ``part``."""
     from morphogen.models.tissue import signed_distance
 
     if not isinstance(surface, AsBuilt):
@@ -418,8 +418,10 @@ def as_built_part(
         counts = _powder(canvas, distance, normals, bend, down, surface, spacing, int(seed))
         if plate:
             canvas.data[...] = np.where(up < 0, np.maximum(canvas.data, -up), canvas.data)
+    domain = replace(grid.domain, unit=_part_unit(part, None, ""))  # the grid of an image has none
     metadata = {
         "model": "part_as_built",
+        "domain": domain.to_dict(),
         "seed": int(seed),
         **counts,
         "surface": surface.to_dict(),

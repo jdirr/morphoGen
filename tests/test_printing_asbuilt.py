@@ -10,9 +10,11 @@ from scipy import ndimage
 
 import morphogen as mg
 from morphogen.domain import Domain, Grid
+from morphogen.dynamics.armour import areal_density
 from morphogen.image import VoxelImage
 from morphogen.lattices import AsBuilt, Roughness, strut_image
-from morphogen.printing import as_built_channel, as_built_part, compensated_channel
+from morphogen.models.laminate import Laminate
+from morphogen.printing import as_built_channel, as_built_part, compensated_channel, printability
 from morphogen.printing.asbuilt import displacement
 
 #: The process of the four parts of NIST (morphogen.validation.overhangs), rounded, no steps
@@ -241,6 +243,22 @@ def test_structures_and_surfaces_of_triangles():
     assert count.sum() * solid.spacing[0] == pytest.approx(1.04, abs=0.03)
     islands = ndimage.label(solid.data)[1]
     assert islands == 1
+
+
+@pytest.mark.parametrize(
+    ("unit", "mm", "mass"), [("mm", 1.0, 1.329), ("um", 1000.0, 1.329), ("", 1.0, 1329.0)]
+)
+def test_the_unit_of_the_part(unit, mm, mass):
+    """A wall drawn 0.2 mm thick is 0.3 mm thick as built, under the 0.4 mm of laser powder bed
+    fusion, and weighs 4430 kg/m³ x 0.3 mm = 1.329 kg/m², in mm as in µm; without a unit, it is
+    checked in mm, and its mass is in the units of its lengths."""
+    wall = Laminate(Domain(size=mm, periodic=False, unit=unit), 1, [0.4 * mm], [0.6 * mm])
+    process = PROCESS.replace(offset=0.05 * mm, sink=0.0, dross=0.0)
+    for part in (wall, wall.voxelize(40)):
+        built = as_built_part(part, process, shape=40)
+        report = printability(built, "pbf_lb_m")
+        assert [f.check for f in report.findings if not f.passed] == ["walls"]
+        assert areal_density(built, {1: 4430.0}, axis=1) == pytest.approx(mass)
 
 
 def test_refusals():
