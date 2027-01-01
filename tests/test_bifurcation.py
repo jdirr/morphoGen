@@ -9,6 +9,8 @@ against Timoshenko; and along nonlinear paths in finite strains: the limit of li
 buckling, the pattern transformation of a square array of holes and its bifurcated
 branch, an elastoplastic column."""
 
+from itertools import product
+
 import numpy as np
 import pytest
 from scipy.linalg import eigh
@@ -309,6 +311,44 @@ def test_struts_that_turn_freely_about_their_axis(size):
     side = Framework(nodes * [1, 1, 0], bars, [(0, 1, 0), (0, 1, 0)], box)
     plane = Frame.from_framework(side, 0.05 * size)
     np.testing.assert_allclose(plane.axial_forces(strain[:2, :2])[0], -1e-3 * area, rtol=1e-9)
+
+
+@pytest.mark.parametrize("size", [1.0, 1e-6])
+@pytest.mark.parametrize("beams, load", [(1, 60.0), (8, 4.0 * np.pi**2)])
+def test_a_strut_alone_in_its_cell(beams, load, size):
+    """A strut along the diagonal of boxes of any sides, free to turn about its axis, buckles
+    at Euler's (2π / l)² EI for ends that keep their direction; at 60 EI / l² with one beam."""
+    bars, shifts = [(k, (k + 1) % beams) for k in range(beams)], np.zeros((beams, 3))
+    shifts[-1] = 1.0
+    for box in np.random.default_rng(0).uniform(0.5 * size, 2.0 * size, (40, 3)):
+        nodes, radius = np.arange(beams)[:, None] / beams * box, 0.05 * np.linalg.norm(box)
+        strut = SpaceFrame.from_framework(Framework(nodes, bars, shifts, box), radius)
+        factors, _ = strut.buckling(-1e-3 * np.eye(3), modes=1)
+        assert factors == pytest.approx([load * 0.05**2 / 4.0 / 1e-3], rel=1e-3)
+
+
+@pytest.mark.parametrize("depth", [0.0, 0.2])
+def test_kinked_chains_alone_in_their_cell(depth):
+    """A zigzag of four beams, in a plane or not, beside a strut that it does not touch: loads
+    and forces are the same in any unit and along any axis of the box, and the loads for a wave
+    across, which no chain feels. They are those of the strut and, flat, of a plane frame."""
+    nodes = [(0, 0, 0), (0.25, 0.1, 0), (0.5, 0.2, depth), (0.75, 0.1, depth), (0, 0.5, 0.5)]
+    bars, shifts = [(0, 1), (1, 2), (2, 3), (3, 0), (4, 4)], np.zeros((5, 3))
+    shifts[3:, 0], strain, found = 1.0, -1e-3 * np.eye(3), []
+    for size, axes in product([1.0, 1e-6, 1e3], [[0, 1, 2], [1, 2, 0], [2, 0, 1]]):
+        cell = Framework(size * np.array(nodes)[:, axes], bars, shifts[:, axes], np.full(3, size))
+        frame = SpaceFrame.from_framework(cell, 0.05 * size)
+        loads, _ = frame.buckling(strain, modes=3)
+        wave = frame.reciprocal() @ np.array([0.0, 0.3, 0.4])[axes]
+        np.testing.assert_allclose(frame.bloch_buckling(strain, wave, 3)[0], loads, rtol=1e-6)
+        found.append([*loads, *frame.axial_forces(strain)[0] / frame.axial])
+    expected = found[0]
+    if depth == 0.0:
+        flat = Framework(nodes[:4], bars[:4], shifts[:4], np.ones(3))
+        plane, e = Frame.from_framework(flat, 0.05), strain[:2, :2]
+        forces = plane.axial_forces(e)[0] / plane.axial
+        expected = [37.5, 37.5, *plane.buckling(e, 1)[0], *forces, -1e-3]
+    np.testing.assert_allclose(found, np.tile(expected, (9, 1)), rtol=1e-6)
 
 
 def test_frames_of_one_and_two_nodes_against_the_sparse_solver():

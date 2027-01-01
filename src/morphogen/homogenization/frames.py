@@ -525,7 +525,7 @@ class Frame:
         cell under ``λ strain`` and their modes (dofs x modes)."""
         forces, _ = self.axial_forces(strain)
         ke, kg = self._assemble(forces)
-        z = self.complement()
+        z = _motions(self, ke, self.complement())
         return _buckling(z.T @ ke @ z, z.T @ kg @ z, z, modes)
 
     def effective_stiffness(self):
@@ -568,7 +568,8 @@ class Frame:
                 np.add.at(kg, np.ix_(dofs, dofs), np.conj(p)[:, None] * g * p[None, :])
             frac = self.lattice.T @ k / (2.0 * np.pi)  # Γ or its images: translations
             basis = self.complement() if np.allclose(frac, np.round(frac), atol=1e-9) else np.eye(n)
-            ke, kg = basis.T @ ke @ basis, basis.T @ kg @ basis
+            basis = _motions(self, ke, basis)
+            ke, kg = basis.conj().T @ ke @ basis, basis.conj().T @ kg @ basis
 
             def real(h):
                 h = 0.5 * (h + h.conj().T)
@@ -615,29 +616,42 @@ class Frame:
 def positive_subspace(k: np.ndarray, tol: float = 1e-10) -> np.ndarray:
     """Orthonormal basis of the subspace where a symmetric stiffness is positive: its
     mechanisms (eigenvalues below ``tol`` times the largest) left out."""
-    w, v = eigh(0.5 * (k + k.T))
+    w, v = eigh(0.5 * (k + k.conj().T))
     return v[:, w > tol * max(float(np.abs(w).max()), 1e-300)]
 
 
-def _held(frame, ke: np.ndarray) -> np.ndarray:
-    """A basis of the fluctuations of ``frame``, of stiffness ``ke``, without those that take
-    no energy: a chain of struts turns freely about its axis. The turns count in lengths of
-    the beams, for the same threshold in any unit."""
-    z = frame.complement()
+def _held(frame, ke: np.ndarray, z: np.ndarray, tol: float = 1e-10) -> np.ndarray:
+    """A basis of the motions ``z`` of ``frame``, of stiffness ``ke``, without those that take
+    no energy (below ``tol`` times the largest). The turns count in lengths of the beams, for
+    the same threshold in any unit."""
     turns = np.arange(len(z)) % (len(z) // len(frame.nodes)) >= len(frame.lattice)
     length = np.linalg.norm(frame.vectors(), axis=1).mean()
     z = np.where(turns[:, None], z / length, z)
-    return z @ positive_subspace(z.T @ ke @ z)
+    return z @ positive_subspace(z.conj().T @ ke @ z, tol)
+
+
+def _motions(frame, ke: np.ndarray, z: np.ndarray) -> np.ndarray:
+    """The motions ``z`` of ``frame``, of stiffness ``ke``, less those that take no energy: a
+    chain of struts alone in its cell turns freely about its axis, separate parts move apart.
+    A frame in one part whose closed paths along the beams cross the cell along every axis
+    has none beside its translations and keeps them all, as round-off does not tell a free
+    motion from the bending of a very thin or short beam."""
+    node = np.eye(len(frame.nodes))
+    ends = node[frame.beams[:, 1]] - node[frame.beams[:, 0]]
+    rank = np.linalg.matrix_rank(np.column_stack([ends, frame.shifts]))
+    if rank == len(node) - 1 + len(frame.lattice):  # nodes - parts + axes crossed
+        return z
+    return _held(frame, ke, z, 10 * z.shape[1] * np.finfo(float).eps)
 
 
 def _fluctuations(frame, ke: np.ndarray, force: np.ndarray) -> np.ndarray:
     """The periodic fluctuations of ``frame``, of stiffness ``ke``, that balance ``force``:
     the motions that take no energy at rest."""
-    z = frame.complement()
+    z = _motions(frame, ke, frame.complement())
     try:
         return z @ np.linalg.solve(z.T @ ke @ z, -z.T @ force)
     except np.linalg.LinAlgError:
-        z = _held(frame, ke)
+        z = _held(frame, ke, z)
         return z @ np.linalg.solve(z.T @ ke @ z, -z.T @ force)
 
 
@@ -1052,10 +1066,13 @@ class SpaceFrame:
 
     def buckling(self, strain, modes: int = 6) -> tuple[np.ndarray, np.ndarray]:
         """The lowest ``modes`` positive load factors ``λ`` of the linear buckling of the
-        cell under ``λ strain`` and their modes (dofs x modes)."""
+        cell under ``λ strain`` and their modes (dofs x modes). A chain of struts alone in
+        its cell turns freely about its axis, and this turn is held. The load of a chain
+        that does not lie in a plane is approximate: it depends on how the turn is held, by
+        tens of percent, as the initial stress is that of the axial forces alone."""
         forces, _ = self.axial_forces(strain)
         ke, kg = self._assemble(forces)
-        z = self.complement()
+        z = _motions(self, ke, self.complement())
         return _buckling(z.T @ ke @ z, z.T @ kg @ z, z, modes)
 
     def relative_density(self) -> float:
@@ -1079,7 +1096,7 @@ class SpaceFrame:
         try:
             factor = np.linalg.cholesky(z.T @ ke @ z)
         except np.linalg.LinAlgError:
-            z = _held(self, ke)
+            z = _held(self, ke, z)
             factor = np.linalg.cholesky(z.T @ ke @ z)
         states = []
         for a, b in VOIGT:
@@ -1130,7 +1147,8 @@ class SpaceFrame:
                 np.add.at(kg, np.ix_(dofs, dofs), np.conj(p)[:, None] * g * p[None, :])
             frac = self.lattice.T @ k / (2.0 * np.pi)
             basis = self.complement() if np.allclose(frac, np.round(frac), atol=1e-9) else np.eye(n)
-            ke, kg = basis.T @ ke @ basis, basis.T @ kg @ basis
+            basis = _motions(self, ke, basis)
+            ke, kg = basis.conj().T @ ke @ basis, basis.conj().T @ kg @ basis
 
             def real(h):
                 h = 0.5 * (h + h.conj().T)
