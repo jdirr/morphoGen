@@ -270,3 +270,18 @@ def test_command(tmp_path, capsys):
     struts = next(f for f in data["findings"] if f["check"] == "struts")
     assert struts["details"]["thin"] == 0
     assert check_3mf(tmp_path / "p.3mf") == []
+
+
+def test_command_on_an_image_without_a_unit(tmp_path, capsys):
+    """An image whose file keeps no unit is taken in millimetres: the command says so on the error
+    stream, out of its JSON; it says nothing when the file or ``--unit`` gives the unit."""
+    voxels = lattice(size=2.0, unit="um").voxelize(voxel_size=0.1)
+    for name, options, unit in (("a.vti", [], "mm"), ("a.tif", [], "mm"), ("a.npz", [], "um"),
+                                ("a.vti", ["--unit", "um"], "um")):  # fmt: skip
+        if name == "a.tif":
+            pytest.importorskip("tifffile")
+        file = mg.io.save_image(voxels, tmp_path / name)
+        assert cli.main(["printability", str(file), "--json", *options]) == 0
+        out, err = capsys.readouterr()
+        assert json.loads(out)["unit"] == unit
+        assert err.count(f"{name} gives no unit") == (unit == "mm")

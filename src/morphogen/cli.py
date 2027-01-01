@@ -2537,6 +2537,7 @@ def cmd_printability(args) -> int:
     peer-reviewed literature. The exit code is 1 for a part that is not printable with
     ``--strict``."""
     from morphogen import printing
+    from morphogen.image import _part_unit
 
     if args.literature:
         found = printing.compare_literature(args.process, args.unit or "mm")
@@ -2592,6 +2593,9 @@ def cmd_printability(args) -> int:
         part = io.load_image(path, args.array)
     else:
         part, _ = _realization(path, args.seed, args.realization)
+    if _part_unit(part, args.unit, None) is None:
+        print(f"warning: {path.name} gives no unit: its lengths are taken in mm (--unit gives "
+              "another)", file=sys.stderr)  # fmt: skip
     limits = _limits(args.limit)
     common = {"unit": args.unit, "voxel_size": args.voxel_size, "build": args.build,
               "solid": args.solid}  # fmt: skip

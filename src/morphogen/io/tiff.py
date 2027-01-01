@@ -37,7 +37,11 @@ def write_tiff(path, image: VoxelImage) -> Path:
         )
     else:
         tifffile.imwrite(
-            path, stack, resolution=(1.0 / dx, 1.0 / dy), metadata={"spacing": dz, "axes": "ZYX"}
+            path,
+            stack,
+            resolution=(1.0 / dx, 1.0 / dy),
+            resolutionunit="NONE",  # as in the files for ImageJ (tifffile's default: the inch)
+            metadata={"spacing": dz, "axes": "ZYX"},
         )
     return path
 
