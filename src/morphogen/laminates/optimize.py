@@ -327,8 +327,13 @@ class LaminateDesign:
             raise ValueError("panel: (a, b) or (a, b, edges)")
         if (objective == "buckling" or buckling_factor is not None) and self.panel is None:
             raise ValueError("the buckling needs the panel (a, b)")
+        if buckling_factor is not None and math.isnan(buckling_factor):
+            raise ValueError("buckling_factor: not a number")
         self.buckling_factor = buckling_factor
         self.stiffness = dict(stiffness or {})
+        for key, low in self.stiffness.items():
+            if math.isnan(low):
+                raise ValueError(f"stiffness: the limit of {key!r} is not a number")
         self.rules = rules or Rules()
         if buckling not in ("whitney", "ritz"):
             raise ValueError("buckling: 'whitney' or 'ritz'")
@@ -424,9 +429,10 @@ class LaminateDesign:
             for key, low in self.stiffness.items():
                 if key not in values:
                     raise ValueError(f"stiffness: {key!r} not among {sorted(values)}")
-                details[key] = float(values[key])
-                if values[key] < low:
-                    violation += 1.0 - values[key] / low
+                value = values[key]
+                details[key] = float(value)
+                if value < low:  # relative to the limit, or to the value below one that is <= 0
+                    violation += 1.0 - value / low if low > 0.0 else (low - value) / abs(value)
         # the strength of each load case
         strengths = []
         for case in self.loads:

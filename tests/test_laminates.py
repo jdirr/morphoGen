@@ -8,6 +8,7 @@ Nagendra, Haftka & Gürdal, filament-wound vessels and their isotensoid domes, a
 import dataclasses
 import itertools
 import math
+import warnings
 
 import numpy as np
 import pytest
@@ -578,6 +579,48 @@ def test_the_integer_program_beyond_enumeration(name):
     for other in neighbours:
         e = design.evaluate(other)
         assert not (e.feasible and e.objective < found.best.objective * (1 + 1e-12))
+
+
+@pytest.mark.parametrize(("key", "low", "angles", "objective", "load"), [
+    ("A16", -1e6, (0.0, -45.0), "strength", (1e3, 2e3, -2e3)),
+    ("D16", -0.05, (0.0, -45.0), "buckling", (-1e3, 0.0, 0.0)),
+    ("D16", 0.0, (0.0, -45.0), "buckling", (-1e3, 0.0, 0.0)),
+    ("nuxy", -0.05, (-10.0, -70.0), "strength", (1e3, 1e3, -1e3)),
+])  # fmt: skip
+def test_a_smallest_stiffness_of_zero_or_less(key, low, angles, objective, load):
+    """Plies whose coupling or Poisson's ratio may be negative: a stack meets a smallest one of
+    zero or less exactly when its own is not below it, and every search finds the best of those
+    that do, which is not the best of all. Each stack is checked here."""
+
+    def design(**limit):
+        return LaminateDesign([Option(CARBON, angles=angles)], 4, [LoadCase(N=load)],
+                              objective=objective, panel=(0.3, 0.1),
+                              rules=Rules(max_contiguous=None), **limit)  # fmt: skip
+
+    def held(e):
+        lam = e.laminate
+        own = {"A16": lam.A[0, 2], "D16": lam.D[0, 2], "nuxy": lam.membrane()["nuxy"]}
+        return own[key] >= low
+
+    free = _every(design())
+    best = min(e.objective for e in free if held(e))
+    assert all(e.feasible for e in free) and not held(min(free, key=lambda e: e.objective))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        every = _every(design(stiffness={key: low}))
+        assert [e.feasible for e in every] == [held(e) for e in every]
+        for search in (enumerate_designs, optimize_laminate, milp_laminate):
+            found = search(design(stiffness={key: low})).best
+            assert held(found) and found.objective == pytest.approx(best, rel=1e-9)
+
+
+def test_a_limit_that_is_not_a_number():
+    """A smallest stiffness or buckling factor that is not a number is refused."""
+    option = Option(CARBON, angles=(0.0,))
+    with pytest.raises(ValueError, match="stiffness: the limit of 'A11' is not a number"):
+        LaminateDesign([option], 2, stiffness={"A66": 1.0, "A11": math.nan})
+    with pytest.raises(ValueError, match="buckling_factor: not a number"):
+        LaminateDesign([option], 2, panel=(0.3, 0.1), buckling_factor=math.nan)
 
 
 def test_the_integer_program_refuses():
