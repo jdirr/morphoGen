@@ -9,7 +9,7 @@ design are its variables filtered over a ball of radius ``R``, and projected abo
 threshold ``eta``. Against a straight edge, the filtered density at the distance ``x`` of the
 edge is the share ``F(x / R)`` of the weights of the ball beyond it: a threshold ``eta_t =
 1/2 - int_0^t g / int_-R^R g``, ``g`` the weights of the ball over the planes parallel to the
-edge, moves the outline by ``t`` (:func:`outline_threshold`)
+edge, moves the outline by ``t`` (:func:`outline_threshold`)::
 
     g(x) = R s - x^2 log((R + s) / |x|),  s = sqrt(R^2 - x^2)     in the plane,
     g(x) = pi (R - |x|)^2 (R + 2 |x|) / 3                         in space.
