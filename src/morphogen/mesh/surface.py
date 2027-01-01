@@ -187,14 +187,17 @@ def surface_mesh(
         outside = np.float32(max(float(np.abs(field).max()), 1.0) + abs(level) + 1.0)
         field = np.pad(field, 1, mode="constant", constant_values=outside)
         origin = origin - spacing
+    # marching cubes rounds its nodes to single precision: in numbers of cells, those on the
+    # planes of the centres are whole, and meet the nodes of the caps moved onto these planes
+    cells = np.ones(3) if closed and caps == "centres" else spacing
     verts, faces, _, _ = marching_cubes(
         field,
         level=level,
-        spacing=tuple(spacing),
+        spacing=tuple(cells),
         gradient_direction="ascent",
         allow_degenerate=False,
     )
-    verts = verts + origin
+    verts = verts * (spacing / cells) + origin
     if closed:
         # cap vertices lie on edges joining the outer voxel centres to the padding:
         # move them onto the faces of the box (or onto the planes of the outer centres)

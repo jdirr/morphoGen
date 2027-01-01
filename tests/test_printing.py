@@ -53,6 +53,18 @@ def test_complementary_bodies_tile_the_box(model, domain):
     assert inner(bodies[0].vertices) == inner(bodies[1].vertices)
 
 
+@pytest.mark.parametrize("shape", [40, 50, (50, 50, 20)])
+def test_bodies_closed_at_any_resolution(shape):
+    """The bodies of a field of two phases on cells whose sides are no powers of two, cubes and
+    long ones: the nodes of their caps meet on the edges of the box, so that every edge has two
+    triangles and the volumes add up to that of the box."""
+    domain = mg.Domain.cube(8.0)
+    field = mg.models.GaussianExcursion(correlation_length=1.5, volume_fraction=0.4)
+    bodies = phase_surfaces(field.generate(domain, seed=1), [0, 1], domain.grid(shape))
+    assert _edge_uses(bodies[0]) == {2} and _edge_uses(bodies[1]) == {2}
+    assert bodies[0].volume() + bodies[1].volume() == pytest.approx(domain.volume, rel=1e-12)
+
+
 def test_node_grid():
     """The nodes of a grid, its faces included, as the centres of another grid."""
     grid = mg.Domain(size=(2.0, 1.0, 1.0), periodic=False).grid(shape=(8, 4, 4))
