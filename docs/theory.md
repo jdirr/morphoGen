@@ -45978,6 +45978,92 @@ limit deserves a margin, and `draw` puts two voxels across the thinnest wall unl
 * the phases of parallel walls, a plane wave; the density of the walls and of the struts drawn; uniform
   walls at their thickness; a web that bends, one wall from end to end.
 
+## 450. The final shape: folds ironed out, and the CAD body corrected from its own stresses (`mesh.folds`, `optimization.stiffness_shape`)
+
+The voxels of §447 and §448 find where the material goes. What is left lies at the surface, in the
+last tenths of a voxel: folds of the triangles, flakes, sharp valleys where members meet, rims of the
+bores that the CAD kernel cuts. They hold no material to speak of, and the largest stresses of the part.
+
+**The folds** (`mesh.folds`). The corners of the triangles lie on the smooth surface, their edges do
+not. Across a narrow valley, two long triangles meet at a sharp angle at its bottom. A solid of plane
+triangles really has this notch: the stress there grows without end with the finesse of the mesh, and
+the part that the triangles stand for does not have it. With $\theta$ the angle between the normals
+of two triangles, $\ell$ the length of their edge, $s$ the size of the triangles and $q$ the shape of
+a triangle (1 when equilateral), the cost is
+
+$$ C = \sum_\text{edges} w \min\!\left(\frac{\ell}{s}, 1\right)
+\left(\frac{\theta - \theta_0}{10°}\right)_{\!+}^2 + 80 \sum_\text{triangles} (0.35 - q)_+^2 , $$
+
+$\theta_0 = 22°$ and $w = 1$ at inner corners, $45°$ and $1/2$ at outer ones, which concentrate no
+stress. The edges are taken from the worst one on. For each, every small change around it is tried:
+the edge flipped, one of the four corners moved, one of the five edges split, the edge collapsed. New
+and moved corners go back to the surface by Newton steps on the function of the body. The change that
+lowers $C$ the most is made, unless it turns a triangle against the normal of the surface or takes it
+farther from it. The triangles that cross in the end, found by a sweep over their boxes, lose their
+shortest edges; if some still cross, the first surface is kept.
+
+**The flakes.** The body is opened by a ball of half the thickness `least`: its surface goes in by
+this radius, then out again, on the distance to the surface measured anew at each step. What is
+thinner does not come back. The solid zones of the part stay whole.
+
+**The corrections** (`optimization.stiffness_shape`). Mattheck and Burkhardt [1990] let a part grow as
+trees do, where the stress at the surface is large, until it is uniform. Here the surface is the zero
+of a distance $d$ known at the centres of the voxels, and a round adds a displacement to it. At the
+distance $r$ from a point of the surface whose stress is $\rho > 1$ times the one allowed, with $h$
+the voxel and $g = 1 - (r / 3h)^2$,
+
+$$ u = \max\big( g \min(\max(1.5\,(\rho - 1),\, 0.05),\, 0.4)\, h,\;
+g \min(10\,(\rho - 1),\, 1)\, (d_f - d) \big), $$
+
+the largest over these points. $d_f$ is the distance to the surface once its valleys are filled by a
+ball of 2.5 voxels: in a valley the fillet widens, which lowers the stress for next to nothing;
+elsewhere the member thickens. With `trim`, the surface goes back by that many voxels where the
+stresses around stay under half of those allowed, less as they come near, and nowhere in a member
+thinner than `least` or two voxels. The displacement is smoothed and the distance measured again.
+
+Each round writes the CAD body, reads it back, meshes it with 10-node tetrahedra and solves it. When
+it keeps its limits by the `margin`, a second mesh, its elements 0.7 times smaller, and smaller again
+on the faces whose stresses are over 0.85 of the largest, has the last word. The points of both go
+into the next round. A CAD body that the kernel does not cut, or that cannot be meshed, is written
+again in triangles of another size.
+
+**Results.**
+
+| Three rods that meet, 3,708 triangles | First | Ironed |
+|---|---|---|
+| Edges beyond $\theta_0$ | 64 | 45 |
+| The sharpest inner fold | 89° | 35° |
+| Volume | 14.868 | 14.855 |
+
+| An L held at its top, pulled at a bore of its foot, limit 20 MPa | Largest stress | Mass | Corrections |
+|---|---|---|---|
+| Its first CAD body, a fillet of one voxel in its corner | 35.8 MPa | 3.402 g | |
+| Corrected | 19.4 MPa | 3.461 g | 5 |
+| With `trim` 0.15 | 19.3 MPa | 3.409 g | 6 |
+
+The nominal stress of the L is 18 MPa. The second mesh, of 41,000 nodes for 7,400 on the first, caught
+a stress over the limit in one round of the first run and in two of the second.
+
+**What it does not say.**
+
+* Nothing moves where a void zone cuts the part: the rim of a bore keeps its edge, unless the zone has
+  a `round`. Near a limit close to the nominal stress of a member, the rounds come near it and may not
+  pass it; a new design with lower limits (`refine`) is then the way.
+* The stresses next to what is held are left out as in §448 (`apart`).
+* The frequencies and the compliances are checked at each round, not corrected.
+* Two meshes that agree are no bound: a third one may find a little more. Hence the margin.
+
+**Checked** (`tests/test_folds.py`, `tests/test_stiffness_design.py`):
+
+* three rods that meet, known by their function: the folds go, the corners stay on it within 3 % of a
+  radius, the volume within 1 %, no triangle crosses another; a ball without folds is not changed;
+* crossings made by moving every corner at random, all undone, the surface still closed;
+* a flake and a rib of a block, the first taken off, the second kept, and a solid zone as thin as the
+  flake kept;
+* an L with a sharp corner, over its limit by more than 10 %, then under it on two meshes for less than
+  4 % of mass, its bore a true cylinder; the surface moving out at a hot corner, back at a cold side,
+  and not where the member would be too thin.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -49277,6 +49363,8 @@ See [specification.md](specification.md#14-references). In addition:
 * Kirsch, U. (1990). On singular topologies in optimum structural design. *Struct. Optim.* 2, 133–142.
 * Le, C., Norato, J., Bruns, T., Ha, C., Tortorelli, D. (2010). Stress-based topology optimization for
   continua. *Struct. Multidiscip. Optim.* 41, 605–620.
+* Mattheck, C., Burkhardt, S. (1990). A new method of structural shape optimization based on biological
+  growth. *Int. J. Fatigue* 12, 185–190.
 * Senhora, F. V., Giraldo-Londoño, O., Menezes, I. F. M., Paulino, G. H. (2020). Topology optimization
   with local stress constraints: a stress aggregation-free approach. *Struct. Multidiscip. Optim.* 62,
   1639–1668.

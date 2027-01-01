@@ -7157,6 +7157,15 @@ morphogen.mesh.exact.grid_boxes(labels, edges)
 morphogen.mesh.exact.labelled(micro, mesh)
 morphogen.mesh.exact.pieces_mesh(pieces, phase, lower, upper, *, size, min_size=None, hausdorff=None, gradation=2.0, phases='all', cells=None, orientations=None, thin=None, order=1, periodic=False, executable=None, workdir=None, timeout=None)
 morphogen.mesh.exact.polyhedral_mesh(micro, *, size, by_piece=None, **options)
+morphogen.mesh.folds.Folds(edges, tips, angles, inner)
+morphogen.mesh.folds.Folds.excess(self)
+morphogen.mesh.folds.INNER
+morphogen.mesh.folds.LONG
+morphogen.mesh.folds.OUTER
+morphogen.mesh.folds.SHAPE
+morphogen.mesh.folds.crossings(surface)
+morphogen.mesh.folds.folds(surface)
+morphogen.mesh.folds.ironed(surface, level, size, *, rounds=9)
 morphogen.mesh.grains.PER_DIAMETER
 morphogen.mesh.grains.grain_mesh(part, grains, *, orientations=None, weights=None, size=None, per_diameter=4.0, order=1, curvature=12, optimize=True, threads=None)
 morphogen.mesh.grains.grains_at(points, seeds, weights=None)
@@ -11530,14 +11539,14 @@ morphogen.optimization.stiffness_body.DesignBody.voxelize(self, shape=None, *, v
 morphogen.optimization.stiffness_body.DesignBody.write(self, path, *, size=None, mesh=None)
 morphogen.optimization.stiffness_body.NEAR
 morphogen.optimization.stiffness_cad.BEYOND
-morphogen.optimization.stiffness_cad.Blank(body, skin, fillet=0.0)
+morphogen.optimization.stiffness_cad.Blank(body, skin, fillet=0.0, least=0.0)
 morphogen.optimization.stiffness_cad.Blank.implicit_tree(self, depth=0.0)
 morphogen.optimization.stiffness_cad.Blank.level_set_at(self, points, reach=inf)
 morphogen.optimization.stiffness_cad.Blank.surface(self, size, mesher='auto')
 morphogen.optimization.stiffness_cad.CLEAR
 morphogen.optimization.stiffness_cad.FINEST
 morphogen.optimization.stiffness_cad.SKIN
-morphogen.optimization.stiffness_cad.write_design(design, path, *, size=None, skin=None, fillet=0.0, joined=(), mesher='auto')
+morphogen.optimization.stiffness_cad.write_design(design, path, *, size=None, skin=None, fillet=0.0, least=0.0, iron=False, joined=(), mesher='auto')
 morphogen.optimization.stiffness_drawing.ALONG
 morphogen.optimization.stiffness_drawing.EDGE
 morphogen.optimization.stiffness_drawing.FACTORS
@@ -11583,12 +11592,25 @@ morphogen.optimization.stiffness_run.IMAGE_FORMATS
 morphogen.optimization.stiffness_run.MISSED
 morphogen.optimization.stiffness_run.PART
 morphogen.optimization.stiffness_run.POLISH
+morphogen.optimization.stiffness_run.SHAPING
 morphogen.optimization.stiffness_run.SOLID
-morphogen.optimization.stiffness_run.StiffnessDesignConfig(part, bracket, zones, design, architecture, finer, bound, body, directory, name, image, surface, base, source)
+morphogen.optimization.stiffness_run.StiffnessDesignConfig(part, bracket, zones, design, architecture, finer, bound, body, shaping, directory, name, image, surface, base, source)
 morphogen.optimization.stiffness_run.StiffnessDesignConfig.build_part(self)
 morphogen.optimization.stiffness_run.build_stiffness_design(cfg)
 morphogen.optimization.stiffness_run.load_stiffness_config(source, *, base_dir=None)
 morphogen.optimization.stiffness_run.run_stiffness_design(cfg, callback=None)
+morphogen.optimization.stiffness_shape.BALL
+morphogen.optimization.stiffness_shape.COLD
+morphogen.optimization.stiffness_shape.FIRST
+morphogen.optimization.stiffness_shape.GAIN
+morphogen.optimization.stiffness_shape.HIGH
+morphogen.optimization.stiffness_shape.MOST
+morphogen.optimization.stiffness_shape.NEAR
+morphogen.optimization.stiffness_shape.REACH
+morphogen.optimization.stiffness_shape.ShapedDesign(path, body, limits, mass, stresses, checked, confirmed, rounds=<factory>)
+morphogen.optimization.stiffness_shape.ShapedDesign.passed
+morphogen.optimization.stiffness_shape.ShapedDesign.summary(self)
+morphogen.optimization.stiffness_shape.shape_design(design, path, *, limits=None, margin=0.02, rounds=6, trim=0.0, size=None, element=None, finer=0.7, skin=None, fillet=None, least=0.0, mesher='auto', solver='auto')
 morphogen.optimization.stiffness_stress.LEAST
 morphogen.optimization.stiffness_stress.MIX
 morphogen.optimization.stiffness_stress.ORDER

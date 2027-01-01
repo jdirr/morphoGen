@@ -531,6 +531,15 @@ write_design(designs, "a29.step", fillet=0.6, joined=links)  # boxes: {"type": "
 The body of `write_design` has the true bores, seats and mounting planes, which `check_design` finds.
 `check_design` has the last word on the stresses: those of the smooth shape pass the ones of the
 voxels at the corners of members one or two voxels wide.
+`shape_design` ([design](design.md#the-final-shape)) corrects the body of a tab until its stresses
+keep their limits, before the tabs are joined:
+
+```python
+from morphogen.optimization.stiffness_shape import shape_design
+
+tabs = [shape_design(d, f"tab_{k}.step", least=0.5) for k, d in enumerate(designs)]
+write_design([t.body for t in tabs], "a29.step", fillet=0.6, least=0.5, iron=True, joined=links)
+```
 
 ## VIMSEO: the credibility of the simulations
 

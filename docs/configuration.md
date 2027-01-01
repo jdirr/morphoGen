@@ -784,7 +784,9 @@ stiffness_design:
   body: {size: 2.5}          # the smooth body meshed and solved again (true by default); its order,
                              # its mesher (mmg or stuffing); passes: how many designs, each with the
                              # stresses of the last body, until one bears its loads (2 by default
-                             # with limits on the stresses, else 1)
+                             # with limits on the stresses, else 1); shaping: true, the CAD body
+                             # corrected until its stresses keep their limits on two meshes, or its
+                             # options {trim: 0.15, least: 0.5, rounds: 6, margin: 0.02}
   # finer: {times: 2, reach: 2, iterations: 80}      # designed again on voxels times smaller, within
                              # reach (in the first voxels) of the first design; tolerance, move and
                              # filter_radius too. Without a bound nor an architecture
@@ -808,8 +810,8 @@ A section `bracket` stands for the part of a problem of NASA's challenge
 of the problem over its safety factor.
 
 Results: `stiffness_design.json` (settings, mass, compliances, frequencies, bound, the body solved
-again), `history.csv`, the images, `<name>.stl` or `.step`, and `<name>_body.vtu` with the
-displacements, the stresses and the modes.
+again, the rounds of its `shaping`), `history.csv`, the images, `<name>.stl` or `.step`, and
+`<name>_body.vtu` with the displacements, the stresses and the modes.
 
 Laser-architectured sheets have their own configuration files (`morphogen laser`,
 [laser.md](laser.md)): a `laser_sheet` section (the material, a preset or a mapping

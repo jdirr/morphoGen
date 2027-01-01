@@ -1385,15 +1385,20 @@ def shape_step(path, spec: dict, *, unit: str = "millimeter") -> Path:
     return path
 
 
-def _write_shapes(session: _Session, path: Path) -> None:
-    """The shapes of the model written by OpenCascade in the format of the suffix of
-    ``path`` (STEP, IGES or BREP), their coordinates as they are. A STEP file holds a
-    product for each solid, as gmsh 4 writes it: gmsh 5 writes the solids that share faces
-    as one non-manifold product (``Geometry.OCCWriteSTEPNonManifold``, on by default),
-    whose solids come back without their names when read."""
+def _write_shapes(session: _Session, path: Path, only=None) -> None:
+    """The shapes of the model, or ``only`` some solids of it, written by OpenCascade in
+    the format of the suffix of ``path`` (STEP, IGES or BREP), their coordinates as they
+    are. A STEP file holds a product for each solid, as gmsh 4 writes it: gmsh 5 writes the
+    solids that share faces as one non-manifold product
+    (``Geometry.OCCWriteSTEPNonManifold``, on by default), whose solids come back without
+    their names when read."""
     session.gmsh.model.occ.synchronize()
     session.string("Geometry.OCCTargetUnit", "MM")  # the numbers written as they are
     session.number("Geometry.OCCWriteSTEPNonManifold", 0, optional=True)  # gmsh 5 and later
+    if only is not None:
+        session.number("Geometry.OCCExportOnlyVisible", 1)
+        session.gmsh.model.setVisibility(session.gmsh.model.getEntities(), 0)
+        session.gmsh.model.setVisibility(only, 1, recursive=True)
     with _silenced():
         session.gmsh.write(str(path))
 

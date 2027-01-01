@@ -14,12 +14,18 @@ cylinders of the zones, that CAD programs and :func:`morphogen.interop.t2s.check
 cross them, and a corner of the triangles that is close to the surface of a tool is moved into it
 first, by two fifths of a voxel at most: a cut beside it would leave a tiny face). A solid zone that
 comes after a void one is joined with its own shape as well.
+
+**What is smoothed before** (:func:`write_design`): inner corners are rounded to the radius of a
+ball (``fillet``), flakes and spikes thinner than ``least`` are taken off, and the folds of the
+triangles are ironed out (``iron``, :mod:`morphogen.mesh.folds`): a fold along the bottom of a
+valley raises a stress there that the smooth body does not have.
 """
 
 from __future__ import annotations
 
 import logging
 import tempfile
+from functools import cached_property
 from pathlib import Path
 
 import numpy as np
@@ -45,10 +51,11 @@ BEYOND = 1.0
 
 
 class Blank(DesignBody):
-    """The rough part of a design ``body`` (see the module), its solid zones thicker by ``skin``
-    and its inner corners rounded to the radius ``fillet`` (lengths)."""
+    """The rough part of a design ``body`` (see the module), its solid zones thicker by ``skin``,
+    its inner corners rounded to the radius ``fillet`` and without what is thinner than ``least``
+    between them (lengths)."""
 
-    def __init__(self, body: DesignBody, skin: float, fillet: float = 0.0):
+    def __init__(self, body: DesignBody, skin: float, fillet: float = 0.0, least: float = 0.0):
         from morphogen.domain import Domain
 
         part = body.part
@@ -71,20 +78,21 @@ class Blank(DesignBody):
         self._level = body._level
         voids = [k for k, z in enumerate(part.zones) if not z.material]
         self.first = voids[0] if voids else len(part.zones)
-        self._rounded = None
+        self._rounded, self._opened = None, None
         if fillet > 0:
-            self._rounded = self._closed(float(fillet))
+            # where two members pass at almost the diameter of the ball, a web much thinner than
+            # they are is left between them, which would break: what a ball of half the radius
+            # cannot fill goes (the design itself stays, see level_set_at)
+            self._rounded = self._offset(float(fillet), (1.0, -1.5, 0.5))
+        if least > 0:
+            self._opened = self._offset(0.5 * float(least), (-1.0, 1.0))
 
-    def _closed(self, radius: float):
-        """Its function once it is closed by a ball of a ``radius``: grown by it, then shrunk as
-        much, which leaves no inner corner sharper than the ball. Where two members pass at almost
-        its diameter, a web much thinner than they are is left between them, which would break:
-        what a ball of half the radius cannot fill goes (the design itself stays, see
-        :meth:`level_set_at`)."""
+    def _offset(self, radius: float, shifts):
+        """Its function once its surface has moved by some ``shifts`` of a ``radius``, one after the
+        other (outwards when positive): grown by it, then shrunk as much, it is closed by a ball,
+        which leaves no inner corner sharper than it; the reverse takes off what the ball does not
+        enter."""
         from morphogen.domain import Domain, Grid
-        from morphogen.image import VoxelImage
-        from morphogen.mesh.distance import _band_distances
-        from morphogen.mesh.surface import surface_mesh
 
         step = min(0.5 * float(np.cbrt(self.part.voxel)), 0.4 * radius)
         beyond = 1.5 * radius + 3.0 * step
@@ -96,27 +104,23 @@ class Blank(DesignBody):
         points = np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1).reshape(-1, 3)
         values = self.level_set_at(points).reshape(shape)
         band = int(np.ceil(1.5 * radius / step)) + 2
-        for shift in (radius, -1.5 * radius, 0.5 * radius):
-            surface = surface_mesh(VoxelImage.from_grid(values, grid, name="distance"))
-            near = np.full(shape, np.inf)  # the squares of the distances, close to the surface
-            _band_distances(np.ascontiguousarray(surface.vertices, dtype=float),
-                            np.ascontiguousarray(surface.faces, dtype=np.int64),
-                            np.asarray(grid.origin, dtype=float),
-                            np.asarray(grid.spacing, dtype=float), band, near)  # fmt: skip
-            near = np.minimum(np.sqrt(near), band * step)
-            values = np.where(values < 0.0, -near, near) - shift
+        for shift in shifts:
+            values = _distance(values, grid, band) - shift * radius
         first = np.array([a[0] for a in axes])
         return lambda x: ndimage.map_coordinates(values, ((x - first) / step).T, order=1,
                                                  mode="nearest")  # fmt: skip
 
     def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
         points = np.asarray(points, dtype=float).reshape(-1, 3)
+        if self._opened is not None:  # the solid zones stay whole
+            zones = [self._zone(sides, points) for _, sides in self._shapes]
+            return np.clip(np.min([self._opened(points), *zones], axis=0), -reach, reach)
         out = super().level_set_at(points)
         if self._rounded is not None:
             out = np.minimum(out, self._rounded(points))
         return np.clip(out, -reach, reach)
 
-    @property
+    @cached_property
     def _shapes(self) -> list:
         out = []
         for k, zone in enumerate(self.part.zones[: self.first]):
@@ -145,6 +149,23 @@ class Blank(DesignBody):
         faces = (mesh := self._largest(mesh)).free_faces()[:, :3]
         used, corners = np.unique(faces, return_inverse=True)
         return _without_slits(SurfaceMesh(mesh.nodes[used], corners.reshape(-1, 3)))
+
+
+def _distance(values, grid, band: int) -> np.ndarray:
+    """The distance to the surface where some ``values`` at the centres of the voxels of a ``grid``
+    are zero, negative where they are, and that of ``band`` voxels beyond them."""
+    from morphogen.image import VoxelImage
+    from morphogen.mesh.distance import _band_distances
+    from morphogen.mesh.surface import surface_mesh
+
+    surface = surface_mesh(VoxelImage.from_grid(values, grid, name="distance"))
+    near = np.full(values.shape, np.inf)  # the squares of the distances, close to the surface
+    _band_distances(np.ascontiguousarray(surface.vertices, dtype=float),
+                    np.ascontiguousarray(surface.faces, dtype=np.int64),
+                    np.asarray(grid.origin, dtype=float), np.asarray(grid.spacing, dtype=float),
+                    band, near)  # fmt: skip
+    near = np.minimum(np.sqrt(near), band * float(min(grid.spacing)))
+    return np.where(values < 0.0, -near, near)
 
 
 def _without_slits(surface: SurfaceMesh, angle: float = _SLIT) -> SurfaceMesh:
@@ -303,17 +324,21 @@ def _tools(session, zone, reach: float) -> list[tuple[int, int]]:
     return occ.cut(every, found)[0]
 
 
-def _cut_body(session, design, size, skin, fillet: float, joined, mesher: str) -> list:
-    """The solid of a ``design`` in the model of a ``session`` of gmsh: its blank, cut."""
+def _cut_body(session, body: DesignBody, joined, *, size, skin, fillet: float, least: float,
+              iron: bool, mesher: str) -> list:  # fmt: skip
+    """The solid of the ``body`` of a design in the model of a ``session`` of gmsh: its blank,
+    cut."""
     from morphogen.io.cad import _import
     from morphogen.io.printing import write_step
+    from morphogen.mesh.folds import ironed
 
-    occ = session.gmsh.model.occ
-    body, part = design.body, design.part
+    occ, part = session.gmsh.model.occ, body.part
     edge = float(np.cbrt(part.voxel))
     size = 1.5 * edge if size is None else float(size)
-    blank = Blank(body, SKIN * edge if skin is None else skin, fillet)
+    blank = Blank(body, SKIN * edge if skin is None else skin, fillet, least)
     surface = blank.surface(size, mesher)
+    if iron:
+        surface = ironed(surface, blank.level_set_at, min(FINEST * edge, 0.5 * size))
     reach = float(np.linalg.norm(part.size)) + 2.0 * size
     low, high = np.asarray(part.origin), np.asarray(part.origin) + np.asarray(part.size)
     faces = [(a, side, corner[a]) for a in range(3) for side, corner in ((-1.0, low), (1.0, high))]
@@ -334,23 +359,32 @@ def _cut_body(session, design, size, skin, fillet: float, joined, mesher: str) -
     for zone in part.zones[blank.first :]:
         if zone.material:
             if cutters:
-                solids, cutters = occ.cut(solids, cutters)[0], []
-            solids = occ.fuse(solids, _tools(session, zone, reach))[0]
+                solids, cutters = _boolean(occ.cut, solids, cutters), []
+            solids = _boolean(occ.fuse, solids, _tools(session, zone, reach))
         else:
             cutters += _tools(session, zone, reach)
-    if cutters:
-        solids = occ.cut(solids, cutters)[0]
-    return [t for t in solids if t[0] == 3]
+    return _boolean(occ.cut, solids, cutters) if cutters else solids
+
+
+def _boolean(operation, solids, tools) -> list:
+    """The solids that a ``fuse`` or a ``cut`` of gmsh gives. What they are made of stays in the
+    model: to remove a solid of 20,000 faces takes gmsh minutes, far more than the operation."""
+    made = operation(solids, tools, removeObject=False, removeTool=False)[0]
+    return [t for t in made if t[0] == 3]
 
 
 def write_design(design, path, *, size: float | None = None, skin: float | None = None,
-                 fillet: float = 0.0, joined=(), mesher: str = "auto") -> Path:  # fmt: skip
+                 fillet: float = 0.0, least: float = 0.0, iron: bool = False, joined=(),
+                 mesher: str = "auto") -> Path:  # fmt: skip
     """The CAD body (see the module) of a stiffness ``design``
-    (:class:`~morphogen.optimization.stiffness.StiffnessDesign`), or of several made one, in the
+    (:class:`~morphogen.optimization.stiffness.StiffnessDesign`, or its
+    :class:`~morphogen.optimization.stiffness_body.DesignBody`), or of several made one, in the
     file ``path`` (STEP, IGES or BREP, in millimetres). ``size``: the largest triangle of its smooth
     surface (1.5 voxels by default); ``skin``: the extra thickness of the solid zones, a length;
     ``fillet``: the least radius of the inner corners of the smooth surface (those that the tools
-    leave have that of the ``round`` cylinders among the zones);
+    leave have that of the ``round`` cylinders among the zones); ``least``: the least thickness of
+    the design between the solid zones, which what is thinner leaves; ``iron``: whether the folds
+    of the surface are ironed out (:func:`morphogen.mesh.folds.ironed`);
     ``joined``: solid zones (:class:`~morphogen.optimization.stiffness_parts.Zone` or their
     mappings) joined to it at the end, such as the links between the parts of a bracket designed
     one by one; ``mesher``: that of the smooth surface
@@ -359,20 +393,20 @@ def write_design(design, path, *, size: float | None = None, skin: float | None 
     from morphogen.optimization.stiffness_parts import Zone
 
     designs = list(design) if isinstance(design, (list, tuple)) else [design]
+    bodies = [d if isinstance(d, DesignBody) else d.body for d in designs]
+    options = {"size": size, "skin": skin, "fillet": fillet, "least": least, "iron": iron,
+               "mesher": mesher}  # fmt: skip
     path, joined = Path(path), [Zone.from_config(z) for z in joined]
     with _session("morphogen_design") as session:
         occ = session.gmsh.model.occ
         session.number("Geometry.OCCParallel", 1)
         session.number("Geometry.OCCUnionUnify", 0)  # looks for faces to merge, for minutes
-        solids = [
-            t for d in designs for t in _cut_body(session, d, size, skin, fillet, joined, mesher)
-        ]
-        reach = max(float(np.linalg.norm(d.part.size)) for d in designs)
-        others = solids[1:] if len(designs) > 1 else []
+        solids = [t for b in bodies for t in _cut_body(session, b, joined, **options)]
+        reach = max(float(np.linalg.norm(b.part.size)) for b in bodies)
+        others = solids[1:] if len(bodies) > 1 else []
         others += [t for zone in joined for t in _tools(session, zone, reach)]
         if others:
-            solids = occ.fuse([t for t in solids if t not in others], others)[0]
-        solids = [t for t in solids if t[0] == 3]
+            solids = _boolean(occ.fuse, [t for t in solids if t not in others], others)
         if not solids:
             raise ValueError("nothing is left of the design once its zones are cut")
         volumes = [occ.getMass(*t) for t in solids]
@@ -380,9 +414,8 @@ def write_design(design, path, *, size: float | None = None, skin: float | None 
             log.warning("the zones cut the design in %d pieces: the largest is kept, %.2g %% of "
                         "the volume is not", len(solids),
                         100.0 * (1.0 - max(volumes) / sum(volumes)))  # fmt: skip
-            largest = int(np.argmax(volumes))
-            occ.remove([t for k, t in enumerate(solids) if k != largest], recursive=True)
-        _write_shapes(session, path)
+            solids = [solids[int(np.argmax(volumes))]]
+        _write_shapes(session, path, only=solids)
     if path.suffix.lower() in (".step", ".stp"):
         _finish_step(path, "millimeter", path.stem)
     return path

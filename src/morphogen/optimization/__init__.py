@@ -40,7 +40,9 @@
   masses; :mod:`morphogen.optimization.multigrid`, the solver;
   :mod:`morphogen.optimization.stiffness_stress`, the limits on their stresses;
   :mod:`morphogen.optimization.stiffness_body`, the smooth body of a design, meshed and solved
-  again; :mod:`morphogen.optimization.stiffness_run`, their configuration files;
+  again; :mod:`morphogen.optimization.stiffness_cad`, its CAD body;
+  :mod:`morphogen.optimization.stiffness_shape`, this body corrected from its stresses;
+  :mod:`morphogen.optimization.stiffness_run`, their configuration files;
 * :mod:`morphogen.optimization.stiffness_architecture`: the same parts made of walls or struts
   turned along what they bear; :mod:`morphogen.optimization.stiffness_drawing`, the walls and the
   struts themselves, drawn with a least thickness on finer voxels.

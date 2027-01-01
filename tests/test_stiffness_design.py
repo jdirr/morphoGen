@@ -747,6 +747,161 @@ def test_the_slits_of_a_surface_are_filled(half, filled):
         assert whole_one is surface
 
 
+def test_flakes_thinner_than_a_size_are_taken_off():
+    """A block with a flake 0.5 thick on a side and a rib 2 thick on the other, and a zone as thin
+    as the flake, which stays."""
+    from morphogen.optimization.stiffness_cad import Blank
+
+    thin = {"type": "solid", "box": [[6, 2, 6], [12, 2.5, 8]]}
+    part = StiffnessPart((12, 8, 8), (24, 16, 16), [
+        {"type": "fixed", "plane": {"z": "min"}},
+        {"type": "force", "plane": {"z": "max"}, "value": [0, 0, 1]},
+    ], young=1.0, poisson=0.3, density=1.0, zones=[thin])  # fmt: skip
+    design = whole(StiffnessOptimization(part, limits={"volume_fraction": 0.9}))
+    x = part.centres()
+    block = x[..., 0] < 6
+    flake = (np.abs(x[..., 1] - 1.25) < 0.25) & (x[..., 2] < 4)
+    rib = np.abs(x[..., 1] - 6.0) < 1.0
+    design.layout = block | flake | rib | part.solid
+    design.filtered = design.layout.astype(float)
+    design.body._level = 0.0
+    points = np.array([[3.0, 4, 4], [9, 1.25, 2], [9, 6, 4], [9, 2.25, 7]])
+    assert (Blank(design.body, 0.0).level_set_at(points) < 0).all()
+    assert (Blank(design.body, 0.0, least=1.0).level_set_at(points) < 0).tolist() == [
+        True, False, True, True]  # fmt: skip
+
+
+def cornered():
+    """An L held at its top and pulled down at a bore of its foot: a design whose voxels know
+    nothing of the peak in its sharp corner."""
+    bore = {"center": [14, 0, 3], "axis": "y"}
+    part = StiffnessPart((17, 4, 17), (17, 4, 17), [
+        {"type": "fixed", "plane": {"z": "max"}},
+    ], young=68900, poisson=0.33, density=2.7e-9, zones=[
+        {"type": "solid", "cylinder": {**bore, "radius": 2.9}},
+        {"type": "void", "name": "bore", "cylinder": {**bore, "radius": 1.5}},
+    ], cases={"down": [{"type": "force", "names": ["bore"], "value": [0, 0, -30]}]})  # fmt: skip
+    design = whole(StiffnessOptimization(part, limits={"volume_fraction": 0.9, "stress": 30},
+                                         apart=2.0))  # fmt: skip
+    x = part.centres()
+    design.layout = part.solid | (part.inside & ((x[..., 0] < 5) | (x[..., 2] < 5)))
+    design.filtered = design.layout.astype(float)
+    return design
+
+
+@pytest.mark.slow
+def test_the_corner_of_a_part_is_rounded_until_its_stresses_keep_their_limit(tmp_path):
+    from morphogen.mesh.conforming import has_mmg
+
+    pytest.importorskip("gmsh")
+    if not has_mmg():
+        pytest.skip("MMG")
+    from morphogen.io.cad import read_cad
+    from morphogen.optimization.stiffness_shape import shape_design
+
+    design = cornered()
+    shaped = shape_design(design, tmp_path / "l.step", limits=27.0, rounds=4)
+    first, last = shaped.rounds[0], shaped.rounds[-1]
+    assert first["stresses"]["down"] > 1.1 * 27.0 and not first["confirmed"]
+    assert shaped.passed and last["confirmed"] and shaped.stresses["down"] < 0.98 * 27.0
+    assert shaped.confirmed["nodes"] > 2 * shaped.checked["nodes"]
+    assert first["mass"] < shaped.mass < 1.04 * first["mass"]  # only where it is needed
+    body = read_cad(shaped.path, unit="millimeter")
+    assert len(body.solids) == 1
+    assert body.volume * 2.7e-9 == pytest.approx(shaped.mass, rel=1e-6)
+    assert [f.area for f in body.faces.values() if f.kind == "Cylinder"] == pytest.approx(
+        [2 * np.pi * 1.5 * 4], rel=1e-3)  # fmt: skip
+    data = json.loads(json.dumps(shaped.summary()))
+    assert data["passed"] and data["limits"] == {"down": 27.0}
+
+
+def test_the_surface_moves_out_where_it_is_hot_and_back_where_it_is_cold():
+    from morphogen.optimization.stiffness_shape import _as_distance, _reshaped
+
+    body = _as_distance(cornered().body)
+    assert body._level == 0.0
+    points = np.array([[5.0, 2, 5], [5, 2, 10]])
+    inner, side, far = (np.array([p], dtype=float) for p in ([5.4, 2, 5.4], [5, 2, 14],
+                                                             [10, 2, 5]))  # fmt: skip
+    assert body.level_set_at(inner)[0] > 0.05
+    hot = _reshaped(body, points, np.array([1.4, 0.1]), 0.0, 0.0)
+    assert hot.level_set_at(inner)[0] < 0  # the valley is filled
+    assert hot.level_set_at(far)[0] == pytest.approx(body.level_set_at(far)[0], abs=0.02)
+    cold = _reshaped(body, np.vstack([points, side]), np.array([1.4, 0.1, 0.0]), 0.3, 0.0)
+    assert cold.level_set_at(side)[0] > body.level_set_at(side)[0] + 0.1
+    thick = _reshaped(body, np.vstack([points, side]), np.array([1.4, 0.1, 0.0]), 0.3, 9.0)
+    assert thick.level_set_at(side)[0] == pytest.approx(body.level_set_at(side)[0], abs=0.02)
+
+
+def test_a_body_that_cannot_be_meshed_is_written_again_in_other_triangles(tmp_path, monkeypatch):
+    from morphogen.optimization import stiffness_shape
+
+    sizes, solved = [], []
+
+    def written(body, path, **options):
+        sizes.append(options["size"])
+        path.write_text("", encoding="utf-8")
+        if len(sizes) < 3:
+            raise RuntimeError("overlapping facets")
+
+    def stresses(self, body, cad, high=None):
+        solved.append(high)
+        largest = 29.0 if high is None else 33.0  # the finer mesh finds another peak
+        checked = {"stresses": {"down": largest}, "nodes": 1}
+        return checked, np.array([[5.0, 2, 5]]), np.array([largest / 32.0]), [7]
+
+    monkeypatch.setattr(stiffness_shape, "write_design", written)
+    monkeypatch.setattr(stiffness_shape._Shaping, "solved", stresses)
+    monkeypatch.setattr(stiffness_shape, "_converted", lambda source, path: None)
+    monkeypatch.setattr("morphogen.io.cad.read_cad", lambda *a, **k: SimpleNamespace(volume=1.0))
+    design = cornered()
+    shaped = stiffness_shape.shape_design(design, tmp_path / "l.step", rounds=1, limits=32.0)
+    assert sizes == pytest.approx([1.5, 1.35, 1.65, 1.5]) and solved == [None, [7], None, [7]]
+    assert not shaped.passed and shaped.stresses == {"down": 33.0}
+    assert [r["confirmed"] for r in shaped.rounds] == [True, True]
+    sizes[:] = []
+    monkeypatch.setattr(stiffness_shape, "_SIZES", (1.0, 0.9))
+    with pytest.raises(RuntimeError, match="overlapping"):
+        stiffness_shape.shape_design(design, tmp_path / "l.step", limits=32.0)
+    with pytest.raises(ValueError, match="finer: between 0 and 1"):
+        stiffness_shape.shape_design(design, tmp_path / "l.step", finer=1.0)
+    design.optimization.limits.pop("stress")
+    with pytest.raises(ValueError, match="the design has none"):
+        stiffness_shape.shape_design(design, tmp_path / "l.step")
+
+
+def test_the_run_shapes_the_cad_body(tmp_path, capsys, monkeypatch):
+    from morphogen.optimization import stiffness_shape
+    from morphogen.optimization.stiffness_cad import write_design
+
+    pytest.importorskip("gmsh")
+    asked = []
+
+    def shaped(design, path, **options):
+        asked.append(options)
+        write_design(design, path, size=3.0, mesher="stuffing")
+        checked = design.body.check(mesh=design.body.mesh(2.0, 1, mesher="stuffing"))
+        rounds = [{"mass": 1.0, "stresses": {"down": s}, "confirmed": s < 9} for s in (9.0, 8.0)]
+        return stiffness_shape.ShapedDesign(path, design.body, {"down": 7.0}, 1.5, {"down": 8.0},
+                                            checked, checked, rounds)  # fmt: skip
+
+    monkeypatch.setattr(stiffness_shape, "shape_design", shaped)
+    spec = json.loads(json.dumps(BRACKET))
+    spec["stiffness_design"].update(limits={"stress": 50}, apart=2.0, iterations=3)
+    spec["stiffness_design"]["body"]["shaping"] = {"trim": 0.1, "least": 0.5}
+    spec["outputs"]["body"] = ["stl"]
+    (tmp_path / "b.json").write_text(json.dumps(spec), encoding="utf-8")
+    assert main(["optimize", str(tmp_path / "b.json"), "-o", str(tmp_path / "out")]) == 0
+    text = capsys.readouterr().out
+    assert "its CAD body, 1 correction: mass 1.5" in text and "pass their limits" in text
+    assert asked == [{"mesher": "stuffing", "trim": 0.1, "least": 0.5}]
+    data = json.loads((tmp_path / "out" / "stiffness_design.json").read_text(encoding="utf-8"))
+    assert data["shaped"]["stresses"] == {"down": 8.0} and not data["shaped"]["passed"]
+    assert "passes" not in data["body"]  # the design is not taken again
+    for name in ("b.step", "b.stl"):
+        assert (tmp_path / "out" / name).stat().st_size > 0
+
+
 def test_the_run_goes_on_with_finer_voxels(tmp_path):
     spec = json.loads(json.dumps(BRACKET))
     spec["stiffness_design"].update(finer={"times": 2, "reach": 1.5, "iterations": 3}, body=False)
@@ -892,6 +1047,8 @@ def test_the_solids_of_a_cad_file_that_touch_are_all_seen(tmp_path):
     ({"limits": 3}, "a mapping"),
     ({"zones": [{"type": "solid"}]}, "a shape among"),
     ({"body": {"points": 1}}, "points"),
+    ({"body": {"shaping": True}}, "a limit on the stresses"),
+    ({"body": {"shaping": {"points": 1}}, "limits": {"stress": 1}}, "points"),
     ({"objective": "stress"}, "objective"),
     ({"conditions": []}, "a list of conditions"),
 ])  # fmt: skip

@@ -198,10 +198,8 @@ class DesignBody(Microstructure):
         """The :class:`~morphogen.io.cad.CadMesh` of the body, of tetrahedra of about ``size`` at
         most (by default two voxels), its faces named by the zones; ``mesher``:
         ``"mmg"``, ``"stuffing"``, or the first when it is installed (see the module)."""
-        from morphogen.io.cad import CadBody, CadMesh, CadSolid, _faces_of_triangles
         from morphogen.mesh.conforming import conforming_mesh, has_mmg
         from morphogen.mesh.stuffing import stuffed_mesh
-        from morphogen.mesh.surface import SurfaceMesh
 
         if mesher not in ("auto", "mmg", "stuffing"):
             raise ValueError("mesher: auto, mmg or stuffing")
@@ -216,7 +214,15 @@ class DesignBody(Microstructure):
                 log.warning("the body of the design is meshed without MMG: the edges of the bores "
                             "are cut at the size of the elements")  # fmt: skip
             mesh = stuffed_mesh(self, size=size, phases=[1], order=order)
-        mesh = self._largest(mesh)
+        return self._named(self._largest(mesh), size)
+
+    def _named(self, mesh, size: float):
+        """The :class:`~morphogen.io.cad.CadMesh` of a mesh of the body, its faces named by the
+        zones; ``size``: that of its elements, of which the corners of a face may be a fifth away
+        from the boundary of its zone."""
+        from morphogen.io.cad import CadBody, CadMesh, CadSolid, _faces_of_triangles
+        from morphogen.mesh.surface import SurfaceMesh
+
         element, side = np.nonzero(mesh._free_mask())
         faces = mesh.free_faces()
         ids = self._owners(mesh, faces[:, :3], size)
@@ -315,12 +321,22 @@ class DesignBody(Microstructure):
         von Mises ``stresses`` at the nodes farther than ``apart`` (an option of the design) from
         what is held, along whose edges they grow without end with the refinement, and the
         ``excess`` of the worst of the limits, relative; its fields in the file ``path`` (.vtu)."""
+        mesh = self.mesh(size, order) if mesh is None else mesh
+        out, fields, _ = self._solved(mesh, solver)
+        if path is not None:
+            from morphogen.io.meshes import write_vtu_tet
+
+            write_vtu_tet(path, mesh.mesh, point_data=fields)
+        return out
+
+    def _solved(self, mesh, solver: str = "auto") -> tuple[dict, dict, np.ndarray]:
+        """The body solved on a ``mesh``: what :meth:`check` gives, the fields at the nodes and
+        whether the stresses of each count."""
         from morphogen.structures.material import von_mises
         from morphogen.structures.problem import StructuralResult
         from morphogen.structures.vibration import natural_modes
 
         part, optimization = self.part, self.design.optimization
-        mesh = self.mesh(size, order) if mesh is None else mesh
         volume = float(np.abs(mesh.mesh.volumes()).sum())
         out = {"mass" if part.density > 0 else "volume": volume * (part.density or 1.0),
                "nodes": mesh.mesh.n_nodes, "elements": mesh.mesh.n_elements, "compliances": {},
@@ -356,11 +372,7 @@ class DesignBody(Microstructure):
             if "frequency" in optimization.limits:
                 missed.append(optimization.limits["frequency"] / out["frequencies"][0] - 1.0)
         out["excess"] = float(max(missed))
-        if path is not None:
-            from morphogen.io.meshes import write_vtu_tet
-
-            write_vtu_tet(path, mesh.mesh, point_data=fields)
-        return out
+        return out, fields, counted
 
     # -- files -------------------------------------------------------------------------------
 

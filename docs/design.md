@@ -502,6 +502,26 @@ A configuration does this by itself, `body: {passes: 2}`. The bracket of `optimi
 for its yield under 69 g, goes from 11.7 to 13.6 g between the two designs, and its body from 260 to
 163 MPa.
 
+### The final shape
+
+`refine` makes the whole design heavier for a peak in one corner. `shape_design` corrects the CAD
+body instead, where its own stresses pass their limits ([theory notes](theory.md) §450): fillets
+widen, the part thickens around a peak, and goes back where it bears little. The body that it gives
+keeps its limits on two meshes, the second one finer:
+
+```python
+from morphogen.optimization.stiffness_shape import shape_design
+
+shaped = shape_design(design, "part.step", trim=0.15, least=0.5)
+shaped.passed, shaped.mass, shaped.stresses  # the largest stresses of both meshes, by case
+```
+
+`least` takes off the flakes thinner than it, `trim` is how far the surface goes back in a round
+where the stresses stay under half of their limits, in voxels, and `rounds` how many corrections are
+made at most. In a configuration: `body: {shaping: {trim: 0.15, least: 0.5}}`. Start from a design
+whose voxels keep the limits: what is corrected here are local peaks, not members too thin by half.
+It needs gmsh.
+
 ### Walls and struts turned along the loads
 
 `ArchitectedOptimization` gives each voxel three families of walls (or of struts), whose density, shares

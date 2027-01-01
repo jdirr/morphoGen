@@ -34,6 +34,15 @@ allows)::
       image: [vti]                  # the layout, the density before it and the zones
       body: [stl, step]             # the smooth body: its surface, or a CAD solid
 
+``body.shaping`` corrects the CAD body itself, ``<name>.step``, until its stresses keep their limits
+on two meshes (:func:`~morphogen.optimization.stiffness_shape.shape_design`, whose options it
+takes; true for the default ones): local peaks that the voxels do not see cost a little material
+where they are. ``passes`` is then 0 by default::
+
+    stiffness_design:
+      limits: {stress: 184}
+      body: {shaping: {trim: 0.15, least: 0.5}}
+
 ``finer`` designs again on voxels ``times`` smaller, only within ``reach`` (in the first voxels) of
 the first design, from which it starts
 (:meth:`~morphogen.optimization.stiffness.StiffnessOptimization.finer`); ``iterations``,
@@ -69,8 +78,8 @@ The body is then left out unless it is asked for: its walls make a large mesh. T
 stresses are those of the last design alone, when ``polish`` is not zero.
 
 Results: ``stiffness_design.json`` (the settings, the objective, the compliances, the frequencies,
-the bound, the body solved again), ``history.csv`` and the files above, the body solved with its
-fields as ``<name>_body.vtu``.
+the bound, the body solved again, the rounds of its shaping), ``history.csv`` and the files above,
+the body solved with its fields as ``<name>_body.vtu``.
 """
 
 from __future__ import annotations
@@ -104,6 +113,8 @@ FINER = ("times", "reach")
 ARCHITECTURE = ("kind", "cell", "thickness", "gap", "refine", "polish", "iterations",
                 "filter_radius")  # fmt: skip
 SOLID = ("penalty", "projection", "apart")
+#: The keys of the corrections of the CAD body
+SHAPING = ("margin", "rounds", "trim", "size", "element", "finer", "skin", "fillet", "least")
 #: The iterations of the drawing of an architecture, by default
 POLISH = 40
 #: What a smooth body may miss a limit by, relative, without another pass
@@ -124,6 +135,7 @@ class StiffnessDesignConfig:
     finer: dict | None
     bound: dict | None
     body: dict | None
+    shaping: dict | None
     directory: Path
     name: str
     image: list[str]
@@ -229,7 +241,12 @@ def load_stiffness_config(source, *, base_dir=None) -> StiffnessDesignConfig:
             raise ConfigError(f"{where}.finer: neither with an architecture (its key refine) nor "
                               "with a bound (it would hold for its voxels alone)")  # fmt: skip
     body = _switched(f"{where}.body", spec.get("body", architecture is None),
-                     {"size", "order", "mesher", "passes"})  # fmt: skip
+                     {"size", "order", "mesher", "passes", "shaping"})  # fmt: skip
+    shaping = _switched(f"{where}.body.shaping", (body or {}).pop("shaping", None), SHAPING)
+    if shaping is not None:
+        if limits.get("stress") is None:
+            raise ConfigError(f"{where}.body.shaping: with a limit on the stresses")
+        body.setdefault("passes", 0)
     passes = (body or {}).get("passes", 0)
     if isinstance(passes, bool) or not isinstance(passes, int) or passes < 0:
         raise ConfigError(f"{where}.body.passes: a number, zero or more")
@@ -246,6 +263,7 @@ def load_stiffness_config(source, *, base_dir=None) -> StiffnessDesignConfig:
         finer=finer,
         bound=_switched(f"{where}.bound", spec.get("bound"), {"tolerance", "iterations"}),
         body=body,
+        shaping=shaping,
         directory=directory if directory.is_absolute() else base / directory,
         name=str(out.get("name", "part")),
         image=_list_of("outputs.image", out.get("image"), IMAGE_FORMATS),
@@ -338,7 +356,9 @@ def run_stiffness_design(cfg: StiffnessDesignConfig, callback=None):
     least."""
     from morphogen import io, pipeline
     from morphogen._utils import to_jsonable
+    from morphogen.io.cad import read_cad
     from morphogen.optimization.stiffness_cad import write_design
+    from morphogen.optimization.stiffness_shape import shape_design
 
     optimization = build_stiffness_design(cfg)
     design = optimization.run(callback=callback)
@@ -386,14 +406,22 @@ def run_stiffness_design(cfg: StiffnessDesignConfig, callback=None):
     if cfg.body is not None:
         if mesh is None:
             mesh = design.body.mesh(**{k: v for k, v in cfg.body.items() if k != "passes"})
-        for fmt in cfg.surface:
-            path = outdir / f"{cfg.name}.{fmt}"
-            if fmt == "step" and find_spec("gmsh") is not None:
-                write_design(design, path, size=cfg.body.get("size"),
-                             mesher=cfg.body.get("mesher", "auto"))  # fmt: skip
-            else:  # (without the CAD kernel, a solid of plane triangles)
-                design.body.write(path, mesh=mesh)
+        if cfg.shaping is None:
+            for fmt in cfg.surface:
+                path = outdir / f"{cfg.name}.{fmt}"
+                if fmt == "step" and find_spec("gmsh") is not None:
+                    write_design(design, path, size=cfg.body.get("size"),
+                                 mesher=cfg.body.get("mesher", "auto"))  # fmt: skip
+                else:  # (without the CAD kernel, a solid of plane triangles)
+                    design.body.write(path, mesh=mesh)
         checked = design.body.check(mesh=mesh, path=outdir / f"{cfg.name}_body.vtu")
         data["body"] = checked if len(tried) < 2 else {**checked, "passes": tried}
+        write()
+    if cfg.shaping is not None:
+        mesher = cfg.body.get("mesher", "auto")
+        shaped = shape_design(design, outdir / f"{cfg.name}.step", mesher=mesher, **cfg.shaping)
+        if "stl" in cfg.surface:
+            io.write_stl(outdir / f"{cfg.name}.stl", read_cad(shaped.path).surface)
+        data["shaped"] = shaped.summary()
         write()
     return design, checked, outdir

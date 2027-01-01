@@ -219,6 +219,17 @@ class StiffnessBound:
         return abs(self.relaxed / self.value - 1.0) if self.possible else 0.0
 
 
+def _by_case(where: str, caps, names) -> dict:
+    """The limits of the load cases, from one for all of them or some of them by name."""
+    if not names:
+        raise ValueError(f"{where}: a load at least")
+    if not isinstance(caps, dict):
+        caps = dict.fromkeys(names, caps)
+    if unknown := sorted(set(caps) - set(names)):
+        raise ValueError(f"{where}: no case named {', '.join(unknown)}")
+    return {n: float(caps[n]) for n in names if n in caps}
+
+
 class StiffnessOptimization:
     """The design of a ``part`` (:class:`~morphogen.optimization.stiffness_parts.StiffnessPart`)
     for an ``objective`` under ``limits`` (see the module), and :meth:`run`.
@@ -301,15 +312,8 @@ class StiffnessOptimization:
             raise ValueError(f"limits: {self.objective} is the objective")
         for key in ("compliance", "stress"):  # one value for each case
             caps = limits.get(key)
-            if caps is None:
-                continue
-            if not part.case_names:
-                raise ValueError(f"limits.{key}: a load at least")
-            if not isinstance(caps, dict):
-                caps = dict.fromkeys(part.case_names, caps)
-            if unknown := sorted(set(caps) - set(part.case_names)):
-                raise ValueError(f"limits.{key}: no case named {', '.join(unknown)}")
-            limits[key] = {n: float(caps[n]) for n in part.case_names if n in caps}
+            if caps is not None:
+                limits[key] = _by_case(f"limits.{key}", caps, part.case_names)
         for key, value in limits.items():
             values = value.values() if isinstance(value, dict) else [value]
             if not all(0.0 < float(v) < math.inf for v in values):

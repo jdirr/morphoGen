@@ -3082,6 +3082,14 @@ def cmd_stiffness_design(args) -> int:
         print(f"its smooth body, {checked['nodes']} nodes: {told(checked)}")
         if checked["excess"] > 1e-3:
             print(f"the body misses a limit by {checked['excess']:.2%}")
+    if cfg.shaping is not None:
+        path = outdir / "stiffness_design.json"
+        shaped = json.loads(path.read_text(encoding="utf-8"))["shaped"]
+        found = {**shaped["checked"], "mass": shaped["mass"], "stresses": shaped["stresses"]}
+        corrections = len(shaped["rounds"]) - 1
+        print(f"its CAD body, {corrections} correction{'s' * (corrections != 1)}: {told(found)}")
+        if not shaped["passed"]:
+            print("its stresses pass their limits")
     return 0
 
 
