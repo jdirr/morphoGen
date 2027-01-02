@@ -8,7 +8,9 @@ restored (closed and oriented, nearer the exact volume and area)."""
 
 from __future__ import annotations
 
+import gc
 import logging
+import weakref
 
 import numpy as np
 import pytest
@@ -123,6 +125,20 @@ def test_signs_and_dominations():
     w = u.values(p, 10.0)
     assert np.allclose(u.domination(w)[0], -w[1])
     assert np.allclose(Tree.combine("max", [a, b]).domination(w)[0], w[1])
+
+
+def test_the_functions_of_a_tree_keep_nothing_of_their_points():
+    """The values of many leaves at many points, which Python would free much later."""
+    tree = Tree.combine("max", [Tree.combine("min", [sphere(), cube()]), sphere(0.5).negated()])
+    gc.disable()
+    try:
+        for name in ("evaluate", "inside", "margins", "domination"):
+            values = np.ones((3, 50))
+            kept = weakref.ref(values), weakref.ref(getattr(tree, name)(values))
+            del values
+            assert [of() for of in kept] == [None, None], name
+    finally:
+        gc.enable()
 
 
 def test_construction_and_errors():

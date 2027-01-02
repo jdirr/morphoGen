@@ -7201,6 +7201,7 @@ morphogen.mesh.octree.Octree.sizes(self, level)
 morphogen.mesh.octree.Octree.split(self, mask)
 morphogen.mesh.octree.Octree.tetrahedra(self)
 morphogen.mesh.octree.Octree.wrap(self, level, ijk)
+morphogen.mesh.octree.TOGETHER
 morphogen.mesh.periodic.PeriodicLinks(periods, slave, master, shift)
 morphogen.mesh.periodic.PeriodicLinks.classes(self)
 morphogen.mesh.periodic.PeriodicLinks.masters(self, n_nodes)

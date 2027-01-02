@@ -157,6 +157,29 @@ def test_octree_tetrahedra(axes):
             assert np.array_equal(lo[np.lexsort(lo.T)], hi[np.lexsort(hi.T)])
 
 
+def test_the_octree_looks_at_some_leaves_at_a_time_and_never_at_the_smallest(monkeypatch):
+    """The values of many functions at their points would not hold in memory."""
+    from morphogen.mesh import octree
+
+    def refined(together):
+        monkeypatch.setattr(octree, "TOGETHER", together)
+        tree, seen = Octree(np.zeros(3), np.ones(3), (4, 4, 4), (False,) * 3, 3), []
+
+        def test(points, sides):
+            seen.append((len(points), float(sides.min())))
+            d = np.linalg.norm(points - 0.4, axis=2) - 0.3
+            return np.any(np.abs(d) < 0.5 * sides.max(axis=1)[:, None], axis=1)
+
+        return tree, tree.refine(test), seen
+
+    whole, splits, _ = refined(10**9)
+    tree, same, seen = refined(50)
+    assert same == splits and len(splits) == 4 and splits[-1] == 0
+    assert np.array_equal(tree.level, whole.level) and np.array_equal(tree.ijk, whole.ijk)
+    assert max(count for count, _ in seen) == 50
+    assert min(side for _, side in seen) == pytest.approx(1 / 16)  # the smallest ones have 1/32
+
+
 def _sphere(periodic: bool):
     domain = mg.Domain.cube(1.0, periodic=periodic)
     if periodic:  # across the corners: eight pieces

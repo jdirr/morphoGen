@@ -1299,40 +1299,33 @@ def _adaptive_mesh(
     tree = Octree(lower, upper, n, axes, max(depth, 0))
 
     def test(points, sides):
-        # the cells of a level together: their lines need the level sets within their
-        # length, beyond which the tests see them clipped (the cost of the functions of
-        # many objects, leaves or primitives, grows as the cube of that reach)
+        # some cells of a level: their lines need the level sets within their length, beyond
+        # which the tests see them clipped (the cost of the functions of many objects, leaves or
+        # primitives, grows as the cube of that reach)
         r = min(reach, max(lip, 1.0) * float(np.max(sides)))
-        fields = surfaces(points.reshape(-1, 3), r)
+        fields = [f.reshape(-1, 27) for f in surfaces(points.reshape(-1, 3), r)]
         split = np.zeros(len(points), dtype=bool)
-        for values in fields:
-            f = values.reshape(-1, 27)
+        for f in fields:
             for d, (i0, i1, i2) in LINES:
                 split |= _to_split(f[:, i0], f[:, i1], f[:, i2], sides[:, d], hmin=finest,
                                    hausd=hausd, lipschitz=lip)  # fmt: skip
         # the others: along the segments that may be edges of their tetrahedra, a kink
         # between the samples misplaces the zero of the linear interpolation, which the
         # level set tells
-        rest_cells = np.flatnonzero(~split & (sides.min(axis=1) > 1.5 * finest))
-        for chunk in np.array_split(rest_cells, max(1, -(-len(rest_cells) // 8192))):
-            cells, where, which = [], [], []
-            for i, values in enumerate(fields):
-                f = values.reshape(-1, 27)[chunk]
-                fa, fb = f[:, SEGMENTS[:, 0]], f[:, SEGMENTS[:, 1]]
-                c, j = np.nonzero(fa * fb < 0)
-                t = fa[c, j] / (fa[c, j] - fb[c, j])
-                a, b = points[chunk[c], SEGMENTS[j, 0]], points[chunk[c], SEGMENTS[j, 1]]
-                cells.append(chunk[c])
-                where.append(a + t[:, None] * (b - a))
-                which.append(np.full(len(c), i))
-            cells = np.concatenate(cells)
-            if len(cells):
-                which = np.concatenate(which)
-                at = surfaces(np.concatenate(where), r)
-                value = np.zeros(len(cells))
-                for i in range(len(fields)):
-                    value[which == i] = at[i][which == i]
-                split[cells[np.abs(value) > hausd]] = True
+        whole = np.flatnonzero(~split & (sides.min(axis=1) > 1.5 * finest))
+        cells, where, which = [], [], []
+        for i, f in enumerate(fields):
+            fa, fb = f[whole][:, SEGMENTS[:, 0]], f[whole][:, SEGMENTS[:, 1]]
+            c, j = np.nonzero(fa * fb < 0)
+            t = fa[c, j] / (fa[c, j] - fb[c, j])
+            a, b = points[whole[c], SEGMENTS[j, 0]], points[whole[c], SEGMENTS[j, 1]]
+            cells.append(whole[c])
+            where.append(a + t[:, None] * (b - a))
+            which.append(np.full(len(c), i))
+        cells, which = np.concatenate(cells), np.concatenate(which)
+        if len(cells):
+            at = np.stack(surfaces(np.concatenate(where), r))
+            split[cells[np.abs(at[which, np.arange(len(which))]) > hausd]] = True
         return split
 
     splits = tree.refine(test)

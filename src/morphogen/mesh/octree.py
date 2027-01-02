@@ -68,6 +68,9 @@ def _segments() -> np.ndarray:
 
 #: The 186 segments of :data:`LATTICE` that may be edges of tetrahedra (:func:`_segments`)
 SEGMENTS = _segments()
+#: How many leaves the test of :meth:`Octree.refine` sees at once: it may hold the values of many
+#: functions at their 27 points
+TOGETHER = 8192
 
 
 class Octree:
@@ -135,15 +138,18 @@ class Octree:
     # -- refinement -------------------------------------------------------------------------
 
     def refine(self, test) -> list[int]:
-        """Split the leaves for which ``test(points)`` (of their 27 points ``(k, 27, 3)``,
-        and their sides ``(k, 3)``) is true, then their children, down to ``maxlevel``;
-        returns the number of leaves split at each level."""
+        """Split the leaves for which ``test(points, sides)`` (of their 27 points ``(k, 27, 3)``
+        and their sides ``(k, 3)``, ``TOGETHER`` leaves at most) is true, then their children, down
+        to ``maxlevel``; returns the number of leaves split at each level."""
         todo = np.arange(len(self.level))
         counts = []
         while todo.size:
-            level = self.level[todo]
-            split = np.asarray(test(self.points(level, self.ijk[todo]), self.sizes(level)))
-            split &= level < self.maxlevel
+            split = np.zeros(len(todo), dtype=bool)
+            able = np.flatnonzero(self.level[todo] < self.maxlevel)
+            for first in range(0, len(able), TOGETHER):
+                some = able[first : first + TOGETHER]
+                level, ijk = self.level[todo[some]], self.ijk[todo[some]]
+                split[some] = test(self.points(level, ijk), self.sizes(level))
             counts.append(int(split.sum()))
             if not split.any():
                 break
@@ -231,15 +237,15 @@ class Octree:
                 plane = o[:, d]
                 on_box = np.where((plane == 0) | (plane == total[d]), 1 + 2 * d + s, 0)
                 keep = ~plain[leaves] | (on_box > 0)  # Kuhn leaves: their box faces only
-                tri_nodes.append(tri[keep].reshape(-1, 3, 3))
+                tri = tri[keep].reshape(-1, 3, 3)
+                used = np.all(tri[:, :, 0] >= 0, axis=1)  # (not the empty slots of the fans)
                 apex = np.where(plain[leaves][:, None], -1, centres[leaves])  # no cone
-                tet_apex.append(np.repeat(apex[keep], k, axis=0))
-                box_ref.append(np.repeat(on_box[keep], k))
+                tri_nodes.append(tri[used])
+                tet_apex.append(np.repeat(apex[keep], k, axis=0)[used])
+                box_ref.append(np.repeat(on_box[keep], k)[used])
         tri_nodes = np.concatenate(tri_nodes)
         tet_apex = np.concatenate(tet_apex)
         box_ref = np.concatenate(box_ref)
-        valid = np.all(tri_nodes[:, :, 0] >= 0, axis=1)  # the empty slots of the fans
-        tri_nodes, tet_apex, box_ref = tri_nodes[valid], tet_apex[valid], box_ref[valid]
         kuhn = self._kuhn(np.flatnonzero(plain), unit)
         cone = tet_apex[:, 0] >= 0
         coords = np.concatenate([tri_nodes.reshape(-1, 3), tet_apex[cone], kuhn.reshape(-1, 3)])
@@ -255,8 +261,10 @@ class Octree:
         apex = inverse[3 * m : 3 * m + n_cone]
         tets = np.concatenate([np.column_stack([tri[cone], apex]),
                                inverse[3 * m + n_cone :].reshape(-1, 4)])  # fmt: skip
-        flip = tet_volumes(nodes, tets) < 0
-        tets[flip] = tets[flip][:, [0, 2, 1, 3]]
+        for first in range(0, len(tets), 1 << 18):  # (their volumes take more than they do)
+            some = tets[first : first + (1 << 18)]
+            flip = tet_volumes(nodes, some) < 0
+            some[flip] = some[flip][:, [0, 2, 1, 3]]
         boundary = box_ref > 0
         tri, refs = tri[boundary], box_ref[boundary]
         # outwards

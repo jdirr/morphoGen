@@ -45807,7 +45807,8 @@ voxel), and §200 and §445 solve it: other elements, another geometry and anoth
 the design. The octree that MMG cuts looks at the surface in cells of one voxel, however large the
 elements asked for: in cells of the size of the elements, a web of one voxel could pass between two
 looks, and had holes that the design does not have. A design of §448 showed 571 MPa beside such a hole,
-and 194 without it. These voxels are measured by their shortest edge; that of a plate of one layer
+and 194 without it. Flat voxels make flat cells, and many of them: 40 × 40 × 4 voxels of 1 × 1 × 0.1 mm
+have 5.3 million tetrahedra to cut, for 2.3 million in cells of the size of the elements. These voxels are measured by their shortest edge; that of a plate of one layer
 through its thickness does not count. On plates of 10 mm designed on one layer of voxels of 1 mm, the
 mean edge, 2.15 mm, gave elements that cut the webs: bodies of 84 to 91 % of the material of their
 designs, and 99.9 to 100.3 % with the edge of 1 mm. A design may have several pieces, each held by the
