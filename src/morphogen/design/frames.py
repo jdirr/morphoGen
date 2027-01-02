@@ -147,6 +147,88 @@ class Framework:
         index = np.cumsum(used) - 1
         return Framework(self.nodes[used], index[self.bars], self.shifts, self.box)
 
+    def two_colours(self) -> np.ndarray:
+        """A colour, 0 or 1, for every node, the two ends of a bar of different colours (the
+        first node of each part of colour 0). A framework has them when all its loops have
+        an even number of bars, those that cross the box included; a ValueError tells the
+        others."""
+        n = self.n_nodes
+        # two copies of each node, one per colour, joined by the bars: a loop of an odd
+        # number of bars joins both copies of its nodes
+        p, q = self.bars[:, 0], self.bars[:, 1]
+        graph = coo_matrix(
+            (np.ones(2 * len(p)), (np.r_[p, p + n], np.r_[q + n, q])), shape=(2 * n, 2 * n)
+        )
+        label = connected_components(graph, directed=False)[1]
+        if np.any(label[:n] == label[n:]):
+            raise ValueError("two_colours: a loop of an odd number of bars")
+        part = np.minimum(label[:n], label[n:])
+        first = np.full(2 * n, n, dtype=np.int64)
+        np.minimum.at(first, part, np.arange(n))
+        return (label[:n] != label[:n][first[part]]).astype(np.int8)
+
+    def divided(
+        self,
+        sagitta: float = 0.0,
+        *,
+        end_share: float = 0.0,
+        pieces: int = 12,
+        periodic: bool = True,
+    ) -> tuple[Framework, np.ndarray, np.ndarray]:
+        """The bars cut into pieces, for struts bent in the plane xy or thicker at their
+        ends: with a ``sagitta`` (over their length, at most 1/2, a half circle), each bar
+        becomes a circular arc of about ``pieces`` chords, bulging to the left of the way
+        from its end of colour 0 to its end of colour 1 (:meth:`two_colours`), so that the
+        arcs leave every node turned to the same side, and its neighbours to the other; the
+        part ``end_share`` of each bar at its two ends, half at each, has pieces of its own.
+        Returns the framework (its first nodes those of this one), the bar of each piece and
+        whether the piece belongs to the ends. The new nodes are brought back into the box of
+        a ``periodic`` framework."""
+        if not 0.0 <= sagitta <= 0.5:
+            raise ValueError("sagitta: from 0 (straight) to 1/2 (half circles)")
+        if not 0.0 <= end_share < 1.0:
+            raise ValueError("end_share: in [0, 1)")
+        if int(pieces) < 2:
+            raise ValueError("pieces: at least 2")
+        ends = 0 if end_share == 0.0 else 1
+        middle = 1
+        if sagitta > 0:
+            ends = 0 if end_share == 0.0 else max(1, round(0.5 * pieces * end_share))
+            middle = max(2, int(pieces) - 2 * ends)
+        a = 0.5 * end_share
+        s = np.concatenate([np.linspace(0.0, a, ends + 1)[:-1],
+                            np.linspace(a, 1.0 - a, middle + 1),
+                            np.linspace(1.0 - a, 1.0, ends + 1)[1:]])  # fmt: skip
+        thick = np.r_[np.ones(ends, bool), np.zeros(middle, bool), np.ones(ends, bool)]
+        m, b, n = len(thick), self.n_bars, self.n_nodes
+        v = self.vectors()
+        along, across = s, np.zeros_like(s)
+        side = np.zeros(b)
+        if sagitta > 0:
+            if np.any(np.abs(v[:, 2]) > 1e-12 * np.linalg.norm(v, axis=1)):
+                raise ValueError("sagitta: bars in the plane xy")
+            side = 1.0 - 2.0 * self.two_colours()[self.bars[:, 0]]
+            radius = (0.25 + sagitta * sagitta) / (2.0 * sagitta)
+            half = 2.0 * np.arctan(2.0 * sagitta)
+            t = (2.0 * s - 1.0) * half
+            along = 0.5 + radius * np.sin(t)
+            across = radius * (np.cos(t) - np.cos(half))
+        normal = np.column_stack([-v[:, 1], v[:, 0], np.zeros(b)]) * side[:, None]
+        points = (self.nodes[self.bars[:, 0]][:, None] + along[None, 1:-1, None] * v[:, None]
+                  + across[None, 1:-1, None] * normal[:, None])  # fmt: skip
+        inner = n + np.arange(b * (m - 1)).reshape(b, m - 1)
+        chain = np.column_stack([self.bars[:, 0], inner, self.bars[:, 1]])
+        turns = np.zeros((b, m + 1, 3), dtype=np.int64)  # the box of each node of the chains
+        turns[:, -1] = self.shifts
+        if periodic:
+            turns[:, 1:-1] = np.floor(points / self.box).astype(np.int64)
+            points = points - turns[:, 1:-1] * self.box
+        bars = np.stack([chain[:, :-1], chain[:, 1:]], axis=2).reshape(-1, 2)
+        shifts = (turns[:, 1:] - turns[:, :-1]).reshape(-1, 3)
+        nodes = np.concatenate([self.nodes, points.reshape(-1, 3)])
+        cut = Framework(nodes, bars, shifts, self.box)
+        return cut, np.repeat(np.arange(b), m), np.tile(thick, b)
+
     def pruned(self, min_degree: int = 2) -> Framework:
         """Remove, repeatedly, the bars at nodes of fewer than ``min_degree`` bars."""
         frame = self

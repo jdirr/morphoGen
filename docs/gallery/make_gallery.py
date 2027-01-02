@@ -642,6 +642,9 @@ FAMILIES = [
             ("hat_lattice", "A lattice of hats, the aperiodic monotile of Smith, Myers, "
              "Kaplan and Goodman-Strauss (2024): a window of a large supertile of its "
              "metatiles, one hat in 1 + τ⁴ reflected."),
+            ("auxetic_penrose_lattice", "An isotropic auxetic lattice without a period: the "
+             "edges of Penrose rhombi bent into arcs to alternate sides and thicker near "
+             "the nodes, which turn in opposite senses, for a Poisson's ratio of -0.8."),
         ],
     ),
     (

@@ -3564,6 +3564,30 @@ morphogen run hat_lattice.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-auxetic-penrose-lattice
+
+```{image} _static/gallery/auxetic_penrose_lattice.png
+:alt: auxetic_penrose_lattice
+:loading: lazy
+```
+
+**`auxetic_penrose_lattice`** — An isotropic auxetic lattice without a period: the edges of Penrose rhombi bent into arcs to alternate sides and thicker near the nodes, which turn in opposite senses, for a Poisson's ratio of -0.8.
+
+```bash
+morphogen template auxetic_penrose_lattice -o auxetic_penrose_lattice.yaml
+morphogen run auxetic_penrose_lattice.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/auxetic_penrose_lattice.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## TPMS and spinodoids

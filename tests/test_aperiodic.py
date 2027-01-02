@@ -12,16 +12,22 @@ import pytest
 
 import morphogen as mg
 from morphogen.automata.tilings import GOLDEN, make_tiling, tile_edge
+from morphogen.design.frames import Framework
+from morphogen.homogenization.networks import network_frame, network_stiffness
+from morphogen.homogenization.postprocess import anisotropy
 from morphogen.models.aperiodic import (
     HAT,
     HAT_VERTICES,
     PINWHEEL,
     SPECTRE,
     AperiodicTiling,
+    arc_length,
     clipped_length,
+    hat_area,
     hat_patch,
     hat_supertile,
     mean_tile,
+    pinned_stiffness,
     pinwheel_children,
     pinwheel_patch,
     polygon_framework,
@@ -290,9 +296,179 @@ def test_patterns_and_offsets_refused():
         ({"pattern": "sun", "approximant": 3}, "no approximant"),
         ({"pattern": "sun", "offsets": (0.2,) * 5}, "in place of the offsets"),
         ({"offsets": (0.1,) * 5}, "sum to an integer, got 0.5"),
+        ({"long_side": 1.5}, "of the hats"),
+        ({"tiling": "hat", "long_side": -1.0}, "long_side"),
+        ({"tiling": "hat", "long_side": 0.09}, "half the sides"),
+        ({"curvature": 0.6}, "half circles"),
+        ({"curvature": 0.2, "tiling": "pinwheel"}, "odd number of sides"),
+        ({"curvature": 0.2, "tiling": "icosahedral"}, "planar networks"),
+        ({"curvature": 0.2, "dimension": 3}, "planar networks"),
+        ({"curvature": 0.2, "arc_segments": 2}, "arc_segments"),
+        ({"end_ratio": 0.5}, "end_ratio"),
+        ({"end_ratio": 2.0, "end_share": 1.0}, "end_share"),
+        ({"end_ratio": 2.0, "node_ratio": 1.5}, "node_ratio"),
     ):
         with pytest.raises(ValueError, match=message):
             AperiodicTiling(**{"tiling": "penrose", "radius": 0.05, **options})
+
+
+# -- struts bent in arcs ------------------------------------------------------------------------
+
+
+def _square(n: int = 2) -> Framework:
+    """The square lattice of unit struts, ``n`` x ``n`` cells."""
+    nodes = [(i, j, 0.0) for i in range(n) for j in range(n)]
+    bars, shifts = [], []
+    for i in range(n):
+        for j in range(n):
+            bars += [(n * i + j, n * ((i + 1) % n) + j), (n * i + j, n * i + (j + 1) % n)]
+            shifts += [((i + 1) // n, 0, 0), (0, (j + 1) // n, 0)]
+    return Framework(nodes, bars, shifts, (n, n, 1.0))
+
+
+def test_two_colours():
+    frame = _square()
+    colour = frame.two_colours()
+    assert np.all(colour[frame.bars[:, 0]] != colour[frame.bars[:, 1]])
+    assert colour.tolist() == [0, 1, 1, 0]
+    with pytest.raises(ValueError, match="odd number"):  # three cells: a loop of three bars
+        _square(3).two_colours()
+
+
+def test_arcs_of_struts():
+    """Arcs cut into chords: their nodes on circles of the given sagitta, each bulging to the
+    left of the way from its end of colour 0, so that all the struts leave a node turned by
+    the same angle, of opposite signs at neighbouring nodes; the lengths of the thick ends;
+    the vectors across the box."""
+    frame, h = _square(), 0.2
+    pieces, owners, ends = frame.divided(h, end_share=0.5, pieces=16)
+    many = len(owners) // frame.n_bars
+    v = pieces.vectors().reshape(frame.n_bars, many, 3)
+    np.testing.assert_allclose(v.sum(axis=1), frame.vectors(), atol=1e-12)
+    lengths = np.linalg.norm(v, axis=2)
+    assert lengths.sum(axis=1) == pytest.approx(np.full(8, arc_length(h)), rel=3e-3)
+    thick = np.where(ends.reshape(-1, many), lengths, 0.0).sum(axis=1)
+    np.testing.assert_allclose(thick / lengths.sum(axis=1), 0.5, rtol=1e-3)
+    assert np.array_equal(owners, np.repeat(np.arange(8), many))
+    assert np.all((pieces.nodes >= 0) & (pieces.nodes <= pieces.box))
+    turn = {0: set(), 1: set()}
+    colour = frame.two_colours()
+    for bar, (chord, way) in enumerate(zip(frame.vectors(), v, strict=True)):
+        path = np.cumsum(way, axis=0)
+        height = np.cross(chord, path)[:, 2]
+        side = 1.0 if colour[frame.bars[bar, 0]] == 0 else -1.0
+        assert np.abs(height).max() == pytest.approx(h, rel=1e-3)
+        assert np.all(side * height[:-1] > 0)
+        for node, out, along in ((0, way[0], chord), (1, -way[-1], -chord)):
+            angle = math.atan2(np.cross(along, out)[2], along @ out)
+            turn[int(colour[frame.bars[bar, node]])].add(round(angle, 9))
+    assert len(turn[0]) == len(turn[1]) == 1
+    assert turn[0].pop() == pytest.approx(-turn[1].pop())
+
+
+@pytest.mark.parametrize(
+    ("h", "ratio", "share"), [(0.25, 4.0, 0.7), (0.1, 1.0, 0.5), (0.5, 3.0, 0.5), (0.0, 2.0, 0.4)]
+)
+def test_bulk_modulus_of_hinged_arcs(h, ratio, share):
+    """Under a dilatation, the neighbouring nodes of a lattice of two colours turn in opposite
+    senses until the moments vanish, and the struts act as if hinged: for the square lattice,
+    exactly ``K = k Σ l² / 4A``, in the limit of short chords."""
+    frame, r, gaps = _square(), 0.03, []
+    for pieces in (24, 96):
+        cut, _, ends = frame.divided(h, end_share=share if ratio > 1 else 0.0, pieces=pieces)
+        c = network_stiffness(cut, np.where(ends, ratio * r, r), dimension=2).stiffness
+        bulk = (c[0, 0] + c[1, 1] + 2.0 * c[0, 1]) / 4.0
+        gaps.append(bulk / (pinned_stiffness(h, r, ratio, share) * 8.0 / 16.0) - 1.0)
+    assert abs(gaps[1]) < 3e-4
+    if h:
+        assert gaps[0] / gaps[1] > 12.0  # 16, were the chords shared alike by both parts
+
+
+def test_auxetic_lattices_of_arcs():
+    """Arcs to alternate sides, thick at the nodes: isotropic lattices of a Poisson's ratio of
+    -0.8, whatever the tiling, approximant or window; their bulk modulus just below its bound;
+    thin arcs alone +0.2, straight struts about 1."""
+    options = {"radius": 0.03, "curvature": 0.25, "end_ratio": 4.0, "end_share": 0.7,
+               "frame_stiffness": True}  # fmt: skip
+    found = []
+    for tiling, order, periods in (("penrose", 4, 1), ("ammann_beenker", 3, 2)):
+        model = AperiodicTiling(tiling=tiling, approximant=order, **options)
+        p = model.period()
+        s = model.generate(mg.Domain(size=(periods * p[0], periods * p[1], 0.4)), seed=1)
+        s = s.metadata["summary"]
+        assert s["frame_poisson"] == pytest.approx(-0.806, abs=0.006)
+        assert s["frame_anisotropy"] < 0.03 and s["strut_contacts"] == 0
+        bulk = s["frame_young"] / (2.0 * (1.0 - s["frame_poisson"]))
+        assert 0.99 < bulk / model.theory()["frame_bulk_modulus_bound"] < 1.01
+        found.append(s["frame_poisson"])
+        # an open window, without a period
+        window = AperiodicTiling(tiling=tiling, **options).generate(planar(20.0), seed=2)
+        s = window.metadata["summary"]
+        assert s["frame_poisson"] == pytest.approx(found[-1], abs=0.01)
+        assert s["strut_length_per_area"] == pytest.approx(
+            model.theory()["strut_length_per_area"], rel=0.02
+        )
+    plain = {"tiling": "penrose", "approximant": 4, "radius": 0.03, "frame_stiffness": True}
+    for curvature, expected in ((0.25, 0.22), (0.0, 0.98)):
+        model = AperiodicTiling(curvature=curvature, **plain)
+        s = model.generate(mg.Domain(size=(*model.period()[:2], 0.4)), seed=1)
+        assert s.metadata["summary"]["frame_poisson"] == pytest.approx(expected, abs=0.02)
+
+
+@pytest.mark.slow
+def test_auxetic_lattice_as_a_solid():
+    """The same lattice as a sheet in plane stress, on a mesh of its section: -0.82 (the beams
+    leave out the size of the nodes, which stiffens them), isotropic within 2 %; thinner walls
+    come near the beams of their section."""
+    from morphogen.homogenization.materials import Material
+    from morphogen.homogenization.plane_specimens import PlaneCell
+    from morphogen.mesh.triangles import section_mesh
+
+    def solid(radius, size):
+        model = AperiodicTiling(tiling="penrose", approximant=2, radius=radius, curvature=0.25,
+                                end_ratio=4.0, end_share=0.7)  # fmt: skip
+        micro = model.generate(mg.Domain(size=(*model.period()[:2], 0.4)), seed=1)
+        mesh = section_mesh(micro, size=size, phases="solid", order=2)
+        c = PlaneCell(mesh, Material(young=1.0, poisson=0.3)).stiffness_tensor
+        bulk = (c[0, 0] + c[1, 1] + 2.0 * c[0, 1]) / 4.0
+        shear = (c[0, 0] + c[1, 1] - 2.0 * c[0, 1] + 4.0 * c[2, 2]) / 8.0
+        return (bulk - shear) / (bulk + shear), anisotropy(c)["isotropy_distance"]
+
+    poisson, distance = solid(0.03, 0.05)
+    assert poisson == pytest.approx(-0.825, abs=0.005)
+    assert distance < 0.02
+    assert solid(0.0075, 0.02)[0] == pytest.approx(-0.79, abs=0.01)  # beams: -0.75
+
+
+def test_struts_that_touch_away_from_their_nodes():
+    """Thick arcs that meet across the thin rhombi of Penrose, a pair in each, and thick ends
+    that cover the middle of the struts: told, since the beams leave them out."""
+    options = {"tiling": "penrose", "approximant": 2, "curvature": 0.25}
+    model = AperiodicTiling(radius=0.04, end_ratio=4.0, end_share=0.5, **options)
+    domain = mg.Domain(size=(*model.period()[:2], 0.4))
+    with pytest.warns(RuntimeWarning, match="touch away from their nodes"):
+        s = model.generate(domain, seed=1).metadata["summary"]
+    assert s["strut_contacts"] == s["tiles_thin"] == 14
+    model = AperiodicTiling(radius=0.025, end_ratio=5.0, end_share=0.8, **options)
+    with pytest.warns(RuntimeWarning, match="cover the middle of 72 struts"):
+        model.generate(domain, seed=1)
+
+
+def test_arcs_solved_for_a_fraction_and_refusals():
+    model = AperiodicTiling(tiling="penrose", volume_fraction=0.3, curvature=0.2, end_ratio=3.0)
+    micro = model.generate(mg.Domain(size=(8.0, 8.0, 0.05), periodic=False), seed=3)
+    image = micro.voxelize((400, 400, 8))  # over the thickness, half a diameter of the middle
+    assert np.mean(np.asarray(image.data) == 1) == pytest.approx(0.3, abs=0.01)
+    radii = np.asarray(micro.metadata["radii"])
+    assert radii.max() == pytest.approx(3.0 * radii.min())
+    assert radii.min() == pytest.approx(micro.metadata["summary"]["radius"])
+    with pytest.raises(ValueError, match="struts in one piece"):
+        network_frame(micro, rigid_joints=1.0)
+    # an odd number of struts across the periods of the octagonal approximants
+    model = AperiodicTiling(tiling="ammann_beenker", approximant=2, radius=0.03, curvature=0.2)
+    p = model.period()
+    with pytest.raises(ValueError, match="even number of periods"):
+        model.generate(mg.Domain(size=(p[0], p[1], 0.4)), seed=0)
 
 
 # -- substitution tilings ----------------------------------------------------------------------
@@ -387,23 +563,71 @@ def test_hat():
     np.testing.assert_allclose(lengths, [1.0, math.sqrt(3)])  # edge to edge: kite edges
 
 
+def _covers(polygons, points) -> set[int]:
+    """The numbers of polygons that hold each of some points (ray casting), all distinct."""
+    x, y = points.T
+    count = np.zeros(len(points), dtype=int)
+    for poly in polygons:
+        odd = np.zeros(len(points), dtype=bool)
+        for (x1, y1), (x2, y2) in zip(poly, np.roll(poly, -1, axis=0), strict=True):
+            if y1 != y2:
+                across = (y1 > y) != (y2 > y)
+                odd ^= across & (x1 + (y - y1) * (x2 - x1) / (y2 - y1) > x)
+        count += odd
+    return set(count.tolist())
+
+
+@pytest.mark.parametrize("long", [0.25, 1.0 / math.sqrt(3.0), 1.0, math.sqrt(3.0), 4.0])
+def test_family_of_the_hat(long):
+    """Tile(a, b), the hats whose sides of each length take any other: every tile of area
+    √3 (2a² + √3ab + b²) and perimeter 8a + 6b, each point of a patch in exactly one tile, the
+    sides of the two lengths alone, the tiles and struts of the theory per unit area; the
+    hat itself for b = √3 a, whatever the way it is asked for."""
+    a, b = 0.7, 0.7 * long
+    polygons, kinds = hat_patch(9.0, a, np.random.default_rng(5), b)
+    area = math.sqrt(3.0) * (2 * a * a + math.sqrt(3.0) * a * b + b * b)
+    assert hat_area(long) * a * a == pytest.approx(area)
+    for p in polygons:
+        assert abs(_area(p)) == pytest.approx(area)  # the reflected hats turn the other way
+    points = np.random.default_rng(1).uniform(-9.0, 9.0, (4000, 2))
+    points = points[np.linalg.norm(points, axis=1) < 9.0]
+    assert _covers(polygons, points) == {1}
+    lengths = np.linalg.norm(polygon_framework(polygons, 1e-7).vectors(), axis=1)
+    np.testing.assert_allclose(np.unique(np.round(lengths, 8)), sorted({round(a, 8), round(b, 8)}))
+    plain, same = hat_patch(9.0, a, np.random.default_rng(5))
+    if long == math.sqrt(3.0):
+        np.testing.assert_array_equal(np.stack(polygons), np.stack(plain))
+        np.testing.assert_array_equal(kinds, same)
+    model = AperiodicTiling(tiling="hat", edge=a, long_side=b, radius=0.01)
+    theory = model.theory()
+    size = 22.0 * (a + b)
+    s = [model.generate(planar(size), seed=k).metadata["summary"] for k in range(3)]
+    tiles = np.mean([v["tiles"] for v in s]) / size**2
+    struts = np.mean([v["strut_length_per_area"] for v in s])
+    assert tiles == pytest.approx(theory["tile_density"], rel=0.03)
+    assert struts == pytest.approx(theory["strut_length_per_area"], rel=0.01)
+    assert theory["strut_length_per_area"] == pytest.approx((4 * a + 3 * b) / area)
+
+
+def test_poissons_ratio_of_the_family_of_the_hat():
+    """The Poisson's ratio of the lattices of Tile(a, b): near 0.6 for a or b small, slightly
+    negative from the hat to b = 1.1 a, 0.25 for the turtle (theory notes)."""
+    for long, expected, margin in ((0.2, 0.57, 0.05), (1.0 / math.sqrt(3.0), 0.255, 0.04),
+                                   (1.4, -0.05, 0.03), (5.0, 0.388, 0.03)):  # fmt: skip
+        a = 2.0 / (1.0 + long)
+        model = AperiodicTiling(tiling="hat", edge=a, long_side=long * a, radius=0.01 * a * long
+                                if long < 1 else 0.01 * a, frame_stiffness=True)  # fmt: skip
+        s = model.generate(planar(60.0), seed=3).metadata["summary"]
+        assert s["frame_poisson"] == pytest.approx(expected, abs=margin), long
+
+
 def test_spectre_patch_covers_the_disc_once():
     rng = np.random.default_rng(4)
     polygons, kinds = spectre_patch(6.0, 1.0, rng)
     assert len(polygons) == len(kinds) and all(len(p) == 14 for p in polygons)
     points = rng.uniform(-6, 6, (1500, 2))
     points = points[np.linalg.norm(points, axis=1) < 6.0]
-
-    def inside(point, poly):
-        x, y = point
-        crossings = 0
-        for (x1, y1), (x2, y2) in zip(poly, np.roll(poly, -1, axis=0), strict=True):
-            if (y1 > y) != (y2 > y) and x1 + (y - y1) * (x2 - x1) / (y2 - y1) > x:
-                crossings += 1
-        return crossings % 2 == 1
-
-    counts = [sum(inside(q, p) for p in polygons) for q in points]
-    assert set(counts) == {1}
+    assert _covers(polygons, points) == {1}
     frame = polygon_framework(polygons, 1e-9)
     np.testing.assert_allclose(np.linalg.norm(frame.vectors(), axis=1), 1.0, rtol=1e-9)
 

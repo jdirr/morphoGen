@@ -1,0 +1,25 @@
+# An auxetic lattice without a period: the edges of Penrose rhombi bent into arcs, to one
+# side or the other by the two colours of their vertices, and thicker near the nodes. Under a
+# stretch the neighbouring nodes turn in opposite senses and the lattice widens, by the same
+# ratio in every direction (the fivefold symmetry of the tiling): -0.8 as a frame of beams.
+model:
+  type: aperiodic_tiling
+  tiling: penrose              # penrose | ammann_beenker | hat | spectre (two-coloured vertices)
+  edge: 1.0
+  radius: 0.03                 # of the middle of the struts
+  curvature: 0.25              # the sagitta of the arcs over their length
+  end_ratio: 4.0               # the ends of the struts four times thicker
+  end_share: 0.7               # over 70 % of their length, half at each node
+  frame_stiffness: true
+domain:
+  size: [14.0, 14.0, 0.05]
+  periodic: false
+seed: 3
+voxels:
+  shape: [560, 560, 1]
+outputs:
+  directory: out/auxetic_penrose_lattice
+  name: auxetic_penrose
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction]

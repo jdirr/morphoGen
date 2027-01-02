@@ -20,7 +20,9 @@ The tilings of :class:`AperiodicTiling` (``tiling``):
     the hat of Smith, Myers, Kaplan and Goodman-Strauss (2024a), eight kites of the
     [3.4.6.4] Laves tiling, which tiles the plane only aperiodically, with its mirror image
     (one hat in ``1 + τ⁴``), by the substitution of its metatiles H, T, P and F; ``edge``
-    its short sides, the long ones √3 as long;
+    its short sides, the long ones √3 as long, or of any ``long_side``: the continuous
+    family Tile(a, b) of the same authors, ``a = edge`` and ``b = long_side``, of area
+    ``√3 (2 a² + √3 a b + b²)`` and perimeter ``8 a + 6 b`` (the turtle: ``a = √3 b``);
 ``spectre``
     the spectre of the same authors (2024b), fourteen equal edges, which tiles the plane
     only aperiodically without its mirror image (the chiral aperiodic monotile), by the
@@ -54,6 +56,17 @@ the domain when it is not periodic (:mod:`morphogen.homogenization.networks`: th
 spectres and pinwheel triangles have no approximant), which is then large (about 40 edges
 for the rhombi and struts of a radius above 0.02 edge, more for thinner ones).
 
+Struts bent in arcs (``curvature``, their sagitta over their length): the vertices of the
+rhombus tilings, hats and spectres take two colours, the two ends of every strut of
+different colours (their tiles have an even number of sides), and every arc bulges to the
+left of the way from its end of the first colour to the other. The arcs leave each node
+turned to one side, and its neighbours to the other: when the lattice swells, the nodes of
+the two colours turn in opposite senses. With struts thicker at their ends (``end_ratio``
+over the part ``end_share`` of their length), the nodes turn as solid pieces, and the
+rhombus tilings become auxetic, isotropic by their five- or eightfold symmetry (theory
+notes). A periodic approximant must have loops of an even number of struts across its box:
+those of Penrose have them, those of Ammann and Beenker in an even number of periods.
+
 Approximants and slender struts. The bulk modulus of the rhombus tilings with welded
 slender struts converges slowly with the order of the approximant (0.33, 0.39, 0.43, 0.47,
 0.49 and 0.50 ``E A / ℓ`` for the orders 3 to 8 of Penrose's tiling and struts of radius
@@ -74,10 +87,12 @@ from __future__ import annotations
 import functools
 import itertools
 import math
+import warnings
 from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 from morphogen._utils import check_fraction, check_positive
 from morphogen.automata.tilings import (
@@ -106,6 +121,9 @@ SUBSTITUTION = ("pinwheel", "hat", "spectre")
 TILINGS = MULTIGRID + SUBSTITUTION
 #: The tilings of space (the others tile the plane).
 SPATIAL = ("icosahedral",)
+#: The planar tilings whose tiles have an even number of sides: two colours for their
+#: vertices, and struts bent in arcs that turn the nodes in alternate senses.
+EVEN = ("penrose", "ammann_beenker", "hat", "spectre")
 #: The number of offsets of the grids of each multigrid tiling.
 GRIDS = {"penrose": 5, "ammann_beenker": 4, "icosahedral": 6}
 #: The Penrose tilings of a centre of global fivefold symmetry, and the offset common to the
@@ -158,6 +176,79 @@ def mean_tile(name: str) -> float:
     share = SHARES[name]
     large, small = MEASURES[name]
     return share * large + (1.0 - share) * small
+
+
+def arc_length(sagitta: float) -> float:
+    """The length of a circular arc of ``sagitta``, over that of its chord."""
+    half = 2.0 * math.atan(2.0 * sagitta)
+    return half / math.sin(half) if half > 0 else 1.0
+
+
+def pinned_stiffness(
+    sagitta: float, radius: float, end_ratio: float = 1.0, end_share: float = 0.5,
+    length: float = 1.0,
+) -> float:  # fmt: skip
+    """The stiffness ``F / δ`` along its chord of an elastic arc hinged at its two ends, over
+    the Young's modulus of its solid: a circular arc of ``sagitta`` (over its chord of some
+    ``length``) and of circular section, its radius ``end_ratio`` times ``radius`` over the
+    part ``end_share`` of its length, half at each end. ``δ / F = ∫ y² / EI + ∫ cos² / EA``
+    along the arc, ``y`` the height over the chord (Euler-Bernoulli)."""
+    half = 2.0 * math.atan(2.0 * sagitta)
+
+    def integrals(t: float) -> tuple[float, float]:  # from -t to t, for a unit chord
+        if half == 0.0:
+            return 0.0, t
+        big = 0.5 / math.sin(half)
+        c = math.cos(half)
+        height = t * (1.0 + 2.0 * c * c) + 0.5 * math.sin(2.0 * t) - 4.0 * c * math.sin(t)
+        return big**3 * height, big * (t + 0.5 * math.sin(2.0 * t))
+
+    whole = integrals(half if half else 1.0)
+    share = end_share if end_ratio > 1.0 else 0.0
+    thin = integrals((1.0 - share) * (half if half else 1.0))
+    bending = (thin[0] + (whole[0] - thin[0]) / end_ratio**4) * length**3
+    axial = (thin[1] + (whole[1] - thin[1]) / end_ratio**2) * length
+    area = math.pi * radius**2
+    return 1.0 / (4.0 * bending / (area * radius**2) + axial / area)
+
+
+def strut_contacts(frame: Framework, radii, owners, bars, periodic: bool = True) -> int:
+    """The number of pairs of struts that touch away from their nodes: struts cut into the
+    pieces of a ``frame`` (:meth:`morphogen.design.frames.Framework.divided`, as many for
+    each strut, in order) of some ``radii`` (one value or one per piece), ``owners`` the
+    strut of each piece and ``bars`` the two nodes of each strut. The struts that share a
+    node meet there: they count when they still touch, or touch again, beyond the half of
+    the length of one of them."""
+    from morphogen.mesh.contours import _segment_distances  # (mesh imports the models)
+
+    if not frame.n_bars:
+        return 0
+    r = np.broadcast_to(np.asarray(radii, dtype=float), (frame.n_bars,))
+    v = frame.vectors()
+    start = frame.nodes[frame.bars[:, 0]]
+    middle = start + 0.5 * v
+    half = 0.5 * np.linalg.norm(v, axis=1)
+    box = None
+    if periodic:
+        middle, box = np.mod(middle, frame.box), frame.box
+        middle = np.where(middle >= frame.box, 0.0, middle)
+    reach = 2.0 * float((r + half).max())
+    i, j = cKDTree(middle, boxsize=box).query_pairs(reach, output_type="ndarray").T
+    a, b = owners[i], owners[j]
+    i, j, a, b = (k[a != b] for k in (i, j, a, b))
+    many = frame.n_bars // len(bars)
+    order = np.arange(frame.n_bars) % many
+    near = np.column_stack([2 * order < many, 2 * (many - 1 - order) < many])
+    shared = bars[a][:, :, None] == bars[b][:, None, :]
+    joint = np.any(shared & near[i][:, :, None] & near[j][:, None, :], axis=(1, 2))
+    i, j = i[~joint], j[~joint]
+    gap = middle[j] - middle[i]
+    if periodic:
+        gap -= frame.box * np.rint(gap / frame.box)
+    p, q = -0.5 * v[i], gap - 0.5 * v[j]
+    touch = _segment_distances(p, p + v[i], q, q + v[j]) < r[i] + r[j]
+    a, b = np.sort(np.stack([owners[i[touch]], owners[j[touch]]]), axis=0)
+    return len(np.unique(a * len(bars) + b))
 
 
 def edge_framework(ends, ids, box, origin, periodic: bool) -> Framework:
@@ -684,12 +775,60 @@ def _hat_supertile(levels: int, metatile: str) -> tuple[np.ndarray, np.ndarray]:
     return transforms, kinds
 
 
-def hat_patch(radius: float, edge: float, rng) -> tuple[list, np.ndarray]:
+def hat_area(ratio: float = math.sqrt(3.0)) -> float:
+    """The area ``√3 (2 + √3 ρ + ρ²)`` of Tile(1, ρ), the hat whose long sides are ``ratio``
+    times the short ones (``8 √3`` for the hat)."""
+    return math.sqrt(3.0) * (2.0 + math.sqrt(3.0) * ratio + ratio * ratio)
+
+
+def hat_member(polygons, ratio: float, index: int) -> np.ndarray:
+    """A patch of hats edge to edge (``n x 14 x 2``, :data:`HAT_VERTICES`, short sides of 1)
+    with its long sides brought from √3 to ``ratio``, every side keeping its direction: the
+    patch of Tile(1, ratio) of the same combinatorics (Smith et al. 2024), as the sides of
+    each length of a tile add up to zero by themselves. The vertices are those of a tree of
+    sides from the tile ``index``, whose centroid is the origin."""
+    from scipy.sparse import csr_matrix
+    from scipy.sparse.csgraph import breadth_first_order, connected_components
+    from scipy.spatial import cKDTree
+
+    hats = np.asarray(polygons, dtype=float)
+    n, k = hats.shape[:2]
+    pts, count = hats.reshape(-1, 2), n * k
+    pairs = cKDTree(pts).query_pairs(1e-6, output_type="ndarray")
+    close = csr_matrix((np.ones(len(pairs)), (pairs[:, 0], pairs[:, 1])), shape=(count,) * 2)
+    vertices, ids = connected_components(close, directed=False)
+    sides = np.roll(hats, -1, axis=1) - hats
+    long = np.linalg.norm(sides, axis=2) > 0.5 * (1.0 + math.sqrt(3.0))
+    sides = np.where(long[..., None], ratio / math.sqrt(3.0), 1.0) * sides
+    a, b = ids, ids.reshape(n, k)[:, np.r_[1:k, 0]].ravel()
+    graph = csr_matrix((np.ones(count), (a, b)), shape=(vertices,) * 2)
+    order, parent = breadth_first_order(graph, ids[index * k], directed=False)
+    steps = {}
+    for i, j, d in zip(a.tolist(), b.tolist(), sides.reshape(-1, 2), strict=True):
+        steps[i, j], steps[j, i] = d, -d
+    x = np.zeros((vertices, 2))
+    for v in order[1:].tolist():
+        x[v] = x[parent[v]] + steps[int(parent[v]), v]
+    out = x[ids].reshape(n, k, 2)
+    return out - out[index].mean(axis=0)
+
+
+def hat_patch(
+    radius: float, edge: float, rng, long_side: float | None = None
+) -> tuple[list, np.ndarray]:
     """The hats of short side ``edge`` that meet the disc of ``radius`` about the origin, as
     :func:`spectre_patch` gives spectres (an H metatile substituted until the disc fits in
     it, centred on a hat drawn at random among those that leave room for it, turned at
-    random); their kinds, 1 for the reflected hats."""
+    random); their kinds, 1 for the reflected hats. With long sides of ``long_side`` (√3
+    ``edge`` for the hat), the patch of Tile(``edge``, ``long_side``) of the same
+    combinatorics (:func:`hat_member`): that of the hats turned by an angle and enlarged by
+    the square root of the ratio of the areas, but for displacements that stay bounded (1.6
+    times ``edge + long_side`` at most on patches of 1,300 tiles)."""
+    ratio = math.sqrt(3.0) if long_side is None else float(long_side) / edge
+    member = abs(ratio - math.sqrt(3.0)) > 1e-12
     reach = radius / edge + 2.0
+    if member:  # the displacements and the size of a tile, in the patch of the hats
+        reach = (radius / edge + 4.0 * (1.0 + ratio)) / math.sqrt(hat_area(ratio) / hat_area())
     for levels in range(2, 9):
         transforms, kinds = hat_supertile(levels)
         polygons = [_apply(t, HAT_VERTICES) * 2.0 for t in transforms]  # short sides of 1
@@ -700,10 +839,19 @@ def hat_patch(radius: float, edge: float, rng) -> tuple[list, np.ndarray]:
         raise ValueError("hat: the domain is too large for the patches of hats")
     theta = 2 * math.pi * rng.random()
     rot = np.array([[math.cos(theta), -math.sin(theta)], [math.sin(theta), math.cos(theta)]])
+    margin = 2.0 * edge
+    if member:
+        tiles = np.stack(polygons) - centre
+        near = np.linalg.norm(tiles.mean(axis=1), axis=1)
+        inside = near <= reach + 2.0  # the sides of a disc of tiles join any two of them
+        kinds = np.asarray(kinds)[inside]
+        tiles, near = tiles[inside], near[inside]
+        polygons, centre = hat_member(tiles, ratio, int(np.argmin(near))), np.zeros(2)
+        margin = edge + float(long_side)
     out, kept = [], []
     for poly, kind in zip(polygons, kinds, strict=True):
         moved = (poly - centre) @ rot.T * edge
-        if np.min(np.linalg.norm(moved, axis=1)) <= radius + 2.0 * edge:
+        if np.min(np.linalg.norm(moved, axis=1)) <= radius + margin:
             out.append(moved)
             kept.append(kind)
     return out, np.array(kept, dtype=np.int8)
@@ -749,7 +897,7 @@ class AperiodicTiling(Model):
         "orientations), hat or spectre (the aperiodic monotiles)",
         kind="str",
     )
-    edge: float = param(1.0, doc="Edge of the tiles", unit="length")
+    edge: float = param(1.0, doc="Edge of the tiles (the short sides of the hats)", unit="length")
     radius: Distribution | None = param(
         None,
         doc="Radius of the struts: a number, or a distribution (one radius per strut; with "
@@ -792,6 +940,29 @@ class AperiodicTiling(Model):
         "centre at that of the domain, in place of a tiling drawn from the seed",
         kind="str",
     )
+    long_side: float | None = param(
+        None,
+        doc="Length of the long sides of the hats (default: √3 times the edge): the tile "
+        "Tile(a, b) of Smith et al., a the edge and b the long side; the turtle for the edge "
+        "over √3",
+        unit="length",
+    )
+    curvature: float = param(
+        0.0,
+        doc="Struts of a planar network bent into circular arcs: the sagitta over the length "
+        "(0: straight; 0.5: half circles), to one side or the other by the two colours of "
+        "the vertices, so that neighbouring nodes turn in opposite senses",
+    )
+    arc_segments: int = param(12, doc="Straight pieces of each curved strut", kind="int")
+    end_ratio: float = param(
+        1.0, doc="Radius of the struts at their two ends, in radii of their middle"
+    )
+    end_share: float = param(
+        0.5,
+        doc="Part of the length of the struts at their ends, half at each, where the radius "
+        "is that of the ends (end_ratio above 1)",
+        kind="fraction",
+    )
     frame_stiffness: bool = param(False, doc=FRAME_STIFFNESS, kind="bool", kw_only=True)
 
     # the radius of a fraction and the union of the open foams
@@ -808,8 +979,34 @@ class AperiodicTiling(Model):
             check_fraction(self.volume_fraction, "volume_fraction")
         elif self.radius.upper() >= 0.5 * self.edge:
             raise ValueError("radius: smaller than half the edge of the tiles")
+        if self.long_side is not None:
+            check_positive(self.long_side, "long_side")
+            if self.tiling != "hat":
+                raise ValueError("long_side: of the hats (tiling hat)")
+            if self.radius is not None and self.radius.upper() >= 0.5 * self.long_side:
+                raise ValueError("radius: smaller than half the sides of the tiles")
         if not 1.0 <= self.node_ratio < math.inf:
             raise ValueError("node_ratio: at least 1 (nodes as thick as the struts), finite")
+        if not 0.0 <= self.curvature <= 0.5:
+            raise ValueError("curvature: from 0 (straight struts) to 0.5 (half circles)")
+        if self.curvature > 0 and self.tiling not in EVEN:
+            raise ValueError(
+                f"curvature: the tilings of two-coloured vertices {list(EVEN)} (a {self.tiling} "
+                "tile has an odd number of sides)"
+                if self.tiling not in SPATIAL
+                else "curvature: planar networks"
+            )
+        if self.curvature > 0 and self.dimension == 3:
+            raise ValueError("curvature: planar networks (dimension 2)")
+        if not 4 <= self.arc_segments <= 200:
+            raise ValueError("arc_segments: from 4 to 200")
+        if not 1.0 <= self.end_ratio < math.inf:
+            raise ValueError("end_ratio: at least 1 (ends as thick as the middle), finite")
+        if not 0.0 < self.end_share < 1.0:
+            raise ValueError("end_share: between 0 and 1")
+        if self.node_ratio > 1.0 and self._cut:
+            raise ValueError("node_ratio: of straight struts of one radius (the nodes of the "
+                             "others take end_ratio)")  # fmt: skip
         if self.dimension not in (None, 2, 3):
             raise ValueError("dimension: 2 or 3")
         if self.tiling in SPATIAL and self.dimension == 2:
@@ -857,6 +1054,11 @@ class AperiodicTiling(Model):
     def stacked(self) -> bool:
         """Whether a planar tiling is stacked in layers (dimension 3)."""
         return self.tiling not in SPATIAL and self.dimension == 3
+
+    @property
+    def _cut(self) -> bool:
+        """Whether the struts are cut into pieces: bent in arcs, or thicker at their ends."""
+        return self.curvature > 0 or self.end_ratio > 1.0
 
     @property
     def height(self) -> float:
@@ -959,7 +1161,8 @@ class AperiodicTiling(Model):
             )
         lengths = domain.lengths
         radius = 0.5 * float(np.hypot(lengths[0], lengths[1]))
-        polygons, kinds = PATCHES[self.tiling](radius, self.edge, rng)
+        options = {} if self.long_side is None else {"long_side": self.long_side}
+        polygons, kinds = PATCHES[self.tiling](radius, self.edge, rng, **options)
         centre = domain.center[:2]
         polygons = [p + centre for p in polygons]
         frame = polygon_framework(polygons, 1e-6 * self.edge)
@@ -975,7 +1178,10 @@ class AperiodicTiling(Model):
         """The nodes (from the returned origin) and struts of a realization, and the
         description of its tiling (:meth:`_multigrid`): in a periodic domain, the periodic
         framework of the box (from its lower corner); otherwise the struts meeting the
-        domain."""
+        domain. Curved struts, or struts thicker at their ends, come in pieces
+        (:meth:`morphogen.design.frames.Framework.divided`): the description then holds the
+        strut of each piece (``owners``), whether it belongs to the ``ends`` and the numbers
+        of ``nodes`` and ``struts`` of the tiling."""
         if self.tiling in MULTIGRID:
             frame, origin, info = self._multigrid(domain, rng)
         else:
@@ -994,6 +1200,7 @@ class AperiodicTiling(Model):
             frame = stacked_framework(frame, layers, height, z0, periodic)
             info["layers"] = layers
             info["layer_height"] = height
+        keep = np.ones(frame.n_bars, dtype=bool)
         if not periodic:  # the struts meeting the domain
             start = frame.nodes[frame.bars[:, 0]]
             end = start + frame.vectors()
@@ -1001,8 +1208,30 @@ class AperiodicTiling(Model):
             hi = np.maximum(start, end) + origin
             margin = 0.5 * self.edge
             keep = np.all((hi >= domain.lower - margin) & (lo <= domain.upper + margin), axis=1)
-            frame = frame.with_bars(keep).without_isolated_nodes()
-        return frame, origin, info
+        whole = frame if periodic else frame.with_bars(keep).without_isolated_nodes()
+        if not self._cut:
+            return whole, origin, info
+        try:  # the arcs of the whole patch, whose vertices have one colouring
+            pieces, owners, ends = frame.divided(
+                self.curvature,
+                end_share=self.end_share if self.end_ratio > 1.0 else 0.0,
+                pieces=self.arc_segments,
+                periodic=periodic,
+            )
+        except ValueError as exc:
+            if "odd number" not in str(exc):
+                raise
+            raise ValueError(
+                f"curvature: the approximant of order {self.approximant} of the {self.tiling} "
+                "tiling has loops of an odd number of struts across the box: take an even "
+                "number of periods along each axis"
+            ) from exc
+        kept = keep[owners]
+        info["owners"] = (np.cumsum(keep) - 1)[owners[kept]]
+        info["ends"] = ends[kept]
+        info["nodes"], info["struts"] = whole.n_nodes, whole.n_bars
+        info["bars"] = whole.bars
+        return pieces.with_bars(kept).without_isolated_nodes(), origin, info
 
     # -- realizations ------------------------------------------------------------------
 
@@ -1019,16 +1248,40 @@ class AperiodicTiling(Model):
         inside = total
         if not domain.periodic:  # the length of the struts within the domain
             inside = clipped_length(ends[:, 0], ends[:, 1], domain.lower, domain.upper)
-        r, spread = self._radii(self.radius, rng, domain, ends, vertices, total, frame.bars)
+        nodes, struts = frame.n_nodes, frame.n_bars
+        if self._cut:
+            nodes, struts = info["nodes"], info["struts"]
+            r, spread = self._piece_radii(rng, domain, ends, vertices, total, frame, info)
+            touching = strut_contacts(frame, r, info["owners"], info["bars"], domain.periodic)
+            spread["strut_contacts"] = touching
+            if touching:
+                warnings.warn(
+                    f"aperiodic_tiling: {touching} pairs of struts touch away from their nodes, "
+                    "which stiffens the solid and is left out of its frame of beams: a smaller "
+                    "curvature, radius, end_ratio or end_share keeps them apart",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+            hidden = self._hidden_middles(frame, r, info)
+            if hidden:
+                warnings.warn(
+                    f"aperiodic_tiling: the round caps of the thick ends cover the middle of "
+                    f"{hidden} struts, thick all along: a smaller radius, end_ratio or "
+                    "end_share leaves it free",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+        else:
+            r, spread = self._radii(self.radius, rng, domain, ends, vertices, total, frame.bars)
         names = TILES[self.tiling]
         kinds = info.pop("kinds")
         summary = {
             "tiles": int(kinds.sum()),
             **{f"tiles_{names[k]}": int(kinds[k]) for k in range(2)},
-            "nodes": frame.n_nodes,
-            "struts": frame.n_bars,
-            "coordination": round(frame.coordination(), 6),
-            "mean_strut_length": float(lengths.mean()),
+            "nodes": nodes,
+            "struts": struts,
+            "coordination": round(2.0 * struts / nodes, 6),
+            "mean_strut_length": total / struts,
             "strut_length_density": inside / domain.volume,
             "radius": float(np.mean(r)),
             **spread,
@@ -1047,6 +1300,8 @@ class AperiodicTiling(Model):
         if not domain.periodic:  # the domain among the nodes of the framework
             window = [(corner - origin).tolist() for corner in (domain.lower, domain.upper)]
             metadata["window"] = window
+        if self._cut:  # the strut of the tiling of each bar of the framework
+            metadata["owners"] = info["owners"].tolist()
         if self.frame_stiffness:
             summary.update(frame_summary(frame, r, 3 if self.spatial else 2, window))
         if np.ndim(r):  # the radius of each strut, in the order of the bars of the framework
@@ -1054,7 +1309,49 @@ class AperiodicTiling(Model):
         return self._union(domain, ends, vertices, r, bars=frame.bars, model=self,
                            seed=seed_info, metadata=metadata)  # fmt: skip
 
+    def _hidden_middles(self, frame: Framework, radii, info) -> int:
+        """The number of struts whose thin middle lies inside the round caps of their thick
+        ends (the half spheres at the ends of the pieces)."""
+        if not info["ends"].any():
+            return 0
+        v = frame.vectors()
+        middle = np.zeros((info["struts"], 3))
+        thin = np.zeros(info["struts"])
+        for_thin = ~info["ends"]
+        np.add.at(middle, info["owners"][for_thin], v[for_thin])
+        thin[info["owners"][for_thin]] = np.asarray(radii)[for_thin]
+        caps = 2.0 * thin * math.sqrt(self.end_ratio**2 - 1.0)
+        return int(np.sum(np.linalg.norm(middle, axis=1) <= caps))
+
+    def _piece_radii(self, rng, domain, ends, vertices, total, frame, info) -> tuple:
+        """The radii of the pieces of the struts, ``end_ratio`` times that of the middle at
+        the ends (one value when they are equal), and their summary: the radius of the middle
+        of the struts (``radius``), those of a law."""
+        owners = info["owners"]
+        profile = np.where(info["ends"], self.end_ratio, 1.0)
+        law, out = self.radius, {}
+        if sizes.polydisperse(law):
+            drawn = sizes.draw(law, rng, info["struts"])
+            out = sizes.size_summary("radius", drawn, law)
+            profile = profile * drawn[owners]
+        elif self.volume_fraction is None:
+            profile = profile * law.moment(1)
+        if self.volume_fraction is not None:
+            scale = self._solve_radius(domain, ends, vertices, total, unit=profile, bars=frame.bars)
+            profile = scale * profile
+            if law is not None:
+                out["radius_scale"] = scale
+        out["radius"] = float(np.mean(profile[~info["ends"]]))
+        return (profile if np.ptp(profile) > 0 else float(profile[0])), out
+
     # -- theory ------------------------------------------------------------------------
+
+    def _tile(self) -> tuple[float, float]:
+        """The mean area and the perimeter of the tiles of a planar tiling."""
+        if self.long_side is not None:
+            ratio = self.long_side / self.edge
+            return hat_area(ratio) * self.edge**2, 8.0 * self.edge + 6.0 * self.long_side
+        return mean_tile(self.tiling) * self.edge**2, PERIMETERS[self.tiling] * self.edge
 
     def _measure(self, domain: Domain) -> float:
         """The volume of the domain, or the area of its plane for a planar network."""
@@ -1066,7 +1363,7 @@ class AperiodicTiling(Model):
         e = self.edge
         if self.tiling in SPATIAL:
             return domain.volume / (mean_tile(self.tiling) * e**3)
-        count = float(np.prod(domain.lengths[:2])) / (mean_tile(self.tiling) * e**2)
+        count = float(np.prod(domain.lengths[:2])) / self._tile()[0]
         if self.stacked:
             count *= float(domain.lengths[2]) / self.height
         return count
@@ -1082,8 +1379,16 @@ class AperiodicTiling(Model):
         rhombohedra (as many vertices as tiles: 4 edges at a vertex in the plane, 6 for
         golden rhombohedra and stacked layers, :mod:`morphogen.models.aperiodic`), and the
         fraction of thin struts to first order (``π E[R²] L_V``, and ``2 E[R] L_A`` for the
-        section of a planar network), the joints left out. A periodic approximant differs
-        by its phason strain (its frequencies are ratios of Fibonacci or Pell numbers)."""
+        section of a planar network), the joints left out: of struts of one radius, or of
+        the mean radii of struts thicker at their ends. A periodic approximant differs
+        by its phason strain (its frequencies are ratios of Fibonacci or Pell numbers).
+
+        For planar rhombus tilings of struts of a given radius,
+        ``frame_bulk_modulus_bound``: a bound from above of the bulk modulus ``(C11 + C22 +
+        2 C12) / 4`` of the frame of beams (a unit Young's modulus), ``k e Σe / 4A`` with the
+        stiffness ``k`` of a strut hinged at its ends (:func:`pinned_stiffness`) and ``Σe / A``
+        the length of the edges per unit area: every node follows the mean strain, and
+        the nodes of the two colours turn in opposite senses."""
         name, e = self.tiling, self.edge
         out: dict[str, float] = {f"share_{TILES[name][0]}": SHARES[name]}
         law = self.radius
@@ -1094,8 +1399,8 @@ class AperiodicTiling(Model):
             out.update(tile_density=1.0 / mean, vertex_density=1.0 / mean, coordination=6.0)
             out["strut_length_density"] = 3.0 * e / mean
         else:
-            area = mean_tile(name) * e**2
-            per_area = PERIMETERS[name] * e / (2.0 * area)
+            area, perimeter = self._tile()
+            per_area = perimeter / (2.0 * area) * arc_length(self.curvature)
             out["strut_length_per_area"] = per_area
             if self.stacked:
                 h = self.height
@@ -1111,6 +1416,11 @@ class AperiodicTiling(Model):
                     out["strut_length_density"] = per_area / float(domain.lengths[2])
                 if thin:
                     out["area_fraction_first_order"] = 2.0 * law.moment(1) * per_area
+        if rhombic and thin and not self.spatial and not sizes.polydisperse(law):
+            spring = pinned_stiffness(
+                self.curvature, law.moment(1), self.end_ratio, self.end_share, e
+            )
+            out["frame_bulk_modulus_bound"] = spring * e * perimeter / (8.0 * area)
         if thin and "strut_length_density" in out:
             out["volume_fraction_first_order"] = sizes.first_order_fraction(
                 law, out["strut_length_density"]

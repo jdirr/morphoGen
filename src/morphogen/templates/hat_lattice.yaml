@@ -5,7 +5,8 @@
 model:
   type: aperiodic_tiling
   tiling: hat                  # hat | spectre (the aperiodic monotiles) | pinwheel | penrose
-  edge: 0.5                    # the short sides of the hats; the long ones sqrt(3) as long
+  edge: 0.5                    # the short sides of the hats; the long ones sqrt(3) as long,
+  # long_side: 0.5             # or any other: the family Tile(a, b), one Poisson's ratio each
   radius: 0.04
 domain:
   size: [12.0, 12.0, 0.025]

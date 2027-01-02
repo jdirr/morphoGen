@@ -2387,6 +2387,17 @@ summary = lattice.generate(box, seed=1).metadata["summary"]
 print(summary["frame_poisson"], summary["frame_gap"])  # near 0: hats neither thin nor swell
 print(summary["frame_anisotropy"])  # the distance to the nearest isotropic stiffness
 
+# the family Tile(a, b) of the hat: its sides of the two lengths set the Poisson's ratio,
+# from -0.05 (b = 1.4 a) to 0.63 (b much longer), in an isotropic lattice; here the turtle
+turtle = mg.models.AperiodicTiling(tiling="hat", edge=1.0, long_side=3**-0.5, radius=0.05)
+
+# an isotropic auxetic lattice: the edges bent into arcs to alternate sides, so that the
+# neighbouring nodes turn in opposite senses, and thicker near the nodes (theory notes §469)
+auxetic = mg.models.AperiodicTiling(tiling="penrose", edge=1.0, radius=0.03, curvature=0.25,
+                                    end_ratio=4.0, end_share=0.7, frame_stiffness=True)
+summary = auxetic.generate(mg.Domain(size=[20.0, 20.0, 0.1], periodic=False), seed=1).metadata["summary"]
+print(summary["frame_poisson"], summary["strut_contacts"])  # -0.80, and no struts that touch
+
 # the two Penrose tilings of a global fivefold symmetry, centred on the domain
 star = mg.models.AperiodicTiling(tiling="penrose", edge=1.0, radius=0.05, pattern="star")
 ```
@@ -2394,7 +2405,7 @@ star = mg.models.AperiodicTiling(tiling="penrose", edge=1.0, radius=0.05, patter
 The command line takes them as the other models: `morphogen template aperiodic_tiling`
 writes the configuration of the icosahedral approximant, `morphogen template
 penrose_lattice` that of the planar window, `morphogen template hat_lattice` that of a
-window of hats.
+window of hats, `morphogen template auxetic_penrose_lattice` that of the auxetic one.
 
 ## Auxetic structures
 

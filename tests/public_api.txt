@@ -1709,6 +1709,7 @@ morphogen.design.frames.Framework.components(self)
 morphogen.design.frames.Framework.coordination(self)
 morphogen.design.frames.Framework.degrees(self)
 morphogen.design.frames.Framework.diluted(self, rng, *, coordination=None, fraction=None, min_degree=3)
+morphogen.design.frames.Framework.divided(self, sagitta=0.0, *, end_share=0.0, pieces=12, periodic=True)
 morphogen.design.frames.Framework.from_dict(cls, data)
 morphogen.design.frames.Framework.largest_component(self)
 morphogen.design.frames.Framework.lattice(cls, cell, n_cells=1, cell_size=1.0)
@@ -1719,6 +1720,7 @@ morphogen.design.frames.Framework.pruned(self, min_degree=2)
 morphogen.design.frames.Framework.rigidity(self, tol=1e-09)
 morphogen.design.frames.Framework.segments(self, radius, origin=(0.0, 0.0, 0.0))
 morphogen.design.frames.Framework.to_dict(self)
+morphogen.design.frames.Framework.two_colours(self)
 morphogen.design.frames.Framework.vectors(self)
 morphogen.design.frames.Framework.with_bars(self, keep)
 morphogen.design.frames.Framework.without_isolated_nodes(self)
@@ -7645,7 +7647,7 @@ morphogen.models.aggregates.BooleanAggregates.pair_measure(self, h)
 morphogen.models.aggregates.BooleanAggregates.theory(self, domain=None)
 morphogen.models.aggregates.BooleanAggregates.theta
 morphogen.models.aggregates.CONSTRUCTIONS
-morphogen.models.aperiodic.AperiodicTiling(tiling='penrose', edge=1.0, radius=None, volume_fraction=None, node_ratio=1.0, dimension=None, layer_height=None, approximant=None, offsets=None, pattern=None, *, frame_stiffness=False)
+morphogen.models.aperiodic.AperiodicTiling(tiling='penrose', edge=1.0, radius=None, volume_fraction=None, node_ratio=1.0, dimension=None, layer_height=None, approximant=None, offsets=None, pattern=None, long_side=None, curvature=0.0, arc_segments=12, end_ratio=1.0, end_share=0.5, *, frame_stiffness=False)
 morphogen.models.aperiodic.AperiodicTiling.expected_count(self, domain)
 morphogen.models.aperiodic.AperiodicTiling.framework(self, domain, rng)
 morphogen.models.aperiodic.AperiodicTiling.generate(self, domain, seed=None)
@@ -7655,6 +7657,7 @@ morphogen.models.aperiodic.AperiodicTiling.period(self, order=None)
 morphogen.models.aperiodic.AperiodicTiling.spatial
 morphogen.models.aperiodic.AperiodicTiling.stacked
 morphogen.models.aperiodic.AperiodicTiling.theory(self, domain=None)
+morphogen.models.aperiodic.EVEN
 morphogen.models.aperiodic.GRIDS
 morphogen.models.aperiodic.HAT_CHILDREN
 morphogen.models.aperiodic.HAT_RULES
@@ -7671,11 +7674,15 @@ morphogen.models.aperiodic.SPECTRE_TURNS
 morphogen.models.aperiodic.SUBSTITUTION
 morphogen.models.aperiodic.TILES
 morphogen.models.aperiodic.TILINGS
+morphogen.models.aperiodic.arc_length(sagitta)
 morphogen.models.aperiodic.clipped_length(start, end, lower, upper)
 morphogen.models.aperiodic.edge_framework(ends, ids, box, origin, periodic)
-morphogen.models.aperiodic.hat_patch(radius, edge, rng)
+morphogen.models.aperiodic.hat_area(ratio=1.7320508075688772)
+morphogen.models.aperiodic.hat_member(polygons, ratio, index)
+morphogen.models.aperiodic.hat_patch(radius, edge, rng, long_side=None)
 morphogen.models.aperiodic.hat_supertile(levels, metatile='H')
 morphogen.models.aperiodic.mean_tile(name)
+morphogen.models.aperiodic.pinned_stiffness(sagitta, radius, end_ratio=1.0, end_share=0.5, length=1.0)
 morphogen.models.aperiodic.pinwheel_children(triangles)
 morphogen.models.aperiodic.pinwheel_patch(radius, edge, rng)
 morphogen.models.aperiodic.polygon_framework(polygons, tol)
@@ -7683,6 +7690,7 @@ morphogen.models.aperiodic.spectre_patch(radius, edge, rng)
 morphogen.models.aperiodic.spectre_supertile(levels, cluster='Delta')
 morphogen.models.aperiodic.spectre_transforms(levels)
 morphogen.models.aperiodic.stacked_framework(plane, layers, height, z0, periodic)
+morphogen.models.aperiodic.strut_contacts(frame, radii, owners, bars, periodic=True)
 morphogen.models.archimedean_kirigami.ArchimedeanKirigami(tiling='3.6.3.6', edge=15.0, cut_width=1.0, ligament=1.0, neck=2.25, handedness=1, neck_rule='paper', axis=2)
 morphogen.models.archimedean_kirigami.ArchimedeanKirigami.generate(self, domain, seed=None)
 morphogen.models.archimedean_kirigami.ArchimedeanKirigami.sheet

@@ -841,6 +841,11 @@ def network_frame(micro, *, young=1.0, poisson=0.3, shear_coefficient=None, rigi
         )
     if isinstance(framework, dict):
         framework = Framework.from_dict(framework)
+    if rigid_joints is not None and np.any(rigid_joints) and metadata.get("owners") is not None:
+        raise ValueError(
+            f"{name}: rigid_joints apply to struts in one piece, and its struts are cut into "
+            "pieces (arcs, thicker ends): a larger end_ratio stiffens their nodes"
+        )
     summary = metadata.get("summary") or {}
     if metadata.get("radii") is not None:  # polydisperse: a radius per bar
         radius = np.asarray(metadata["radii"], dtype=float)
