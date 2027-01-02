@@ -45970,9 +45970,8 @@ the gyroid of 18.5 %:
 | 60 °C | 4.0 | 0.24 | 0.23 | (any) |
 | 70 °C | 3.3 | 0.030 | 0.030 | (any) |
 
-Gyroids are seldom printed below 8 %: in the glass their walls yield before they buckle. All of them buckle
-first within two degrees of 57 °C, where the modulus relaxes during the test while the flow stress
-has hardly moved.
+Gyroids are seldom printed below 8 %: in the glass their walls yield before they buckle. From 57 °C on
+all of them buckle first: the modulus relaxes during the test while the flow stress has hardly moved.
 
 **Checks.** Square columns that sway, the cubic lattice, have a closed form: $b = x^2\,(\pi/4)\,r^4$,
 with $x$ the first root of $(x^2 - 36)/12 = x \cot x$, found within 2 %. A slab in an empty cell buckles at
@@ -45993,9 +45992,10 @@ are too low by a tenth to a fifth: these walls buckle a little later than the ma
 
 **Limits.** Both stresses are those of a perfect cell repeated without end. Printed walls are wavy and
 have holes, and a sample a few cells wide has free sides. The limit load is an upper bound (the
-kinematic one), of the meshes of 12 boxes along the cell in the table (8 to 10 for the thicker walls): 16
-boxes lower it by 2.4 % at 9.3 % and by 1.4 % at 18.5 %, 14 change nothing at 27.5 %. Linear buckling supposes small strains before it:
-at the densities where $b/e$ passes 10 % or so it only tells that yield comes first.
+kinematic one), of the meshes of 12 boxes along the cell in the table (8 to 10 for the thicker walls):
+16 boxes lower it by 2.4 % at 9.3 % and by 1.4 % at 18.5 %, 14 change nothing at 27.5 %. Linear
+buckling supposes small strains before it: at the densities where $b/e$ passes 10 % or so, it only tells
+that yield comes first.
 
 *The conic solver.* On some meshes of thin walls the factorization of the kinematic program broke down
 after a few iterations, and the bound of the fields found then, admissible but not the best, was kept:

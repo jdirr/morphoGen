@@ -832,7 +832,9 @@ first.factor, first.strain[2]  # 31 MPa, at 16 % of strain (25 MPa at 13 % on a 
 
 At such strains a glass has long yielded. Gyroids of printed polylactide at room temperature yield
 first at every density that can be printed, and buckle first above their transition: `relative_strengths`
-of a few meshes gives the numbers, in a few minutes each.
+of a few meshes gives the numbers, in a few minutes each. The case study of
+[printed gyroids](case_printed_gyroids.md) keeps those of the gyroid (`printed_gyroids.GYROID`) and sets
+the yield against the tests of two laboratories.
 
 ## Waves in periodic media
 
