@@ -148,6 +148,9 @@ def lowest_modes(stiffness, mass, count: int, precondition, *, null=None, start=
                     c = mv.T @ p
                     p, kp, mp = p - v @ c, kp - kv @ c, mp - mv @ c
             p, kp, mp = _orthonormalized(p, kp, mp)
+            # (nearly in the span of the others, what is left of them is round-off made larger:
+            # so are their products)
+            p, kp, mp = _orthonormalized(p, apply_k(p), apply_m(p))
         s = np.column_stack([x, w, p])
         ks = np.column_stack([kx, kw, kp])
         ms = np.column_stack([mx, mw, mp])
