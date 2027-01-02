@@ -716,11 +716,12 @@ class GridStiffness:
 
     def _operations(self) -> float:
         """Those of the Cholesky factors of the matrix, at most: its nodes taken by layers, across
-        the axis along which it is the most slender."""
+        the axis along which it is the most slender, and :data:`ORDER` for each."""
         n = np.array(self.shape) + 1
         there = self.stiff.reshape(n)
         layers = [there.sum(axis=tuple({0, 1, 2} - {a})) for a in range(3)]
-        return min(27.0 * float((m.astype(float) ** 3).sum()) for m in layers)
+        least = min(27.0 * float((m.astype(float) ** 3).sum()) for m in layers)
+        return least + ORDER * float(there.sum())
 
     @without_blas_threads
     def _directly(self, scale):
@@ -825,16 +826,20 @@ class GridStiffness:
         return self._factors is not None
 
     def precondition(self, r) -> np.ndarray:
-        """A cycle of the multigrid on a residual, or the solution for it by the factors."""
+        """A cycle of the multigrid on a residual, or the solution for it by the factors, which are
+        computed once the cycles have cost more."""
         r = np.asarray(r, dtype=float)
-        if r.ndim == 2 and self._factors is not None:
-            places, factors = self._factors
-            out = np.zeros(r.size)
-            out[places] = factors.solve(r.ravel()[places])
-            return out.reshape(r.shape)
-        if r.ndim == 2:
+        if r.ndim == 3:
+            return np.stack([self.precondition(r[..., c]) for c in range(r.shape[2])], axis=2)
+        if self._spent > self._enough:
+            self._factorize_all()
+        if self._factors is None:
+            self._spent += 1
             return self._cycle(0, np.where(self.free, r, 0.0))
-        return np.stack([self.precondition(r[..., c]) for c in range(r.shape[2])], axis=2)
+        places, factors = self._factors
+        out = np.zeros(r.size)
+        out[places] = factors.solve(r.ravel()[places])
+        return out.reshape(r.shape)
 
     @without_blas_threads
     def solve(self, b, start=None, *, tolerance: float = 1e-8, maxiter: int = 1000) -> np.ndarray:
@@ -859,13 +864,9 @@ class GridStiffness:
             patience = STALLED if best <= ACCEPTED * size else UNSETTLED
             if since > patience or self.iterations >= maxiter or not np.isfinite(error):
                 break
-            if self._spent > self._enough:  # the factors would have cost less
-                self._factorize_all()
-                if self._factors is not None:
-                    p = None
-            z = self.precondition(r)
+            factors, z = self._factors, self.precondition(r)
             new = float(np.vdot(r, z))
-            p = z if p is None else z + new / old * p
+            p = z if p is None or self._factors is not factors else z + new / old * p
             q = self.product(p)
             step = new / float(np.vdot(p, q))
             x += step * p
