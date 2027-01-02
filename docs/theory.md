@@ -45778,7 +45778,9 @@ auxetic effect and the modulus. The order 3 gives the same solid as the order 2 
 0.16, a contact in every thin rhombus makes the solid 15 times stiffer than its frame and brings its
 $\nu$ back to -0.17, which the frame does not show (-0.52). The model counts these pairs (`strut_contacts`)
 and warns, as it does when the round caps of the thick ends cover the middle of the struts. A
-mesh of the section must be finer than the gaps left, or it joins their sides.
+mesh of the section must be finer than the gaps left, or it joins their sides: for $h$ = 0.3, radius
+0.03 and ends four times thicker over 0.7 of the struts (gaps of 0.009), meshes of size 0.014 and 0.02
+both give $\nu$ = -0.866 in plane stress, and a mesh of 0.03 gives -0.34.
 
 *Checked* (`tests/test_aperiodic.py`): the two colours and the turn of the arcs at the nodes;
 the bulk modulus of the square lattice for four shapes of arcs; the ratios of both tilings,
