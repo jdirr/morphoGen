@@ -1289,9 +1289,13 @@ def _adaptive_mesh(
 
     exe = mmg_executable(executable)
     t0 = time.perf_counter()
-    # the octree: root cells of about the size, split where their lines miss a level set
-    n = np.maximum(1, np.ceil((upper - lower) / size - 1e-9)).astype(int) + attempt
-    depth = int(np.ceil(np.log2(float(np.max((upper - lower) / n)) / hmin) - 1e-9))
+    # the octree: root cells of about the size, or smaller where the structure asks for it, split
+    # where their lines miss a level set
+    sampling = getattr(micro, "sampling", None)
+    widest = np.minimum(size, np.inf if sampling is None else sampling)
+    finest = hmin if sampling is None else min(hmin, 0.5 * float(np.max(widest)))
+    n = np.maximum(1, np.ceil((upper - lower) / widest - 1e-9)).astype(int) + attempt
+    depth = int(np.ceil(np.log2(float(np.max((upper - lower) / n)) / finest) - 1e-9))
     tree = Octree(lower, upper, n, axes, max(depth, 0))
 
     def test(points, sides):
@@ -1304,12 +1308,12 @@ def _adaptive_mesh(
         for values in fields:
             f = values.reshape(-1, 27)
             for d, (i0, i1, i2) in LINES:
-                split |= _to_split(f[:, i0], f[:, i1], f[:, i2], sides[:, d], hmin=hmin,
+                split |= _to_split(f[:, i0], f[:, i1], f[:, i2], sides[:, d], hmin=finest,
                                    hausd=hausd, lipschitz=lip)  # fmt: skip
         # the others: along the segments that may be edges of their tetrahedra, a kink
         # between the samples misplaces the zero of the linear interpolation, which the
         # level set tells
-        rest_cells = np.flatnonzero(~split & (sides.min(axis=1) > 1.5 * hmin))
+        rest_cells = np.flatnonzero(~split & (sides.min(axis=1) > 1.5 * finest))
         for chunk in np.array_split(rest_cells, max(1, -(-len(rest_cells) // 8192))):
             cells, where, which = [], [], []
             for i, values in enumerate(fields):

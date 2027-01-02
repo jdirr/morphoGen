@@ -11539,6 +11539,7 @@ morphogen.optimization.solid_parts.body.DesignBody.implicit_tree(self, depth=0.0
 morphogen.optimization.solid_parts.body.DesignBody.level_set_at(self, points, reach=inf)
 morphogen.optimization.solid_parts.body.DesignBody.mesh(self, size=None, order=2, *, mesher='auto')
 morphogen.optimization.solid_parts.body.DesignBody.problem(self, case=None, *, size=None, order=2, mesh=None)
+morphogen.optimization.solid_parts.body.DesignBody.sampling
 morphogen.optimization.solid_parts.body.DesignBody.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.optimization.solid_parts.body.DesignBody.write(self, path, *, size=None, mesh=None, unit='millimeter')
 morphogen.optimization.solid_parts.body.NEAR

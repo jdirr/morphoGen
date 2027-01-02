@@ -1365,6 +1365,30 @@ def test_the_members_of_one_voxel_are_whole_by_default(edges, layers, mesher):
     assert np.abs(mesh.mesh.volumes()).sum() == pytest.approx(volume, rel=0.03)
 
 
+@pytest.mark.parametrize("size", [2.5, 3.0, 4.0])
+def test_a_web_thinner_than_the_elements_is_whole(size):
+    """Two blocks joined by a plate of one voxel, which elements of 3 voxels do not see."""
+    from morphogen.kernels.meshes import surface_parity
+    from morphogen.mesh.conforming import has_mmg
+
+    if not has_mmg():
+        pytest.skip("MMG")
+    part = SolidPart((12, 13, 5), (12, 13, 5), [
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "force", "plane": {"x": "max"}, "value": [0, 0, 1]},
+    ], young=1.0, poisson=0.3)  # fmt: skip
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0}))
+    design.layout[3:-3] = False
+    design.layout[:, 4] = True
+    design.filtered = design.layout.astype(float)
+    mesh = design.body.mesh(size, 1, mesher="mmg").mesh
+    places = mesh.nodes - 0.5
+    held = surface_parity(places, mesh.free_faces(), part.shape) > 0
+    assert np.array_equal(held, design.layout)
+    exact = np.prod(part.size) * design.body.voxelize([10 * n for n in part.shape]).data.mean()
+    assert np.abs(mesh.volumes()).sum() == pytest.approx(exact, rel=0.01)
+
+
 def test_the_members_of_one_voxel_are_whole_in_the_cad_body(tmp_path, mesher):
     pytest.importorskip("gmsh")
     from morphogen.io.cad import read_cad
@@ -1421,7 +1445,7 @@ def test_a_pressure_on_a_bore_acts_on_its_true_area(mesher, caplog):
     ], young=1.0, poisson=0.3, zones=[bore], cases={
         "whole": [load], "side": [{**load, "normal": [-1, 0, 0], "angle": 60}]})  # fmt: skip
     body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
-    mesh = body.mesh(mesher=mesher)
+    mesh = body.mesh(1.0, mesher=mesher)  # (each side of the 60 degrees ends at a triangle)
     loads = body.problem("whole", mesh=mesh).load_vector()[0].reshape(-1, 3)
     said = [r.getMessage() for r in caplog.records if "times the area" in r.getMessage()]
     assert len(said) == 1 and said[0].startswith("pressure_1 (names ['bore']): ")

@@ -14,16 +14,17 @@ than their voxels. The zones have their own shapes, not those of their voxels: a
 again.
 
 **The mesh** (:meth:`DesignBody.mesh`), of 10-node tetrahedra, follows this function and the sharp
-edges where the zones meet the design and one another (:func:`morphogen.mesh.conforming.
-conforming_mesh`, with MMG), its smallest elements half a voxel, whatever the largest: coarser ones
-would drill holes in the webs of a single voxel. Without MMG, it is that of the isosurface stuffing
-(:mod:`morphogen.mesh.stuffing`), whose elements all have one size, a voxel by default: twice as
-large, they lose the webs of a single voxel. It cuts the sharp edges at this size, and a condition
-by a ``normal`` misses the slanted triangles along them: 42 % of the floor of a seat one voxel deep
-and two wide. A voxel is measured by its shortest edge, without the thickness of a plate of one
-layer (:attr:`SolidPart.edges`). The mesh has every piece of the design that the supports hold. The
-faces of the zones keep their names; a solid zone gives its name to its faces on the box as well,
-and to those of the design that cover it by less than half a voxel.
+edges where the zones meet the design and one another
+(:func:`morphogen.mesh.conforming.conforming_mesh`, with MMG), its smallest elements half a voxel
+and its first look in cells of one voxel (:attr:`DesignBody.sampling`), whatever the largest:
+coarser ones would drill holes in the webs of a single voxel. Without MMG, it is that of the
+isosurface stuffing (:mod:`morphogen.mesh.stuffing`), whose elements all have one size, a voxel by
+default: twice as large, they lose the webs of a single voxel. It cuts the sharp edges at this size,
+and a condition by a ``normal`` misses the slanted triangles along them: 42 % of the floor of a seat
+one voxel deep and two wide. A voxel is measured by its shortest edge, without the thickness of a
+plate of one layer (:attr:`SolidPart.edges`). The mesh has every piece of the design that the
+supports hold. The faces of the zones keep their names; a solid zone gives its name to its faces on
+the box as well, and to those of the design that cover it by less than half a voxel.
 
 **The check** (:meth:`DesignBody.check`) solves the cases and the modes on this mesh
 (:mod:`morphogen.structures`): other elements, another geometry and another solver than those of the
@@ -92,6 +93,12 @@ class DesignBody(Microstructure):
         self._field = field
         most = 0.5 * NEAR[0] * edge  # so that the centre of every voxel stays on its side
         self._level = float(np.clip(self._fitted(), -most, most))
+
+    @property
+    def sampling(self) -> np.ndarray:
+        """Voxels, in parts as long as they are wide: a web may have a single one."""
+        spacing = np.asarray(self.part.spacing)
+        return spacing / np.ceil(spacing / self.part.edges[0] - 1e-9)
 
     # -- the function ------------------------------------------------------------------------
 

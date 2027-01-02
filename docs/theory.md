@@ -45795,21 +45795,24 @@ radius $R$, of a local optimum and of the bound itself.
 
 **The smooth body** (`optimization.solid_parts.body`). Voxels are stairs, and a bore on voxels is not
 round. A filter of radius $R$ gives an edge the slope $1/R$, so that $R(\bar x - t)$, with $\bar x$ the
-filtered density and $t$ the level of the design, is close to a distance to its boundary. Each
-voxel keeps its side: the value at its centre is set between 0.35 and 0.7 of a voxel, positive in the
-solid and negative in the void, and interpolated. The boundary then passes between a third and two
-thirds of the way from one centre to the next, and a web of one voxel stays a web. The level is
-chosen to keep the volume of the design, and moved by 0.175 voxel at most: every voxel stays on its
-side, even where the bores are much smaller or larger than their voxels. The zones are cut in or
-added with their own shapes, planes, cylinders and solids of a CAD file. The mesh of 10-node
-tetrahedra follows the surface and its sharp edges, with elements down to half a voxel (without MMG,
-by isosurface stuffing, §348, all of one voxel), and §200 and §445 solve it: other elements, another
-geometry and another solver than those of the design. These voxels are measured by their shortest
-edge; that of a plate of one layer through its thickness does not count. On plates of 10 mm designed
-on one layer of voxels of 1 mm, the mean edge, 2.15 mm, gave elements that cut the webs: bodies of
-84 to 91 % of the material of their designs, and 99.9 to 100.3 % with the edge of 1 mm. A design may
-have several pieces, each held by the supports: its body has them all, and leaves out the crumbs
-that a level can leave beside them, which nothing holds.
+filtered density and $t$ the level of the design, is close to a distance to its boundary. Each voxel
+keeps its side: the value at its centre is set between 0.35 and 0.7 of a voxel, positive in the solid
+and negative in the void, and interpolated. The boundary then passes between a third and two thirds of
+the way from one centre to the next, and a web of one voxel stays a web. The level is chosen to keep the
+volume of the design, and moved by 0.175 voxel at most: every voxel stays on its side, even where the
+bores are much smaller or larger than their voxels. The zones are cut in or added with their own shapes,
+planes, cylinders and solids of a CAD file. The mesh of 10-node tetrahedra follows the surface and its
+sharp edges, with elements down to half a voxel (without MMG, by isosurface stuffing, §348, all of one
+voxel), and §200 and §445 solve it: other elements, another geometry and another solver than those of
+the design. The octree that MMG cuts looks at the surface in cells of one voxel, however large the
+elements asked for: in cells of the size of the elements, a web of one voxel could pass between two
+looks, and had holes that the design does not have. A design of §448 showed 571 MPa beside such a hole,
+and 194 without it. These voxels are measured by their shortest edge; that of a plate of one layer
+through its thickness does not count. On plates of 10 mm designed on one layer of voxels of 1 mm, the
+mean edge, 2.15 mm, gave elements that cut the webs: bodies of 84 to 91 % of the material of their
+designs, and 99.9 to 100.3 % with the edge of 1 mm. A design may have several pieces, each held by the
+supports: its body has them all, and leaves out the crumbs that a level can leave beside them, which
+nothing holds.
 
 A condition acts on the triangles of this mesh that draw the faces of the voxels on which it acts. A
 triangle draws the face whose centre and normal are the nearest to its own, less than 0.75 voxel

@@ -416,6 +416,11 @@ class Microstructure(ABC):
     #: the edges that an interface cannot reach at this slope
     lipschitz: float = 1.0
 
+    #: The largest cells in which the adaptive meshes look at these functions, one length along
+    #: each axis, however large their elements are: a wall thinner than the elements could pass
+    #: between two looks (None: the elements)
+    sampling = None
+
     def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
         """The function of phase 1 at points of space (:meth:`level_set` at any point),
         negative in phase 1, whose zero set is its boundary: the signed distance to it,
