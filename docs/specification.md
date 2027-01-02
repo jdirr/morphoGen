@@ -240,6 +240,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-M25 | Closed surfaces filled on voxels by their winding number, cavities and overlapping shells included, the edges common to two triangles given to one of them; an open surface refused; STL files of text and binary | S | Done |
 | FR-M26 | The Minkowski functionals of growing families of sets of voxels, counted in one pass over the image whatever the number of levels: a phase eroded and dilated by balls (`parallel_sets`), in volumes and sections, periodic or not, and the excursion sets of a grey-level image (`minkowski_curves`), the values of `minkowski` on each set; exact Euclidean distance maps around periodic boxes; the measure `parallel_sets` of the configurations, the command line and the interface | S | Done |
 | FR-M27 | The Euler characteristic of a phase eroded and dilated by balls (its Euler curve) in the identification of its model and in the global envelope test, in place of its Euler characteristic alone; equal values sharing their mean rank; a periodic image measured as a box against the models without periodic realizations | S | Done |
+| FR-M30 | The environmental impact of a printed part (`printing.Footprint`): its materials and the electricity of its print by indicator, and its performance beside that of a reference, per impact, at equal mass and at equal impact (`compare_footprints`). Against the published impacts of three printed lattices | S | Done |
 | FR-V1 | Point variance (two-phase and multiphase), ensemble statistics per size, relative error | M | Done |
 | FR-V2 | Fit of D²(V) = K V^-γ, with γ free or imposed, on a chosen range of sizes | M | Done |
 | FR-V3 | RVE volume for a precision and a number of realizations, and the number of realizations for a volume | M | Done |
@@ -993,6 +994,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.230 | 2026-12-30 | The realizations of a ranking: every candidate model of an image on two, then the first and those too near it on eight, where two for all put a wrong model first on small sections and gave the right one a wrong length. On 64 images of each of eight known structures, the right family comes first for 89 % of the sections and 98 % of the volumes, against 78 and 94 % with two. Through an imaging, a model ranked again goes on from its first calibration, too short for coarse scans. Images one voxel thick of unions of spheres and segments are sampled 6 to 40 times faster (FR-M6, FR-M14; theory notes §106, §232, §442) |
 | 2.282 | 2027-01-02 | Flat struts in the buckling and the large rotations of finite lattices, and stayed lattices pressed between platens (`lattices.stayed`) (FR-G153, FR-H186; theory notes §495) |
 | 2.283 | 2027-01-02 | Lattices of walls held by a soft solid that fills their cells, their walls elastic, yielding or breaking (`lattices.filled`) (FR-H187; theory notes §496) |
+| 2.284 | 2027-01-02 | The environmental impact of printed parts, and their performance at equal mass and at equal impact (`printing.footprint`) (FR-M30; theory notes §497) |
 
 ## 14. References
 

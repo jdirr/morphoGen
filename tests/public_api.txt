@@ -11620,6 +11620,9 @@ morphogen.printing: DepositedWall
 morphogen.printing: Evidence
 morphogen.printing: FaceRelief
 morphogen.printing: Finding
+morphogen.printing: Footprint
+morphogen.printing: FootprintComparison
+morphogen.printing: ImpactFactors
 morphogen.printing: LinedWalls
 morphogen.printing: Lining
 morphogen.printing: Printability
@@ -11629,11 +11632,13 @@ morphogen.printing: ToolpathLayer
 morphogen.printing: as_built_channel
 morphogen.printing: as_built_part
 morphogen.printing: build_directions
+morphogen.printing: compare_footprints
 morphogen.printing: compare_literature
 morphogen.printing: compensated_channel
 morphogen.printing: deposited_wall
 morphogen.printing: evidence
 morphogen.printing: get_process
+morphogen.printing: impact_factors
 morphogen.printing: length_unit
 morphogen.printing: list_processes
 morphogen.printing: literature
@@ -11677,6 +11682,18 @@ morphogen.printing.deposited_walls.FaceRelief(rms, along, up, exponent=1.0, ripp
 morphogen.printing.deposited_walls.FaceRelief.covariance(self, x, z)
 morphogen.printing.deposited_walls.FaceRelief.field(self, shape, spacing, rng)
 morphogen.printing.deposited_walls.section_moduli(thickness, middle=None)
+morphogen.printing.footprint.FACTORS
+morphogen.printing.footprint.Footprint(name, materials, time=None, power=None, energy=None, electricity=None)
+morphogen.printing.footprint.Footprint.contributions
+morphogen.printing.footprint.Footprint.impacts
+morphogen.printing.footprint.Footprint.indicators
+morphogen.printing.footprint.Footprint.mass
+morphogen.printing.footprint.Footprint.share(self, part, indicator='GWP')
+morphogen.printing.footprint.FootprintComparison(rows, reference, exponent)
+morphogen.printing.footprint.INDICATORS
+morphogen.printing.footprint.ImpactFactors(values, per='kg', source='', note='')
+morphogen.printing.footprint.compare_footprints(parts, performances, *, reference=0, exponent=1.0)
+morphogen.printing.footprint.impact_factors(name)
 morphogen.printing.lined_walls.LinedWalls(mesh, lining, *, pull=1)
 morphogen.printing.lined_walls.LinedWalls.fibre_strain(self, response, index=-1)
 morphogen.printing.lined_walls.LinedWalls.kinking(self, response, index=-1)

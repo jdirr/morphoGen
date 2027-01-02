@@ -482,6 +482,40 @@ commands = mg.io.read_xypt("bcc_commands.h5", layers=[1])  # its paths, speeds a
 mg.io.xypt_toolpath(commands)
 ```
 
+## The environmental impact of a part
+
+`Footprint` adds the impact of making the materials of a part to that of the electricity of its print, and
+`compare_footprints` sets this impact beside what the part does:
+
+```python
+from morphogen.printing import Footprint, compare_footprints
+
+grid = "germany_electricity"  # or {"GWP": 0.05, ...}, the factors of your supplier per kWh
+plain = Footprint("plain", {"PLA": (4.92e-3, "pla")}, time=2248, power=80, electricity=grid)
+stayed = Footprint("stayed", {"PLA": (6.49e-3, "pla")}, time=2814, power=80, electricity=grid)
+filled = Footprint(
+    "filled",
+    {"PLA": (4.92e-3, "pla"), "fill": (9.53e-3, "mycelium_hemp")},
+    time=2248,
+    power=80,
+    electricity=grid,
+)
+print(plain)
+print(compare_footprints([plain, stayed, filled], [88.0, 934.0, 254.0], exponent=3))
+```
+
+The masses are in kg, the time in seconds and the mean power in watts. The electricity makes 92 % of the CO₂ of
+the plain lattice and its polymer 8 %: a shorter print or a cleaner grid counts more than a lighter part.
+
+Read the columns "equal mass" and "equal GWP" before the ratio of the load to the impact. They compare each part with the plain lattice
+made thicker until it weighs, or emits, as much, and values above 1 mean that the part is better. The filled lattice, 2.4
+times better per CO₂, bears a ninth of what a plain lattice of its mass would. `exponent` says how the
+performance of the reference grows with its mass: 3 for walls that buckle, 2 for round struts, 1 for a stiffness.
+
+The factors of polylactide and of the composite of hemp and mycelium come from published assessments; those of the electricity are deduced from
+one of them (`FACTORS` gives the sources). The use and the end of life of the part, the machine itself and the prints that fail are left
+out. The theory is in §497 of the [theory notes](theory.md).
+
 ## In configurations and on the command line
 
 ```yaml

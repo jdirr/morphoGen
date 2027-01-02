@@ -35,7 +35,10 @@ toolpaths of parts; with them, the checks of printability and the fixes of
 * :mod:`~morphogen.printing.asbuilt`: parts of any shape as powder bed fusion builds them,
   their surfaces moved by their slope (:func:`as_built_part`), and the sections of channels
   as built (:func:`as_built_channel`) or to draw for a round one
-  (:func:`compensated_channel`).
+  (:func:`compensated_channel`);
+* :mod:`~morphogen.printing.footprint`: the environmental impact of a printed part, of its
+  materials and of the electricity of its print (:class:`Footprint`), and what its performance
+  costs beside other parts (:func:`compare_footprints`).
 
 ::
 
@@ -71,6 +74,13 @@ from morphogen.printing.asbuilt import (
 )
 from morphogen.printing.beads import printed_solid
 from morphogen.printing.deposited_walls import DepositedWall, FaceRelief, section_moduli
+from morphogen.printing.footprint import (
+    Footprint,
+    FootprintComparison,
+    ImpactFactors,
+    compare_footprints,
+    impact_factors,
+)
 from morphogen.printing.lined_walls import LinedWalls, Lining
 from morphogen.printing.literature import (
     Comparison,
@@ -102,6 +112,9 @@ __all__ = [
     "Evidence",
     "FaceRelief",
     "Finding",
+    "Footprint",
+    "FootprintComparison",
+    "ImpactFactors",
     "LinedWalls",
     "Lining",
     "Printability",
@@ -111,11 +124,13 @@ __all__ = [
     "as_built_channel",
     "as_built_part",
     "build_directions",
+    "compare_footprints",
     "compare_literature",
     "compensated_channel",
     "deposited_wall",
     "evidence",
     "get_process",
+    "impact_factors",
     "length_unit",
     "list_processes",
     "literature",

@@ -1,5 +1,6 @@
 """Plane lattices of walls filled with a soft solid (:mod:`morphogen.lattices.filled`,
-docs/theory.md §496): the solid and the walls alone, their tangents, a wall in a solid in closed form, paths."""
+docs/theory.md §496): the solid and the walls alone, their tangents, a wall in a solid in closed
+form, paths."""
 
 import numpy as np
 import pytest
