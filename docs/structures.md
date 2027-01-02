@@ -42,7 +42,8 @@ their contact, so that their mesh is conforming and the faces between them are n
 envelope. The trimmed surfaces of an IGES file are sewn into the solids of their closed
 shells. The faces of a triangle mesh are its pieces between sharp edges (dihedral angles
 above `angle`, 40 degrees by default), each closed shell a solid, the shells inside another
-its cavities.
+its cavities. Bodies that touch or overlap are as many solids, but those that share corners
+are one.
 
 The proprietary formats have no open reader. On Windows, with the program installed and
 the package pywin32, morphoGen drives CATIA V5 or SolidWorks through their automation

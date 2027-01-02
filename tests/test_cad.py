@@ -351,6 +351,64 @@ def test_bodies_of_a_mesh_file_that_touch_are_solids(boxes, depths, order):
     assert SurfaceMesh(vertices, turned).volume() == pytest.approx(sum(volumes), rel=1e-5)
 
 
+def _turned_surface(profile, sides, closed=False) -> SurfaceMesh:
+    """The body that a profile (the radius and the height of its corners) draws around the third
+    axis, in a number of sides: from the axis to the axis, or closed on itself around a bore."""
+    profile, n = np.asarray(profile, float), len(profile)
+    angle = 2 * np.pi * np.arange(sides) / sides
+    x, y = (profile[:, :1] * f(angle) for f in (np.cos, np.sin))
+    vertices = np.stack([x, y, np.broadcast_to(profile[:, 1:], x.shape)], axis=-1).reshape(-1, 3)
+    i, k = np.meshgrid(np.arange(n if closed else n - 1), np.arange(sides), indexing="ij")
+    a, b, c, d = ((i + di) % n * sides + (k + dk) % sides for di, dk in
+                  ((0, 0), (0, 1), (1, 1), (1, 0)))  # fmt: skip
+    if not closed:  # one corner at each end
+        a, b = (np.where(i == 0, 0, v) for v in (a, b))
+        c, d = (np.where(i == n - 2, (n - 1) * sides, v) for v in (c, d))
+    faces = np.concatenate([np.stack([a, b, c], axis=-1), np.stack([a, c, d], axis=-1)])
+    faces = faces.reshape(-1, 3)
+    return SurfaceMesh(vertices, faces[(np.diff(np.sort(faces, axis=1)) > 0).all(axis=1)])
+
+
+def _ball(radius, rings) -> list:
+    angle = np.pi * np.arange(rings + 1) / rings
+    return np.stack([radius * np.sin(angle), -radius * np.cos(angle)], axis=1).round(12).tolist()
+
+
+#: A washer with a bore of 10 mm, a spool with two flanges of 4 mm, and a cylinder
+WASHER = [(5, 0), (20, 0), (20, 8), (5, 8)]
+SPOOL = [(5, 0), (20, 0), (20, 4), (8, 4), (8, 16), (20, 16), (20, 20), (5, 20)]
+CYLINDER = [(0, -20), (20, -20), (20, 20), (0, 20)]
+
+
+@pytest.mark.parametrize("origin", [0.0, 1e6], ids=["here", "far"])
+@pytest.mark.parametrize("order", [1, -1])
+@pytest.mark.parametrize("bodies, depths", [
+    # a pin of 9.99 mm in the bore
+    ([(WASHER, 36, True), ([(0, 1), (4.995, 1), (4.995, 7), (0, 7)], 72, False)], [0, 0]),
+    # a ring, three quarters of it sunk in a flange
+    ([(SPOOL, 36, True), ([(10, 1), (16, 1), (16, 5), (10, 5)], 24, True)], [0, 0]),
+    # a ball in its cavity, with more sides than it and with fewer
+    ([(CYLINDER, 24, False), (_ball(5, 12), 24, False), (_ball(4.99, 25), 50, False)], [0, 1, 2]),
+    ([(CYLINDER, 24, False), (_ball(5, 25), 50, False), (_ball(4.99, 12), 24, False)], [0, 1, 2]),
+    # a hollow ball with a wall of 0.01 mm
+    ([(_ball(10, 12), 24, False), (_ball(9.99, 25), 50, False)], [0, 1]),
+], ids=["pin", "sunk", "ball", "rough ball", "hollow"])  # fmt: skip
+def test_round_bodies_of_a_mesh_file_that_hold_one_another(bodies, depths, order, origin):
+    """Their facets cross where their numbers of sides differ: some corners of a pin, a ball or a
+    cavity are on the wrong side of the surface around it, and the ball may hold more than its
+    cavity. Their cavities are written outwards like the rest, then inwards."""
+    surfaces = [_turned_surface(*body) for body in bodies]
+    first = np.cumsum([0, *(len(s.vertices) for s in surfaces)])
+    vertices = np.concatenate([s.vertices for s in surfaces])
+    triangles = [s.faces[::order, :: order if d % 2 else 1] + k
+                 for s, k, d in zip(surfaces, first, depths, strict=False)]  # fmt: skip
+    triangles = np.concatenate(triangles)
+    turned, _, depth, _ = cad._outwards(vertices + origin, triangles, np.arange(len(triangles)))
+    assert depth.tolist() == depths
+    volumes = [abs(s.volume()) * (-1) ** d for s, d in zip(surfaces, depths, strict=True)]
+    assert SurfaceMesh(vertices, turned).volume() == pytest.approx(sum(volumes), rel=1e-9)
+
+
 def test_bodies_that_cross_are_refused():
     """A box inside three others that cross one another: is it a cavity, and of which?"""
     boxes = [([0, 0, 0], [12, 12, 12]), ([-1, 2, 2], [11, 11, 11]), ([3, -1, 3], [10, 13, 10]),

@@ -631,53 +631,79 @@ def _shell_labels(tri: np.ndarray, n_vertices: int) -> np.ndarray:
     return connected_components((incidence @ incidence.T).tocsr(), directed=False)[1]
 
 
-def _inside(points, vertices, faces, size: float) -> bool:
-    """Whether a shell of a ``size`` is inside a closed triangulation, which it may touch: the
-    parity of the crossings of a ray (along a slightly tilted direction) from one of its
-    ``points``, the first one farther from the triangles than a twentieth of this size, or
-    else the farthest."""
-    direction = np.array([0.5773, 0.5774, 0.5775])
-    a, b, c = (vertices[faces[:, k]] for k in range(3))
-    e1, e2 = b - a, c - a
-    p = np.cross(direction, e2)
-    det = np.einsum("ij,ij->i", e1, p)
-    ok = np.abs(det) > 1e-300
-    inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
-    # how far from the plane of each triangle the ray goes by 1
-    steep = np.abs(det) / np.maximum(np.linalg.norm(np.cross(e1, e2), axis=1), 1e-300)
-    inside, farthest = False, -1.0
-    for point in points:
-        t = point - a
-        u = np.einsum("ij,ij->i", t, p) * inv
-        q = np.cross(t, e1)
-        w = (q @ direction) * inv
-        s = np.einsum("ij,ij->i", e2, q) * inv
-        within = np.minimum(np.minimum(u, w), 1.0 - u - w)  # (below 0: beside the triangle)
-        gap = np.min(np.abs(s) * steep, where=ok & (within > -1e-3), initial=np.inf)
-        if (ok & (s > 0) & (np.abs(within) < 1e-9)).any():
-            gap = 0.0  # (through the edge of two triangles: one of them, or both)
-        if gap > farthest:
-            inside = bool((ok & (within >= 0) & (s > 0)).sum() % 2)
-            farthest = gap
-        if gap > 0.05 * size:
-            break
-    return inside
+def _crossings(lines, tri, corners, low, high) -> tuple[np.ndarray, np.ndarray]:
+    """Where lines along the third axis, given by their two other coordinates, cross the
+    triangles of a closed shell, which go from ``low`` to ``high`` along the first axis: the
+    line and the height of each crossing (one for an edge, not one for each of its two
+    triangles)."""
+    order = np.argsort(lines[:, 0])
+    x = lines[order, 0]
+    some = np.flatnonzero((low <= x[-1]) & (high >= x[0]))
+    first = np.searchsorted(x, low[some])
+    count = np.searchsorted(x, high[some], side="right") - first
+    line = order[np.arange(count.sum()) + np.repeat(first - np.cumsum(count) + count, count)]
+    t = np.repeat(some, count)
+    x, y = (corners[t, :, i] - lines[line, i, None] for i in (0, 1))
+    after = [1, 2, 0]
+    turn = x * y[:, after] - x[:, after] * y
+    left = (turn > 0) | ((turn == 0) & (tri[t] < tri[t][:, after]))
+    hit = (left.all(axis=1) | ~left.any(axis=1)) & (turn.sum(axis=1) != 0)
+    weights = turn[hit][:, after]
+    return line[hit], (weights * corners[t[hit], :, 2]).sum(axis=1) / weights.sum(axis=1)
 
 
-def _nesting(vertices, tri, shell) -> tuple[np.ndarray, dict[int, int]]:
+def _share(one, two) -> float:
+    """How much of the length of lines in a closed shell is in another one too, from the
+    crossings of these lines with each."""
+    line, height = (np.concatenate(pair) for pair in zip(one, two, strict=True))
+    other = np.arange(len(line)) >= len(one[0])
+    odd = np.bincount(line, ~other) % 2 + np.bincount(line, other) % 2 > 0  # through a corner
+    order = np.lexsort((height, line))
+    order = order[~odd[line[order]]]
+    within = np.cumsum([~other[order], other[order]], axis=1) % 2
+    step = np.diff(height[order], append=0.0)
+    return float((within[0] * within[1]) @ step / max(within[0] @ step, 1e-300))
+
+
+def _nesting(vertices, tri, shell, volume) -> tuple[np.ndarray, dict[int, int]]:
     """The depth of each shell (the shells around it) and the shell just around each one
-    of odd depth (the cavities of the solid of that shell)."""
-    v = vertices[tri]
-    own = np.split(np.argsort(shell, kind="stable"), np.cumsum(np.bincount(shell))[:-1])
-    lo, hi = (np.array([end(v[o], axis=(0, 1)) for o in own]) for end in (np.min, np.max))
-    size = (hi - lo).max(axis=1)
-    slack = 1e-6 * (size + np.abs(v).max())  # (the last digit of the numbers of a mesh file)
-    around = []
+    of odd depth (the cavities of the solid of that shell), from their signed volumes. A shell
+    is inside a larger one when more than half of its volume is, along lines through it: the
+    facets of round bodies that touch, or hardly miss one another, cross. One that is written
+    the same way round must be wholly in it, or nearly: it is a body sunk in the other if not.
+    Of two shells that fill nearly the same space, such as a ball and its cavity, the one
+    around the other is that whose corners reach farther, since facets cut round faces short
+    but not their corners."""
+    ends = np.cumsum(np.bincount(shell))
+    own = [slice(a, b) for a, b in zip([0, *ends[:-1]], ends, strict=True)]
+    tri = tri[np.argsort(shell, kind="stable")]  # shell by shell
+    lo, hi = (np.array([end(vertices[tri[o]], axis=(0, 1)) for o in own])
+              for end in (np.min, np.max))  # fmt: skip
+    margin = 0.05 * (hi - lo).max(axis=1)
+    size = np.abs(volume)
+    rank = np.argsort(np.argsort(size, kind="stable"))
+    # the lines follow the last axis of this frame, oblique to all those of the part
+    frame = np.array([[20, 9, 12], [-15, 12, 16], [0, -20, 15]]) / 25
+    corners = ((vertices - vertices.mean(axis=0)) @ frame)[tri]
+    low, high = corners[:, :, 0].min(axis=1), corners[:, :, 0].max(axis=1)
+    around: list[list[int]] = [[] for _ in own]
     for k, o in enumerate(own):
-        boxes = np.all((lo <= lo[k] + slack[k]) & (hi >= hi[k] - slack[k]), axis=1)
-        centres = v[o[:: max(1, len(o) // 32)]].mean(axis=1)
-        around.append([j for j in np.flatnonzero(boxes).tolist()
-                       if j != k and _inside(centres, vertices, tri[own[j]], size[k])])  # fmt: skip
+        near = np.all((lo <= lo[k] + margin[k]) & (hi >= hi[k] - margin[k]), axis=1)
+        near = np.flatnonzero(near & (rank > rank[k])).tolist()
+        lines = corners[o][:: max(1, (o.stop - o.start) // 32)].mean(axis=1)
+        crossings = {i: _crossings(lines, tri[own[i]], corners[own[i]], low[own[i]], high[own[i]])
+                     for i in ([k, *near] if near else [])}  # fmt: skip
+        for j in near:
+            share = _share(crossings[k], crossings[j])
+            inner, outer = k, j
+            if share * size[k] > 0.8 * size[j]:
+                centre = (np.minimum(lo[j], lo[k]) + np.maximum(hi[j], hi[k])) / 2
+                reach = {i: np.linalg.norm(vertices[tri[own[i]]] - centre, axis=2).max()
+                         for i in (j, k)}  # fmt: skip
+                if reach[k] > reach[j] * (1 + 1e-6):
+                    inner, outer = j, k
+            if share > (0.5 if volume[j] * volume[k] < 0 else 0.9):
+                around[inner].append(outer)
     depth = np.array([len(a) for a in around], dtype=np.int64)
     parent = {}
     for k in np.flatnonzero(depth % 2).tolist():
@@ -697,10 +723,11 @@ def _outwards(vertices: np.ndarray, triangles: np.ndarray, labels: np.ndarray) -
     if len(tri) == 0:
         return tri, np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64), {}
     shell = _shell_labels(tri, len(vertices))
-    depth, parent = _nesting(vertices, tri, shell)
-    v = vertices[tri]
+    v = vertices[tri]  # (from a corner of each shell: far from the origin too)
+    v = v - v[np.unique(shell, return_index=True)[1], 0][shell][:, None]
     six = np.einsum("ij,ij->i", v[:, 0], np.cross(v[:, 1], v[:, 2]))
-    volume = np.bincount(shell, weights=six, minlength=len(depth))
+    volume = np.bincount(shell, weights=six)
+    depth, parent = _nesting(vertices, tri, shell, volume)
     wanted = np.where(depth % 2 == 0, 1.0, -1.0)
     turn = (volume * wanted < 0)[shell]
     tri[turn] = tri[turn][:, [0, 2, 1]]

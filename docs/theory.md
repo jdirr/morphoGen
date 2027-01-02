@@ -23179,17 +23179,22 @@ verification), a product for each solid as gmsh 4 writes them.
 **The envelope.** The faces of the solids are triangulated (their largest triangle a
 thirtieth of the diagonal of the box, finer where they curve), each face consistently. The
 faces are oriented together by their shared edges: an edge runs once in each direction on a
-closed oriented surface, so that two faces whose triangles run along a shared edge in the same
-direction have opposite orientations, and a traversal of the graph of the faces flips them
-consistently. A connected shell is then turned outwards when its signed volume
+closed oriented surface, so that two faces whose triangles run along a shared edge in the
+same direction have opposite orientations, and a traversal of the graph of the faces flips
+them consistently. A connected shell is then turned outwards when its signed volume
 $\tfrac16\sum_k a_k\cdot(b_k\times c_k)$ is negative, and the shells nested inside another
-(an odd number of shells around them, by the parity of the crossings of a ray) are the
-cavities of its solid, turned inwards of themselves. A triangle mesh (STL, OBJ, PLY, OFF,
-3MF, 3DM) is oriented the same way, triangle by triangle; its faces are the pieces of its
-surface between its edges of dihedral angle above `angle`, split where a piece could not be
-parametrized for remeshing, each outer shell a solid with the shells inside it as cavities.
-Every face of the boundary keeps its number at each reading of the same file with the same
-options, which the boundary conditions name.
+(an odd number of shells around them) are the cavities of its solid, turned inwards of
+themselves. A shell is inside a larger one when more than half of its volume is, by the
+parity of the crossings of up to 63 lines through it: the facets of round bodies that touch,
+or nearly, cross, and none of their corners tells. Two shells written the same way round ask
+for 90 %, so that a body sunk in another is no cavity. Of two shells that fill nearly the
+same space, such as a ball and its cavity, the one around the other is that whose corners
+reach farther, since facets cut round faces short but not their corners. A triangle mesh
+(STL, OBJ, PLY, OFF, 3MF, 3DM) is oriented the same way, triangle by triangle; its faces are
+the pieces of its surface between its edges of dihedral angle above `angle`, split where a
+piece could not be parametrized for remeshing, each outer shell a solid with the shells
+inside it as cavities. Every face of the boundary keeps its number at each reading of the
+same file with the same options, which the boundary conditions name.
 
 **Meshes.** gmsh meshes the solids by tetrahedra (Delaunay, then improved by its
 optimizers, the slivers removed), of size `size` at most and refined to `curvature`
@@ -23220,7 +23225,8 @@ inside, their tetrahedra conforming; the plate meshed by 10-node elements at its
 1e-5, each CAD face covered by the faces of the elements at its area (the sides exactly, the
 hole to 1e-4), the boundary closed (its vector areas summing to zero, their first moment the
 volume); an STL box and a box with a cavity, read with their faces and meshed with the cavity
-left out; a CATPart and an sldprt converted by fake automation objects, the other formats
+left out; ribs, blocks, pins, balls and hollow balls whose facets touch or cross those around
+them; a CATPart and an sldprt converted by fake automation objects, the other formats
 refused with what to do.
 
 ## 201. Structures with the homogenized behaviour of an architecture (`structures`)
