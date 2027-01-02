@@ -11562,6 +11562,7 @@ morphogen.optimization.solid_parts.cad.Blank.implicit_tree(self, depth=0.0)
 morphogen.optimization.solid_parts.cad.Blank.level_set_at(self, points, reach=inf)
 morphogen.optimization.solid_parts.cad.Blank.surface(self, size, mesher='auto')
 morphogen.optimization.solid_parts.cad.CLEAR
+morphogen.optimization.solid_parts.cad.FAR
 morphogen.optimization.solid_parts.cad.FINEST
 morphogen.optimization.solid_parts.cad.SKIN
 morphogen.optimization.solid_parts.cad.write_design(design, path, *, size=None, skin=None, fillet=0.0, least=0.0, iron=False, joined=(), mesher='auto', unit='millimeter')

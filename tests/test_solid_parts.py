@@ -1212,8 +1212,72 @@ def test_a_thin_piece_of_a_design_is_kept_in_its_cad_body():
         block, *deck = [(3, occ.addBox(*box)) for box in boxes]
         deck = occ.fuse(deck[:1], deck[1:])[0]
         crumb = (3, occ.addBox(86.2, 5, 5, 0.2, 2, 2))
-        kept = _held(session, [block, *deck, crumb], [body], 1.0)
+        kept = _held(session, [block, *deck, crumb], [body], 1.0, np.zeros(3))
     assert kept == [block, *deck]
+
+
+def test_the_small_support_of_a_large_piece_is_seen():
+    """Two plates on a table, held across it on one voxel of each: one of 800 and 800."""
+    pytest.importorskip("gmsh")
+    from morphogen.io.cad import _session
+    from morphogen.optimization.solid_parts.cad import _held
+
+    pins = [{"type": "fixed", "components": ["x", "y"], "plane": {"z": "min"},
+             "box": [[x, 19, 0], [x + 1, 20, 0]]} for x in (19, 60)]  # fmt: skip
+    part = SolidPart((81, 20, 2), (81, 20, 2), [
+        {"type": "fixed", "components": ["z"], "plane": {"z": "min"}}, *pins,
+        {"type": "force", "plane": {"z": "max"}, "value": [0, 0, -1]},
+    ], young=1.0, poisson=0.3, zones=[{"type": "void", "box": [[40, -1, -1], [41, 21, 3]]}],
+    )  # fmt: skip
+    body = SimpleNamespace(part=part, design=SimpleNamespace(layout=part.inside))
+    with _session("plates") as session:
+        plates = [(3, session.gmsh.model.occ.addBox(x, 0, 0, 40, 20, 2)) for x in (0, 41)]
+        assert _held(session, plates, [body], 1.0, np.zeros(3)) == plates
+
+
+def test_a_block_cut_in_two_by_two_zones_that_overlap(tmp_path):
+    """Triangles of its rough part near the edges of both, which the CAD kernel cuts."""
+    pytest.importorskip("gmsh")
+    from morphogen.io.cad import read_cad
+    from morphogen.optimization.solid_parts.cad import write_design
+
+    slots = [[[6.11, -1, 2.9], [6.91, 6, 8]], [[5.65, -1, -1], [6.45, 6, 8]]]
+    part = SolidPart((15, 5, 7), (15, 5, 7), [
+        {"type": "fixed", "plane": {"z": "min"}},
+        {"type": "force", "plane": {"z": "max"}, "value": [0, 0, 1]},
+    ], young=1.0, poisson=0.3, zones=[{"type": "void", "box": b} for b in slots])  # fmt: skip
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0}))
+    body = read_cad(write_design(design, tmp_path / "a.step", mesher="stuffing"), unit="millimeter")
+    assert sorted(s.volume for s in body.solids) == pytest.approx(
+        [5.65 * 35, (15 - 6.45) * 35 - 0.46 * 5 * 4.1])  # fmt: skip
+
+
+def test_solids_larger_than_their_design_are_refused(tmp_path, monkeypatch, caplog):
+    """A failure of the CAD kernel: refused, and another size of triangles for a final shape."""
+    pytest.importorskip("gmsh")
+    from morphogen.optimization.solid_parts import cad
+    from morphogen.optimization.solid_parts.shape import shape_design
+
+    part = SolidPart((12, 3, 3), (12, 3, 3), [{"type": "fixed", "plane": {"x": "min"}}],
+                     young=70e3, poisson=0.3, density=2.7e-9,
+                     cases={"weight": [{"type": "gravity", "value": [0, 0, -9810]}]})  # fmt: skip
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0}))
+    cut, sizes = cad._cut_body, []
+
+    def failed(session, *args, size, **options):
+        sizes.append(size)
+        if size > 0.95:
+            return [(3, session.gmsh.model.occ.addBox(-1, -1, -1, 14, 5, 5))]
+        return cut(session, *args, size=size, **options)
+
+    monkeypatch.setattr(cad, "_cut_body", failed)
+    with pytest.raises(ValueError, match="solids of 350 mm³ for a design in 108 mm³; another size"):
+        cad.write_design(design, tmp_path / "a.step", size=1.0, mesher="stuffing")
+    shape = shape_design(design, tmp_path / "b.step", limits=1.0, rounds=0, element=1.5,
+                         mesher="stuffing")  # fmt: skip
+    assert sizes == pytest.approx([1.0, 1.0, 0.9])
+    assert shape.mass == pytest.approx(2.7e-9 * 108)
+    assert "the body in triangles of 1 is left: the CAD kernel failed" in caplog.text
 
 
 def test_what_a_slot_thinner_than_a_voxel_cuts_off_is_left_out(tmp_path, caplog):
@@ -1760,7 +1824,7 @@ def drilled(folder, origin, unit):
 
 @pytest.mark.parametrize("origin, unit", [
     ((0, 0, 0), "millimeter"), ((-900, 1700, 2000), "millimeter"), ((0, 0, 0), "meter"),
-    ((60, 0, -80), "inch"),
+    ((60, 0, -80), "inch"), ((1e5, -3e4, 2e5), "millimeter"),
 ])  # fmt: skip
 def test_the_cad_body_is_the_same_wherever_its_box_stands_and_in_any_unit(tmp_path, origin, unit):
     pytest.importorskip("gmsh")
@@ -1867,9 +1931,14 @@ def test_corners_close_to_a_tool_are_moved_into_it():
     x = np.array([[2.05, 0, 3], [1.95, 0, 3], [0.5, 0, 0.02], [2.05, 0, -0.05], [2.3, 0, 3],
                   [0, 0, 1.0]])  # fmt: skip
     y = _cleared(x, [tool], 0.1)
-    assert y[:4] == pytest.approx(np.array([[1.9, 0, 3], [1.9, 0, 3], [0.5, 0, 0.1],
-                                            [1.9, 0, 0.1]]), abs=1e-6)  # fmt: skip
+    # those less than 0.1 from it on each side are 0.1 to 0.2 in it, in the same order
+    assert y[:4] == pytest.approx(np.array([[1.875, 0, 3], [1.825, 0, 3], [0.5, 0, 0.16],
+                                            [1.875, 0, 0.125]]), abs=1e-6)  # fmt: skip
     assert (y[4:] == x[4:]).all()
+    # a triangle whose corners are all near the edge of the tool keeps an area
+    x = np.array([[2.05, 0, 0.05], [1.98, 0, 0.02], [2.02, 0, -0.06]])
+    (a, b, c), (d, e, f) = x, _cleared(x, [tool], 0.1)
+    assert np.cross(e - d, f - d) == pytest.approx(np.cross(b - a, c - a) / 4, rel=1e-3)
 
 
 def test_the_cad_body_of_two_parts_joined_by_a_link_and_its_fillets(tmp_path):
