@@ -801,8 +801,13 @@ def write_radioss(
         if loading.kind == "blast":
             segments = loaded_segments(kind, elements, nodes, upper_nodes, axis)
             if not len(segments):
+                bare = (
+                    "; face sheets take the pressure (the model sandwich)"
+                    if kind == "shell"
+                    else ""
+                )
                 raise ValueError(f"no element has a face on the upper face normal to {AXES[axis]}: "
-                                 "nothing to load")  # fmt: skip
+                                 f"nothing to load{bare}")  # fmt: skip
             middle = 0.5 * (lower + upper)
             middle[axis] = upper[axis]
             source = middle.copy()

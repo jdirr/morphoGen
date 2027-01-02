@@ -271,6 +271,15 @@ def test_segments_of_every_element():
             assert np.allclose(normals.sum(axis=0), area * np.eye(3)[axis])
 
 
+def test_a_bare_core_has_no_face_to_load(tmp_path):
+    lattice = _lattice()
+    mesh = shell_mesh(lattice.generate(lattice.cell_domain(1), seed=0), 2.0)
+    loading = ExplicitLoading.of_blast(BlastWave(0.1, 0.12), MM, axis="z", duration=1e-3)
+    material = dynamics.ExplicitMaterial.from_config(ALUMINIUM)
+    with pytest.raises(ValueError, match="nothing to load; face sheets take the pressure"):
+        io.write_radioss(tmp_path, mesh, {1: material}, loading, name="bare")
+
+
 def test_inputs_of_a_blast(tmp_path):
     mesh = shell_mesh(_sandwich(), 2.0)
     materials = dict.fromkeys((1, 2, 3), dynamics.ExplicitMaterial.from_config(ALUMINIUM))

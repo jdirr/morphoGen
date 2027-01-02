@@ -215,7 +215,8 @@ morphogen blast --charge 0.1 --distance 0.12 --size 0.1425 0.1425 --faces 2e-3 2
 **With OpenRadioss**, the loading `blast` puts on the upper face the pressure of a `charge` above its
 middle (`/LOAD/PBLAST`) or a uniform `pulse`. The lateral faces are clamped (`support="edges"`, a panel), or the
 lower face is held (`"base"`, a block). The `duration` has to be given: one or two ms for panels of some
-hundred mm.
+hundred mm. A core of shells alone meets that face by the edges of its walls and is refused: put face sheets on it
+(the model `sandwich`).
 
 ```python
 from morphogen.dynamics import ExplicitLoading

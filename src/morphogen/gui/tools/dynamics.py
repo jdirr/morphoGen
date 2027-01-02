@@ -634,7 +634,10 @@ def _report(ctx, result, *, title: str, extra: dict, video: bool = False) -> dic
                 ctx,
                 columns,
                 "curves",
-                "curves of the run (nominal strain and stress "
+                "curves of the run (deflections along the blow and speeds of the middles of the "
+                "faces)"
+                if "deflection_front" in c
+                else "curves of the run (nominal strain and stress "
                 "of the faces; E and S in morphoGen's components, MPa)",
             )
         )

@@ -329,6 +329,7 @@ def test_blast_on_the_shells_of_a_panel(session, tmp_path):
     assert front > values["final deflection, back face (mm)"] > 0
     assert values["largest speed, loaded face (m/s)"] > 0
     curves = next(t for t in result["tables"] if "curves" in t["title"])
+    assert "deflections" in curves["title"]
     assert {"time (ms)", "deflection_front (mm)", "speed_back (m/s)"} <= set(curves["columns"])
     import json
 

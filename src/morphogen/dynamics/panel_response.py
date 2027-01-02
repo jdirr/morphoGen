@@ -38,9 +38,9 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 #: The yield loci of a section in tension N and bending M: ``exact``, that of its layers (two
-#: thin faces: |M|/M0 + |N|/N0 = 1; a solid plate: |M|/M0 + (N/N0)² = 1); ``circumscribed``, M0
-#: and N0 at once (the smallest deflection), and ``inscribed``, half of each at once (the
-#: largest), the bounds of Fleck & Deshpande
+#: thin faces: ``|M|/M0 + |N|/N0 = 1``; a solid plate: ``|M|/M0 + (N/N0)² = 1``);
+#: ``circumscribed``, M0 and N0 at once (the smallest deflection), and ``inscribed``, half of
+#: each at once (the largest), the bounds of Fleck & Deshpande
 LOCI = ("exact", "circumscribed", "inscribed")
 #: The models of the crushing of the core: with the inertia of the core (a shock), or its
 #: quasi-static crushing stress alone

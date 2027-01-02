@@ -885,6 +885,17 @@ geometry key
   mirrors of the sheet ([kirigami sheets](kirigami.md), §1; [theory notes](theory.md),
   §213).
 
+folded core
+  A core of a sandwich whose walls zigzag along the axis of its cells, as in an origami honeycomb: the
+  sections of a lattice of walls move back and forth in its plane (`folded_lattice`;
+  [theory notes](theory.md), §507). Crossing its strips with the same strips turned by a quarter gives an
+  orthogonal core (`crossed_lattice`).
+
+reflected impulse
+  The integral over time of the pressure of a blast wave on a rigid wall that stops it, per unit area
+  (`BlastWave`; [theory notes](theory.md), §505). When the pulse is much shorter than the response of a panel,
+  it alone sets the panel in motion (`panel_response`, §506).
+
 Kirchhoff-Love shell
   A thin shell whose strains are those of its deformed surface: the Green-Lagrange
   strain of the surface and its curvature measured with the normal of the deformed
