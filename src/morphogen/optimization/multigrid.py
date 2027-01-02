@@ -846,13 +846,17 @@ class GridStiffness:
     def solve(self, b, start=None, *, tolerance: float = 1e-8, maxiter: int = 1000) -> np.ndarray:
         """``K x = b`` to a relative residual ``tolerance``, from ``start``."""
         b = np.where(self.free, np.asarray(b, dtype=float), 0.0)
-        x = np.zeros_like(b) if start is None else np.where(self.free, start, 0.0)
-        r = b - self.product(x)
         size = float(np.linalg.norm(b))
         there = np.einsum("npp->np", self.inverses[0]) > 0.0  # (nothing moves elsewhere)
         if float(np.linalg.norm(b * ~there)) > max(tolerance, ACCEPTED) * size:
             raise RuntimeError("a load on nodes without stiffness: does the material reach it?")
-        self.iterations = 0
+        b, self.iterations = b * there, 0
+        if size == 0.0:
+            return b
+        x = np.zeros_like(b) if start is None else np.where(self.free, start, 0.0)
+        r = b - self.product(x)
+        if float(np.linalg.norm(r)) > FAR * size:  # (its round-off would outweigh the solution)
+            x, r = np.zeros_like(b), b.copy()
         p, old, best, kept, since = None, 0.0, np.inf, x, 0
         while True:
             error = float(np.linalg.norm(r))

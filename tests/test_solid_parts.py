@@ -310,6 +310,40 @@ def test_a_part_that_its_supports_leave_free():
         assert bar(load, free=False)[0].solve(one, one).compliances[0] > 0.0
 
 
+def test_loads_of_zero_or_far_from_that_of_the_start():
+    """A sweep that passes by zero, each solution started from that under 10 N."""
+
+    def along(force):
+        ends = {"type": "force", "plane": {"x": "max"}, "value": [0, force, 0]}
+        return [{"type": "fixed", "plane": {"x": "min"}}, ends]  # fmt: skip
+
+    size, shape = (40.0, 6.0, 3.0), (40, 6, 3)
+    part, one = block(size, shape, along(10.0))
+    first = part.solve(one, one)
+    for force in (-10.0, 1e-3, 1e-9, 2.2e-16, 0.0):
+        part, _ = block(size, shape, along(force))
+        state = part.solve(one, one, start=first)
+        assert state.compliances[0] == pytest.approx(
+            first.compliances[0] * (force / 10.0) ** 2, rel=1e-8, abs=0.0
+        )
+    assert state.iterations["cases"] == [0] and not state.displacements.any()
+
+
+def test_the_millionth_part_of_a_load_on_empty_voxels():
+    part = cantilever((16, 4, 4), (16.0, 4.0, 4.0))
+    layout = np.ones(part.shape)
+    layout[12:] = 0.0
+    solver = part.stiffness.update(layout.ravel())
+    x, load = part.nodes[:, 0], np.zeros((part.n_nodes, 3))
+    load[x == 12.0, 2] = 1.0 / 25.0
+    expected = solver.solve(load)
+    load[x == 16.0, 2] = 1e-6 / 25.0
+    assert solver.solve(load) == pytest.approx(expected, abs=1e-7 * np.abs(expected).max())
+    load[x == 16.0, 2] = 1e-3 / 25.0
+    with pytest.raises(RuntimeError, match="a load on nodes without stiffness"):
+        solver.solve(load)
+
+
 def test_modes_without_a_density_are_refused():
     """Its carried mass alone would give a part three modes at most."""
     part = cantilever((8, 2, 2), (8.0, 2.0, 2.0), density=0.0, conditions=[
