@@ -46164,9 +46164,14 @@ another estimate, a modulus or a bound held by a share $1 - p$ of the parts of $
 linear programs on the influences, in a trust region on the shares. The standard deviation has
 an infinite slope at a single crystal, where it vanishes, and the first programs stopped there;
 it is softened, $\sqrt{s^2 + d^2}$, with $d$ a tenth, a hundredth, then a thousandth of the
-property. On 400 orientations of copper, the largest mean $C_{11}$ with a bound on $C_{22}$
-held by 99 % of the parts of 30, 100 or 1000 grains is that of a scan of the whole problem
-within $4\cdot10^{-5}$.
+property (of its bound or of what one orientation makes of it, where they are larger: a coupling
+may be zero in the mean). Its slopes count those of the influences themselves with the shares, by
+differences along the shares $w_i I_i$. A step is judged by the objective, in shares of its value,
+less ten times what its bounds miss, in shares of theirs, or twice the price that the program gives
+them where that is more: a heavier penalty refuses every step along a curved bound, and stops short
+of the optimum. On 400 orientations of copper, the largest mean $C_{11}$
+with a bound on $C_{22}$ held by 99 % of the parts of 30, 100 or 1000 grains is that of a scan
+of the whole problem within $4\cdot10^{-5}$.
 
 *Limits.* Orientations independent of one another and of the sizes of the grains: no clusters
 of close orientations, no twins. The first order in $1/N$, for some tens of grains and more.

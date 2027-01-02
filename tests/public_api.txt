@@ -4341,6 +4341,7 @@ morphogen.homogenization.strands.screw(strain, length)
 morphogen.homogenization.strands.strand_cell(layers, materials, length=None, **kwargs)
 morphogen.homogenization.strands.strand_mechanics(layers, materials, *, length=None, friction=0.0, tension=0.0001, elements_per_lay=24, contact_stiffness=1.0, curvature=None, steps=10, cycle=False, progress=None)
 morphogen.homogenization.strands.thin_rod_strand(geometry, materials)
+morphogen.homogenization.texture_scatter.PENALTY
 morphogen.homogenization.texture_scatter.SCHEMES
 morphogen.homogenization.texture_scatter.TextureDesign(shares, weights, scatter, value, properties, feasible, programs)
 morphogen.homogenization.texture_scatter.TextureDesign.stiffness
@@ -4349,7 +4350,7 @@ morphogen.homogenization.texture_scatter.TextureScatter.covariance(self, grains)
 morphogen.homogenization.texture_scatter.TextureScatter.grains_for(self, name, error)
 morphogen.homogenization.texture_scatter.TextureScatter.property(self, name)
 morphogen.homogenization.texture_scatter.TextureScatter.std(self, grains)
-morphogen.homogenization.texture_scatter.design_texture(stiffnesses, objective, bounds=None, *, maximize=True, components=None, scheme='self-consistent', grains=None, failure=0.01, start=None, aspect=1.0, axis=2, nodes=(8, 32), max_programs=60, tol=1e-06)
+morphogen.homogenization.texture_scatter.design_texture(stiffnesses, objective, bounds=None, *, maximize=True, components=None, scheme='self-consistent', grains=None, failure=0.01, start=None, aspect=1.0, axis=2, nodes=(8, 32), max_programs=300, tol=1e-06)
 morphogen.homogenization.texture_scatter.effective_grains(volumes)
 morphogen.homogenization.texture_scatter.product_covariance(mean_a, cov_a, mean_p, cov_p=None)
 morphogen.homogenization.texture_scatter.property_of(stiffness, name)

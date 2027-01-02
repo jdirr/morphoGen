@@ -126,6 +126,11 @@ def test_the_closure_of_two_components(grains):
     edges = np.roll(corners, -1, axis=0) - corners
     side = edges[:, 0] * (point - corners)[:, 1] - edges[:, 1] * (point - corners)[:, 0]
     assert np.all(side >= -1e-9)
+    # C12 - C66 is the same in every orientation of a cubic crystal: a segment, and its two ends
+    ends, index = texture_closure(grains, "C12", "C66")
+    assert sorted(index) == sorted((np.argmin(grains[:, 0, 1]), np.argmax(grains[:, 0, 1])))
+    assert np.ptp(ends[:, 0] - ends[:, 1]) < 1e-9 * COPPER[0, 0]
+    assert len(texture_closure(grains[:1], "C11", "C22")[0]) == 1
 
 
 @pytest.mark.parametrize(("bound", "count"), [(224.0, 30), (228.0, 30), (228.0, 1000)])
@@ -146,6 +151,74 @@ def test_the_texture_of_parts_of_few_grains_is_the_global_optimum(grains, bound,
     assert d.value == pytest.approx(best, rel=3e-3)
     mean, sd = d.properties["C22"]
     assert mean + ndtri(0.01) * sd >= bound * (1.0 - 1e-5)
+
+
+@pytest.mark.parametrize("scheme, count", [("voigt", 20), ("voigt", 100), ("hill", 20)])
+def test_the_texture_of_parts_of_few_grains_is_a_local_optimum(grains, scheme, count):
+    """A modulus held in 95 % of the parts: no small change of the shares that keeps it raises the
+    objective, along slopes measured by differences."""
+    c, n, bound = grains[:40], 40, 135.0
+    options = {"scheme": scheme, "grains": count, "failure": 0.05}
+    d = design_texture(c, "G12", {"E1": (bound, None)}, **options)
+    assert d.feasible
+
+    def told(x):
+        law = texture_scatter(c, x, scheme=scheme)
+        mean, one = law.property("E1")
+        return np.array([law.property("G12")[0], mean + ndtri(0.05) * one / math.sqrt(count)])
+
+    x, e, step = d.weights, 1e-5, 2e-3
+    here = told(x)
+    slope = np.array([(told((1 - e) * x + e * np.eye(n)[i]) - here) / e for i in range(n)])
+    r = linprog(np.r_[-slope[:, 0], slope[:, 0]], b_ub=[step, here[1] - bound],
+                A_ub=np.vstack([np.ones(2 * n), np.r_[-slope[:, 1], slope[:, 1]]]),
+                A_eq=np.r_[np.ones(n), -np.ones(n)][None], b_eq=[0.0],
+                bounds=[(0, None)] * n + [(0, v) for v in x])  # fmt: skip
+    assert r.status == 0 and -r.fun < 5e-5 * here[0]
+
+
+@pytest.mark.parametrize("high", [None, 0.0])
+@pytest.mark.parametrize("objective, held", [("C11", "C16"), ("C11", "C34"), ("C26", "C34")])
+def test_couplings_that_are_zero_in_the_mean(grains, objective, held, high):
+    """Bounds of zero, and an objective near it, such as the couplings of a mean: Voigt's mean
+    without grains is linear in the shares, and the linear program gives the optimum."""
+    d = design_texture(grains, objective, {held: (0.0, high)}, scheme="voigt")
+    p, q = (np.array([property_of(x, k) for x in grains]) for k in (objective, held))
+    r = linprog(-p, A_ub=np.array([-q, q])[: 1 if high is None else 2],
+                b_ub=np.zeros(1 if high is None else 2), A_eq=np.ones((1, len(p))),
+                b_eq=[1.0])  # fmt: skip
+    assert d.feasible and d.value == pytest.approx(-r.fun, rel=1e-5)
+
+
+def test_a_coupling_that_the_symmetry_of_the_sample_cancels():
+    """Components of four orientations, images of one another by the two-fold axes: their C16 is
+    zero to round-off, and to ask for zero asks for nothing."""
+    g = Rotation.random(30, random_state=0).as_matrix()
+    axes = ((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1))
+    c = rotate_stiffness(COPPER, matrix_to_euler(np.concatenate([g @ np.diag(d) for d in axes])))
+    mix = np.tile(np.eye(30), 4) / 4.0
+    assert np.abs(np.einsum("mn,n->m", mix, c[:, 0, 5])).max() < 1e-12 < np.abs(c[:, 0, 5]).max()
+    free = design_texture(c, "C11", {"C22": (200.0, None)}, components=mix, scheme="voigt")
+    held = {"C22": (200.0, None), "C16": (0.0, 0.0)}
+    d = design_texture(c, "C11", held, components=mix, scheme="voigt")
+    assert d.feasible and d.value == pytest.approx(free.value, rel=1e-6)
+
+
+def test_a_bound_just_below_a_property_without_scatter(grains):
+    """Every texture of a cubic crystal has the same bulk modulus, 137.0667 GPa, in every grain:
+    a bound of 137.05 holds in parts of any number of grains."""
+    d = design_texture(grains, "C11", {"K": (137.05, None)}, scheme="voigt", grains=30)
+    assert d.feasible and d.properties["K"] == pytest.approx((137.0 + 1.0 / 15.0, 0.0), abs=1e-9)
+
+
+def test_bounds_that_take_many_programs(grains, caplog):
+    """Two Young's moduli that a texture can have at once: found within the programs allowed by
+    default, and a warning where they are too few."""
+    bounds = {"E2": (153.6, None), "E3": (150.0, None)}
+    d = design_texture(grains, "G12", bounds, scheme="voigt")
+    assert d.feasible and d.value == pytest.approx(67.3567, rel=1e-4) and not caplog.text
+    d = design_texture(grains, "G12", bounds, scheme="voigt", max_programs=20)
+    assert not d.feasible and "raise max_programs" in caplog.text
 
 
 def test_a_self_consistent_texture(grains):

@@ -48,7 +48,8 @@ bounds held by the means, or by a share of the parts of ``N`` grains (the mean l
 standard deviations, ``beta`` the normal quantile of that share): a sequence of linear
 programs on the influences, in a trust region on the shares. The standard deviation ``s``
 has an infinite slope at the single crystals, where it vanishes: the programs take
-``sqrt(s^2 + d^2)``, ``d`` a tenth, a hundredth, then a thousandth of the property.
+``sqrt(s^2 + d^2)``, ``d`` a tenth, a hundredth, then a thousandth of the property (of the
+bound or of what one orientation makes of the property where they are larger).
 
 Limits: orientations independent of one another and of the sizes of the grains (no clusters
 of close orientations); the first order in ``1 / N`` (``N`` above some tens of grains); the
@@ -57,6 +58,7 @@ estimates know nothing of the arrangement of the grains, which adds a scatter of
 
 from __future__ import annotations
 
+import logging
 import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -73,8 +75,13 @@ from morphogen.homogenization.polycrystal import (
     to_mandel,
 )
 
+log = logging.getLogger("morphogen")
+
 #: The estimates of the stiffness of an aggregate
 SCHEMES = ("voigt", "reuss", "hill", "self-consistent")
+#: What a missed bound costs in the programs of :func:`design_texture`, in the scales of the
+#: objective and of the bound: more than any gain that it allows
+PENALTY = 1e4
 _UPPER = np.triu_indices(6)
 
 
@@ -280,6 +287,13 @@ def texture_closure(stiffnesses, first: str, second: str) -> tuple[np.ndarray, n
         if not (len(name) == 3 and name[0] == "C" and name[1:].isdigit()):
             raise ValueError("texture_closure: components 'C11' ... 'C66'")
     points = np.array([[property_of(x, first), property_of(x, second)] for x in c])
+    middle = points.mean(axis=0)
+    _, spread, along = np.linalg.svd(points - middle, full_matrices=False)
+    if spread[-1] <= 1e-9 * max(np.abs(points).max() * math.sqrt(len(points)), 1e-300):
+        # the crystal ties the two components, such as C12 and C66 of a cubic one: a segment
+        reach = (points - middle) @ along[0]
+        ends = np.unique([int(np.argmin(reach)), int(np.argmax(reach))])
+        return points[ends], ends
     hull = ConvexHull(points)
     return points[hull.vertices], hull.vertices
 
@@ -308,7 +322,7 @@ def design_texture(stiffnesses, objective: str | Callable, bounds: Mapping | Non
                    maximize: bool = True, components=None, scheme: str = "self-consistent",
                    grains: float | None = None, failure: float = 0.01, start=None,
                    aspect: float = 1.0, axis: int = 2, nodes: tuple[int, int] = (8, 32),
-                   max_programs: int = 60, tol: float = 1e-6) -> TextureDesign:  # fmt: skip
+                   max_programs: int = 300, tol: float = 1e-6) -> TextureDesign:  # fmt: skip
     """The texture whose ``objective`` (a property of :func:`property_of`) is the largest, or
     the smallest, under ``bounds`` (``{property: (low, high)}``, None for no bound).
 
@@ -317,8 +331,10 @@ def design_texture(stiffnesses, objective: str | Callable, bounds: Mapping | Non
     of the sample), default the orientations themselves. ``scheme``: see
     :func:`texture_scatter`. ``grains``: each bound is then missed by a share ``failure`` of
     the parts of so many grains, otherwise it is that of the mean. ``start``: the shares to
-    start from (default: equal). A local optimum for the nonlinear estimates; the optimum
-    for Voigt's mean and its components without ``grains``."""
+    start from (default: equal). ``max_programs``: the linear programs of each of the three
+    stages (of the only one without ``grains``); a warning tells when a bound is still missed
+    after them. A local optimum for the nonlinear estimates; the optimum for Voigt's mean and
+    its components without ``grains``."""
     c = np.asarray(stiffnesses, dtype=float).reshape(-1, 6, 6)
     mix = np.eye(len(c)) if components is None else np.atleast_2d(np.asarray(components, float))
     if mix.shape[1] != len(c) or np.any(mix < 0.0) or np.any(mix.sum(axis=1) <= 0.0):
@@ -338,41 +354,49 @@ def design_texture(stiffnesses, objective: str | Callable, bounds: Mapping | Non
     sense = 1.0 if maximize else -1.0
     options = dict(scheme=scheme, aspect=aspect, axis=axis, nodes=nodes)
 
+    def influences(law, name):
+        return np.einsum("ij,nij->n", _gradient(law.stiffness, name), law.influences)
+
     def state(x, soft):
         """The estimate, the objective and the margins at the shares ``x``, with their
-        derivatives by the share of each component."""
+        derivatives by the share of each component, and the margins that are not softened."""
         law = texture_scatter(c, x @ mix, **options)
-        pull = np.einsum("ij,nij->n", _gradient(law.stiffness, objective), law.influences)
+        w, pull = law.weights, influences(law, objective)
         value = property_of(law.stiffness, objective)
         margins, slopes = np.empty(len(limits)), np.empty((len(limits), len(mix)))
+        kept = np.empty(len(limits))
         for k, (name, sign, b) in enumerate(limits):
-            i = np.einsum("ij,nij->n", _gradient(law.stiffness, name), law.influences)
-            q = property_of(law.stiffness, name)
-            scale = max(abs(b), abs(q), 1e-300)
-            sd = math.sqrt(float(law.weights @ i**2) + (soft * scale) ** 2)
+            i = influences(law, name)
+            q, variance = property_of(law.stiffness, name), float(w @ i**2)
+            # (a property near zero, such as a coupling: what one orientation makes of it)
+            scale = max(abs(b), abs(q), float(np.abs(i).max()), 1e-300)
+            sd = math.sqrt(variance + (soft * scale) ** 2)
             margins[k] = (sign * (q - b) - beta * sd) / scale
-            # the derivative of the variance, at fixed influences
-            gain = i**2 - float(law.weights @ i**2)
-            spread = gain / (2.0 * sd) if beta else 0.0 * gain
-            slopes[k] = mix @ (sign * i - beta * spread) / scale
-        return law, value, sense * (mix @ pull), margins, slopes
+            kept[k] = (sign * (q - b) - beta * math.sqrt(variance)) / scale
+            slopes[k] = mix @ (sign * i) / scale
+            if beta and i.any():
+                # the derivative of the variance: that of the influences too, which is the
+                # derivative of all of them along the shares w i (a second derivative of q)
+                e = 1e-4 / float(np.abs(i).max())
+                up, down = (influences(texture_scatter(c, w * (1.0 + s * i), **options), name)
+                            for s in (e, -e))  # fmt: skip
+                gain = i**2 + variance + (up - down) / e
+                slopes[k] -= beta * (mix @ gain) / (2.0 * sd * scale)
+        return law, value, sense * (mix @ pull), margins, slopes, kept
 
     m, k = len(mix), len(limits)
     x = _shares(start, m)
     programs = 0
     for soft in (0.1, 0.01, 1e-3) if beta else (0.0,):
         now = state(x, soft)
-        unit = max(abs(now[1]), 1e-300)
-
-        def merit(found, unit=unit):
-            return sense * found[1] / unit - 100.0 * float(np.maximum(-found[3], 0.0).sum())
+        unit = max(abs(now[1]), float(np.abs(now[2]).max()), 1e-300)
 
         radius, tried = 2.0, 0
         while tried < int(max_programs) and radius > tol:
             tried += 1
             # the shares x + u - v, a slack for each bound
-            _, _, pull, margins, slopes = now
-            cost = np.r_[-pull / unit, pull / unit, np.full(k, 100.0)]
+            _, _, pull, margins, slopes, _ = now
+            cost = np.r_[-pull / unit, pull / unit, np.full(k, PENALTY)]
             rows = np.block(
                 [[np.ones((1, 2 * m)), np.zeros((1, k))], [-slopes, slopes, -np.eye(k)]]
             )
@@ -382,14 +406,24 @@ def design_texture(stiffnesses, objective: str | Callable, bounds: Mapping | Non
                         method="highs")  # fmt: skip
             if r.status != 0:
                 break
-            foreseen = 100.0 * float(np.maximum(-margins, 0.0).sum()) - float(cost @ r.x)
+            # a step is judged by what its bounds are worth to the objective (the prices of the
+            # program): the cost of the slacks would refuse the steps along a curved bound
+            price = -2.0 * float(np.min(r.ineqlin.marginals[1:], initial=0.0))
+            price = min(max(price, 10.0), PENALTY)
+
+            def merit(value, margins, unit=unit, price=price):
+                return sense * value / unit - price * float(np.maximum(-margins, 0.0).sum())
+
+            step = r.x[:m] - r.x[m : 2 * m]
+            less = float(np.maximum(-margins, 0.0).sum() - r.x[2 * m :].sum())
+            foreseen = float(pull @ step) / unit + price * less
             if foreseen < 0.01 * tol:
                 break
-            trial = np.maximum(x + r.x[:m] - r.x[m : 2 * m], 0.0)
+            trial = np.maximum(x + step, 0.0)
             trial[trial < 1e-12] = 0.0
             trial /= trial.sum()
             found = state(trial, soft)
-            gain = merit(found) - merit(now)
+            gain = merit(found[1], found[3]) - merit(now[1], margins)
             if gain > 0.1 * foreseen:
                 x, now = trial, found
             if gain > 0.75 * foreseen:
@@ -397,13 +431,16 @@ def design_texture(stiffnesses, objective: str | Callable, bounds: Mapping | Non
             elif gain < 0.25 * foreseen:
                 radius *= 0.25
         programs += tried
-    law, value, _, margins, _ = now
+    law, value, *_, kept = now
     many = 1.0 if grains is None else math.sqrt(float(grains))
     properties = {}
     for name in dict.fromkeys(k for k, _, _ in limits):
         mean, one = law.property(name)
         properties[name] = (mean, one / many if grains is not None else 0.0)
-    ok = bool(np.all(margins >= -1e-6))
+    ok = bool(np.all(kept >= -1e-6))
+    if not ok and tried >= int(max_programs):
+        log.warning("design_texture: a bound is still missed by %.1e of its scale after %d "
+                       "linear programs: raise max_programs", -kept.min(), tried)  # fmt: skip
     return TextureDesign(x, x @ mix, law, value, properties, ok, programs)
 
 
