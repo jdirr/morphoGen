@@ -260,9 +260,31 @@ class JohnsonCook:
 #: The strain rates (in 1 / time) of the yield curves of a viscoplastic material (Norton's
 #: overstress tabulated at each, LAW36 interpolating between them)
 NORTON_RATES = (0.0, *(10.0**k for k in range(-4, 7)))
+#: Those of a flow stress that depends on the rate (three per decade: the powers 1/5 to 1/10 of
+#: Cowper and Symonds are followed within 1 %)
+FLOW_RATES = (0.0, *(float(f"{10.0 ** (k / 3.0):.6g}") for k in range(-12, 19)))
 #: The plastic strains of the tabulated yield curves (denser near 0, where the
 #: saturating terms bend)
 CURVE_STRAINS = tuple(round(2.0 * (k / 40.0) ** 2, 10) for k in range(41))
+
+
+def _tabulated(spec):
+    """A flow stress that the yield curves of LAW36 can hold: no heating, no damage."""
+    from morphogen.homogenization.flow_stress import FlowStress
+
+    flow = FlowStress.from_config(spec)
+    if flow.law == "johnson_cook":
+        raise ValueError("flow_stress: the law of Johnson and Cook is written as johnson_cook")
+    if flow.failure is not None:
+        raise ValueError("flow_stress: the failure of Johnson and Cook is not written for "
+                         "OpenRadioss (failure_strain is)")  # fmt: skip
+    if flow.law == "zerilli_armstrong" and flow.heating > 0.0:
+        raise ValueError("flow_stress: the heating of the law zerilli_armstrong is not written "
+                         "for OpenRadioss (without heat_capacity: at its initial "
+                         "temperature)")  # fmt: skip
+    if not float(flow.yield_stress(0.0)) > 0.0:
+        raise ValueError("flow_stress: OpenRadioss needs a yield stress > 0 at no strain")
+    return flow
 
 
 @dataclass(frozen=True)
@@ -272,8 +294,11 @@ class ExplicitMaterial:
     LAW1), or elastoplastic: von Mises with the isotropic hardening of morphoGen's
     :class:`~morphogen.homogenization.behaviours.Plasticity` (the yield stress R0, the
     linear hardening H, the terms Q (1 - exp(-b p)); Norton's viscosity K ṗ^(1/n) as
-    yield curves at several strain rates, :data:`NORTON_RATES`), tabulated in LAW36, or
-    the law of Johnson and Cook (:class:`JohnsonCook`, LAW2). ``failure_strain``: the
+    yield curves at several strain rates, :data:`NORTON_RATES`), tabulated in LAW36, the law
+    of Johnson and Cook (:class:`JohnsonCook`, LAW2), or the ``flow_stress`` of another law
+    (:class:`~morphogen.homogenization.flow_stress.FlowStress`: Cowper–Symonds, Ludwik,
+    Swift, Hockett–Sherby, Zerilli–Armstrong at its initial temperature), tabulated in LAW36 at
+    the rates :data:`FLOW_RATES` when it depends on them. ``failure_strain``: the
     plastic strain at which an element fails and is deleted (none by default).
     ``viscoelasticity``: the Prony series of its moduli
     (:class:`~morphogen.homogenization.laws.Viscoelasticity`; ``young`` and ``poisson`` are
@@ -288,6 +313,7 @@ class ExplicitMaterial:
     johnson_cook: JohnsonCook | None = None
     failure_strain: float | None = None
     viscoelasticity: object | None = None
+    flow_stress: object | None = None
 
     def __post_init__(self) -> None:
         e, nu, rho = float(self.young), float(self.poisson), float(self.density)
@@ -318,10 +344,14 @@ class ExplicitMaterial:
             object.__setattr__(self, "johnson_cook", JohnsonCook.from_config(self.johnson_cook))
             if self.plasticity is not None:
                 raise ValueError("give plasticity or johnson_cook, not both")
+        if self.flow_stress is not None:
+            object.__setattr__(self, "flow_stress", _tabulated(self.flow_stress))
+            if self.plasticity is not None or self.johnson_cook is not None:
+                raise ValueError("give flow_stress, plasticity or johnson_cook, not two of them")
         if self.viscoelasticity is not None:
             from morphogen.homogenization.laws import Viscoelasticity
 
-            if self.plasticity is not None or self.johnson_cook is not None:
+            if not self.elastic:
                 raise ValueError("viscoelasticity: no plastic law beside it")
             visco = Viscoelasticity.from_config(self.viscoelasticity)
             object.__setattr__(self, "viscoelasticity", visco)
@@ -333,9 +363,14 @@ class ExplicitMaterial:
             eps = float(self.failure_strain)
             if not (math.isfinite(eps) and eps > 0):
                 raise ValueError(f"failure_strain: > 0, got {self.failure_strain!r}")
-            if self.plasticity is None and self.johnson_cook is None:
+            if self.elastic:
                 raise ValueError("failure_strain: a plastic strain, which needs a plastic law")
             object.__setattr__(self, "failure_strain", eps)
+
+    @property
+    def elastic(self) -> bool:
+        """Whether it has no plastic law."""
+        return self.plasticity is None and self.johnson_cook is None and self.flow_stress is None
 
     @property
     def law(self) -> str:
@@ -344,7 +379,7 @@ class ExplicitMaterial:
             return "LAW2"
         if self.viscoelasticity is not None:
             return "LAW42"
-        return "LAW36" if self.plasticity is not None else "LAW1"
+        return "LAW1" if self.elastic else "LAW36"
 
     def long_term(self) -> tuple[float, float]:
         """The shear modulus and the Poisson's ratio of its relaxed state (those of its
@@ -369,6 +404,8 @@ class ExplicitMaterial:
         p = np.asarray(CURVE_STRAINS if strains is None else strains, dtype=float)
         if self.johnson_cook is not None:
             return self.johnson_cook.yield_stress(p, rate)
+        if self.flow_stress is not None:
+            return np.asarray(self.flow_stress.yield_stress(p, rate), dtype=float)
         plastic = self.plasticity
         if plastic is None:
             raise ValueError("an elastic material has no yield curve")
@@ -380,8 +417,11 @@ class ExplicitMaterial:
         return out
 
     def rates(self) -> tuple[float, ...]:
-        """The strain rates of its tabulated yield curves: several for a viscoplastic
-        material, one (0) otherwise."""
+        """The strain rates of its tabulated yield curves: several for a material whose yield
+        stress depends on them, one (0) otherwise."""
+        if self.flow_stress is not None:
+            still, fast = (self.yield_curve(rate=r) for r in (0.0, FLOW_RATES[-1]))
+            return (0.0,) if np.allclose(still, fast, rtol=1e-12) else FLOW_RATES
         viscous = self.plasticity is not None and self.plasticity.viscous
         return NORTON_RATES if viscous else (0.0,)
 
@@ -391,6 +431,8 @@ class ExplicitMaterial:
             out["plasticity"] = self.plasticity.to_config()
         if self.johnson_cook is not None:
             out["johnson_cook"] = self.johnson_cook.to_config()
+        if self.flow_stress is not None:
+            out["flow_stress"] = self.flow_stress.to_config()
         if self.failure_strain is not None:
             out["failure_strain"] = self.failure_strain
         if self.viscoelasticity is not None:
@@ -406,8 +448,9 @@ class ExplicitMaterial:
         or ``bulk`` and ``shear``, ``density``, ``plasticity``, ``viscoelasticity``; or a
         material of the library of materials by its name, its values in ``units``, the
         :class:`UnitSystem` of the run, Mg mm s by default: :func:`library_units`), its
-        ``flow_stress`` of Johnson and Cook (:class:`~morphogen.homogenization.flow_stress.
-        FlowStress`, with its temperatures), ``johnson_cook`` (:meth:`JohnsonCook.from_config`)
+        ``flow_stress`` (:class:`~morphogen.homogenization.flow_stress.FlowStress`: that of
+        Johnson and Cook, with its temperatures, as LAW2, the others tabulated),
+        ``johnson_cook`` (:meth:`JohnsonCook.from_config`)
         and ``failure_strain``; ``"void"`` (or a void material) gives None. ``density``: the
         density of a material that gives none. Its thermal properties are not used."""
         from morphogen.homogenization.materials import Material
@@ -425,10 +468,14 @@ class ExplicitMaterial:
             if extra:
                 raise ValueError("a void has no plastic law nor failure")
             return None
-        if material.flow_stress is not None:  # Johnson and Cook's, as LAW2
+        flow = material.flow_stress
+        if flow is not None:  # Johnson and Cook's as LAW2, the others tabulated
             if "johnson_cook" in extra:
                 raise ValueError("give flow_stress or johnson_cook, not both")
-            extra["johnson_cook"] = JohnsonCook.from_flow_stress(material.flow_stress)
+            if flow.law == "johnson_cook":
+                extra["johnson_cook"] = JohnsonCook.from_flow_stress(flow)
+            else:
+                extra["flow_stress"] = flow
         if material.young is None:
             raise ValueError(
                 "explicit dynamics: isotropic elasticity (young and poisson, or bulk and shear)"

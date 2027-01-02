@@ -4278,6 +4278,54 @@ def cmd_drop(args) -> int:
     return 0
 
 
+def cmd_blast(args) -> int:
+    """The blast of a charge, and the response of a clamped panel to it, at once."""
+    from morphogen.dynamics import BlastWave, ClampedPanel, Core, blow_of, panel_response
+
+    out: dict = {}
+    wave = None
+    if args.charge is not None:
+        if args.distance is None:
+            raise ValueError("--charge and --distance of the explosive")
+        wave = BlastWave(args.charge, args.distance, args.burst, args.equivalence)
+        out.update(wave.summary())
+    elif args.impulse is None:
+        raise ValueError("--charge and --distance of an explosive, or --impulse")
+    notes: list[str] = []
+    if args.size:
+        if None in (args.faces, args.strength, args.density):
+            raise ValueError("a panel: --size, --faces, --strength and --density")
+        core = None
+        if args.core_thickness is not None:
+            if args.core is not None:
+                if args.relative_density is None:
+                    raise ValueError("--core: with its --relative-density")
+                core = Core.estimate(args.core, args.relative_density, args.strength,
+                                     args.density, args.yield_strain)  # fmt: skip
+            elif None in (args.core_density, args.core_crushing):
+                raise ValueError("--core-thickness: with --core and --relative-density, or with "
+                                 "--core-density and --core-crushing")  # fmt: skip
+            else:
+                core = Core(args.core_density, args.core_crushing, args.core_along,
+                            args.densification)  # fmt: skip
+        panel = ClampedPanel(args.outline, tuple(args.size), tuple(args.faces), args.strength,
+                             args.density, core, args.core_thickness or 0.0)  # fmt: skip
+        if wave is None:
+            impulse, centre = args.impulse, None
+        else:
+            impulse, centre = blow_of(wave, panel)
+            out["uniform impulse"] = impulse
+        found = panel_response(panel, impulse, centre=centre)
+        out.update(found.summary())
+        notes = found.notes
+    elif wave is None:
+        raise ValueError("--impulse: with a panel (--size, --faces, --strength, --density)")
+    for note in notes:
+        print(f"warning: {note}", file=sys.stderr)
+    _radioss_print(out, args.json)
+    return 0
+
+
 def _radioss_print(out: dict, as_json: bool) -> None:
     if as_json:
         print(json.dumps(to_jsonable(out), indent=2))
@@ -6980,6 +7028,63 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-o", "--output", help="the force, stroke and speed over time (.csv)")
     p.add_argument("--json", action="store_true", help="JSON output")
     p.set_defaults(func=cmd_drop)
+
+    p = sub.add_parser(
+        "blast",
+        help="the blast of a charge (pressures, impulses, times) and what it does to a clamped "
+        "panel, solid or sandwich, at once (SI units: kg, m, s, Pa)",
+    )
+    p.add_argument("--charge", type=float, help="mass of TNT (kg)")
+    p.add_argument("--distance", type=float, help="of the centre of the charge (m)")
+    p.add_argument(
+        "--burst",
+        choices=("air", "ground"),
+        default="air",
+        help="a sphere away from the ground (default), or a hemisphere on it",
+    )
+    p.add_argument(
+        "--equivalence", type=float, default=1.0, help="mass of TNT per mass of the explosive (1)"
+    )
+    p.add_argument("--impulse", type=float, help="instead of a charge: uniform, per area (Pa s)")
+    p.add_argument("--outline", choices=("strip", "circle", "rectangle"), default="rectangle")
+    p.add_argument(
+        "--size",
+        type=float,
+        nargs="+",
+        help="of the panel clamped at its edges: the half-span of a strip, the radius of a "
+        "circle, the half-side of a square or the two half-sides of a rectangle (m)",
+    )
+    p.add_argument(
+        "--faces",
+        type=float,
+        nargs="+",
+        help="thickness of the faces, the front one first, or of the solid plate (m)",
+    )
+    p.add_argument("--strength", type=float, help="plastic strength of the faces (Pa)")
+    p.add_argument("--density", type=float, help="of their solid (kg/m³)")
+    p.add_argument("--core-thickness", type=float, help="a sandwich: thickness of its core (m)")
+    p.add_argument(
+        "--core",
+        choices=(
+            "pyramidal",
+            "corrugated",
+            "foam",
+            "hexagonal_honeycomb",
+            "square_honeycomb",
+            "ideal",
+        ),
+        help="a core of the solid of the faces, its strengths estimated from its",
+    )
+    p.add_argument("--relative-density", type=float)
+    p.add_argument(
+        "--yield-strain", type=float, default=0.002, help="of the solid of the core (0.002)"
+    )
+    p.add_argument("--core-density", type=float, help="instead: mass per volume of the core,")
+    p.add_argument("--core-crushing", type=float, help="its crushing stress (Pa),")
+    p.add_argument("--core-along", type=float, default=0.0, help="its strength along the span and")
+    p.add_argument("--densification", type=float, default=0.8, help="its densification strain")
+    p.add_argument("--json", action="store_true", help="JSON output")
+    p.set_defaults(func=cmd_blast)
 
     p = sub.add_parser("models", help="list the models or describe one")
     p.add_argument("name", nargs="?")

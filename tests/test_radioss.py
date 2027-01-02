@@ -198,7 +198,10 @@ def test_flow_stress_written_as_johnson_cook(tmp_path):
     assert isothermal.johnson_cook.heat_capacity is None
     for spec, match in (
         ({"law": "zerilli_armstrong", "structure": "bcc", "C0": 50, "C1": 1000, "C3": 0.007,
-          "C4": 0.0004, "C5": 270, "n": 0.44}, "zerilli_armstrong is not written"),
+          "C4": 0.0004, "C5": 270, "n": 0.44, "heat_capacity": 3.7}, "the heating of"),
+        ({"law": "cowper_symonds", "A": 200, "D": 40, "q": 5,
+          "failure": {"D1": 0.05}}, "failure"),
+        ({"law": "ludwik", "A": 0.0, "B": 200, "n": 0.3}, "flow_stress"),
         ({**flow, "failure": {"D1": 0.05, "D2": 3.44, "D3": -2.12}}, "failure"),
         ({**flow, "temperature": 600.0}, "room temperature"),
     ):  # fmt: skip
@@ -217,6 +220,37 @@ def test_flow_stress_written_as_johnson_cook(tmp_path):
     assert _reals(law2[4][:40]) == pytest.approx([0.014, 1.0])
     assert _reals(law2[5]) == pytest.approx([1.03, 1793.0, 3.735 / 0.9, 294.0])
     assert _reals(blocks["/MAT/LAW2/2"][5]) == [0.0, 0.0, 0.0, 0.0]  # Radioss's defaults
+
+
+def test_flow_stresses_tabulated(tmp_path):
+    """Cowper and Symonds's law as yield curves at many rates, that Radioss interpolates
+    linearly: within 1 % of the law; the laws without an effect of the rate as one curve."""
+    flow = {"law": "cowper_symonds", "A": 95.0, "B": 180.0, "n": 0.4, "D": 4181.9, "q": 6.96}
+    material = ExplicitMaterial.from_config({**STEEL, "flow_stress": flow})
+    assert material.law == "LAW36" and not material.elastic
+    assert material.to_config()["flow_stress"] == flow
+    assert ExplicitMaterial.from_config(material.to_config()) == material
+    rates = np.array(material.rates())
+    assert len(rates) == 32 and rates[0] == 0.0
+    for strain in (0.0, 0.1, 0.5):
+        curve = np.array([material.yield_curve([strain], r)[0] for r in rates])
+        for rate in np.geomspace(1e-4, 1e6, 77):
+            exact = (95.0 + 180.0 * strain**0.4) * (1 + (rate / 4181.9) ** (1 / 6.96))
+            assert np.interp(rate, rates, curve) == pytest.approx(exact, rel=0.01)
+    inputs = io.write_radioss(tmp_path, _cube(2), {1: material}, "compression")
+    text = inputs.starter.read_text()
+    blocks = dict(_cards(inputs.starter))
+    assert text.count("/FUNCT/") == 32 + 1  # and that of the drive
+    law = blocks["/MAT/LAW36/1"]
+    assert int(law[3][:10]) == 32 and law[3].split()[-1] == "1"  # the plastic strain rate
+    swift = {"law": "swift", "K": 500.0, "e0": 0.01, "n": 0.2}
+    still = ExplicitMaterial.from_config({**STEEL, "flow_stress": swift})
+    assert still.rates() == (0.0,)
+    assert still.yield_curve([0.1])[0] == pytest.approx(500 * 0.11**0.2)
+    with pytest.raises(ValueError, match="not two of them"):
+        ExplicitMaterial(210e3, 0.3, 7.8e-9, plasticity={"yield": 200}, flow_stress=swift)
+    with pytest.raises(ValueError, match="written as johnson_cook"):
+        ExplicitMaterial(210e3, 0.3, 7.8e-9, flow_stress={"law": "johnson_cook", "A": 200})
 
 
 def test_loadings():

@@ -69,7 +69,13 @@ def test_catalog():
     tab = next(t for t in catalog["tabs"] if t["name"] == "dynamics")
     assert tab["section"] == "simulate" and tab["title"] == "Explicit dynamics"
     names = [t["name"] for t in catalog["tools"] if t["tab"] == "dynamics"]
-    assert names == ["radioss_test", "radioss_results", "radioss_install", "drop_estimate"]
+    assert names == [
+        "radioss_test",
+        "radioss_results",
+        "radioss_install",
+        "drop_estimate",
+        "panel_blast",
+    ]
     test = next(t for t in catalog["tools"] if t["name"] == "radioss_test")
     fields = {f["name"]: f for f in test["fields"]}
     assert fields["installation"]["browse"] == "folder"
@@ -276,3 +282,23 @@ def test_drop_at_once(session):
     assert 0 < softer["values"]["restitution"] < 1
     assert "g:τ" in _error(s, "drop_estimate", {**params, "relaxation": "0.4"})
     assert "modulus" in _error(s, "drop_estimate", {**params, "modulus": 0})
+
+
+def test_blast_on_a_panel(session):
+    s, _ = session
+    params = {"core": "given", "core_density": 330, "core_crushing": 5, "core_along": 6}
+    result, folder = _run(s, "panel_blast", params)
+    values = result["values"]
+    assert values["scaled distance (m/kg^(1/3))"] == pytest.approx(0.12 / 0.1 ** (1 / 3))
+    assert 12 < values["deflection of the back face (mm)"] < 17
+    shares = [v for k, v in values.items() if k.startswith("share of the energy")]
+    assert len(shares) == 3 and sum(shares) == pytest.approx(100.0)
+    assert (folder / "pulse.csv").is_file()
+    plate, _ = _run(s, "panel_blast", {"blow": "impulse", "impulse": 1500, "core": "none",
+                                       "outline": "strip", "width": 200, "front": 5})  # fmt: skip
+    assert "energy of the blow (J/m)" in plate["values"]
+    assert "compression of the core (strain)" not in plate["values"]
+    foam, _ = _run(s, "panel_blast", {"core": "foam", "outline": "circle"})
+    assert foam["values"]["areal mass (kg/m²)"] == pytest.approx(10.8 + 8.1)
+    assert "scaled distance" in _error(s, "panel_blast", {"distance": 1})
+    assert "densification" in _error(s, "panel_blast", {**params, "densification": 1.5})

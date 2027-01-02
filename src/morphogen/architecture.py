@@ -183,7 +183,7 @@ STAGES: tuple[Stage, ...] = (
           "sheets, confined sheets with holes that snap, dynamics",
           ("homogenize", "periodic", "directional", "bands", "row", "dynamic-density",
            "compress", "indent",
-           "structure", "lattice", "printability", "laser", "kirigami", "biholar", "drop",
+           "structure", "lattice", "printability", "laser", "kirigami", "biholar", "drop", "blast",
            "radioss"),
           "simulate"),
     Stage("share", "Export and compare",

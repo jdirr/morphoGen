@@ -13,6 +13,10 @@ The drop tests — a rigid striker of finite mass that meets a specimen and leav
 of its solid (:func:`drop_estimate`, :func:`drop_screen` for thousands of cells), with a model
 of the specimen in large strains (:func:`drop_test`), or by OpenRadioss (the loading ``drop``).
 
+The blasts are in :mod:`morphogen.dynamics.blast` (the pressure pulse of a charge at a distance:
+:class:`BlastWave`, :class:`Pulse`) and :mod:`morphogen.dynamics.panel_response` (what an
+impulse does to a clamped panel, solid or sandwich, at once: :func:`panel_response`).
+
 The closed forms of impacts on layered armour — areal densities, impedances and the
 waves across interfaces, yarns struck across, residual velocities — are in
 :mod:`morphogen.dynamics.armour`.
@@ -29,6 +33,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from morphogen.dynamics.blast import BlastWave, Pulse, taylor_transmission, underwater_pulse
 from morphogen.dynamics.drop import (
     DropResult,
     Striker,
@@ -59,6 +64,13 @@ from morphogen.dynamics.openradioss import (
     release_asset,
     release_info,
     run_openradioss,
+)
+from morphogen.dynamics.panel_response import (
+    ClampedPanel,
+    Core,
+    PanelResponse,
+    blow_of,
+    panel_response,
 )
 from morphogen.dynamics.results import (
     ExplicitFrame,
@@ -168,6 +180,9 @@ def explicit_test(
 
 __all__ = [
     "LOADINGS",
+    "BlastWave",
+    "ClampedPanel",
+    "Core",
     "DropResult",
     "ExplicitFrame",
     "ExplicitLoading",
@@ -176,9 +191,12 @@ __all__ = [
     "ExplicitTest",
     "JohnsonCook",
     "OpenRadioss",
+    "PanelResponse",
+    "Pulse",
     "RadiossRun",
     "Striker",
     "UnitSystem",
+    "blow_of",
     "convert_outputs",
     "critical_time_step",
     "default_home",
@@ -192,12 +210,15 @@ __all__ = [
     "find_openradioss",
     "has_openradioss",
     "install_openradioss",
+    "panel_response",
     "read_explicit_run",
     "release_asset",
     "release_info",
     "run_drop",
     "run_openradioss",
     "summary",
+    "taylor_transmission",
+    "underwater_pulse",
     "wave_time",
     "write_frames",
     "write_tables",

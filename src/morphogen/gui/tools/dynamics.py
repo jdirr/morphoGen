@@ -869,6 +869,138 @@ def drop_estimate_tool(p: dict, ctx) -> dict:
             "tables": [_table(ctx, columns, "drop", "the drop over time")]}  # fmt: skip
 
 
+def _panel_core(p: dict, strength: float, density: float):
+    """The core of a Blast on a panel, from its fields."""
+    from morphogen.dynamics import Core
+
+    if p["core"] == "none":
+        return None
+    if p["core"] == "given":
+        return Core(float(p["core_density"]), float(p["core_crushing"]) * 1e6,
+                    float(p["core_along"]) * 1e6, float(p["densification"]))  # fmt: skip
+    return Core.estimate(p["core"], float(p["relative_density"]), strength, density,
+                         float(p["yield_strain"]) / 100.0)  # fmt: skip
+
+
+@tool(
+    "panel_blast",
+    "dynamics",
+    "Blast on a panel",
+    "A clamped panel, solid or sandwich, under the blast of a charge or an impulse, at once and "
+    "without OpenRadioss: the front face set in motion, the core crushed, then the panel that "
+    "bends and stretches until it stops. The deflection of its faces, the compression of its "
+    "core and the energy that each part takes, by the strengths of the faces and the core "
+    "(those of common cores estimated; those of a cell by a limit analysis or a crushing "
+    "test). The elastic deflection and the tearing of the faces are not in it.",
+    [
+        Field("blow", "choice", "charge", label="blow",
+              choices=(("charge", "a charge of TNT"), ("impulse", "a uniform impulse"))),
+        Field("charge", "float", 0.1, unit="kg", label="mass of TNT", when={"blow": "charge"}),
+        Field("distance", "float", 120.0, unit="mm", label="distance of its centre",
+              when={"blow": "charge"}),
+        Field("burst", "choice", "air", label="burst", when={"blow": "charge"},
+              choices=(("air", "in the air, a sphere"), ("ground", "on the ground, a hemisphere"))),
+        Field("impulse", "float", 1000.0, unit="Pa·s", label="impulse per unit area",
+              when={"blow": "impulse"}),
+        Field("outline", "choice", "rectangle", label="outline of the panel",
+              choices=(("rectangle", "rectangle"), ("circle", "disc"),
+                       ("strip", "long strip, held along two sides"))),
+        Field("width", "float", 285.0, unit="mm", label="width or diameter",
+              doc="between the clamped edges"),
+        Field("length", "float", 285.0, unit="mm", label="length", when={"outline": "rectangle"}),
+        Field("front", "float", 2.0, unit="mm", label="front face, or solid plate",
+              doc="thickness of the face that takes the blow"),
+        Field("back", "float", 2.0, unit="mm", label="back face",
+              doc="thickness (not used by a solid plate)"),
+        Field("strength", "float", 140.0, unit="MPa", label="strength of the faces",
+              doc="their plastic flow stress at some per cent of strain"),
+        Field("density", "float", 2700.0, unit="kg/m³", label="density of their solid"),
+        Field("core", "choice", "square_honeycomb", label="core", choices=(
+            ("none", "none: a solid plate"),
+            ("square_honeycomb", "square honeycomb, its cells across the panel"),
+            ("hexagonal_honeycomb", "hexagonal honeycomb, its cells across the panel"),
+            ("corrugated", "corrugated, or diamond cells along the span"),
+            ("pyramidal", "pyramidal struts"),
+            ("foam", "foam"),
+            ("ideal", "the best of its density"),
+            ("given", "its strengths given"),
+        )),
+        Field("core_thickness", "float", 30.0, unit="mm", label="thickness of the core",
+              doc="(not used by a solid plate)"),
+        Field("relative_density", "float", 0.1, label="relative density of the core",
+              doc="of a core estimated, of the solid of the faces"),
+        Field("yield_strain", "float", 0.2, unit="%", label="yield strain of its solid",
+              doc="of a core estimated: slender walls buckle before they yield"),
+        Field("core_density", "float", 270.0, unit="kg/m³", label="density of the core",
+              when={"core": "given"}),
+        Field("core_crushing", "float", 2.0, unit="MPa", label="its crushing stress",
+              when={"core": "given"}),
+        Field("core_along", "float", 0.0, unit="MPa", label="its strength along the span",
+              when={"core": "given"}),
+        Field("densification", "float", 0.6, label="its densification strain",
+              when={"core": "given"}),
+    ],
+    order=5,
+    menu="Estimates",
+)  # fmt: skip
+def panel_blast(p: dict, ctx) -> dict:
+    from morphogen.dynamics import BlastWave, ClampedPanel, blow_of, panel_response
+
+    mm = 1e-3
+    strength, density = float(p["strength"]) * 1e6, float(p["density"])
+    core = _panel_core(p, strength, density)
+    size = (0.5 * float(p["width"]) * mm,)
+    if p["outline"] == "rectangle":
+        size = (*size, 0.5 * float(p["length"]) * mm)
+    faces = (float(p["front"]) * mm,)
+    if core is not None:
+        faces = (*faces, float(p["back"]) * mm)
+    panel = ClampedPanel(p["outline"], size, faces, strength, density, core,
+                         0.0 if core is None else float(p["core_thickness"]) * mm)  # fmt: skip
+    values: dict = {}
+    tables = []
+    if p["blow"] == "charge":
+        wave = BlastWave(float(p["charge"]), float(p["distance"]) * mm, p["burst"])
+        impulse, centre = blow_of(wave, panel)
+        values["scaled distance (m/kg^(1/3))"] = wave.scaled_distance
+        values["reflected pressure in the middle (MPa)"] = wave.reflected_pressure / 1e6
+        values["impulse in the middle (Pa·s)"] = centre
+        values["uniform impulse of the same effect (Pa·s)"] = impulse
+        values["time of arrival (ms)"] = wave.arrival * 1e3
+        rows = wave.pulse().table()
+        pulse = {
+            "time after the arrival (ms)": rows[:, 0] * 1e3,
+            "pressure (MPa)": rows[:, 1] / 1e6,
+        }
+        tables.append(_table(ctx, pulse, "pulse", "the pressure in the middle"))
+    else:
+        impulse, centre = float(p["impulse"]), None
+    found = panel_response(panel, impulse, centre=centre)
+    values["deflection of the back face (mm)"] = found.back / mm
+    if core is not None:
+        values["deflection of the front face (mm)"] = found.front / mm
+        values["compression of the core (mm)"] = (found.front - found.back) / mm
+        values["compression of the core (strain)"] = found.core.strain
+        values["time of the crushing (ms)"] = found.times[0] * 1e3
+    values["deflection by the bounds of the yield locus (mm)"] = (
+        f"{found.bounds[0] / mm:.3g} to {found.bounds[1] / mm:.3g}"
+    )
+    values["time of the bending (ms)"] = found.times[1] * 1e3
+    values["velocity of the front face (m/s)"] = found.velocities[0]
+    values["velocity of the panel (m/s)"] = found.velocities[1]
+    values["mean plastic strain"] = found.stretch
+    total = sum(found.energy.values())
+    unit = "J/m" if p["outline"] == "strip" else "J"
+    values[f"energy of the blow ({unit})"] = total
+    if core is not None:
+        for name, value in found.energy.items():
+            values[f"share of the energy, {name} (%)"] = 100.0 * value / total
+    values["areal mass (kg/m²)"] = panel.areal_mass
+    for note in found.notes:
+        warnings.warn(note, stacklevel=2)
+    return {"title": "Blast on a panel", "values": values, "tables": tables}
+
+
 @tool(
     "radioss_results",
     "dynamics",
