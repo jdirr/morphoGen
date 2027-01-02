@@ -288,7 +288,7 @@ filament adds where it lies.
 **[Printed gyroids, what the solid gives and what the printing takes](case_printed_gyroids.md)** — 27
 designs of sheet gyroids, diamonds and primitives in polylactide, pressed in two laboratories (Justino
 Netto et al. 2024, Saleh et al. 2022): their moduli and strengths from the measured density and the
-solid alone, right for the gyroids and diamonds of one laboratory and two to four times too strong for
+solid alone, right for the gyroids and diamonds of one laboratory and 1.5 to 3.7 times too strong for
 the gyroids of the other, and what they would become through the glass transition.
 
 *Research. Less than a minute.*

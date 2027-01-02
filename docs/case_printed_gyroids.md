@@ -45,8 +45,8 @@ gyroid of such a density has walls of uniform thickness that `thickness_of_fract
 alike. A lattice computed with the drawn walls would be 1.6 times too stiff. The photographs of the
 article also show holes in the walls, which a mean thickness hides.
 
-The second study measured its densities in a liquid. Its walls are 0.6 to 1.5 mm thick, printed in two
-beads or more.
+The second study measured its densities in a liquid. Its walls are 0.6 to 1.5 mm thick. Both printed
+through a nozzle of 0.4 mm.
 
 ## 2. One cell, pressed
 
@@ -229,8 +229,9 @@ cells of 10 mm, which crush layer by layer, and 0.92 to 1.31 times in the others
 and pile up.
 
 Both studies pressed few cells: two across the cubes with cells of 10 mm, two to four across the towers.
-Free sides weaken a lattice. They lower its stiffness too, and the moduli of the first study show no
-such trend with the number of cells, so free sides do not explain a factor of two or three.
+Free sides weaken a lattice, and were not computed here. They lower its stiffness too, and the moduli of
+the first study show no such trend with the number of cells: free sides are unlikely to explain a factor
+of two or three.
 
 ## 6. Hotter
 
@@ -283,16 +284,16 @@ yield, as in the first study, need not soften as the map says.
 * **Computed without a fitted number**: 27 moduli and strengths, from the densities and two solids.
 * **Right**: the moduli of the first study (within 22 %), the strengths of the gyroids and the diamonds
   of the second (within 15 %).
-* **Not right**: the strengths of the first study, two times too high and more; the primitives, 37 %
-  below the computation at a density of 21 %.
+* **Not right**: the strengths of the first study, computed 1.5 to 3.7 times too high; the primitives,
+  37 % below the computation at a density of 21 %.
 * **Assumed**: a Poisson's ratio of 0.36; walls of uniform thickness; for the second study, the same
   strength in compression as the filament has in tension. Printed polylactide is often stronger in
   compression: the agreement of this study may owe something to two errors that cancel.
 * **Read by morphoGen**: the numbers of the second study, on its figures, within 1 to 2 %. Its scatter
   was not read.
 * **For a designer**: take the walls from a weighed sample and the solid from a printed cube, and trust
-  the modulus. Trust the strength where the walls are two beads thick or more and carry little tension
-  across the layers. Elsewhere, test.
+  the modulus. Trust the strength where the walls are well thicker than the nozzle is wide, without
+  holes, and carry little tension across the layers. Elsewhere, test.
 
 References:
 
