@@ -26,11 +26,14 @@ with them: the phases are drawn to ``k ± f/2``, the nearest of these values, an
 **The walls** of a family fill the share ``fᵢ`` of its period, ``|φᵢ - round φᵢ| < fᵢ/2``, whatever
 the distance between them, so that the density stays right where the phases stretch. The ``fᵢ`` are
 in the ratios of the shares of the family, and the union of the three has the density of the voxel:
-``1 - Π (1 - fᵢ) = ρ``. For struts, square ones whose sections are in these ratios.
+``1 - Π (1 - fᵢ) = ρ``. A strut of a family runs along its ``nᵢ``, where the levels of the two
+others cross: ``|φⱼ - round φⱼ| < aᵢ/2`` for both. The ``aᵢ²`` are in the ratios of the shares, and
+the sides of its section are ``aᵢ`` times the periods of these two families.
 
-**The least thickness.** A wall thinner than half the ``thickness`` allowed is left out, one that is
-thinner than it takes it, and a gap thinner than ``gap`` is filled: densities near 0 and 1 become
-void and solid.
+**The least thickness.** A wall (a strut: the thinner side of its section) thinner than half the
+``thickness`` allowed is left out, unless it fills half of its period; one that is thinner than the
+``thickness`` takes it, and a gap thinner than ``gap`` is filled: densities near 0 and 1 become void
+and solid.
 
 **The limits.** The drawing loses some stiffness (walls that bend at their ends, thickened walls,
 cells as large as the part). The densities are all multiplied by the least number found for which
@@ -431,22 +434,19 @@ class _Drawing:
         ``lost``: the share of their material in those that are too thin to be drawn."""
         rho = np.minimum(factor * self.density, 1.0)
         widths = _widths(self.kind, rho, self.shares)
-        near, lost, total = [], 0.0, 0.0
+        periods = np.stack(self.periods, axis=1)
+        away = np.stack([np.abs(p - np.round(p)) for p in self.phases], axis=1) * periods
+        solid, lost, total = np.zeros(len(rho), dtype=bool), 0.0, 0.0
         for i in range(3):
-            thick = widths[:, i] * self.periods[i]
-            total += widths[:, i].sum()
-            lost += widths[thick < 0.5 * self.thickness, i].sum()
-            thick = np.where(thick < 0.5 * self.thickness, 0.0, np.maximum(thick, self.thickness))
-            thick = np.where(self.periods[i] - thick < self.gap, np.inf, thick)
-            widths[:, i] = thick / self.periods[i]
-            away = np.abs(self.phases[i] - np.round(self.phases[i]))
-            near.append(away)
-        if self.kind == "walls":
-            solid = np.any([near[i] < 0.5 * widths[:, i] for i in range(3)], axis=0)
-        else:
-            solid = np.zeros(len(rho), dtype=bool)
-            for i, j, k in ((0, 1, 2), (1, 2, 0), (2, 0, 1)):
-                solid |= (near[j] < 0.5 * widths[:, i]) & (near[k] < 0.5 * widths[:, i])
+            across = [i] if self.kind == "walls" else [j for j in range(3) if j != i]
+            sides = widths[:, [i]] * periods[:, across]
+            material = widths[:, i] ** len(across)
+            thin = (sides.min(axis=1) < 0.5 * self.thickness) & (widths[:, i] < 0.5)
+            total += material.sum()
+            lost += material[thin].sum()
+            sides = np.maximum(sides, self.thickness)
+            sides[periods[:, across] - sides < self.gap] = np.inf
+            solid |= ~thin & np.all(away[:, across] < 0.5 * sides, axis=1)
         out = self.fine.solid.copy()
         self.lost = float(lost / max(total, 1e-300))
         out[self.fine.inside] |= solid
@@ -485,9 +485,9 @@ def draw(design, *, cell: float, thickness: float, gap: float | None = None,
         raise ValueError("limits.stress: with a polish (the walls as they are drawn have corners)")
     drawing.layout(1.0)
     if drawing.lost > LOST:
-        log.warning("%.0f %% of the material is in walls thinner than half of the least thickness, "
+        log.warning("%.0f %% of the material is in %s thinner than half of the least thickness, "
                     "%g, which are left out: a smaller thickness, or a wider cell, draws them",
-                    100.0 * drawing.lost, thickness)  # fmt: skip
+                    100.0 * drawing.lost, drawing.kind, thickness)  # fmt: skip
     best, state, (low, high) = None, None, FACTORS
     limited = finer.fraction is not None  # a mass allowed: the most material, not the least
     factor = 1.0

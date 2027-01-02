@@ -630,8 +630,8 @@ print(design.frequencies[0])  # 419 Hz, on voxels of 1 mm
 
 A solid design made directly on the voxels of 1 mm (`part.refined(2)`, `filter_radius=1.5`) reaches
 433 Hz in three and a half minutes. `draw` leaves out the walls that the design wants thinner than half
-of `thickness`, and warns when they hold more than a tenth of the material: the part drawn is then
-poor, and a smaller thickness or a wider cell is needed.
+of `thickness` (the struts, on one of their two sides), and warns when they hold more than a tenth of the
+material: the part drawn is then poor, and a smaller thickness or a wider cell is needed.
 
 What it is good for depends on the voxels that can be afforded. On coarse ones the walls are much
 lighter than solid members (12.0 g against 13.1 g for the bracket of `optimize_bracket` on voxels of

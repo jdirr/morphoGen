@@ -45973,7 +45973,10 @@ Trabelsi 2008; Groen & Sigmund 2018). Three steps:
   the one whose gradient is the closest to $n_i/\ell_i$, $n_i$ the normal of the walls and $\ell_i$
   the distance between them. A turned wall costs ten times what a misplaced one does;
 * *the walls*, where $|\varphi_i - \text{round}\,\varphi_i| < f_i/2$, with $1 - \prod(1 - f_i) = \rho$.
-  Walls thinner than half the least thickness are left out, the others take it at least.
+  Walls thinner than half the least thickness are left out, the others take it at least. A strut of the
+  family $i$ runs where the levels of the two others cross, $|\varphi_j - \text{round}\,\varphi_j| < a_i/2$
+  for both, with $a_i^2$ in the ratios of the shares: its sides are $a_i \ell_j$ and $a_i \ell_k$. Each
+  takes the least thickness, and the thinner one decides whether the strut is left out.
 
 Homogenization knows no scale. A part does: the arm of a bracket holds one web, not an endless number.
 In a layer hardly thicker than the cell, the number of walls is therefore a whole one, the same along the

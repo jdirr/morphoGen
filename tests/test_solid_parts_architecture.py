@@ -6,6 +6,7 @@ import json
 
 import numpy as np
 import pytest
+from scipy import ndimage
 from scipy.stats import special_ortho_group
 
 from morphogen.cli import main
@@ -280,6 +281,46 @@ def test_a_mass_allowed_is_used_to_meet_the_other_limits():
     limits = {"volume_fraction": 0.55, "frequency": 2.3e-3}
     drawn = draw(design, cell=4.0, thickness=1.0, refine=2, limits=limits)
     assert drawn.excess <= 0.0 and 0.5 < drawn.fraction
+
+
+def test_what_is_full_stays_full_where_the_walls_are_close():
+    design = uniform(1.0)
+    drawing = _Drawing(design, 2.5, design.part.refined(2), 2.0, 2.0)
+    drawing.periods = [np.full_like(p, 0.5) for p in drawing.periods]  # of half a voxel
+    assert drawing.layout(1.0).all() and drawing.lost == 0.0
+
+
+@pytest.mark.parametrize("shares", [(0.5, 0.35, 0.15), (0.6, 0.35, 0.05)])
+def test_struts_of_unlike_shares_have_the_least_thickness_on_both_sides(shares):
+    """Their sections: where the planes across an axis cut them, between the struts of these
+    planes."""
+    size = (16, 16, 16)
+    part = SolidPart(size, size, [
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "force", "plane": {"x": "max"}, "value": [1.0, 0, 0]},
+    ], young=1.0, poisson=0.3)  # fmt: skip
+    o = ArchitectedOptimization(part, limits={"volume_fraction": 0.9}, architecture="struts")
+    design = ArchitectedDesign(o, np.where(part.solid, 1.0, 0.2), np.tile(shares, (*size, 1)),
+                               np.tile(np.eye(3), (*size, 1, 1)), None)  # fmt: skip
+    layout = _Drawing(design, 4.0, part.refined(4), 1.0, 1.0).layout(1.0)
+    found = 0
+    for axis in range(3):
+        for plane in np.moveaxis(layout, axis, 0)[4:-4]:
+            for place in ndimage.find_objects(ndimage.label(plane)[0]):
+                sides = [s.stop - s.start for s in place]
+                cut = any(s.start == 0 or s.stop == 64 for s in place)
+                if not cut and max(sides) < 14:  # a section, whole, of one strut
+                    assert min(sides) >= 4
+                    found += 1
+    assert found > 200
+
+
+def test_a_family_left_out_does_not_fill_the_gaps_between_its_walls():
+    """Walls of 2 and 7.5 apart, 0.27 of the part, also beside the loaded face, where the periods
+    of the two families without material are shorter than the gap."""
+    design = uniform(0.1, 0.5, (12, 16, 4))
+    layout = _Drawing(design, 2.5, design.part.refined(2), 2.0, 2.0).layout(1.45)
+    assert np.all(np.abs(layout[:20].mean(axis=(1, 2)) - 2.0 / 7.5) < 0.05)
 
 
 def test_a_web_that_bends_is_one_wall_from_end_to_end():
