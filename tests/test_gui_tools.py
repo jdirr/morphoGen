@@ -338,6 +338,58 @@ def test_seeds_tool(tmp_path):
         tools.TOOLS["seeds"].parse({"source": poly}, session)
 
 
+def test_particle_network_tool(tmp_path):
+    """The conduction between the spheres of a hard-core realization: the values of the
+    library, the losses by kind, the figure; and the means of new realizations."""
+    from morphogen.homogenization.particle_networks import ParticleNetwork
+
+    session = api.Session(tmp_path)
+    model = model_from_config({"type": "hardcore_spheres", "radius": 0.5, "volume_fraction": 0.2})
+    micro = model.generate(Domain(size=7.0, periodic=True), derive_seed(1, 0))
+    key, _ = session.folder()
+    session.add(key, "morphology", "spheres", micro=micro, model=model.to_config(), seed=1)
+    out = _run(session, "particle_network", {"source": key, "lengths": "0.05, 0.1"})
+    expected = ParticleNetwork(micro)
+    gaps = expected.critical_gaps()
+    assert out["values"]["critical gap along y"] == pytest.approx(gaps[1])
+    table, shares = out["tables"]
+    row = dict(zip(table["columns"], table["rows"][1], strict=True))
+    found = expected.conductivity(0.1).log10
+    assert row["log10_conductivity_x"] == pytest.approx(found[0], rel=1e-5)
+    assert shares["rows"][0][1:] == ["spheres and spheres", pytest.approx(1.0)]
+    assert [f["url"].rsplit("/", 1)[1] for f in out["figures"]] == ["conductivity.png"]
+    out = _run(session, "particle_network", {"source": key, "lengths": "0.1", "realizations": 3})
+    assert out["values"]["its standard error"] > 0 and len(out["tables"]) == 1
+
+
+def test_tools_of_measured_composites(tmp_path):
+    """Pasted tables: a hybrid against its fillers alone, the resistance of the electrodes at two
+    spacings, a material from the moduli of a dynamic test, which joins the workspace."""
+    session = api.Session(tmp_path)
+    table = "a,b,value\n3,2,10\n3,2,11\n5,0,1\n5,0,1.1\n0,5,2\n0,5,2.1\n4,1,1.5\n"
+    out = _run(session, "synergy", {"table": table})
+    rows = [dict(zip(out["tables"][0]["columns"], r, strict=True))
+            for r in out["tables"][0]["rows"]]  # fmt: skip
+    assert [r["verdict"] for r in rows] == ["synergy", "undetermined"]
+    assert rows[0]["ratio to a alone"] == pytest.approx(10.0, rel=0.02)
+    table = "sample;spacing;ohm\nA;1;3\nA;1;3,1\nA;2;4\nA;2;4,1\n"
+    out = _run(session, "electrodes", {"table": table, "section": 2.0})
+    parts = {r[1]: r[2] for r in out["tables"][0]["rows"]}
+    assert parts["contacts"] == pytest.approx(2.05) and parts["resistivity"] == pytest.approx(2.0)
+    assert [f["url"].rsplit("/", 1)[1] for f in out["figures"]] == ["electrodes.png"]
+    f = np.logspace(-1, 1, 9)
+    iw = 2j * np.pi * f
+    e = 100.0 + 50.0 * iw * 0.1 / (1 + iw * 0.1)
+    lines = ["Frequency (Hz),Storage,Loss"]
+    lines += [f"{a},{b.real},{b.imag}" for a, b in zip(f, e, strict=True)]
+    params = {"table": "\n".join(lines), "hypothesis": "bulk", "bulk": 1000.0}
+    out = _run(session, "dynamic_test", params)
+    assert out["values"]["the moduli agree"] == "yes"
+    assert out["values"]["E (instantaneous)"] == pytest.approx(150.0, rel=0.03)
+    (item,) = out["items"]
+    assert item["kind"] == "behaviour" and out["figures"]
+
+
 def test_table_fit_and_reconstruction(tmp_path):
     """The RVE law fitted to a pasted table whose variance falls as 1/V, and a morphology
     reconstructed from the two-point function of another one, joining the workspace."""
@@ -455,6 +507,7 @@ def test_menus_of_the_tabs():
         "Reconstruction": ["reconstruction"],
         "Orientation maps": ["texture"],
         "Grains of seeds": ["seeds"],
+        "Filled materials": ["particle_network", "synergy", "electrodes"],
     }
     assert list(menu("fracture")) == ["Cracks", "Cohesive zones", "Phase field"]
     assert list(menu("interop")) == [

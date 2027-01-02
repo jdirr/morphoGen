@@ -269,6 +269,82 @@ out = homogenize(image, conducting, properties=["conductivity", "permittivity_te
 print(out["conductivity.periodic"].value, out["permittivity_tensor.periodic"]["tensor"][0, 0])
 ```
 
+### ... get the conductivity of a polymer filled with graphene, nanotubes or carbon black?
+
+Its particles hardly touch: the electrons tunnel through gaps of a few nanometres, which no
+grid of voxels resolves. The network of the exact distances between the particles does
+([theory notes](theory.md) §491). Here, platelets 1 µm wide and 0.1 µm thick (lengths in µm,
+conductances in siemens):
+
+```python
+from morphogen.homogenization.particle_networks import ParticleNetwork, network_study
+
+platelets = mg.models.Granular(
+    shape="spheroid", aspect_ratio=0.1, diameter=0.1 ** (1 / 3), volume_fraction=0.1
+)
+box = mg.Domain.cube(4.0, periodic=True)
+network = ParticleNetwork(platelets.generate(box, seed=1))
+print(network.critical_gaps())  # the gaps to cross along x, y and z: about 0.08 µm
+film = network.conductivity(0.01, conductance=1e-5)  # a tunnelling length of 10 nm
+print(film.mean * 1e6, "S/m;", film.junctions, "junctions")
+spread = network_study(platelets, box, [0.005, 0.01], realizations=4, conductance=1e-5)
+print(spread.critical_gap(), spread.decades(1))  # means and standard errors
+```
+
+The same from a configuration: `morphogen particle-network film.yaml --length 0.005 0.01
+--realizations 4`. Spheres, rods, spherocylinders, polyhedra and curved fibres do as well, and
+several models at once (`ParticleNetwork([a, b])`).
+
+### ... know whether two fillers together do better than each of them alone?
+
+Measured values by composition, the contents of the two fillers and the repeats. Each filler
+alone must be there at the same total content ([theory notes](theory.md) §492):
+
+```python
+from morphogen.homogenization import hybrid_study, synergy
+
+measured = {  # weight %, S/m
+    (5, 0): [2.1, 2.9, 2.4],
+    (8, 0): [11.0, 14.0, 12.5],
+    (0, 5): [0.5, 0.7, 0.4],
+    (0, 8): [7.8, 10.5, 9.1],
+    (3, 2): [6.5, 9.0, 7.1],
+}
+(test,) = synergy(measured, names=("platelets", "carbon black"))
+print(test.text())  # better than both at 5 %: a synergy, of interaction index 0.7
+```
+
+The same test on computed hybrids, whose particles are packed and joined by their gaps:
+
+```python
+fillers = [
+    {"shape": "spheroid", "aspect_ratio": 0.1, "diameter": 1.0},
+    {"shape": "sphere", "diameter": 0.5},
+]
+study = hybrid_study(
+    fillers, mg.Domain.cube(5.0, periodic=True), [(0.06, 0.04)], length=0.02, realizations=3
+)
+print(study.tests[0].text())
+```
+
+`morphogen synergy table.csv` tests a table, and `morphogen synergy hybrids.yaml --length 0.02`
+computes hybrids.
+
+### ... tell the resistance of the electrodes from that of the material?
+
+Read it at two spacings of the electrodes or more ([theory notes](theory.md) §493):
+
+```python
+from morphogen.homogenization import electrode_contacts
+
+readings = {10.0: [5.3, 5.0, 5.5], 20.0: [8.2, 8.6, 8.1], 40.0: [14.3, 14.9, 15.1]}  # mm: ohm
+apart = electrode_contacts(readings, section=6.0)  # mm²
+print(apart.text())  # contacts of 2 ohm: 39 % of the resistance read at 10 mm
+print(apart.resistivity.value, apart.resistivity.low, apart.resistivity.high)  # ohm mm
+```
+
+On the command line: `morphogen electrodes readings.csv --section 6`.
+
 ### ... take the materials of the phases from a library?
 
 The [library of materials](library.md) gives the phases its metals, crystals, ceramics,
@@ -466,6 +542,27 @@ print(relaxing.viscoelasticity, relaxing.fit["shear"].error)
 In a configuration, `properties: [dynamic_stiffness]` and `frequencies: [...]` give the
 storage and loss moduli and the loss factors at each frequency (`shear_storage_1`,
 `shear_loss_1`, `shear_tan_delta_1`...).
+
+### ... make a viscoelastic material of the curves of a dynamic test (DMA)?
+
+From the storage and loss moduli at each frequency; the check tells whether any linear
+viscoelastic solid can have them ([theory notes](theory.md) §494):
+
+```python
+from morphogen.homogenization import DynamicTest
+
+test = DynamicTest(
+    frequencies=[0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0],  # Hz
+    storage=[1510.0, 1590.0, 1685.0, 1770.0, 1855.0, 1930.0, 2005.0],  # MPa, in tension
+    loss=[118.0, 125.0, 122.0, 116.0, 111.0, 104.0, 98.0],
+)
+print(test.check().text(), test.local_ratio())  # they agree
+polymer = test.material(bulk=4200.0)  # or poisson=0.4, constant
+print(polymer.young, polymer.viscoelasticity)
+```
+
+`read_dynamic_test("dma.csv")` reads the file of a machine, and `morphogen dma dma.csv --bulk
+4200 -o polymer.yaml` writes the material of a configuration.
 
 ### ... compute the magnetization curve of a composite of iron particles?
 

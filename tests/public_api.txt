@@ -2623,7 +2623,9 @@ morphogen.homogenization: DangVan
 morphogen.homogenization: DeformedCell
 morphogen.homogenization: Dislocations
 morphogen.homogenization: DynamicDensity
+morphogen.homogenization: DynamicTest
 morphogen.homogenization: EffectiveLaw
+morphogen.homogenization: ElectrodeContacts
 morphogen.homogenization: Electrodes
 morphogen.homogenization: EnergyAbsorption
 morphogen.homogenization: FEElasticProblem
@@ -2647,10 +2649,12 @@ morphogen.homogenization: LoadingPath
 morphogen.homogenization: Matake
 morphogen.homogenization: Material
 morphogen.homogenization: NTFAModel
+morphogen.homogenization: NetworkConductivity
 morphogen.homogenization: NonlinearFEProblem
 morphogen.homogenization: NonlinearFFTProblem
 morphogen.homogenization: NonlinearXFEMProblem
 morphogen.homogenization: PanelCollapse
+morphogen.homogenization: ParticleNetwork
 morphogen.homogenization: PathBifurcation
 morphogen.homogenization: PathResult
 morphogen.homogenization: PeriodicElement
@@ -2697,6 +2701,7 @@ morphogen.homogenization: conductivity_tensor
 morphogen.homogenization: coupled_problem
 morphogen.homogenization: coupled_tensors
 morphogen.homogenization: dynamic_density
+morphogen.homogenization: electrode_contacts
 morphogen.homogenization: electromagnetic_band_structure
 morphogen.homogenization: energy_absorption
 morphogen.homogenization: equivalent_fluid
@@ -2705,6 +2710,7 @@ morphogen.homogenization: fit_hyperelasticity
 morphogen.homogenization: guaranteed_conductivity
 morphogen.homogenization: homogenize
 morphogen.homogenization: homogenized_buckling
+morphogen.homogenization: hybrid_study
 morphogen.homogenization: inner_outer
 morphogen.homogenization: isotropic_projection
 morphogen.homogenization: isotropy_errors
@@ -2717,6 +2723,7 @@ morphogen.homogenization: long_wavelength_speeds
 morphogen.homogenization: make_problem
 morphogen.homogenization: materials_from_config
 morphogen.homogenization: mesh_permeability
+morphogen.homogenization: network_study
 morphogen.homogenization: panel_buckling
 morphogen.homogenization: panel_collapse
 morphogen.homogenization: panel_deflection
@@ -2742,6 +2749,7 @@ morphogen.homogenization: plate_strength
 morphogen.homogenization: plate_waves
 morphogen.homogenization: poroelastic_tensors
 morphogen.homogenization: post_bifurcation
+morphogen.homogenization: read_dynamic_test
 morphogen.homogenization: row_scattering
 morphogen.homogenization: row_transmissibility
 morphogen.homogenization: scalar_band_structure
@@ -2752,6 +2760,7 @@ morphogen.homogenization: stokes_flow
 morphogen.homogenization: stress_amplitude
 morphogen.homogenization: surface_absorption
 morphogen.homogenization: swelling_tensor
+morphogen.homogenization: synergy
 morphogen.homogenization: thermal_expansion
 morphogen.homogenization: tortuosity_factor
 morphogen.homogenization: train_ntfa
@@ -3245,6 +3254,30 @@ morphogen.homogenization.dynamic_density.DynamicDensity.plot(self, ax=None, *, d
 morphogen.homogenization.dynamic_density.DynamicDensity.shares
 morphogen.homogenization.dynamic_density.DynamicDensity.wavenumbers(self, stiffness, direction='P', *, axis=0)
 morphogen.homogenization.dynamic_density.dynamic_density(sample, materials, frequencies=None, *, matrix=0, modes=24, order=None, phases=None, loss_factors=None, dtemp=0.0, integration='full')
+morphogen.homogenization.dynamic_tests.DynamicTest(frequencies, storage, loss, modulus='young')
+morphogen.homogenization.dynamic_tests.DynamicTest.check(self, tolerance=0.05, *, per_decade=12)
+morphogen.homogenization.dynamic_tests.DynamicTest.complex
+morphogen.homogenization.dynamic_tests.DynamicTest.local_ratio(self)
+morphogen.homogenization.dynamic_tests.DynamicTest.material(self, *, poisson=None, bulk=None, density=None, per_decade=6, beyond=0.5)
+morphogen.homogenization.dynamic_tests.DynamicTest.omega
+morphogen.homogenization.dynamic_tests.DynamicTest.series(self, *, per_decade=6, beyond=0.5)
+morphogen.homogenization.dynamic_tests.DynamicTest.times
+morphogen.homogenization.dynamic_tests.MODULI
+morphogen.homogenization.dynamic_tests.ModuliCheck(storage, loss, worst, tolerance, local)
+morphogen.homogenization.dynamic_tests.ModuliCheck.consistent
+morphogen.homogenization.dynamic_tests.ModuliCheck.text(self)
+morphogen.homogenization.dynamic_tests.STORAGE
+morphogen.homogenization.dynamic_tests.parse_dynamic_test(text, *, modulus='young')
+morphogen.homogenization.dynamic_tests.read_dynamic_test(path, *, modulus='young')
+morphogen.homogenization.electrode_contacts.ElectrodeContacts(spacings, resistances, contacts, slope, shares, section, level, notes=())
+morphogen.homogenization.electrode_contacts.ElectrodeContacts.conductivity
+morphogen.homogenization.electrode_contacts.ElectrodeContacts.resistivity
+morphogen.homogenization.electrode_contacts.ElectrodeContacts.rows(self)
+morphogen.homogenization.electrode_contacts.ElectrodeContacts.text(self)
+morphogen.homogenization.electrode_contacts.ElectrodeContacts.to_dict(self)
+morphogen.homogenization.electrode_contacts.electrode_contacts(readings, *, section=None, level=0.95, seed=0)
+morphogen.homogenization.electrode_contacts.parse_spacings(text)
+morphogen.homogenization.electrode_contacts.read_spacings(path)
 morphogen.homogenization.elements.HexElement(spacing, volume, weight, b_gauss, b_mean, k_lambda, k_mu, g_gauss, g_mean, k_thermal)
 morphogen.homogenization.elements.HexElement.affine_displacement(self, strain_voigt)
 morphogen.homogenization.elements.HexElement.affine_temperature(self, gradient)
@@ -3531,6 +3564,18 @@ morphogen.homogenization.hierarchy_buckling.level_buckling(lattices, young, pois
 morphogen.homogenization.hierarchy_buckling.optimal_levels(kinds, density, young, poisson, stress=None, *, elements=4, sampling=2, bending=True, timoshenko=True, yield_stress=None, largest=0.5, tubes=False, knockdown=1.0, thinnest=0.001)
 morphogen.homogenization.hierarchy_buckling.shell_buckling(young, poisson, radius, wall, knockdown=1.0)
 morphogen.homogenization.hierarchy_buckling.tube_kappa(ratio)
+morphogen.homogenization.hybrid_fillers.HybridStudy(names, length, log10, critical_gaps, tests=<factory>)
+morphogen.homogenization.hybrid_fillers.HybridStudy.rows(self)
+morphogen.homogenization.hybrid_fillers.SynergyTest(contents, names, gains, index, verdict, level, notes=(), bound='')
+morphogen.homogenization.hybrid_fillers.SynergyTest.text(self)
+morphogen.homogenization.hybrid_fillers.SynergyTest.to_dict(self)
+morphogen.homogenization.hybrid_fillers.SynergyTest.total
+morphogen.homogenization.hybrid_fillers.VERDICTS
+morphogen.homogenization.hybrid_fillers.hybrid_of(model)
+morphogen.homogenization.hybrid_fillers.hybrid_study(fillers, domain, hybrids, *, length, alone=None, realizations=5, seed=0, conductance=1.0, names=None, level=0.95, progress=None, **options)
+morphogen.homogenization.hybrid_fillers.parse_compositions(text)
+morphogen.homogenization.hybrid_fillers.read_compositions(path)
+morphogen.homogenization.hybrid_fillers.synergy(data, *, better='higher', level=0.95, names=('first', 'second'), log10=False, seed=0)
 morphogen.homogenization.identification.ANALYTIC
 morphogen.homogenization.identification.FAILED
 morphogen.homogenization.identification.HILL
@@ -3887,6 +3932,29 @@ morphogen.homogenization.panels.panel_frequencies(stiffness, size, edges='SSSS',
 morphogen.homogenization.panels.panel_orders(stiffness, size, edges='SSSS', order=None, *, shear=True, resultants=None, temperature=None, content=None, held=None, modes=1, vibrations=False)
 morphogen.homogenization.panels.panel_result(stiffness, size, edges='SSSS', *, forces=None, temperature=None, content=None, held=None, modes=3, order=None)
 morphogen.homogenization.panels.supports(edges)
+morphogen.homogenization.particle_networks.CRITICAL_SHAPES
+morphogen.homogenization.particle_networks.NetworkConductivity(tensor, log10, critical_gaps, length, particles, junctions)
+morphogen.homogenization.particle_networks.NetworkConductivity.mean
+morphogen.homogenization.particle_networks.NetworkConductivity.prefactors
+morphogen.homogenization.particle_networks.NetworkConductivity.to_dict(self)
+morphogen.homogenization.particle_networks.NetworkStudy(lengths, fractions, critical_gaps, log10, names=<factory>)
+morphogen.homogenization.particle_networks.NetworkStudy.critical_gap(self, axis=None)
+morphogen.homogenization.particle_networks.NetworkStudy.decades(self, index=0, axis=None)
+morphogen.homogenization.particle_networks.NetworkStudy.realizations
+morphogen.homogenization.particle_networks.NetworkStudy.rows(self)
+morphogen.homogenization.particle_networks.ParticleGaps(pairs, images, gaps, reach)
+morphogen.homogenization.particle_networks.ParticleGaps.below(self, gap)
+morphogen.homogenization.particle_networks.ParticleNetwork(structure, *, phases=None)
+morphogen.homogenization.particle_networks.ParticleNetwork.conductivity(self, length, *, conductance=1.0, drop=1e-06)
+morphogen.homogenization.particle_networks.ParticleNetwork.conductors
+morphogen.homogenization.particle_networks.ParticleNetwork.critical_gaps(self)
+morphogen.homogenization.particle_networks.ParticleNetwork.gaps(self, reach)
+morphogen.homogenization.particle_networks.ParticleNetwork.shares(self, length, *, conductance=1.0, drop=1e-06)
+morphogen.homogenization.particle_networks.ParticleNetwork.volume_fraction
+morphogen.homogenization.particle_networks.critical_gap_formula(shape, fraction, aspect_ratio=1.0)
+morphogen.homogenization.particle_networks.network_study(model, domain, lengths, *, realizations=10, seed=0, conductance=1.0, phases=None, drop=1e-06, progress=None)
+morphogen.homogenization.particle_networks.particle_gaps(structure, reach, *, phases=None)
+morphogen.homogenization.particle_networks.tunnelling_length(barrier, mass=1.0)
 morphogen.homogenization.paths.ABSORPTION
 morphogen.homogenization.paths.HOLD
 morphogen.homogenization.paths.LoadingPath(times, values, controls, temperature=(), increments=())
@@ -4200,6 +4268,14 @@ morphogen.homogenization.random_fatigue_limit.RandomLimitFit.strength_interval(s
 morphogen.homogenization.random_fatigue_limit.Staircase(mean, deviation, error, step, count, failures, valid)
 morphogen.homogenization.random_fatigue_limit.fit_random_limit(stress, cycles, runout=None, *, limit_law='weibull', life_law='lognormal', size=1.0, starts=4)
 morphogen.homogenization.random_fatigue_limit.staircase(stress, failed, *, step=None)
+morphogen.homogenization.repeats.Estimate(value, low, high)
+morphogen.homogenization.repeats.Estimate.scaled(self, factor)
+morphogen.homogenization.repeats.Estimate.text(self, percent, digits=3)
+morphogen.homogenization.repeats.Estimate.to_dict(self)
+morphogen.homogenization.repeats.Repeats(mean, std, n)
+morphogen.homogenization.repeats.Sample(mean, error, dof)
+morphogen.homogenization.repeats.Sample.of(cls, values)
+morphogen.homogenization.repeats.interval(terms, level=0.95)
 morphogen.homogenization.rows.ENDS
 morphogen.homogenization.rows.RowScattering(frequencies, wavenumber, reflected, transmitted, dissipated, motion, period, harvested, voltages, power)
 morphogen.homogenization.rows.RowScattering.balance

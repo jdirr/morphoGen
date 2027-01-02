@@ -29,6 +29,21 @@ homogenization
   the phases and their arrangement, by solving a problem on a volume of the
   microstructure.
 
+tunnelling length
+  The length `ξ` over which the conductance between two conductors falls as the gap `δ`
+  between them grows, `exp(-2 δ / ξ)`: 0.1 to 10 nm in composites of conducting particles
+  ([theory notes](theory.md), §491).
+
+critical gap
+  The narrowest gap for which the junctions no wider than it, contacts and tunnelling gaps
+  between particles, cross a material along an axis: with the {term}`tunnelling length`, it
+  fixes the conductivity of a network of particles ([theory notes](theory.md), §491).
+
+interaction index
+  For two fillers of contents `a` and `b` that do together what `A` of the first or `B` of the
+  second does alone, `a / A + b / B`: below 1 when they help each other (Berenbaum 1989;
+  [theory notes](theory.md), §492).
+
 library of materials
   The constituent materials that morphoGen holds by their names — metals and alloys,
   single crystals, ceramics and glasses, polymers and elastomers, fibres, fluids — with

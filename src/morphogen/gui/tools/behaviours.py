@@ -763,6 +763,84 @@ def brick_identify(p: dict, ctx) -> dict:
     return {"values": values, "text": text, "items": [item], "title": title}
 
 
+@tool(
+    "dynamic_test",
+    "behaviours",
+    "Viscoelasticity from a dynamic test",
+    "The storage and loss moduli of a dynamic mechanical analysis (DMA) at one temperature: "
+    "whether they agree, as those of any linear viscoelastic solid do (the relations of Kramers "
+    "and Kronig), then the isotropic viscoelastic material that they give, a Prony series, at a "
+    "constant Poisson's ratio or a constant bulk modulus (theory notes §494). It joins the "
+    "workspace (B).",
+    [
+        Field("table", "text", label="table (CSV)", required=True,
+              doc="columns named frequency (Hz; or omega, in rad/s), storage and loss (or tan "
+                  "delta)"),
+        Field("modulus", "choice", "young", label="modulus measured", choices=(
+            ("young", "Young's (tension, bending)"), ("shear", "shear (shear, torsion)"))),
+        Field("hypothesis", "choice", "poisson", label="lateral strain", choices=(
+            ("poisson", "a constant Poisson's ratio"), ("bulk", "a constant bulk modulus"))),
+        Field("poisson", "float", 0.4, label="Poisson's ratio", when={"hypothesis": "poisson"}),
+        Field("bulk", "float", label="bulk modulus", when={"hypothesis": "bulk"},
+              doc="in the unit of the moduli of the table"),
+        Field("tolerance", "float", 0.05, doc="the relative accuracy of the moduli"),
+    ],
+    order=4,
+    menu="Identify",
+)  # fmt: skip
+def dynamic_test(p: dict, ctx) -> dict:
+    import numpy as np
+    import yaml
+    from matplotlib.figure import Figure
+
+    from morphogen._utils import to_jsonable
+    from morphogen.homogenization.dynamic_tests import parse_dynamic_test
+
+    test = parse_dynamic_test(p["table"], modulus=p["modulus"])
+    check = test.check(p["tolerance"])
+    if p["hypothesis"] == "bulk" and p["bulk"] is None:
+        raise ValueError("bulk: the bulk modulus")
+    law = test.material(**{p["hypothesis"]: p[p["hypothesis"]]})
+    series, omega = test.series(), test.omega
+    fit = series.complex(omega)
+    ctx.table([{"frequency (Hz)": f, "storage modulus": a, "loss modulus": b, "storage, fitted":
+                c.real, "loss, fitted": c.imag, "local ratio": r} for f, a, b, c, r in
+               zip(test.frequencies, test.storage, test.loss, fit, check.local, strict=True)],
+              "moduli", "the moduli and the series")  # fmt: skip
+    ctx.table([{"modulus": name, "weight": w, "time (s)": tau} for name in ("shear", "bulk")
+               for w, tau in getattr(law.viscoelasticity, name, ())],
+              "series", "the terms of the series over the instantaneous moduli")  # fmt: skip
+    fig = Figure(figsize=(5.8, 4.0), layout="constrained")
+    ax = fig.subplots()
+    fine = np.geomspace(omega[0], omega[-1], 200)
+    for k, (name, values, part) in enumerate(
+        (("storage", test.storage, np.real), ("loss", test.loss, np.imag))
+    ):
+        ax.loglog(test.frequencies, values, "o", color=f"C{k}", label=name)
+        ax.loglog(fine / (2.0 * np.pi), part(series.complex(fine)), color=f"C{k}", lw=1.2)
+    ax.set_xlabel("frequency (Hz)")
+    ax.set_ylabel("modulus")
+    ax.grid(alpha=0.3, which="both")
+    ax.legend(fontsize=8, frameon=False)
+    ctx.figure(fig, "moduli", "the moduli measured and the series")
+    config = to_jsonable(law.to_config())
+    lines = yaml.safe_dump({"materials": {1: config}}, sort_keys=False, allow_unicode=True)
+    ctx.path("law.yaml").write_text(lines, encoding="utf-8")
+    low, high = test.times
+    values = {
+        "the moduli agree": "yes" if check.consistent else "no",
+        "largest error on the storage modulus": check.storage,
+        "largest error on the loss modulus": check.loss,
+        "E (instantaneous)": law.young,
+        "ν (instantaneous)": law.poisson,
+        "relaxation known from (s)": low,
+        "to (s)": high,
+    }
+    item = _add_behaviour(ctx, law, config, "viscoelasticity of a dynamic test")
+    text = f"{check.text()}\n\nlaw.yaml, the material of a configuration (phase 1):\n\n{lines}"
+    return {"values": values, "text": text, "items": [item]}
+
+
 def _jsonable(value):
     """Numbers that are not finite as None (the JSON of the identification)."""
     if isinstance(value, dict):

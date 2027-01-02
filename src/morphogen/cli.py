@@ -2731,6 +2731,170 @@ def cmd_frame_stiffness(args) -> int:
     return 0
 
 
+def cmd_particle_network(args) -> int:
+    """The conduction through the contacts and the tunnelling gaps between the particles of a
+    realization of a model, or of several: the critical gaps, the conductivities at the
+    tunnelling lengths, the junctions that hold them back."""
+    from morphogen.homogenization.particle_networks import ParticleNetwork, network_study
+
+    lengths = [float(v) for v in args.length]
+    options = {"conductance": args.conductance, "drop": args.drop}
+    path = Path(args.file)
+    if args.realizations > 1:
+        if args.realization:
+            raise ValueError("--realization: of a single one (--realizations 1)")
+        if path.suffix.lower() == ".json":
+            raise ValueError("--realizations: of a configuration, not of a geometry")
+        cfg = load_config(path)
+        seed = cfg.seed if args.seed is None else args.seed
+        study = network_study(cfg.model, cfg.domain, lengths, realizations=args.realizations,
+                              seed=seed, phases=args.phases, **options)  # fmt: skip
+        rows = study.rows()
+        out = {"file": str(path), "model": cfg.model.name, "seed": seed,
+               "realizations": study.realizations, "particles": study.names,
+               "conductance": args.conductance, "rows": rows}  # fmt: skip
+        gap, error = study.critical_gap()
+        text = [f"{cfg.model.name}: {study.realizations} realizations of seed {seed}, volume "
+                f"fraction {study.fractions.mean():.4g}",
+                f"critical gap {gap:.5g} +- {error:.2g} (standard error)"]  # fmt: skip
+        for row in rows:
+            text.append(
+                f"tunnelling length {row['tunnelling_length']:g}: log10 of the conductivity "
+                f"{row['log10_conductivity']:.3f} +- {row['log10_conductivity_error']:.2g}"
+            )
+    else:
+        micro, cfg = _realization(path, args.seed, args.realization)
+        network = ParticleNetwork(micro, phases=args.phases)
+        name = micro.model.name if micro.model is not None else micro.kind
+        gaps = network.critical_gaps()
+        rows = []
+        text = [f"{name}: {network.conductors} particles, volume fraction "
+                f"{network.volume_fraction:.4g}",
+                "critical gaps along x, y, z: " + ", ".join(f"{g:.5g}" for g in gaps)]  # fmt: skip
+        for length in lengths:
+            found = network.conductivity(length, **options)
+            row = found.to_dict()
+            text.append(f"tunnelling length {length:g}: log10 of the conductivity along x, y, z: "
+                        + ", ".join(f"{v:.3f}" for v in found.log10))  # fmt: skip
+            if args.shares and len(network):
+                for (a, b), part in network.shares(length, **options).items():
+                    row[f"share {a} - {b}"] = part
+                    text.append(f"  lost between {a} and {b}: {100 * part:.1f} %")
+            rows.append(row)
+        seed = None if cfg is None else (cfg.seed if args.seed is None else args.seed)
+        out = {"file": str(path), "model": name, "seed": seed,
+               "realization": None if cfg is None else args.realization,
+               "particles": network.kind_names, "volume_fraction": network.volume_fraction,
+               "critical_gaps": gaps, "conductance": args.conductance, "rows": rows}  # fmt: skip
+    if args.table:
+        with open(args.table, "w", encoding="utf-8", newline="") as file:
+            writer = csv.DictWriter(file, list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+        text.append(f"table written to {args.table}")
+    print(json.dumps(to_jsonable(out), indent=2) if args.json else "\n".join(text))
+    return 0
+
+
+def cmd_synergy(args) -> int:
+    """The test of hybrids of two fillers against each filler alone and against the additive
+    rule: on measured values (a CSV file), or on the computed conduction of a mixture."""
+    from morphogen.homogenization.hybrid_fillers import (
+        hybrid_of,
+        hybrid_study,
+        read_compositions,
+        synergy,
+    )
+
+    path = Path(args.file)
+    out: dict = {"file": str(path)}
+    text: list[str] = []
+    if path.suffix.lower() in (".yaml", ".yml"):
+        if args.length is None:
+            raise ValueError("--length: the tunnelling length, for a computed hybrid")
+        cfg = load_config(path)
+        fillers, contents, options = hybrid_of(cfg.model)
+        seed = cfg.seed if args.seed is None else args.seed
+        study = hybrid_study(fillers, cfg.domain, [contents], length=args.length, seed=seed,
+                             alone=args.alone, realizations=args.realizations,
+                             level=args.level, **options)  # fmt: skip
+        tests = study.tests
+        out |= {"tunnelling_length": args.length, "seed": seed, "compositions": study.rows()}
+        for row in study.rows():
+            a, b = (f"{name} {row[name]:.4g}" for name in study.names)
+            text.append(f"{a}, {b}: critical gap {row['critical_gap']:.4g}, log10 of the "
+                        f"conductivity {row['log10_conductivity']:.3f} +- "
+                        f"{row['log10_conductivity_error']:.2g}")  # fmt: skip
+    else:
+        if args.length is not None or args.alone is not None:
+            raise ValueError("--length, --alone: of a computed hybrid (a configuration)")
+        data, names = read_compositions(path)
+        tests = synergy(data, names=names, better=args.better, level=args.level)
+    out["tests"] = [test.to_dict() for test in tests]
+    text += [test.text() for test in tests]
+    print(json.dumps(to_jsonable(out), indent=2) if args.json else "\n".join(text))
+    return 0
+
+
+def cmd_electrodes(args) -> int:
+    """The resistance of the electrodes and that of the material from readings at two spacings or
+    more (a CSV file of one material or several)."""
+    from morphogen.homogenization.electrode_contacts import electrode_contacts, read_spacings
+
+    out, text = {}, []
+    for name, readings in read_spacings(args.file).items():
+        found = electrode_contacts(readings, section=args.section, level=args.level)
+        out[name] = found.to_dict()
+        text += ([f"{name}:"] if name else []) + [found.text()]
+    if args.json:
+        print(json.dumps(to_jsonable(out if set(out) != {""} else out[""]), indent=2))
+    else:
+        print("\n".join(text))
+    return 0
+
+
+def cmd_dma(args) -> int:
+    """The storage and loss moduli of a dynamic mechanical analysis: whether they agree, and the
+    viscoelastic material that they give."""
+    from morphogen.homogenization.dynamic_tests import read_dynamic_test
+
+    test = read_dynamic_test(args.file, modulus=args.modulus)
+    check = test.check(args.tolerance)
+    out = {
+        "file": str(args.file),
+        "frequencies": test.frequencies,
+        "consistent": check.consistent,
+        "largest_error": {"storage": check.storage, "loss": check.loss, "frequency": check.worst},
+        "tolerance": check.tolerance,
+        "local_ratio": check.local,
+    }
+    text = [check.text(), "frequency (Hz), loss modulus over pi/2 times the slope of the storage "
+            "modulus (1: they agree locally):"]  # fmt: skip
+    text += [f"  {f:g}: {r:.2f}" for f, r in zip(test.frequencies, check.local, strict=True)]
+    if args.poisson is not None or args.bulk is not None:
+        law = test.material(poisson=args.poisson, bulk=args.bulk, per_decade=args.per_decade)
+        out["material"] = law.to_config()
+        low, high = test.times
+        out["times"] = [low, high]
+        text.append(
+            f"material: instantaneous Young's modulus {law.young:.5g}, Poisson's ratio "
+            f"{law.poisson:.4f}; its relaxation known from {low:.3g} to {high:.3g} s"
+        )
+        if args.output:
+            target = Path(args.output)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(
+                yaml.safe_dump(to_jsonable(law.to_config()), sort_keys=False), encoding="utf-8"
+            )
+            text.append(f"written {target}")
+        else:
+            text.append(yaml.safe_dump(to_jsonable(law.to_config()), sort_keys=False).rstrip())
+    elif args.output:
+        raise ValueError("--output: the material needs --poisson or --bulk")
+    print(json.dumps(to_jsonable(out), indent=2) if args.json else "\n".join(text))
+    return 0
+
+
 def _print_frame_stiffness(out: dict) -> None:
     """The text of ``morphogen frame-stiffness`` (``out``: its JSON output)."""
     plane = out["dimension"] == 2
@@ -6144,6 +6308,130 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_frame_stiffness)
 
     p = sub.add_parser(
+        "particle-network",
+        help="conduction through the contacts and the tunnelling gaps between conducting "
+        "particles (platelets, rods, spheres, fibres): critical gaps and conductivity",
+    )
+    p.add_argument(
+        "file",
+        help="configuration of a model of spheres, particles, grains or fibres, or the geometry "
+        "(.json) of a realization",
+    )
+    p.add_argument(
+        "--length",
+        type=float,
+        nargs="+",
+        required=True,
+        metavar="XI",
+        help="tunnelling lengths xi, in the unit of the structure: the conductance of a gap d "
+        "is G0 exp(-2 d / xi) (0.1 to 10 nm)",
+    )
+    p.add_argument(
+        "--conductance",
+        type=float,
+        default=1.0,
+        metavar="G0",
+        help="conductance of a contact (default 1: conductivities in units of G0 per length)",
+    )
+    p.add_argument(
+        "--phases",
+        type=int,
+        nargs="+",
+        help="the phases that conduct (default: all but the matrix)",
+    )
+    p.add_argument("--seed", type=int, help="seed (default: the configuration's)")
+    p.add_argument(
+        "--realization",
+        type=int,
+        default=0,
+        help="the realization of the configuration, seeded as in its batch run (default 0)",
+    )
+    p.add_argument(
+        "--realizations",
+        type=int,
+        default=1,
+        metavar="N",
+        help="N independent realizations: the means and their standard errors (default 1)",
+    )
+    p.add_argument(
+        "--shares",
+        action="store_true",
+        help="the part of the power lost between each two kinds of particles (one realization)",
+    )
+    p.add_argument(
+        "--drop",
+        type=float,
+        default=1e-6,
+        help="leave out the junctions below this part of the conductance of the critical one "
+        "(default 1e-6)",
+    )
+    p.add_argument("--table", metavar="CSV", help="write a row per tunnelling length")
+    p.add_argument("--json", action="store_true", help="print the results as JSON")
+    p.set_defaults(func=cmd_particle_network)
+
+    p = sub.add_parser(
+        "synergy",
+        help="do two fillers together do better than each alone at the same total content, and "
+        "better than the additive rule? (measured values, or a computed mixture)",
+    )
+    p.add_argument(
+        "file",
+        help="CSV file of the values (the contents of the two fillers, then the value: a row per "
+        "repeat; or the columns mean, std and n), or the configuration (.yaml) of a model "
+        "granular with two shapes of given volume_share, computed with each filler alone",
+    )
+    p.add_argument(
+        "--better",
+        choices=("higher", "lower"),
+        default="higher",
+        help="CSV: whether a good material has a higher value (default) or a lower one "
+        "(a resistance)",
+    )
+    p.add_argument(
+        "--level", type=float, default=0.95, help="level of the intervals (default 0.95)"
+    )
+    p.add_argument(
+        "--length", type=float, metavar="XI", help="configuration: the tunnelling length"
+    )
+    p.add_argument(
+        "--alone",
+        type=float,
+        nargs="+",
+        metavar="F",
+        help="configuration: volume fractions of each filler alone (default 0.5, 0.71, 1 and "
+        "1.41 times that of the hybrid)",
+    )
+    p.add_argument(
+        "--realizations",
+        type=int,
+        default=5,
+        metavar="N",
+        help="configuration: realizations of each composition (default 5)",
+    )
+    p.add_argument("--seed", type=int, help="seed (default: the configuration's)")
+    p.add_argument("--json", action="store_true", help="print the results as JSON")
+    p.set_defaults(func=cmd_synergy)
+
+    p = sub.add_parser(
+        "electrodes",
+        help="the resistance of the electrodes apart from that of the material, from readings at "
+        "two spacings or more",
+    )
+    p.add_argument(
+        "file",
+        help="CSV file: the spacing, then the resistance, a row per reading (or the columns mean, "
+        "std and n); a first column of names tells several materials apart",
+    )
+    p.add_argument(
+        "--section", type=float, metavar="A", help="area of the section, for the resistivity"
+    )
+    p.add_argument(
+        "--level", type=float, default=0.95, help="level of the intervals (default 0.95)"
+    )
+    p.add_argument("--json", action="store_true", help="print the results as JSON")
+    p.set_defaults(func=cmd_electrodes)
+
+    p = sub.add_parser(
         "printability",
         help="printability of a part by an additive manufacturing process: its checks, the "
         "part made printable, its surface or beams as STL or 3MF, its toolpath as 3MF",
@@ -6560,6 +6848,40 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-o", "--output", help="output folder (export: the file written)")
     p.add_argument("--json", action="store_true", help="JSON output")
     p.set_defaults(func=cmd_behaviour)
+
+    p = sub.add_parser(
+        "dma",
+        help="the storage and loss moduli of a dynamic mechanical analysis: whether they agree "
+        "(Kramers-Kronig), and the viscoelastic material that they give",
+    )
+    p.add_argument(
+        "file",
+        help="CSV file with columns named frequency (Hz; or omega, in rad/s), storage and loss (or "
+        "tan delta), at one temperature",
+    )
+    p.add_argument(
+        "--modulus",
+        choices=("young", "shear"),
+        default="young",
+        help="the modulus measured: in tension or bending (default), or in shear or torsion",
+    )
+    p.add_argument(
+        "--tolerance",
+        type=float,
+        default=0.05,
+        help="the relative accuracy of the moduli (default 0.05)",
+    )
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--poisson", type=float, help="the material, at a constant Poisson's ratio")
+    group.add_argument(
+        "--bulk", type=float, help="the material, at a constant bulk modulus (unit of the file)"
+    )
+    p.add_argument(
+        "--per-decade", type=int, default=6, help="relaxation times per decade (default 6)"
+    )
+    p.add_argument("-o", "--output", metavar="YAML", help="write the material")
+    p.add_argument("--json", action="store_true", help="print the results as JSON")
+    p.set_defaults(func=cmd_dma)
 
     p = sub.add_parser(
         "zmat",

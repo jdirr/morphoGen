@@ -122,7 +122,11 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
   from its two-point function (Yeong & Torquato); the percolation threshold of its model
   against a parameter (the volume fraction), with the curve of the probabilities against
   the fraction, the threshold of its elastic moduli (its rigidity), and the critical
-  exponent of the conductivity or of the elastic moduli at the threshold;
+  exponent of the conductivity or of the elastic moduli at the threshold; the conduction
+  through the contacts and the tunnelling gaps between its particles (*Conduction between
+  particles*); on pasted tables of measures, whether two fillers together do better than each
+  alone (*Synergy of two fillers*) and the resistance of the electrodes apart from that of the
+  material (*Resistance of the electrodes*);
 * **Simulate**: a morphology of the workspace, its conforming mesh of its level set
   (finite elements) or its voxels (FFT, on an NVIDIA GPU when there is one), the
   materials of its phases, the apparent shear or bulk modulus with its fields;

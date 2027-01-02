@@ -115,14 +115,17 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
             "periodic_element", "dilatation", "fenicsx"),
         "materials and behaviours of the phases": (
             "materials", "behaviours", "crystal", "dislocations", "porous", "laws", "finite",
-            "flow_stress", "thermoplastics", "mfront", "zmat", "identification", "ntfa", "tensors"),
+            "flow_stress", "thermoplastics", "dynamic_tests", "mfront", "zmat", "identification",
+            "ntfa", "tensors"),
         "loading paths": ("paths", "nonlinear", "fft_nonlinear", "filling", "absorption"),
         "bounds, mean fields and post-processing": (
             "bounds", "polycrystal", "polycrystal_yield", "localization", "unidirectional",
             "postprocess", "directional", "guaranteed"),
         "transport, flow and coupled physics": (
             "coupled", "poroelastic", "flow", "mesh_flow", "plane_flow", "packed_beds",
-            "tortuosity", "magnetics", "magnetoelastic", "micromagnetics"),
+            "tortuosity", "particle_networks", "hybrid_fillers",
+            "electrode_contacts", "repeats", "magnetics", "magnetoelastic",
+            "micromagnetics"),
         "waves and vibrations": (
             "harmonic", "attenuation", "bloch", "loaded_waves", "photonic", "acoustics",
             "condensed", "rows", "shunts", "dynamic_density"),
@@ -169,13 +172,15 @@ STAGES: tuple[Stage, ...] = (
                    "hops"), "create"),
     Stage("characterize", "Characterize it",
           "measure images and realizations, find the model of an image, textures, "
-          "percolation, the stiffness of frames",
-          ("analyze", "identify", "texture", "percolation", "frame-stiffness"),
+          "percolation, conduction between particles and its tests, the stiffness of frames",
+          ("analyze", "identify", "texture", "percolation", "particle-network", "synergy",
+           "electrodes", "frame-stiffness"),
           "characterize"),
     Stage("behaviours", "Give the materials their behaviours",
           "the library of materials, behaviours of bricks and their identification on "
-          "tests, Z-mat and MFront, behaviours learned from data",
-          ("materials", "behaviour", "zmat", "mfront", "learn"), "behaviours"),
+          "tests, viscoelasticity from dynamic tests, Z-mat and MFront, behaviours learned "
+          "from data",
+          ("materials", "behaviour", "dma", "zmat", "mfront", "learn"), "behaviours"),
     Stage("simulate", "Simulate",
           "apparent properties, the periodic element of cells of any shape, properties in "
           "every direction, waves, compression and indentation, parts from CAD files, "

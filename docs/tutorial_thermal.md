@@ -185,8 +185,10 @@ The fillers of real pastes are many sizes, which pack them denser, and many shap
 interfaces with the resin resist the heat too (a resistance of Kapitza, which matters for
 fillers below a micrometre; Hasselman and Johnson (1987) extended Maxwell's formula to
 it); the joint meets the processor and the sink through contact resistances, often as
-large as that of the joint itself. The voxels price the microstructure; the contacts,
-between particles and with the faces, need models of their own.
+large as that of the joint itself. The voxels price the microstructure; the contacts
+with the faces need a model of their own. Electrons, which tunnel through the gaps between
+particles that hardly touch, have theirs
+([how to](howto.md#-get-the-conductivity-of-a-polymer-filled-with-graphene-nanotubes-or-carbon-black)).
 
 ## References
 

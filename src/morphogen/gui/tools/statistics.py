@@ -1450,6 +1450,182 @@ def _anisotropy_outputs(family, p: dict, name: str, ctx) -> dict:
 
 
 @tool(
+    "particle_network",
+    "statistics",
+    "Conduction between particles",
+    "The conduction of a material filled with conducting particles (platelets, rods, spheres, "
+    "fibres) through their contacts and the gaps that the electrons tunnel through, a gap δ of "
+    "the conductance G₀ exp(-2 δ / ξ), from the exact distances between the particles: the "
+    "critical gap along each axis, the conductivity at each tunnelling length ξ, the part of "
+    "the power lost between each two kinds of particles, or the means of independent "
+    "realizations with their standard errors (theory notes §491). The particles are taken at "
+    "one potential each, and the conduction of the matrix is left out.",
+    [
+        Field("source", "item", label="particles", required=True,
+              doc="a realization of a model of spheres, particles, grains or fibres"),
+        Field("lengths", "floats", required=True, label="tunnelling lengths ξ", unit="length",
+              doc="in the unit of the morphology (0.1 to 10 nm in composites)"),
+        Field("conductance", "float", 1.0, label="conductance of a contact G₀",
+              doc="1: the conductivities in units of G₀ per unit of length"),
+        Field("realizations", "int", 1,
+              doc="1: the morphology itself; more: as many new realizations of its model"),
+    ],
+    order=10,
+    menu="Filled materials",
+)  # fmt: skip
+def particle_network(p: dict, ctx) -> dict:
+    from morphogen.homogenization.particle_networks import ParticleNetwork, network_study
+    from morphogen.models.base import model_from_config
+
+    item, lengths = p["source"], sorted(set(p["lengths"]))
+    options = {"conductance": p["conductance"]}
+    if not lengths:
+        raise ValueError("lengths: one tunnelling length or more")
+    if p["realizations"] > 1:
+        model = model_from_config(_model_of(item, "the realizations are those"))
+        study = network_study(model, item["micro"].domain, lengths, seed=item.get("seed") or 0,
+                              realizations=p["realizations"],
+                              progress=lambda part: ctx.progress(0.9 * part, "realizations"),
+                              **options)  # fmt: skip
+        rows = study.rows()
+        gap, error = study.critical_gap()
+        values = {"volume fraction": float(study.fractions.mean()), "critical gap": gap,
+                  "its standard error": error}  # fmt: skip
+        logs, errors = np.transpose([study.decades(k) for k in range(len(lengths))])
+        ctx.table(rows, "conductivity", "critical gap and conductivity (log₁₀)")
+    else:
+        network = ParticleNetwork(item["micro"])
+        ctx.progress(0.1, "the gaps between the particles")
+        gaps = network.critical_gaps()
+        rows, parts = [], []
+        for k, length in enumerate(lengths):
+            ctx.progress(0.1 + 0.8 * k / len(lengths), "conductivity")
+            rows.append(network.conductivity(length, **options).to_dict())
+            if np.all(np.isfinite(gaps)):
+                shares = network.shares(length, **options)
+                parts += [{"tunnelling length": length, "between": f"{a} and {b}", "part": v}
+                          for (a, b), v in shares.items()]  # fmt: skip
+        values = {"particles": network.conductors, "volume fraction": network.volume_fraction}
+        values |= {f"critical gap along {a}": float(g) for a, g in zip("xyz", gaps, strict=True)}
+        logs = np.array([np.mean([r[f"log10_conductivity_{a}"] for a in "xyz"]) for r in rows])
+        errors, gap = None, float(gaps.mean())
+        ctx.table(rows, "conductivity", "conductivity along the axes (log₁₀)")
+        if parts:
+            ctx.table(parts, "shares", "where the power is lost")
+    if len(lengths) > 1 and np.all(np.isfinite(logs)):
+        from matplotlib.figure import Figure
+
+        fig = Figure(figsize=(6.0, 4.2), layout="constrained")
+        ax = fig.add_subplot()
+        x = 1.0 / np.asarray(lengths)
+        ax.errorbar(x, logs, errors, fmt="o", label="network")
+        k = int(np.argmax(x))
+        ax.plot(x, logs[k] - 2.0 * gap * (x - x[k]) / np.log(10.0), "--",
+                label="slope of the critical gap")  # fmt: skip
+        ax.set_xlabel("1 / ξ (1 / tunnelling length)")
+        ax.set_ylabel("log₁₀ of the conductivity")
+        ax.legend()
+        ctx.figure(fig, "conductivity")
+    return {"values": {k: v for k, v in values.items() if v == v}}
+
+
+@tool(
+    "synergy",
+    "statistics",
+    "Synergy of two fillers",
+    "Whether two fillers together do better than each of them alone, on measured values: each "
+    "hybrid against both fillers alone at its total content, and against the additive rule "
+    "(the interaction index, below 1 when the fillers help each other), with the intervals "
+    "that the scatter of the repeats gives (theory notes §492). A hybrid has a synergy when it "
+    "beats both fillers alone; compared with one of them at its own content, it holds more "
+    "filler and proves nothing.",
+    [
+        Field("table", "text", label="table (CSV)", required=True,
+              doc="a header line, then one line per value: the contents of the two fillers and "
+                  "the value, e.g. platelets,black,conductivity then 3,2,1.4; or the columns "
+                  "mean, std and n"),
+        Field("better", "choice", "higher", choices=(
+            ("higher", "higher (conductivity, modulus)"), ("lower", "lower (resistance)")),
+            label="a good material has a value that is"),
+        Field("level", "float", 0.95, label="level of the intervals"),
+    ],
+    order=11,
+    menu="Filled materials",
+)  # fmt: skip
+def synergy(p: dict, ctx) -> dict:
+    from morphogen.homogenization.hybrid_fillers import parse_compositions
+    from morphogen.homogenization.hybrid_fillers import synergy as tested
+
+    data, names = parse_compositions(p["table"])
+    tests = tested(data, names=names, better=p["better"], level=p["level"])
+    rows = []
+    for test in tests:
+        row = {names[0]: test.contents[0], names[1]: test.contents[1], "verdict": test.verdict}
+        for name, gain in zip(names, test.gains, strict=True):
+            if gain is not None:
+                row[f"ratio to {name} alone"] = 10.0**gain.value
+                row[f"ratio to {name}, low"] = 10.0**gain.low
+                row[f"ratio to {name}, high"] = float(np.power(10.0, gain.high))
+        if test.index is not None:
+            row |= {"interaction index": test.index.value, "index, low": test.index.low,
+                    "index, high": test.index.high}  # fmt: skip
+        rows.append(row)
+    keys = list(dict.fromkeys(k for row in rows for k in row))
+    ctx.table([{k: row.get(k) for k in keys} for row in rows], "synergy", "the hybrids")
+    return {"text": "\n".join(test.text() for test in tests)}
+
+
+@tool(
+    "electrodes",
+    "statistics",
+    "Resistance of the electrodes",
+    "The resistance of the contacts of the electrodes apart from that of the material, from "
+    "readings at two spacings or more: R(L) = R_c + ρ L / A, both parts with the intervals that "
+    "the scatter of the repeats gives, the share of the contacts at each spacing, and what the "
+    "readings do not tell (theory notes §493).",
+    [
+        Field("table", "text", label="table (CSV)", required=True,
+              doc="a header line, then one line per reading: the spacing and the resistance, or "
+                  "the columns spacing, mean, std and n; a first column of names tells several "
+                  "materials apart"),
+        Field("section", "float", label="section of the specimens", unit="area",
+              doc="for the resistivity (blank: the resistance per unit of spacing)"),
+        Field("level", "float", 0.95, label="level of the intervals"),
+    ],
+    order=12,
+    menu="Filled materials",
+)  # fmt: skip
+def electrodes(p: dict, ctx) -> dict:
+    from matplotlib.figure import Figure
+
+    from morphogen.homogenization.electrode_contacts import electrode_contacts, parse_spacings
+
+    fig = Figure(figsize=(5.4, 3.8), layout="constrained")
+    ax = fig.subplots()
+    parts, rows, text = [], [], []
+    for k, (name, readings) in enumerate(parse_spacings(p["table"]).items()):
+        found = electrode_contacts(readings, section=p["section"], level=p["level"])
+        label = {"material": name} if name else {}
+        quantities = {"contacts": found.contacts, "per unit of spacing": found.slope,
+                      "resistivity": found.resistivity}  # fmt: skip
+        parts += [{**label, "quantity": what, "value": e.value, "low": e.low, "high": e.high}
+                  for what, e in quantities.items() if e is not None]  # fmt: skip
+        rows += [{**label, **row} for row in found.rows()]
+        text += ([f"{name}:"] if name else []) + [found.text()]
+        ax.plot(found.spacings, found.resistances, "o", color=f"C{k}", label=name or "readings")
+        x = np.array([0.0, found.spacings[-1]])
+        ax.plot(x, found.contacts.value + found.slope.value * x, color=f"C{k}", lw=1.2)
+    ctx.table(parts, "electrodes", "the contacts and the material")
+    ctx.table(rows, "spacings", "at each spacing")
+    ax.set_xlabel("spacing of the electrodes")
+    ax.set_ylabel("resistance")
+    ax.grid(alpha=0.3)
+    ax.legend(fontsize=8, frameon=False)
+    ctx.figure(fig, "electrodes")
+    return {"text": "\n".join(text)}
+
+
+@tool(
     "seeds",
     "statistics",
     "Grains and their seeds",

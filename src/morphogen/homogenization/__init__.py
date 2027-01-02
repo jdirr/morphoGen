@@ -37,7 +37,11 @@ thermoelectricity) are solved field by field together on voxel images
 (:mod:`morphogen.homogenization.coupled`). The effective conductivity of a voxel medium,
 or of a finer one through its inner and outer media, has guaranteed bounds
 (:mod:`morphogen.homogenization.guaranteed`): the energies of trilinear temperatures and of
-fluxes free of divergence, each integrated exactly.
+fluxes free of divergence, each integrated exactly. Conducting particles that do not touch
+(platelets, nanotubes, carbon black in a polymer) conduct through the gaps that the electrons
+tunnel through (:mod:`morphogen.homogenization.particle_networks`); whether two fillers do
+better together than each alone is tested at the same total content
+(:mod:`morphogen.homogenization.hybrid_fillers`).
 
 Materials may yield (von Mises elasto-(visco)plasticity, :class:`Plasticity`), slip
 on the systems of their lattice (crystal plasticity of Méric and Cailletaud, or by the
@@ -157,6 +161,8 @@ from morphogen.homogenization.coupled import (
 from morphogen.homogenization.crystal import CrystalPlasticity
 from morphogen.homogenization.dislocations import Dislocations
 from morphogen.homogenization.dynamic_density import DynamicDensity, dynamic_density
+from morphogen.homogenization.dynamic_tests import DynamicTest, read_dynamic_test
+from morphogen.homogenization.electrode_contacts import ElectrodeContacts, electrode_contacts
 from morphogen.homogenization.fatigue import (
     Crossland,
     DangVan,
@@ -180,6 +186,7 @@ from morphogen.homogenization.guaranteed import (
     guaranteed_conductivity,
     inner_outer,
 )
+from morphogen.homogenization.hybrid_fillers import hybrid_study, synergy
 from morphogen.homogenization.laws import (
     Damage,
     Hyperelasticity,
@@ -209,6 +216,11 @@ from morphogen.homogenization.panels import (
     panel_deflection,
     panel_frequencies,
     panel_orders,
+)
+from morphogen.homogenization.particle_networks import (
+    NetworkConductivity,
+    ParticleNetwork,
+    network_study,
 )
 from morphogen.homogenization.paths import LoadingPath, PathResult
 from morphogen.homogenization.periodic_element import (
@@ -277,7 +289,9 @@ __all__ = [
     "DeformedCell",
     "Dislocations",
     "DynamicDensity",
+    "DynamicTest",
     "EffectiveLaw",
+    "ElectrodeContacts",
     "Electrodes",
     "EnergyAbsorption",
     "FEElasticProblem",
@@ -301,10 +315,12 @@ __all__ = [
     "Matake",
     "Material",
     "NTFAModel",
+    "NetworkConductivity",
     "NonlinearFEProblem",
     "NonlinearFFTProblem",
     "NonlinearXFEMProblem",
     "PanelCollapse",
+    "ParticleNetwork",
     "PathBifurcation",
     "PathResult",
     "PeriodicElement",
@@ -351,6 +367,7 @@ __all__ = [
     "coupled_problem",
     "coupled_tensors",
     "dynamic_density",
+    "electrode_contacts",
     "electromagnetic_band_structure",
     "energy_absorption",
     "equivalent_fluid",
@@ -359,6 +376,7 @@ __all__ = [
     "guaranteed_conductivity",
     "homogenize",
     "homogenized_buckling",
+    "hybrid_study",
     "inner_outer",
     "isotropic_projection",
     "isotropy_errors",
@@ -371,6 +389,7 @@ __all__ = [
     "make_problem",
     "materials_from_config",
     "mesh_permeability",
+    "network_study",
     "panel_buckling",
     "panel_collapse",
     "panel_deflection",
@@ -396,6 +415,7 @@ __all__ = [
     "plate_waves",
     "poroelastic_tensors",
     "post_bifurcation",
+    "read_dynamic_test",
     "row_scattering",
     "row_transmissibility",
     "scalar_band_structure",
@@ -406,6 +426,7 @@ __all__ = [
     "stress_amplitude",
     "surface_absorption",
     "swelling_tensor",
+    "synergy",
     "thermal_expansion",
     "tortuosity_factor",
     "train_ntfa",

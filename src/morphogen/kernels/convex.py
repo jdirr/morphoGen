@@ -51,7 +51,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from numba import njit
+from numba import njit, prange
 
 SPHERE = 0
 ELLIPSOID = 1
@@ -2076,6 +2076,118 @@ def contact_pairs(
         for k in range(len(rows)):
             r = rows[k]
             out[k, 0], out[k, 1], out[k, 2], out[k, 3], out[k, 4], out[k, 5] = r
+    return out
+
+
+@njit(cache=True)
+def near_images(pos, brad, box, periodic, reach, first, limit):
+    """The pairs of bodies whose bounding spheres (radii ``brad``, centres ``pos`` in the box)
+    come closer than ``reach``, with every periodic image: ``i, j`` and the shift ``w`` of the
+    image of ``j`` in sides of the box, each pair once (``j`` no larger than ``i``; the images of
+    a body itself in half of the directions). Body after body from ``first`` until ``limit``
+    pairs: also the body where to go on. A cell list whose cells hold one body on average, that
+    each body searches as far as twice its own radius: a few large bodies among many small
+    ones cost no more than their own neighbourhoods."""
+    n = pos.shape[0]
+    nc = np.empty(3, dtype=np.int64)
+    h = np.empty(3)
+    side = (box[0] * box[1] * box[2] / max(n, 1)) ** (1.0 / 3.0)
+    for k in range(3):
+        nc[k] = min(max(int(box[k] / side), 1), 512)
+        h[k] = box[k] / nc[k]
+    head = np.full(nc[0] * nc[1] * nc[2], -1, dtype=np.int64)
+    nxt = np.full(n, -1, dtype=np.int64)
+    for b in range(n):
+        c = 0
+        for k in range(3):
+            c = c * nc[k] + min(max(int(pos[b, k] / h[k]), 0), nc[k] - 1)
+        nxt[b] = head[c]
+        head[c] = b
+    pairs = []
+    lo = np.empty(3, dtype=np.int64)
+    hi = np.empty(3, dtype=np.int64)
+    i = first
+    while i < n and len(pairs) < limit:
+        far = 2.0 * brad[i] + reach
+        for k in range(3):
+            lo[k] = math.floor((pos[i, k] - far) / h[k])
+            hi[k] = math.floor((pos[i, k] + far) / h[k])
+            if not periodic:  # (a centre beyond a face is in the cell next to it)
+                lo[k] = min(max(lo[k], 0), nc[k] - 1)
+                hi[k] = min(max(hi[k], 0), nc[k] - 1)
+        for a in range(lo[0], hi[0] + 1):
+            wa = a // nc[0]
+            for b in range(lo[1], hi[1] + 1):
+                wb = b // nc[1]
+                for c in range(lo[2], hi[2] + 1):
+                    wc = c // nc[2]
+                    j = head[((a - wa * nc[0]) * nc[1] + b - wb * nc[1]) * nc[2] + c - wc * nc[2]]
+                    while j >= 0:
+                        once = brad[j] < brad[i] or (brad[j] == brad[i] and j > i)
+                        if j == i:  # its own images, in half of the directions
+                            once = wa > 0 or (wa == 0 and (wb > 0 or (wb == 0 and wc > 0)))
+                        if once:
+                            dx = pos[j, 0] + wa * box[0] - pos[i, 0]
+                            dy = pos[j, 1] + wb * box[1] - pos[i, 1]
+                            dz = pos[j, 2] + wc * box[2] - pos[i, 2]
+                            lim = brad[i] + brad[j] + reach
+                            if dx * dx + dy * dy + dz * dz < lim * lim:
+                                pairs.append((i, j, wa, wb, wc))
+                        j = nxt[j]
+        i += 1
+    out = np.empty((len(pairs), 5), dtype=np.int64)
+    for k in range(len(pairs)):
+        for c in range(5):
+            out[k, c] = pairs[k][c]
+    return out, i
+
+
+@njit(cache=True, parallel=True)
+def image_gaps(pairs, pos, rot, start, count, poff, prot, pcode, ppar, ppoly, prad, pin, box,
+               reach, verts, vstart, vcount):  # fmt: skip
+    """The distance between the surfaces of the bodies of each row of :func:`near_images`: exact
+    when below ``reach`` (0 when they overlap), else a value of ``reach`` or more."""
+    m = pairs.shape[0]
+    out = np.empty(m)
+    for k in prange(m):
+        i, j = pairs[k, 0], pairs[k, 1]
+        other = np.empty(3)
+        for c in range(3):
+            other[c] = pos[j, c] + pairs[k, 2 + c] * box[c]
+        d = bodies_distance(
+            pos[i], rot[i], 1.0, other, rot[j], 1.0, i, j, start, count, poff, prot, pcode, ppar,
+            ppoly, prad, pin, reach, False, verts, vstart, vcount)  # fmt: skip
+        if 0.0 < d < reach:
+            d = bodies_distance(
+                pos[i], rot[i], 1.0, other, rot[j], 1.0, i, j, start, count, poff, prot, pcode,
+                ppar, ppoly, prad, pin, 0.0, True, verts, vstart, vcount)  # fmt: skip
+        out[k] = d
+    return out
+
+
+@njit(cache=True)
+def body_extents(rot, start, count, poff, prot, pcode, ppar, ppoly, verts, vstart, vcount):
+    """How far each body goes from its centre along ``-x, +x, -y, +y, -z, +z``."""
+    n = start.shape[0]
+    out = np.full((n, 3, 2), -np.inf)
+    R = np.empty((3, 3))
+    u = np.empty(3)
+    for b in range(n):
+        for p in range(start[b], start[b] + count[b]):
+            _compose(rot[b], prot[p], R)
+            for axis in range(3):
+                off = (
+                    rot[b, axis, 0] * poff[p, 0]
+                    + rot[b, axis, 1] * poff[p, 1]
+                    + rot[b, axis, 2] * poff[p, 2]
+                )
+                for side in range(2):
+                    sign = 1.0 if side == 1 else -1.0
+                    u[:] = 0.0
+                    u[axis] = sign
+                    s = world_support(pcode[p], ppar[p], ppoly[p], 1.0, 0.0, 0.0, 0.0, R, u[0],
+                                      u[1], u[2], verts, vstart, vcount)  # fmt: skip
+                    out[b, axis, side] = max(out[b, axis, side], sign * (off + s[axis]))
     return out
 
 

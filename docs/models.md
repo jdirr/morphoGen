@@ -1981,7 +1981,8 @@ so that its faces cut their middles.
 `aspect_ratio` or relative `axes`, `jack` (three orthogonal arms through the centre, the
 knucklebones of the game) or `tetrapod` (four arms along the directions of a tetrahedron) of
 an `arm_ratio`, or a `mixture` of shapes in shares; their sizes are equivalent diameters of
-any law. The grains are the phase 1, each a label; the void between them the phase 0.
+any law. Each shape of a mixture may have a law of diameters of its own, and a share in volume
+(`volume_share`) instead of in number. The grains are the phase 1, each a label; the void between them the phase 0.
 
 ```python
 import morphogen as mg
@@ -2003,6 +2004,14 @@ solids = mg.models.Granular(
 )
 jacks = mg.models.Granular(shape="jack", arm_ratio=0.25, volume_fraction=0.2)
 crystal = mg.models.Granular(packing="lattice", lattice="fcc", volume_fraction=0.7)
+hybrid = mg.models.Granular(  # wide platelets, and small spheres between them
+    mixture=[
+        {"shape": "spheroid", "aspect_ratio": 0.1, "diameter": 1.0, "volume_share": 0.06},
+        {"shape": "sphere", "diameter": 0.25, "volume_share": 0.04},
+    ],
+    packing="random",
+    volume_fraction=0.1,
+)
 flakes = mg.models.Granular(shape="spheroid", aspect_ratio=0.3, orientation="aligned")
 ```
 
@@ -2019,6 +2028,11 @@ the mean coordination, the share of the grains without contact, the eigenvalues 
 tensor and its component along z, and the nematic order of the axes; the theory gives the
 fraction of the maximally random jammed packing and of the densest known packing of a single
 shape, and the isostatic coordination.
+
+Conducting grains in an insulating matrix: the conductivity through their contacts and the gaps
+between them, and whether two fillers together do better than each alone
+([how to](howto.md#-get-the-conductivity-of-a-polymer-filled-with-graphene-nanotubes-or-carbon-black),
+[theory notes](theory.md) §491, §492).
 
 ## Strands and ropes
 

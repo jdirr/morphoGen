@@ -133,6 +133,12 @@ tortuosity = 1e-12 * (1 - image.data.mean()) / out["diffusivity.periodic"].value
 The Wiener and Hashin–Shtrikman bounds of each property come with the results
 (`morphogen.homogenization.bounds`).
 
+Particles that conduct far better than what lies between them, in a matrix that hardly does —
+graphene, nanotubes or carbon black in a polymer —, are another problem: each is at one
+potential, and the conductivity is that of the network of their contacts and of the gaps that
+the electrons tunnel through, far thinner than a voxel
+(`morphogen.homogenization.particle_networks`; [theory notes](theory.md) §491).
+
 #### Guaranteed bounds
 
 The apparent conductivity of the voxels (`k` above) is the energy of the best trilinear

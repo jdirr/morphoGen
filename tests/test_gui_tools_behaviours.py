@@ -40,7 +40,10 @@ def test_the_tab_and_its_menus():
     found = next(t for t in catalog["tabs"] if t["name"] == "behaviours")
     assert found["section"] == "behaviours" and found["title"] == "Behaviours"
     menus = {h: [t.name for t in group] for h, group in tools.menus("behaviours")}
-    assert menus == {"Assemble": ["brick_catalogue", "brick_law"], "Identify": ["brick_identify"]}
+    assert menus == {
+        "Assemble": ["brick_catalogue", "brick_law"],
+        "Identify": ["brick_identify", "dynamic_test"],
+    }
     # the moves of the search offered are those of the search
     from morphogen.behaviours.calibration import MOVES
 
