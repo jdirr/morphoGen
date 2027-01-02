@@ -123,3 +123,62 @@ def test_mixtures_windows_and_errors():
         mg.models.Granular(shape="jack", arm_ratio=0.8)
     with pytest.raises(ValueError, match="unknown keys"):
         mg.models.Granular(mixture=[{"shape": "cube", "colour": "red"}])
+
+
+def test_mixtures_by_volume_with_sizes_of_their_own():
+    """Shares in volume and a law of diameters per shape: each shape takes its share of the
+    fraction in every realization, at its own sizes; the moments of the whole against the
+    sum over the shapes; the configuration comes back."""
+    plates = {"shape": "plate", "aspect_ratio": 0.1, "diameter": 0.6, "volume_share": 0.75}
+    law = {"type": "lognormal", "mean": 0.15, "std": 0.03}
+    balls = {"shape": "sphere", "diameter": law, "volume_share": 0.25}
+    model = mg.models.Granular(packing="random", volume_fraction=0.12, mixture=[plates, balls])
+    domain = mg.Domain.cube(4.0, periodic=True)
+    volume = {0: 0.09, 1: 0.03}
+    for seed in range(3):
+        s = model.generate(domain, seed=seed)
+        d = s.equivalent_diameters()
+        for k, part in volume.items():
+            largest = math.pi / 6 * d[s.grain_shapes == k].max() ** 3 / 64.0
+            held = s.grain_volumes[s.grain_shapes == k].sum() / 64.0
+            assert held == pytest.approx(part, abs=0.5 * largest + 1e-12)
+        np.testing.assert_allclose(d[s.grain_shapes == 0], 0.6)
+        assert d[s.grain_shapes == 1].mean() == pytest.approx(0.15, rel=0.05)
+        assert not overlapping(s.bodies, domain.lengths, True)
+    moment = 0.15**3 * (1 + 0.2**2) ** 3  # E[d^3] of the log-normal law
+    counts = np.array([0.09 / 0.6**3, 0.03 / moment]) * 6.0 / math.pi
+    th = model.theory()
+    assert model.expected_count(domain) == pytest.approx(64.0 * counts.sum())
+    assert th["number_density"] == pytest.approx(counts.sum())
+    assert th["mean_diameter"] == pytest.approx(counts @ [0.6, 0.15] / counts.sum())
+    assert th["volume_fraction"] == pytest.approx(th["number_density"] * th["mean_volume"])
+    again = mg.models.model_from_config(model.to_config())
+    assert np.array_equal(again.generate(domain, 2).bodies.centers, s.bodies.centers)
+
+    # shares in number, a given number of grains, a lattice, a shape left out
+    by_number = mg.models.Granular(
+        packing="random", number=300,
+        mixture=[{"shape": "cube", "diameter": 0.3, "share": 1}, {"shape": "sphere",
+                 "diameter": 0.2, "share": 3}],
+    )  # fmt: skip
+    s = by_number.generate(domain, seed=1)
+    d = s.equivalent_diameters()
+    assert len(d) == 300 and np.array_equal(np.round(d, 9), np.where(s.grain_shapes == 0, 0.3, 0.2))
+    assert np.mean(s.grain_shapes) == pytest.approx(0.75, abs=0.08)
+    sites = mg.models.Granular(packing="lattice", volume_fraction=0.1, mixture=by_number.mixture)
+    s = sites.generate(domain, seed=1)
+    d = s.equivalent_diameters()
+    assert s.grain_volumes.sum() == pytest.approx(6.4)
+    assert d[s.grain_shapes == 0].mean() == pytest.approx(1.5 * d[s.grain_shapes == 1].mean())
+    alone = mg.models.Granular(packing="random", volume_fraction=0.1,
+                               mixture=[plates, {**balls, "volume_share": 0}])  # fmt: skip
+    assert set(alone.generate(domain, seed=1).grain_shapes) == {0}
+
+    for mixture, message in (
+        ([plates, {"shape": "sphere", "share": 1}], "of every shape"),
+        ([{**plates, "share": 1}], "volume_share"),
+        ([{**plates, "diameter": {"type": "lognormal", "mean": 1}}], "missing keys"),
+        ([{**plates, "volume_share": 0}], "all zero"),
+    ):
+        with pytest.raises(ValueError, match=message):
+            mg.models.Granular(mixture=mixture)

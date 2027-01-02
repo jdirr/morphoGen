@@ -3,7 +3,10 @@ rounded or sharp cuboids, cylinders, plates and rods, lenses, the Platonic solid
 polyhedra — or of arms joined at their middles — jacks (the six arms of the knucklebones of the
 game of jacks, three orthogonal capsules) and tetrapods (four arms along the directions of a
 tetrahedron, the armour units of breakwaters) — of a law of equivalent diameters and of a
-mixture of shapes, with their contacts, coordination, fabric and order.
+mixture of shapes, with their contacts, coordination, fabric and order. Each shape of a mixture
+may have a law of diameters of its own and a share in volume instead of in number (large
+platelets and fine carbon black in a polymer, coarse and fine powders): the volume of each is
+then that share of the fraction, in every realization.
 
 Packings (``packing``): ``random`` (random sequential addition, the grains placed one after
 another where they overlap none: loose, up to the jamming of the addition near 0.38 for
@@ -41,7 +44,7 @@ from typing import ClassVar
 import numpy as np
 
 from morphogen._utils import check_fraction, check_positive
-from morphogen.distributions import Constant, Distribution
+from morphogen.distributions import Constant, Distribution, distribution_from_config
 from morphogen.domain import Domain
 from morphogen.kernels import convex as K
 from morphogen.models.base import Model, param, register, register_kind
@@ -214,6 +217,37 @@ class GrainShape:
         )
 
 
+#: The keys of an entry of a ``mixture``
+_MIXTURE_KEYS = (
+    "shape",
+    "share",
+    "volume_share",
+    "diameter",
+    "aspect_ratio",
+    "axes",
+    "exponent",
+    "arm_ratio",
+)
+
+
+def _mixture_entries(model) -> list[dict]:
+    """The entries of the mixture of a model, their keys checked."""
+    out = []
+    for k, cfg in enumerate(model.mixture):
+        cfg = dict(cfg)
+        unknown = set(cfg) - set(_MIXTURE_KEYS)
+        if unknown:
+            raise ValueError(f"mixture[{k}]: unknown keys {sorted(unknown)}")
+        if "shape" not in cfg:
+            raise ValueError(f"mixture[{k}]: give its shape")
+        out.append(cfg)
+    by_volume = [cfg.get("volume_share") is not None for cfg in out]
+    if any(by_volume):
+        if not all(by_volume) or any(cfg.get("share") is not None for cfg in out):
+            raise ValueError("mixture: give the volume_share of every shape, or of none")
+    return out
+
+
 def grain_shapes(model) -> list[tuple[GrainShape, float]]:
     """The shapes of the grains of a model and their shares in number."""
     if not model.mixture:
@@ -230,14 +264,12 @@ def grain_shapes(model) -> list[tuple[GrainShape, float]]:
             )
         ]
     out = []
-    for k, cfg in enumerate(model.mixture):
-        cfg = dict(cfg) if not isinstance(cfg, dict) else cfg
-        unknown = set(cfg) - {"shape", "share", "aspect_ratio", "axes", "exponent", "arm_ratio"}
-        if unknown:
-            raise ValueError(f"mixture[{k}]: unknown keys {sorted(unknown)}")
-        if "shape" not in cfg:
-            raise ValueError(f"mixture[{k}]: give its shape")
+    for cfg, law in zip(_mixture_entries(model), _grain_diameters(model), strict=True):
         axes = cfg.get("axes")
+        if cfg.get("volume_share") is not None:  # the volume over that of a grain
+            share = float(cfg["volume_share"]) / law.moment(3)
+        else:
+            share = 1.0 if cfg.get("share") is None else float(cfg["share"])
         out.append(
             (
                 GrainShape(
@@ -247,10 +279,22 @@ def grain_shapes(model) -> list[tuple[GrainShape, float]]:
                     cfg.get("exponent"),
                     float(cfg.get("arm_ratio", model.arm_ratio)),
                 ),
-                float(cfg.get("share", 1.0)),
+                share,
             )
         )
     return out
+
+
+def _grain_diameters(model) -> list[Distribution]:
+    """The law of the equivalent diameters of each shape of a model."""
+    if not model.mixture:
+        return [model.diameter]
+    laws = []
+    for k, cfg in enumerate(_mixture_entries(model)):
+        own = cfg.get("diameter")
+        name = f"mixture[{k}].diameter"
+        laws.append(model.diameter if own is None else distribution_from_config(own, name))
+    return laws
 
 
 # -- the structure ------------------------------------------------------------------------------
@@ -413,7 +457,8 @@ class Granular(Model):
     )
     mixture: tuple = param(
         (),
-        doc="A mixture of shapes instead: mappings of shape, share (in number) and their "
+        doc="A mixture of shapes instead: mappings of shape, share (in number) or volume_share "
+        "(in volume), diameter (a number or a law, default: that of the model) and their "
         "proportions (aspect_ratio, axes, exponent, arm_ratio)",
         kind="json",
     )
@@ -486,8 +531,24 @@ class Granular(Model):
             return float(self.volume_fraction)
         return DEFAULT_FRACTION[self.packing]
 
+    def _moment(self, k: int) -> float:
+        """The moment of the equivalent diameters of all the grains."""
+        if not self._by_kind():
+            return self.diameter.moment(k)
+        shares = np.array([s for _, s in grain_shapes(self)], dtype=float)
+        each = np.array([law.moment(k) for law in _grain_diameters(self)])
+        return float(shares @ each / shares.sum())
+
+    def _by_kind(self) -> bool:
+        """Whether the shapes of the mixture have sizes of their own or shares in volume."""
+        return any(
+            dict(cfg).get(key) is not None
+            for cfg in self.mixture
+            for key in ("diameter", "volume_share")
+        )
+
     def mean_volume(self) -> float:
-        return math.pi * self.diameter.moment(3) / 6.0
+        return math.pi * self._moment(3) / 6.0
 
     def expected_count(self, domain: Domain) -> float:
         if self.number is not None:
@@ -497,23 +558,35 @@ class Granular(Model):
     def _diameters(self, rng, volume: float) -> np.ndarray:
         if self.number is not None:
             return self.diameter.sample(rng, self.number)
-        target = self.fraction() * volume
-        mean_v = self.mean_volume()
-        d = np.empty(0)
-        while True:
-            d = np.concatenate([d, self.diameter.sample(rng, int(1.1 * target / mean_v) + 16)])
-            cum = np.cumsum(math.pi * d**3 / 6.0)
-            if cum[-1] >= target:
-                break
-        k = int(np.searchsorted(cum, target))
-        n = k + 1 if k == 0 or cum[k] - target <= target - cum[k - 1] else k
-        return d[:n]
+        return _sampled(rng, self.diameter, self.fraction() * volume)
+
+    def _grains_by_kind(self, rng, volume: float) -> tuple[np.ndarray, np.ndarray]:
+        """The diameters of the grains of a mixture whose shapes have sizes of their own or
+        shares in volume, the largest first, and the index of the shape of each: each shape
+        takes its share of the volume (within a grain; at least one grain), or, for a given
+        ``number``, each grain its shape at random."""
+        laws = _grain_diameters(self)
+        shares = np.array([s for _, s in grain_shapes(self)], dtype=float)
+        if self.number is not None:
+            drawn = rng.choice(len(laws), size=self.number, p=shares / shares.sum())
+            parts = [law.sample(rng, int(np.sum(drawn == k))) for k, law in enumerate(laws)]
+        else:
+            part = shares * np.array([law.moment(3) for law in laws])
+            target = self.fraction() * volume * part / part.sum()
+            parts = [
+                _sampled(rng, law, v) if v > 0 else np.empty(0)
+                for law, v in zip(laws, target, strict=True)
+            ]
+        diameters = np.concatenate(parts)
+        kind = np.repeat(np.arange(len(parts)), [len(d) for d in parts])
+        order = np.argsort(-diameters, kind="stable")
+        return diameters[order], kind[order]
 
     # -- realizations -----------------------------------------------------------------
 
-    def _grains(self, rng, diameters):
-        """The bodies of the grains (in a random order of their shapes), their exact volumes
-        and the index of the shape of each."""
+    def _grains(self, rng, diameters, kind=None):
+        """The bodies of the grains (of the shapes ``kind``, by default drawn at random), their
+        exact volumes and the index of the shape of each."""
         shapes = grain_shapes(self)
         names = sorted({g.polyhedron for g, _ in shapes if g.polyhedron is not None})
         table = (
@@ -521,9 +594,9 @@ class Granular(Model):
             if names
             else PolyhedronTable()
         )
-        n = len(diameters)
-        shares = np.array([s for _, s in shapes], dtype=float)
-        kind = rng.choice(len(shapes), size=n, p=shares / shares.sum())
+        if kind is None:
+            shares = np.array([s for _, s in shapes], dtype=float)
+            kind = rng.choice(len(shapes), size=len(diameters), p=shares / shares.sum())
         parts, volumes, index = [], [], []
         for k, (g, _) in enumerate(shapes):
             m = np.flatnonzero(kind == k)
@@ -545,7 +618,8 @@ class Granular(Model):
 
     def _lattice(self, rng, box: np.ndarray):
         """The sites of the lattice of the box at the density of the grains, the sides of its
-        cells, and the diameters of the grains on them (scaled to the fraction)."""
+        cells, the diameters of the grains on them (scaled to the fraction) and the indices of
+        their shapes (None: to draw)."""
         volume = float(np.prod(box))
         if self.number is not None:
             density = self.number / volume
@@ -557,19 +631,29 @@ class Granular(Model):
         if self.lattice == "hexagonal":
             spacing = (2.0 / (math.sqrt(3.0) * density)) ** (1.0 / 3.0)
         sites, cell = lattice_sites(box, spacing, self.lattice)
-        d = self.diameter.sample(rng, len(sites))
+        kind = None
+        if self._by_kind():
+            shares = np.array([s for _, s in grain_shapes(self)], dtype=float)
+            kind = rng.choice(len(shares), size=len(sites), p=shares / shares.sum())
+            d = np.empty(len(sites))
+            for k, law in enumerate(_grain_diameters(self)):
+                d[kind == k] = law.sample(rng, int(np.sum(kind == k)))
+        else:
+            d = self.diameter.sample(rng, len(sites))
         d = d * np.cbrt(fraction * volume / (math.pi * np.sum(d**3) / 6.0))
-        return sites, cell, d
+        return sites, cell, d, kind
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> GranularAssembly:
         rng, seed_info = make_rng(seed)
         box = np.asarray(domain.lengths, dtype=float)
         lower = np.asarray(domain.lower, dtype=float)
         if self.packing == "lattice":
-            sites, cell, diameters = self._lattice(rng, box)
+            sites, cell, diameters, kind = self._lattice(rng, box)
+        elif self._by_kind():
+            diameters, kind = self._grains_by_kind(rng, float(np.prod(box)))
         else:
-            diameters = np.sort(self._diameters(rng, float(np.prod(box))))[::-1]
-        bodies, volumes, kind, names = self._grains(rng, diameters)
+            diameters, kind = np.sort(self._diameters(rng, float(np.prod(box))))[::-1], None
+        bodies, volumes, kind, names = self._grains(rng, diameters, kind)
         n = len(bodies)
         summary: dict = {"packing": self.packing}
         scale = np.ones(n)
@@ -633,7 +717,7 @@ class Granular(Model):
         shapes = grain_shapes(self)
         out: dict[str, float] = {
             "mean_volume": self.mean_volume(),
-            "mean_diameter": self.diameter.mean(),
+            "mean_diameter": self._moment(1),
             "volume_fraction": self.fraction() if self.number is None else math.nan,
         }
         if self.number is None:
@@ -651,6 +735,21 @@ class Granular(Model):
             if plain and g.name in DENSEST:
                 out["densest_fraction"] = DENSEST[g.name]
         return out
+
+
+def _sampled(rng, law: Distribution, target: float) -> np.ndarray:
+    """Diameters drawn from a law up to the volume ``target`` of their spheres, within half the
+    last one; one at least."""
+    mean_v = math.pi * law.moment(3) / 6.0
+    d = np.empty(0)
+    while True:
+        d = np.concatenate([d, law.sample(rng, int(1.1 * target / mean_v) + 16)])
+        cum = np.cumsum(math.pi * d**3 / 6.0)
+        if cum[-1] >= target:
+            break
+    k = int(np.searchsorted(cum, target))
+    n = k + 1 if k == 0 or cum[k] - target <= target - cum[k - 1] else k
+    return d[:n]
 
 
 def _scaled(bodies: Bodies, scale) -> Bodies:
