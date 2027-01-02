@@ -61,8 +61,11 @@ of cleavage of Beremin (:mod:`morphogen.homogenization.beremin`: the Weibull str
 The pores of a scan, taken for cracks, give the one that breaks a specimen and the S–N curve
 of the porous alloy (:mod:`morphogen.homogenization.pore_fatigue`: Murakami, El Haddad).
 The largest stress of each point of a cell over all the macroscopic loadings is an
-eigenvalue (:func:`worst_stress`). The moduli of whole lists of pixelated cells come at once
-from their quadrants (:func:`pixel_moduli`).
+eigenvalue (:func:`worst_stress`). The phases of a composite alone, their sum and the bonded
+composite tell what they give each other, and how much of it a test shows
+(:func:`phase_interaction`). The phases may be tied by springs rather than bonded, slide on each
+other, or be kept apart by a contact resistance (:class:`Interface`). The moduli of whole lists
+of pixelated cells come at once from their quadrants (:func:`pixel_moduli`).
 The slip of a cycle ranks the grains of a polycrystal by fatigue indicator parameters, whose
 highest values follow the laws of extremes
 (:mod:`morphogen.homogenization.fatigue_indicators`). The elastic stress of each grain of a
@@ -86,7 +89,14 @@ Typical use::
     results["bulk_modulus.kubc"].value
 """
 
-from morphogen.homogenization.absorption import EnergyAbsorption, energy_absorption
+from morphogen.homogenization.absorption import (
+    CompressionTest,
+    EnergyAbsorption,
+    compression_test,
+    energy_absorption,
+    plastic_compression,
+    plastic_law,
+)
 from morphogen.homogenization.acoustics import (
     absorption,
     acoustic_parameters,
@@ -180,6 +190,8 @@ from morphogen.homogenization.guaranteed import (
     guaranteed_conductivity,
     inner_outer,
 )
+from morphogen.homogenization.interaction import PhaseInteraction, Placement, phase_interaction
+from morphogen.homogenization.interfaces import Interface
 from morphogen.homogenization.laws import (
     Damage,
     Hyperelasticity,
@@ -267,6 +279,7 @@ __all__ = [
     "Beremin",
     "Bifurcation",
     "BlochAttenuation",
+    "CompressionTest",
     "ConductivityBounds",
     "CoupledProblem",
     "Coupling",
@@ -291,6 +304,7 @@ __all__ = [
     "FrameLimitAnalysis",
     "GrainFields",
     "Hyperelasticity",
+    "Interface",
     "LevelSetSample",
     "LimitAnalysis",
     "LimitCell",
@@ -309,8 +323,10 @@ __all__ = [
     "PathResult",
     "PeriodicElement",
     "PeriodicSolution",
+    "PhaseInteraction",
     "PhaseStatistics",
     "PiezoCell",
+    "Placement",
     "PlaneCell",
     "PlaneElasticProblem",
     "PlaneSpecimen",
@@ -346,6 +362,7 @@ __all__ = [
     "bounds",
     "brillouin_path",
     "bruggeman_fit",
+    "compression_test",
     "conductivity_bounds",
     "conductivity_tensor",
     "coupled_problem",
@@ -383,10 +400,13 @@ __all__ = [
     "path_fatigue",
     "periodic_element",
     "permeability_tensor",
+    "phase_interaction",
     "piezoelectric_ceramic",
     "pixel_moduli",
     "plane_permeability",
     "plane_waves",
+    "plastic_compression",
+    "plastic_law",
     "plate_band_structure",
     "plate_buckling",
     "plate_cell",

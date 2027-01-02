@@ -8,7 +8,9 @@ A solid is a side of a level ``t`` of the function: ``phi <= t`` (the network),
 ``|phi| <= t`` (the sheet around the surface) or ``phi >= t`` (the other network). The
 level may vary along an axis of the box: a table of levels at equally spaced positions
 between two planes, interpolated linearly (graded TPMS); a table of one level is a
-constant level.
+constant level. The wall of constant thickness is the points nearer to the surface
+``phi = 0`` than half the thickness, which stands in the place of the level: a true
+distance, found by iteration (:func:`foot_distance`).
 
 The cells may also wrap around an axis (conformal TPMS of tubes and columns): in the
 cylindrical coordinates ``(r, theta, s)`` about the axis through a centre, ``X = k_1 r``,
@@ -50,6 +52,8 @@ SURFACES = {
 #: The solids of a level: the network ``phi <= t``, the sheet ``|phi| <= t``, the other
 #: network ``phi >= t``.
 NETWORK, SHEET, UPPER_NETWORK = 0, 1, 2
+#: The wall of constant thickness: the points at a distance of ``phi = 0`` of ``t`` at most.
+WALL = 3
 MODES = {"network": NETWORK, "sheet": SHEET, "upper_network": UPPER_NETWORK}
 
 
@@ -201,9 +205,47 @@ def _value_gradient(code, k, offset, frame, x, y, z):
     return v, k[0] * gX, k[1] * gY, k[2] * gZ
 
 
+#: Iterations of :func:`foot_distance`, and its tolerances (in cells over ``2 pi``) on the
+#: displacement of the foot and on its own distance to the surface.
+_FEET = 40
+_FOOT_MOVE, _FOOT_MISS = 1e-7, 1e-4
+
+
+@njit(cache=True)
+def foot_distance(code, k, offset, frame, x, y, z):
+    """The distance of a point to the surface ``phi = 0``: the point of the surface whose
+    normal goes through it, by projections on the tangent plane at the last one. They
+    converge while the distance is below the least radius of curvature, geometrically, by the
+    ratio of the two; the first-order distance ``|phi| / |grad phi|`` stands for the points
+    that they do not take to the surface, which are far from it."""
+    scale = 1.0 / max(k[0], k[1], k[2])
+    qx, qy, qz = x, y, z
+    first = 0.0
+    for step in range(_FEET):
+        v, gx, gy, gz = _value_gradient(code, k, offset, frame, qx, qy, qz)
+        g = max(math.sqrt(gx * gx + gy * gy + gz * gz), 1e-12 / scale)
+        miss = v / g
+        if step == 0:
+            first = abs(miss)
+        nx, ny, nz = gx / g, gy / g, gz / g
+        h = (x - qx) * nx + (y - qy) * ny + (z - qz) * nz + miss
+        ax, ay, az = x - h * nx, y - h * ny, z - h * nz
+        move = abs(ax - qx) + abs(ay - qy) + abs(az - qz)
+        qx, qy, qz = ax, ay, az
+        if move < _FOOT_MOVE * scale:
+            break
+    v, gx, gy, gz = _value_gradient(code, k, offset, frame, qx, qy, qz)
+    if abs(v) > _FOOT_MISS * scale * math.sqrt(gx * gx + gy * gy + gz * gz):
+        return first
+    return math.sqrt((x - qx) ** 2 + (y - qy) ** 2 + (z - qz) ** 2)
+
+
 @njit(cache=True, inline="always")
 def _inside(code, mode, levels, axis, lo, length, k, offset, frame, x, y, z):
     """Whether the point is in the solid."""
+    if mode == WALL:
+        t = _level(levels, axis, lo, length, x, y, z)[0]
+        return foot_distance(code, k, offset, frame, x, y, z) <= t
     X, Y, Z = _mapped(k, offset, frame, x, y, z)
     v = tpms_value(code, X, Y, Z)
     t = _level(levels, axis, lo, length, x, y, z)[0]
@@ -217,7 +259,11 @@ def _inside(code, mode, levels, axis, lo, length, k, offset, frame, x, y, z):
 @njit(cache=True, inline="always")
 def _distance(code, mode, levels, axis, lo, length, k, offset, frame, x, y, z):
     """First-order distance ``f / |grad f|`` of the function ``f`` of the solid
-    (negative inside): ``phi - t``, ``|phi| - t`` or ``t - phi``."""
+    (negative inside): ``phi - t``, ``|phi| - t`` or ``t - phi``; the distance itself to a
+    wall of constant thickness."""
+    if mode == WALL:
+        t = _level(levels, axis, lo, length, x, y, z)[0]
+        return foot_distance(code, k, offset, frame, x, y, z) - t
     v, gx, gy, gz = _value_gradient(code, k, offset, frame, x, y, z)
     t, dt = _level(levels, axis, lo, length, x, y, z)
     if mode == SHEET:
@@ -327,6 +373,20 @@ def tpms_cell_values(code, n, out):
             Y = (j + 0.5) * h
             for kk in range(n):
                 out[i, j, kk] = tpms_value(code, X, Y, (kk + 0.5) * h)
+
+
+@njit(parallel=True, cache=True)
+def tpms_cell_distances(code, k, n, out):
+    """The distance to ``phi = 0`` (:func:`foot_distance`) at the centres of an ``n^3`` grid
+    of one cell of edges ``2 pi / k``."""
+    offset, frame = np.zeros(3), np.zeros(6)
+    h = 2.0 * math.pi / n / k
+    for i in prange(n):
+        for j in range(n):
+            for kk in range(n):
+                out[i, j, kk] = foot_distance(
+                    code, k, offset, frame, (i + 0.5) * h[0], (j + 0.5) * h[1], (kk + 0.5) * h[2]
+                )
 
 
 @njit(parallel=True, cache=True)

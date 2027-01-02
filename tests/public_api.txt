@@ -1093,7 +1093,7 @@ morphogen.config.DiffusionSpec.boundary(self)
 morphogen.config.FATIGUE_QUANTITIES
 morphogen.config.FIGURE_FORMATS
 morphogen.config.HOMOGENIZATION_METHODS
-morphogen.config.HomogenizationSpec(materials, method='auto', boundary_conditions=<factory>, properties=<factory>, solver='auto', tolerance=1e-08, max_iterations=None, fields=False, loadings=<factory>, paths=<factory>, nonlinear=<factory>, device='cpu', ntfa=<factory>, mean_temperature=300.0, frequencies=None, wavelengths=None, applied_fields=None, specimen='rod', fracture=None, fluid_bulk_modulus=None, integration=None, fatigue=None, beremin=None, plane=None, misaligned=False, sound=None, strength=None, collapse=None, buckling=None, panel=None, levels=<factory>, micromagnetics=None, crack_energy=None, crack_front=None, crack_onset=None, library=<factory>)
+morphogen.config.HomogenizationSpec(materials, method='auto', boundary_conditions=<factory>, properties=<factory>, solver='auto', tolerance=1e-08, max_iterations=None, fields=False, loadings=<factory>, paths=<factory>, nonlinear=<factory>, device='cpu', ntfa=<factory>, mean_temperature=300.0, frequencies=None, wavelengths=None, applied_fields=None, specimen='rod', fracture=None, fluid_bulk_modulus=None, interfaces=None, integration=None, fatigue=None, beremin=None, plane=None, misaligned=False, sound=None, strength=None, collapse=None, buckling=None, panel=None, levels=<factory>, micromagnetics=None, crack_energy=None, crack_front=None, crack_onset=None, library=<factory>)
 morphogen.config.HomogenizationSpec.options(self)
 morphogen.config.HomogenizationSpec.porous
 morphogen.config.HomogenizationSpec.series(self)
@@ -2613,6 +2613,7 @@ morphogen.homogenization: BeamProblem
 morphogen.homogenization: Beremin
 morphogen.homogenization: Bifurcation
 morphogen.homogenization: BlochAttenuation
+morphogen.homogenization: CompressionTest
 morphogen.homogenization: ConductivityBounds
 morphogen.homogenization: CoupledProblem
 morphogen.homogenization: Coupling
@@ -2637,6 +2638,7 @@ morphogen.homogenization: Frame
 morphogen.homogenization: FrameLimitAnalysis
 morphogen.homogenization: GrainFields
 morphogen.homogenization: Hyperelasticity
+morphogen.homogenization: Interface
 morphogen.homogenization: LevelSetSample
 morphogen.homogenization: LimitAnalysis
 morphogen.homogenization: LimitCell
@@ -2655,8 +2657,10 @@ morphogen.homogenization: PathBifurcation
 morphogen.homogenization: PathResult
 morphogen.homogenization: PeriodicElement
 morphogen.homogenization: PeriodicSolution
+morphogen.homogenization: PhaseInteraction
 morphogen.homogenization: PhaseStatistics
 morphogen.homogenization: PiezoCell
+morphogen.homogenization: Placement
 morphogen.homogenization: PlaneCell
 morphogen.homogenization: PlaneElasticProblem
 morphogen.homogenization: PlaneSpecimen
@@ -2692,6 +2696,7 @@ morphogen.homogenization: boundary_condition
 morphogen.homogenization: bounds
 morphogen.homogenization: brillouin_path
 morphogen.homogenization: bruggeman_fit
+morphogen.homogenization: compression_test
 morphogen.homogenization: conductivity_bounds
 morphogen.homogenization: conductivity_tensor
 morphogen.homogenization: coupled_problem
@@ -2729,10 +2734,13 @@ morphogen.homogenization: path_bifurcation
 morphogen.homogenization: path_fatigue
 morphogen.homogenization: periodic_element
 morphogen.homogenization: permeability_tensor
+morphogen.homogenization: phase_interaction
 morphogen.homogenization: piezoelectric_ceramic
 morphogen.homogenization: pixel_moduli
 morphogen.homogenization: plane_permeability
 morphogen.homogenization: plane_waves
+morphogen.homogenization: plastic_compression
+morphogen.homogenization: plastic_law
 morphogen.homogenization: plate_band_structure
 morphogen.homogenization: plate_buckling
 morphogen.homogenization: plate_cell
@@ -2758,16 +2766,24 @@ morphogen.homogenization: train_ntfa
 morphogen.homogenization: tuned_inductance
 morphogen.homogenization: wave_attenuation
 morphogen.homogenization: worst_stress
+morphogen.homogenization.absorption.CompressionTest(modulus, toe, yield_stress, yield_strain, curve)
+morphogen.homogenization.absorption.CompressionTest.values(self)
+morphogen.homogenization.absorption.ENERGY_END
 morphogen.homogenization.absorption.EnergyAbsorption(strain, stress, energy, efficiency, window, plateau_stress, plateau_end, densification_strain, rising, density=None)
 morphogen.homogenization.absorption.EnergyAbsorption.absorbed
 morphogen.homogenization.absorption.EnergyAbsorption.absorbed_per_mass
 morphogen.homogenization.absorption.EnergyAbsorption.absorbed_to_densification
+morphogen.homogenization.absorption.EnergyAbsorption.energy_to(self, strain)
 morphogen.homogenization.absorption.EnergyAbsorption.largest_efficiency
+morphogen.homogenization.absorption.EnergyAbsorption.mean_stress(self, low, high)
 morphogen.homogenization.absorption.EnergyAbsorption.rows(self)
 morphogen.homogenization.absorption.EnergyAbsorption.values(self)
 morphogen.homogenization.absorption.PLATEAU
 morphogen.homogenization.absorption.PLATEAU_END
+morphogen.homogenization.absorption.compression_test(strain, stress, *, compliance=0.0, elastic=None, offset=0.002, window=(0.2, 0.4), density=None)
 morphogen.homogenization.absorption.energy_absorption(strain, stress, *, window=(0.2, 0.4), density=None)
+morphogen.homogenization.absorption.plastic_compression(young, law, strain)
+morphogen.homogenization.absorption.plastic_law(young, mean_stress, energy, *, window=(0.2, 0.4), to=0.5)
 morphogen.homogenization.acoustics.Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0)
 morphogen.homogenization.acoustics.Fluid.impedance
 morphogen.homogenization.acoustics.Fluid.sound_speed
@@ -2834,6 +2850,8 @@ morphogen.homogenization.apparent.COUPLED
 morphogen.homogenization.apparent.CRACK
 morphogen.homogenization.apparent.FLOW
 morphogen.homogenization.apparent.HARMONIC
+morphogen.homogenization.apparent.IMPERFECT
+morphogen.homogenization.apparent.INTERACTION
 morphogen.homogenization.apparent.INTERFACE_OPTIONS
 morphogen.homogenization.apparent.MAGNETIC
 morphogen.homogenization.apparent.MICROMAGNETIC
@@ -2854,10 +2872,10 @@ morphogen.homogenization.apparent.apparent_conductivity(problem, axis=0, *, fiel
 morphogen.homogenization.apparent.apparent_shear_modulus(problem, plane=(0, 1), *, fields=False)
 morphogen.homogenization.apparent.bulk_isotropy(tensor)
 morphogen.homogenization.apparent.conductivity_tensor(problem)
-morphogen.homogenization.apparent.homogenize(sample, materials, *, bcs=('periodic',), properties=('bulk_modulus', 'shear_modulus'), solver='auto', tol=1e-08, maxiter=None, fields=False, grains=None, orientations=None, loadings=None, paths=None, nonlinear=None, device='cpu', ntfa=None, mean_temperature=300.0, frequencies=None, wavelengths=None, applied_fields=None, specimen='rod', fracture=None, fluid_bulk_modulus=None, integration=None, plane=None, sound=None, strength=None, collapse=None, buckling=None, panel=None, micromagnetics=None, crack_energy=None, crack_front=None, crack_onset=None)
+morphogen.homogenization.apparent.homogenize(sample, materials, *, bcs=('periodic',), properties=('bulk_modulus', 'shear_modulus'), solver='auto', tol=1e-08, maxiter=None, fields=False, grains=None, orientations=None, loadings=None, paths=None, nonlinear=None, device='cpu', ntfa=None, mean_temperature=300.0, frequencies=None, wavelengths=None, applied_fields=None, specimen='rod', fracture=None, fluid_bulk_modulus=None, integration=None, plane=None, sound=None, strength=None, collapse=None, buckling=None, panel=None, micromagnetics=None, crack_energy=None, crack_front=None, crack_onset=None, interfaces=None)
 morphogen.homogenization.apparent.isotropic_projection(stiffness)
 morphogen.homogenization.apparent.isotropy_errors(stiffness)
-morphogen.homogenization.apparent.make_problem(sample, materials, physics, bc='periodic', *, solver='auto', tol=1e-08, maxiter=None, grains=None, orientations=None, device='cpu', integration=None, plane=None)
+morphogen.homogenization.apparent.make_problem(sample, materials, physics, bc='periodic', *, solver='auto', tol=1e-08, maxiter=None, grains=None, orientations=None, device='cpu', integration=None, plane=None, interfaces=None)
 morphogen.homogenization.apparent.shear_isotropy(tensor)
 morphogen.homogenization.apparent.stiffness_tensor(problem)
 morphogen.homogenization.apparent.thermal_expansion(problem)
@@ -3551,6 +3569,24 @@ morphogen.homogenization.identification.law_start(responses, loadings, law='hill
 morphogen.homogenization.identification.loading_path(name, strain, n, cycle=False)
 morphogen.homogenization.identification.macroscopic_law(respond, start=None, parameters=None, *, law='hill', loadings=('11', '22', '33', '12', '23', '31'), strain=0.01, increments=20, cycle=False, matrix=None, porosity=None, kinematics='small', span=3.0, max_evaluations=200, callback=None)
 morphogen.homogenization.identification.set_parameter(config, name, value)
+morphogen.homogenization.interaction.INTERACTION_ENTRIES
+morphogen.homogenization.interaction.PhaseInteraction(alone, bonded, fractions, scale, amplification=<factory>)
+morphogen.homogenization.interaction.PhaseInteraction.moduli(self, direction='x')
+morphogen.homogenization.interaction.PhaseInteraction.place(self, measured, direction='x', *, error=None)
+morphogen.homogenization.interaction.PhaseInteraction.rows(self)
+morphogen.homogenization.interaction.PhaseInteraction.sum
+morphogen.homogenization.interaction.PhaseInteraction.to_dict(self)
+morphogen.homogenization.interaction.Placement(measured, separate, bonded, index, error=None)
+morphogen.homogenization.interaction.Placement.gain
+morphogen.homogenization.interaction.Placement.report(self)
+morphogen.homogenization.interaction.phase_interaction(sample, materials, *, parts=None, physics='elastic', bc='periodic', amplification=True, **options)
+morphogen.homogenization.interfaces.INTERFACE_KEYS
+morphogen.homogenization.interfaces.Interface(normal=inf, tangential=inf, resistance=0.0)
+morphogen.homogenization.interfaces.Interface.layer(cls, thickness, material)
+morphogen.homogenization.interfaces.Interface.perfect(self, elastic)
+morphogen.homogenization.interfaces.InterfaceElasticProblem(mesh, materials, bc='periodic', *, interfaces, physics=None, **options)
+morphogen.homogenization.interfaces.InterfaceThermalProblem(mesh, materials, bc='periodic', *, interfaces, physics=None, **options)
+morphogen.homogenization.interfaces.interface_laws(interfaces)
 morphogen.homogenization.kernels.N_ELASTIC
 morphogen.homogenization.kernels.N_THERMAL
 morphogen.homogenization.laws.DUCTILE_LAWS
@@ -10760,7 +10796,7 @@ morphogen.models.titanium.Titanium.expected_count(self, domain)
 morphogen.models.titanium.Titanium.generate(self, domain, seed=None)
 morphogen.models.titanium.Titanium.theory(self, domain=None)
 morphogen.models.tpms.SURFACES
-morphogen.models.tpms.TPMS(surface='gyroid', cell_size=1.0, variant='network', level=None, volume_fraction=None, fraction_gradient=None, gradient_axis=0, cells_around=None, cylinder_axis=2, cylinder_center=None, *, anisotropy=None)
+morphogen.models.tpms.TPMS(surface='gyroid', cell_size=1.0, variant='network', level=None, volume_fraction=None, fraction_gradient=None, gradient_axis=0, cells_around=None, cylinder_axis=2, cylinder_center=None, wall_thickness=None, *, anisotropy=None)
 morphogen.models.tpms.TPMS.expected_count(self, domain)
 morphogen.models.tpms.TPMS.generate(self, domain, seed=None)
 morphogen.models.tpms.TPMS.graded_levels(self)
@@ -10784,7 +10820,7 @@ morphogen.models.tpms.TPMSLayersStructure.phase_level_sets_at(self, points, reac
 morphogen.models.tpms.TPMSLayersStructure.phases_at(self, points)
 morphogen.models.tpms.TPMSLayersStructure.summary(self)
 morphogen.models.tpms.TPMSLayersStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
-morphogen.models.tpms.TPMSStructure(domain, surface, variant, level, cell_size, *, levels=None, gradient_axis=0, cells_around=None, cylinder_axis=2, cylinder_center=None, **kwargs)
+morphogen.models.tpms.TPMSStructure(domain, surface, variant, level, cell_size, *, levels=None, gradient_axis=0, cells_around=None, cylinder_axis=2, cylinder_center=None, wall_thickness=None, **kwargs)
 morphogen.models.tpms.TPMSStructure.contains(self, points)
 morphogen.models.tpms.TPMSStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.tpms.TPMSStructure.level_set_at(self, points, reach=inf)
@@ -10793,6 +10829,8 @@ morphogen.models.tpms.TPMSStructure.voxelize(self, shape=None, *, voxel_size=Non
 morphogen.models.tpms.VARIANTS
 morphogen.models.tpms.fraction_of_level(surface, variant, level, n=128)
 morphogen.models.tpms.level_of_fraction(surface, variant, fraction, n=96)
+morphogen.models.tpms.thickness_of_fraction(surface, fraction, cell_size=1.0)
+morphogen.models.tpms.wall_fraction(surface, thickness, cell_size=1.0)
 morphogen.models.transformed.Constituent(name, kind, volume_fraction=1.0, phase=1, second_phase=2, orientation='random', colony_size=1.0, spacing=0.2, second_fraction=0.1, habit=None, packet_size=1.0, block_width=0.5, sub_block_width=None, lath_width=None, lath_spread=0.0, film_thickness=0.0, film_phase=3, carbide_spacing=0.0, carbide_thickness=0.0, carbide_angle=60.0, carbide_phase=2, pattern='sideplates', plate_thickness=0.1, growth_length=inf, boundary_thickness=0.0, boundary_phase=1, boundary_orientation='random', extra=<factory>)
 morphogen.models.transformed.KINDS
 morphogen.models.transformed.TransformedStructure(domain, parents, constituents, parent_constituent, tables, label_phase, label_orientation, **kwargs)
@@ -12828,6 +12866,26 @@ morphogen.validation.dvc_challenge.fetch(names, directory, *, timeout=600.0, lar
 morphogen.validation.dvc_challenge.noise_results(path)
 morphogen.validation.dvc_challenge.paper_axes(vector)
 morphogen.validation.dvc_challenge.volumes(path, *, names=None)
+morphogen.validation.factorial.COVARIANCES
+morphogen.validation.factorial.Comparison(factor, first, second, within, effect, low, high, p, adjusted, ratio)
+morphogen.validation.factorial.Comparison.report(self)
+morphogen.validation.factorial.FactorialAnalysis(factors, terms, residual_df, variance, response, residuals, log, covariance, confidence, _codes=None, _basis=None, _coefficients=None, _spread=None, _leverage=None)
+morphogen.validation.factorial.FactorialAnalysis.checks(self)
+morphogen.validation.factorial.FactorialAnalysis.compare(self, factor, within=(), *, tests=None)
+morphogen.validation.factorial.FactorialAnalysis.means(self, factors)
+morphogen.validation.factorial.FactorialAnalysis.r2
+morphogen.validation.factorial.FactorialAnalysis.report(self)
+morphogen.validation.factorial.FactorialAnalysis.rows(self)
+morphogen.validation.factorial.FactorialAnalysis.term(self, name)
+morphogen.validation.factorial.FactorialTerm(name, df, squares, f, p, adjusted, eta2)
+morphogen.validation.factorial.FactorialTerm.to_dict(self)
+morphogen.validation.factorial.MarginalMean(levels, mean, low, high)
+morphogen.validation.factorial.ScalingLaw(amplitude, exponent, amplitude_interval, exponent_interval, r2, error, number)
+morphogen.validation.factorial.ScalingLaw.report(self)
+morphogen.validation.factorial.ScalingLaw.to_dict(self)
+morphogen.validation.factorial.factorial_anova(data, response, factors, *, log=False, interactions=None, covariance='classical', tests=None, confidence=0.95)
+morphogen.validation.factorial.same_exponent(groups)
+morphogen.validation.factorial.scaling_law(x, y, *, confidence=0.95)
 morphogen.validation.fibre_scans.CREVELING
 morphogen.validation.fibre_scans.CREVELING_FILE
 morphogen.validation.fibre_scans.CREVELING_RESULTS

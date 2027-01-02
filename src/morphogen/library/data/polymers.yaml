@@ -145,6 +145,25 @@ materials:
     sources: [typical]
     note: typical values of the bulk polymer; printed parts are porous and anisotropic.
 
+  pla_printed:
+    title: poly(lactic acid), printed
+    category: polymer
+    description: PLA, solid cubes printed by fused filament, compressed along the building direction
+    aliases: [printed_pla]
+    temperature: 20 °C
+    young: 2109 MPa
+    poisson: 0.36
+    density: 1240 kg/m^3
+    yield_strength: 79.4 MPa
+    sources: [khalil_2026, typical]
+    note: >-
+      the mean of three cubes at 0.0012 per second: modulus (standard deviation 27 MPa), yield
+      strength at 0.2 % offset in compression. The modulus is that of the displacement of the
+      crosshead: the compliance of the machine that the authors give (0.0039 mm/kN), not taken
+      away, would raise it to about 2480 MPa for a cube of 18 mm, where it raises those of
+      their softer composites by 0.6 to 5.6 %. Poisson's ratio, not measured, is that of the
+      bulk polymer.
+
   abs:
     title: acrylonitrile butadiene styrene
     category: polymer
@@ -202,6 +221,53 @@ materials:
       density and thermal values typical of rubbers. A smaller bulk modulus (a hundred
       times the shear) is often enough for a rubber free to widen, and quicker with the
       FFT solver; not for one that fills closed pores, whose pressure follows from it.
+
+  tpu_85a_printed:
+    title: thermoplastic polyurethane of hardness 85A, printed
+    category: elastomer
+    description: TPU 85A, solid cubes printed by fused filament, compressed along the building direction
+    aliases: [tpu_85a]
+    temperature: 20 °C
+    young: 25.3 MPa
+    poisson: 0.48
+    density: 1160 kg/m^3
+    sources: [khalil_2026, typical]
+    note: >-
+      the mean of three cubes at 0.0012 per second: modulus (standard deviation 0.4 MPa) from the
+      displacement of the crosshead, mean stress of 6.7 MPa between 20 and 40 % of compression.
+      Poisson's ratio was not measured: 0.48 is the value often taken for the polyurethanes,
+      whose bulk modulus (about 2 GPa) gives more than 0.49 to a full solid; between stiff
+      walls that confine it, the choice matters.
+
+  tpu_95a_printed:
+    title: thermoplastic polyurethane of hardness 95A, printed
+    category: elastomer
+    description: TPU 95A, solid cubes printed by fused filament, compressed along the building direction
+    aliases: [tpu_95a]
+    temperature: 20 °C
+    young: 93.7 MPa
+    poisson: 0.48
+    density: 1160 kg/m^3
+    sources: [khalil_2026, typical]
+    note: >-
+      the mean of three cubes at 0.0012 per second: modulus (standard deviation 2.8 MPa) from the
+      displacement of the crosshead, mean stress of 16.8 MPa between 20 and 40 % of compression.
+      Poisson's ratio was not measured (see tpu_85a_printed).
+
+  tpu_64d_printed:
+    title: thermoplastic polyurethane of hardness 64D, printed
+    category: elastomer
+    description: TPU 64D, solid cubes printed by fused filament, compressed along the building direction
+    aliases: [tpu_64d]
+    temperature: 20 °C
+    young: 247 MPa
+    poisson: 0.48
+    density: 1230 kg/m^3
+    sources: [khalil_2026, typical]
+    note: >-
+      the mean of three cubes at 0.0012 per second: modulus (standard deviation 6 MPa) from the
+      displacement of the crosshead, mean stress of 33.8 MPa between 20 and 40 % of compression.
+      Poisson's ratio was not measured (see tpu_85a_printed).
 
   pdms_sylgard_184:
     title: silicone elastomer PDMS (Sylgard 184)

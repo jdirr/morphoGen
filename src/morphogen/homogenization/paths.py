@@ -365,7 +365,9 @@ class PathResult:
     at each converged step, the first one the natural state; ``phases``: for each
     phase, its mean ``stress``, ``strain`` and ``plastic`` strain at each step;
     ``iterations``: Newton iterations of each step; ``fields``: element fields at some
-    times (``time -> name -> array``) on ``support``.
+    times (``time -> name -> array``) on ``support``. Of several phases, ``work`` is the
+    energy that the stresses gave to each since the start, stored and dissipated, per unit
+    volume of the element: they add up to :meth:`work`, but for the energy of contacts.
 
     In finite strains (``kinematics="finite"``), ``strain`` holds the components 11, 22,
     33, 23, 13, 12 of the upper triangular macroscopic displacement gradient ``F - I``
@@ -446,6 +448,8 @@ class PathResult:
                 for n, v in zip(VOIGT_NAMES, series["cauchy"][k], strict=True):
                     row[f"TS{n}_{phase}"] = float(v)
             row[f"p_{phase}"] = float(series["plastic"][k])
+            if "work" in series:
+                row[f"W_{phase}"] = float(series["work"][k])
             if "porosity" in series:
                 row[f"f_{phase}"] = float(series["porosity"][k])
         row.update({name: float(values[k]) for name, values in self.series.items()})
@@ -459,7 +463,8 @@ class PathResult:
         strains the logarithmic strains ``LE11 ...`` and the Cauchy stresses ``TS11 ...``,
         the change of temperature, the mean cumulated plastic strain (and porosity ``f``),
         the mean stress (and Cauchy stress) and plastic strain (and porosity) of each
-        phase, and the other curves recorded (``series``)."""
+        phase, the work done in each of several phases (``W_0``...), and the other curves
+        recorded (``series``)."""
         return [self._row(k) for k in range(len(self.times))]
 
     def driven(self) -> int:

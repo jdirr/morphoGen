@@ -597,6 +597,28 @@ def stereology(p: dict, ctx) -> dict:
     return {"values": values}
 
 
+def _read_table(text: str) -> list[dict]:
+    """The rows of a table pasted as text: a header line, then a line per row, separated by
+    commas, semicolons, tabulations or spaces; its numbers as floats."""
+    import csv
+    import io as textio
+
+    text = text.strip()
+    dialect = csv.Sniffer().sniff(text.splitlines()[0], delimiters=",;\t ")
+    rows = []
+    for raw in csv.DictReader(textio.StringIO(text), dialect=dialect):
+        row = {}
+        for k, v in raw.items():
+            if k is None:
+                continue
+            try:
+                row[k.strip()] = float(str(v).replace(",", ".")) if v not in (None, "") else None
+            except ValueError:
+                row[k.strip()] = v
+        rows.append(row)
+    return rows
+
+
 @tool(
     "fit_table",
     "statistics",
@@ -620,26 +642,11 @@ def stereology(p: dict, ctx) -> dict:
     menu="Representative volume",
 )  # fmt: skip
 def fit_table(p: dict, ctx) -> dict:
-    import csv
-    import io as textio
-
     from morphogen import pipeline
     from morphogen.config import RVESpec
     from morphogen.rve import report as rve_report
 
-    text = p["table"].strip()
-    dialect = csv.Sniffer().sniff(text.splitlines()[0], delimiters=",;\t ")
-    rows = []
-    for raw in csv.DictReader(textio.StringIO(text), dialect=dialect):
-        row = {}
-        for k, v in raw.items():
-            if k is None:
-                continue
-            try:
-                row[k.strip()] = float(str(v).replace(",", ".")) if v not in (None, "") else None
-            except ValueError:
-                row[k.strip()] = v
-        rows.append(row)
+    rows = _read_table(p["table"])
     volume = p["volume_column"]
     if not rows or volume not in rows[0]:
         raise ValueError(
@@ -663,6 +670,79 @@ def fit_table(p: dict, ctx) -> dict:
     for png in sorted(ctx.folder.glob("*.png")):
         ctx.figures.append({"title": png.stem.replace("_", " "), "url": ctx.url(png.name)})
     return {"tables": _markdown_tables((ctx.folder / "rve_report.md").read_text(encoding="utf-8"))}
+
+
+@tool(
+    "anova",
+    "statistics",
+    "Analysis of variance of a series of tests",
+    "Which factors of a series of tests, or of computed properties, matter, and whether the "
+    "effect of one depends on another: the tests of every factor and interaction (type III), "
+    "their share (partial η²), the means of the levels, the comparisons of those of a factor and "
+    "the power laws over another, as `morphogen anova`.",
+    [
+        Field("table", "text", label="table (CSV)", required=True,
+              doc="a header line, then one line per specimen: e.g. shape,filler,modulus then "
+              "gyroid,soft,104"),
+        Field("response", "str", label="column of the property", required=True),
+        Field("factors", "str", label="columns of the factors", required=True,
+              doc="separated by commas; every combination of their levels has a specimen"),
+        Field("log", "bool", True, label="on the logarithms",
+              doc="factors that multiply: geometric means, comparisons in %"),
+        Field("interactions", "int", label="largest order of the interactions",
+              doc="blank: all; with one specimen per design, one less than the factors"),
+        Field("covariance", "choice", "classical",
+              choices=(("classical", "the same scatter in every design"),
+                       ("HC3", "HC3: whatever the scatter of each"))),
+        Field("compare", "str", label="compare the levels of",
+              doc="a factor (blank: no comparison)"),
+        Field("within", "str", label="within each level of", doc="factors, separated by commas"),
+        Field("scaling", "str", label="power law over",
+              doc="a numeric factor: one law for each combination of the others"),
+    ],
+    order=6,
+    menu="Series of tests",
+)  # fmt: skip
+def anova(p: dict, ctx) -> dict:
+    from morphogen.validation.factorial import factorial_anova, same_exponent, scaling_law
+
+    def names(key):
+        return [s.strip() for s in (p.get(key) or "").split(",") if s.strip()]
+
+    rows, response, factors = _read_table(p["table"]), p["response"].strip(), names("factors")
+    found = factorial_anova(rows, response, factors, log=p["log"], covariance=p["covariance"],
+                            interactions=p.get("interactions"))  # fmt: skip
+    ctx.table(found.rows(), "anova", "analysis of variance")
+    means = [{"factor": name, "level": m.levels[name], "mean": m.mean, "low": m.low,
+              "high": m.high} for name in factors for m in found.means(name)]  # fmt: skip
+    ctx.table(means, "means", "means of the levels, and their 95 % intervals")
+    if names("compare"):
+        pairs = found.compare(names("compare")[0], names("within"))
+        effect = "ratio" if p["log"] else "difference"
+        ctx.table([{**q.within, "first": q.first, "second": q.second, effect: q.effect,
+                    "low": q.low, "high": q.high, "p_adjusted": q.adjusted} for q in pairs],
+                  "comparisons", "comparisons (simultaneous 95 % intervals)")  # fmt: skip
+    checks = found.checks()
+    values = {"residual degrees of freedom": found.residual_df, "R²": found.r2,
+              "normal residuals (p)": checks["normality"],
+              "equal variances (p)": checks["equal_variances"],
+              "largest influence (Cook)": checks["cook"]}  # fmt: skip
+    if names("scaling"):
+        over = names("scaling")[0]
+        if over not in factors:
+            raise ValueError("power law over: one of the factors")
+        groups: dict[str, tuple] = {}
+        for row in rows:
+            name = ", ".join(str(row[f]) for f in factors if f != over) or response
+            x, y = groups.setdefault(name, ([], []))
+            x.append(row[over])
+            y.append(row[response])
+        laws = [{"group": name, **scaling_law(*xy).to_dict()} for name, xy in groups.items()]
+        ctx.table(laws, "power_laws", f"{response} = amplitude × {over}^exponent")
+        if len(groups) > 1:
+            same = same_exponent(groups)
+            values |= {"common exponent": same["common"], "one exponent for all (p)": same["p"]}
+    return {"values": values}
 
 
 @tool(

@@ -459,6 +459,10 @@ class HomogenizationSpec:
     #: the bulk modulus of the fluid of the pores, for the undrained response of the
     #: property 'poroelastic'
     fluid_bulk_modulus: float | None = None
+    #: the imperfect interfaces of the phases of a mesh (springs, sliding, a contact
+    #: resistance): the parameters of morphogen.homogenization.interfaces.Interface, or
+    #: those of pairs of phases; None: bonded phases
+    interfaces: dict | None = None
     #: 'full', or 'bbar': the volume change of each element as its mean (10-node
     #: tetrahedra: the elastic problems and the loading paths; voxels: the loading paths)
     integration: str | None = None
@@ -573,6 +577,7 @@ class HomogenizationSpec:
             "wavelengths": self.wavelengths,
             "fracture": self.fracture,
             "fluid_bulk_modulus": self.fluid_bulk_modulus,
+            "interfaces": self.interfaces,
             "integration": self.integration,
             "sound": self.sound,
             "strength": self.strength,
@@ -1200,6 +1205,7 @@ def _homogenization(data, base: Path | None = None, metres=None) -> Homogenizati
         "wavelengths",
         "fracture",
         "fluid_bulk_modulus",
+        "interfaces",
         "integration",
         "fatigue",
         "beremin",
@@ -1459,6 +1465,7 @@ def _homogenization(data, base: Path | None = None, metres=None) -> Homogenizati
         mean_temperature=mean_temperature,
         fracture=fracture,
         fluid_bulk_modulus=fluid,
+        interfaces=_imperfect(data.get("interfaces"), props, paths),
         integration=_integration("homogenization.integration", data)
         if data.get("integration") is not None
         else None,
@@ -2305,8 +2312,8 @@ def path_quantities(names, homog: HomogenizationSpec | None) -> list[PathQuantit
 def _entry_properties(homog: HomogenizationSpec) -> list[str]:
     """The properties computed whose results are named scalars: the strong couplings, the
     harmonic properties, the flows, the stiffness of plates, the magnetization curves, the
-    hysteresis loops, the worst stresses and the crack energies."""
-    named = ("thermal_expansion", "swelling", "poroelastic", "worst_stress")
+    hysteresis loops, the worst stresses, the phases alone and the crack energies."""
+    named = ("thermal_expansion", "swelling", "poroelastic", "worst_stress", "phase_interaction")
     families = ("coupled", "harmonic", "flow", "plate", "magnetic_curve", "micromagnetic",
                 "crack")  # fmt: skip
     return [p for p in homog.properties if PHYSICS.get(p) in families or p in named]
@@ -2324,6 +2331,10 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
         from morphogen.homogenization.worst_stress import WORST_ENTRIES
 
         return WORST_ENTRIES
+    if prop == "phase_interaction":
+        from morphogen.homogenization.interaction import INTERACTION_ENTRIES
+
+        return INTERACTION_ENTRIES
     if prop in ("thermal_expansion", "swelling"):
         letter = "A" if prop == "thermal_expansion" else "B"
         return (*(f"{letter}{name}" for name in VOIGT_NAMES), "mean")
@@ -2586,6 +2597,28 @@ def _interface_law(name: str, value, extra=()) -> dict:
         out["variant"] = value["variant"]
     numbers = [key for key in LAW_OPTIONS[law] if key != "variant"]
     return {**out, **_interface_numbers(name, value, numbers)}
+
+
+def _imperfect(value, props, paths) -> dict | None:
+    """The imperfect interfaces of the linear properties of a mesh."""
+    if value is None or value is False:
+        return None
+    from morphogen.homogenization.apparent import IMPERFECT
+    from morphogen.homogenization.interfaces import interface_laws
+
+    name = "homogenization.interfaces"
+    try:
+        interface_laws(value)
+    except (TypeError, ValueError) as exc:
+        raise ConfigError(f"{name}: {str(exc).removeprefix('interfaces: ')}") from None
+    other = [p for p in props if p not in IMPERFECT]
+    if other or paths:
+        raise ConfigError(
+            f"{name}: the interfaces of the linear properties {sorted(IMPERFECT)}, not of "
+            f"{other or 'the loading paths'} (those that break along the paths: "
+            "homogenization.nonlinear.interfaces)"
+        )
+    return dict(value)
 
 
 def _interfaces(name: str, value) -> dict:
@@ -3192,6 +3225,11 @@ def _check_method(
             "conforming meshes (method: fft or fe), under every macroscopic stress (not in "
             "plane strain)"
         )
+    if "phase_interaction" in homog.properties and homog.method not in ("fe", "fft"):
+        raise ConfigError(
+            "homogenization.properties: 'phase_interaction' is computed on voxel images or on "
+            "conforming meshes (method: fft or fe)"
+        )
     coupled = [p for p in homog.properties if PHYSICS[p] == "coupled"]
     if homog.method != "fft" and coupled:
         raise ConfigError(
@@ -3320,6 +3358,11 @@ def _check_method(
         raise ConfigError(
             "homogenization.beremin: the fields of the phases of a mesh or of an image "
             "(method: fe or fft)"
+        )
+    if homog.interfaces is not None and homog.method != "fe":
+        raise ConfigError(
+            "homogenization.interfaces: the interfaces of the phases are the faces of a "
+            "conforming mesh (method: fe, with a 'mesh' section)"
         )
     if homog.nonlinear.get("interfaces") is not None:
         name = "homogenization.nonlinear.interfaces"

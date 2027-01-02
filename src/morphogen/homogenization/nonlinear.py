@@ -2979,6 +2979,7 @@ class _PathSolver:
             sums = _group_sums(self.point_group, n_groups, wts, sigma, grads, p, _ways()[0])
             full = np.einsum("i,ij->j", wts, sigma) / self.box_volume + self._extra_stress()
         rec["groups"].append(sums)
+        self._record_works(rec, wts, sigma, grads, n_groups)
         vol = sums[:, 13].sum()
         rec["p"].append(float(sums[:, 12].sum() / vol) if vol > 0 else 0.0)
         if self.finite:
@@ -2988,6 +2989,29 @@ class _PathSolver:
             rec["log"].append(fin.log_strain(grad))
         else:
             rec["s"].append(full)
+
+    def _record_works(self, rec, wts, sigma, grads, n_groups) -> None:
+        """The work of the stresses of the points of each group since the start of the path,
+        per unit volume of the element, by the trapezoids of :meth:`~morphogen.homogenization.
+        paths.PathResult.work`: as the stresses of both ends of a step are in equilibrium, the
+        works of the groups add up to that of the macroscopic stress (Hill's lemma), but for
+        the forces that the points do not carry (contacts). Nothing for a single group."""
+        if n_groups < 2:
+            return
+        works = rec.setdefault("works", [])
+        if not works:  # (the natural state, or that of a cell that has a history)
+            rec["before"] = None if sigma is None else (sigma.copy(), grads.copy())
+            works.append(np.zeros(n_groups))
+            return
+        last = rec["before"]
+        if last is None:
+            power = 0.5 * np.einsum("ij,ij->i", sigma, grads)
+            rec["before"] = (sigma.copy(), grads.copy())
+        else:
+            power = 0.5 * np.einsum("ij,ij->i", last[0] + sigma, grads - last[1])
+            last[0][:], last[1][:] = sigma, grads
+        done = np.bincount(self.point_group, wts * power, minlength=n_groups) / self.box_volume
+        works.append(works[-1] + done)
 
     def _at_start(self, disc, dt, grads, wts, sigma, tangent, old, new) -> tuple[float, float]:
         """The stresses of a cell that has a history (``start``) before its first step
@@ -3026,6 +3050,8 @@ class _PathSolver:
                     groups[:, g, 14:20] / np.where(jac > 0, jac, 1.0)[:, None]
                 )
                 phases[int(phase)]["volume_ratio"] = jac / safe[:, 0]
+            if rec.get("works"):
+                phases[int(phase)]["work"] = np.array(rec["works"])[:, g]
         if self.finite:
             ratios = {p: found["volume_ratio"] for p, found in phases.items()}
             told = squeezed(

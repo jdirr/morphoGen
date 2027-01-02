@@ -28,8 +28,8 @@ library and replace some of its values, and a user may add files of materials of
 | ceramic | 3 | `alumina`, `silicon_carbide`, `zirconia_3y` |
 | glass | 3 | `borosilicate_glass`, `fused_silica`, `soda_lime_glass` |
 | rock | 5 | `basalt`, `granite`, `limestone`, `marble`, `sandstone` |
-| polymer | 10 | `abs`, `epoxy`, `epoxy_3501_6`, `pla`, `pmma`, `polycarbonate`, `polyethylene_hd`, `polypropylene`, `polystyrene`, `ptfe` |
-| elastomer | 2 | `natural_rubber`, `pdms_sylgard_184` |
+| polymer | 11 | `abs`, `epoxy`, `epoxy_3501_6`, `pla`, `pla_printed`, `pmma`, `polycarbonate`, `polyethylene_hd`, `polypropylene`, `polystyrene`, `ptfe` |
+| elastomer | 5 | `natural_rubber`, `pdms_sylgard_184`, `tpu_64d_printed`, `tpu_85a_printed`, `tpu_95a_printed` |
 | fibre | 7 | `carbon_as4`, `carbon_t300`, `carbon_t700s`, `e_glass`, `s2_glass`, `silkworm_silk`, `spider_dragline_silk` |
 | biological | 5 | `cortical_bone`, `dentin`, `enamel`, `nacre`, `trabecular_bone_tissue` |
 | wood | 2 | `douglas_fir`, `sitka_spruce` |

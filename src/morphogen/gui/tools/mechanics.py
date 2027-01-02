@@ -3220,6 +3220,7 @@ TENSORS = (
     ("thermal_expansion", "thermal expansion tensor"),
     ("conductivity_tensor", "conductivity tensor"),
     ("worst_stress", "largest von Mises stress over all the macroscopic loadings"),
+    ("phase_interaction", "the phases alone, their sum and the bonded composite"),
 )
 CRYSTALS = (
     ("none", "isotropic phases"),
@@ -3355,6 +3356,43 @@ CRYSTALS = (
                 ("subc", "static (SUBC)"),
             ),
         ),
+        Field(
+            "interface",
+            "choice",
+            "bonded",
+            label="interfaces of the phases",
+            when={"method": "fe"},
+            choices=(
+                ("bonded", "bonded"),
+                ("springs", "tied by springs, sliding, or with a contact resistance"),
+            ),
+        ),
+        Field(
+            "interface_normal",
+            "float",
+            label="normal stiffness",
+            unit="stress per length",
+            when={"method": "fe", "interface": "springs"},
+            doc="of the interfaces, per area (blank: no opening); that of a soft layer, its "
+            "modulus over its thickness",
+        ),
+        Field(
+            "interface_tangential",
+            "float",
+            label="tangential stiffness",
+            unit="stress per length",
+            when={"method": "fe", "interface": "springs"},
+            doc="per area (blank: no slip; 0: the phases slide without friction)",
+        ),
+        Field(
+            "interface_resistance",
+            "float",
+            0.0,
+            label="contact resistance",
+            unit="length per conductivity",
+            when={"method": "fe", "interface": "springs"},
+            doc="to the heat that goes through the interfaces (0: none)",
+        ),
     ],
     order=6,
     menu="Linear elasticity",
@@ -3385,6 +3423,8 @@ def linear_tensors(p: dict, ctx) -> dict:
         raise ValueError("thermal expansions of the phases: one per phase (the thermal expansion)")
     if "worst_stress" in wanted and p["method"] == "xfem":
         raise ValueError("the largest stresses: by finite elements or FFT, not by XFEM")
+    if "phase_interaction" in wanted and p["method"] not in ("fe", "fft"):
+        raise ValueError("the phases alone: by finite elements or FFT")
     if "conductivity_tensor" in wanted and not (p.get("conductivities") or library["conductivity"]):
         raise ValueError("conductivities of the phases: one per phase (the conductivity tensor)")
     crystal = p["crystal"]
@@ -3451,6 +3491,11 @@ def linear_tensors(p: dict, ctx) -> dict:
         if len(absent) == 1:  # the pores, left out of the mesh
             fractions[absent[0]] = max(0.0, 1.0 - sum(fractions.values()))
         info = {"elements": sample.n_elements, "nodes": sample.n_nodes}
+        if p.get("interface") == "springs":
+            from morphogen.homogenization.interfaces import INTERFACE_KEYS
+
+            law = {key: p.get(f"interface_{key}") for key in INTERFACE_KEYS}
+            extra_args["interfaces"] = {k: v for k, v in law.items() if v is not None}
     elif p["method"] == "plane":
         from morphogen.mesh.triangles import plane_mesh
 
@@ -3497,6 +3542,12 @@ def linear_tensors(p: dict, ctx) -> dict:
         tensor = np.asarray(res["loading" if name == "worst_stress" else "tensor"])
         if name == "stiffness":  # with its compliance S = C⁻¹, in the same notation
             elastic_tables(ctx, tensor, f"({bc})")
+        elif name == "phase_interaction":  # the Young's moduli along the axes
+            rows = [{"axis": axis,
+                     **{f"phase {q} alone": res[f"E{i}_{q}"] for q in res["alone"]},
+                     "sum": res[f"E{i}_sum"], "bonded": res[f"E{i}"],
+                     "gain (%)": res[f"E{i}_gain"]} for i, axis in enumerate("xyz", 1)]  # fmt: skip
+            ctx.table(rows, name, f"Young's moduli of the phases alone and together ({bc})")
         else:
             labels = ("1", "2", "3")
             rows = [

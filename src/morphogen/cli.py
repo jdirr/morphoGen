@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import dataclasses
 import json
 import logging
 import os
@@ -667,6 +668,45 @@ def cmd_fit(args) -> int:
     return 0
 
 
+def cmd_anova(args) -> int:
+    """The analysis of variance of a table of tests or of computed properties over its
+    factors, the comparisons of the levels of one and the power laws over another."""
+    from morphogen.validation.factorial import factorial_anova, same_exponent, scaling_law
+
+    rows = [row for path in args.table for row in pipeline.read_rows(path)]
+    found = factorial_anova(rows, args.response, args.factors, log=args.log, tests=args.tests,
+                            interactions=args.interactions, covariance=args.covariance,
+                            confidence=args.confidence)  # fmt: skip
+    pairs = found.compare(args.compare, args.within or ()) if args.compare else []
+    groups, laws = {}, {}
+    if args.scaling:
+        if args.scaling not in args.factors:
+            raise ValueError("--scaling: one of the factors, a number")
+        others = [f for f in args.factors if f != args.scaling]
+        for row in rows:
+            name = ", ".join(str(row[f]) for f in others) or args.response
+            groups.setdefault(name, []).append((row[args.scaling], row[args.response]))
+        groups = {name: tuple(zip(*points, strict=True)) for name, points in groups.items()}
+        laws = {name: scaling_law(*xy, confidence=args.confidence) for name, xy in groups.items()}
+    same = same_exponent(groups) if len(groups) > 1 else None
+    if args.json:
+        out = {"terms": found.rows(), "residual_df": found.residual_df, "r2": found.r2,
+               "checks": found.checks(),
+               "comparisons": [dataclasses.asdict(pair) for pair in pairs],
+               "scaling": {name: law.to_dict() for name, law in laws.items()},
+               "same_exponent": same}  # fmt: skip
+        print(json.dumps(to_jsonable(out), indent=2))
+        return 0
+    print(found.report())
+    for pair in pairs:
+        print(pair.report())
+    for name, law in laws.items():
+        print(f"{name}: {law.report()}")
+    if same is not None:
+        print(f"one exponent for all, {same['common']:.3f}: p = {same['p']:.2g}")
+    return 0
+
+
 def _material_spec(args) -> dict:
     """The materials of the phases of ``--materials`` (a file; the sources of MFront
     behaviours and the files of materials relative to it) and ``--material`` (on the
@@ -740,6 +780,7 @@ def _apparent_properties() -> tuple[str, ...]:
         COUPLED,
         FLOW,
         HARMONIC,
+        INTERACTION,
         PROPERTIES,
         TENSORS,
         WORST,
@@ -748,7 +789,7 @@ def _apparent_properties() -> tuple[str, ...]:
     scalars = [p for p in PROPERTIES if p not in ("bulk_modulus", "shear_modulus")]
     return ("bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion", *scalars,
             *(t for t in TENSORS if t not in ("stiffness", "thermal_expansion")),
-            *WORST, *COUPLED, *HARMONIC, *FLOW)  # fmt: skip
+            *WORST, *INTERACTION, *COUPLED, *HARMONIC, *FLOW)  # fmt: skip
 
 
 def _parse_material(text: str):
@@ -1096,6 +1137,29 @@ def _interface_options(text: str) -> dict:
     return out
 
 
+def _imperfect_interfaces(texts) -> dict | None:
+    """The interfaces of ``--imperfect``: ``KEY:VALUE`` pairs separated by commas
+    (``normal:2000,tangential:200``), or those of pairs of phases (``0-1=resistance:1e-3``)."""
+    out: dict = {}
+    for text in texts or ():
+        pair, sep, rest = text.partition("=")
+        values = {}
+        for item in (rest if sep else text).split(","):
+            key, colon, value = item.partition(":")
+            try:
+                values[key.strip()] = float(value)
+            except ValueError:
+                colon = ""
+            if not colon:
+                raise ValueError(f"--imperfect {text!r}: KEY:NUMBER pairs separated by commas, "
+                                 "after the pair of phases if any (0-1=...)")  # fmt: skip
+        if not sep and len(texts) > 1:
+            raise ValueError("--imperfect: once for all the phases, or once for each pair "
+                             "(0-1=...)")  # fmt: skip
+        out = out | {pair.strip(): values} if sep else values
+    return out or None
+
+
 def _nonlinear_options(args) -> dict | None:
     """The options of the loading paths of ``morphogen homogenize``: finite strains
     (``--finite``), the contact of the walls of the pores (``--contact [MU]``) and the
@@ -1169,6 +1233,7 @@ def cmd_homogenize(args) -> int:
         frequencies=args.frequencies,
         wavelengths=args.wavelengths,
         fluid_bulk_modulus=args.fluid_bulk_modulus,
+        interfaces=_imperfect_interfaces(args.imperfect),
         **grains,
     )
     if isinstance(sample, TetMesh):
@@ -1308,6 +1373,12 @@ def cmd_homogenize(args) -> int:
             print("  " + ", ".join(f"{n} {v:.6g}" for n, v in constants.items()))
             print(f"  worst loading of the peak (phase {res['phase']}):")
             print(_matrix_text(res["loading"]))
+        elif key.partition(".")[0] == "phase_interaction":  # the phases alone, the composite
+            print(f"{key} (Young's moduli: the phases alone, their sum, the bonded composite):")
+            for i in (1, 2, 3):
+                parts = ", ".join(f"phase {p} {res[f'E{i}_{p}']:.6g}" for p in res["alone"])
+                print(f"  E{i}: {parts}; sum {res[f'E{i}_sum']:.6g}; bonded {res[f'E{i}']:.6g} "
+                      f"({res[f'E{i}_gain']:+.1f} %)")  # fmt: skip
         elif isinstance(res, dict) and "compliance" in res:  # C, S = C^-1, the constants
             print(f"{key}:")
             _print_elastic(res["tensor"], res["compliance"])
@@ -5219,6 +5290,40 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_fit)
 
     p = sub.add_parser(
+        "anova", help="analysis of variance of a table of tests, or of computed properties, over "
+        "its factors; comparisons of their levels; power laws"
+    )  # fmt: skip
+    p.add_argument("table", nargs="+", help="CSV files of one row per specimen")
+    p.add_argument("--response", required=True, help="column of the property")
+    p.add_argument("--factors", nargs="+", required=True, help="columns of the factors")
+    p.add_argument(
+        "--log",
+        action="store_true",
+        help="on the logarithms: factors that multiply, comparisons that are ratios",
+    )
+    p.add_argument(
+        "--interactions",
+        type=int,
+        help="largest order of the interactions (default: all; one specimen per design "
+        "needs one less than the number of factors)",
+    )
+    p.add_argument(
+        "--covariance",
+        choices=("classical", "HC3"),
+        default="classical",
+        help="HC3: designs that do not scatter alike",
+    )
+    p.add_argument("--tests", type=int, help="number of tests of the adjustment (Bonferroni)")
+    p.add_argument("--confidence", type=float, default=0.95, help="level of the intervals")
+    p.add_argument("--compare", metavar="FACTOR", help="compare every pair of its levels")
+    p.add_argument("--within", nargs="+", metavar="FACTOR", help="for each level of these")
+    p.add_argument(
+        "--scaling", metavar="FACTOR", help="fit the power law of the property over this factor"
+    )
+    p.add_argument("--json", action="store_true", help="machine-readable output")
+    p.set_defaults(func=cmd_anova)
+
+    p = sub.add_parser(
         "homogenize",
         help="apparent elastic and thermal properties of a sample: finite elements on a "
         "conforming mesh, or FFT on a voxel image",
@@ -5395,6 +5500,15 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="+",
         type=float,
         help="wavelengths of the effective refractive index (refractive_index)",
+    )
+    p.add_argument(
+        "--imperfect",
+        action="append",
+        metavar="[I-J=]KEY:VALUE,...",
+        help="the phases of a mesh are not bonded in the linear properties: the normal and "
+        "tangential stiffnesses of their interfaces per area (normal:2000,tangential:200; "
+        "tangential:0, they slide) and the resistance to the transports (resistance:1e-3); "
+        "once for each pair of phases (0-1=normal:2000), or for all",
     )
     p.add_argument(
         "--fluid-bulk-modulus",

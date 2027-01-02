@@ -264,6 +264,9 @@ with them.
 * :mod:`morphogen.validation.holdout`: models judged on the data that they were not fitted
   to, a group of tests held out at a time (:func:`cross_validate`), and the range of
   stretch over which a fitted law stays a stable material (:func:`stable_range`);
+* :mod:`morphogen.validation.factorial`: the analysis of variance of a series of tests over
+  their factors, the comparisons of their levels and the power laws of their means
+  (:func:`~morphogen.validation.factorial.factorial_anova`);
 * :mod:`morphogen.validation.comparison`: the comparison of a simulated value with the
   measured one in the terms of the ASME V&V 20 standard: the comparison error ``E = S - D``,
   the standard uncertainty of the validation ``u_val`` (from the numerical, input and

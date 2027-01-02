@@ -338,6 +338,21 @@ def test_seeds_tool(tmp_path):
         tools.TOOLS["seeds"].parse({"source": poly}, session)
 
 
+def test_analysis_of_variance(tmp_path):
+    """A pasted table of tests: its factors, the comparisons of a level and the power laws."""
+    session, _ = _workspace(tmp_path)
+    lines = ["shape;fraction;modulus"]
+    for shape, a, n in (("sheet", 900, 1.4), ("net", 700, 2.0)):
+        lines += [f"{shape};{x};{a * x**n * k:.6g}" for x in (0.2, 0.3, 0.4) for k in (0.98, 1.03)]
+    params = {"table": "\n".join(lines), "response": "modulus", "factors": "shape, fraction",
+              "compare": "shape", "within": "fraction", "scaling": "fraction"}  # fmt: skip
+    found = _run(session, "anova", params)
+    assert found["values"]["residual degrees of freedom"] == 6
+    assert found["values"]["one exponent for all (p)"] < 1e-3
+    titles = [t["title"] for t in found["tables"]]
+    assert titles[0] == "analysis of variance" and len(titles) == 4
+
+
 def test_table_fit_and_reconstruction(tmp_path):
     """The RVE law fitted to a pasted table whose variance falls as 1/V, and a morphology
     reconstructed from the two-point function of another one, joining the workspace."""
@@ -452,6 +467,7 @@ def test_menus_of_the_tabs():
     assert menu("statistics") == {
         "Morphology": ["measures", "curves", "stereology", "percolation"],
         "Representative volume": ["rve", "fit_table"],
+        "Series of tests": ["anova"],
         "Reconstruction": ["reconstruction"],
         "Orientation maps": ["texture"],
         "Grains of seeds": ["seeds"],

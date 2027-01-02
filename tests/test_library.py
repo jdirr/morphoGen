@@ -627,3 +627,17 @@ def test_explicit_dynamics_and_woven_tows_from_the_library():
     tow = model.tow_material("carbon_as4", "epoxy_3501_6", units="GPa")
     s = np.linalg.inv(tow.matrix("elastic"))
     assert 1 / s[2, 2] == pytest.approx(0.7 * 225 + 0.3 * 4.2, rel=2e-3)
+
+
+def test_printed_pla_and_polyurethanes():
+    """The printed polymers of Khalil et al. (2026): their moduli in the units asked, and the
+    modulus of the PLA without the compliance of the machine, as its note says it."""
+    pla = lib.entry("printed PLA")
+    assert pla.value("yield_strength", "MPa") == pytest.approx(79.4)
+    edge, compliance = 18.0, 0.0039e-3  # mm, mm/N
+    measured = pla.value("young", "MPa") * edge  # N/mm: a cube
+    corrected = 1.0 / (1.0 / measured - compliance) / edge
+    assert corrected == pytest.approx(2480.0, abs=10.0) and "2480 MPa" in pla.note
+    grades = [lib.material(f"TPU {g}", "MPa") for g in ("85A", "95A", "64D")]
+    assert [m.young for m in grades] == pytest.approx([25.3, 93.7, 247.0])
+    assert all(m.poisson == 0.48 for m in grades)

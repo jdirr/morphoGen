@@ -1,7 +1,7 @@
 """Triply periodic minimal surface (TPMS) architectures: ten surfaces (the nodal
 approximations of :mod:`morphogen.kernels.implicit`), their networks on either side of a
-level and their sheets, at a level, a volume fraction or a gradient of the volume
-fraction along an axis (graded TPMS)."""
+level and their sheets, at a level, a volume fraction, a wall thickness or a gradient of the
+volume fraction along an axis (graded TPMS)."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from functools import lru_cache
 from typing import ClassVar
 
 import numpy as np
+from scipy.optimize import brentq
 
 from morphogen._utils import as_triplet, check_fraction
 from morphogen.domain import Domain, Grid
@@ -67,18 +68,54 @@ def fraction_of_level(surface: str, variant: str, level: float, n: int = 128) ->
     return float(np.mean(values <= level))
 
 
+@lru_cache(maxsize=16)
+def _cell_distances(code: int, cell: tuple, n: int = _CALIBRATION_SAMPLES) -> np.ndarray:
+    """The distance to the surface at the centres of an n^3 grid of one unit cell (sorted,
+    read-only)."""
+    out = np.empty((n, n, n))
+    implicit.tpms_cell_distances(code, 2.0 * np.pi / np.array(cell, dtype=float), n, out)
+    values = np.sort(out.ravel())
+    values.flags.writeable = False
+    return values
+
+
+def wall_fraction(surface: str, thickness: float, cell_size=1.0) -> float:
+    """The volume fraction of the walls of constant thickness ``thickness`` about a surface of
+    unit cell ``cell_size`` (one edge or three), counted on a fine sampling of the cell.
+
+    While the walls do not touch one another, it is ``S t + pi chi t^3 / 6`` per cell, with
+    the area ``S`` and the Euler characteristic ``chi`` of the surface in the cell."""
+    cell = tuple(float(c) for c in as_triplet(cell_size, "cell_size", positive=True))
+    values = _cell_distances(implicit.SURFACES[surface], cell)
+    # the samples within half a spacing of the boundary count by the part of it they cover
+    h = float(np.mean(cell)) / _CALIBRATION_SAMPLES
+    half = 0.5 * float(thickness)
+    start, stop = np.searchsorted(values, (half - 0.5 * h, half + 0.5 * h))
+    return float((start + np.sum((half - values[start:stop]) / h + 0.5)) / len(values))
+
+
+def thickness_of_fraction(surface: str, fraction: float, cell_size=1.0) -> float:
+    """The constant wall thickness whose sheet has the volume fraction ``fraction``: the
+    inverse of :func:`wall_fraction`."""
+    check_fraction(fraction, "fraction")
+    cell = tuple(float(c) for c in as_triplet(cell_size, "cell_size", positive=True))
+    widest = 2.0 * float(_cell_distances(implicit.SURFACES[surface], cell)[-1]) + min(cell) / 10
+    return float(brentq(lambda t: wall_fraction(surface, t, cell) - fraction, 0.0, widest))
+
+
 @register_kind
 class TPMSStructure(Microstructure):
     """Solid ``{phi <= level}`` (network), ``{|phi| <= level}`` (sheet) or
     ``{phi >= level}`` (the other network); with ``levels``, the level varies along
     ``gradient_axis``, interpolated linearly in a table of levels at equally spaced
-    positions from the lower to the upper face of the domain (a graded TPMS)."""
+    positions from the lower to the upper face of the domain (a graded TPMS). With
+    ``wall_thickness``, the points at half of it at most from the surface ``phi = 0``."""
 
     kind = "tpms"
 
     def __init__(
         self, domain, surface, variant, level, cell_size, *, levels=None, gradient_axis=0,
-        cells_around=None, cylinder_axis=2, cylinder_center=None, **kwargs,
+        cells_around=None, cylinder_axis=2, cylinder_center=None, wall_thickness=None, **kwargs,
     ):  # fmt: skip
         super().__init__(domain, **kwargs)
         self.surface = surface
@@ -91,6 +128,11 @@ class TPMSStructure(Microstructure):
         self._mode = implicit.MODES[variant]
         self._k = 2.0 * np.pi / self.cell_size
         self._table = np.array([self.level]) if self.levels is None else self.levels
+        #: Thickness of the walls where it is constant (None: the solid of a level)
+        self.wall_thickness = None if wall_thickness is None else float(wall_thickness)
+        if self.wall_thickness is not None:
+            self._mode = implicit.WALL
+            self._table = np.array([0.5 * self.wall_thickness])
         #: Cylindrical coordinates: the number of cells around the axis (None: Cartesian)
         self.cells_around = None if cells_around is None else int(cells_around)
         self.cylinder_axis = int(cylinder_axis)
@@ -131,7 +173,8 @@ class TPMSStructure(Microstructure):
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """First-order signed distance ``f / |grad f|`` of the function of the solid
-        (``phi - t``, ``|phi| - t`` or ``t - phi``; negative in the solid)."""
+        (``phi - t``, ``|phi| - t`` or ``t - phi``; negative in the solid); the distance to
+        the walls themselves where their thickness is constant."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         out = np.empty(grid.shape, dtype=np.float32)
         implicit.tpms_level_set(
@@ -149,7 +192,7 @@ class TPMSStructure(Microstructure):
     lipschitz = 1.5
 
     def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
-        """The first-order distance of :meth:`level_set` at the points."""
+        """The distance of :meth:`level_set` at the points."""
         pts = np.ascontiguousarray(points, dtype=float).reshape(-1, 3)
         out = np.empty(len(pts))
         implicit.tpms_level_points(*self._args(), pts, out)
@@ -162,6 +205,8 @@ class TPMSStructure(Microstructure):
             out["graded"] = "xyz"[self.gradient_axis]
         if self.cells_around is not None:
             out["around"] = self.cells_around
+        if self.wall_thickness is not None:
+            out["wall"] = f"{self.wall_thickness:g}"
         return out
 
     def _geometry(self) -> dict:
@@ -178,6 +223,8 @@ class TPMSStructure(Microstructure):
             out["cells_around"] = self.cells_around
             out["cylinder_axis"] = self.cylinder_axis
             out["cylinder_center"] = np.asarray(self.cylinder_center).tolist()
+        if self.wall_thickness is not None:
+            out["wall_thickness"] = self.wall_thickness
         return out
 
     @classmethod
@@ -193,6 +240,7 @@ class TPMSStructure(Microstructure):
             cells_around=geometry.get("cells_around"),
             cylinder_axis=geometry.get("cylinder_axis", 2),
             cylinder_center=geometry.get("cylinder_center"),
+            wall_thickness=geometry.get("wall_thickness"),
             **kwargs,
         )
 
@@ -216,6 +264,11 @@ class TPMS(Model):
     non-periodic domain). With ``cells_around``, the cells wrap around ``cylinder_axis``
     (conformal TPMS of tubes and columns): ``X = 2 pi r / a_1``, ``Y = n theta``,
     ``Z = 2 pi s / a_3`` in the cylindrical coordinates about the axis.
+
+    The walls of the sheet of a level are thicker where ``phi`` varies slowly.
+    ``wall_thickness`` gives instead a sheet of constant thickness, the points at half of it
+    at most from the surface, as a shell offset on both sides (:func:`thickness_of_fraction`
+    gives the thickness of a volume fraction).
     """
 
     name = "tpms"
@@ -263,6 +316,12 @@ class TPMS(Model):
         kind="floats",
         unit="length",
     )
+    wall_thickness: float | None = param(
+        None,
+        doc="Constant thickness of the walls of a sheet, measured across them, in place of a "
+        "level or a fraction",
+        unit="length",
+    )
     anisotropy: Anisotropy | None = param(None, doc=ANISOTROPY, kind="anisotropy", kw_only=True)
 
     def _validate(self) -> None:
@@ -270,12 +329,21 @@ class TPMS(Model):
             raise ValueError(f"surface: expected one of {list(SURFACES)}, got {self.surface!r}")
         if self.variant not in implicit.MODES:
             raise ValueError(f"variant: expected one of {list(VARIANTS)}, got {self.variant!r}")
-        as_triplet(self.cell_size, "cell_size", positive=True)
-        given = [v is not None for v in (self.level, self.volume_fraction, self.fraction_gradient)]
-        if sum(given) != 1:
+        cell = as_triplet(self.cell_size, "cell_size", positive=True)
+        sizes = (self.level, self.volume_fraction, self.fraction_gradient, self.wall_thickness)
+        if sum(v is not None for v in sizes) != 1:
             raise ValueError(
-                "give exactly one of 'level', 'volume_fraction' and 'fraction_gradient'"
+                "give exactly one of 'level', 'volume_fraction', 'fraction_gradient' and "
+                "'wall_thickness'"
             )
+        if self.wall_thickness is not None:
+            if self.variant != "sheet":
+                raise ValueError("wall_thickness: the thickness of a sheet (variant: sheet)")
+            if not 0.0 < self.wall_thickness < min(cell):
+                raise ValueError(
+                    "wall_thickness: positive, below the edge of the unit cell, got "
+                    f"{self.wall_thickness:g}"
+                )
         if self.volume_fraction is not None:
             check_fraction(self.volume_fraction, "volume_fraction")
         if self.fraction_gradient is not None:
@@ -302,6 +370,8 @@ class TPMS(Model):
         """The level of the solid (of the mean fraction of a graded TPMS)."""
         if self.level is not None:
             return float(self.level)
+        if self.wall_thickness is not None:
+            raise ValueError("tpms: walls of constant thickness have no level")
         return float(level_of_fraction(self.surface, self.variant, self.mean_fraction()))
 
     def mean_fraction(self) -> float:
@@ -327,6 +397,8 @@ class TPMS(Model):
         """Volume fraction of the solid (numerical; the mean of a graded profile)."""
         if self.fraction_gradient is not None:
             return self.mean_fraction()
+        if self.wall_thickness is not None:
+            return wall_fraction(self.surface, self.wall_thickness, self.cell_size)
         return fraction_of_level(self.surface, self.variant, self.iso_level)
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> TPMSStructure:
@@ -344,17 +416,22 @@ class TPMS(Model):
                     "tpms: a periodic domain must contain a whole number of unit cells "
                     f"(domain {domain.size}, cell {tuple(cell)})"
                 )
+        if self.wall_thickness is not None:
+            level = 0.0
+        else:
+            level = self.iso_level if levels is None else float(np.mean(levels))
         return TPMSStructure(
             domain,
             self.surface,
             self.variant,
-            self.iso_level if levels is None else float(np.mean(levels)),
+            level,
             tuple(cell),
             levels=levels,
             gradient_axis=self.gradient_axis,
             cells_around=self.cells_around,
             cylinder_axis=self.cylinder_axis,
             cylinder_center=self.cylinder_center,
+            wall_thickness=self.wall_thickness,
             model=self,
             seed=seed_info,
         )
@@ -366,6 +443,10 @@ class TPMS(Model):
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
         if self.fraction_gradient is not None:
             return {"volume_fraction": self.mean_fraction()}
+        if self.wall_thickness is not None:
+            # around a cylinder, the cells widen with the radius: no fraction of one cell
+            around = self.cells_around is not None
+            return {} if around else {"volume_fraction": self.solid_fraction()}
         return {"level": self.iso_level, "volume_fraction": self.solid_fraction()}
 
 

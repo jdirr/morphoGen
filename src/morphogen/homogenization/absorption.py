@@ -22,7 +22,15 @@ end of the plateau of that standard, where the stress has reached 1.3 times this
 *Two traps.* A curve that stops before the densification has the maximum of its efficiency
 at its last point: that is the end of the test, not a property of the material. The
 densification strain is then None, and :attr:`EnergyAbsorption.rising` tells it. And a
-curve that stops within the window of the plateau has no plateau stress."""
+curve that stops within the window of the plateau has no plateau stress.
+
+*The curve of a test* (:func:`compression_test`, theory notes §475) starts by a toe, where the
+platens settle on the specimen, and holds the displacement of the machine. Read through both:
+the modulus is the slope of the steepest straight part, its line gives the origin of the
+strains, and the yield stress is where the curve crosses that line shifted by 0.2 %. And
+:func:`plastic_law` turns three numbers that are often all that is published of a solid (its
+modulus, its mean stress between 20 and 40 % and the energy it absorbs up to 50 %) into the law
+of a phase, with which a cell of several materials can be crushed."""
 
 from __future__ import annotations
 
@@ -31,6 +39,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from morphogen.homogenization.behaviours import Plasticity
+
 #: The compressions between which the plateau stress is the mean stress (ISO 13314)
 PLATEAU = (0.2, 0.4)
 #: The stress at the end of the plateau, over the plateau stress (ISO 13314)
@@ -38,6 +48,14 @@ PLATEAU_END = 1.3
 #: The compression below which a maximum of the efficiency is that of the yield of the
 #: sample (a peak of the stress, then its fall), not of its densification
 _ONSET = 0.1
+#: The compression up to which the energies of specimens are usually compared
+ENERGY_END = 0.5
+#: The share of the yield stress (the largest stress up to the strain :data:`_ONSET`) that the
+#: straight part of the curve of a test, whose slope is its modulus, spans at least
+_STRAIGHT = 0.25
+#: A largest efficiency within this share of the end of the curve is that of its end: the
+#: scatter of a measure moves it off the last point
+_LAST = 0.01
 
 
 @dataclass(frozen=True)
@@ -88,6 +106,23 @@ class EnergyAbsorption:
         if self.densification_strain is None:
             return None
         return _energy_at(self.densification_strain, self.strain, self.stress, self.energy)
+
+    def energy_to(self, strain: float) -> float:
+        """The energy absorbed per unit volume up to a compression of the curve."""
+        at = float(strain)
+        if not self.strain[0] <= at <= self.strain[-1] * (1.0 + 1e-9):
+            raise ValueError(
+                f"energy absorption: the curve goes from {self.strain[0]:.3g} to "
+                f"{self.strain[-1]:.3g}, and not to {at:.3g}"
+            )
+        at = min(at, float(self.strain[-1]))
+        return _energy_at(at, self.strain, self.stress, self.energy)
+
+    def mean_stress(self, low: float, high: float) -> float:
+        """The mean stress between two compressions of the curve."""
+        if not low < high:
+            raise ValueError("energy absorption: a window of two increasing compressions")
+        return (self.energy_to(high) - self.energy_to(low)) / (high - low)
 
     def values(self) -> dict:
         """The measures by name, for a table or a file; those that the curve does not
@@ -163,7 +198,7 @@ def energy_absorption(
             share = (PLATEAU_END * plateau - s[k - 1]) / rise if rise > 0 else 1.0
             end = float(max(low, e[k - 1] + min(max(share, 0.0), 1.0) * (e[k] - e[k - 1])))
     top = int(np.argmax(efficiency))
-    rising = top == e.size - 1
+    rising = top == e.size - 1 or float(e[-1] - e[top]) < _LAST * float(e[-1])
     densified = None
     if not rising and e[top] > _ONSET:
         densified = _summit(e, efficiency, top)
@@ -179,6 +214,173 @@ def energy_absorption(
         rising=rising,
         density=None if density is None else float(density),
     )
+
+
+@dataclass(frozen=True)
+class CompressionTest:
+    """The curve of a compression test read by :func:`compression_test`: its ``modulus``, the
+    strain ``toe`` taken off it (that of the settling of the platens: where the line of the
+    modulus meets zero stress), the ``yield_stress`` at the offset and its ``yield_strain``
+    (None where the curve ends before), and the ``curve`` corrected, with the energy that it
+    absorbs (:class:`EnergyAbsorption`)."""
+
+    modulus: float
+    toe: float
+    yield_stress: float | None
+    yield_strain: float | None
+    curve: EnergyAbsorption
+
+    def values(self) -> dict:
+        """The measures by name, for a table or a file, those of the energy with them."""
+        out = {"modulus": self.modulus, "toe": self.toe}
+        if self.yield_stress is not None:
+            out |= {"yield stress": self.yield_stress, "yield strain": self.yield_strain}
+        return out | self.curve.values()
+
+
+def compression_test(
+    strain,
+    stress,
+    *,
+    compliance: float = 0.0,
+    elastic: tuple[float, float] | None = None,
+    offset: float = 0.002,
+    window: tuple[float, float] = PLATEAU,
+    density: float | None = None,
+) -> CompressionTest:
+    """Read the curve of a compression test: nominal ``strain`` and ``stress``, both positive in
+    compression (or both negative).
+
+    ``compliance``: that of the machine, as a strain per unit stress (its displacement per unit
+    force, times the section of the specimen over its height), whose part of the strains is taken
+    off first. The modulus is the slope of the line fitted to the curve between the two strains
+    ``elastic`` (as standards prescribe); by default, the largest slope of the lines fitted to the
+    parts of the curve that span a quarter of its yield stress (the largest stress up to 10 % of
+    compression), which suits the solids that yield at small strains: the nominal stress of a soft
+    solid stiffens as its section grows, by 3 % for each percent of compression. The strains are
+    counted from where this line meets zero stress, and it replaces the curve before its straight
+    part. ``offset``: the plastic strain of the yield stress. ``window`` and
+    ``density``: those of :func:`energy_absorption`."""
+    e = np.asarray(strain, dtype=float).ravel()
+    s = np.asarray(stress, dtype=float).ravel()
+    if e.size != s.size or e.size < 3:
+        raise ValueError("compression test: as many strains as stresses, three at least")
+    if not (np.all(np.isfinite(e)) and np.all(np.isfinite(s))):
+        raise ValueError("compression test: finite strains and stresses")
+    if not compliance >= 0.0:
+        raise ValueError("compression test: a compliance of the machine of zero or more")
+    if e[np.argmax(np.abs(e))] < 0:
+        e, s = -e, -s
+    e = e - compliance * s
+    last = int(np.argmax(e))
+    e, s = e[: last + 1], s[: last + 1]
+    advancing = np.concatenate([[True], e[1:] > np.maximum.accumulate(e)[:-1]])
+    e, s = e[advancing], s[advancing]
+    modulus, toe, first = _straight(e, s, elastic)
+    e = e - toe
+    kept = (np.arange(e.size) >= first) & (e > 0) & (s > 0)
+    e, s = np.r_[0.0, e[kept]], np.r_[0.0, s[kept]]
+    line = modulus * (e - offset)
+    below = np.flatnonzero((s < line) & (e > offset))
+    limit = at = None
+    if below.size:
+        k = int(below[0])
+        before, after = s[k - 1] - line[k - 1], line[k] - s[k]
+        share = before / (before + after) if before + after > 0 else 1.0
+        limit = float(s[k - 1] + share * (s[k] - s[k - 1]))
+        at = float(e[k - 1] + share * (e[k] - e[k - 1]))
+    return CompressionTest(
+        modulus=modulus,
+        toe=toe,
+        yield_stress=limit,
+        yield_strain=at,
+        curve=energy_absorption(e, s, window=window, density=density),
+    )
+
+
+def _straight(e: np.ndarray, s: np.ndarray, elastic) -> tuple[float, float, int]:
+    """The straight part of the start of a curve: its slope, the strain where its line meets
+    zero stress and its first point (:func:`compression_test`)."""
+
+    def line(i, j):
+        x, y = e[i : j + 1], s[i : j + 1]
+        dx = x - x.mean()
+        slope = float(dx @ (y - y.mean()) / (dx @ dx))
+        return slope, (float(x.mean() - y.mean() / slope) if slope > 0 else 0.0), i
+
+    if elastic is not None:
+        low, high = (float(x) for x in elastic)
+        inside = np.flatnonzero((e >= low) & (e <= high))
+        if inside.size < 2:
+            raise ValueError("compression test: two points at least between the elastic strains")
+        found = line(int(inside[0]), int(inside[-1]))
+    else:
+        early = np.flatnonzero(e <= e[0] + _ONSET)
+        top = int(early[np.argmax(s[early])])
+        found = (0.0, 0.0, 0)
+        for i in range(top):
+            over = np.flatnonzero(s[i : top + 1] >= s[i] + _STRAIGHT * s[top])
+            if s[top] <= 0 or not over.size:
+                break
+            found = max(found, line(i, i + int(over[0])))
+    if not found[0] > 0:
+        raise ValueError("compression test: a curve whose stress rises into compression")
+    return found
+
+
+def plastic_compression(young: float, law: Plasticity, strain) -> np.ndarray:
+    """The nominal stress of a solid of linear isotropic hardening (``law``) and modulus
+    ``young`` under the nominal compressions ``strain`` (positive, below one), free across: in
+    the logarithmic strain ``l = -ln(1 - strain)`` its Kirchhoff stress is ``E l`` up to the
+    yield stress, then that of the hardening, and the nominal stress is this over ``1 -
+    strain``."""
+    if law.isotropic or law.kinematic or law.viscous or law.hill:
+        raise ValueError("plastic compression: a linear isotropic hardening")
+    e = np.asarray(strain, dtype=float)
+    if np.any(e < 0.0) or np.any(e >= 1.0):
+        raise ValueError("plastic compression: nominal compressions from zero to below one")
+    log_strain = -np.log1p(-e)
+    plastic = (young * log_strain - law.yield_stress) / (young + law.hardening)
+    flow = law.yield_stress + law.hardening * np.maximum(plastic, 0.0)
+    return np.minimum(young * log_strain, flow) / (1.0 - e)
+
+
+def plastic_law(
+    young: float,
+    mean_stress: float,
+    energy: float,
+    *,
+    window: tuple[float, float] = PLATEAU,
+    to: float = ENERGY_END,
+) -> Plasticity:
+    """The von Mises plasticity of linear hardening of a solid known by three numbers of its
+    compression: its modulus ``young``, its ``mean_stress`` over the ``window`` of compressions
+    and the ``energy`` absorbed up to the compression ``to``.
+
+    Two numbers for the yield stress and the hardening. A solid whose nominal stress hardly rises
+    softens in true stress (the section grows): this law cannot, and the nearest one without
+    hardening is given, with equal relative errors on the two numbers in least squares; compare
+    :func:`plastic_compression` with the data. The yield stress found is that of the large
+    strains, not that of the start of a curve that peaks."""
+    from scipy.optimize import least_squares
+
+    low, high = (float(x) for x in window)
+    if not (young > 0 and mean_stress > 0 and energy > 0):
+        raise ValueError("plastic law: a modulus, a mean stress and an energy above zero")
+    if not 0.0 <= low < high < 1.0 or not 0.0 < to < 1.0:
+        raise ValueError("plastic law: compressions between zero and one")
+    grid = np.linspace(0.0, max(high, to), 2001)
+
+    def misses(x):
+        law = Plasticity(yield_stress=x[0] * mean_stress, hardening=x[1] * mean_stress)
+        curve = energy_absorption(grid, plastic_compression(young, law, grid))
+        found = curve.mean_stress(low, high), curve.energy_to(to)
+        return [found[0] / mean_stress - 1.0, found[1] / energy - 1.0]
+
+    fit = least_squares(misses, (0.6, 0.2), bounds=([1e-6, 0.0], [10.0, 100.0]), xtol=1e-12,
+                        ftol=1e-14, gtol=1e-12, diff_step=1e-5)  # fmt: skip
+    yield_stress, hardening = (float(x) * mean_stress for x in fit.x)
+    return Plasticity(yield_stress=yield_stress, hardening=hardening)
 
 
 def _summit(x: np.ndarray, y: np.ndarray, k: int) -> float:

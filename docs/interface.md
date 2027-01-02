@@ -118,7 +118,8 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
   against the theory of its model; its correlation functions and
   distributions (covariance, lineal path, chords, granulometry, pore sizes, Choquet
   capacities) with the closed forms of its model; its stereology (Saltykov's unfolding);
-  the RVE fit of a pasted table of results of any origin; a morphology reconstructed
+  the RVE fit of a pasted table of results of any origin; the analysis of variance of a pasted
+  table of tests over their factors, with its comparisons and power laws; a morphology reconstructed
   from its two-point function (Yeong & Torquato); the percolation threshold of its model
   against a parameter (the volume fraction), with the curve of the probabilities against
   the fraction, the threshold of its elastic moduli (its rigidity), and the critical

@@ -153,6 +153,36 @@ the efficiency and the densification strain, which is not given when the path st
 ([theory notes](theory.md), §434). `curve.value("plateau")`, `"densification"` and
 `"efficiency"` are the same numbers for the comparisons and the studies of volume elements.
 
+In a composite, the path also tells which phase absorbs: the work done in each, per unit volume
+of the cell, is in the columns `W_0`, `W_1`... of its curves, which add up to `curve.work()`. The
+laws of the solids may come from three numbers of their own compression, often all that an article
+or a data sheet gives: modulus, mean stress between 20 and 40 %, energy to 50 %
+([theory notes](theory.md), §475):
+
+```python
+import morphogen as mg
+from morphogen.homogenization import Material, plastic_law
+from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem
+
+sheet = mg.models.TPMS(surface="gyroid", variant="sheet", cell_size=6.0, wall_thickness=0.795)
+image = sheet.generate(mg.Domain.cube(6.0, periodic=True)).voxelize(16)
+# a printed PLA and a polyurethane: modulus, mean stress (MPa), energy (MJ/m3)
+pla = Material(2110.0, 0.36, plasticity=plastic_law(2110.0, 77.9, 39.4))
+soft = Material(93.7, 0.48, plasticity=plastic_law(93.7, 16.8, 7.42))
+cell = NonlinearFFTProblem(image, {1: pla, 0: soft}, kinematics="finite", tol=1e-4, newton_tol=1e-3)
+curve = cell.run({"times": [0, 1], "strain": {"11": [0, -0.5]}, "increments": 10})
+absorbed = curve.absorption()
+print(absorbed.energy_to(0.5), absorbed.plateau_stress)  # 16.7 MJ/m3, 36.7 MPa
+print(curve.value("W_1") / curve.work())  # 0.61: the share of the PLA, 41 % of the volume
+```
+
+The phases are bonded here, and the solids do not break: a real composite absorbs less.
+
+A measured curve goes through `compression_test(strain, stress)` first: it takes off the
+displacement of the machine (`compliance`) and the toe, and gives the modulus, the yield stress at
+0.2 % and the corrected `curve`, whose `energy_to(0.5)` and `mean_stress(0.2, 0.4)` compare with
+those of the path.
+
 ## Flow stresses at high rates and temperatures
 
 Impacts, ballistics, crashes and fast forming soften a metal by the heat of its own plastic

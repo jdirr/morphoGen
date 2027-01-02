@@ -1,4 +1,4 @@
-"""The ten TPMS surfaces, their three solids and the graded TPMS (theory.md §6, §140)."""
+"""The ten TPMS surfaces, their three solids and the graded TPMS (theory.md §6, §140, §471)."""
 
 import numpy as np
 import pytest
@@ -8,7 +8,7 @@ from morphogen import analysis, io, pipeline
 from morphogen.config import load_config
 from morphogen.kernels import implicit
 from morphogen.models.base import Microstructure
-from morphogen.models.tpms import TPMS, level_of_fraction
+from morphogen.models.tpms import TPMS, level_of_fraction, thickness_of_fraction, wall_fraction
 
 SURFACES = list(implicit.SURFACES)
 
@@ -178,3 +178,103 @@ def test_graded_in_a_configuration(tmp_path):
     outdir = pipeline.run(load_config(config))
     stl = list(outdir.rglob("frd*.stl"))
     assert stl and stl[0].stat().st_size > 1000
+
+
+#: The area and the Euler characteristic of four surfaces in a cell of edge 1: integrals of
+#: |grad phi| and of the Gaussian curvature over the surface.
+_TUBES = {"gyroid": -8, "schwarz_p": -4, "schwarz_d": -16, "neovius": -16}
+
+
+def _area(surface, n=160):
+    """The area of the surface in the unit cell: the volume of the points within a few voxels of
+    it, by a smooth weight of the first-order distance."""
+    phi, grad = np.empty((n,) * 3), np.empty((n,) * 3)
+    implicit.tpms_fields(implicit.SURFACES[surface], np.full(3, 2.0 * np.pi), np.zeros(3),
+                         np.zeros(6), np.zeros(3), np.full(3, 1.0 / n),
+                         np.array((n,) * 3), phi, grad)  # fmt: skip
+    d, w = np.abs(phi) / np.maximum(grad, 1e-12), 2.0 / n
+    return np.mean(np.where(d < w, (1.0 + np.cos(np.pi * d / w)) / 2.0, 0.0)) / w
+
+
+@pytest.mark.parametrize("surface", list(_TUBES))
+def test_wall_thickness_follows_the_tube_formula(surface):
+    """The fraction of walls of constant thickness is the volume of a tube about the surface
+    (Weyl 1939), ``S t + pi chi t^3 / 6``, until they touch; the thickness of a fraction is
+    its inverse."""
+    area, chi = _area(surface), _TUBES[surface]
+    for t in (0.03, 0.06, 0.09):
+        tube = area * t + np.pi * chi * t**3 / 6.0
+        assert wall_fraction(surface, t) == pytest.approx(tube, rel=4e-3)
+        assert thickness_of_fraction(surface, tube) == pytest.approx(t, rel=4e-3)
+    # three cells of 6 mm: the lengths scale, the fraction does not
+    assert wall_fraction(surface, 0.6, 6.0) == pytest.approx(wall_fraction(surface, 0.1))
+
+
+def test_wall_thickness_of_printed_lattices():
+    """The wall thicknesses that Khalil et al. (2026, table 1) drew for the relative densities
+    of 20, 30, 40 and 50 % in cells of 6 mm."""
+    drawn = {"gyroid": (0.390, 0.589, 0.795, 1.009), "schwarz_p": (0.513, 0.776, 1.049, 1.334),
+             "schwarz_d": (0.315, 0.475, 0.641, 0.814),
+             "neovius": (0.344, 0.521, 0.704, 0.901)}  # fmt: skip
+    for surface, thicknesses in drawn.items():
+        for f, t in zip((0.2, 0.3, 0.4, 0.5), thicknesses, strict=True):
+            assert wall_fraction(surface, t, 6.0) == pytest.approx(f, abs=0.003), surface
+
+
+@pytest.mark.parametrize("surface", SURFACES)
+def test_wall_distance_is_a_distance(surface):
+    """The level set of a wall of constant thickness is the distance to it: its gradient is of
+    length one near the wall, its zero half the thickness away from the surface, on both
+    sides; the voxels, the points and the fraction agree."""
+    t = 0.04
+    model = TPMS(surface=surface, variant="sheet", wall_thickness=t)
+    micro = model.generate(mg.Domain.cube(1.0))
+    img = micro.voxelize(shape=48)
+    fraction = micro.voxelize(shape=48, supersampling=3).data.mean()
+    assert fraction == pytest.approx(model.theory()["volume_fraction"], abs=0.002)
+    assert np.array_equal(micro.level_set(shape=48).data <= 0, img.data == 1)
+    rng = np.random.default_rng(1)
+    pts = rng.random((4000, 3))
+    d = micro.level_set_at(pts)
+    near = np.abs(d) < 0.012
+    assert near.sum() > 50
+    h = 1e-5
+    grad = np.stack([(micro.level_set_at(pts[near] + e) - micro.level_set_at(pts[near] - e))
+                     / (2 * h) for e in h * np.eye(3)], axis=1)  # fmt: skip
+    assert np.allclose(np.linalg.norm(grad, axis=1), 1.0, atol=1e-3)
+    # down the normal by the distance: the boundary of the wall
+    foot = pts[near] - d[near, None] * grad
+    assert np.abs(micro.level_set_at(foot)).max() < 1e-4
+    assert np.array_equal(micro.contains(pts), d <= 0)
+
+
+def test_wall_thickness_around_a_cylinder_and_round_trip(tmp_path):
+    """Cells wrapped around an axis keep the thickness of their walls where the sheet of a
+    level thickens with the radius; the realization is written and read back; errors."""
+    domain = mg.Domain(size=(6.0, 6.0, 1.0), periodic=False)
+    micro = TPMS(surface="gyroid", variant="sheet", wall_thickness=0.1, cells_around=8)
+    assert micro.theory() == {}
+    micro = micro.generate(domain)
+    pts = np.random.default_rng(2).uniform(domain.lower, domain.upper, (3000, 3))
+    r = np.linalg.norm(pts[:, :2] - domain.center[:2], axis=1)
+    d = micro.level_set_at(pts)
+    near = (np.abs(d) < 0.02) & (r > 1.0) & (r < 2.9)
+    h = 1e-5
+    grad = np.stack([(micro.level_set_at(pts[near] + e) - micro.level_set_at(pts[near] - e))
+                     / (2 * h) for e in h * np.eye(3)], axis=1)  # fmt: skip
+    assert np.allclose(np.linalg.norm(grad, axis=1), 1.0, atol=5e-3)
+    path = tmp_path / "walls.json"
+    io.save_microstructure(micro, path)
+    back = io.load_microstructure(path)
+    assert back.wall_thickness == 0.1
+    assert np.array_equal(back.voxelize(shape=(48, 48, 8)).data,
+                          micro.voxelize(shape=(48, 48, 8)).data)  # fmt: skip
+    for wrong in ({"variant": "network", "wall_thickness": 0.1},
+                  {"variant": "sheet", "wall_thickness": 1.5},
+                  {"variant": "sheet", "wall_thickness": -0.1}):  # fmt: skip
+        with pytest.raises(ValueError, match="wall_thickness"):
+            TPMS(**wrong)
+    with pytest.raises(ValueError, match="exactly one"):
+        TPMS(variant="sheet", wall_thickness=0.1, volume_fraction=0.2)
+    with pytest.raises(ValueError, match="no level"):
+        _ = TPMS(variant="sheet", wall_thickness=0.1).iso_level
