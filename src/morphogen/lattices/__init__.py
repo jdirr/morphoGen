@@ -133,6 +133,7 @@ from morphogen.lattices.optimization import (
     parameterization,
 )
 from morphogen.lattices.reduced import SchurSurrogate, UnitCell, train_surrogate
+from morphogen.lattices.resistance import StrutNetwork
 from morphogen.lattices.roughness import Roughness, rough_image, rough_stiffness
 from morphogen.lattices.sizing import SizingResult, size_struts
 from morphogen.lattices.structure import (
@@ -177,6 +178,7 @@ __all__ = [
     "SchurSurrogate",
     "SizingResult",
     "StrutFrame",
+    "StrutNetwork",
     "ToleranceStudy",
     "TrussLayout",
     "UnitCell",
