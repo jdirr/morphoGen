@@ -509,6 +509,10 @@ design.body.write("bracket.stl")
   design as well as thicker webs.
 * **The pieces**: nothing asks for a single one. Two loads above one floor may well give two columns, and
   `design.body`, its check and its files have both.
+* **The units** are those of the numbers given, as long as they agree: here mm, N, MPa and t. The STEP files
+  are in millimetres: a part whose lengths are in metres says so with `unit="meter"`, in
+  `design.body.write`, `write_design` and `shape_design`, or `body: {formats: [step], unit: meter}` in the
+  outputs of a configuration, and the CAD files of its zones with their own key `unit`.
 
 Four habits spare surprises:
 

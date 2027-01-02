@@ -5,6 +5,7 @@ smooth body against a CAD part."""
 import dataclasses
 import itertools
 import json
+import re
 import warnings
 from types import SimpleNamespace
 
@@ -1177,6 +1178,25 @@ def test_what_a_slot_thinner_than_a_voxel_cuts_off_is_left_out(tmp_path, caplog)
     assert "58 % of the volume of the CAD body is left out: no support holds it" in caplog.text
 
 
+def test_a_zone_that_goes_far_beyond_the_box_is_cut_without_a_warning(tmp_path, caplog):
+    pytest.importorskip("gmsh")
+    from morphogen.io.cad import read_cad
+    from morphogen.optimization.solid_parts.cad import write_design
+
+    part = SolidPart((10, 6, 4), (10, 6, 4), [
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "force", "plane": {"x": "max"}, "value": [0, 0, 1]},
+    ], young=1.0, poisson=0.3, zones=[
+        {"type": "void", "box": [[3, 2, -1], [6, 4, 5]]},
+        {"type": "solid", "name": "floor", "box": [[-100, -100, 0], [100, 100, 1]]},
+    ])  # fmt: skip
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0}))
+    path = write_design(design, tmp_path / "part.step", mesher="stuffing")
+    (solid,) = read_cad(path, unit="millimeter").solids
+    assert solid.volume == pytest.approx(10 * 6 * 4 - 3 * 2 * 3)
+    assert not caplog.records
+
+
 @pytest.fixture(params=["mmg", "stuffing"])
 def mesher(request):
     from morphogen.mesh.conforming import has_mmg
@@ -1216,6 +1236,123 @@ def test_the_cad_body_has_the_true_bores_seats_and_planes(tmp_path):
     assert sorted(round_) == pytest.approx([2 * np.pi * 1.5 * 2, 2 * np.pi * 3 * 4], rel=1e-3)
     seat = [f for f in body.faces.values() if f.kind == "Plane" and abs(f.centroid[2] - 2) < 1e-6]
     assert seat[0].area == pytest.approx(np.pi * (9 - 1.5**2), rel=1e-3)
+
+
+def drilled(folder, origin, unit):
+    """A block of 20 x 10 x 6 mm, its lengths in a ``unit``, cut by zones without ends, given by
+    points far from its box: a bore and its seat by a point of their axis, a plane by one of its
+    points, a space by a CAD file."""
+    from morphogen.io.cad import UNITS, shape_step
+
+    x, y, z = origin
+    space = shape_step(folder / "space.step",
+                       {"box": {"size": [20, 8, 6], "origin": [x, y + 1, z]}},
+                       unit="millimeter")  # fmt: skip
+
+    def of(*lengths):
+        return [v / UNITS[unit] for v in lengths]
+
+    bolt = {"center": of(x + 5, y + 5, 0), "axis": "z"}
+    part = SolidPart(of(20, 10, 6), (20, 10, 6), [
+        {"type": "fixed", "plane": {"z": "min"}},
+        {"type": "force", "plane": {"x": "min"}, "value": [0, 0, 1]},
+    ], young=1.0, poisson=0.3, origin=of(x, y, z), zones=[
+        {"type": "void", "cylinder": {**bolt, "radius": str(1.5 / UNITS[unit])}},
+        {"type": "void", "cylinder": {**bolt, "radius": 2.5 / UNITS[unit], "to": None,
+                                      "from": (z + 4) / UNITS[unit]}},
+        {"type": "void", "beyond": {"point": of(x + 16, 0, 0), "normal": [1, 0, 0]}},
+        {"type": "void", "name": "space", "outside": str(space), "unit": unit},
+    ])  # fmt: skip
+    return whole(SolidPartOptimization(part, limits={"volume_fraction": 0.9}))
+
+
+@pytest.mark.parametrize("origin, unit", [
+    ((0, 0, 0), "millimeter"), ((-900, 1700, 2000), "millimeter"), ((0, 0, 0), "meter"),
+    ((60, 0, -80), "inch"),
+])  # fmt: skip
+def test_the_cad_body_is_the_same_wherever_its_box_stands_and_in_any_unit(tmp_path, origin, unit):
+    pytest.importorskip("gmsh")
+    from morphogen.io.cad import read_cad
+    from morphogen.optimization.solid_parts.cad import write_design
+
+    design = drilled(tmp_path, origin, unit)
+    body = read_cad(write_design(design, tmp_path / "part.step", mesher="stuffing", unit=unit),
+                    unit="millimeter")  # fmt: skip
+    bore, seat = np.pi * 1.5**2, np.pi * 2.5**2
+    assert body.volume == pytest.approx(16 * 8 * 6 - 4 * bore - 2 * seat)
+    planes = [16 * 6, 16 * 6, 8 * 6, 8 * 6, 16 * 8 - bore, 16 * 8 - seat, seat - bore]
+    areas = {k: sorted(f.area for f in body.faces.values() if f.kind == k)
+             for k in ("Plane", "Cylinder")}  # fmt: skip
+    assert areas["Plane"] == pytest.approx(sorted(planes))
+    assert areas["Cylinder"] == pytest.approx([2 * np.pi * 2.5 * 2, 2 * np.pi * 1.5 * 4])
+    assert np.subtract(body.bounds, origin) == pytest.approx(np.array([[0, 1, 0], [16, 9, 6]]))
+    mesh = design.body.mesh(order=1, mesher="stuffing")
+    rough = read_cad(design.body.write(tmp_path / "rough.step", unit=unit, mesh=mesh), unit=unit)
+    assert rough.volume == pytest.approx(mesh.body.volume, rel=1e-6)
+    if unit != "millimeter":  # the zone of the CAD file has the lengths of the design
+        with pytest.raises(ValueError, match="zone space: a CAD file read in millimeter, the unit"):
+            write_design(design, tmp_path / "part.step", mesher="stuffing")
+
+
+@pytest.mark.parametrize("kernel", [False, True])
+def test_the_files_of_a_part_in_metres(tmp_path, monkeypatch, kernel):
+    """The lengths of a configuration in metres: millimetres in the STEP file, the numbers of the
+    part in the STL one."""
+    from morphogen.io.cad import step_length_unit
+    from morphogen.io.meshes import read_stl
+
+    if kernel:
+        pytest.importorskip("gmsh")
+    else:
+        monkeypatch.setattr("morphogen.optimization.solid_parts.run.find_spec", lambda name: None)
+    bore = {"center": [0.025, 0.008, 0], "radius": 0.002}
+    spec = {"size": [0.030, 0.016, 0.005], "grid": [15, 8, 3], "young": 68.9e9, "poisson": 0.33,
+            "zones": [{"type": "void", "name": "bore", "cylinder": bore}],
+            "conditions": [{"type": "fixed", "plane": {"x": "min"}},
+                           {"type": "force", "names": ["bore"], "value": [0, 0, -10]}],
+            "limits": {"volume_fraction": 0.9}, "iterations": 2,
+            "body": {"size": 0.004, "order": 1, "mesher": "stuffing"}}  # fmt: skip
+    files = {"formats": ["stl", "step"], "unit": "m"}
+    run_solid_part_design(load_solid_part_config(
+        {"solid_part_design": spec, "outputs": {"directory": "out", "body": files}},
+        base_dir=tmp_path))  # fmt: skip
+    path = tmp_path / "out" / "part.step"
+    points = re.findall(r"CARTESIAN_POINT\('[^']*',\(([^,)]*),([^,)]*),([^,)]*)\)\)",
+                        path.read_text(encoding="utf-8"))  # fmt: skip
+    points = np.array(points, dtype=float)
+    assert step_length_unit(path) == "millimeter"
+    assert np.ptp(points, axis=0)[:2] == pytest.approx([30, 16], rel=0.2)  # (of its curves too)
+    points = read_stl(tmp_path / "out" / "part.stl").vertices
+    assert np.ptp(points, axis=0)[:2] == pytest.approx([0.030, 0.016], rel=0.05)
+
+
+@pytest.mark.parametrize("order", [(0, 1, 2, 3), (2, 0, 3, 1)])
+def test_the_cad_body_has_the_solid_zones_that_follow_void_ones(tmp_path, order):
+    """A plate with two bores, a post without ends in one and a plug in the other, as zones in two
+    orders, then cut at 3 of its 4: the faces of the box cut the post and the plug too."""
+    pytest.importorskip("gmsh")
+    from morphogen.io.cad import read_cad
+    from morphogen.optimization.solid_parts.cad import write_design
+
+    left, right = {"center": [5, 5, 0]}, {"center": [15, 5, 0]}
+    zones = [
+        {"type": "void", "cylinder": {**left, "radius": 1.5}},
+        {"type": "solid", "cylinder": {**left, "radius": 1}},
+        {"type": "void", "cylinder": {**right, "radius": 1.5}},
+        {"type": "solid", "cylinder": {**right, "radius": 2, "to": 1}},
+    ]
+    part = SolidPart((20, 10, 4), (20, 10, 4), [
+        {"type": "fixed", "plane": {"z": "min"}},
+        {"type": "force", "plane": {"x": "min"}, "value": [0, 0, 1]},
+    ], young=1.0, poisson=0.3, zones=[
+        *(zones[k] for k in order), {"type": "void", "beyond": {"point": [0, 0, 3], "normal": "z"}},
+    ])  # fmt: skip
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 0.9}))
+    body = read_cad(write_design(design, tmp_path / "part.step", mesher="stuffing"),
+                    unit="millimeter")  # fmt: skip
+    bore, post = np.pi * 1.5**2, np.pi * 3
+    assert sorted(s.volume for s in body.solids) == pytest.approx([post, 600 - 6 * bore + bore])
+    assert np.array(body.bounds) == pytest.approx(np.array([[0, 0, 0], [20, 10, 3]]))
 
 
 def test_a_cylinder_with_round_ends():
@@ -1402,6 +1539,22 @@ def test_the_corner_of_a_part_is_rounded_until_its_stresses_keep_their_limit(tmp
     assert data["passed"] and data["limits"] == {"down": 27.0}
 
 
+@pytest.mark.parametrize("unit, length", [("millimeter", 1.0), ("meter", 1e-3)])
+def test_the_final_shape_of_a_design_in_two_pieces_has_both(tmp_path, unit, length):
+    pytest.importorskip("gmsh")
+    from morphogen.io.cad import read_cad
+    from morphogen.optimization.solid_parts.shape import shape_design
+
+    shaped = shape_design(two_bars(length), tmp_path / "bars.step", limits=55.0, rounds=0,
+                          size=2.0 * length, element=3.0 * length, mesher="stuffing",
+                          unit=unit)  # fmt: skip
+    assert shaped.passed  # the traction is the stress of each bar
+    assert shaped.stresses == pytest.approx({"left": 50.0, "right": 50.0})
+    assert shaped.mass == pytest.approx((12 + 9) * 6 * length**3 * 2.7e-9)
+    body = read_cad(shaped.path, unit="millimeter")
+    assert sorted(s.volume for s in body.solids) == pytest.approx([54, 72])
+
+
 def test_the_surface_moves_out_where_it_is_hot_and_back_where_it_is_cold():
     from morphogen.optimization.solid_parts.shape import _as_distance, _reshaped
 
@@ -1483,7 +1636,8 @@ def test_the_run_shapes_the_cad_body(tmp_path, capsys, monkeypatch):
     text = capsys.readouterr().out
     assert "its CAD body, 1 correction: mass 1.5" in text and "pass their limits" in text
     assert "buckling factor down: " in text
-    assert asked == [{"mesher": "stuffing", "buckling": True, "trim": 0.1, "least": 0.5}]
+    assert asked == [{"mesher": "stuffing", "buckling": True, "unit": "millimeter", "trim": 0.1,
+                      "least": 0.5}]  # fmt: skip
     data = json.loads((tmp_path / "out" / "solid_part_design.json").read_text(encoding="utf-8"))
     assert data["shaped"]["stresses"] == {"down": 8.0} and not data["shaped"]["passed"]
     assert "passes" not in data["body"]  # the design is not taken again
@@ -1733,6 +1887,12 @@ def test_configurations_refused(change, message, tmp_path):
     with pytest.raises(ConfigError, match=message):
         build_solid_part_design(load_solid_part_config({"solid_part_design": spec},
                                                      base_dir=tmp_path))  # fmt: skip
+
+
+def test_an_unknown_unit_is_refused(tmp_path):
+    spec = {**BRACKET, "outputs": {"body": {"formats": ["step"], "unit": "furlong"}}}
+    with pytest.raises(ConfigError, match=r"outputs\.body\.unit: one of micron, mil"):
+        load_solid_part_config(spec, base_dir=tmp_path)
 
 
 def test_the_run_gives_its_design_its_check_and_its_folder(tmp_path):

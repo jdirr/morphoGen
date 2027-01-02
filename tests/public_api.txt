@@ -11540,7 +11540,7 @@ morphogen.optimization.solid_parts.body.DesignBody.level_set_at(self, points, re
 morphogen.optimization.solid_parts.body.DesignBody.mesh(self, size=None, order=2, *, mesher='auto')
 morphogen.optimization.solid_parts.body.DesignBody.problem(self, case=None, *, size=None, order=2, mesh=None)
 morphogen.optimization.solid_parts.body.DesignBody.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
-morphogen.optimization.solid_parts.body.DesignBody.write(self, path, *, size=None, mesh=None)
+morphogen.optimization.solid_parts.body.DesignBody.write(self, path, *, size=None, mesh=None, unit='millimeter')
 morphogen.optimization.solid_parts.body.NEAR
 morphogen.optimization.solid_parts.bolts.BOLTS
 morphogen.optimization.solid_parts.bolts.Bore(diameter, faces, start, stop, wall, off=0.0, seat=0.0, mouth=0.0)
@@ -11563,7 +11563,7 @@ morphogen.optimization.solid_parts.cad.Blank.surface(self, size, mesher='auto')
 morphogen.optimization.solid_parts.cad.CLEAR
 morphogen.optimization.solid_parts.cad.FINEST
 morphogen.optimization.solid_parts.cad.SKIN
-morphogen.optimization.solid_parts.cad.write_design(design, path, *, size=None, skin=None, fillet=0.0, least=0.0, iron=False, joined=(), mesher='auto')
+morphogen.optimization.solid_parts.cad.write_design(design, path, *, size=None, skin=None, fillet=0.0, least=0.0, iron=False, joined=(), mesher='auto', unit='millimeter')
 morphogen.optimization.solid_parts.drawing.ALONG
 morphogen.optimization.solid_parts.drawing.EDGE
 morphogen.optimization.solid_parts.drawing.FACTORS
@@ -11664,7 +11664,7 @@ morphogen.optimization.solid_parts.run.PART
 morphogen.optimization.solid_parts.run.POLISH
 morphogen.optimization.solid_parts.run.SHAPING
 morphogen.optimization.solid_parts.run.SOLID
-morphogen.optimization.solid_parts.run.SolidPartDesignConfig(part, bracket, zones, design, architecture, finer, bound, body, shaping, buckling, directory, name, image, surface, base, source)
+morphogen.optimization.solid_parts.run.SolidPartDesignConfig(part, bracket, zones, design, architecture, finer, bound, body, shaping, buckling, directory, name, image, surface, unit, base, source)
 morphogen.optimization.solid_parts.run.SolidPartDesignConfig.build_part(self)
 morphogen.optimization.solid_parts.run.build_solid_part_design(cfg)
 morphogen.optimization.solid_parts.run.load_solid_part_config(source, *, base_dir=None)
@@ -11681,7 +11681,7 @@ morphogen.optimization.solid_parts.shape.REACH
 morphogen.optimization.solid_parts.shape.ShapedDesign(path, body, limits, mass, stresses, checked, confirmed, rounds=<factory>, buckling=None)
 morphogen.optimization.solid_parts.shape.ShapedDesign.passed
 morphogen.optimization.solid_parts.shape.ShapedDesign.summary(self)
-morphogen.optimization.solid_parts.shape.shape_design(design, path, *, limits=None, margin=0.02, rounds=6, trim=0.0, size=None, element=None, finer=0.7, skin=None, fillet=None, least=0.0, mesher='auto', solver='auto', buckling=False)
+morphogen.optimization.solid_parts.shape.shape_design(design, path, *, limits=None, margin=0.02, rounds=6, trim=0.0, size=None, element=None, finer=0.7, skin=None, fillet=None, least=0.0, mesher='auto', solver='auto', buckling=False, unit='millimeter')
 morphogen.optimization.solid_parts.stress.LEAST
 morphogen.optimization.solid_parts.stress.MIX
 morphogen.optimization.solid_parts.stress.ORDER

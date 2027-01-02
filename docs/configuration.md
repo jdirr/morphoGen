@@ -810,7 +810,11 @@ outputs:
   name: bracket
   image: [vti]               # layout, density, zones and stress (that of von Mises over the one
                              # allowed); architecture_density and architecture_share
-  body: [stl, step]          # the smooth body: its surface, or a CAD solid with true bores
+  body: [stl, step]          # or {formats: [stl, step], unit: meter}: the smooth body, its surface, or
+                             # a CAD solid with true bores (with gmsh; of plane triangles without it,
+                             # and a warning). unit: that of the lengths of the section (millimeter by
+                             # default; micron, centimeter, meter, inch or foot), for the STEP file,
+                             # in millimetres; the STL file has the numbers of the section
 ```
 
 A section `bracket` stands for the part of a problem of NASA's challenge

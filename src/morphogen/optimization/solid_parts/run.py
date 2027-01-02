@@ -32,7 +32,9 @@ allows)::
       directory: out/bracket
       name: bracket
       image: [vti]                  # the layout, the density before it and the zones
-      body: [stl, step]             # the smooth body: its surface, or a CAD solid
+      body: [stl, step]             # the smooth body: its surface, or a CAD solid (with gmsh; of
+                                    # plane triangles without it), in millimetres; {formats: [stl,
+                                    # step], unit: meter} for a part whose lengths are in metres
 
 ``body.shaping`` corrects the CAD body itself, ``<name>.step``, until its stresses keep their limits
 on two meshes (:func:`~morphogen.optimization.solid_parts.shape.shape_design`, whose options it
@@ -92,6 +94,7 @@ from importlib.util import find_spec
 from pathlib import Path
 
 from morphogen.config import ConfigError, _check_keys, _list_of, read_config_file
+from morphogen.io.cad import unit_name
 from morphogen.optimization.solid_parts.optimizer import SolidPartDesign, SolidPartOptimization
 from morphogen.optimization.solid_parts.part import SolidPart, Zone
 
@@ -141,6 +144,7 @@ class SolidPartDesignConfig:
     name: str
     image: list[str]
     surface: list[str]
+    unit: str
     base: Path
     source: dict
 
@@ -254,7 +258,15 @@ def load_solid_part_config(source, *, base_dir=None) -> SolidPartDesignConfig:
     passes = (body or {}).get("passes", 0)
     if isinstance(passes, bool) or not isinstance(passes, int) or passes < 0:
         raise ConfigError(f"{where}.body.passes: a number, zero or more")
-    surface = _list_of("outputs.body", out.get("body"), BODY_FORMATS)
+    surface, unit = out.get("body"), "millimeter"
+    if isinstance(surface, dict):
+        _check_keys("outputs.body", surface, {"formats", "unit"})
+        surface, unit = surface.get("formats", ["stl"]), surface.get("unit", unit)
+    surface = _list_of("outputs.body", surface, BODY_FORMATS)
+    try:
+        unit = unit_name(unit)
+    except ValueError as exc:
+        raise ConfigError(f"outputs.body.{exc}") from None
     if surface and body is None:
         raise ConfigError("outputs.body: the files of the body, which solid_part_design.body "
                           "leaves out")  # fmt: skip
@@ -273,6 +285,7 @@ def load_solid_part_config(source, *, base_dir=None) -> SolidPartDesignConfig:
         name=str(out.get("name", "part")),
         image=_list_of("outputs.image", out.get("image"), IMAGE_FORMATS),
         surface=surface,
+        unit=unit,
         base=base,
         source=data,
     )
@@ -416,10 +429,10 @@ def run_solid_part_design(cfg: SolidPartDesignConfig, callback=None):
             for fmt in cfg.surface:
                 path = outdir / f"{cfg.name}.{fmt}"
                 if fmt == "step" and find_spec("gmsh") is not None:
-                    write_design(design, path, size=cfg.body.get("size"),
+                    write_design(design, path, size=cfg.body.get("size"), unit=cfg.unit,
                                  mesher=cfg.body.get("mesher", "auto"))  # fmt: skip
                 else:  # (without the CAD kernel, a solid of plane triangles)
-                    design.body.write(path, mesh=mesh)
+                    design.body.write(path, mesh=mesh, unit=cfg.unit)
         checked = design.body.check(mesh=mesh, path=outdir / f"{cfg.name}_body.vtu",
                                     buckling=cfg.buckling)  # fmt: skip
         data["body"] = checked if len(tried) < 2 else {**checked, "passes": tried}
@@ -427,9 +440,10 @@ def run_solid_part_design(cfg: SolidPartDesignConfig, callback=None):
     if cfg.shaping is not None:
         mesher = cfg.body.get("mesher", "auto")
         shaped = shape_design(design, outdir / f"{cfg.name}.step", mesher=mesher,
-                              buckling=cfg.buckling, **cfg.shaping)  # fmt: skip
+                              buckling=cfg.buckling, unit=cfg.unit, **cfg.shaping)  # fmt: skip
         if "stl" in cfg.surface:
-            io.write_stl(outdir / f"{cfg.name}.stl", read_cad(shaped.path).surface)
+            surface = read_cad(shaped.path, unit=cfg.unit).surface
+            io.write_stl(outdir / f"{cfg.name}.stl", surface)
         data["shaped"] = shaped.summary()
         write()
     return design, checked, outdir

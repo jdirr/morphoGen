@@ -256,14 +256,18 @@ def _cleared(vertices, tools, distance: float) -> np.ndarray:
     return x
 
 
-def _cylinder(occ, spec: dict, reach: float) -> int:
+def _cylinder(occ, spec: dict, middle, reach: float) -> int | None:
+    """A cylinder of a zone, as far as ``reach`` along its axis from its point next to ``middle``;
+    None when it ends before."""
     from morphogen.structures.conditions import _direction
 
     axis = np.asarray(_direction(spec.get("axis", "z"), "cylinder"))
     centre = np.asarray(spec["center"], dtype=float)
-    ends = [spec.get("from"), spec.get("to")]
-    low = -reach if ends[0] is None else max(float(ends[0]), -reach)
-    high = reach if ends[1] is None else min(float(ends[1]), reach)
+    ends, here = [spec.get("from"), spec.get("to")], float((middle - centre) @ axis)
+    low = here - reach if ends[0] is None else max(float(ends[0]), here - reach)
+    high = here + reach if ends[1] is None else min(float(ends[1]), here + reach)
+    if high <= low:
+        return None
     start, along = centre + low * axis, (high - low) * axis
     radius, rounding = float(spec["radius"]), float(spec.get("round") or 0.0)
     tag = occ.addCylinder(*start, *along, radius)
@@ -276,7 +280,8 @@ def _cylinder(occ, spec: dict, reach: float) -> int:
                 whole = occ.getMass(1, abs(int(curve))) > 1.5 * np.pi * radius
                 if whole and np.abs(np.array(given) - at).min() < 1e-6 * reach:
                     curves.add(abs(int(curve)))
-        ((_, tag),) = occ.fillet([tag], sorted(curves), [rounding])
+        if curves:
+            ((_, tag),) = occ.fillet([tag], sorted(curves), [rounding])
     if spec.get("inner"):
         inner = occ.addCylinder(*start, *along, float(spec["inner"]))
         ((_, tag),) = occ.cut([(3, tag)], [(3, inner)])[0]
@@ -299,14 +304,27 @@ def _half_space(occ, point, normal, reach: float) -> int:
     return tag
 
 
-def _tools(session, zone, reach: float) -> list[tuple[int, int]]:
-    """The solids of a zone in the model of a ``session`` of gmsh."""
-    from morphogen.io.cad import _import
+def _scaled(shape, scale: float):
+    """The shape of a zone once its lengths are multiplied by a ``scale``."""
+    if isinstance(shape, dict):
+        return {k: v if v is None or k in ("axis", "normal") else _scaled(v, scale)
+                for k, v in shape.items()}  # fmt: skip
+    if isinstance(shape, (list, tuple, np.ndarray)):
+        return [_scaled(v, scale) for v in shape]
+    return scale * float(shape)
+
+
+def _tools(session, zone, middle, reach: float, unit: str) -> list[tuple[int, int]]:
+    """The solids of a zone in the model of a ``session`` of gmsh, those without an end as far as
+    ``reach`` from the ``middle`` of the part (in millimetres, the zone in a ``unit``)."""
+    from morphogen.io.cad import UNITS, _import, unit_name
     from morphogen.structures.conditions import _direction
 
-    occ, shape = session.gmsh.model.occ, zone.shape
+    occ = session.gmsh.model.occ
+    shape = zone.shape if zone.drawn else _scaled(zone.shape, UNITS[unit])
     if "cylinder" in shape:
-        return [(3, _cylinder(occ, shape["cylinder"], reach))]
+        tag = _cylinder(occ, shape["cylinder"], middle, reach)
+        return [] if tag is None else [(3, tag)]
     if "box" in shape:
         low, high = np.asarray(shape["box"], dtype=float)
         return [(3, occ.addBox(*low, *(high - low)))]
@@ -314,24 +332,26 @@ def _tools(session, zone, reach: float) -> list[tuple[int, int]]:
         spec = shape["sphere"]
         return [(3, occ.addSphere(*(float(v) for v in spec["center"]), float(spec["radius"])))]
     if "beyond" in shape:
-        spec = shape["beyond"]
-        normal = _direction(spec["normal"], "beyond")
-        return [(3, _half_space(occ, spec["point"], normal, reach))]
+        normal = np.asarray(_direction(shape["beyond"]["normal"], "beyond"))
+        above = float((middle - np.asarray(shape["beyond"]["point"], dtype=float)) @ normal)
+        point = middle - np.clip(above, -reach, reach) * normal
+        return [(3, _half_space(occ, point, normal, reach))]
     path = shape.get("file") or shape.get("outside")
-    if path is None or shape.get("unit", "millimeter") != "millimeter":
-        raise ValueError(f"zone {zone.name}: a CAD file in millimetres, to cut the design with it")
+    if path is None or unit_name(shape.get("unit", "millimeter")) != unit:
+        raise ValueError(f"zone {zone.name}: a CAD file read in {unit}, the unit of the design, to "
+                         "cut it")  # fmt: skip
     found = [t for t in _import(session, Path(path), "MM") if t[0] == 3]
     if "file" in shape:
         return found
-    every = [(3, occ.addBox(*(-reach * np.ones(3)), *(2.0 * reach * np.ones(3))))]
+    every = [(3, occ.addBox(*(middle - reach), *(2.0 * reach * np.ones(3))))]
     return occ.cut(every, found)[0]
 
 
 def _cut_body(session, body: DesignBody, joined, *, size, skin, fillet: float, least: float,
-              iron: bool, mesher: str) -> list:  # fmt: skip
+              iron: bool, mesher: str, unit: str) -> list:  # fmt: skip
     """The solid of the ``body`` of a design in the model of a ``session`` of gmsh: its blank,
     cut."""
-    from morphogen.io.cad import _import
+    from morphogen.io.cad import UNITS, _import
     from morphogen.io.printing import write_step
     from morphogen.mesh.folds import ironed
 
@@ -344,28 +364,35 @@ def _cut_body(session, body: DesignBody, joined, *, size, skin, fillet: float, l
         surface = ironed(surface, blank.level_set_at, min(FINEST * edge, 0.5 * size))
     reach = float(np.linalg.norm(part.size)) + 2.0 * size
     low, high = np.asarray(part.origin), np.asarray(part.origin) + np.asarray(part.size)
+    middle = 0.5 * (low + high)
     faces = [(a, side, corner[a]) for a in range(3) for side, corner in ((-1.0, low), (1.0, high))]
     # the faces of the box, the voids and what is joined, by functions negative within them
     tools = [[lambda x, a=a, side=side, at=at: side * (at - x[:, a])] for a, side, at in faces]
     tools += [[body._sampled(f) if z.drawn else f for f in z.sides().values()]
               for z in [*part.zones[blank.first :], *joined]]  # fmt: skip
-    vertices = _cleared(surface.vertices, tools, CLEAR * edge)
+    scale = UNITS[unit]  # to the millimetres of the kernel
+    vertices = scale * _cleared(surface.vertices, tools, CLEAR * edge)
+    middle, reach = scale * middle, scale * reach
     with tempfile.TemporaryDirectory() as folder:
         rough = write_step(Path(folder) / "blank.step", [SurfaceMesh(vertices, surface.faces)])
         solids = [t for t in _import(session, rough, "MM") if t[0] == 3]
-    cutters = []
-    for a, side, at in faces:  # those that the blank passes
-        if (side * (vertices[:, a] - at)).max() > 0.0:
-            point = 0.5 * (low + high)
-            point[a] = at
-            cutters.append((3, _half_space(occ, point, side * np.eye(3)[a], reach)))
+    span, cutters = [vertices.min(axis=0), vertices.max(axis=0)], []
     for zone in part.zones[blank.first :]:
-        if zone.material:
+        tools = _tools(session, zone, middle, reach, unit)
+        if zone.material and tools:
             if cutters:
                 solids, cutters = _boolean(occ.cut, solids, cutters), []
-            solids = _boolean(occ.fuse, solids, _tools(session, zone, reach))
-        else:
-            cutters += _tools(session, zone, reach)
+            solids = _boolean(occ.fuse, solids, tools)
+            for tool in tools:
+                span += np.reshape(occ.getBoundingBox(*tool), (2, 3)).tolist()
+        elif not zone.material:
+            cutters += tools
+    beyond = []
+    for a, side, at in faces:  # those that the solids pass
+        if (side * (np.array(span)[:, a] - scale * at)).max() > 1e-6 * reach:
+            point = np.where(np.arange(3) == a, scale * at, middle)
+            beyond.append((3, _half_space(occ, point, side * np.eye(3)[a], reach)))
+    cutters = beyond + cutters
     return _boolean(occ.cut, solids, cutters) if cutters else solids
 
 
@@ -433,7 +460,7 @@ def _stands(model, solid, scale: float, part, voxels, pieces, low, high) -> bool
 
 def write_design(design, path, *, size: float | None = None, skin: float | None = None,
                  fillet: float = 0.0, least: float = 0.0, iron: bool = False, joined=(),
-                 mesher: str = "auto") -> Path:  # fmt: skip
+                 mesher: str = "auto", unit: str = "millimeter") -> Path:  # fmt: skip
     """The CAD body (see the module) of a stiffness ``design``
     (:class:`~morphogen.optimization.solid_parts.optimizer.SolidPartDesign`, or its
     :class:`~morphogen.optimization.solid_parts.body.DesignBody`), or of several made one, in the
@@ -447,28 +474,32 @@ def write_design(design, path, *, size: float | None = None, skin: float | None 
     ``joined``: solid zones (:class:`~morphogen.optimization.solid_parts.part.Zone` or their
     mappings) joined to it at the end, such as the links between the parts of a bracket designed
     one by one; ``mesher``: that of the smooth surface
-    (:meth:`~morphogen.optimization.solid_parts.body.DesignBody.mesh`)."""
-    from morphogen.io.cad import _finish_step, _session, _write_shapes
+    (:meth:`~morphogen.optimization.solid_parts.body.DesignBody.mesh`); ``unit``: that of the
+    lengths of the design, its zones and these options (:data:`morphogen.io.cad.UNITS`), which the
+    file has in millimetres."""
+    from morphogen.io.cad import UNITS, _finish_step, _session, _write_shapes, unit_name
     from morphogen.optimization.solid_parts.part import Zone
 
     designs = list(design) if isinstance(design, (list, tuple)) else [design]
-    bodies = [d if isinstance(d, DesignBody) else d.body for d in designs]
+    bodies, unit = [d if isinstance(d, DesignBody) else d.body for d in designs], unit_name(unit)
     options = {"size": size, "skin": skin, "fillet": fillet, "least": least, "iron": iron,
-               "mesher": mesher}  # fmt: skip
+               "mesher": mesher, "unit": unit}  # fmt: skip
     path, joined = Path(path), [Zone.from_config(z) for z in joined]
     with _session("morphogen_design") as session:
         occ = session.gmsh.model.occ
         session.number("Geometry.OCCParallel", 1)
         session.number("Geometry.OCCUnionUnify", 0)  # looks for faces to merge, for minutes
         solids = [t for b in bodies for t in _cut_body(session, b, joined, **options)]
-        reach = max(float(np.linalg.norm(b.part.size)) for b in bodies)
+        low = UNITS[unit] * np.min([b.part.origin for b in bodies], axis=0)
+        high = UNITS[unit] * np.max([np.add(b.part.origin, b.part.size) for b in bodies], axis=0)
+        middle, reach = 0.5 * (low + high), float(np.linalg.norm(high - low))
         others = solids[1:] if len(bodies) > 1 else []
-        others += [t for zone in joined for t in _tools(session, zone, reach)]
+        others += [t for zone in joined for t in _tools(session, zone, middle, reach, unit)]
         if others:
             solids = _boolean(occ.fuse, [t for t in solids if t not in others], others)
         if not solids:
             raise ValueError("nothing is left of the design once its zones are cut")
-        _write_shapes(session, path, only=_held(session, solids, bodies, 1.0))
+        _write_shapes(session, path, only=_held(session, solids, bodies, UNITS[unit]))
     if path.suffix.lower() in (".step", ".stp"):
         _finish_step(path, "millimeter", path.stem)
     return path

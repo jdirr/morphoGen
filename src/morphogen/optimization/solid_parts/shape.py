@@ -225,7 +225,7 @@ class _Shaping:
                 options = {**self.options, "size": share * self.options["size"]}
                 with _kernel():
                     write_design(body, path, iron=True, **options)
-                    cad = read_cad(path, unit="millimeter")
+                    cad = read_cad(path, unit=self.options["unit"])
                 checked, points, ratios, high = self.solved(body, cad)
                 stresses, confirmed = dict(checked["stresses"]), None
                 if _worst(stresses, self.limits) <= 1.0 - margin:
@@ -269,7 +269,7 @@ class _Shaping:
         """The buckling of the body of a CAD file, by case."""
         from morphogen.io.cad import read_cad
 
-        mesh = self.mesh(body, read_cad(path, unit="millimeter")).mesh
+        mesh = self.mesh(body, read_cad(path, unit=self.options["unit"])).mesh
         return body._solved(body._named(mesh, _edge(body)), self.solver, True)[0]["buckling"]
 
     def solved(self, body: DesignBody, cad, high=None):
@@ -291,7 +291,8 @@ def shape_design(design, path, *, limits: dict | float | None = None, margin: fl
                  rounds: int = 6, trim: float = 0.0, size: float | None = None,
                  element: float | None = None, finer: float = 0.7, skin: float | None = None,
                  fillet: float | None = None, least: float = 0.0, mesher: str = "auto",
-                 solver: str = "auto", buckling: bool = False) -> ShapedDesign:  # fmt: skip
+                 solver: str = "auto", buckling: bool = False,
+                 unit: str = "millimeter") -> ShapedDesign:  # fmt: skip
     """The CAD body of a stiffness ``design`` (:class:`~morphogen.optimization.solid_parts.
     SolidPartDesign`) in the file ``path`` (STEP, IGES or BREP), corrected until its stresses keep
     their ``limits`` (by case, or one for all; those of the design by default) by a ``margin``, a
@@ -299,9 +300,9 @@ def shape_design(design, path, *, limits: dict | float | None = None, margin: fl
     corrections, at most; ``trim``: how far the surface goes back where the stresses are small, in
     voxels, in the first round, and less in each of the next (0: nowhere). ``element``: the largest
     elements of the first mesh (two voxels by default), ``finer`` the share of them in the second.
-    ``size``, ``skin``, ``fillet`` (a voxel by default), ``least`` and ``mesher`` are those of
-    :func:`~morphogen.optimization.solid_parts.cad.write_design`; ``buckling``: the buckling
-    factors of the body that is kept, by case (the corrections do not follow them)."""
+    ``size``, ``skin``, ``fillet`` (a voxel by default), ``least``, ``mesher`` and ``unit`` are
+    those of :func:`~morphogen.optimization.solid_parts.cad.write_design`; ``buckling``: the
+    buckling factors of the body that is kept, by case (the corrections do not follow them)."""
     body = design if isinstance(design, DesignBody) else design.body
     part, edge, path = body.part, _edge(body), Path(path)
     if limits is None:
@@ -313,7 +314,7 @@ def shape_design(design, path, *, limits: dict | float | None = None, margin: fl
         raise ValueError("margin: from 0 to 1; finer: between 0 and 1; rounds, trim: zero or more")
     options = {"size": 1.5 * edge if size is None else float(size), "skin": skin,
                "fillet": edge if fillet is None else float(fillet), "least": least,
-               "mesher": mesher}  # fmt: skip
+               "mesher": mesher, "unit": unit}  # fmt: skip
     work = _Shaping(limits, 2.0 * edge if element is None else float(element), finer, solver,
                     options)  # fmt: skip
     best, tried = None, []

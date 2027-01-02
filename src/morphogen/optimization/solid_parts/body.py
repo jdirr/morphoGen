@@ -391,18 +391,23 @@ class DesignBody(Microstructure):
 
     # -- files -------------------------------------------------------------------------------
 
-    def write(self, path, *, size: float | None = None, mesh=None) -> Path:
-        """The surface of the body in a file: STL, or STEP (a solid of plane triangles)."""
+    def write(self, path, *, size: float | None = None, mesh=None,
+              unit: str = "millimeter") -> Path:  # fmt: skip
+        """The surface of the body in a file: STL, with the numbers of the design, or STEP (solids
+        of plane triangles), in millimetres, those of a design whose lengths are in ``unit``
+        (:data:`morphogen.io.cad.UNITS`)."""
+        from morphogen.io.cad import UNITS, unit_name
         from morphogen.io.meshes import write_stl
         from morphogen.io.printing import write_step
+        from morphogen.mesh.surface import SurfaceMesh
 
-        path = Path(path)
+        path, scale = Path(path), UNITS[unit_name(unit)]
         mesh = self.mesh(size, 1) if mesh is None else mesh
         surface = mesh.body.surface
         if path.suffix.lower() == ".stl":
             write_stl(path, surface)
         elif path.suffix.lower() in (".step", ".stp"):
-            write_step(path, [surface])
+            write_step(path, [SurfaceMesh(scale * surface.vertices, surface.faces)])
         else:
             raise ValueError(f"{path.name}: .stl or .step")
         return path
