@@ -11,6 +11,8 @@ stresses are checked.
 * :mod:`~morphogen.optimization.solid_parts.architecture`: the same part made of walls or struts
   turned along what they bear; :mod:`~morphogen.optimization.solid_parts.drawing`, the walls and
   the struts themselves, drawn with a least thickness on finer voxels;
+* :mod:`~morphogen.optimization.solid_parts.graded`: the same part made of the cells of a family,
+  each of its own density, drawn and solved again;
 * :mod:`~morphogen.optimization.solid_parts.body`: the smooth body of a design, meshed and solved
   again; :mod:`~morphogen.optimization.solid_parts.cad`, its CAD body;
   :mod:`~morphogen.optimization.solid_parts.shape`, this body corrected from its own stresses;
@@ -33,6 +35,7 @@ from morphogen.optimization.solid_parts.bolts import (
 )
 from morphogen.optimization.solid_parts.cad import write_design
 from morphogen.optimization.solid_parts.drawing import draw
+from morphogen.optimization.solid_parts.graded import GradedPartDesign, GradedPartOptimization
 from morphogen.optimization.solid_parts.optimizer import (
     SolidPartBound,
     SolidPartDesign,
@@ -50,6 +53,8 @@ __all__ = [
     "Component",
     "DesignBody",
     "Fastener",
+    "GradedPartDesign",
+    "GradedPartOptimization",
     "SolidPart",
     "SolidPartBound",
     "SolidPartDesign",

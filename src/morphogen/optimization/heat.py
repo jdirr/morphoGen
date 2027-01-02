@@ -54,7 +54,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from morphogen.optimization.family import CellFamily, DensityLaw
+from morphogen.optimization.family import CellFamily, DensityLaw, filled
 from morphogen.optimization.filters import heaviside, heaviside_derivative
 from morphogen.optimization.heat_parts import GridPart, HeatPart, HeatState
 from morphogen.optimization.mma import MMA
@@ -68,8 +68,6 @@ CELLS = ("solid", "uniform", "graded", "aligned", "walls")
 SHARPEN = 25
 #: The sharpness of the projection beyond which the steps shrink in proportion
 GENTLE = 8.0
-#: The densities at which the cells of a family are drawn, the others interpolated
-SHADES = 101
 
 
 def wall_conductivity(widths, high: float = 1.0, low: float = 0.0, *, slope: bool = False):
@@ -622,29 +620,9 @@ class HeatDesign:
         family = o.family
         if d == 2 and not family.planar:
             raise ValueError("draw: planar cells in a planar part")
-        fine, m = family.shape[0], int(voxels)
-        if any(n not in (1, fine) for n in family.shape) or fine % m:
-            raise ValueError(f"draw: cells of a cubic box (square for a planar cell) whose "
-                             f"{fine} voxels are a multiple of those drawn ({m})")  # fmt: skip
-        # the cover of each voxel of the cell at some densities, linear between them
-        densities = np.linspace(family.min_density, 1.0, SHADES)
-        f = fine // m
-        deep = 1 if family.planar else m
-        table = np.empty((SHADES, m, m, deep))
-        for k, value in enumerate(densities):
-            cover = family.member(value)
-            blocks = cover.reshape(m, f, m, f, deep, cover.shape[2] // deep)
-            table[k] = blocks.mean(axis=(1, 3, 5))
         rho = (spread(self.grading[0]) if o.cell == "graded"
                else np.full(inside.shape, o.density))  # fmt: skip
-        index = [np.arange(n) % m for n in shape] + ([np.zeros(1, dtype=int)] if d == 2 else [])
-        if d == 3 and family.planar:
-            index[2] = np.zeros_like(index[2])
-        index = np.meshgrid(*index, indexing="ij")
-        place = np.clip((rho - densities[0]) / (densities[1] - densities[0]), 0, SHADES - 1)
-        k = np.minimum(place.astype(np.int64), SHADES - 2)
-        t = place - k
-        return np.where(inside, (1.0 - t) * table[(k, *index)] + t * table[(k + 1, *index)], 0.0)
+        return np.where(inside, family.drawn(rho, int(voxels)), 0.0)
 
     def drawing(self, cell_size: float, voxels: int = 16, *, binary: bool = False):
         """The cells drawn (:meth:`draw`) as an image of the box of the grid."""
@@ -719,13 +697,6 @@ class HeatDesign:
 def _filled(part: GridPart, values, chosen) -> np.ndarray:
     """A field of the elements on the whole grid, those not ``chosen`` taking the value of the
     nearest that is (nothing to interpolate towards in the void)."""
-    from scipy.ndimage import distance_transform_edt
-
-    grid = np.zeros(part.shape)
-    grid[part.mask] = values
-    known = np.zeros(part.shape, dtype=bool)
-    known[part.mask] = chosen
-    if known.all() or not known.any():
-        return grid
-    index = distance_transform_edt(~known, return_distances=False, return_indices=True)
-    return grid[tuple(index)]
+    grid, known = np.zeros(part.shape), np.zeros(part.shape, dtype=bool)
+    grid[part.mask], known[part.mask] = values, chosen
+    return filled(grid, known)

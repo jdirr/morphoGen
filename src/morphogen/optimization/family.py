@@ -48,11 +48,18 @@ from morphogen.homogenization.materials import Material
 from morphogen.optimization.cell import PeriodicCell
 from morphogen.optimization.topology import CellDesign, conductivity_bounds
 
-__all__ = ["CellFamily", "DensityLaw", "cell_frame", "model_law", "sample_law"]
+__all__ = ["CellFamily", "DensityLaw", "cell_frame", "family_from_config", "model_law",
+           "sample_law"]  # fmt: skip
 
 PHYSICS = ("thermal", "elastic")
 #: The kinds of frames of a cell (:func:`cell_frame`)
 FRAMES = ("faces", "edges")
+#: The densities at which the cells of a family are drawn, the others interpolated
+SHADES = 101
+#: The keys of a family in a configuration, and the sources of its cell (one of them)
+SOURCES = ("design", "model", "start", "law")
+FAMILY = (*SOURCES, "seed", "voxels", "refinement", "phase", "width", "skeleton", "frame",
+          "samples")  # fmt: skip
 
 
 @njit(cache=True)
@@ -169,6 +176,7 @@ class CellFamily:
         self.level, self.kept = level, kept
         #: The solid of the cell itself, its islands removed
         self.solid = np.maximum(level, kept) > 0
+        self._shades: dict[int, np.ndarray] = {}  # the members at SHADES densities, by voxels
 
     def _skeleton(self, solid, level) -> np.ndarray:
         """The skeleton of the solid without its islands, with the mirror planes of the solid."""
@@ -301,6 +309,32 @@ class CellFamily:
                             threshold=0.0, attributes={"family": self.name,
                                                        "density": float(density)})  # fmt: skip
 
+    def drawn(self, density, voxels: int) -> np.ndarray:
+        """The cells side by side on a grid of voxels, ``voxels`` along their edges, from the corner
+        of one of them: the solid fraction of each voxel, that of the member of its own ``density``
+        (an array nx x ny x nz), so that the walls run on from one density to the next. The edges
+        of the cells of the family are a multiple of ``voxels``."""
+        rho, m, fine = np.asarray(density, dtype=float), int(voxels), self.shape[0]
+        if m < 1 or any(n not in (1, fine) for n in self.shape) or fine % m:
+            raise ValueError(f"draw: cells of a cubic box (square for a planar cell) whose "
+                             f"{fine} voxels are a multiple of those drawn ({m})")  # fmt: skip
+        # the cover of each voxel of the cell at some densities, linear between them
+        densities = np.linspace(self.min_density, 1.0, SHADES)
+        f, deep = fine // m, 1 if self.planar else m
+        if m not in self._shades:
+            self._shades[m] = table = np.empty((SHADES, m, m, deep))
+            for k, value in enumerate(densities):
+                cover = self.member(value)
+                blocks = cover.reshape(m, f, m, f, deep, cover.shape[2] // deep)
+                table[k] = blocks.mean(axis=(1, 3, 5))
+        table = self._shades[m]
+        index = np.ix_(*[np.arange(n) % size for n, size in zip(rho.shape, (m, m, deep),
+                                                                strict=True)])  # fmt: skip
+        place = np.clip((rho - densities[0]) / (densities[1] - densities[0]), 0, SHADES - 1)
+        k = np.minimum(place.astype(np.int64), SHADES - 2)
+        t = place - k
+        return (1.0 - t) * table[(k, *index)] + t * table[(k + 1, *index)]
+
     # -- the law ---------------------------------------------------------------------------
 
     def densities(self, count: int = 9) -> np.ndarray:
@@ -330,6 +364,15 @@ def _distance_to(points: np.ndarray) -> np.ndarray:
     pad = [(0, 0) if n == 1 else (n // 2 + 1, n // 2 + 1) for n in points.shape]
     inner = tuple(slice(p[0], p[0] + n) for p, n in zip(pad, points.shape, strict=True))
     return ndimage.distance_transform_edt(~np.pad(points, pad, mode="wrap"))[inner]
+
+
+def filled(values, known) -> np.ndarray:
+    """A field on a grid whose places not ``known`` take the value of the nearest that is."""
+    values, known = np.asarray(values), np.asarray(known, dtype=bool)
+    if known.all() or not known.any():
+        return values
+    index = ndimage.distance_transform_edt(~known, return_distances=False, return_indices=True)
+    return values[tuple(index)]
 
 
 @dataclass
@@ -573,3 +616,67 @@ def model_law(model: dict, densities, *, voxels: int = 48, parameter: str = "vol
     densities = np.append(np.atleast_1d(np.asarray(densities, dtype=float)), 1.0)
     options.setdefault("name", str(model.get("type", "model")))
     return sample_law(cells, densities, **options)
+
+
+# -- configurations ------------------------------------------------------------------------
+
+
+def check_family_config(where: str, spec, extra=()) -> dict:
+    """The mapping of a family in a configuration (:func:`family_from_config`), its keys checked;
+    ``extra``: those that it may have besides."""
+    from morphogen.config import ConfigError, _check_keys
+
+    if not isinstance(spec, dict):
+        raise ConfigError(f"{where}: a mapping")
+    _check_keys(where, spec, {*FAMILY, *extra})
+    if sum(k in spec for k in SOURCES) != 1:
+        raise ConfigError(f"{where}: one of {', '.join(SOURCES)}")
+    frame = spec.get("frame")
+    if frame is not None:
+        if not isinstance(frame, dict):
+            raise ConfigError(f"{where}.frame: a mapping")
+        _check_keys(f"{where}.frame", frame, {"width", "kind"})
+    return dict(spec)
+
+
+def family_from_config(spec: dict, base=None, name: str = "cell") -> CellFamily | DensityLaw:
+    """The family of a configuration, its files read from the folder ``base``: one of ``design``, an
+    ``optimization`` of a cell (the settings of :mod:`morphogen.optimization.run`), ``model``, a
+    model of the registry in a periodic cell, ``start``, the file of a realization, or ``law``, that
+    of a law (:meth:`DensityLaw.save`: then the law alone); with ``seed``, ``voxels`` of the cell
+    (for a design its ``refinement``), ``phase``, ``width`` and ``skeleton``
+    (:class:`CellFamily`), and a ``frame`` (``{width, kind}``: :func:`cell_frame`)."""
+    spec, base = dict(spec), Path.cwd() if base is None else Path(base)
+    kind = next(k for k in SOURCES if k in spec)
+    given = spec.pop(kind)
+
+    def located(path) -> Path:
+        path = Path(path)
+        return path if path.is_absolute() else base / path
+
+    if kind == "law":
+        return DensityLaw.load(located(given))
+    options = {k: spec[k] for k in ("width", "skeleton") if k in spec}
+    seed = spec.get("seed", 0)
+    if kind == "design":
+        from morphogen.optimization.run import load_optimization_config
+
+        cfg = load_optimization_config({"optimization": given, "seed": seed}, base_dir=base)
+        design = cfg.optimization.run(np.random.default_rng(seed))
+        family = CellFamily.from_design(design, refinement=spec.get("refinement", 2), name=name,
+                                        **options)  # fmt: skip
+    else:
+        from morphogen import io
+        from morphogen.domain import Domain
+        from morphogen.models.base import model_from_config
+
+        if kind == "start":
+            micro = io.load_microstructure(located(given))
+        else:
+            box = Domain(size=(1.0,) * 3, periodic=True)
+            micro = model_from_config(given).generate(box, seed)
+        family = CellFamily.from_microstructure(micro, spec.get("voxels", 64),
+                                                phase=spec.get("phase", 1), name=kind,
+                                                **options)  # fmt: skip
+    frame = spec.get("frame")
+    return family if frame is None else family.framed(**frame)

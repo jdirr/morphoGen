@@ -462,8 +462,8 @@ class SolidPartOptimization:
         ``scale`` (None: that which makes it 10), its gradient, the constraints (<= 0) and their
         gradients, and which of them are the inverses of the eigenvalues whose largest is the
         objective."""
-        n = int(self.part.inside.sum())
-        inside = self.part.inside.ravel() / n
+        # what a change of each variable changes in the share of material
+        inside = out.get("material", self.part.inside.ravel() / int(self.part.inside.sum()))
         compliances, gradients = out["compliances"]
         values, slopes, raised = [], [], 0
         if self.vibrates:
@@ -728,10 +728,10 @@ class SolidPartOptimization:
             out.append(float(ratios.max()) - 1.0)
         return max(out)
 
-    def _finish(self, rho, density, state, last: float):
-        """The layout of the densest voxels (see the module), its solution, and the density from
-        which they are kept. ``rho``: the densities before the projection, by which the voxels are
-        ranked; ``density``: those after it, whose objective is ``last``."""
+    def _ranked(self, rho):
+        """The voxels to design by decreasing ``rho``, mirror images one after the other; the layout
+        of the first ones, as many as its argument (welded, joined to the supports), and the value
+        of ``rho`` between them and the next."""
         part = self.part
         rho, first = self._mirrored(rho), np.arange(part.inside.size).reshape(part.shape)
         for a in self.symmetry:
@@ -754,6 +754,15 @@ class SolidPartOptimization:
             out[places[: counts[count]]] = True
             return self.joined(self.welded(out.reshape(part.shape), rho))
 
+        return places, layout, level
+
+    def _finish(self, rho, density, state, last: float):
+        """The layout of the densest voxels (see the module), its solution, and the density from
+        which they are kept. ``rho``: the densities before the projection, by which the voxels are
+        ranked; ``density``: those after it, whose objective is ``last``."""
+        part = self.part
+        places, layout, level = self._ranked(rho)
+        rho = self._mirrored(rho)
         if self.fraction is not None:
             return self._limited(layout, level, rho, density, state, last)
         fixed = int(part.solid.sum())

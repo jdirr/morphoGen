@@ -471,24 +471,10 @@ class ArchitectedOptimization(SolidPartOptimization):
                                  time_s=time.perf_counter() - t0)  # fmt: skip
 
 
-@dataclass
-class ArchitectedDesign:
-    """A design of :class:`ArchitectedOptimization`: on the voxels of its part, the ``density``,
-    the ``shares`` of the three families (... x 3) and their ``frames`` (... x 3 x 3, the normals of
-    the walls or the axes of the struts in columns), solved in ``state`` as homogeneous voxels; the
-    ``history`` of the iterations."""
-
-    optimization: ArchitectedOptimization = field(repr=False)
-    density: np.ndarray = field(repr=False)
-    shares: np.ndarray = field(repr=False)
-    frames: np.ndarray = field(repr=False)
-    state: SolidPartState = field(repr=False)
-    history: dict = field(default_factory=dict, repr=False)
-    iterations: int = 0
-    converged: bool = False
-    time_s: float = 0.0
-    #: What no design on this grid can do better than (:meth:`certify`)
-    bound: SolidPartBound | None = None
+class HomogenizedDesign:
+    """What the designs of parts of homogenized voxels have in common: their ``optimization``, the
+    ``density`` of the voxels (the share of material of each) and the ``state`` of the part
+    solved."""
 
     @property
     def part(self) -> SolidPart:
@@ -535,13 +521,6 @@ class ArchitectedDesign:
         solid_parts.SolidPartBound.distance`; None before :meth:`certify`)."""
         return None if self.bound is None else self.bound.distance(self.value)
 
-    def draw(self, **options):
-        """Its walls or its struts, drawn (:func:`morphogen.optimization.solid_parts.drawing.
-        draw`)."""
-        from morphogen.optimization.solid_parts.drawing import draw
-
-        return draw(self, **options)
-
     def summary(self) -> dict:
         """The settings and the results, for a report."""
         out = {
@@ -563,6 +542,33 @@ class ArchitectedDesign:
                             "iterations": self.bound.iterations,
                             "distance": self.distance}  # fmt: skip
         return out
+
+
+@dataclass
+class ArchitectedDesign(HomogenizedDesign):
+    """A design of :class:`ArchitectedOptimization`: on the voxels of its part, the ``density``,
+    the ``shares`` of the three families (... x 3) and their ``frames`` (... x 3 x 3, the normals of
+    the walls or the axes of the struts in columns), solved in ``state`` as homogeneous voxels; the
+    ``history`` of the iterations."""
+
+    optimization: ArchitectedOptimization = field(repr=False)
+    density: np.ndarray = field(repr=False)
+    shares: np.ndarray = field(repr=False)
+    frames: np.ndarray = field(repr=False)
+    state: SolidPartState = field(repr=False)
+    history: dict = field(default_factory=dict, repr=False)
+    iterations: int = 0
+    converged: bool = False
+    time_s: float = 0.0
+    #: What no design on this grid can do better than (:meth:`certify`)
+    bound: SolidPartBound | None = None
+
+    def draw(self, **options):
+        """Its walls or its struts, drawn (:func:`morphogen.optimization.solid_parts.drawing.
+        draw`)."""
+        from morphogen.optimization.solid_parts.drawing import draw
+
+        return draw(self, **options)
 
     def fields(self) -> dict[str, np.ndarray]:
         """The fields of the voxels: the ``density``, and the largest share of the three families

@@ -79,6 +79,20 @@ iterations, with a filter of 1.5 times the ``thickness``; its ``iterations`` and
 The body is then left out unless it is asked for: its walls make a large mesh. The limits on the
 stresses are those of the last design alone, when ``polish`` is not zero.
 
+``cells`` fills the part with the cells of a family, each voxel one of its own density
+(:mod:`morphogen.optimization.solid_parts.graded`): the keys of
+:func:`~morphogen.optimization.family.family_from_config` (``model``, ``design``, ``start`` or
+``law``, with ``voxels``, ``width``, ``frame``, ``samples`` of its law...), ``layout`` (false: no
+voxel void but by a zone) and ``finish``, the iterations of the densities once the layout is fixed.
+``resolve`` draws the cells at a size and solves the drawing, and ``outputs.drawing`` writes it, as
+an image or as its surface (``stl``)::
+
+    solid_part_design:
+      limits: {volume_fraction: 0.4}
+      cells: {model: {type: tpms, surface: gyroid, variant: sheet, volume_fraction: 0.3},
+              voxels: 32}
+      resolve: {cell_size: 4.0, voxels: 16}
+
 Results: ``solid_part_design.json`` (the settings, the objective, the compliances, the frequencies,
 the bound, the body solved again, the rounds of its shaping), ``history.csv`` and the files above,
 the body solved with its fields as ``<name>_body.vtu``.
@@ -95,6 +109,7 @@ from pathlib import Path
 
 from morphogen.config import ConfigError, _check_keys, _list_of, read_config_file
 from morphogen.io.cad import unit_name
+from morphogen.optimization.family import check_family_config, family_from_config
 from morphogen.optimization.solid_parts.optimizer import SolidPartDesign, SolidPartOptimization
 from morphogen.optimization.solid_parts.part import SolidPart, Zone
 
@@ -116,6 +131,8 @@ FINER = ("times", "reach")
 ARCHITECTURE = ("kind", "cell", "thickness", "gap", "refine", "polish", "iterations",
                 "filter_radius")  # fmt: skip
 SOLID = ("penalty", "projection", "apart")
+#: The keys of the cells of a graded part, beside those of their family, and of their drawings
+CELLS, DRAWN = ("layout", "finish"), ("cell_size", "voxels")
 #: The keys of the corrections of the CAD body
 SHAPING = ("margin", "rounds", "trim", "size", "element", "finer", "skin", "fillet", "least")
 #: The iterations of the drawing of an architecture, by default
@@ -135,6 +152,8 @@ class SolidPartDesignConfig:
     zones: list[Zone]
     design: dict
     architecture: dict | None
+    cells: dict | None
+    resolve: list[dict]
     finer: dict | None
     bound: dict | None
     body: dict | None
@@ -144,6 +163,7 @@ class SolidPartDesignConfig:
     name: str
     image: list[str]
     surface: list[str]
+    drawing: list[str]
     unit: str
     base: Path
     source: dict
@@ -198,7 +218,7 @@ def load_solid_part_config(source, *, base_dir=None) -> SolidPartDesignConfig:
     where = "solid_part_design"
     spec = _mapping(where, data[where])
     _check_keys(where, spec, {*PART, *DESIGN, *CHECKS, "zones", "bracket", "architecture",
-                                "finer"}, {"limits"})  # fmt: skip
+                                "cells", "resolve", "finer"}, {"limits"})  # fmt: skip
     part = {k: spec[k] for k in PART if k in spec}
     bracket = spec.get("bracket")
     if bracket is not None:
@@ -223,7 +243,7 @@ def load_solid_part_config(source, *, base_dir=None) -> SolidPartDesignConfig:
         raise ConfigError(f"{where}.zones: {exc}") from None
     limits = _mapping(f"{where}.limits", spec["limits"])
     out = dict(data.get("outputs") or {})
-    _check_keys("outputs", out, {"directory", "name", "image", "body"})
+    _check_keys("outputs", out, {"directory", "name", "image", "body", "drawing"})
     directory = Path(out.get("directory", "morphogen_solid_part_design"))
     if limits.get("stress") == "allowed" and bracket is None:
         raise ConfigError(f"{where}.limits.stress: a value (allowed: with a bracket)")
@@ -237,15 +257,16 @@ def load_solid_part_config(source, *, base_dir=None) -> SolidPartDesignConfig:
                     {"cell", "thickness"})  # fmt: skip
         if limits.get("stress") is not None and not architecture.get("polish", POLISH):
             raise ConfigError(f"{where}.limits.stress: with an architecture, its polish")
+    cells, resolve = _cells(where, spec, limits, out)
     finer = spec.get("finer")
     if finer is not None:
         finer = _mapping(f"{where}.finer", finer)
         _check_keys(f"{where}.finer", finer,
                     {*FINER, "iterations", "tolerance", "move", "filter_radius"})  # fmt: skip
-        if architecture is not None or spec.get("bound"):
+        if architecture is not None or cells is not None or spec.get("bound"):
             raise ConfigError(f"{where}.finer: neither with an architecture (its key refine) nor "
                               "with a bound (it would hold for its voxels alone)")  # fmt: skip
-    body = _switched(f"{where}.body", spec.get("body", architecture is None),
+    body = _switched(f"{where}.body", spec.get("body", architecture is None and cells is None),
                      {"size", "order", "mesher", "passes", "shaping", "buckling"})  # fmt: skip
     shaping = _switched(f"{where}.body.shaping", (body or {}).pop("shaping", None), SHAPING)
     buckling = (body or {}).pop("buckling", False)
@@ -276,6 +297,8 @@ def load_solid_part_config(source, *, base_dir=None) -> SolidPartDesignConfig:
         zones=zones,
         design={**{k: spec[k] for k in DESIGN if k in spec}, "limits": limits},
         architecture=architecture,
+        cells=cells,
+        resolve=resolve,
         finer=finer,
         bound=_switched(f"{where}.bound", spec.get("bound"), {"tolerance", "iterations"}),
         body=body,
@@ -285,10 +308,37 @@ def load_solid_part_config(source, *, base_dir=None) -> SolidPartDesignConfig:
         name=str(out.get("name", "part")),
         image=_list_of("outputs.image", out.get("image"), IMAGE_FORMATS),
         surface=surface,
+        drawing=_list_of("outputs.drawing", out.get("drawing"), (*IMAGE_FORMATS, "stl")),
         unit=unit,
         base=base,
         source=data,
     )
+
+
+def _cells(where: str, spec: dict, limits: dict, out: dict) -> tuple[dict | None, list[dict]]:
+    """The cells of a graded part and the drawings that are solved, checked."""
+    cells, resolve = spec.get("cells"), spec.get("resolve") or []
+    resolve = [resolve] if isinstance(resolve, dict) else list(resolve)
+    if cells is None:
+        if resolve or out.get("drawing"):
+            raise ConfigError(f"{where}.resolve, outputs.drawing: those of the cells of a part "
+                              "(cells)")  # fmt: skip
+        return None, []
+    cells = check_family_config(f"{where}.cells", cells, CELLS)
+    for k, one in enumerate(resolve):
+        _check_keys(f"{where}.resolve[{k}]", _mapping(f"{where}.resolve", one), set(DRAWN),
+                    {"cell_size"})  # fmt: skip
+    if resolve and "law" in cells:
+        raise ConfigError(f"{where}.resolve: the cells of a model, a design or a realization (a "
+                          "law alone is not drawn)")  # fmt: skip
+    if out.get("drawing") and not resolve:
+        raise ConfigError(f"outputs.drawing: the size of the cells, in {where}.resolve")
+    for key in ("architecture", "body"):
+        if spec.get(key):
+            raise ConfigError(f"{where}.{key}: not with cells")
+    if limits.get("stress") is not None:
+        raise ConfigError(f"{where}.limits.stress: not with cells")
+    return cells, [dict(one) for one in resolve]
 
 
 def _options(cfg: SolidPartDesignConfig) -> dict:
@@ -308,6 +358,13 @@ def build_solid_part_design(cfg: SolidPartDesignConfig) -> SolidPartOptimization
     try:
         options = _options(cfg)
         objective = options.pop("objective", "compliance")
+        if cfg.cells is not None:
+            from morphogen.optimization.solid_parts.graded import GradedPartOptimization
+
+            options.pop("apart", None)
+            options |= {k: cfg.cells[k] for k in (*CELLS, "samples") if k in cfg.cells}
+            cells = family_from_config(cfg.cells, cfg.base, cfg.name)
+            return GradedPartOptimization(cfg.build_part(), objective, cells=cells, **options)
         if cfg.architecture is None:
             return SolidPartOptimization(cfg.build_part(), objective, **options)
         from morphogen.optimization.solid_parts.architecture import ArchitectedOptimization
@@ -376,6 +433,7 @@ def run_solid_part_design(cfg: SolidPartDesignConfig, callback=None):
     from morphogen import io, pipeline
     from morphogen._utils import to_jsonable
     from morphogen.io.cad import read_cad
+    from morphogen.mesh.surface import surface_mesh
     from morphogen.optimization.solid_parts.cad import write_design
     from morphogen.optimization.solid_parts.shape import shape_design
 
@@ -401,6 +459,16 @@ def run_solid_part_design(cfg: SolidPartDesignConfig, callback=None):
         design.certify(**cfg.bound)
     outdir = cfg.directory
     outdir.mkdir(parents=True, exist_ok=True)
+    for k, one in enumerate(cfg.resolve):  # the cells of a graded part
+        design.resolve(**one)
+        if cfg.drawing:
+            image = design.drawing(**one)
+            label = f"{cfg.name}_cells" + (f"_{k + 1}" if len(cfg.resolve) > 1 else "")
+            for fmt in cfg.drawing:
+                if fmt == "stl":
+                    io.write_stl(outdir / f"{label}.stl", surface_mesh(image))
+                else:
+                    io.save_image(image, outdir / f"{label}.{fmt}")
     for name, values in design.fields().items():
         for fmt in cfg.image:
             io.save_image(design.part.image(values, name), outdir / f"{cfg.name}_{name}.{fmt}")
@@ -415,6 +483,8 @@ def run_solid_part_design(cfg: SolidPartDesignConfig, callback=None):
     data = {"versions": pipeline.versions(), "config": cfg.source, **design.summary()}
     if architected is not None:
         data["architecture"] = architected.summary()
+    if cfg.cells is not None:
+        data["law"] = {**optimization.law.to_dict(), "check": optimization.law.check()}
 
     def write() -> None:
         text = json.dumps(to_jsonable(data), indent=2) + "\n"

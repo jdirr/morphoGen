@@ -47,10 +47,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-import numpy as np
-
 from morphogen.config import ConfigError, _check_keys, _list_of, read_config_file
-from morphogen.optimization.family import CellFamily, DensityLaw
+from morphogen.optimization.family import check_family_config, family_from_config
 from morphogen.optimization.heat import HeatDesign, HeatOptimization
 from morphogen.optimization.heat_parts import GridPart, MeshPart
 
@@ -63,10 +61,6 @@ DESIGN = ("volume_fraction", "conductivity", "void", "cell", "density", "widths"
           "penalty", "filter_radius", "projection", "iterations", "tolerance",
           "move")  # fmt: skip
 CHECKS = ("bound", "resolve")
-#: The keys of a family, and the sources of its cell (one of them)
-SOURCES = ("design", "model", "start", "law")
-FAMILY = (*SOURCES, "seed", "voxels", "refinement", "phase", "width", "skeleton", "frame",
-          "samples")  # fmt: skip
 
 
 @dataclass
@@ -109,41 +103,7 @@ class HeatDesignConfig:
         """The cells of the design: a family, or its law alone; None for the others."""
         if self.family is None:
             return None
-        spec = dict(self.family)
-        kind = next(k for k in SOURCES if k in spec)
-        given = spec.pop(kind)
-
-        def located(path) -> Path:
-            path = Path(path)
-            return path if path.is_absolute() else self.base / path
-
-        if kind == "law":
-            return DensityLaw.load(located(given))
-        options = {k: spec[k] for k in ("width", "skeleton") if k in spec}
-        seed = spec.get("seed", 0)
-        if kind == "design":
-            from morphogen.optimization.run import load_optimization_config
-
-            cfg = load_optimization_config({"optimization": given, "seed": seed},
-                                           base_dir=self.base)  # fmt: skip
-            design = cfg.optimization.run(np.random.default_rng(seed))
-            family = CellFamily.from_design(design, refinement=spec.get("refinement", 2),
-                                            name=self.name, **options)  # fmt: skip
-        else:
-            from morphogen import io
-            from morphogen.domain import Domain
-            from morphogen.models.base import model_from_config
-
-            if kind == "start":
-                micro = io.load_microstructure(located(given))
-            else:
-                micro = model_from_config(given).generate(Domain(size=(1.0,) * 3, periodic=True),
-                                                          seed)  # fmt: skip
-            family = CellFamily.from_microstructure(
-                micro, spec.get("voxels", 64), phase=spec.get("phase", 1), name=kind, **options
-            )
-        frame = spec.get("frame")
-        return family if frame is None else family.framed(**frame)
+        return family_from_config(self.family, self.base, self.name)
 
 
 def _mapping(where: str, value) -> dict:
@@ -182,13 +142,7 @@ def load_heat_config(source, *, base_dir=None) -> HeatDesignConfig:
         raise ConfigError("heat_design.conditions: a list of thermal conditions")
     family = spec.get("family")
     if family is not None:
-        family = _mapping("heat_design.family", family)
-        _check_keys("heat_design.family", family, set(FAMILY))
-        if sum(k in family for k in SOURCES) != 1:
-            raise ConfigError(f"heat_design.family: one of {', '.join(SOURCES)}")
-        if family.get("frame") is not None:
-            frame = _mapping("heat_design.family.frame", family["frame"])
-            _check_keys("heat_design.family.frame", frame, {"width", "kind"})
+        family = check_family_config("heat_design.family", family)
     bound = spec.get("bound", True)
     if isinstance(bound, bool):
         bound = {} if bound else None

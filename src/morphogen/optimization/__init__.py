@@ -47,6 +47,7 @@ from morphogen.optimization.family import (
     CellFamily,
     DensityLaw,
     cell_frame,
+    family_from_config,
     model_law,
     sample_law,
 )
@@ -77,6 +78,7 @@ from morphogen.optimization.solid_parts.architecture import (
     Architecture,
 )
 from morphogen.optimization.solid_parts.body import DesignBody
+from morphogen.optimization.solid_parts.graded import GradedPartDesign, GradedPartOptimization
 from morphogen.optimization.solid_parts.optimizer import (
     SolidPartBound,
     SolidPartDesign,
@@ -123,6 +125,8 @@ __all__ = [
     "DensityLaw",
     "DesignBody",
     "FractureDesign",
+    "GradedPartDesign",
+    "GradedPartOptimization",
     "GridPart",
     "HeatDesign",
     "HeatOptimization",
@@ -151,6 +155,7 @@ __all__ = [
     "conductivity_bounds",
     "count_hinges",
     "cvar",
+    "family_from_config",
     "fibre_chains",
     "front",
     "hat_filter",

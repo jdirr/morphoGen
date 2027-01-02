@@ -3077,7 +3077,11 @@ def cmd_solid_part_design(args) -> int:
         f"{design.iterations} iterations ({state}), {design.time_s:.1f} s; {design.fraction:.1%} "
         "of the box"
     )
-    print(f"solid and void: {told(design.summary())}")
+    what = "solid and void" if cfg.cells is None else "graded cells, homogenized"
+    print(f"{what}: {told(design.summary())}")
+    for one in getattr(design, "resolved", ()):
+        print(f"its cells of {one['cell_size']:g} drawn and solved: objective "
+              f"{one['objective']:.6g} ({one['ratio'] - 1:+.1%})")  # fmt: skip
     if design.excess > 1e-3:
         print(f"a limit is missed by {design.excess:.2%}")
     if design.bound is not None:

@@ -11268,6 +11268,8 @@ morphogen.optimization: DensityFilter
 morphogen.optimization: DensityLaw
 morphogen.optimization: DesignBody
 morphogen.optimization: FractureDesign
+morphogen.optimization: GradedPartDesign
+morphogen.optimization: GradedPartOptimization
 morphogen.optimization: GridPart
 morphogen.optimization: HeatDesign
 morphogen.optimization: HeatOptimization
@@ -11296,6 +11298,7 @@ morphogen.optimization: conduction_bound
 morphogen.optimization: conductivity_bounds
 morphogen.optimization: count_hinges
 morphogen.optimization: cvar
+morphogen.optimization: family_from_config
 morphogen.optimization: fibre_chains
 morphogen.optimization: front
 morphogen.optimization: hat_filter
@@ -11333,6 +11336,7 @@ morphogen.optimization.choice.front(catalogue, solids, lower='density', higher='
 morphogen.optimization.family.CellFamily(solid, *, voxel_size=1.0, width=2.0, skeleton=True, held=None, name='cell')
 morphogen.optimization.family.CellFamily.densities(self, count=9)
 morphogen.optimization.family.CellFamily.density
+morphogen.optimization.family.CellFamily.drawn(self, density, voxels)
 morphogen.optimization.family.CellFamily.framed(self, width=1, kind='faces')
 morphogen.optimization.family.CellFamily.from_design(cls, design, *, refinement=2, **options)
 morphogen.optimization.family.CellFamily.from_microstructure(cls, micro, voxels=64, *, phase=1, **options)
@@ -11355,9 +11359,15 @@ morphogen.optimization.family.DensityLaw.min_density
 morphogen.optimization.family.DensityLaw.save(self, path)
 morphogen.optimization.family.DensityLaw.stiffness_at(self, density, *, slope=False)
 morphogen.optimization.family.DensityLaw.to_dict(self)
+morphogen.optimization.family.FAMILY
 morphogen.optimization.family.FRAMES
 morphogen.optimization.family.PHYSICS
+morphogen.optimization.family.SHADES
+morphogen.optimization.family.SOURCES
 morphogen.optimization.family.cell_frame(shape, width=1, kind='faces')
+morphogen.optimization.family.check_family_config(where, spec, extra=())
+morphogen.optimization.family.family_from_config(spec, base=None, name='cell')
+morphogen.optimization.family.filled(values, known)
 morphogen.optimization.family.model_law(model, densities, *, voxels=48, parameter='volume_fraction', cell_size=1.0, seed=0, phase=1, supersampling=1, **options)
 morphogen.optimization.family.sample_law(cells, densities, *, physics=('thermal',), material=None, void=0.0, tol=1e-05, name='cell')
 morphogen.optimization.filters.DensityFilter(shape, radius)
@@ -11402,7 +11412,6 @@ morphogen.optimization.heat.HeatOptimization.cells(self, grading, frames=None)
 morphogen.optimization.heat.HeatOptimization.n_grading
 morphogen.optimization.heat.HeatOptimization.run(self, callback=None)
 morphogen.optimization.heat.HeatOptimization.settings(self)
-morphogen.optimization.heat.SHADES
 morphogen.optimization.heat.SHARPEN
 morphogen.optimization.heat.conduction_bound(part, volume_fraction, *, conductivity=1.0, void=0.001, tolerance=0.002, iterations=100)
 morphogen.optimization.heat.wall_conductivity(widths, high=1.0, low=0.0, *, slope=False)
@@ -11432,13 +11441,11 @@ morphogen.optimization.heat_parts.SimplexPart.mean_gradient(self, rise)
 morphogen.optimization.heat_parts.SimplexPart.simplicial
 morphogen.optimization.heat_run.CHECKS
 morphogen.optimization.heat_run.DESIGN
-morphogen.optimization.heat_run.FAMILY
 morphogen.optimization.heat_run.HeatDesignConfig(part, design, family, bound, resolve, directory, name, image, drawing, base, source)
 morphogen.optimization.heat_run.HeatDesignConfig.build_family(self)
 morphogen.optimization.heat_run.HeatDesignConfig.build_part(self)
 morphogen.optimization.heat_run.IMAGE_FORMATS
 morphogen.optimization.heat_run.PART
-morphogen.optimization.heat_run.SOURCES
 morphogen.optimization.heat_run.build_heat_design(cfg)
 morphogen.optimization.heat_run.load_heat_config(source, *, base_dir=None)
 morphogen.optimization.heat_run.run_heat_design(cfg, callback=None)
@@ -11537,6 +11544,8 @@ morphogen.optimization.solid_parts: Architecture
 morphogen.optimization.solid_parts: Component
 morphogen.optimization.solid_parts: DesignBody
 morphogen.optimization.solid_parts: Fastener
+morphogen.optimization.solid_parts: GradedPartDesign
+morphogen.optimization.solid_parts: GradedPartOptimization
 morphogen.optimization.solid_parts: SolidPart
 morphogen.optimization.solid_parts: SolidPartBound
 morphogen.optimization.solid_parts: SolidPartDesign
@@ -11554,18 +11563,8 @@ morphogen.optimization.solid_parts: shape_design
 morphogen.optimization.solid_parts: write_design
 morphogen.optimization.solid_parts.architecture.ASIDE
 morphogen.optimization.solid_parts.architecture.ArchitectedDesign(optimization, density, shares, frames, state, history=<factory>, iterations=0, converged=False, time_s=0.0, bound=None)
-morphogen.optimization.solid_parts.architecture.ArchitectedDesign.certify(self, **options)
-morphogen.optimization.solid_parts.architecture.ArchitectedDesign.compliances
-morphogen.optimization.solid_parts.architecture.ArchitectedDesign.distance
 morphogen.optimization.solid_parts.architecture.ArchitectedDesign.draw(self, **options)
-morphogen.optimization.solid_parts.architecture.ArchitectedDesign.excess
 morphogen.optimization.solid_parts.architecture.ArchitectedDesign.fields(self)
-morphogen.optimization.solid_parts.architecture.ArchitectedDesign.fraction
-morphogen.optimization.solid_parts.architecture.ArchitectedDesign.frequencies
-morphogen.optimization.solid_parts.architecture.ArchitectedDesign.mass
-morphogen.optimization.solid_parts.architecture.ArchitectedDesign.part
-morphogen.optimization.solid_parts.architecture.ArchitectedDesign.summary(self)
-morphogen.optimization.solid_parts.architecture.ArchitectedDesign.value
 morphogen.optimization.solid_parts.architecture.ArchitectedOptimization(part, objective='compliance', *, limits, architecture='walls', weights=None, filter_radius=None, symmetry='', modes=4, iterations=150, tolerance=0.001, move=0.15)
 morphogen.optimization.solid_parts.architecture.ArchitectedOptimization.run(self, callback=None)
 morphogen.optimization.solid_parts.architecture.ArchitectedOptimization.settings(self)
@@ -11574,6 +11573,17 @@ morphogen.optimization.solid_parts.architecture.Architecture(kind, young, poisso
 morphogen.optimization.solid_parts.architecture.Architecture.fitted(self, moments, shares, frames, tried=())
 morphogen.optimization.solid_parts.architecture.Architecture.stiffness(self, density, shares, frames, slope=False)
 morphogen.optimization.solid_parts.architecture.CHUNK
+morphogen.optimization.solid_parts.architecture.HomogenizedDesign()
+morphogen.optimization.solid_parts.architecture.HomogenizedDesign.certify(self, **options)
+morphogen.optimization.solid_parts.architecture.HomogenizedDesign.compliances
+morphogen.optimization.solid_parts.architecture.HomogenizedDesign.distance
+morphogen.optimization.solid_parts.architecture.HomogenizedDesign.excess
+morphogen.optimization.solid_parts.architecture.HomogenizedDesign.fraction
+morphogen.optimization.solid_parts.architecture.HomogenizedDesign.frequencies
+morphogen.optimization.solid_parts.architecture.HomogenizedDesign.mass
+morphogen.optimization.solid_parts.architecture.HomogenizedDesign.part
+morphogen.optimization.solid_parts.architecture.HomogenizedDesign.summary(self)
+morphogen.optimization.solid_parts.architecture.HomogenizedDesign.value
 morphogen.optimization.solid_parts.architecture.KEPT
 morphogen.optimization.solid_parts.architecture.KINDS
 morphogen.optimization.solid_parts.architecture.LEAST
@@ -11628,6 +11638,20 @@ morphogen.optimization.solid_parts.drawing.SPARSE
 morphogen.optimization.solid_parts.drawing.TRIALS
 morphogen.optimization.solid_parts.drawing.draw(design, *, cell, thickness, gap=None, refine=None, polish=0, callback=None, **options)
 morphogen.optimization.solid_parts.drawing.matched_frames(shares, frames, weights)
+morphogen.optimization.solid_parts.graded.GradedPartDesign(optimization, layout, density, state, relaxed=None, history=<factory>, iterations=0, converged=False, time_s=0.0, bound=None, resolved=<factory>)
+morphogen.optimization.solid_parts.graded.GradedPartDesign.draw(self, cell_size, voxels=16)
+morphogen.optimization.solid_parts.graded.GradedPartDesign.drawing(self, cell_size, voxels=16)
+morphogen.optimization.solid_parts.graded.GradedPartDesign.fields(self)
+morphogen.optimization.solid_parts.graded.GradedPartDesign.resolve(self, cell_size, voxels=16)
+morphogen.optimization.solid_parts.graded.GradedPartDesign.summary(self)
+morphogen.optimization.solid_parts.graded.GradedPartOptimization(part, objective='compliance', *, limits, cells, samples=9, layout=True, weights=None, penalty=3.0, filter_radius=None, projection=32.0, symmetry='', modes=4, iterations=200, finish=50, tolerance=0.001, move=0.2)
+morphogen.optimization.solid_parts.graded.GradedPartOptimization.cells(self, x, beta, kept=None)
+morphogen.optimization.solid_parts.graded.GradedPartOptimization.run(self, callback=None)
+morphogen.optimization.solid_parts.graded.GradedPartOptimization.settings(self)
+morphogen.optimization.solid_parts.graded.GradedPartOptimization.solve_with(self, present, density, start=None, tolerance=(1e-06, 1e-05), sought=True)
+morphogen.optimization.solid_parts.graded.GradedPartOptimization.stiffness(self, present, density, sought=True)
+morphogen.optimization.solid_parts.graded.SAME
+morphogen.optimization.solid_parts.graded.VOID
 morphogen.optimization.solid_parts.optimizer.ABSENT
 morphogen.optimization.solid_parts.optimizer.CLOSE
 morphogen.optimization.solid_parts.optimizer.CUTS
@@ -11709,8 +11733,10 @@ morphogen.optimization.solid_parts.part.Zone.to_dict(self)
 morphogen.optimization.solid_parts.run.ARCHITECTURE
 morphogen.optimization.solid_parts.run.BODY_FORMATS
 morphogen.optimization.solid_parts.run.BRACKET
+morphogen.optimization.solid_parts.run.CELLS
 morphogen.optimization.solid_parts.run.CHECKS
 morphogen.optimization.solid_parts.run.DESIGN
+morphogen.optimization.solid_parts.run.DRAWN
 morphogen.optimization.solid_parts.run.FINER
 morphogen.optimization.solid_parts.run.IMAGE_FORMATS
 morphogen.optimization.solid_parts.run.MISSED
@@ -11718,7 +11744,7 @@ morphogen.optimization.solid_parts.run.PART
 morphogen.optimization.solid_parts.run.POLISH
 morphogen.optimization.solid_parts.run.SHAPING
 morphogen.optimization.solid_parts.run.SOLID
-morphogen.optimization.solid_parts.run.SolidPartDesignConfig(part, bracket, zones, design, architecture, finer, bound, body, shaping, buckling, directory, name, image, surface, unit, base, source)
+morphogen.optimization.solid_parts.run.SolidPartDesignConfig(part, bracket, zones, design, architecture, cells, resolve, finer, bound, body, shaping, buckling, directory, name, image, surface, drawing, unit, base, source)
 morphogen.optimization.solid_parts.run.SolidPartDesignConfig.build_part(self)
 morphogen.optimization.solid_parts.run.build_solid_part_design(cfg)
 morphogen.optimization.solid_parts.run.load_solid_part_config(source, *, base_dir=None)
