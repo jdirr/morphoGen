@@ -45626,8 +45626,11 @@ the material: 1.5 nominal diameters of it for a thread, on a sloped face too.
 mounting slab (a prism 10 mm thick on whose face a bolt stands). The head of a bolt, a cylinder of
 the diameter of a socket head cap screw (ASME B18.3, ISO 4762), is moved along its axis from its
 seat: what it meets is in the way of the bolt and of its tool. A thin ring under it, of a fiftieth
-of the nominal diameter, must be full: the seat is flat and as wide as the head. The numbered size
-12 has no clearance hole in the standard: its thread is checked, its head is not.
+of the nominal diameter, must be full: the seat is flat and as wide as the head. Where the edge of
+the bore is broken by a cone or a fillet, the seat is the flat face past it, and the ring counts from
+there; the edge may take half of the seat at most (0.69 mm by 45 degrees for M4), a limit that is ours
+and not of the rules, and a cone as wide as the head leaves none. The numbered size 12 has no
+clearance hole in the standard: its thread is checked, its head is not.
 
 **What it does not say.** That a part can be made by the method named (M7) is for its designer to
 show. The organizers check each design with their own model: a margin under the difference between

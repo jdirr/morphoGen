@@ -71,6 +71,8 @@ SLAB = 10.0
 BUCKLING = 2.0
 #: The volume of a design inside a zone to keep out of that is counted as contact (mm³)
 TOUCH = 1e-2
+#: The least share of the seat of a head that the broken edge of its bore may leave
+SEAT = 0.5
 
 
 @dataclass(frozen=True)
@@ -258,6 +260,11 @@ def _slab_faces(gmsh, solids, fasteners) -> list[tuple[int, int, np.ndarray]]:
     return out
 
 
+def _left(fastener, bore) -> float:
+    """The share of the seat of a head that the edge of its bore leaves, 1 when it is sharp."""
+    return (fastener.head**2 - bore.mouth**2) / (fastener.head**2 - bore.diameter**2)
+
+
 def _contacts(problem: BracketProblem, body, bores: dict) -> dict:
     """The volumes of the design in each obstacle (``obstacles``), behind each slab
     (``behind``) and in the way of each bolt (``path``), and the share of the seat of the head
@@ -302,11 +309,16 @@ def _contacts(problem: BracketProblem, body, bores: dict) -> dict:
             if f.threaded:  # the head comes through the mating part
                 out["path"][f.name] = common(cylinder(f, 0.5 * f.head, -reach, -f.nominal))
                 continue
-            seat, layer = float(bore.stop.min()), 0.02 * f.nominal
+            if _left(f, bore) <= 0.0:  # no flat face under the head: a cone wider than it
+                out["seat"][f.name] = 0.0
+                continue
+            seat, layer = bore.seat, 0.02 * f.nominal
             out["path"][f.name] = common(cylinder(f, 0.5 * f.head, seat, seat + reach))
+            # (a direction given with three decimals lifts one side of the head by less than this)
+            seat = seat - 1e-3 * f.head
             under = common(cylinder(f, 0.5 * f.head, seat - layer, seat))
             ring = 0.25 * np.pi * (f.head**2 - bore.diameter**2) * layer
-            out["seat"][f.name] = under / ring
+            out["seat"][f.name] = min(under / ring, _left(f, bore))
     return out
 
 
@@ -541,9 +553,9 @@ def _geometry_requirements(problem, body, bores, contacts) -> dict:
         if f.head is None:
             unknown.append(f.name)
             continue
-        if not f.threaded and contacts["seat"][f.name] < 0.99:
+        if not f.threaded and contacts["seat"][f.name] < 0.99 * max(_left(f, bore), SEAT):
             faults.append(f"{f.name}: a flat seat under {contacts['seat'][f.name]:.0%} of the head")
-        if contacts["path"][f.name] > TOUCH:
+        if contacts["path"].get(f.name, 0.0) > TOUCH:
             faults.append(f"{f.name}: {contacts['path'][f.name]:.3g} mm³ in the way of the head")
     text = "; ".join(faults) if faults else "threads long enough, heads seated and free to enter"
     if unknown:
@@ -623,6 +635,7 @@ __all__ = [
     "BUCKLING",
     "GRAVITY",
     "HOLE_SHARE",
+    "SEAT",
     "SLAB",
     "TOUCH",
     "BracketProblem",

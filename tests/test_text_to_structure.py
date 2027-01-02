@@ -31,17 +31,20 @@ def turned(angle):
     return np.eye(3) + np.sin(angle) * cross + (1 - np.cos(angle)) * cross @ cross
 
 
-def write(path, boxes, cuts, angle):
-    """The boxes (corner and size) of a STEP file; ``cuts``: cylinders (x, y, z, radius, height)
-    and boxes taken out of the first ones, all made one."""
+def write(path, boxes, cuts, angle, unify=True):
+    """The boxes (corner and size) of a STEP file; ``cuts``: cylinders (x, y, z, radius, height),
+    boxes and cones (x, y, z, height, the radii of its ends, None) taken out of the first ones, all
+    made one (``unify``: their faces of one plane too)."""
     gmsh.initialize(readConfigFiles=False, interruptible=False)
     gmsh.option.setNumber("General.Terminal", 0)
+    gmsh.option.setNumber("Geometry.OCCUnionUnify", int(unify))
     try:
         occ = gmsh.model.occ
         solids = [(3, occ.addBox(*b)) for b in boxes]
         if cuts:
             tools = [(3, occ.addCylinder(*c[:3], 0, 0, c[4], c[3]) if len(c) == 5 else
-                      occ.addBox(*c)) for c in cuts]  # fmt: skip
+                      occ.addBox(*c) if len(c) == 6 else
+                      occ.addCone(*c[:3], 0, 0, *c[3:6])) for c in cuts]  # fmt: skip
             if len(solids) > 1:
                 solids, _ = occ.fuse(solids[:1], solids[1:])
             solids, _ = occ.cut(solids, tools)
@@ -153,6 +156,66 @@ def test_the_faults_of_designs(tmp_path, fault):
         assert "5.00 mm of thread, 6.00 needed" in check.requirements["M8"]["text"]
     if fault == "undrilled":
         assert check.bores["L1"] is None and "L1" in check.requirements["M5"]["text"]
+
+
+def broken(size, top=8.0):
+    """The cones that break by 45 degrees the edges of the bores on the side of their locations."""
+    return ([(x, y, 0, size, HOLE + size, HOLE, None) for x, y in HELD]
+            + [(x, y, top, -size, 2.0 + size, 2.0, None) for x, y in CARRYING])  # fmt: skip
+
+
+@pytest.mark.parametrize("angle, off", [(0.7, 4.5e-4), (1.1, 6.6e-4)])
+@pytest.mark.parametrize("size", [0.0, 0.3])
+def test_directions_given_with_three_decimals(tmp_path, size, angle, off):
+    """The faces and the bores of a right design are then a little off square to its bolts."""
+    cones = [(x, y, 8, -size, HOLE + size, HOLE, None) for x, y in HELD] + broken(size)
+    design = write(tmp_path / "d.step", [PLATE], bores() + (cones if size else []), angle)
+    problem = problem_of(tmp_path, angle) / "problem.json"
+    data = json.loads(problem.read_text(encoding="utf-8"))
+    bolts = data["geometry"]["loading_interfaces"][0]["load_fasteners"]
+    for bolt in [*data["geometry"]["fixed_fasteners"], *bolts]:
+        whole = np.array(list(bolt["install_vector"].values())) / 2.0
+        bolt["install_vector"] = dict(zip("xyz", np.round(whole, 3).tolist(), strict=True))
+    assert np.linalg.norm(np.cross(whole, np.round(whole, 3))) == pytest.approx(off, rel=0.02)
+    problem.write_text(json.dumps(data), encoding="utf-8")
+    check = t2s.check_design(tmp_path, design, analysis=False)
+    assert check.passed
+    left = (HEAD**2 - (HOLE + size) ** 2) / (HEAD**2 - HOLE**2)
+    assert check.contacts["seat"]["F0"] == pytest.approx(left, abs=0.03)
+
+
+@pytest.mark.parametrize("angle", [0.0, 0.2, 0.7])
+def test_a_seat_made_of_two_faces_of_one_plane(tmp_path, angle):
+    """A plate made of two boxes whose faces meet on a seam, 3 mm from the axes of the screws."""
+    cones = [(x, y, 8, -0.3, HOLE + 0.3, HOLE, None) for x, y in HELD]
+    boxes = [(0, 0, 0, 11, 30, 8), (11, 0, 0, 39, 30, 8)]
+    design = write(tmp_path / "design.step", boxes, bores() + cones, angle, unify=False)
+    check = t2s.check_design(problem_of(tmp_path, angle), design, analysis=False)
+    assert check.passed
+    left = (HEAD**2 - (HOLE + 0.3) ** 2) / (HEAD**2 - HOLE**2)
+    assert check.contacts["seat"]["F0"] == pytest.approx(left, abs=1e-6)
+
+
+@pytest.mark.parametrize("size", [0.1, 0.5, 1.0, 1.3])
+@pytest.mark.parametrize("wall", [False, True])
+def test_the_seat_of_a_head_past_a_broken_edge(tmp_path, size, wall):
+    """The edge of a bore broken by 45 degrees: the head stands on the flat face around it, where
+    what is left of its seat is known, as what a wall beside it takes of its way."""
+    cones = [(x, y, 8, -size, HOLE + size, HOLE, None) for x, y in HELD]
+    boxes = [PLATE, (0, 0, 8, 5, 30, 4)] if wall else [PLATE]
+    design = write(tmp_path / "design.step", boxes, bores() + cones, 0.7)
+    check = t2s.check_design(problem_of(tmp_path, 0.7), design, analysis=False)
+    left = max(HEAD**2 - (HOLE + size) ** 2, 0.0) / (HEAD**2 - HOLE**2)
+    for name in ("F0", "F1"):
+        assert check.bores[name].depth == pytest.approx(8.0 - size)
+        assert check.contacts["seat"][name] == pytest.approx(left, abs=1e-6)
+        if left:
+            path = 4 * segment(0.5) if wall else 0.0
+            assert check.contacts["path"][name] == pytest.approx(path, abs=1e-6)
+    text = check.requirements["M8"]["text"]
+    assert check.passed == (left > 0.5 and not wall)
+    assert (f"F0: a flat seat under {left:.0%} of the head" in text) == (left < 0.5)
+    assert ("in the way of the head" in text) == (wall and left > 0)
 
 
 @pytest.mark.parametrize("relief, depth", [(2.25, 1.0), (2.15, 1.5), (2.25, 8.0)])

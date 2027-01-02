@@ -4782,6 +4782,8 @@ morphogen.interop.text_to_structure.DesignCheck.summary(self)
 morphogen.interop.text_to_structure.DesignCheck.write(self, directory, **submission)
 morphogen.interop.text_to_structure.GRAVITY
 morphogen.interop.text_to_structure.HOLE_SHARE
+morphogen.interop.text_to_structure.PLACE
+morphogen.interop.text_to_structure.SEAT
 morphogen.interop.text_to_structure.SLAB
 morphogen.interop.text_to_structure.TOUCH
 morphogen.interop.text_to_structure.bracket_model(problem, body, bores, *, size=None, order=2, loading_size=None)
@@ -11535,7 +11537,7 @@ morphogen.optimization.solid_parts.body.DesignBody.voxelize(self, shape=None, *,
 morphogen.optimization.solid_parts.body.DesignBody.write(self, path, *, size=None, mesh=None)
 morphogen.optimization.solid_parts.body.NEAR
 morphogen.optimization.solid_parts.bolts.BOLTS
-morphogen.optimization.solid_parts.bolts.Bore(diameter, faces, start, stop, wall)
+morphogen.optimization.solid_parts.bolts.Bore(diameter, faces, start, stop, wall, off=0.0, seat=0.0, mouth=0.0)
 morphogen.optimization.solid_parts.bolts.Bore.depth
 morphogen.optimization.solid_parts.bolts.Component(name, mass, position, fasteners)
 morphogen.optimization.solid_parts.bolts.Fastener(name, location, direction, threaded, size)

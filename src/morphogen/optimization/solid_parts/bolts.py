@@ -128,13 +128,20 @@ class Bore:
     """The hole of a design on the axis of a bolt: its ``diameter``, its CAD ``faces`` and,
     at angles around the axis, where it begins and ends along it (``start``, ``stop``: the
     distances from the location of the bolt into the part) and the length of its wall
-    between the last beginning and the first end (``wall``)."""
+    between the last beginning and the first end (``wall``). ``off``: how far from the location
+    the part begins on the axis, over half of the turn: where the bore does, or the flat face around
+    it where its edge is broken or a relief stands before it. ``seat``: where a head stands along
+    the axis, the end of the bore or, past its broken edge, the flat face around it, which has an
+    opening of diameter ``mouth`` (infinite without such a face)."""
 
     diameter: float
     faces: tuple[int, ...]
     start: np.ndarray = field(repr=False)
     stop: np.ndarray = field(repr=False)
     wall: np.ndarray = field(repr=False)
+    off: float = 0.0
+    seat: float = 0.0
+    mouth: float = 0.0
 
     @property
     def depth(self) -> float:
@@ -160,6 +167,19 @@ def _generators(angle: np.ndarray, along: np.ndarray, count: int = 90) -> tuple:
         s = np.where((t >= 0.0) & (t <= 1.0), s, np.nan)
         bounds[0], bounds[1] = np.fmin(bounds[0], s), np.fmax(bounds[1], s)
     return bounds[0], bounds[1]
+
+
+def _around(points: np.ndarray, radius: float, count: int = 90) -> np.ndarray:
+    """Whether the triangles of a plane (m x 3 x 2) are met within a ``radius`` of the origin, in
+    each of the ``count`` directions of the generators."""
+    at = 2.0 * np.pi * (np.arange(count) + 0.377) / count
+    way = np.stack([np.cos(at), np.sin(at)], axis=1)
+    first, edge = points[:, :, None], (np.roll(points, -1, axis=1) - points)[:, :, None]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        t = way[:, 0] * first[..., 1] - way[:, 1] * first[..., 0]
+        t = t / (way[:, 1] * edge[..., 0] - way[:, 0] * edge[..., 1])
+        far = np.sum(way * (first + t[..., None] * edge), axis=-1)
+    return np.any((t >= 0.0) & (t <= 1.0) & (far >= 0.0) & (far <= radius), axis=(0, 1))
 
 
 def _whole_length(low: np.ndarray, high: np.ndarray, lower: float, upper: float) -> np.ndarray:
@@ -192,12 +212,15 @@ def find_bore(body, fastener: Fastener) -> Bore | None:
     outward = np.einsum("ij,ij->i", normal, radial.mean(axis=1))
     nominal, _, loose, _ = BOLTS[fastener.size]
     loose = loose or nominal
-    # of each face: its mean radius, the largest distance to it, and whether it is hollow
+    # of each face: its mean radius, the largest distance to it and to the location along the axis,
+    # and whether it is hollow
     ids, which = np.unique(body.face_ids, return_inverse=True)
     mean = np.bincount(which, radius.mean(axis=1)) / np.bincount(which)
-    away = np.zeros(len(ids))
+    away, far = np.zeros((2, len(ids)))
     np.maximum.at(away, which, np.abs(radius - mean[which, None]).max(axis=1))
-    round_ = (away <= 2e-3 * mean + 1e-3) & (np.bincount(which, outward) < 0.0)
+    np.maximum.at(far, which, np.abs(along).max(axis=1))
+    # (a direction given with three decimals is less than a thousandth of a radian away)
+    round_ = (away <= 2e-3 * mean + 1e-3 * (1.0 + far)) & (np.bincount(which, outward) < 0.0)
     fits = (0.995 * nominal <= 2.0 * mean) & (2.0 * mean <= 1.01 * loose)
     near = []
     for k in np.flatnonzero(round_ & fits & np.isin(ids, body.boundary_faces)):
@@ -222,13 +245,35 @@ def find_bore(body, fastener: Fastener) -> Bore | None:
                 low, high, grown = min(low, a), max(high, b), True
     own = np.isin(body.face_ids, list(faces))
     e1 = np.linalg.svd(axis[None])[2][1]
-    angle = np.arctan2(radial[own] @ np.cross(axis, e1), radial[own] @ e1)
-    lows, highs = _generators(angle, along[own])
+    across = np.stack([radial @ e1, radial @ np.cross(axis, e1)], axis=-1)
+    lows, highs = _generators(np.arctan2(across[own, :, 1], across[own, :, 0]), along[own])
     if np.any(np.all(np.isnan(lows), axis=0)):  # not closed around the bolt: a notch
         return None
     start, stop = np.nanmin(lows, axis=0), np.nanmax(highs, axis=0)
     wall = _whole_length(lows, highs, float(start.max()), float(stop.min()))
-    return Bore(2.0 * r, tuple(sorted(faces)), start, stop, wall)
+    # the flat faces close to the axis and square to it: those of the mount, and that of the head
+    edge, height = np.full(len(ids), np.inf), np.full(len(ids), -np.inf)  # nearest to the axis
+    np.minimum.at(edge, which, radius.min(axis=1))
+    nearest = radius <= edge[which, None] + 1e-6
+    np.maximum.at(height, which, np.where(nearest, along, -np.inf).max(axis=1))
+    facing, size = np.bincount(which, normal @ axis), np.linalg.norm(normal, axis=1)
+    flat = (np.abs(facing) >= (1.0 - 5e-7) * np.bincount(which, size)) & (edge <= nominal)
+    level = 2e-3 * r + 1e-3  # (what a thousandth of a radian lifts across the bore)
+    first = start  # where the part begins at each angle: its wall, or a flat face before it
+    for k in np.flatnonzero(flat & (facing < 0.0)):
+        closer = _around(across[which == k], nominal) & (np.abs(height[k]) < np.abs(first))
+        first = np.where(closer, height[k], first)
+    off = abs(float(np.median(first)))
+    square = np.ptp(stop) < level  # (a head stands on the highest point of a flat face)
+    seat, mouth = float(stop.max() if square else stop.min()), 2.0 * r
+    rim = (np.abs(along - seat) < level) & (np.abs(radius - r) < level)
+    around = np.unique(which[rim.any(axis=1) & ~own])
+    if square and len(around) and not flat[around].any():  # its edge is broken
+        past = np.flatnonzero(flat & (facing > 0.0) & (height > seat))
+        past = past[height[past] < height[past].min(initial=np.inf) + level]  # (pieces of a plane)
+        seat, mouth = min(((float(height[k]), 2.0 * float(edge[k])) for k in past),
+                          key=lambda found: found[1], default=(seat, np.inf))  # fmt: skip
+    return Bore(2.0 * r, tuple(sorted(faces)), start, stop, wall, off, seat, mouth)
 
 
 def _lengths(bolts, depth) -> dict:
