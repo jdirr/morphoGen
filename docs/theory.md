@@ -45575,6 +45575,16 @@ A mode is found when its error estimate $r^T P r/\lambda$ is below $10^{-10}$, w
 $r = K\varphi - \lambda M\varphi$ and $P$ the preconditioner. With $P = K^{-1}$ it is the relative
 error of $\lambda$ to the second order, and no residual in another norm stands for it.
 
+Modes started from those of another design may be exact while a lower one has come, which only the
+guard modes can show. Of the mass of one of value $\theta$, the modes up to the last one asked,
+$\lambda$, hold at most $\lambda\theta/(\theta - \lambda)^2$ times its $r^T P r/\theta$: the steps go on
+until this share is below a hundredth for two guard modes (below 0.16 for five, as the chance that
+each of them holds so little of a lower mode is the same).
+
+A cycle of multigrid far from $K^{-1}$ makes both estimates too small: on tetrahedra 12 times wider than
+thick, eigenvalues told within $4 \times 10^{-5}$ after 300 steps were wrong by up to 0.8 %. The factors
+of $K$ do not have this fault.
+
 A part that its supports leave free keeps rigid motions. They are found from the supports (the six
 rigid motions, on the held components), counted, and kept out of the search by projections in the
 mass; the preconditioner is then that of $K + sM$, $s$ a millionth of the ratio of the diagonals.

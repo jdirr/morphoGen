@@ -108,6 +108,29 @@ def test_lowest_modes_from_repeated_vectors_and_a_heavy_node():
     np.testing.assert_allclose(x.T @ (m @ x), np.eye(4), atol=1e-6)
 
 
+@pytest.mark.parametrize("more", [0, 2])
+def test_lowest_modes_started_from_those_of_another_model(more):
+    """Random pencils of known eigenvalues, started from vectors that solve them exactly: those of
+    a model where a fifth of the eigenvalues were 1.6 times higher, as many as the modes asked for
+    or ``more``. None is missed."""
+    rng, n = np.random.default_rng(1), 60
+    came = 0
+    for _ in range(80):
+        exact = np.sort(np.exp(rng.uniform(0.0, 6.0, n)))
+        stretch = np.linalg.qr(rng.standard_normal((n, n)))[0] * np.exp(rng.uniform(-1, 1, n))
+        x = np.linalg.qr(rng.standard_normal((n, n)))[0].T @ np.linalg.inv(stretch)
+        k, m = (stretch.T @ stretch for stretch in (np.sqrt(exact)[:, None] * x, x))
+        vectors, count = np.linalg.inv(x), int(rng.integers(1, 5))
+        other = exact * np.where(rng.random(n) < 0.2, 1.6, 1.0)
+        first = np.argsort(other)[: count + more]
+        came += first.max() >= count + more
+        rough = (vectors * np.exp(rng.uniform(-0.7, 0.7, n)) / exact) @ vectors.T
+        start = vectors[:, first]
+        found = lowest_modes(k, m, count, lambda r, t=rough: t @ r, start=start, guard=2)[0]
+        np.testing.assert_allclose(found, exact[:count], rtol=1e-7)
+    assert came > 20
+
+
 # -- closed forms ----------------------------------------------------------------------------------
 
 

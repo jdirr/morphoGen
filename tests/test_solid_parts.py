@@ -300,6 +300,26 @@ def test_a_part_that_its_supports_leave_free():
         assert bar(load, free=False)[0].solve(one, one).compliances[0] > 0.0
 
 
+@pytest.mark.parametrize("count", [1, 2])
+def test_modes_started_from_others_see_the_one_that_has_come_below(count):
+    """Two posts alike on one face, the second stiffer, then softer than the first: its
+    frequencies are those of the first by the root of its stiffness."""
+    shape = (16, 7, 2)
+    part, _ = block((16.0, 7.0, 2.0), shape, [{"type": "fixed", "plane": {"x": "min"}}],
+                    density=7.8e-9)  # fmt: skip
+
+    def posts(other):
+        scale = np.zeros(shape)
+        scale[:, :2], scale[:, 5:] = 1.0, other
+        return scale.ravel(), (scale > 0).astype(float).ravel()
+
+    start = part.solve(*posts(1.5), modes=count)
+    for other in (0.98, 0.9):
+        found = part.solve(*posts(other), modes=count, start=start).frequencies
+        # (a post bends alike along y and z)
+        assert found == pytest.approx(start.frequencies[0] * np.sqrt(other), rel=1e-7)
+
+
 def test_the_loops_on_threads_and_on_one_have_names_of_their_own_in_the_cache():
     """The cache of the compiled functions would give either version for both otherwise."""
     kernels = [f for own in multigrid._CYCLE.values() for f in own]

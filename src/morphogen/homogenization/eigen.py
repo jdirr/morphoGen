@@ -22,6 +22,12 @@ the relative error of the eigenvalue. The iterations stop when it is below the t
 for every eigenvalue asked for. Unlike the norm of the residual, it is not swamped by the
 round-off of the stiff high modes of a fine mesh.
 
+**Modes missed.** Vectors started from the modes of another model can be exact while a lower
+mode has come. The vectors of the block beyond those asked for are therefore drawn at random, and
+the iterations go on too while one of them, of value ``θ``, may hold some of that mode: the modes
+up to the last one asked, ``λ``, have at most ``λ θ / (θ - λ)²`` times its ``rᵀ T r / θ`` of its
+mass. Of two modes of one frequency that come at once, one can still be missed.
+
 **Buckling** (:func:`largest_ratios`): the same iterations for ``G x = μ K x``, ``G`` symmetric,
 of any sign: the ``μ`` of the largest ``|μ|`` are at both ends of the spectrum. The basis is
 orthonormal for ``K``, and the relative error of ``μ`` is ``rᵀ T r / μ²``, ``r = G x - μ K x``.
@@ -45,6 +51,9 @@ TOLERANCE = 1e-10
 #: The directions of a basis whose squared length is below this share of the largest are
 #: dropped (they repeat the others to the round-off)
 DEPENDENT = 1e-12
+#: The share of the mass of two vectors beyond those asked for that a lower mode may still hold (a
+#: mode missed holds that little of both by chance: of more vectors, a larger share is as rare)
+HIDDEN = 1e-2
 
 
 def _columns(function, x: np.ndarray) -> np.ndarray:
@@ -78,8 +87,9 @@ def lowest_modes(stiffness, mass, count: int, precondition, *, null=None, start=
     ``mass``: the same of ``M``; ``precondition``: a function of a vector, symmetric positive
     definite and close to ``K⁻¹`` (or to the inverse of ``K + s M`` with a small ``s`` when
     there are rigid motions); ``null``: the vectors of ``K x = 0``; ``start``: vectors
-    to start from (those of a model close to this one); ``guard``: the vectors of the block
-    beyond ``count`` (by default as many as ``count``, between 2 and 5)."""
+    to start from (those of a model close to this one: the first ``count`` of them); ``guard``:
+    the vectors of the block beyond ``count`` (by default as many as ``count``, between 2 and
+    5)."""
     t0 = time.perf_counter()
     apply_k = stiffness if callable(stiffness) else (lambda x: stiffness @ x)
     apply_m = mass if callable(mass) else (lambda x: mass @ x)
@@ -102,13 +112,13 @@ def lowest_modes(stiffness, mass, count: int, precondition, *, null=None, start=
     if count > room:
         raise ValueError(f"lowest_modes: {count} modes of a model of {room} unknowns")
     guard = min(max(count, 2), 5) if guard is None else int(guard)
-    block = min(count + guard, room)
+    block, hidden = min(count + guard, room), HIDDEN ** (2.0 / max(guard, 1))
 
     def apart(v, mv=None):  # orthogonal to the rigid motions
         return v - z @ (mz.T @ v) if z.shape[1] else v
 
     rng = np.random.default_rng(seed)
-    x = np.zeros((n, 0)) if start is None else np.asarray(start, dtype=float)[:, :block]
+    x = np.zeros((n, 0)) if start is None else np.asarray(start, dtype=float)[:, :count]
     if x.shape[1] < block:  # random forces, answered by the model
         forces = apply_m(rng.standard_normal((n, block - x.shape[1])))
         x = np.column_stack([x, _columns(precondition, forces)])
@@ -134,7 +144,11 @@ def lowest_modes(stiffness, mass, count: int, precondition, *, null=None, start=
         r = kx - mx * values
         w = _columns(precondition, r)
         errors = np.einsum("ij,ij->j", r, w) / np.maximum(values, 1e-300)
-        iterations, error = step, float(np.abs(errors[:count]).max())
+        last = max(values[count - 1], 1e-300)  # (beyond it, those that may still hide a lower mode)
+        ratio = last / np.maximum(values, last)
+        watched = np.abs(errors) * ratio > hidden * (1.0 - ratio) ** 2
+        watched[:count] = True
+        iterations, error = step, float(np.abs(errors[watched]).max())
         if error <= tolerance or step == maxiter:
             break
         w = w[:, np.abs(errors) > 1e-3 * tolerance]
