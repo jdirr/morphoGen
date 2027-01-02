@@ -13244,6 +13244,19 @@ morphogen.validation.opensg_cases.references(files)
 morphogen.validation.opensg_cases.solve(sg, *, tol=1e-12)
 morphogen.validation.opensg_cases.table(comparisons)
 morphogen.validation.opensg_cases.to_opensg_axes(value, axes)
+morphogen.validation.origami_honeycombs.CREASE
+morphogen.validation.origami_honeycombs.GEOMETRIES
+morphogen.validation.origami_honeycombs.HELD
+morphogen.validation.origami_honeycombs.PUBLISHED
+morphogen.validation.origami_honeycombs.READINGS
+morphogen.validation.origami_honeycombs.SIDE
+morphogen.validation.origami_honeycombs.SOURCE
+morphogen.validation.origami_honeycombs.THICKNESS
+morphogen.validation.origami_honeycombs.computed_curves()
+morphogen.validation.origami_honeycombs.computed_map()
+morphogen.validation.origami_honeycombs.honeycomb(geometry)
+morphogen.validation.origami_honeycombs.moduli(geometry, divisions=(12, 10), *, through=2, poisson=0.3)
+morphogen.validation.origami_honeycombs.stiffening_map(fold_angles, facet_angles, progress=None, **options)
 morphogen.validation.overhangs.AXIS
 morphogen.validation.overhangs.FILES
 morphogen.validation.overhangs.LAYER

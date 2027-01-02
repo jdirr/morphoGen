@@ -467,7 +467,8 @@ def folded_array(
     ``material``: hyperelastic (by default the neo-Hookean solid of Young's modulus 1 and
     Poisson's ratio 0.475: the stresses are then fractions of ``E``). ``divisions``: the
     elements along a wall and along half a period of ``z`` (:func:`~morphogen.mesh.folded.
-    folded_walls`), not shorter than the walls are thick. ``imperfection``, ``seed``: see
+    folded_walls`), two or three times as long as the walls are thick at least
+    (docs/theory.md, §517). ``imperfection``, ``seed``: see
     :func:`noisy_walls`, in thicknesses. The array comes with its mesh (``walls``)."""
     from morphogen.homogenization.materials import Material
 

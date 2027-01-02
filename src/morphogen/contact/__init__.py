@@ -63,6 +63,10 @@ a sphere or a cone pressed into its upper face, and out again (the force against
 depth, the area of the contact, and the reduced modulus that the force reads by Hertz's
 or Sneddon's law, or by the slope of the unloading).
 
+*Thin walls* (:mod:`morphogen.contact.walls`). Walls a few hundredths of their length thick have
+next to nothing behind their faces; :class:`~morphogen.contact.walls.WallContact` presses their
+mid-surfaces apart, on both sides, where they are nearer than their thickness.
+
 The results (:class:`ContactResult`): at each step, the area in contact, the largest
 pressure and the force of each contact, the works (those of the bulk and of the contact
 add up to that of the grips), the energy that friction dissipated and the work of the

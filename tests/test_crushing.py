@@ -66,20 +66,28 @@ def test_small_array():
     move = curve.positions[0.06] - array.shells.nodes
     for nodes, axis in array.held:
         assert abs(move[nodes, axis].mean()) < 1e-12
-    assert move[array.ends[1], 2].mean() == pytest.approx(-0.06 * array.height, rel=0.02)
+    height = curve.positions[0.06][:, 2]  # the plates push; some ends of the walls lift off
+    assert height.max() == pytest.approx(0.94 * array.height, rel=1e-3)
+    assert abs(height.min()) < 1e-3 * array.height
     assert set(curve.positions) == {0.03, 0.06}
 
 
 @pytest.mark.slow
 def test_walls_that_touch():
-    """One cell of thicker walls crushed to 40 %: its walls touch without going through one
-    another, and carry more than without contact."""
-    model = MiuraOrigami(facet_angle=49.1, fold_angle=60.0, thickness=0.08)
-    options = dict(held="y", divisions=(5, 4), plates="smooth")
-    curve = folded_array(model, 1, **options).crush(0.4, step=0.02, viscosity=1e-3)
-    assert curve.complete and curve.touches[0] == 0.0 and curve.touches[-1] > 0.01
-    apart = folded_array(model, 1, contact=False, **options).crush(0.4, step=0.02, viscosity=1e-3)
-    assert curve.at(0.4) > 1.05 * apart.at(0.4)
+    """One cell of thick walls folded far, crushed to 30 %: its walls touch without going
+    through one another, and carry a fifth more at least than without contact."""
+    model = MiuraOrigami(facet_angle=49.1, fold_angle=45.0, thickness=0.1)
+    options = dict(held="y", divisions=(4, 3), plates="smooth")
+    curves = [
+        folded_array(model, 1, contact=contact, **options).crush(0.3, step=0.03, viscosity=2e-3)
+        for contact in (True, False)
+    ]
+    touching, apart = curves
+    assert touching.complete and apart.complete
+    assert touching.touches[0] == 0.0 and touching.touches[-1] > 0.02
+    assert np.all(apart.touches == 0.0)
+    assert touching.at(0.1) == pytest.approx(apart.at(0.1), rel=1e-3)  # not touching yet
+    assert touching.at(0.3) > 1.2 * apart.at(0.3)
 
 
 def test_time_limit_and_refusals():

@@ -29,7 +29,7 @@ them by these numbers (§75); by theme:
 | Food microstructures | [§195](#195-the-espresso-puck-a-tamped-bed-of-ground-coffee-and-the-flow-through-it-modelscoffee-homogenizationpacked_beds) The espresso puck, [§196](#196-the-starchy-endosperm-of-wheat-starch-granules-in-cells-modelswheat) The starchy endosperm of wheat, [§197](#197-chocolate-the-chocolate-bar-and-its-snap-along-a-groove-modelschocolate-fracturebending) Chocolate, the chocolate bar and its snap along a groove, [§198](#198-the-parenchyma-of-fruits-cells-air-spaces-and-stone-cells-modelsfruit) The parenchyma of fruits, [§199](#199-the-coconut-endocarp-stone-cells-pits-and-vascular-bundles-modelscoconut) The coconut endocarp |
 | Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture, [§391](#391-the-stress-of-each-grain-of-a-part-whose-grains-are-not-meshed-homogenizationlocalization-structuresgrains) The stress of each grain of a part whose grains are not meshed, [§392](#392-grains-inside-a-part-meshed-and-computed-one-by-one-meshgrains-structuresresolved) Grains inside a part, meshed and computed one by one, [§394](#394-parts-shared-between-the-processes-of-a-cluster-feti-on-subdomains-of-whole-grains-structuresdomains) Parts shared between the processes of a cluster |
 | Composite laminates and pressure vessels | [§229](#229-composite-laminates-plies-the-classical-lamination-theory-transverse-shear-and-the-failure-of-plies-laminatesplies-laminatesclt-laminatesfailure-modelscomposite_laminate) Composite laminates, [§230](#230-the-choice-of-plies-and-of-their-stacking-by-a-genetic-algorithm-laminatesoptimize) The choice of plies and of their stacking, [§231](#231-filament-wound-pressure-vessels-netting-geodesic-isotensoid-domes-and-the-burst-of-the-wall-laminatesvessels) Filament-wound pressure vessels, [§237](#237-the-world-wide-failure-exercise-its-laminae-laminates-and-cases-and-the-envelopes-of-failure-laminateswwfe) The World-Wide Failure Exercise, [§331](#331-plies-as-solid-like-shells-and-the-interfaces-that-open-between-them-laminatesdelamination) Plies as solid-like shells and the interfaces that open between them, [§332](#332-the-tests-of-delamination-against-their-closed-forms-and-against-the-experiments-laminatesdelamination-validationdelamination) The tests of delamination against their closed forms and against the experiments, [§341](#341-stacking-sequences-by-integer-programming-laminatesoptimize) Stacking sequences by integer programming, [§368](#368-the-stiffness-of-laminates-whose-plies-are-cracked-and-delaminated-laminatescracking-validationply_cracking) The stiffness of laminates whose plies are cracked and delaminated, [§369](#369-the-growth-of-the-cracks-of-a-ply-under-load-and-cycles-laminatescracking-validationply_cracking) The growth of the cracks of a ply under load and cycles |
-| Panels and shells | [§233](#233-panels-whose-stiffness-varies-over-them-the-state-before-buckling-buckling-and-vibrations-shellsfields-shellspanel) Panels whose stiffness varies over them: the state before buckling, buckling and vibrations, [§234](#234-panels-in-large-deflections-and-the-arc-length-method-shellspanel-shellscontinuation) Panels in large deflections, and the arc-length method, [§235](#235-layered-shells-in-three-dimensions-of-variable-kinematics-shellssolid-shellssurfaces-shellsmaterials) Layered shells in three dimensions, of variable kinematics, [§236](#236-curved-shells-and-the-cases-of-oliveri-and-weaver-shellssurfaces-shellscases) Curved shells and the cases of Oliveri and Weaver |
+| Panels and shells | [§233](#233-panels-whose-stiffness-varies-over-them-the-state-before-buckling-buckling-and-vibrations-shellsfields-shellspanel) Panels whose stiffness varies over them: the state before buckling, buckling and vibrations, [§234](#234-panels-in-large-deflections-and-the-arc-length-method-shellspanel-shellscontinuation) Panels in large deflections, and the arc-length method, [§235](#235-layered-shells-in-three-dimensions-of-variable-kinematics-shellssolid-shellssurfaces-shellsmaterials) Layered shells in three dimensions, of variable kinematics, [§236](#236-curved-shells-and-the-cases-of-oliveri-and-weaver-shellssurfaces-shellscases) Curved shells and the cases of Oliveri and Weaver, [§517](#517-solid-shells-for-thin-walls-in-large-strains-shellssolid_shells) Solid shells for thin walls in large strains |
 | Soft sheets that snap | [§422](#422-a-soft-sheet-with-holes-loaded-in-stages-through-its-snaps-snappingsheet-snappingloading) A soft sheet with holes, loaded in stages through its snaps, [§423](#423-the-edges-of-a-hole-that-press-on-each-other-snappingkernels) The edges of a hole that press on each other, [§424](#424-what-a-path-says-folds-snaps-loop-regime-snappingreading) What a path says: folds, snaps, loop, regime, [§425](#425-the-confined-biholar-sheet-snappingbiholar-validationconfined_biholar) The confined biholar sheet |
 
 ## 1. Boolean models
@@ -45625,6 +45625,83 @@ axes and in turned ones.
 
 *Limits.* Small strains, and sides held without friction, everywhere: a frame that holds only the
 edges of a finite sample holds less (§518).
+
+## 517. Solid shells for thin walls in large strains (`shells.solid_shells`)
+
+**The question.** The walls of a honeycomb crushed to half its height bend, buckle and press on one
+another, in a rubber that takes strains of tens of percents. Shells with rotations need two sets of
+unknowns, a plane stress version of each law, and special care where walls meet. Plain hexahedra
+lock: bent, a thin wall comes out many times too stiff. A solid shell is a hexahedron that bends
+without locking. One is enough through a wall, its only unknowns are displacements, and it takes the
+laws of a solid as they are. That of `SolidShells` puts together known remedies.
+
+**Strains.** The element has the coordinates $(\xi, \eta)$ over the wall and $\zeta$ across it. Its
+covariant Green–Lagrange strains $E_{ij} = \tfrac12(g_i\cdot g_j - G_i\cdot G_j)$, with
+$g_i = \partial x/\partial\xi_i$, are kept as they are in the plane of the wall. The transverse
+shears $E_{\eta\zeta}$ and $E_{\zeta\xi}$ are interpolated from the middles of the sides
+(Dvorkin & Bathe 1984), and the thickness strain $E_{\zeta\zeta}$ from the corners (Betsch & Stein
+1995), at mid-wall. At each of the eight points, every one of the six strains is then a quadratic form
+of the positions of the nodes, of constant matrix:
+
+$$E_c = \tfrac12\,x^T H_c\,x - E_c^0 .$$
+
+One table gives the strains, their derivatives $H_c\,x$ and the geometric stiffness
+$\sum_c S_c H_c$.
+
+**Enhanced strains.** To these are added sixteen parameters per element (Simo & Rifai 1990; Simo &
+Armero 1992), orthogonal to constant stresses, condensed out of its matrix: at each of the four
+places over the wall, one thickness strain and two transverse shears linear in $\zeta$; and the four
+linear membrane strains. The first let a bent wall thin on one side and thicken on the other:
+without them, a Poisson's ratio of 0.475 makes it stiffer by the ratio of the oedometric modulus to
+$E/(1-\nu^2)$, 5.5.
+
+**Newton's method.** A wall that turns by a large angle under small strains puts large, wrong
+stresses in the geometric stiffness of a displacement method, and its steps shrink. Here the stresses
+of the geometric stiffness are those predicted by the linearized strains of the last step
+(Magisano, Leonetti & Garcea 2017). At convergence they are the stresses of the law: the solution is
+the same, reached in four to seven iterations where the plain method needs small steps.
+
+**Viscous walls.** `evaluate(damping=c, since=E_n)` adds
+$\tfrac{c}{2}\int (E - E_n) : C_0 : (E - E_n)\,dV$ to the energy, $C_0$ the elasticity at rest: the
+increment of a Kelvin–Voigt solid (§518). No rigid motion is damped.
+
+*Checks* (`tests/test_solid_shells.py`).
+
+| case | reference | computed |
+|---|---|---|
+| uniform strain on distorted elements | exact | to the rounding |
+| cantilever of Sze, Liu & Lo (2004), $L/h = 100$ | −3.286, 6.698 | −3.303, 6.719 (8 elements); −3.293, 6.705 (16); −3.291, 6.702 (32) |
+| clamped plate bent in a cylinder, $L/h = 200$, $\nu$ = 0.3 to 0.499 | $EI/(1-\nu^2)$ | 0.2 % stiff, distorted mesh |
+
+The forces and the stiffness are the derivatives of the energy, with and without viscosity and with
+the parameters condensed; a rigid motion gives no stress.
+
+**Folds.** At the creases of §515, the walls meet on a mitred edge, slanted against both. The elements
+there are trapezoids, and they work as long as they are longer than the wall is thick. For one cell of
+the honeycomb of §515, cut for a test between smooth plates (§518), the modulus over that of the solid,
+in thousandths ($\nu = 0.3$, walls of $a/40$):
+
+| elements along a wall, along $b$ | A, free | A, held along $y$ | C, free | C, held along $y$ |
+|---|---|---|---|---|
+| solid shells, 6, 5 | 0.144 | 0.983 | 9.70 | 27.4 |
+| solid shells, 10, 8 | 0.125 | 0.871 | 9.38 | 25.7 |
+| solid shells, 14, 11 | 0.116 | 0.818 | 9.25 | 25.1 |
+| tetrahedra of ten nodes, two through, 8, 6 | 0.256 | 1.045 | 10.78 | 30.3 |
+| the same, 14, 11 | 0.172 | 0.891 | 9.63 | 27.0 |
+| the same, 22, 18 | 0.158 | 0.859 | | |
+
+(A: $\theta = 60°$, $\varphi = 49.1°$; C: $\theta = 152.1°$, the same facets.)
+
+Both converge from above. Refined, the solid shells come out too soft, by 4 to 7 % where the walls
+stretch and by a quarter where all the strain is in the folds (A, free): with directors that are not
+parallel, the strains sampled at mid-wall are not those of a uniform strain, and the error grows as the
+elements next to a crease shorten. On the coarse mesh, whose elements are three to four times as long as
+the wall is thick, this makes up for the coarseness: within 9 % of the finest solids for A free, 14 %
+above for A held, 1 % for C, with a fiftieth of the unknowns. That is the mesh of §518: 6, 5.
+
+*Limits.* Hyperelastic laws (`Material(hyperelasticity=...)`); no plasticity, no viscoelasticity but
+the damping above. A wall thinner than about a thousandth of its length defeats `newton` at the first
+step of a large load: it takes smaller ones.
 
 ## References
 

@@ -279,6 +279,17 @@ filament adds where it lies.
 *Research. About a minute.*
 :::
 
+:::{container} gallery-card
+```{image} _static/cases/origami_stiffening.png
+:alt: how much four origami honeycombs stiffen when their sides are held, and the map of the stiffening over the two angles of their folds
+```
+
+**[Origami honeycombs, pressed with their sides held](case_origami_honeycombs.md)** — sheets folded in
+the Miura pattern and stacked (Schiavone & McShane 2027): @@CASEPAR@@
+
+*Research. About four minutes.*
+:::
+
 ::::
 
 The [benchmarks](benchmarks.md) go the other way: cases with references of known
@@ -306,4 +317,5 @@ case_printed_polycarbonate
 case_printed_concrete
 case_drop_tower
 case_printed_auxetics
+case_origami_honeycombs
 ```

@@ -23,6 +23,8 @@ Schweizerhof (1998) and Klinkel, Gruttmann & Wagner (2006):
 Every strain is a quadratic form of the positions of the nodes, ``e_c = ½ x . H_c x - e_c0``,
 of constant matrices ``H_c``: the strains, their derivatives and the geometric stiffness all
 come from the same table. Joints where walls meet are the same elements, as thick as wide.
+Next to a fold, whose edges are slanted across the wall, the elements must be a few times longer
+than the wall is thick: shorter ones are too soft (docs/theory.md, §517, gives by how much).
 
 **Newton's method for thin walls.** Near a solution whose strains are small and whose
 rotations are large, Newton's method on the displacements takes tiny steps: the stresses it

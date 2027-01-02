@@ -4,7 +4,8 @@ docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_wing_box.md,
 docs/case_alsi_foam.md, docs/case_electrodes.md, docs/case_ded_walls.md,
 docs/case_waam_walls.md, docs/case_pa12_lattices.md,
 docs/case_learned_paths.md, docs/case_printed_polycarbonate.md,
-docs/case_printed_concrete.md, docs/case_drop_tower.md, docs/case_printed_auxetics.md) stay correct:
+docs/case_printed_concrete.md, docs/case_drop_tower.md, docs/case_printed_auxetics.md,
+docs/case_origami_honeycombs.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes, and
 come to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one. The
@@ -46,6 +47,7 @@ PRINTED_PC = DOCS / "case_printed_polycarbonate.md"
 PRINTED_CONCRETE = DOCS / "case_printed_concrete.md"
 DROP_TOWER = DOCS / "case_drop_tower.md"
 PRINTED_AUXETICS = DOCS / "case_printed_auxetics.md"
+ORIGAMI = DOCS / "case_origami_honeycombs.md"
 #: The electrodes of the test of the case of the electrodes: a calendered and an uncalendered
 #: one of each material, those of its sections on the anisotropy and the resolution
 FOUR = ["1-UNCAL", "1-CAL", "6-UNCAL", "6-CAL"]
@@ -143,6 +145,10 @@ PAGES = {
         "SIZE = 0.8  # mm": "SIZE = 2.0  # mm",
         "np.linspace(0.01, 8.01, 9)": "np.linspace(0.01, 8.01, 6)",
         "np.linspace(0.01, 4.01, 6)": "np.linspace(0.01, 4.01, 4)",
+    },
+    ORIGAMI: {
+        "DIVISIONS = (12, 10)": "DIVISIONS = (5, 4)",
+        "CELLS, MESH, TO = 1, (6, 5), 0.08": "CELLS, MESH, TO = 1, (4, 3), 0.06",
     },
 }
 #: The foam's section on its anisotropy, which reads the raw scans (12 GB, fetched only with
@@ -528,6 +534,28 @@ def test_printed_auxetics_case_snippets(tmp_path, monkeypatch):
     assert over["wide"] > 1.5
     for name in ("ratios", "rows"):
         assert (tmp_path / f"printed_auxetics_{name}.png").is_file(), name
+
+
+def test_origami_honeycombs_case_snippets(tmp_path, monkeypatch):
+    """The origami honeycombs: every modulus above that of the article, the gains of the sides held
+    near its own, the walls of geometry C that buckle and lose force, the arrays kept whose peak is
+    above that of the article."""
+    ns = _run(ORIGAMI, tmp_path, monkeypatch)
+    oh, found = ns["oh"], ns["found"]
+    for name, published in oh.PUBLISHED.items():
+        ours = [1e3 * found[name][side] for side in oh.HELD]
+        assert all(a > 1.4 * b for a, b in zip(ours, published, strict=True)), name
+        assert ours[2] / ours[0] > 2.0  # held along y
+    gain = found["C"]["y"] / found["C"]["free"]
+    assert gain == pytest.approx(oh.PUBLISHED["C"][2] / oh.PUBLISHED["C"][0], rel=0.1)
+    assert ns["ratio"].min() > 1.0
+    assert ns["curve"].complete and ns["curve"].stress.max() > 5e-4
+    for side in ("free", "y"):
+        curve = ns["curves"]["C", side]
+        assert 1e3 * curve["stress"].max() > oh.READINGS["C"][side][1]
+        assert curve["stress"][-1] < 0.9 * curve["stress"].max()
+    for name in ("stiffening", "crushing"):
+        assert (tmp_path / f"origami_{name}.png").is_file(), name
 
 
 def test_wing_box_case_snippets(tmp_path, monkeypatch):

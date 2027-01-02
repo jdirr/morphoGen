@@ -187,6 +187,11 @@ with them.
   their photographs (:class:`~morphogen.validation.printed_auxetics.Marks`), their specimens
   (:func:`~morphogen.validation.printed_auxetics.specimen`) and the filament along their walls
   (:func:`~morphogen.validation.printed_auxetics.glass_filament`);
+* :mod:`morphogen.validation.origami_honeycombs`: the stacked Miura honeycombs of Schiavone and
+  McShane (2027), four geometries pressed with their sides free or held: their published moduli
+  and peaks, the moduli computed on the walls
+  (:func:`~morphogen.validation.origami_honeycombs.moduli`), the map of the stiffening over the
+  two angles of the folds and the curves of small arrays crushed between plates;
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented
