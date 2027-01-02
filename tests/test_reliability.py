@@ -257,6 +257,33 @@ def test_a_cost_of_the_properties_and_a_target_out_of_reach(laws):
     assert not out.feasible and out.bound > 0.99
 
 
+def test_a_target_far_out_of_reach_gives_the_point_nearest_to_it(laws):
+    """Every probability of failure is 1 to round-off: the design has the largest mean over a
+    grid. So it has where the scatter falls as the mean rises, although the widest scatter has
+    the largest reliability index."""
+    need = Requirement("p", at_least=10.0)
+    grid = np.stack(np.meshgrid(np.linspace(0, 2, 101), np.linspace(10, 30, 101)), -1)
+    grid = grid.reshape(-1, 2)
+    assert laws.failure(grid, need).min() == 1.0
+    best = grid[laws.mean(grid)["p"].argmax()]
+    found = design(laws, need, "a", samples=256)
+    assert not found.feasible and found.bound == 1.0
+    assert list(found.point.values()) == pytest.approx(best, abs=0.1)
+    careful = design(laws, need, "a", confidence=0.95, samples=256)
+    assert careful.bound == 1.0 and careful.mean["p"] == pytest.approx(found.mean["p"], rel=0.02)
+    box = {"angle": (0.0, 1.0)}
+    x = sample_points(box, 60, seed=1)
+    e = np.random.default_rng(0).standard_normal(60)
+    y = 0.05 + 0.25 * x[:, 0] + 0.03 * np.exp(-1.3 * x[:, 0]) * e
+    one = fit_laws(box, x, {"E2": y})
+    index = [(one.mean([a])["E2"][0] - 0.6) / one.scatter([a])["E2"][0] for a in (0.0, 1.0)]
+    assert index[0] > index[1]
+    for confidence in (None, 0.95):
+        found = design(one, Requirement("E2", at_least=0.6), "angle", confidence=confidence,
+                       samples=256)  # fmt: skip
+        assert found.point["angle"] == pytest.approx(1.0) and not found.feasible
+
+
 def _volume_of_a_mean(point, seed):
     """The mean of ``n`` independent cells whose law depends on ``a``: a top-level function,
     for other processes."""

@@ -563,9 +563,19 @@ class PropertyLaws:
 
         ``confidence``: None, that of the fitted laws; between 0 and 1, its quantile over the
         errors of these laws, taken from ``draws`` Sobol points, the same at every point."""
+        return self._judged(points, requirements, volume, confidence, draws)[0]
+
+    def _judged(self, points, requirements, volume, confidence, draws=512) -> np.ndarray:
+        """The probability of :meth:`failure`, then the least mean margin of the requirements,
+        each in its standard deviations at the middle of the box, with the same confidence:
+        where all points are sure to fail, it still tells which is the nearest to them."""
         t = self._scaled(points)
         a, b = self._half_spaces(requirements)
         ratio = 1.0 if volume is None else float(volume) / self.volume
+        root = linalg.cholesky(self.correlation, lower=True)
+        middle = np.full((1, t.shape[1]), 0.5)
+        one = np.exp([law.scatter(middle, ratio)[0][0] for law in self.laws.values()])
+        one = np.sqrt((((a * one) @ root) ** 2).sum(axis=-1))  # of each margin, at the middle
         fits = [law.mean(t) for law in self.laws.values()]
         noises = [law.scatter(t, ratio) for law in self.laws.values()]
         mean = np.stack([m for m, _ in fits], axis=-1)[None]
@@ -576,8 +586,17 @@ class PropertyLaws:
             e1, e2 = self._errors(int(draws))
             mean = mean + e1[:, None, :] * np.stack([e for _, e in fits], axis=-1)[None]
             logs = logs + e2[:, None, :] * np.stack([e for _, e in noises], axis=-1)[None]
-        p = self._union(mean, np.exp(logs), a, b)
-        return p[0] if confidence is None else np.quantile(p, confidence, axis=0)
+        scaled = (a[None, None] * np.exp(logs)[..., None, :]) @ root  # (draws, points, k, m)
+        sd = np.sqrt((scaled * scaled).sum(axis=-1))
+        margins = mean @ a.T - b
+        unit = scaled / sd[..., None]
+        p = union_probability(margins / sd, unit @ np.swapaxes(unit, -1, -2))
+        near = (margins / one).min(axis=-1)
+        if confidence is None:
+            return np.stack([p[0], near[0]])
+        return np.stack(
+            [np.quantile(p, confidence, axis=0), np.quantile(near, 1.0 - confidence, axis=0)]
+        )
 
     def _errors(self, draws: int) -> tuple[np.ndarray, np.ndarray]:
         """Standard normal errors of the means, correlated as the scatters, and of the
@@ -588,14 +607,6 @@ class PropertyLaws:
         r1 = linalg.cholesky(self.correlation, lower=True)
         r2 = linalg.cholesky(self.correlation**2 + 1e-9 * np.eye(m), lower=True)
         return e[:, :m] @ r1.T, e[:, m:] @ r2.T
-
-    def _union(self, mean, sigma, a, b) -> np.ndarray:
-        scaled = a[None, None] * sigma[..., None, :]  # (draws, points, k, m)
-        half = scaled @ linalg.cholesky(self.correlation, lower=True)
-        sd = np.sqrt((half * half).sum(axis=-1))
-        beta = (mean @ a.T - b) / sd
-        unit = half / sd[..., None]
-        return union_probability(beta, unit @ np.swapaxes(unit, -1, -2))
 
     def reliable_volume(self, point, requirements, target: float, *,
                         confidence: float | None = None,
@@ -766,8 +777,9 @@ class ReliableDesign:
     """The parameters found (``point``), their ``cost``, the probability of failure of the
     fitted laws (``probability``) and the one held below the ``target`` (``bound``: its
     quantile of ``confidence``, or the same), whether it is (``feasible``; otherwise the
-    point is the least likely to fail), the ``volume`` of the realizations, and the mean and
-    scatter of the properties there."""
+    point is the least likely to fail or, where all are sure to, the one whose mean is the
+    nearest to the requirements), the ``volume`` of the realizations, and the mean and
+    scatter of the properties there, for this volume."""
 
     point: dict[str, float]
     cost: float
@@ -821,43 +833,41 @@ def design(
 
     def judge(u):
         x = b[:, 0] + (b[:, 1] - b[:, 0]) * u
-        p = np.concatenate([
-            laws.failure(x[i : i + 256], requirements, volume=volume, confidence=confidence)
-            for i in range(0, len(x), 256)
-        ])  # fmt: skip
-        return price(x), p
+        return np.vstack([price(x), laws._judged(x, requirements, volume, confidence)])
 
-    def rank(c, p):
-        """The feasible by their cost, then the others by their probability."""
+    def best(v):
+        """The first four: the feasible by their cost, then the others by their probability
+        and, where it is the same, by the margins of their means."""
+        c, p, near = v
         ok = p <= target
-        return np.lexsort((np.where(ok, c, p), ~ok))
+        return np.lexsort((np.where(ok, 0.0, -near), np.where(ok, c, p), ~ok))[:4]
 
     d = len(b)
     u = qmc.Sobol(d=d, scramble=False).random_base2(max(4, math.ceil(math.log2(samples))))
     if d <= 8:  # the corners too
         u = np.vstack([u, np.array(np.meshgrid(*[[0.0, 1.0]] * d)).reshape(d, -1).T])
-    c, p = judge(u)
-    first = rank(c, p)[:4]
-    u, c, p = u[first], c[first], p[first]
+    v = judge(u)
+    first = best(v)
+    u, v = u[first], v[:, first]
     cloud = 2.0 * qmc.Sobol(d=d, scramble=False).random_base2(6) - 1.0
     half = 2.0 / samples ** (1.0 / d)
     for _ in range(int(rounds)):
         near = np.clip(u[:, None, :] + half * cloud[None], 0.0, 1.0).reshape(-1, d)
-        cn, pn = judge(near)
-        u, c, p = np.vstack([u, near]), np.r_[c, cn], np.r_[p, pn]
-        kept = rank(c, p)[:4]
-        u, c, p = u[kept], c[kept], p[kept]
+        u, v = np.vstack([u, near]), np.hstack([v, judge(near)])
+        kept = best(v)
+        u, v = u[kept], v[:, kept]
         half *= 0.5
     x = b[:, 0] + (b[:, 1] - b[:, 0]) * u[0]
+    c, p, _ = v[:, 0]
     size = laws.volume if volume is None else float(volume)
     return ReliableDesign(
         point=dict(zip(names, map(float, x), strict=True)),
-        cost=float(c[0]),
+        cost=float(c),
         probability=float(laws.failure(x, requirements, volume=size)[0]),
-        bound=float(p[0]),
+        bound=float(p),
         target=float(target),
         confidence=confidence,
-        feasible=bool(p[0] <= target),
+        feasible=bool(p <= target),
         volume=size,
         mean={k: float(v[0]) for k, v in laws.mean(x, size).items()},
         scatter={k: float(v[0]) for k, v in laws.scatter(x, size).items()},
