@@ -779,6 +779,7 @@ def homogenize(
     composite (:mod:`morphogen.homogenization.interaction`): its stiffness (``tensor``), the
     ``sum`` of those of the phases ``alone``, and along each axis the Young's modulus ``E1``, that
     of each phase (``E1_<phase>``), their sum ``E1_sum`` and the gain ``E1_gain`` on it (%).
+    Two phases that are not void at least, under ``periodic`` and ``kubc`` conditions.
 
     ``interfaces`` (a tetrahedral mesh; the linear properties of elasticity and of the
     transport phenomena, and the ``loadings``): the phases are not bonded but tied by springs,
@@ -786,7 +787,6 @@ def homogenize(
     an :class:`~morphogen.homogenization.interfaces.Interface`, a mapping of its parameters
     ``normal``, ``tangential`` and ``resistance``, or of pairs of phases to them. Interfaces
     that break along the ``paths`` are those of ``nonlinear["interfaces"]``.
-    Two phases that are not void at least, under ``periodic`` and ``kubc`` conditions.
 
     A triangular mesh of the plane (:class:`~morphogen.mesh.triangles.TriMesh`) is solved
     by the finite elements of the plane (:mod:`morphogen.homogenization.plane`; ``kubc``,
