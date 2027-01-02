@@ -1567,6 +1567,8 @@ def synergy(p: dict, ctx) -> dict:
                 row[f"ratio to {name}, low"] = 10.0**gain.low
                 row[f"ratio to {name}, high"] = float(np.power(10.0, gain.high))
         if test.index is not None:
+            if test.bound:  # (the fillers alone stop short of the value of the hybrid)
+                row["index is"] = test.bound
             row |= {"interaction index": test.index.value, "index, low": test.index.low,
                     "index, high": test.index.high}  # fmt: skip
         rows.append(row)

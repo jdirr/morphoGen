@@ -372,6 +372,7 @@ def test_tools_of_measured_composites(tmp_path):
             for r in out["tables"][0]["rows"]]  # fmt: skip
     assert [r["verdict"] for r in rows] == ["synergy", "undetermined"]
     assert rows[0]["ratio to a alone"] == pytest.approx(10.0, rel=0.02)
+    assert rows[0]["index is"] == "at most" and rows[0]["interaction index"] == 1.0
     table = "sample;spacing;ohm\nA;1;3\nA;1;3,1\nA;2;4\nA;2;4,1\n"
     out = _run(session, "electrodes", {"table": table, "section": 2.0})
     parts = {r[1]: r[2] for r in out["tables"][0]["rows"]}
