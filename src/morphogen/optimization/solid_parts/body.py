@@ -8,8 +8,10 @@ into a slope ``1/R``, so that a density ``δ`` away from the level of the design
 its boundary. Each voxel keeps its side, at 0.35 to 0.7 of a voxel from the boundary
 (:data:`NEAR`), which then crosses between a third and two thirds of the way from one centre to
 the next: smoother than the faces of the voxels, and a web of a single voxel stays a web. The level
-of this distance is the one that gives the part the volume of the design. The zones then have their
-own shapes, not those of their voxels: a bore is a cylinder again.
+of this distance is the one that gives the part the volume of the design, moved by half the least
+distance at most: every voxel stays on its side, even where the bores are much smaller or larger
+than their voxels. The zones have their own shapes, not those of their voxels: a bore is a cylinder
+again.
 
 **The mesh** (:meth:`DesignBody.mesh`), of 10-node tetrahedra, follows this function and the sharp
 edges where the zones meet the design and one another (:func:`morphogen.mesh.conforming.
@@ -71,7 +73,8 @@ class DesignBody(Microstructure):
             voids = [k for k, z in enumerate(part.zones) if not z.material]
             field[~inside & ~np.isin(part.zone, voids)] = -NEAR[1] * edge
         self._field = field
-        self._level = self._fitted()
+        most = 0.5 * NEAR[0] * edge  # so that the centre of every voxel stays on its side
+        self._level = float(np.clip(self._fitted(), -most, most))
 
     # -- the function ------------------------------------------------------------------------
 
@@ -274,13 +277,15 @@ class DesignBody(Microstructure):
         """The zone of each boundary face, from 1 (0: the design, or the box): the leaf of the
         tree that it was cut from, or else the zone whose boundary holds its corners."""
         if mesh.leaf_names is not None:
+            if not len(mesh.faces):  # nothing was cut in the box
+                return np.zeros(len(faces), dtype=np.int64)
             zones = np.array([int(n.split("/")[0]) + 1 if "/" in n else 0 for n in mesh.leaf_names])
             n = mesh.n_nodes
             weights = np.array([n * n, n, 1], dtype=np.int64)
             keys = np.sort(mesh.faces[:, :3], axis=1).astype(np.int64) @ weights
             order = np.argsort(keys)
             wanted = np.sort(faces, axis=1).astype(np.int64) @ weights
-            place = np.minimum(np.searchsorted(keys[order], wanted), max(len(keys) - 1, 0))
+            place = np.minimum(np.searchsorted(keys[order], wanted), len(keys) - 1)
             found = keys[order][place] == wanted
             return np.where(found, zones[mesh.face_leaves[order][place]], 0)
         points = mesh.nodes[faces].reshape(-1, 3)

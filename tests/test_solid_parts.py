@@ -1246,6 +1246,51 @@ def mesher(request):
     return request.param
 
 
+@pytest.mark.parametrize("unit", [1.0, 1e-3, 1e3])
+def test_the_body_of_a_block_keeps_its_volume_in_any_unit(unit, mesher):
+    # a bore of 8 voxels of area on 12 voxels: the body has more than the volume of the voxels
+    part = SolidPart([12 * unit, 8 * unit, 2 * unit], (12, 8, 2), [
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "force", "plane": {"x": "max"}, "value": [0, 0, 1]},
+    ], young=1.0, poisson=0.3, zones=[{"type": "void", "name": "bore", "cylinder": {
+        "center": [6 * unit, 4 * unit, 0], "axis": "z", "radius": 1.6 * unit}}])  # fmt: skip
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0}))
+    assert design.layout.sum() == 2 * (96 - 12)
+    mesh = design.body.mesh(unit, 1, mesher=mesher)
+    exact = 2 * (96 - np.pi * 1.6**2) * unit**3
+    assert np.abs(mesh.mesh.volumes()).sum() == pytest.approx(exact, rel=5e-3)
+    assert mesh.mesh.nodes.max(axis=0) == pytest.approx(part.size)
+
+
+def test_every_voxel_of_a_design_stays_on_its_side_of_the_body():
+    bores = {f"b{x}{y}": {"center": [x, y, 0], "axis": "z", "radius": 1.6}
+             for x in (4, 12, 20) for y in (4, 12)}  # fmt: skip
+    part = SolidPart((24, 16, 1), (24, 16, 1), [
+        {"type": "fixed", "names": ["b44", "b412", "b124"]},
+        {"type": "force", "names": ["b1212", "b204", "b2012"], "value": [0, 1, 0]},
+    ], young=1.0, poisson=0.3,
+       zones=[{"type": "void", "name": k, "cylinder": c} for k, c in bores.items()])  # fmt: skip
+    design = SolidPartOptimization(part, limits={"volume_fraction": 0.7}, iterations=40).run()
+    held = design.body.contains(part.centres().reshape(-1, 3)).reshape(part.shape)
+    assert np.array_equal(held[part.inside], design.layout[part.inside])
+
+
+def test_the_mesh_of_a_design_that_fills_its_box():
+    from morphogen.mesh.conforming import has_mmg
+
+    if not has_mmg():
+        pytest.skip("MMG")
+    part = SolidPart((6, 4, 3), (6, 4, 3), [
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "force", "plane": {"x": "max"}, "value": [0, 0, 1]},
+    ], young=1.0, poisson=0.3,
+       zones=[{"type": "solid", "box": [[0, 0, 0], [3, 4, 3]]}])  # fmt: skip
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0}))
+    mesh = design.body.mesh(order=1, mesher="mmg")  # nothing to cut: no face with a label
+    assert np.abs(mesh.mesh.volumes()).sum() == pytest.approx(72.0)
+    assert mesh.body.area == pytest.approx(108.0)
+
+
 def test_the_cad_body_has_the_true_bores_seats_and_planes(tmp_path):
     from morphogen.mesh.conforming import has_mmg
 
