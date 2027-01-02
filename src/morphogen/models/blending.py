@@ -176,8 +176,8 @@ class BlendedStructure(Microstructure):
         return out
 
     def grid_fields(self, grid: Grid) -> tuple[np.ndarray, list[np.ndarray], np.ndarray]:
-        """At the centres of the voxels of a grid: the weights of the models, (models,
-        *shape), their bounded functions and the function of the blend."""
+        """At the centres of the voxels of a grid: the weights of the models (an array
+        of one grid for each), their bounded functions and the function of the blend."""
         weights, functions = self._grid_weights(grid), self._grid_functions(grid)
         return weights, functions, self._blend(weights, functions)
 

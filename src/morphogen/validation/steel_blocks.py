@@ -30,7 +30,6 @@ from morphogen.domain import Domain
 from morphogen.models.tpms import TPMS
 
 if TYPE_CHECKING:
-    from morphogen.homogenization.paths import PathResult
     from morphogen.models.base import Microstructure
 
 __all__ = [
@@ -155,13 +154,14 @@ def crush(
     size: float = 0.7,
     steel=None,
     monitor=None,
-) -> PathResult:
+):
     """The Schwarz P of a relative ``density`` crushed along ``z`` up to a nominal
     ``compression``: an eighth of its cell meshed by quadratic tetrahedra of ``size`` (mm), in
-    finite strains, the planes of symmetry kept flat, the lateral stresses zero, or, ``held`` by
-    stiffer cells around it, the lateral strains zero. ``steel``:
-    the :class:`~morphogen.homogenization.Material` (:data:`STEEL` by default). No contact: the
-    walls do not meet up to 0.6 at the density weighed (the theory notes say how this was seen)."""
+    finite strains, the planes of symmetry kept flat, the lateral stresses zero, or, ``held``, the
+    lateral strains zero, as between layers that do not yield. Returns the
+    :class:`~morphogen.homogenization.paths.PathResult`. ``steel``: the
+    :class:`~morphogen.homogenization.Material` (:data:`STEEL` by default). No contact: the walls
+    do not meet up to 0.6 at the density weighed (the theory notes say how this was seen)."""
     from morphogen.homogenization import Material, NonlinearFEProblem
     from morphogen.mesh import conforming_mesh
 
