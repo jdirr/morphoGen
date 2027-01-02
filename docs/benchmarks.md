@@ -472,7 +472,9 @@ What these scores say:
   pieces, such as the hard spheres.
 * **A curve says more than a number.** The four Minkowski densities recognize 65 % of the
   volumes, the three Betti numbers 60 %. Followed while the solid is eroded and dilated, the
-  same measures recognize 95 to 99 %.
+  same measures recognize 95 to 99 %. The curve of the Euler characteristic is a known descriptor
+  of images and fields (Smith & Zavala 2021), and one pass over them is enough to count it (Laky &
+  Zavala 2024, after others: [theory notes](theory.md) §441).
 * **Noise separates the best ones.** With one voxel in a hundred wrong, the lineal path and
   the persistence images still recognize 95 %. The granulometry and the curves of the eroded and
   dilated solid fall to 72 to 87 %, since an erosion opens a hole around each wrong voxel.
@@ -543,7 +545,7 @@ Datasets left aside:
 ## Checks against the literature
 
 The papers and books below were read to check morphoGen's models and methods against the
-literature (December 2026). What each checks, and what came of it:
+literature (December 2026 and January 2027). What each checks, and what came of it:
 
 | Reference | What it checks | Result |
 |---|---|---|
@@ -598,6 +600,8 @@ literature (December 2026). What each checks, and what came of it:
 | Arns et al. (2001, 2002, 2004, 2005), Adler et al. (1990), Thovert et al. (2001) | the formation factor, permeability and moduli of Fontainebleau sandstones against their porosity; Gaussian and grain models of them | their values extrapolated to the continuum in `validation.digital_rocks.arns` (33.9, 23.9 and 25.8 GPa at a porosity of 0.147), against 29.4 to 32.5, 24.15 and 26.41 GPa for the benchmark's image on voxels of 7.5 µm ([theory notes](theory.md) §232) |
 | Arns, Knackstedt & Mecke (2004) | a model matched to an image by the Minkowski functionals of the phase eroded and dilated | the same curves in `parallel_sets`, in one pass, and that of the Euler characteristic in the identification of models; as in the paper, those of the surface and of the curvature tell the structures of the [benchmark of descriptors](#descriptors-of-random-structures) apart as well as it does ([theory notes](theory.md) §441, §443) |
 | Vogel, Weller & Schlüter (2010) | the Minkowski functionals of the pores of soils opened by balls of growing diameter | the same functions from `minkowski_curves` of the local thickness ([measures](measures.md#the-curves-of-a-phase-eroded-and-dilated)); their warning on objects smaller than 5 voxels quoted ([theory notes](theory.md) §441) |
+| Smith & Zavala (2021) | the Euler characteristic of an image or a field over its levels as a descriptor: which of two gases a liquid crystal met, found for 95 ± 6 % of simulated micrographs, against 68 ± 7 % from their Fourier spectra | the same order in the [benchmark of descriptors](#descriptors-of-random-structures): the Euler curve recognizes 95.2 % of the volumes, the covariance 61.5 % ([theory notes](theory.md) §443) |
+| Heiss & Wagner (2017), Laky & Zavala (2024) | the Euler characteristic of an image at all its levels in one pass; the second with the perimeter, the area and the volume, from the 22 arrangements of the voxels around a corner of the grid | one pass in `parallel_sets` and `minkowski_curves` too, over the cells of the sets; the contributions in the table of the 22 arrangements add up to the Euler characteristics and the volumes that morphoGen counts, on 264 sets cut from periodic volumes ([theory notes](theory.md) §441) |
 | Coker, Torquato & Dunsmuir (1996) | the Exxon tomogram of a Fontainebleau sandstone (7.5 µm) and the measurements of its specimen | `validation.digital_rocks.SPECIMEN`: a porosity of 0.1484, a formation factor of 37.7 and a permeability of 1.3 µm² (Schwartz et al. 1994); the image of the benchmark is probably a square cut from that tomogram |
 | Lindquist, Venkatarangan, Dunsmuir & Wong (2000) | the pore and throat sizes of Fontainebleau sandstones along the medial axis of their pores (images of 5.7 µm of four blocks, those of Arns et al.) | reference values in `validation.digital_rocks.LINDQUIST`, not compared: morphoGen extracts no pore network, and the images are not the benchmark's tomogram (near a porosity of 0.147: a coordination number of about 3.55, channels of 157 µm, throats of 22 µm); its Table 7, labelled ln, holds the log10 of volumes in mm³ |
 | Soden, Hinton & Kaddour (1998), *Compos. Sci. Technol.* 58, 1011–1022 and 1225–1254 | the laminae, lay-ups and loads of the World-Wide Failure Exercise | its four laminae in the catalog of plies (Table 1), its six laminates and fourteen cases in `laminates.wwfe`; cases 7 and 10 loaded at σy : σx = 1 : 0, as the text and the later paper have them, where Table 11 prints 0/1 |

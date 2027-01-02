@@ -44794,6 +44794,9 @@ calls here: the voxels whose local thickness (`local_thickness`) exceeds a diame
 wider balls keep, and `minkowski_curves` of this map gives the four functionals of each of these
 sets.
 
+Smith & Zavala (2021) follow the Euler characteristic alone over the levels of images, fields,
+graphs and clouds of points, and use the curve as a descriptor of each (§443).
+
 **The sets.** `d` is the signed distance of §312, below zero in the phase. The phase dilated by
 a ball of radius `r` is `{d ≤ r}`; eroded by a ball of radius `ρ`, it is `{d < −ρ}`, found on
 the curves at `r = −ρ`; at `r = 0` it is the phase. These are the sets of `dilation` and
@@ -44827,6 +44830,14 @@ excursion sets of a grey-level image (`minkowski_curves`, §39) are now counted 
 The cells enter as in persistent homology (§312), whose Betti numbers have this `χ` as their
 alternating sum. Persistence also says which feature closes which, at a higher cost; the
 curve does not need it.
+
+Such a pass is known for the Euler characteristic. Snidaro & Foresti (2003) count it so in
+pictures cut at every grey level, and Heiss & Wagner (2017) in images of any dimension, each voxel
+adding at its level the faces, edges and corners that no earlier one has. Laky & Zavala (2024)
+count the arrangements of the voxels around each corner of the grid, of 22 kinds in a volume, and
+find in the same pass the perimeter, the area and the volume. Their sets are 26-connected: in a
+periodic volume, the Euler characteristic of such a set is that of its complement, counted here as
+6-connected.
 
 **Exact distances around a periodic box** (`kernels.distances`). The square of the distance to
 the nearest voxel of a set is found one axis after the other: read on each line along the
@@ -45237,6 +45248,12 @@ characteristic recognize 96.8, 97.7 and 95.2 % of the volumes, nearly as many as
 (98.8 %). Arns, Knackstedt & Mecke (2004) found the same on models cut from Gaussian fields, and
 concluded that micrographs can serve. On the sections, the curves of the surface and of the Euler
 characteristic recognize 94.5 and 93.8 %.
+
+**The Euler curve and the spectrum.** Smith & Zavala (2021) classify simulated micrographs of
+liquid crystals by the curve of the Euler characteristic over the levels of one of their colour
+channels. A linear classifier finds which of two gases the crystal met for 95 ± 6 % of them,
+against 68 ± 7 % from their Fourier spectra. Here too the covariance, the Fourier transform of the
+power spectrum, stays behind the curve: 61.5 % of the volumes, against 95.2 %.
 
 **The cluster functions.** Of all the two-point functions from which Jiao et al. (2009)
 reconstructed textures, the cluster function gave the most faithful copies, and they rank it above
@@ -48779,6 +48796,15 @@ See [specification.md](specification.md#14-references). In addition:
   structures by parallel sets and integral geometric measures. *Colloids Surf. A* 241, 351–372.
 * Vogel, H.-J., Weller, U., Schlüter, S. (2010). Quantification of soil structure based on
   Minkowski functions. *Comput. Geosci.* 36, 1236–1245.
+* Smith, A., Zavala, V. M. (2021). The Euler characteristic: a general topological descriptor for
+  complex data. *Comput. Chem. Eng.* 154, 107463; arXiv:2103.03144.
+* Laky, D. J., Zavala, V. M. (2024). A fast and scalable computational topology framework for the
+  Euler characteristic. *Digital Discovery* 3, 392–409; arXiv:2311.11740.
+* Heiss, T., Wagner, H. (2017). Streaming algorithm for Euler characteristic curves of
+  multidimensional images. In *Computer Analysis of Images and Patterns*, Lecture Notes in Computer
+  Science, Springer, 397–409; arXiv:1705.02045.
+* Snidaro, L., Foresti, G. L. (2003). Real-time thresholding with Euler numbers. *Pattern Recognit.
+  Lett.* 24, 1533–1544 (not read).
 * Felzenszwalb, P. F., Huttenlocher, D. P. (2012). Distance transforms of sampled functions.
   *Theory of Computing* 8, 415–428.
 * Myllymäki, M., Mrkvička, T. (2024). GET: Global envelopes in R. *J. Stat. Softw.* 111(3), 1–40.
