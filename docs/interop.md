@@ -509,7 +509,9 @@ write_design(design, "shape.step")
 ```
 
 `limits={"frequency": floor, "stress": problem.allowed_stress}` designs it for its yield too, with
-`loads=True`, and in a configuration `limits: {stress: allowed}`.
+`loads=True`, and in a configuration `limits: {stress: allowed}`. The configuration leaves out the
+stresses that the rules leave out, closer to a bore than 0.15 of its diameter; here `apart` gives this
+distance, one voxel by default.
 
 Nothing in the optimization asks for one piece. Where each screw sits beside a bore of the component, as
 in A29, the material gathers in as many separate tabs, while the challenge wants every bolt connected

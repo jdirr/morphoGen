@@ -45867,8 +45867,8 @@ overstressed ones instead, layer after layer, until the limits are met.
 
 **What is held.** Along the edge of a held face the stress of elasticity has no bound: the finer the
 mesh, the higher. The points closer to one than a distance `apart` are left out, on the voxels as on
-the smooth body. The part to design of NASA's challenge takes 0.15 of the diameter of the bolts, as its
-rules do.
+the smooth body: the largest side of a voxel when none is given, and 0.15 of the diameter of the
+smallest held bore with `stress: allowed` for a part of NASA's challenge, as its rules do.
 
 **The smooth body has the last word.** Voxels do not see the corners where members meet. When these
 are three voxels wide or more the body passes the limit by 5 to 10 %; when they are one or two wide,
