@@ -158,6 +158,21 @@ def test_units_of_the_files(parts):
         cad.read_cad(folder / "two.brep", unit="furlong")
 
 
+def test_the_cad_kernel_stays_in_millimetres(parts, tmp_path):
+    """OpenCascade keeps the unit of its last file for the whole process: after a file read in
+    metres, a box that gmsh alone writes has the size given, not a thousand times it."""
+    assert cad.read_cad(parts["box"], unit="m").volume == pytest.approx(6000.0e-9, rel=1e-12)
+    gmsh.initialize(readConfigFiles=False, interruptible=False)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        gmsh.model.occ.addBox(0, 0, 0, 1, 2, 3)
+        gmsh.model.occ.synchronize()
+        gmsh.write(str(tmp_path / "next.step"))
+    finally:
+        gmsh.finalize()
+    assert cad.read_cad(tmp_path / "next.step", unit="mm").volume == pytest.approx(6.0, rel=1e-12)
+
+
 def test_named_solids_share_their_contact_and_mesh_conformingly(parts):
     """Two boxes that touch, named in the STEP file: their names kept, their contact a face
     between them (not in the envelope), their tetrahedra conforming across it."""

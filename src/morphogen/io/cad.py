@@ -425,8 +425,8 @@ def _session(name: str = "morphogen_part"):
 
 
 def _step_controller(session: _Session) -> None:
-    """The STEP reader of OpenCascade initialized (it defines the target unit that the
-    IGES reader takes): a small STEP file of morphoGen read once."""
+    """OpenCascade in millimetres, as it starts, and its STEP reader initialized (it defines the
+    target unit that the IGES reader takes): a small STEP file of morphoGen read once."""
     from morphogen.io.printing import write_step
 
     gmsh = session.gmsh
@@ -467,6 +467,9 @@ def _import(session: _Session, path: Path, code: str) -> list:
             except Exception as again:
                 exc = again
         raise ValueError(f"{path.name}: the CAD kernel cannot read it ({exc})") from None
+    finally:
+        if code not in ("", "MM"):  # a unit that it would keep for the files of others too
+            _step_controller(session)
 
 
 # -- the solids of a file -----------------------------------------------------------------------
