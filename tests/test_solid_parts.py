@@ -2,6 +2,7 @@
 sensitivities against finite differences, the bounds against every design of small grids, and the
 smooth body against a CAD part."""
 
+import dataclasses
 import itertools
 import json
 import warnings
@@ -329,6 +330,51 @@ def test_a_pocket_that_nothing_holds_is_left_out():
         cantilever(conditions=[held, {"type": "pressure", **above, "value": 1.0}], zones=[wall])
 
 
+def turned_box(edges, centre):
+    """The closed surface of a box turned about its centre, as that of a solid of a CAD file."""
+    from scipy.stats import special_ortho_group
+
+    from morphogen.mesh.surface import SurfaceMesh
+
+    corners = (CORNERS - 0.5) * edges @ special_ortho_group.rvs(3, random_state=1).T + centre
+    faces = [[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1],
+             [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]]  # fmt: skip
+    return SurfaceMesh(corners, np.array(faces))
+
+
+@pytest.mark.parametrize("shapes, area, close", [
+    ([(False, {"cylinder": {"center": [12, 12, 0], "radius": 6}})], 2 * np.pi * 6 * 24, 0.01),
+    ([(False, {"sphere": {"center": [12.3, 12.1, 11.8], "radius": 7}})], 4 * np.pi * 7**2, 0.01),
+    ([(False, {"beyond": {"point": [0, 18, 0], "normal": [1, 2, 0]}})], 24 * np.hypot(24, 12),
+     0.02),
+    ([(False, {"solid": turned_box([11, 9, 8], [12, 12, 12])})], 2 * (99 + 88 + 72), 0.05),
+    # a boss that stands 8 out of a face, its side and its two ends
+    ([(False, {"box": [[-1, -1, 12], [25, 25, 25]]}),
+      (True, {"cylinder": {"center": [12, 12, 0], "radius": 5, "from": 0, "to": 20}})],
+     2 * np.pi * 5 * 8 + 2 * np.pi * 5**2, 0.015),
+    # along the axes, the faces of the voxels: 16 x 14 x 13 of them, whose centres are in the box
+    ([(False, {"box": [[7.6, 7.6, 7.6], [15.3, 14.6, 15.4]]})],
+     2 * (8.0 * 7.0 + 8.0 * 7.8 + 7.0 * 7.8), 1e-9),
+])  # fmt: skip
+def test_a_traction_acts_on_the_area_of_the_surface_not_on_that_of_its_stairs(shapes, area, close):
+    zones = [Zone(solid, shape, f"z{k}") for k, (solid, shape) in enumerate(shapes)]
+    part = SolidPart((24, 24, 24), (48, 48, 40), [
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "traction", "names": [zones[-1].name], "value": [1.0, 0, -2.0]},
+    ], young=1.0, poisson=0.3, zones=zones)  # fmt: skip
+    assert part.forces[..., 0].sum(axis=0) == pytest.approx([area, 0, -2 * area], rel=close)
+
+
+def test_a_traction_on_a_mask_of_voxels_acts_on_their_stairs():
+    """No zone draws the surface, whose faces across an axis are as large as the base."""
+    steps = np.add(*np.mgrid[:12, :12, :12][1:]) < 15
+    part = cantilever((12, 12, 12), (6.0, 6.0, 6.0), mask=steps, conditions=[
+        {"type": "fixed", "box": [[0, 0, 0], [6, 6, 0]]},
+        {"type": "traction", "normal": [0, 0, 1], "value": [0, 0, 1.0]},
+    ])  # fmt: skip
+    assert part.forces[..., 0].sum(axis=0) == pytest.approx([0, 0, 6.0 * 6.0])
+
+
 # -- the sensitivities ----------------------------------------------------------------------------
 
 
@@ -598,6 +644,15 @@ def whole(o):
     density = layout.astype(float)
     return SolidPartDesign(o, layout, density, density, 0.5, o.solved(layout), history={},
                            iterations=0, converged=True, time_s=0.0)  # fmt: skip
+
+
+@pytest.fixture(params=["mmg", "stuffing"])
+def mesher(request):
+    from morphogen.mesh.conforming import has_mmg
+
+    if request.param == "mmg" and not has_mmg():
+        pytest.skip("MMG")
+    return request.param
 
 
 def test_the_cad_body_has_the_true_bores_seats_and_planes(tmp_path):
@@ -1081,6 +1136,14 @@ def test_a_design_kept_in_the_volume_of_a_cad_file(tmp_path):
     x = part.centres()
     inside = np.all((x > 0) & (x < [20, 10, 4]), axis=-1)
     assert np.array_equal(part.inside, inside & (np.hypot(x[..., 0] - 14, x[..., 1] - 5) > 3))
+    # one layer of voxels, of which only the bore draws a surface beside the sides of the box
+    flat = SolidPart((20, 10, 4), (20, 10, 1), [
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "pressure", "names": ["space"], "value": 1.0},
+    ], young=1.0, poisson=0.3, zones=[dataclasses.replace(zones[0], name="space")])  # fmt: skip
+    assert np.array_equal(flat.inside[..., 0], part.inside[:20, 2:12, 2])
+    loaded = np.linalg.norm(flat.nodes[np.any(flat.forces[..., 0], axis=1), :2] - [14, 5], axis=1)
+    assert loaded.size and np.all(abs(loaded - 3) < 1)
 
 
 def test_the_solids_of_a_cad_file_that_touch_are_all_seen(tmp_path):

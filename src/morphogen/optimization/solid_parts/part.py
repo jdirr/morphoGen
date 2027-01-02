@@ -15,15 +15,17 @@ distance to another along its axis), what lies beyond a plane (``beyond``), the 
 ``file``, or all that is ``outside`` of them (a void one then leaves the design the volume that the
 file draws).
 
-**The conditions** are those of :mod:`morphogen.structures.conditions`, on the faces of the
-voxels between the part and what is not it: selected by a ``plane``, a ``box``, a ``sphere``, a
-``normal``, or by the ``names`` of zones (the faces that a void zone leaves in the part, or
-those of a solid zone). ``fixed`` holds; ``force``, ``traction``, ``pressure`` and ``gravity``
-load; ``mass`` is carried, joined as in :mod:`morphogen.structures.connections`. The voxels that
-bear a load or a mass are kept solid: there would be nothing to load otherwise. The loads may
-come in several ``cases``, each solved apart; those among the conditions act in all of them.
-Voxels that nothing joins to the supports, such as a pocket that an obstacle cuts off, are left
-out of the part (:attr:`SolidPart.loose` counts them).
+**The conditions** are those of :mod:`morphogen.structures.conditions`, on the faces of the voxels
+between the part and what is not it: selected by a ``plane``, a ``box``, a ``sphere``, a
+``normal``, or by the ``names`` of zones (the faces that a void zone leaves in the part, up to the
+sides of the box, or those of a solid zone). ``fixed`` holds; ``force``, ``traction``, ``pressure``
+and ``gravity`` load; ``mass`` is carried, joined as in :mod:`morphogen.structures.connections`. A
+``traction`` acts on the area of the bore or of the oblique face that a zone draws, not on that of
+its stairs of voxels (of a ``mask``, which draws none, these stairs are all that is known). The
+voxels that bear a load or a mass are kept solid: there would be nothing to load otherwise. The
+loads may come in several ``cases``, each solved apart; those among the conditions act in all of
+them. Voxels that nothing joins to the supports, such as a pocket that an obstacle cuts off, are
+left out of the part (:attr:`SolidPart.loose` counts them).
 
 **Units.** Any consistent ones: with MPa, mm and t/mm³, forces are in newtons, masses in tonnes
 and frequencies in hertz.
@@ -296,6 +298,13 @@ class SolidPart:
     # -- the grid ----------------------------------------------------------------------------
 
     @property
+    def edges(self) -> tuple[float, float]:
+        """The shortest and the longest edge of a voxel, along the axes of more than one (a plate of
+        one layer of voxels is as thick as they are)."""
+        along = [h for h, n in zip(self.spacing, self.shape, strict=True) if n > 1]
+        return min(along, default=max(self.spacing)), max(along, default=max(self.spacing))
+
+    @property
     def n_elements(self) -> int:
         return int(np.prod(self.shape))
 
@@ -338,6 +347,8 @@ class SolidPart:
         ``axis`` moved to the two sides of the box."""
         axes = [o + (np.arange(n + 2) - 0.5) * h
                 for n, h, o in zip(self.shape, self.spacing, self.origin, strict=True)]  # fmt: skip
+        if axis is not None:
+            axes[axis] = self.origin[axis] + np.array([0.0, self.size[axis]])
         return np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1)
 
     def centres(self) -> np.ndarray:
@@ -351,27 +362,34 @@ class SolidPart:
         return np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1).reshape(-1, 3)
 
     def _mark(self, mask) -> None:
-        """The voxels of the part (``inside``), those always ``solid``, and the zone of each
-        (-1: none)."""
+        """The voxels of the part (``inside``), those always ``solid``, and the ``zone`` of each
+        (-1: none); around them (``_zones``), the void zone that holds each side of the box, whose
+        surface is less than half a voxel below."""
         self.inside = np.ones(self.shape, dtype=bool) if mask is None else np.array(mask) > 0
         if self.inside.shape != self.shape:
             raise ValueError("mask: an image of the shape of the grid")
         self.solid = np.zeros(self.shape, dtype=bool)
-        self.zone = np.full(self.shape, -1, dtype=np.int64)
-        x = self.centres()
+        self._zones = np.full(np.add(self.shape, 2), -1, dtype=np.int64)
+        self.zone = self._zones[1:-1, 1:-1, 1:-1]
+        x, half = self._around(), 0.5 * np.array(self.spacing)
+        slack = PLANE_TOLERANCE * self.edges[1]  # (centres on the surface of a zone are in it)
         for k, z in enumerate(self.zones):
-            own = z.distance(x) <= 0.0
+            own = z.distance(x)[1:-1, 1:-1, 1:-1] <= 0.0
             self.zone[own] = k
             self.solid[own], self.inside[own] = z.material, z.material
+            for axis in range(3):
+                held = z.distance(self._around(axis)) < -slack
+                sides = (slice(None),) * axis + ([0, -1],)
+                self._zones[sides] = np.where(held, -1 if z.material else k, self._zones[sides])
         if not self.inside.any():
             raise ValueError("a part with a voxel at least")
 
     def _boundary(self) -> None:
         """The faces of the voxels between the part and what is not it: their nodes (k x 4), the
-        voxel and the zone behind each, their normals and areas."""
+        voxel and the zone behind each (see ``_mark``), their normals and areas. Those where a band
+        cuts the part are not among them."""
         strides = np.array([(self.shape[1] + 1) * (self.shape[2] + 1), self.shape[2] + 1, 1])
         padded = np.pad(self.inside | self._cut, 1)
-        zones = np.pad(self.zone, 1, constant_values=-1)
         inner = (slice(1, -1),) * 3
         faces, cells, behind, normals, areas = [], [], [], [], []
         across = np.array(list(itertools.product((0, 1), repeat=2)))
@@ -385,7 +403,7 @@ class SolidPart:
                 offsets[:, others] = across
                 faces.append((own[:, None, :] + offsets[None]) @ strides)
                 cells.append(own)
-                behind.append(np.roll(zones, 1 - 2 * side, axis=axis)[inner][tuple(own.T)])
+                behind.append(np.roll(self._zones, 1 - 2 * side, axis=axis)[inner][tuple(own.T)])
                 normal = np.zeros(3)
                 normal[axis] = 2 * side - 1
                 normals.append(np.broadcast_to(normal, own.shape))
@@ -393,6 +411,11 @@ class SolidPart:
         self.faces, self.face_cells = np.concatenate(faces), np.concatenate(cells)
         self._behind, self._normals = np.concatenate(behind), np.concatenate(normals)
         self._areas = np.concatenate(areas)
+
+    def _sides(self, chosen=slice(None)) -> np.ndarray:
+        """Which of some faces are on the sides of the box."""
+        beyond = self.face_cells[chosen] + self._normals[chosen]
+        return np.any((beyond < 0) | (beyond >= self.shape), axis=1)
 
     def _selected(self, condition: Condition) -> np.ndarray:
         """The faces that a condition acts on."""
@@ -430,6 +453,29 @@ class SolidPart:
             raise ValueError(f"{label}: the selection ({where.describe()}) holds no face of the "
                              "part (whole faces of its voxels)")  # fmt: skip
         return mask
+
+    def _drawn_areas(self, chosen) -> np.ndarray:
+        """The areas of the surfaces that faces stand for, which those of stairs pass: each times
+        the product of its normal with that of the surface, by which the distance to the side of
+        the zone between its two voxels changes from one to the other. Those that no zone draws
+        (the sides of the box, and the faces of a ``mask``) keep their areas."""
+        cells, normals = self.face_cells[chosen] + 1, self._normals[chosen].astype(int)
+        beyond, own = cells + normals, self._zones[tuple(cells.T)]  # (around the box too)
+        # the zone whose side is between two voxels is the last that holds one of them
+        last = np.maximum(np.where(self._sides(chosen), -1, own), self._behind[chosen])
+        x, out = self._around(), self._areas[chosen].copy()
+        for k in np.unique(last[last >= 0]):
+            at = np.flatnonzero(last == k)
+            held = (own[at] == k)[:, None]
+            there = tuple(np.where(held, cells[at], beyond[at]).T)
+            away = tuple(np.where(held, beyond[at], cells[at]).T)
+            sides = [side(x) for side in self.zones[k].sides().values()]
+            far = np.array([d[away] for d in sides])
+            change = far - np.array([d[there] for d in sides])
+            # (of several sides, the one that leaves the other voxel out the most)
+            change = change[far.argmax(axis=0), np.arange(len(at))]
+            out[at] *= change / (np.abs(normals[at]) @ self.spacing)
+        return out
 
     # -- the conditions ----------------------------------------------------------------------
 
@@ -554,6 +600,8 @@ class SolidPart:
             traction = np.broadcast_to(np.asarray(c.value, dtype=float), (len(nodes), 3))
             if c.kind == "force":
                 traction = traction / float(areas.sum())
+            else:
+                areas = self._drawn_areas(chosen)
         share = np.repeat((traction * areas[:, None] / 4.0)[:, None, :], 4, axis=1)
         np.add.at(self.forces[..., case], nodes, share)
 
