@@ -98,6 +98,20 @@ def test_stiff_corners(tiling, order):
     np.testing.assert_allclose(lame(frame_stiffness(beams).stiffness), expected, rtol=3e-3)
 
 
+def test_soft_edges_need_large_approximants():
+    """The springs of Kirkwood and Keating alone, on the tiles of Ammann and Beenker: a motion
+    of no mean strain in the infinite tiling has one in its approximants, whose bulk modulus
+    is zero. Soft edges hinder it, the softer the larger the approximant."""
+    ratios = []
+    for order in (2, 3, 4):
+        lam, mu = penrose_moduli(order, 0.0, 1.0, tiling="ammann_beenker")
+        assert lam + mu == pytest.approx(0.0, abs=1e-9) and mu > 0.5
+        lam, mu = penrose_moduli(order, 1e-4, 1.0, tiling="ammann_beenker")
+        ratios.append(lam / (lam + 2.0 * mu))
+    assert ratios[0] < -0.8 and ratios[0] < ratios[1] < ratios[2]
+    assert -0.03 < ratios[2] < 0.0
+
+
 def test_disks_whose_border_is_held():
     """The disks of the paper: above the infinite tiling, closer as they grow. Without edge
     springs, a dilatation of a disk is free (a ratio of -1) and its shear modulus falls with

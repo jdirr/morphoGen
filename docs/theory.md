@@ -45848,12 +45848,14 @@ radii of 11, 22, 44 and 88 edges).
 and Beenker, every approximant has a zero bulk modulus. Lengthening the edges at 0° and 90° and
 shortening those at ±45° changes no product $\mathbf r_{ij}\cdot\mathbf r_{ik}$; this motion has no
 mean strain in the infinite tiling, but a small one in an approximant, whose frequencies are
-rational. Any edge springs bring the ratio back near zero (-0.02 for $k_1 = 10^{-3}k_2$).
+rational. The larger the approximant, the softer the edge springs that are enough to hinder it: with
+$k_1 = 10^{-4}k_2$ the ratio is -0.83, -0.14, -0.023 and -0.019 at orders 2 to 5, the last one close to
+that of the infinite tiling. The limit $k_1 \to 0$ is to be taken after that of large approximants.
 
 *Checked* (`tests/test_penrose_springs.py`): the corners (four per rhombus, a full turn around each
 node); square tiles in closed form; the paper's four moduli to $4\times10^{-4}$ and its two
 lowest ratios; the closed form to $3\times10^{-3}$ on both tilings, by springs of both laws of the
-angle and by beams; the disks of the star and of the sun.
+angle and by beams; the disks of the star and of the sun; the trap above, at orders 2 to 4.
 
 ## References
 
