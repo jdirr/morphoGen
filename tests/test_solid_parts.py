@@ -1595,6 +1595,118 @@ def test_a_plane_takes_what_is_left_flat_on_a_side_of_the_box(zone, left, mesher
     assert part.forces[..., 0].sum(axis=0) == pytest.approx([0, 0, left], rel=0.06)
 
 
+@pytest.mark.parametrize("zone", [
+    {"beyond": {"point": [0, 0, 0], "normal": [-1, 1.8e-3, 0]}},
+    {"cylinder": {"center": [200, 5, 0], "axis": "z", "radius": 1000, "inner": 200}},
+], ids=["lean", "crown"])  # fmt: skip
+def test_an_end_that_is_hardly_flat_is_held_whole(zone, mesher):
+    """The end of a bar that leans by 0.018 voxel, or is crowned by 0.06: by its plane, all of it is
+    held. Held beside its crest alone, the bar was 50 times softer, and its body 400 times."""
+    part = SolidPart((20, 10, 6), (20, 10, 6), [
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "force", "plane": {"x": "max"}, "value": [60, 0, 0]},
+    ], young=1.0, poisson=0.3, zones=[{"type": "void", "name": "end", **zone}])  # fmt: skip
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0}))
+    exact = 60**2 * 20 / (10 * 6)
+    assert design.state.compliances == pytest.approx([exact], rel=0.02)
+    found = design.body.check(mesh=design.body.mesh(mesher=mesher))["compliances"]
+    assert list(found.values()) == pytest.approx([exact], rel=0.02)
+
+
+@pytest.mark.parametrize("radius", [100.0, 200.0])
+def test_a_crowned_top_is_pushed_whole_by_its_plane_as_by_its_name(radius, mesher):
+    """A cylinder along x tangent to the top of the box: 0.5 and 0.25 voxel lower at the edges."""
+    crown = {"center": [3, 10, 6 - radius], "axis": "x", "radius": 1e4, "inner": radius}
+    part = SolidPart((6, 20, 6), (6, 20, 6), [{"type": "fixed", "plane": {"x": "min"}}],
+                     young=1.0, poisson=0.3,
+                     zones=[{"type": "void", "name": "crown", "cylinder": crown}], cases={
+                         "plane": [{"type": "pressure", "plane": {"z": "max"}, "value": 1}],
+                         "name": [{"type": "pressure", "names": ["crown"], "value": 1}]},
+                     )  # fmt: skip
+    body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
+    mesh = body.mesh(mesher=mesher)
+    for k, case in enumerate(part.case_names):
+        loads = body.problem(case, mesh=mesh).load_vector()[0].reshape(-1, 3)
+        for total in (part.forces[..., k].sum(axis=0), loads.sum(axis=0)):
+            assert total == pytest.approx([0, 0, -6 * 20], rel=0.001, abs=0.01)
+
+
+def test_a_plane_leaves_a_shallow_recess_to_its_name(mesher):
+    """0.1 deep in voxels of 2 x 2 x 0.5: a step all the same, a fifth of a voxel high."""
+    recess = {"type": "void", "name": "recess", "box": [[2, 2, 2.9], [9, 9, 4]]}
+    part = SolidPart((8, 8, 3), (4, 4, 6), [{"type": "fixed", "plane": {"x": "min"}}],
+                     young=1.0, poisson=0.3, zones=[recess], cases={
+                         "plane": [{"type": "pressure", "plane": {"z": "max"}, "value": 1}],
+                         "name": [{"type": "pressure", "names": ["recess"], "value": 1}]},
+                     )  # fmt: skip
+    assert part.forces[:, 2].sum(axis=0) == pytest.approx([-(8 * 8 - 6 * 6), -6 * 6])
+    body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
+    mesh = body.mesh(mesher=mesher)
+    for case, exact in (("plane", 8 * 8 - 6 * 6), ("name", 6 * 6)):
+        loads = body.problem(case, mesh=mesh).load_vector()[0].reshape(-1, 3)
+        assert loads[:, 2].sum() == pytest.approx(-exact, rel=0.03)
+
+
+def test_the_floor_of_a_recess_goes_by_its_name_beside_a_thin_rim(mesher):
+    """A recess 0.3 deep that leaves a rim of 0.4 voxel around it: the voxels have no flat face
+    there, and the plane takes them all; the body has both."""
+    recess = {"type": "void", "name": "recess", "box": [[0.4, 0.4, 5.7], [9.6, 9.6, 9]]}
+    part = SolidPart((10, 10, 6), (10, 10, 6), [{"type": "fixed", "plane": {"x": "min"}}],
+                     young=1.0, poisson=0.3, zones=[recess], cases={
+                         "plane": [{"type": "pressure", "plane": {"z": "max"}, "value": 1}],
+                         "name": [{"type": "pressure", "names": ["recess"], "value": 1}]},
+                     )  # fmt: skip
+    body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
+    mesh = body.mesh(mesher=mesher)
+    for case, exact in (("plane", 100), ("name", 9.2**2)):
+        loads = body.problem(case, mesh=mesh).load_vector()[0].reshape(-1, 3)
+        assert loads.sum(axis=0) == pytest.approx([0, 0, -exact], rel=0.01, abs=0.01)
+
+
+def test_a_pressure_on_one_voxel_keeps_its_direction(mesher):
+    """On each face of the voxels of a block cut by a slot, smaller than the triangles of its body:
+    beside an edge, or across the slot, the nearest triangle may look another way."""
+    shape = (7, 4, 4)
+    wide = (3.49, 3.7) if mesher == "mmg" else (3.0, 4.0)  # (not under an element of the stuffing)
+    slot = {"type": "void", "name": "slot", "box": [[wide[0], -1, 1], [wide[1], 9, 9]]}
+    given = {"young": 1.0, "poisson": 0.3, "zones": [slot]}
+    clamp = {"type": "fixed", "plane": {"z": "min"}}
+    bare = SolidPart(shape, shape, [clamp], **given)
+    corners = bare.nodes[bare.faces]
+    boxes = np.stack([corners.min(axis=1) - 1e-3, corners.max(axis=1) + 1e-3], axis=1)
+    part = SolidPart(shape, shape, [clamp], **given, cases={
+        str(k): [{"type": "pressure", "box": b.tolist(), "normal": n.tolist(), "value": 1}]
+        for k, (b, n) in enumerate(zip(boxes, bare._normals, strict=True))})  # fmt: skip
+    body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
+    mesh = body.mesh(mesher=mesher)
+    totals = [body.problem(c, mesh=mesh).load_vector()[0].reshape(-1, 3).sum(axis=0)
+              for c in part.case_names]  # fmt: skip
+    np.testing.assert_allclose(totals, -bare._normals, atol=0.05)
+
+
+@pytest.mark.parametrize("end", [-3e-4, 1e-2])
+def test_a_cad_pocket_that_ends_beside_the_sides_of_the_box(tmp_path, end, mesher):
+    """Drawn a hair short of three sides of the box, or beyond them: open there all the same. Its
+    three walls keep their areas up to these sides, where they lost 12 to 17 %."""
+    gmsh = pytest.importorskip("gmsh")
+    size, low = np.array([12.0, 10, 8]), np.array([8.3, 6.4, 4.7])
+    gmsh.initialize(interruptible=False)
+    gmsh.option.setNumber("General.Terminal", 0)
+    gmsh.model.occ.addBox(*low, *(size + end - low))
+    gmsh.model.occ.synchronize()
+    gmsh.write(path := str(tmp_path / "pocket.step"))
+    gmsh.finalize()
+    part = SolidPart(size, size.astype(int), [{"type": "fixed", "plane": {"x": "min"}}],
+                     young=1.0, poisson=0.3,
+                     zones=[{"type": "void", "name": "pocket", "file": path}],
+                     cases={"p": [{"type": "pressure", "names": ["pocket"], "value": 1}]},
+                     )  # fmt: skip
+    body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
+    loads = body.problem("p", mesh=body.mesh(mesher=mesher)).load_vector()[0].reshape(-1, 3)
+    d = size - low
+    assert loads.sum(axis=0) == pytest.approx(-d[[1, 0, 0]] * d[[2, 2, 1]], rel=0.03)
+
+
 def test_a_load_on_a_patch_of_a_slope_keeps_its_total(mesher):
     """Half of a top that slopes by 1 in 10, taken by a box: the other axes do not count."""
     half = {"box": [[0, 0, 4], [4, 6, 6]], "normal": [0, 0, 1], "angle": 30}

@@ -45816,10 +45816,10 @@ nothing holds.
 
 A condition acts on the triangles of this mesh that draw the faces of the voxels on which it acts. A
 triangle draws the face whose centre and normal are the nearest to its own, less than 0.75 voxel
-away; a patch smaller than a triangle takes the nearest one. On the surface of a zone in front of a
-void one, it draws the nearest of those that this void leaves, whichever their distance: in voxels
-of 1 × 1 × 3 mm, half the wall of a bore of radius 2 mm between two layers is farther away than
-that. A plane patch cut by a box or a sphere ends between two rows of triangles: the value of a load
+away; a patch smaller than a triangle takes the nearest one that looks the same way. On the surface of
+a zone in front of a void one, it draws the nearest of those that this void leaves, whichever their
+distance: in voxels of 1 × 1 × 3 mm, half the wall of a bore of radius 2 mm between two layers is
+farther away than that. A plane patch cut by a box or a sphere ends between two rows of triangles: the value of a load
 per area is then divided by the ratio of the areas, which gives the body the total of the voxels. On
 a bore or another curved zone, the load acts on the true area, and a warning says when the areas
 projected along the three axes differ by more than 5 %: on its voxels, a bore of radius 2.6 is 6
@@ -45828,11 +45828,15 @@ triangles by their own, where the voxels only have six. With the triangles wholl
 on a CAD part, a traction on 6 × 6 voxels at the end of a cantilever had 34 % of its total on the
 mesh of MMG and 44 % on that of the stuffing, with elements of 2 voxels.
 
-On the sides of the box, a `plane` takes the flat faces, not those of the stairs of a zone that cuts
-less than half a voxel from this side: the floor of a shallow recess, the end of a slope. They have
-the name of their zone. The faces of a CAD file that lie in these sides bound nothing, whether its
-solids stop there or go on beyond: an obstacle drawn flush with a side leaves the same walls as a
-longer one, with sharp rims.
+On the sides of the box, a `plane` takes the flat faces, not those of a zone that cuts less than half a
+voxel from this side, the floor of a shallow recess or the end of a slope, which have the name of their
+zone. What goes on from the flat faces without a step nor an edge, within 3° from one voxel to the
+next, is still the side: a crown, an end that hardly leans. The end of a bar of 20 × 10 × 6 voxels that
+leans by 0.01 voxel is held whole; held by its flat faces alone, the row beside its crest, the bar would
+be 47 times softer. Where a zone leaves no flat face on the voxels of a side, its `plane` takes them
+all. The faces of a CAD file that lie in these sides, within a thousandth of a voxel, or beyond them
+bound nothing: an obstacle drawn flush with a side leaves the same walls as a longer one, with sharp
+rims. Two solids of a file that touch leave a ridge between them on the body: they are best made one.
 
 The name of a solid zone takes its faces by its own shape: those that have the zone just behind
 them, up to half a voxel, on the box, in a void zone or under a thinner cover of the design. A pad

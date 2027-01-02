@@ -42,6 +42,8 @@ from pathlib import Path
 import numpy as np
 from numba import njit, prange
 from scipy import ndimage
+from scipy.sparse import coo_array
+from scipy.sparse.csgraph import connected_components
 
 from morphogen.homogenization.eigen import lowest_modes
 from morphogen.optimization.multigrid import CORNERS, GridStiffness, _energies, brick_stiffness
@@ -60,6 +62,10 @@ FLAT = 4.0
 #: How far inside a side of the box a zone is asked whether it holds it, in voxels: one drawn flush
 #: with it does, one that stops there from outside does not
 WITHIN = 1e-3
+
+#: The angle within which a surface goes on without an edge, in degrees, from a side of the box or
+#: from one voxel to the next
+EDGE = 3.0
 
 #: The keys of the shapes of a zone (one of them)
 SHAPES = ("box", "sphere", "cylinder", "beyond", "file", "outside", "solid")
@@ -115,7 +121,8 @@ class Zone:
 
     ``round``: the radius of the edges at the ends of a cylinder, as those of the tool that cuts a
     seat: a fillet is left around it. ``within``: the lowest and the highest corners of the box of
-    its part, which gives them; the faces of a CAD file in the sides of this box are no boundaries.
+    its part, which gives them, a hair inside it: the faces of a CAD file in the sides of this box,
+    or beyond them, are no boundaries.
     """
 
     material: bool
@@ -247,14 +254,22 @@ class Zone:
 
     @cached_property
     def _walls(self) -> list:
-        """The triangles of these solids that are not in the sides of the box of the part."""
+        """The triangles of these solids that bound them in the box of the part, not those in its
+        sides or beyond one."""
         if self.within is None:
             return [s.faces for s in self._surfaces]
-        sides = np.asarray(self.within, dtype=float)
-        slack, out = PLANE_TOLERANCE * float(np.ptp(sides, axis=0).max()), []
-        for s in self._surfaces:
-            away = np.abs(s.vertices[s.faces][:, None] - sides[:, None])  # n x side x corner x axis
-            out.append(s.faces[~(away < slack).all(axis=2).any(axis=(1, 2))])
+        low, high = np.asarray(self.within, dtype=float)
+        corners = [s.vertices[s.faces] for s in self._surfaces]  # (n x corner x axis)
+        beyond = [(x < low).all(axis=1) | (x > high).all(axis=1) for x in corners]
+        return [s.faces[~b.any(axis=1)] for s, b in zip(self._surfaces, beyond, strict=True)]
+
+    def _placed(self, within: tuple) -> Zone:
+        """The same in the box of a part, with what was read of its CAD file."""
+        if not self.drawn or self.within == within:
+            return self
+        out = replace(self, within=within)
+        if "_surfaces" in vars(self):
+            vars(out)["_surfaces"] = self._surfaces
         return out
 
     def _solid_distance(self, x) -> np.ndarray:
@@ -321,9 +336,11 @@ class SolidPart:
         self.young, self.poisson, self.density = float(young), float(poisson), float(density)
         self.spacing = tuple(s / n for s, n in zip(self.size, self.shape, strict=True))
         self.voxel = float(np.prod(self.spacing))
-        box = (self.origin, tuple(np.add(self.origin, self.size).tolist()))
-        self.zones = tuple(replace(z, within=box) if z.drawn and z.within != box else z
-                           for z in map(Zone.from_config, zones))  # fmt: skip
+        # (nearer to the sides than where a zone is asked what it holds)
+        hair = np.multiply(0.9 * WITHIN, self.spacing)
+        box = (np.add(self.origin, hair), np.add(self.origin, self.size) - hair)
+        box = tuple(tuple(corner.tolist()) for corner in box)
+        self.zones = tuple(Zone.from_config(z)._placed(box) for z in zones)
         names = [z.name for z in self.zones if z.name]
         if len(set(names)) != len(names):
             raise ValueError("zones: names of their own")
@@ -411,12 +428,14 @@ class SolidPart:
     def _mark(self, mask) -> None:
         """The voxels of the part (``inside``), those always ``solid``, and the ``zone`` of each
         (-1: none); around them (``_zones``), the void zone that holds each side of the box, whose
-        surface is less than half a voxel below."""
+        surface is less than half a voxel below, and where this surface goes on from the side
+        (``_smooth``)."""
         self.inside = np.ones(self.shape, dtype=bool) if mask is None else np.array(mask) > 0
         if self.inside.shape != self.shape:
             raise ValueError("mask: an image of the shape of the grid")
         self.solid = np.zeros(self.shape, dtype=bool)
         self._zones = np.full(np.add(self.shape, 2), -1, dtype=np.int64)
+        self._smooth = np.zeros(self._zones.shape, dtype=bool)
         self.zone = self._zones[1:-1, 1:-1, 1:-1]
         x, half = self._around(), 0.5 * np.array(self.spacing)
         slack = PLANE_TOLERANCE * self.edges[1]  # (centres on the surface of a zone are in it)
@@ -433,12 +452,47 @@ class SolidPart:
                         "voxel?): the design does not know of it", z.name or k + 1)  # fmt: skip
             self.zone[own] = k
             self.solid[own], self.inside[own] = z.material, z.material
-            for axis in range(3):
-                held = z.distance(self._around(axis)) < slack
-                sides = (slice(None),) * axis + ([0, -1],)
-                self._zones[sides] = np.where(held, -1 if z.material else k, self._zones[sides])
         if not self.inside.any():
             raise ValueError("a part with a voxel at least")
+        for (k, z), axis in itertools.product(enumerate(self.zones), range(3)):
+            held, smooth = self._cut_sides(z, axis, slack)
+            sides = (slice(None),) * axis + ([0, -1],)
+            self._zones[sides] = np.where(held, -1 if z.material else k, self._zones[sides])
+            self._smooth[sides] = np.where(held, smooth, self._smooth[sides])
+
+    def _cut_sides(self, zone: Zone, axis: int, slack: float) -> tuple[np.ndarray, np.ndarray]:
+        """Where a ``zone`` holds the two sides of the box across an ``axis``, and where its surface
+        goes on from them, without a step nor an edge (:data:`EDGE`). Where a void one cuts less
+        than half a voxel from a side, it holds it up to where its surface meets it: the crest of a
+        crown, the foot of a side that leans."""
+        near = zone.distance(self._around(axis))
+        held, others = near < slack, [a for a in range(3) if a != axis]
+        voxels = np.pad(np.take(self.inside, [0, -1], axis=axis),
+                        [(int(a != axis),) * 2 for a in range(3)])  # fmt: skip
+        cut = (held & voxels).any(axis=tuple(others), keepdims=True)
+        if zone.material or not cut.any():
+            return held, np.zeros_like(held)
+        # its distance grows with the depth by the cosine of the angle of its surface to the side
+        step, angle = WITHIN * self.spacing[axis], np.radians(EDGE)
+        cosine = (zone.distance(self._around(axis, 2.0 * WITHIN)) - near) / step
+        cosine = np.clip(cosine, 0.01, 1.0)
+        deep, lean, slope = step - near / cosine, np.arccos(cosine), np.tan(np.arccos(cosine))
+        held |= cut & (cosine > 0.5) & (deep > 0.0)
+        # from one voxel to the next, this surface goes down by its slope, and no more
+        most, pairs = np.tan(angle) * min(self.spacing), []
+        on = held & (lean < angle) & (deep < slope * max(self.spacing[a] for a in others) + most)
+        number = np.arange(held.size).reshape(held.shape)
+        for a in others:
+            (one, two), (h1, h2), (l1, l2), (d1, d2), (s1, s2) = (
+                (v[:-1], v[1:])
+                for v in (np.moveaxis(w, a, 0) for w in (number, held, lean, deep, slope))
+            )
+            same = np.abs(d1 - d2) < np.maximum(s1, s2) * self.spacing[a] + most
+            pairs.append(np.stack([one, two])[:, h1 & h2 & same & (np.abs(l1 - l2) < angle)])
+        one, two = np.concatenate(pairs, axis=1)
+        graph = coo_array((np.ones(one.size), (one, two)), shape=(held.size, held.size))
+        pieces = connected_components(graph, directed=False)[1].reshape(held.shape)
+        return held, held & np.isin(pieces, pieces[on])
 
     def _boundary(self) -> None:
         """The faces of the voxels between the part and what is not it: their nodes (k x 4), the
@@ -447,7 +501,7 @@ class SolidPart:
         strides = np.array([(self.shape[1] + 1) * (self.shape[2] + 1), self.shape[2] + 1, 1])
         padded = np.pad(self.inside | self._cut, 1)
         inner = (slice(1, -1),) * 3
-        faces, cells, behind, normals, areas = [], [], [], [], []
+        faces, cells, behind, smooth, normals, areas = [], [], [], [], [], []
         across = np.array(list(itertools.product((0, 1), repeat=2)))
         for axis in range(3):
             others = [a for a in range(3) if a != axis]
@@ -459,14 +513,15 @@ class SolidPart:
                 offsets[:, others] = across
                 faces.append((own[:, None, :] + offsets[None]) @ strides)
                 cells.append(own)
-                behind.append(np.roll(self._zones, 1 - 2 * side, axis=axis)[inner][tuple(own.T)])
+                for out, known in ((behind, self._zones), (smooth, self._smooth)):
+                    out.append(np.roll(known, 1 - 2 * side, axis=axis)[inner][tuple(own.T)])
                 normal = np.zeros(3)
                 normal[axis] = 2 * side - 1
                 normals.append(np.broadcast_to(normal, own.shape))
                 areas.append(np.full(len(own), self.voxel / self.spacing[axis]))
         self.faces, self.face_cells = np.concatenate(faces), np.concatenate(cells)
         self._behind, self._normals = np.concatenate(behind), np.concatenate(normals)
-        self._areas = np.concatenate(areas)
+        self._goes_on, self._areas = np.concatenate(smooth), np.concatenate(areas)
 
     def _sides(self, chosen=slice(None)) -> np.ndarray:
         """Which of some faces are on the sides of the box."""
@@ -501,8 +556,8 @@ class SolidPart:
 
     def _within(self, where) -> np.ndarray:
         """The faces in the plane, the box and the sphere of a selection. A plane alone takes, on a
-        side of the box, its flat faces, not those of a zone that cuts less than half a voxel from
-        it, when it has any."""
+        side of the box, its flat faces and those of a zone that go on from it without a step nor an
+        edge, not the floor of a recess of less than half a voxel; all of them when none is flat."""
         lower = np.asarray(self.origin)
         upper = lower + np.asarray(self.size)
         slack = PLANE_TOLERANCE * float(np.linalg.norm(upper - lower))
@@ -515,9 +570,9 @@ class SolidPart:
             mask &= np.all(gap <= float(where.sphere["radius"]) + slack, axis=1)
         if where.plane is not None:
             mask &= np.all(_on_plane(points, where.plane, lower, upper, slack), axis=1)
-            flat = mask & ~(self._sides() & (self._behind >= 0))
-            if where.names is None and flat.any():
-                mask = flat
+            cut = self._sides() & (self._behind >= 0)
+            if where.names is None and (mask & ~cut).any():
+                mask &= ~cut | self._goes_on
         return mask
 
     def _drawn_areas(self, chosen) -> np.ndarray:
@@ -542,7 +597,7 @@ class SolidPart:
                 held = (own[at] == k)[:, None]
                 there = tuple(np.where(held, cells[at], beyond[at]).T)
                 away = tuple(np.where(held, beyond[at], cells[at]).T)
-                far, near = (np.array([d[p] for d in (f(x) for f in sides)]) for p in (away, there))
+                far, near = np.moveaxis([(d[away], d[there]) for d in (f(x) for f in sides)], 1, 0)
                 out[at] *= change(far, near) / (np.abs(normals[at]) @ self.spacing)
             for axis in range(3):  # a void zone that may end at the side of the box
                 at = np.flatnonzero((last == k) & edge & (normals[:, axis] != 0))

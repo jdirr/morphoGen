@@ -277,8 +277,8 @@ class DesignBody(Microstructure):
         element, side = np.nonzero(mesh._free_mask())
         faces = mesh.free_faces()
         ids = self._owners(mesh, faces[:, :3], size)
-        seen, behind, *_ = self._seen(mesh.nodes, faces[:, :3], ids)
-        ids = np.where((ids == 0) & (seen >= 0), behind + 1, ids)
+        seen, beside, *_ = self._seen(mesh.nodes, faces[:, :3], ids)
+        ids = np.where((ids == 0) & (seen >= 0), beside[:, 0] + 1, ids)
         used, corners = np.unique(faces[:, :3], return_inverse=True)
         triangles = corners.reshape(-1, 3)
         points = mesh.nodes[used]
@@ -320,13 +320,15 @@ class DesignBody(Microstructure):
     def _seen(self, nodes, faces, ids) -> tuple:
         """What each face of the surface of a mesh of the body draws: the face of the voxels of the
         part that is the nearest and looks the same way, less than a voxel away, and in its plane on
-        a side of the box (-1: none, the design ends there); and the solid zone behind it, up to
-        half a voxel, by its own shape (-1: none). Then the views from which they are found, a
-        centre in voxels and a normal: those of these faces and those of the voxels. A face on the
-        surface of a zone (``ids``, from 1; 0: none) in front of a void one always draws the nearest
-        of those that this void leaves: the wall of a bore may be far from them, in voxels longer
-        than wide. So does one on a side of the box where the void holds what is just inside: a cut
-        too shallow for the mesh. The others there draw the flat faces of the voxels."""
+        a side of the box (-1: none, the design ends there); and the zones beside it (-1: none), the
+        solid one behind it, up to half a voxel, by its own shape, and the void one before the face
+        that it draws. Then the views from which they are found, a centre in voxels and a normal:
+        those of these faces and those of the voxels. A face on the surface of a zone (``ids``, from
+        1; 0: none) in front of a void one always draws the nearest of those that this void leaves:
+        the wall of a bore may be far from them, in voxels longer than wide. So does one on a side
+        of the box where the void holds what is just inside: a cut too shallow for the mesh. The
+        others there draw the flat faces of the voxels; where a cut leaves only a rim narrower than
+        half a voxel, the faces of this cut, which does not hold them."""
         part, spacing = self.part, np.asarray(self.part.spacing)
         x = nodes[faces] / spacing
         n = np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0])
@@ -356,11 +358,13 @@ class DesignBody(Microstructure):
             own, at = np.flatnonzero(part._behind == k), (flat | (ids > 0)) & (front == k)
             if own.size and at.any():
                 seen[at], there[at] = own[cKDTree(voxels[own]).query(views[at])[1]], True
-        if (at := flat & ~cut).any() and side.any():
+        if (at := np.flatnonzero(flat & ~cut)).size and side.any():
             own = np.flatnonzero(side)
             gap, k = cKDTree(voxels[own]).query(views[at])
-            seen[at], there[at] = own[k], gap < 0.75
-        return np.where(there, seen, -1), behind, views, voxels
+            at, k = at[gap < 0.75], k[gap < 0.75]
+            seen[at], there[at] = own[k], True
+        before = np.where(flat & ~cut & ~part._goes_on[seen], -1, part._behind[seen])
+        return np.where(there, seen, -1), np.stack([behind, before], axis=1), views, voxels
 
     def _owners(self, mesh, faces, size: float) -> np.ndarray:
         """The zone of each boundary face, from 1 (0: the design, or the box): the leaf of the
@@ -420,11 +424,11 @@ class DesignBody(Microstructure):
             out.append(replace(c, where=_Drawn(**vars(c.where), mask=mask)))
         return out
 
-    def _taken(self, c, mesh, seen, behind, views, voxels) -> np.ndarray:
+    def _taken(self, c, mesh, seen, beside, views, voxels) -> np.ndarray:
         """Which faces of a mesh of the body a condition takes, from what they draw (:meth:`_seen`):
         those that draw the faces of the voxels on which it acts, by their own normals and by the
-        true shapes of the solid zones that it names, or those that hold a patch smaller than they
-        are; none where the design has no material."""
+        true shapes of the zones that it names, or those that hold a patch smaller than they are and
+        look the same way; none where the design has no material."""
         part, near = self.part, np.flatnonzero(seen >= 0)
         mask = np.zeros(len(seen), dtype=bool)
         there = part._selected(c) & self.design.layout[tuple(part.face_cells.T)]
@@ -433,16 +437,17 @@ class DesignBody(Microstructure):
         mask[near] = part._within(c.where)[seen[near]]
         if c.where.names is not None:
             own = [k for k, z in enumerate(part.zones) if z.name in c.where.names]
-            mask &= np.isin(part._behind[seen], own) | np.isin(behind, own)
+            mask &= np.isin(beside, own).any(axis=1)
         if c.where.normal is not None:
             n = views[:, 3:] / part.spacing
             least = np.cos(np.radians(c.where.angle)) * np.linalg.norm(c.where.normal)
             mask &= n @ c.where.normal >= least * np.linalg.norm(n, axis=1)
         if not mask.any():
+            x, n = np.hsplit(voxels[there], 2)
             near = near[cKDTree(views[near]).query(voxels[there], k=min(12, len(near)))[1]]
-            near = near.reshape(there.sum(), -1)
-            corners = mesh.mesh.nodes[mesh.faces[near, :3]] / part.spacing
-            mask[near[_before(voxels[there, :3][:, None], corners)]] = True
+            near = near.reshape(len(x), -1)
+            held = _before(x[:, None], mesh.mesh.nodes[mesh.faces[near, :3]] / part.spacing)
+            mask[near[held & (np.einsum("ikj,ij->ik", views[near, 3:], n) > 0.3)]] = True
         return mask
 
     def problem(self, case: str | None = None, *, size: float | None = None, order: int = 2,

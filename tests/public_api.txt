@@ -11630,6 +11630,7 @@ morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.value(self, s
 morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.welded(self, layout, rho)
 morphogen.optimization.solid_parts.optimizer.THICKER
 morphogen.optimization.solid_parts.optimizer.VOID
+morphogen.optimization.solid_parts.part.EDGE
 morphogen.optimization.solid_parts.part.FLAT
 morphogen.optimization.solid_parts.part.KINDS
 morphogen.optimization.solid_parts.part.SHAPES
