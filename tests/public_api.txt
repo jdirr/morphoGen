@@ -6367,6 +6367,10 @@ morphogen.lattices: StrutFrame
 morphogen.lattices: ToleranceStudy
 morphogen.lattices: TrussLayout
 morphogen.lattices: UnitCell
+morphogen.lattices: Wall
+morphogen.lattices: WallBuckling
+morphogen.lattices: WallStrutModel
+morphogen.lattices: WallStrutState
 morphogen.lattices: analyze
 morphogen.lattices: as_built
 morphogen.lattices: as_built_image
@@ -6399,11 +6403,15 @@ morphogen.lattices: optimize_radii
 morphogen.lattices: parameterization
 morphogen.lattices: periodic_cell
 morphogen.lattices: pinned
+morphogen.lattices: prism_tube
 morphogen.lattices: rough_image
 morphogen.lattices: rough_stiffness
 morphogen.lattices: section_circles
+morphogen.lattices: skins
 morphogen.lattices: solid_stiffness
+morphogen.lattices: square_tube
 morphogen.lattices: strut_angles
+morphogen.lattices: strut_filler
 morphogen.lattices: strut_frame
 morphogen.lattices: strut_image
 morphogen.lattices: strut_measures
@@ -6508,6 +6516,7 @@ morphogen.lattices.buckling.BucklingModel.axial_forces(self, u)
 morphogen.lattices.buckling.BucklingModel.expand(self, q, free)
 morphogen.lattices.buckling.BucklingModel.geometric(self, forces)
 morphogen.lattices.buckling.BucklingModel.loads(self, conditions)
+morphogen.lattices.buckling.BucklingModel.masses(self)
 morphogen.lattices.buckling.BucklingModel.n_reduced
 morphogen.lattices.buckling.BucklingModel.static(self, conditions)
 morphogen.lattices.buckling.BucklingResult(model, factors, modes, u0, forces, levels, conditions=<factory>, info=<factory>)
@@ -6834,6 +6843,32 @@ morphogen.lattices.tolerances.ToleranceStudy.n_families
 morphogen.lattices.tolerances.ToleranceStudy.radii(self, sigma, mean=0.0, nominal=None, u=None)
 morphogen.lattices.validation.beam_versus_solid(families, radii, material=None, *, units=None, joints=('none', 'penalized', 'rigid'), shear='cowper', shape=96, tol=1e-06)
 morphogen.lattices.validation.solid_stiffness(structure, material=None, *, units=None, shape=96, tol=1e-06)
+morphogen.lattices.walls.CONTOUR
+morphogen.lattices.walls.MERGE
+morphogen.lattices.walls.STRUTS
+morphogen.lattices.walls.Wall(corner, side_1, side_2, section, divisions, name='')
+morphogen.lattices.walls.Wall.area
+morphogen.lattices.walls.Wall.coordinates(self, points)
+morphogen.lattices.walls.Wall.mesh(self)
+morphogen.lattices.walls.Wall.normal
+morphogen.lattices.walls.Wall.points(self, s, t)
+morphogen.lattices.walls.WallBuckling(state, factors, modes, energy, drives)
+morphogen.lattices.walls.WallBuckling.loads
+morphogen.lattices.walls.WallBuckling.rows(self)
+morphogen.lattices.walls.WallStrutModel(walls=(), frame=None, *, elements=4, joints='penalized', rule='angle', factor=1.5, fraction=0.9, shear='cowper', tie=True, reach=None)
+morphogen.lattices.walls.WallStrutModel.buckling(self, conditions, modes=4)
+morphogen.lattices.walls.WallStrutModel.compression(self, axis='z', shortening=1.0, *, ends='clamped', within=0.0)
+morphogen.lattices.walls.WallStrutModel.elements_of(self, name)
+morphogen.lattices.walls.WallStrutModel.masses
+morphogen.lattices.walls.WallStrutModel.static(self, conditions)
+morphogen.lattices.walls.WallStrutState(model, displacements, reactions, resultants, axial, energy, load, shift=None)
+morphogen.lattices.walls.WallStrutState.shares(self)
+morphogen.lattices.walls.WallStrutState.stiffness
+morphogen.lattices.walls.WallStrutState.wall_resultants(self, name)
+morphogen.lattices.walls.prism_tube(corners, height, section, size, *, base=0.0)
+morphogen.lattices.walls.skins(frame, section, size, *, axis='z')
+morphogen.lattices.walls.square_tube(width, height, section, size, *, base=0.0)
+morphogen.lattices.walls.strut_filler(lattice, lower, upper, *, young, poisson, density=0.0, origin=None, cut='xyz', keep=None)
 morphogen.learning: KINDS
 morphogen.learning: Band
 morphogen.learning: Dataset
@@ -11912,6 +11947,19 @@ morphogen.shells.cases.tip_thickness()
 morphogen.shells.continuation.ContinuationPath(factors, states=<factory>, iterations=<factory>, lengths=<factory>, reason='')
 morphogen.shells.continuation.arc_length(system, x0, factor0=0.0, *, increment, steps=100, until=None, stop=None, tol=1e-06, iterations=15, target=6, growth=2.0, shrink=0.25, cuts=8, max_length=None, psi=0.0)
 morphogen.shells.continuation.newton(system, x0, factor, *, tol=1e-08, iterations=20, scale=None)
+morphogen.shells.elements.DRILLING
+morphogen.shells.elements.FlatShells(nodes, quads, abd, shear, direction)
+morphogen.shells.elements.FlatShells.areas
+morphogen.shells.elements.FlatShells.dofs
+morphogen.shells.elements.FlatShells.geometric(self, membrane)
+morphogen.shells.elements.FlatShells.motion(self, element, xi, eta)
+morphogen.shells.elements.FlatShells.resultants(self, u)
+morphogen.shells.elements.FlatShells.shear_forces(self, u)
+morphogen.shells.elements.FlatShells.strains(self, u)
+morphogen.shells.elements.PlateSection(abd, shear, thickness, mass=0.0, laminate=None)
+morphogen.shells.elements.PlateSection.homogeneous(cls, young, poisson, thickness, density=0.0)
+morphogen.shells.elements.WARPING
+morphogen.shells.elements.plate_section(value)
 morphogen.shells.fields.ENTRIES
 morphogen.shells.fields.FunctionPlate(function, *, keys=(), breaks=None)
 morphogen.shells.fields.FunctionPlate.at(self, x, y)

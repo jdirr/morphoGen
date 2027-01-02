@@ -29,7 +29,7 @@ them by these numbers (§75); by theme:
 | Food microstructures | [§195](#195-the-espresso-puck-a-tamped-bed-of-ground-coffee-and-the-flow-through-it-modelscoffee-homogenizationpacked_beds) The espresso puck, [§196](#196-the-starchy-endosperm-of-wheat-starch-granules-in-cells-modelswheat) The starchy endosperm of wheat, [§197](#197-chocolate-the-chocolate-bar-and-its-snap-along-a-groove-modelschocolate-fracturebending) Chocolate, the chocolate bar and its snap along a groove, [§198](#198-the-parenchyma-of-fruits-cells-air-spaces-and-stone-cells-modelsfruit) The parenchyma of fruits, [§199](#199-the-coconut-endocarp-stone-cells-pits-and-vascular-bundles-modelscoconut) The coconut endocarp |
 | Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture, [§391](#391-the-stress-of-each-grain-of-a-part-whose-grains-are-not-meshed-homogenizationlocalization-structuresgrains) The stress of each grain of a part whose grains are not meshed, [§392](#392-grains-inside-a-part-meshed-and-computed-one-by-one-meshgrains-structuresresolved) Grains inside a part, meshed and computed one by one, [§394](#394-parts-shared-between-the-processes-of-a-cluster-feti-on-subdomains-of-whole-grains-structuresdomains) Parts shared between the processes of a cluster |
 | Composite laminates and pressure vessels | [§229](#229-composite-laminates-plies-the-classical-lamination-theory-transverse-shear-and-the-failure-of-plies-laminatesplies-laminatesclt-laminatesfailure-modelscomposite_laminate) Composite laminates, [§230](#230-the-choice-of-plies-and-of-their-stacking-by-a-genetic-algorithm-laminatesoptimize) The choice of plies and of their stacking, [§231](#231-filament-wound-pressure-vessels-netting-geodesic-isotensoid-domes-and-the-burst-of-the-wall-laminatesvessels) Filament-wound pressure vessels, [§237](#237-the-world-wide-failure-exercise-its-laminae-laminates-and-cases-and-the-envelopes-of-failure-laminateswwfe) The World-Wide Failure Exercise, [§331](#331-plies-as-solid-like-shells-and-the-interfaces-that-open-between-them-laminatesdelamination) Plies as solid-like shells and the interfaces that open between them, [§332](#332-the-tests-of-delamination-against-their-closed-forms-and-against-the-experiments-laminatesdelamination-validationdelamination) The tests of delamination against their closed forms and against the experiments, [§341](#341-stacking-sequences-by-integer-programming-laminatesoptimize) Stacking sequences by integer programming, [§368](#368-the-stiffness-of-laminates-whose-plies-are-cracked-and-delaminated-laminatescracking-validationply_cracking) The stiffness of laminates whose plies are cracked and delaminated, [§369](#369-the-growth-of-the-cracks-of-a-ply-under-load-and-cycles-laminatescracking-validationply_cracking) The growth of the cracks of a ply under load and cycles |
-| Panels and shells | [§233](#233-panels-whose-stiffness-varies-over-them-the-state-before-buckling-buckling-and-vibrations-shellsfields-shellspanel) Panels whose stiffness varies over them: the state before buckling, buckling and vibrations, [§234](#234-panels-in-large-deflections-and-the-arc-length-method-shellspanel-shellscontinuation) Panels in large deflections, and the arc-length method, [§235](#235-layered-shells-in-three-dimensions-of-variable-kinematics-shellssolid-shellssurfaces-shellsmaterials) Layered shells in three dimensions, of variable kinematics, [§236](#236-curved-shells-and-the-cases-of-oliveri-and-weaver-shellssurfaces-shellscases) Curved shells and the cases of Oliveri and Weaver |
+| Panels and shells | [§233](#233-panels-whose-stiffness-varies-over-them-the-state-before-buckling-buckling-and-vibrations-shellsfields-shellspanel) Panels whose stiffness varies over them: the state before buckling, buckling and vibrations, [§234](#234-panels-in-large-deflections-and-the-arc-length-method-shellspanel-shellscontinuation) Panels in large deflections, and the arc-length method, [§235](#235-layered-shells-in-three-dimensions-of-variable-kinematics-shellssolid-shellssurfaces-shellsmaterials) Layered shells in three dimensions, of variable kinematics, [§236](#236-curved-shells-and-the-cases-of-oliveri-and-weaver-shellssurfaces-shellscases) Curved shells and the cases of Oliveri and Weaver, [§461](#461-walls-and-struts-in-one-model-latticeswalls-shellselements) Walls and struts in one model: filled tubes, skins |
 | Soft sheets that snap | [§422](#422-a-soft-sheet-with-holes-loaded-in-stages-through-its-snaps-snappingsheet-snappingloading) A soft sheet with holes, loaded in stages through its snaps, [§423](#423-the-edges-of-a-hole-that-press-on-each-other-snappingkernels) The edges of a hole that press on each other, [§424](#424-what-a-path-says-folds-snaps-loop-regime-snappingreading) What a path says: folds, snaps, loop, regime, [§425](#425-the-confined-biholar-sheet-snappingbiholar-validationconfined_biholar) The confined biholar sheet |
 
 ## 1. Boolean models
@@ -45660,6 +45660,75 @@ same ratios within 0.2 %, in the plane and in space, and under a load along the 
 times softer with its flats than without. The struts of these models are round, those of the published
 lattice square: take the diameter of the same area for the mass, $2/\sqrt\pi$ of the side.
 
+## 461. Walls and struts in one model (`lattices.walls`, `shells.elements`)
+
+**The question.** A tube filled with a lattice, or a lattice with skins, buckles in its walls, in its
+struts or as a whole, each part holding the others back. Frames (§218) have no walls, and panels (§233)
+have no struts. Here both are in one stiffness matrix.
+
+**The walls.** Each wall is a parallelogram of a plate of stiffness $[[A, B], [B^T, D]]$ and transverse
+shear $F$ (a laminate, §229, or a homogenized plate), cut into flat shells of four nodes, with three
+translations and three rotations at each node in the global axes, so that walls fold along the nodes they
+share. In the axes of an element:
+
+* the membrane strains are those of the bilinear quadrilateral with the two incompatible modes of Wilson,
+  $u = \sum N_a u_a + (1-\xi^2)\,a_1 + (1-\eta^2)\,a_2$, their gradients taken with the Jacobian at the centre
+  (Taylor, Beresford and Wilson 1976): a wall bends in its plane without locking, and the element passes
+  the patch test on any shape. The $a$ are condensed in each element, with the coupling $B$;
+* the curvatures are those of the rotations, and the transverse shears are interpolated from the middles of
+  the sides (Bathe and Dvorkin 1985): no locking as the wall thins;
+* the rotation $\theta_n$ about the normal follows that of the plane, by the energy
+  $\frac12 \gamma \int (\theta_n - \frac12 (v_{,x} - u_{,y}))^2$ (Hughes and Brezzi 1989), $\gamma = 10^{-3} A_{66}$: a
+  rigid motion costs nothing;
+* the membrane forces $N$ of the state before buckling give the geometric stiffness
+  $\int \nabla u_k \cdot N \nabla u_k$, summed over the three translations.
+
+**The struts** are the beams of §218, with their stiffened ends (§209).
+
+**The ties.** A strut that ends on a wall is bonded to it. Its node, at $x$, has the rigid motion
+$(u, \theta)$ nearest to the displacements $u_i$ of the wall at twelve points $p_i$ of the contour of the strut,
+
+$$ \min_{u,\theta} \sum_i \left| u + \theta \times (p_i - x) - u_i \right|^2 . $$
+
+By duality the force and the moment of the strut reach the wall as forces on this contour. The rotations of
+the wall at a point would be a simpler tie, but a wrong one: a moment at a point of a plate turns that point
+without bound as the elements shrink ($\ln$ of their size), and the strut would become a hinge. The points
+are interpolated in the elements, so the mesh of the walls does not depend on the struts.
+
+**Stiffness and buckling.** With $T$ the matrix of the ties, $K = T^T (K_w + K_s) T$ is solved under the
+conditions; the membrane forces of the walls and the axial forces of the struts give $K_g$, and the
+critical factors are the lowest positive $\lambda$ of $(K + \lambda K_g)\,\varphi = 0$. Each mode comes with the share of
+each part in its elastic energy $\varphi^T K \varphi$, which tells what resists, and in the work
+$-\varphi^T K_g \varphi$ of the loads, which tells what buckles.
+
+**Check** (`tests/test_lattice_walls.py`).
+
+* Uniform strains and curvatures on distorted elements of a laminate coupled in every way, turned in space:
+  exact to round-off.
+* A square plate, simply supported: $4 \pi^2 D / a^2$ within 0.5 % with 16 elements along a side; cross-ply
+  and angle-ply panels within 1.5 % of the method of Ritz (§132).
+* A square tube: Euler's column clamped at its ends, with its shear, within 0.5 %; the walls of a thin
+  tube as simply supported plates within 1.5 %; Bredt's torsion within 1 %.
+* A strut that stands on a clamped plate against solid bricks, pushed along itself and across: within 1 to
+  6.5 % once the elements of the wall are no larger than the radius of the strut, for a plate as soft as the
+  strut and for one twenty times stiffer. With elements twice as large, the tie is 3 to 22 % too stiff.
+* A plate held at its middle by a pin buckles in two half waves, $k = 6.25$ in place of 4.
+* A lattice between two stiff skins buckles as between the rigid plates of §218, within 1 %.
+
+**The filled tubes of Lv et al. (2027)**: 70 mm square, 200 mm high, 2 x 2 x 6 arrowhead cells (§460), in
+elements of 3.5 mm. Walls of 0.83 mm of carbon fabric buckle at 16.4 MPa empty and 43 MPa filled; those of
+0.28 mm at 1.9 and 6.6 MPa. Three remarks:
+
+* the struts take 2 % of the load in the first and 6 % in the second. They raise the buckling load because their feet hold the walls;
+* chevrons turned the other way, with the same feet and a positive Poisson's ratio, hold them as well or
+  better: 46 and 7.9 MPa, with 30 % less filler. The gain in elastic buckling is not that of an auxetic
+  lattice;
+* matter does more in the walls: a hollow tube of the mass of the filled one (165 g) buckles at four times
+  its load. What the filler brings is to be sought in the crushing (§458), not in the buckling.
+
+**Limits.** Small displacements before buckling, perfect walls and bonds, elastic materials. The thickness
+of the walls where they meet, and where a strut enters them, is counted in both.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -48948,3 +49017,9 @@ See [specification.md](specification.md#14-references). In addition:
   *Biometrics Bull.* 2, 110–114 (not read).
 * Welch, B. L. (1947). The generalization of "Student's" problem when several different population
   variances are involved. *Biometrika* 34, 28–35 (not read).
+* Bathe, K.-J., Dvorkin, E. N. (1985). A four-node plate bending element based on Mindlin/Reissner
+  plate theory and a mixed interpolation. *Int. J. Numer. Methods Eng.* 21, 367–383 (not read).
+* Hughes, T. J. R., Brezzi, F. (1989). On drilling degrees of freedom. *Comput. Methods Appl. Mech.
+  Eng.* 72, 105–121 (not read).
+* Taylor, R. L., Beresford, P. J., Wilson, E. L. (1976). A non-conforming element for stress analysis.
+  *Int. J. Numer. Methods Eng.* 10, 1211–1219 (not read).

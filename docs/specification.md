@@ -580,6 +580,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-T15 | Parts of any shape and channels as built by powder bed fusion, by the slope of their surfaces (the offset in the plane of the layers, the sink of the melt pool, the dross, the layers and the powder): voxel images of structures, images and triangle surfaces, the section of a channel in closed form and the section to draw so that it is built round | S | Done |
 | FR-T16 | Lattices of sintered polyamide 12 against their published tests: the single cells of one shape at five sizes, 230 struts and lattices of a thousand cells, measured on the published curves; the settings of their struts as built | S | Done |
 | FR-T17 | Printed lattices against their design by X-ray tomography: the surface of a scan between its voxels, laid on the triangles that were printed (cube found, rotation, translation, uniform strain), its deviation along the normal by the slope of the surface, the build direction found from it, and the law of the surface as built fitted (an offset and a dross); the scans of seventeen lattices of 316L and 4340 steels fetched slice by slice, their measures packaged with their provenance, and the stiffness of the cells of the scans against that of the design moved by the laws | S | Done |
+| FR-T18 | Walls and struts in one model (`lattices.walls`): tubes, boxes and skins of laminates or of homogenized plates in flat shell elements (`shells.elements`), tied to the struts of a frame along their contours whatever the meshes; a periodic lattice cut to the size of a tube; the stiffness, the resultants of the walls, the critical loads, and the share of each part in the load, in the energy of each mode and in what drives it | S | Done |
 
 ### 4.9 Kirigami sheets
 
@@ -994,6 +995,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.245 | 2027-01-02 | A hybrid absorber against its parts (`homogenization.crushing`), the energy by phase and the deleted mass of explicit runs (`ExplicitResult.part_energies`, `dynamics.deleted_mass`) (FR-H171; theory notes §458) |
 | 2.246 | 2027-01-02 | Graded stacks crushed in series, and their grading for limits of stress (`homogenization.graded_crushing`) (FR-H172; theory notes §459) |
 | 2.247 | 2027-01-02 | Flats at the tips and the feet of the double arrowheads (`tip_flat`, `foot_flat`) (FR-G144; theory notes §460) |
+| 2.248 | 2027-01-02 | Walls and struts in one model: filled tubes and lattices with skins, their stiffness and their buckling (`lattices.walls`, `shells.elements`) (FR-T18; theory notes §461) |
 
 ## 14. References
 

@@ -33,6 +33,9 @@ stiffened joints, decomposed into their cells, reduced and optimized.
 * :mod:`~morphogen.lattices.buckling`: the linear buckling of a finite structure (a lattice
   column between plates, say), and the level that governs each mode: the structure as a
   whole, a level of its hierarchy or its struts, in the bulk or near its boundaries;
+* :mod:`~morphogen.lattices.walls`: walls and struts in one model (tubes filled with a
+  lattice, lattices with skins): laminated shells tied to the struts, their stiffness, their
+  buckling and the share of each part;
 * :mod:`~morphogen.lattices.nonlinear`: frames in large rotations (corotational beams):
   their paths through buckling and beyond, the strains of their struts and the rotations of
   their nodes;
@@ -131,6 +134,16 @@ from morphogen.lattices.structure import (
 )
 from morphogen.lattices.tolerances import ToleranceStudy
 from morphogen.lattices.validation import beam_versus_solid, solid_stiffness
+from morphogen.lattices.walls import (
+    Wall,
+    WallBuckling,
+    WallStrutModel,
+    WallStrutState,
+    prism_tube,
+    skins,
+    square_tube,
+    strut_filler,
+)
 
 __all__ = [
     "SINTERED_PA12",
@@ -161,6 +174,10 @@ __all__ = [
     "ToleranceStudy",
     "TrussLayout",
     "UnitCell",
+    "Wall",
+    "WallBuckling",
+    "WallStrutModel",
+    "WallStrutState",
     "analyze",
     "as_built",
     "as_built_image",
@@ -193,11 +210,15 @@ __all__ = [
     "parameterization",
     "periodic_cell",
     "pinned",
+    "prism_tube",
     "rough_image",
     "rough_stiffness",
     "section_circles",
+    "skins",
     "solid_stiffness",
+    "square_tube",
     "strut_angles",
+    "strut_filler",
     "strut_frame",
     "strut_image",
     "strut_measures",

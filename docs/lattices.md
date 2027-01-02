@@ -12,7 +12,7 @@ by angle, with the diameter they bear with, and every cell can be checked agains
 solid. The layouts of trusses, the lightest that carry given loads or macroscopic
 stresses, come from linear programming on ground structures (section 11).
 
-The formulas are in the [theory notes](theory.md) (§209 to §212, §218, §226, §343), the
+The formulas are in the [theory notes](theory.md) (§209 to §212, §218, §226, §343, §461), the
 classes and functions in the [API reference](api.md). The periodic frames of one cell,
 without joints, are those of the
 [properties](properties.md#lattices-and-fibre-networks-as-frames-of-beams), and the voxel
@@ -678,12 +678,73 @@ The buckling of the struts in compression, the self-weight and the costs of the 
 not in the program. The [theory notes](theory.md) (§343) give the program, its duals, the
 member adding and the bound of cells.
 
-## 12. What is checked
+## 12. Walls and struts in one model
+
+`morphogen.lattices.walls` puts walls around a lattice, or on its faces: tubes filled with struts, sandwich
+panels. A wall is a laminate or any plate, cut into flat shell elements. A strut that ends on a wall, within
+half its thickness and the radius of the strut, is bonded to it.
+
+```python
+from morphogen.laminates.clt import Laminate, Layer
+from morphogen.laminates.plies import Ply
+from morphogen.lattices import WallStrutModel, square_tube, strut_filler
+from morphogen.models.auxetics import AuxeticLattice, arrowhead_parameters
+
+ply = Ply("carbon", "fabric", 0.14, 41200.0, 41200.0, 9000.0, 0.07, 3000.0, 3000.0, 1.53e-9)
+walls = square_tube(70.0, 196.52, Laminate([Layer(ply, 0.0)] * 6), 5.0)
+
+cell = AuxeticLattice(
+    cell="double_arrowhead_3d",
+    thickness=3.95,
+    tip_flat=9.0,
+    foot_flat=8.0,
+    **arrowhead_parameters(9.0, 10.34, 31.03),
+)
+filler = strut_filler(
+    cell,
+    (0, 0, 0),
+    (70, 70, 196.52),
+    cut="xy",
+    origin=(8.75, 8.75, -15.515),
+    young=2000.0,
+    poisson=0.35,
+    density=1.2e-9,
+)
+for frame in (None, filler):
+    tube = WallStrutModel(walls, frame)
+    found = tube.buckling(tube.compression("z"), modes=2)
+    print(tube.masses, found.state.stiffness, found.loads)
+    print(found.rows()[0])
+```
+
+The units are millimetres, newtons, megapascals and tonnes. The hollow tube weighs 71 g and buckles at
+4.1 kN, the filled one weighs 167 g and buckles at 11.7 kN, its stiffness almost unchanged: the filler
+takes little of the load but holds the walls. Before choosing it, compare at the same mass: 14 plies in
+place of 6 and no filler weigh 165 g and buckle at 50 kN.
+
+* `strut_filler` cuts a periodic lattice to a box: the struts that cross its faces are cut on the axes `cut`
+  and left out on the others; `origin` places a corner of a cell, and `keep` chooses among the struts. A
+  `StrutFrame`, or `strut_frame(structure, material)` of a structure of section 1, serves as well.
+* `square_tube`, `prism_tube` (any polygon) and `skins` (the two faces of a lattice) give the walls; a `Wall`
+  is a parallelogram given by a corner and two sides. Walls that touch must share their nodes: give them
+  the same divisions along their common line.
+* `compression` gives the conditions of two platens; any conditions of section 2 do, on the nodes of the
+  walls and of the frame. `static` gives the displacements, the reactions, the resultants of the walls
+  (`wall_resultants`, for the strength of a laminate) and the share of each part in the energy; `buckling`
+  the critical loads, and for each mode what resists (`energy`) and what buckles (`drives`).
+
+Take elements of the walls no larger than the radius of the struts for the final result: their ties are then
+within 1 to 6.5 % of solid elements. Larger elements hold the walls too firmly, so that the critical load of
+the tube above goes from 47 to 42 MPa as its elements go from 7 to 2.5 mm. The theory is in §461 of the
+[theory notes](theory.md).
+
+## 13. What is checked
 
 `tests/test_lattice_structures.py`, `test_lattice_beams.py`,
 `test_lattice_decomposition.py`, `test_lattice_optimization.py`,
 `test_lattice_roughness.py`, `test_lattice_asbuilt.py`, `test_lattice_validation.py`,
-`test_lattice_buckling.py`, `test_lattice_layout.py` and `test_gui_tools_lattices.py`: the
+`test_lattice_buckling.py`, `test_lattice_walls.py`, `test_lattice_layout.py` and
+`test_gui_tools_lattices.py`: the
 merged nodes and shared struts of the cells; the beams against Euler-Bernoulli and
 Timoshenko's cantilevers and morphoGen's periodic frames; the sensitivities against finite
 differences (where the lengths of the joints tie, their shared derivative along a change
@@ -707,7 +768,9 @@ two-bar cantilever of equal and unequal strengths, in the plane and in space, th
 three-bar truss under two load cases), the cantilever of He et al. (2019) at their
 volumes, from above toward the exact one, the half strips of unequal strengths from above
 toward the volumes of Graczykowski & Lewiński (2010), the member adding against the program
-of the whole ground structure, and the cells against the bound of a uniform stress.
+of the whole ground structure, and the cells against the bound of a uniform stress; walls
+and struts against plates, columns and tubes in closed form, panels by the method of Ritz
+and a strut on a plate in solid elements.
 
 ## References
 
