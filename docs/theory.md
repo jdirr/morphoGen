@@ -46358,10 +46358,10 @@ to small volumes tell so the scatter of parts of another size (not the bias of t
 which the boundary conditions bring). The lengths of $f$ and the coefficients $a$ maximize
 the marginal likelihood together, with its exact derivatives and weak priors. The degree $r$
 is the smallest whose predictive density, each realization left out in turn, is within two
-standard errors of the best: on 60 sets of 60 realizations with a constant scatter and 60
-with a linear one, the rule finds the right degree 59 and 58 times, and with one standard
-error, 38 and 44 times. The properties of one volume are correlated; their correlation is
-that of the normalized residuals, left out likewise.
+standard errors of the best: on 60 sets of 100 realizations with a constant scatter and 60
+with a linear one, the rule finds the right degree 59 and 58 times (on sets of 60, 58 and 48
+times), and with one standard error, 38 and 44 times. The properties of one volume are
+correlated; their correlation is that of the normalized residuals, left out likewise.
 
 **The probability of failure.** A requirement, a bound on a property or on the ratio of two,
 is a half-space of the normal variables $z$, of reliability index $\beta_k$. One fails with
