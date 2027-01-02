@@ -332,6 +332,51 @@ def test_tree_cut_that_fails_falls_back(monkeypatch, caplog):
         conforming_mesh(gyroid.generate(mg.Domain.cube(1.0)), size=0.5, sharp_edges=True)
 
 
+@needs_mmg
+def test_the_leaves_of_one_surface_are_cut_at_once(monkeypatch, caplog):
+    """Two pins on a base, 5 leaves of 3 surfaces (the bottom of each pin is the top of the
+    base, seen from its other side): 3 cuts, the pins joined to the base, its volume, faces
+    and rims near their closed forms; with more surfaces than the mesher cuts, the edges
+    rounded, with a warning."""
+    from morphogen.mesh import conforming
+
+    r, top = 0.3, 0.47
+
+    def pin(k):
+        wall = Tree.leaf(f"wall{k}", lambda p, b: np.hypot(p[:, 0] - k - 0.5, p[:, 1] - 0.5) - r)
+        return Tree.combine("max", [wall, Tree.leaf(f"bottom{k}", plane(2, top, -1))])
+
+    tree = Tree.combine("min", [Tree.leaf("base", plane(2, top, 1)), pin(0), pin(1)])
+    domain = mg.Domain(size=(2.0, 1.0, 1.0), periodic=False)
+    micro = conforming.ImplicitBody(domain, lambda p: tree.at(p, 1e9))
+    micro.implicit_tree = lambda depth: tree
+    cuts, run = [], conforming._run_mmg
+    monkeypatch.setattr(
+        conforming, "_run_mmg", lambda *a, **k: cuts.append("-nomove" in a[4]) or run(*a, **k)
+    )
+    mesh = conforming_mesh(micro, size=0.2, phases="solid", method="grid")
+    assert tree.size == 5 and sum(cuts) == 3
+    assert mesh.components()[1] == 1
+    section = 2 * np.pi * r**2
+    exact = 2.0 * top + section * (1.0 - top)
+    assert mesh.volumes().sum() == pytest.approx(exact, rel=0.015)
+    faces = {"base": 2.0 - section, "wall0": 2 * np.pi * r * (1.0 - top)}
+    faces["wall1"] = faces["wall0"]
+    assert set(mesh.named_faces()) == set(faces)  # none under the pins
+    for name, triangles in mesh.named_faces().items():
+        p = mesh.nodes[triangles]
+        area = 0.5 * np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1).sum()
+        assert area == pytest.approx(faces[name], rel=0.02)
+    a, b = mesh.nodes[mesh.sharp[:, 0]], mesh.nodes[mesh.sharp[:, 1]]
+    assert np.linalg.norm(a - b, axis=1).sum() == pytest.approx(2 * 2 * np.pi * r, rel=0.01)
+    assert "rounded" not in caplog.text
+    monkeypatch.setattr(conforming, "MAX_LEAVES", 2)
+    rounded = conforming_mesh(micro, size=0.2, phases="solid", method="grid")
+    assert "(5 leaves, of more than 2 surfaces); they are rounded instead" in caplog.text
+    assert rounded.sharp is None
+    assert rounded.volumes().sum() == pytest.approx(exact, rel=0.015)
+
+
 # -- the surfaces -----------------------------------------------------------------------------
 
 

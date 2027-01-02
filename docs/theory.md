@@ -37018,7 +37018,10 @@ misplaced the solid along the base of a first part, under faces named after the 
 **Cuts.** The tetrahedra of the background mesh (the Kuhn grid of §11 or the octree of
 §94) are cut by the zero of each leaf in turn, without remeshing (MMG's level sets of
 several materials, as in §80), its function taken exactly at the vertices that the previous
-cuts made. A leaf is not cut in the tetrahedra where it is dominated throughout: its
+cuts made. The leaves of one surface, as the planes that several shapes share from either
+side, are cut at once: each cut passes beside the vertices that it finds on its surface, and
+one cut after the other left a slit between a pin and the base that it stands on, and many
+small tetrahedra. A leaf is not cut in the tetrahedra where it is dominated throughout: its
 function is set to the band at their vertices alone, and the cut that the jump leaves lies
 in tetrahedra where the leaf decides nothing. MMG keeps in the reference of each tetrahedron
 a *state*, the side of each cut that holds it or none where it was not cut, numbered afresh
@@ -37132,7 +37135,8 @@ goes from 134,420 to 171,456 triangles, closed and oriented, in a fraction of a 
 a part on them are ridges of the mesh, but the curved elements hold some of their nodes
 back (up to $0.06$ off the cylinder in the part above). A leaf keeps its own creases: a
 shape read from a surface (one interpolated distance), a polygon or a box with corners, a
-Voronoi foam. Trees have 64 leaves at most. The domination bound is conservative with coarse
+Voronoi foam. The edges of a tree of more than 64 surfaces are rounded, with a warning. The
+domination bound is conservative with coarse
 elements and steep leaves: such leaves are cut nearly everywhere, which costs time, not
 accuracy. Inclusions and nested structures of several phases are meshed as before.
 
