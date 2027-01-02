@@ -245,7 +245,10 @@ homogenization:        # apparent properties of every realization
                # the other transports: electrical_conductivity, permittivity, permeability,
                # diffusivity and their tensors (<name>_tensor); worst_stress (fe, fft: the
                # largest von Mises stress over all the macroscopic stresses of unit norm, its
-               # peak, q99, q95 and mean; with fields, that of each point); weak couplings:
+               # peak, q99, q95 and mean; with fields, that of each point);
+               # phase_interaction (fe, fft: the Young's moduli E1, E2, E3 of the bonded
+               # composite, the sums of those of its phases alone, E1_sum ..., and the gains
+               # of the one on the other in %, E1_gain ...); weak couplings:
                # swelling, poroelastic; strong couplings (fft): piezoelectric, piezomagnetic,
                # magnetoelectroelastic, magnetoelectric, thermoelectric; harmonic regimes
                # (fft): dynamic_stiffness, complex_conductivity, refractive_index,

@@ -2305,8 +2305,8 @@ def path_quantities(names, homog: HomogenizationSpec | None) -> list[PathQuantit
 def _entry_properties(homog: HomogenizationSpec) -> list[str]:
     """The properties computed whose results are named scalars: the strong couplings, the
     harmonic properties, the flows, the stiffness of plates, the magnetization curves, the
-    hysteresis loops, the worst stresses and the crack energies."""
-    named = ("thermal_expansion", "swelling", "poroelastic", "worst_stress")
+    hysteresis loops, the worst stresses, the phases alone and the crack energies."""
+    named = ("thermal_expansion", "swelling", "poroelastic", "worst_stress", "phase_interaction")
     families = ("coupled", "harmonic", "flow", "plate", "magnetic_curve", "micromagnetic",
                 "crack")  # fmt: skip
     return [p for p in homog.properties if PHYSICS.get(p) in families or p in named]
@@ -2324,6 +2324,10 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
         from morphogen.homogenization.worst_stress import WORST_ENTRIES
 
         return WORST_ENTRIES
+    if prop == "phase_interaction":
+        from morphogen.homogenization.interaction import INTERACTION_ENTRIES
+
+        return INTERACTION_ENTRIES
     if prop in ("thermal_expansion", "swelling"):
         letter = "A" if prop == "thermal_expansion" else "B"
         return (*(f"{letter}{name}" for name in VOIGT_NAMES), "mean")
@@ -3191,6 +3195,11 @@ def _check_method(
             "homogenization.properties: 'worst_stress' is computed on voxel images or on "
             "conforming meshes (method: fft or fe), under every macroscopic stress (not in "
             "plane strain)"
+        )
+    if "phase_interaction" in homog.properties and homog.method not in ("fe", "fft"):
+        raise ConfigError(
+            "homogenization.properties: 'phase_interaction' is computed on voxel images or on "
+            "conforming meshes (method: fft or fe)"
         )
     coupled = [p for p in homog.properties if PHYSICS[p] == "coupled"]
     if homog.method != "fft" and coupled:

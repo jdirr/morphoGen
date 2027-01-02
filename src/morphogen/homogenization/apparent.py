@@ -92,6 +92,9 @@ TENSORS = (
 #: The largest stress of the points of the cell over all the macroscopic loadings
 #: (:mod:`morphogen.homogenization.worst_stress`)
 WORST = ("worst_stress",)
+#: The phases alone, their sum and the bonded composite
+#: (:mod:`morphogen.homogenization.interaction`)
+INTERACTION = ("phase_interaction",)
 #: The strong couplings (:mod:`morphogen.homogenization.coupled`): each gives the tensors of
 #: its coupled law (``piezoelectric``: the stiffness, the piezoelectric matrix and the
 #: permittivity, with the constants derived from them)
@@ -147,7 +150,7 @@ PHYSICS = {
     "thermal_expansion": "elastic",
     "swelling": "elastic",
     "poroelastic": "elastic",
-    **dict.fromkeys(WORST, "elastic"),
+    **dict.fromkeys((*WORST, *INTERACTION), "elastic"),
     **{name: physics for physics, names in TRANSPORT_PROPERTIES.items() for name in names},
     **dict.fromkeys(COUPLED, "coupled"),
     **dict.fromkeys(HARMONIC, "harmonic"),
@@ -751,6 +754,12 @@ def homogenize(
     ``fields``, the whole :class:`~morphogen.homogenization.worst_stress.WorstStress` as
     ``field``. Voxel images and meshes, under ``periodic``, ``kubc`` and ``subc`` conditions.
 
+    ``phase_interaction``: each phase alone, the others replaced by voids, against the bonded
+    composite (:mod:`morphogen.homogenization.interaction`): its stiffness (``tensor``), the
+    ``sum`` of those of the phases ``alone``, and along each axis the Young's modulus ``E1``, that
+    of each phase (``E1_<phase>``), their sum ``E1_sum`` and the gain ``E1_gain`` on it (%).
+    Two phases that are not void at least, under ``periodic`` and ``kubc`` conditions.
+
     A triangular mesh of the plane (:class:`~morphogen.mesh.triangles.TriMesh`) is solved
     by the finite elements of the plane (:mod:`morphogen.homogenization.plane`; ``kubc``,
     ``periodic`` and ``subc`` conditions on its sides): the elastic properties and tensors
@@ -861,6 +870,8 @@ def homogenize(
     if "worst_stress" in props and (isinstance(sample, LevelSetSample) or plane == "strain"):
         raise ValueError("worst_stress: every macroscopic stress on a voxel image or a mesh (not "
                          "the extended finite elements, nor the plane strain)")  # fmt: skip
+    if set(INTERACTION) & set(props) and isinstance(sample, LevelSetSample | TriMesh):
+        raise ValueError("phase_interaction: a voxel image or a tetrahedral mesh")
     for prop in (p for p in props if p in PLATES):
         if not isinstance(sample, TetMesh):
             raise ValueError(f"{prop}: the cell of a plate is a tetrahedral mesh of its box "
@@ -919,7 +930,8 @@ def homogenize(
         problems = {}
         for physics, mine in wanted.items():
             if physics == "elastic":  # the weak couplings solve problems of their own
-                mine = [p for p in mine if p not in ("swelling", "poroelastic")]
+                apart = ("swelling", "poroelastic", *INTERACTION)
+                mine = [p for p in mine if p not in apart]
             if mine or any(lo.physics == physics for lo in named.values()):
                 extra = {}
                 if physics == "elastic" and isinstance(sample, TetMesh):
@@ -1163,6 +1175,15 @@ def homogenize(
                     out[f"{prop}.{bc}"] = _weak_coupling(
                         sample, materials, prop, bc, fluid_bulk_modulus, options
                     )
+                elif prop in INTERACTION:
+                    if bc not in ("periodic", "kubc"):
+                        log.info("%s skipped for %s boundary conditions", prop, bc)
+                        continue
+                    from morphogen.homogenization.interaction import phase_interaction
+
+                    extra = {"integration": integration} if isinstance(sample, TetMesh) else {}
+                    found = phase_interaction(sample, materials, bc=bc, **options, **extra)
+                    out[f"{prop}.{bc}"] = found.to_dict()
                 elif prop == "bulk_modulus":
                     out[f"{prop}.{bc}"] = apparent_bulk_modulus(problem, fields=fields)
                 elif prop == "shear_modulus":

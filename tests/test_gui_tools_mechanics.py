@@ -1970,3 +1970,25 @@ def test_frame_in_the_summaries_of_networks(tmp_path):
     assert young == pytest.approx(out["summary"]["frame_young"], rel=1e-6)
     assert out["item"]["info"]["frame E / E_s"] == frame["E / E_s"]
     assert "framework" in out["item"]["traits"]
+
+
+def test_phases_alone_and_together(tmp_path):
+    """The phases of an interpenetrating composite alone and bonded, in the tool of the linear
+    tensors: a row per axis, each part below the sum, the sum below the composite."""
+    session = api.Session(tmp_path)
+    config = {"type": "tpms", "surface": "gyroid", "variant": "sheet", "wall_thickness": 0.13}
+    model = model_from_config(config)
+    micro = model.generate(Domain(size=1.0, periodic=True), derive_seed(1, 0))
+    key, _ = session.folder()
+    session.add(key, "morphology", "a gyroid sheet", micro=micro, seed=1, model=model.to_config(),
+                domain={"size": 1.0, "periodic": True},
+                phases={"0": "void", "1": "solid"})  # fmt: skip
+    params = {"source": key, "method": "fft", "voxels": 12, "tensors": ["phase_interaction"],
+              "materials": {"0": {"young": 0.25, "poisson": 0.45},
+                            "1": {"young": 2.1, "poisson": 0.36}}}  # fmt: skip
+    values = _run(session, "tensors", params)["values"]
+    a, b = values["phase_interaction.E1_0"], values["phase_interaction.E1_1"]
+    assert 0 < a < b < values["phase_interaction.E1_sum"] < values["phase_interaction.E1"]
+    assert values["phase_interaction.E1_gain"] > 0
+    with pytest.raises(AssertionError, match="phases alone"):
+        _run(session, "tensors", {**params, "method": "xfem"})

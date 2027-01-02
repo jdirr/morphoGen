@@ -3220,6 +3220,7 @@ TENSORS = (
     ("thermal_expansion", "thermal expansion tensor"),
     ("conductivity_tensor", "conductivity tensor"),
     ("worst_stress", "largest von Mises stress over all the macroscopic loadings"),
+    ("phase_interaction", "the phases alone, their sum and the bonded composite"),
 )
 CRYSTALS = (
     ("none", "isotropic phases"),
@@ -3385,6 +3386,8 @@ def linear_tensors(p: dict, ctx) -> dict:
         raise ValueError("thermal expansions of the phases: one per phase (the thermal expansion)")
     if "worst_stress" in wanted and p["method"] == "xfem":
         raise ValueError("the largest stresses: by finite elements or FFT, not by XFEM")
+    if "phase_interaction" in wanted and p["method"] not in ("fe", "fft"):
+        raise ValueError("the phases alone: by finite elements or FFT")
     if "conductivity_tensor" in wanted and not (p.get("conductivities") or library["conductivity"]):
         raise ValueError("conductivities of the phases: one per phase (the conductivity tensor)")
     crystal = p["crystal"]
@@ -3497,6 +3500,12 @@ def linear_tensors(p: dict, ctx) -> dict:
         tensor = np.asarray(res["loading" if name == "worst_stress" else "tensor"])
         if name == "stiffness":  # with its compliance S = C⁻¹, in the same notation
             elastic_tables(ctx, tensor, f"({bc})")
+        elif name == "phase_interaction":  # the Young's moduli along the axes
+            rows = [{"axis": axis,
+                     **{f"phase {q} alone": res[f"E{i}_{q}"] for q in res["alone"]},
+                     "sum": res[f"E{i}_sum"], "bonded": res[f"E{i}"],
+                     "gain (%)": res[f"E{i}_gain"]} for i, axis in enumerate("xyz", 1)]  # fmt: skip
+            ctx.table(rows, name, f"Young's moduli of the phases alone and together ({bc})")
         else:
             labels = ("1", "2", "3")
             rows = [

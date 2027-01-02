@@ -2655,8 +2655,10 @@ morphogen.homogenization: PathBifurcation
 morphogen.homogenization: PathResult
 morphogen.homogenization: PeriodicElement
 morphogen.homogenization: PeriodicSolution
+morphogen.homogenization: PhaseInteraction
 morphogen.homogenization: PhaseStatistics
 morphogen.homogenization: PiezoCell
+morphogen.homogenization: Placement
 morphogen.homogenization: PlaneCell
 morphogen.homogenization: PlaneElasticProblem
 morphogen.homogenization: PlaneSpecimen
@@ -2729,6 +2731,7 @@ morphogen.homogenization: path_bifurcation
 morphogen.homogenization: path_fatigue
 morphogen.homogenization: periodic_element
 morphogen.homogenization: permeability_tensor
+morphogen.homogenization: phase_interaction
 morphogen.homogenization: piezoelectric_ceramic
 morphogen.homogenization: pixel_moduli
 morphogen.homogenization: plane_permeability
@@ -2834,6 +2837,7 @@ morphogen.homogenization.apparent.COUPLED
 morphogen.homogenization.apparent.CRACK
 morphogen.homogenization.apparent.FLOW
 morphogen.homogenization.apparent.HARMONIC
+morphogen.homogenization.apparent.INTERACTION
 morphogen.homogenization.apparent.INTERFACE_OPTIONS
 morphogen.homogenization.apparent.MAGNETIC
 morphogen.homogenization.apparent.MICROMAGNETIC
@@ -3551,6 +3555,17 @@ morphogen.homogenization.identification.law_start(responses, loadings, law='hill
 morphogen.homogenization.identification.loading_path(name, strain, n, cycle=False)
 morphogen.homogenization.identification.macroscopic_law(respond, start=None, parameters=None, *, law='hill', loadings=('11', '22', '33', '12', '23', '31'), strain=0.01, increments=20, cycle=False, matrix=None, porosity=None, kinematics='small', span=3.0, max_evaluations=200, callback=None)
 morphogen.homogenization.identification.set_parameter(config, name, value)
+morphogen.homogenization.interaction.INTERACTION_ENTRIES
+morphogen.homogenization.interaction.PhaseInteraction(alone, bonded, fractions, scale, amplification=<factory>)
+morphogen.homogenization.interaction.PhaseInteraction.moduli(self, direction='x')
+morphogen.homogenization.interaction.PhaseInteraction.place(self, measured, direction='x', *, error=None)
+morphogen.homogenization.interaction.PhaseInteraction.rows(self)
+morphogen.homogenization.interaction.PhaseInteraction.sum
+morphogen.homogenization.interaction.PhaseInteraction.to_dict(self)
+morphogen.homogenization.interaction.Placement(measured, separate, bonded, index, error=None)
+morphogen.homogenization.interaction.Placement.gain
+morphogen.homogenization.interaction.Placement.report(self)
+morphogen.homogenization.interaction.phase_interaction(sample, materials, *, parts=None, physics='elastic', bc='periodic', amplification=True, **options)
 morphogen.homogenization.kernels.N_ELASTIC
 morphogen.homogenization.kernels.N_THERMAL
 morphogen.homogenization.laws.DUCTILE_LAWS

@@ -740,6 +740,7 @@ def _apparent_properties() -> tuple[str, ...]:
         COUPLED,
         FLOW,
         HARMONIC,
+        INTERACTION,
         PROPERTIES,
         TENSORS,
         WORST,
@@ -748,7 +749,7 @@ def _apparent_properties() -> tuple[str, ...]:
     scalars = [p for p in PROPERTIES if p not in ("bulk_modulus", "shear_modulus")]
     return ("bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion", *scalars,
             *(t for t in TENSORS if t not in ("stiffness", "thermal_expansion")),
-            *WORST, *COUPLED, *HARMONIC, *FLOW)  # fmt: skip
+            *WORST, *INTERACTION, *COUPLED, *HARMONIC, *FLOW)  # fmt: skip
 
 
 def _parse_material(text: str):
@@ -1308,6 +1309,12 @@ def cmd_homogenize(args) -> int:
             print("  " + ", ".join(f"{n} {v:.6g}" for n, v in constants.items()))
             print(f"  worst loading of the peak (phase {res['phase']}):")
             print(_matrix_text(res["loading"]))
+        elif key.partition(".")[0] == "phase_interaction":  # the phases alone, the composite
+            print(f"{key} (Young's moduli: the phases alone, their sum, the bonded composite):")
+            for i in (1, 2, 3):
+                parts = ", ".join(f"phase {p} {res[f'E{i}_{p}']:.6g}" for p in res["alone"])
+                print(f"  E{i}: {parts}; sum {res[f'E{i}_sum']:.6g}; bonded {res[f'E{i}']:.6g} "
+                      f"({res[f'E{i}_gain']:+.1f} %)")  # fmt: skip
         elif isinstance(res, dict) and "compliance" in res:  # C, S = C^-1, the constants
             print(f"{key}:")
             _print_elastic(res["tensor"], res["compliance"])

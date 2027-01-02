@@ -61,7 +61,9 @@ of cleavage of Beremin (:mod:`morphogen.homogenization.beremin`: the Weibull str
 The pores of a scan, taken for cracks, give the one that breaks a specimen and the S–N curve
 of the porous alloy (:mod:`morphogen.homogenization.pore_fatigue`: Murakami, El Haddad).
 The largest stress of each point of a cell over all the macroscopic loadings is an
-eigenvalue (:func:`worst_stress`). The moduli of whole lists of pixelated cells come at once
+eigenvalue (:func:`worst_stress`). The phases of a composite alone, their sum and the bonded
+composite tell what they give each other, and how much of it a test shows
+(:func:`phase_interaction`). The moduli of whole lists of pixelated cells come at once
 from their quadrants (:func:`pixel_moduli`).
 The slip of a cycle ranks the grains of a polycrystal by fatigue indicator parameters, whose
 highest values follow the laws of extremes
@@ -180,6 +182,7 @@ from morphogen.homogenization.guaranteed import (
     guaranteed_conductivity,
     inner_outer,
 )
+from morphogen.homogenization.interaction import PhaseInteraction, Placement, phase_interaction
 from morphogen.homogenization.laws import (
     Damage,
     Hyperelasticity,
@@ -309,8 +312,10 @@ __all__ = [
     "PathResult",
     "PeriodicElement",
     "PeriodicSolution",
+    "PhaseInteraction",
     "PhaseStatistics",
     "PiezoCell",
+    "Placement",
     "PlaneCell",
     "PlaneElasticProblem",
     "PlaneSpecimen",
@@ -383,6 +388,7 @@ __all__ = [
     "path_fatigue",
     "periodic_element",
     "permeability_tensor",
+    "phase_interaction",
     "piezoelectric_ceramic",
     "pixel_moduli",
     "plane_permeability",

@@ -428,6 +428,34 @@ others; with `fields: true`, the value and the loading of each point go to a fil
 ParaView. On the command line, `morphogen homogenize ... --property worst_stress`; in the
 interface, the tool of the linear tensors.
 
+## The phases of a composite, alone and together
+
+An interpenetrating composite is often judged against the sum of its phases tested alone: the
+lattice without its filler, the filler without its lattice. `phase_interaction` computes both
+ends, each phase alone (the others replaced by voids) and the composite perfectly bonded, and
+tells where a test falls between them ([theory](theory.md) §472):
+
+```python
+from morphogen import library
+from morphogen.homogenization import phase_interaction
+
+sheet = mg.models.TPMS(surface="gyroid", variant="sheet", cell_size=6.0, wall_thickness=0.795)
+cell = sheet.generate(mg.Domain.cube(6.0, periodic=True)).voxelize(32)  # mm, 40 % of PLA
+laws = {1: library.material("pla_printed", "MPa"), 0: library.material("tpu_95a_printed", "MPa")}
+found = phase_interaction(cell, laws, parts={"lattice": 1, "filler": 0}, tol=1e-6)
+print(found.moduli("x"))  # MPa: lattice 359, filler 14, their sum 373, bonded 526 (+41 %)
+print(found.amplification["filler"]["x"])  # 9.5: its energy, over its own alone
+print(found.place(420.0, "x").report())  # 31 % of the way from the phases alone ...
+```
+
+The phases never add up to less in the composite than alone, whatever their shapes: a gain is
+no sign of a good interface by itself, and a test below the sum says that the phases of the
+composite are not those that were tested alone. `physics="thermal"` (or another transport)
+does the same for conduction. In a configuration, `properties: [phase_interaction]`, whose
+results `phase_interaction.E1`, `.E1_sum` and `.E1_gain` (and along the axes 2 and 3) are
+statistics of volume elements like the others; on the command line, `morphogen homogenize ...
+--property phase_interaction`; in the interface, the tool of the linear tensors.
+
 ## The periodic element of a cell of any shape
 
 The periodic element has the macroscopic strain, or its dual stress, among the degrees
