@@ -707,6 +707,13 @@ class BucklingModel:
         t = self.transform
         return (t.T @ k @ t).tocsr()
 
+    def masses(self) -> np.ndarray:
+        """The mass of each beam, of the section of its strut: the stiffened ends, whose beams
+        are wider, weigh as the rest."""
+        frame, strut = self.frame, self.mesh.strut
+        area = frame.radii**2 - (0.0 if frame.bores is None else frame.bores**2)
+        return self.mesh.density * np.pi * area[strut] * self.lengths
+
     def loads(self, conditions) -> tuple[np.ndarray, dict]:
         """The applied loads (6n, all nodes) and the prescribed dofs (reduced) and values."""
         frame, mesh = self.frame, self.mesh
@@ -716,8 +723,7 @@ class BucklingModel:
         for load in loads_of(conditions):
             if load.kind == "gravity":
                 g = np.asarray(load.value, dtype=float)
-                area = np.pi * (mesh.radius**2 - mesh.bore**2)
-                weight = (mesh.density * area * self.lengths)[:, None] * g[None, :]
+                weight = self.masses()[:, None] * g[None, :]
                 for end in (0, 1):
                     np.add.at(f, (6 * mesh.elements[:, end])[:, None] + np.arange(3), 0.5 * weight)
                 continue

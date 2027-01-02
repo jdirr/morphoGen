@@ -84,6 +84,11 @@ from morphogen.homogenization.tensors import (
 #: versions stale (2: twins and cleavage planes among the systems of the crystals).
 _KERNELS = 26
 
+#: The smallest ratio of two squared stretches of a logarithmic point: a state beyond it
+#: (stretches ten million times apart, in a trial step that diverges) fails, and the step is
+#: cut, where the divided differences of the logarithm would divide by zero
+SPREAD = 1e-14
+
 #: The six symmetric directions of dC in the tangent of the logarithmic points
 _PAIRS = ((0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1))
 #: Components (11, 22, 33, 23, 13, 12) of a tensor of 9 components of the macroscopic
@@ -131,8 +136,11 @@ def _log_point(kind, dm, par, nk, hg, eth, dt, old, new, pk1, tan, buf, lw, v6, 
         for j in range(3):
             t1[i, j] = e2[i, j]
     eigh3(t1, mu, q)
+    top = 1.0 + max(mu[0], mu[1], mu[2])
     for a in range(3):
-        if not (mu[a] > -1.0 and math.isfinite(mu[a])):
+        # beyond SPREAD, the ratio of two squared stretches is lost in the rounding of the
+        # largest, and their divided differences with it: a trial state that has diverged
+        if not (1.0 + mu[a] > SPREAD * top and math.isfinite(mu[a])):
             return 1
     for i in range(3):
         for j in range(3):

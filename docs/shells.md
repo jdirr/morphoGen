@@ -228,6 +228,12 @@ blade twenty times softer); the angles of its steered plies, linear in the param
 along the span, stand for the paper's construction of their paths. These are
 discussed in the theory notes (§236).
 
+## Walls that fold
+
+Tubes, boxes and skins are made of several flat walls. `morphogen.shells.elements` gives the flat shell
+elements of such walls, for any stiffness `A`, `B`, `D` and transverse shear; `morphogen.lattices.walls`
+assembles them, with or without struts ([lattices](lattices.md#12-walls-and-struts-in-one-model)).
+
 ## What is left out
 
 Thermal loads and follower pressures of the shells in three dimensions; the

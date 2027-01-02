@@ -1903,6 +1903,7 @@ morphogen.dynamics: UnitSystem
 morphogen.dynamics: convert_outputs
 morphogen.dynamics: critical_time_step
 morphogen.dynamics: default_home
+morphogen.dynamics: deleted_mass
 morphogen.dynamics: drop_estimate
 morphogen.dynamics: drop_screen
 morphogen.dynamics: drop_test
@@ -2031,12 +2032,16 @@ morphogen.dynamics.openradioss.release_info(tag=None, *, api='https://api.github
 morphogen.dynamics.openradioss.run_openradioss(directory, name=None, *, threads=None, mpi=None, installation=None, progress=None, convert=True, timeout=None)
 morphogen.dynamics.results.CELL_FIELDS
 morphogen.dynamics.results.ExplicitFrame(time, displacement, reaction, cells=<factory>, status=None, striker=None)
-morphogen.dynamics.results.ExplicitResult(directory, manifest, mesh, curves, energies, frames, source, warnings=<factory>)
+morphogen.dynamics.results.ExplicitResult(directory, manifest, mesh, curves, energies, frames, source, warnings=<factory>, part_energies=<factory>)
 morphogen.dynamics.results.ExplicitResult.name
 morphogen.dynamics.results.FIELDS
+morphogen.dynamics.results.LOST_MASS
 morphogen.dynamics.results.SOLID_TYPES
+morphogen.dynamics.results.deleted_mass(result)
 morphogen.dynamics.results.display_cells(elements)
+morphogen.dynamics.results.element_masses(result)
 morphogen.dynamics.results.frames_mesh(result)
+morphogen.dynamics.results.phase_labels(manifest)
 morphogen.dynamics.results.read_explicit_run(directory)
 morphogen.dynamics.results.read_frames(directory, manifest, mesh, paths)
 morphogen.dynamics.results.run_drop(result, *, over=0.001)
@@ -2607,6 +2612,7 @@ morphogen.homogenization: KINEMATICS
 morphogen.homogenization: PROPERTIES
 morphogen.homogenization: TENSORS
 morphogen.homogenization: VOID
+morphogen.homogenization: Absorber
 morphogen.homogenization: Apparent
 morphogen.homogenization: BandStructure
 morphogen.homogenization: BeamProblem
@@ -2617,6 +2623,8 @@ morphogen.homogenization: ConductivityBounds
 morphogen.homogenization: CoupledProblem
 morphogen.homogenization: Coupling
 morphogen.homogenization: Crossland
+morphogen.homogenization: CrushLayer
+morphogen.homogenization: CrushMeasures
 morphogen.homogenization: CrystalPlasticity
 morphogen.homogenization: Damage
 morphogen.homogenization: DangVan
@@ -2635,7 +2643,9 @@ morphogen.homogenization: Findley
 morphogen.homogenization: FiniteLife
 morphogen.homogenization: Frame
 morphogen.homogenization: FrameLimitAnalysis
+morphogen.homogenization: GradedDesign
 morphogen.homogenization: GrainFields
+morphogen.homogenization: HybridComparison
 morphogen.homogenization: Hyperelasticity
 morphogen.homogenization: LevelSetSample
 morphogen.homogenization: LimitAnalysis
@@ -2673,6 +2683,7 @@ morphogen.homogenization: Shunt
 morphogen.homogenization: Sines
 morphogen.homogenization: Solution
 morphogen.homogenization: SpaceFrame
+morphogen.homogenization: StackCurve
 morphogen.homogenization: Tortuosity
 morphogen.homogenization: Viscoelasticity
 morphogen.homogenization: WaveAttenuation
@@ -2692,16 +2703,19 @@ morphogen.homogenization: boundary_condition
 morphogen.homogenization: bounds
 morphogen.homogenization: brillouin_path
 morphogen.homogenization: bruggeman_fit
+morphogen.homogenization: compare_hybrid
 morphogen.homogenization: conductivity_bounds
 morphogen.homogenization: conductivity_tensor
 morphogen.homogenization: coupled_problem
 morphogen.homogenization: coupled_tensors
+morphogen.homogenization: crush_measures
 morphogen.homogenization: dynamic_density
 morphogen.homogenization: electromagnetic_band_structure
 morphogen.homogenization: energy_absorption
 morphogen.homogenization: equivalent_fluid
 morphogen.homogenization: fatigue
 morphogen.homogenization: fit_hyperelasticity
+morphogen.homogenization: graded_design
 morphogen.homogenization: guaranteed_conductivity
 morphogen.homogenization: homogenize
 morphogen.homogenization: homogenized_buckling
@@ -2715,6 +2729,7 @@ morphogen.homogenization: loaded_band_structure
 morphogen.homogenization: loaded_cell
 morphogen.homogenization: long_wavelength_speeds
 morphogen.homogenization: make_problem
+morphogen.homogenization: mass_exponent
 morphogen.homogenization: materials_from_config
 morphogen.homogenization: mesh_permeability
 morphogen.homogenization: panel_buckling
@@ -2747,6 +2762,7 @@ morphogen.homogenization: row_transmissibility
 morphogen.homogenization: scalar_band_structure
 morphogen.homogenization: section_stiffness
 morphogen.homogenization: simulate_point
+morphogen.homogenization: stack_curve
 morphogen.homogenization: stiffness_tensor
 morphogen.homogenization: stokes_flow
 morphogen.homogenization: stress_amplitude
@@ -3099,6 +3115,31 @@ morphogen.homogenization.critical_distance.inverse_length(effective, target, *, 
 morphogen.homogenization.critical_distance.length_of_life(lives, lengths)
 morphogen.homogenization.critical_distance.mean_of_support(history, distance, support, phases=None)
 morphogen.homogenization.critical_distance.two_notches(sharp, blunt, *, lower=0.0001, upper=1.0)
+morphogen.homogenization.crushing.Absorber(energies, mass, peaks=None, stroke=None, name='', warnings=())
+morphogen.homogenization.crushing.Absorber.energy
+morphogen.homogenization.crushing.Absorber.energy_per_mass
+morphogen.homogenization.crushing.Absorber.force_efficiency
+morphogen.homogenization.crushing.Absorber.of_curves(cls, curves, mass, *, stroke=None, name='', height=None, solid_fraction=None)
+morphogen.homogenization.crushing.Absorber.peak
+morphogen.homogenization.crushing.CrushMeasures(stroke, energy, peak_force, peak_stroke, mean_force, first_peak=None, first_peak_stroke=None, mass=None, height=None, solid_fraction=None, warnings=())
+morphogen.homogenization.crushing.CrushMeasures.compression
+morphogen.homogenization.crushing.CrushMeasures.energy_per_mass
+morphogen.homogenization.crushing.CrushMeasures.force_efficiency
+morphogen.homogenization.crushing.CrushMeasures.values(self)
+morphogen.homogenization.crushing.Estimate(value, error=None, freedom=inf)
+morphogen.homogenization.crushing.Estimate.differs_from_zero(self, confidence=0.95)
+morphogen.homogenization.crushing.Estimate.interval(self, confidence=0.95)
+morphogen.homogenization.crushing.HybridComparison(hybrid, parts, synergy, references, same_mass, mass_gap, in_hybrid=<factory>, warnings=())
+morphogen.homogenization.crushing.HybridComparison.best_part
+morphogen.homogenization.crushing.HybridComparison.gain
+morphogen.homogenization.crushing.HybridComparison.report(self, confidence=0.95)
+morphogen.homogenization.crushing.HybridComparison.rows(self)
+morphogen.homogenization.crushing.MASS_GAP
+morphogen.homogenization.crushing.PEAK_FALL
+morphogen.homogenization.crushing.compare_hybrid(hybrid, parts, *, exponents=1.0, energies_in_hybrid=None)
+morphogen.homogenization.crushing.crush_measures(displacement, force, *, stroke=None, mass=None, height=None, solid_fraction=None)
+morphogen.homogenization.crushing.filling_compression(fraction)
+morphogen.homogenization.crushing.mass_exponent(masses, energies)
 morphogen.homogenization.crystal.ACCOMMODATION
 morphogen.homogenization.crystal.CLEAVAGE
 morphogen.homogenization.crystal.CLEAVAGE_PARAMS
@@ -3375,6 +3416,7 @@ morphogen.homogenization.filling.Start.pull(self, stress, tangent)
 morphogen.homogenization.filling.Start.total(self, grads)
 morphogen.homogenization.filling.Start.variables(self, width)
 morphogen.homogenization.finite.MACRO
+morphogen.homogenization.finite.SPREAD
 morphogen.homogenization.finite.cauchy(pk1, hg)
 morphogen.homogenization.finite.gradient_of(e)
 morphogen.homogenization.finite.lattice_rotations(hg, fp_inv)
@@ -3469,6 +3511,25 @@ morphogen.homogenization.gpu.dot(a, b)
 morphogen.homogenization.gpu.gmres(apply, precondition, rhs, tol, maxiter, restart=50, deflate=20, recycle=None, stagnation=0)
 morphogen.homogenization.gpu.minres(apply, precondition, rhs, tol, maxiter)
 morphogen.homogenization.gpu.solve_linear(problem, rhs, tol, maxiter)
+morphogen.homogenization.graded_crushing.BEYOND
+morphogen.homogenization.graded_crushing.CrushLayer(height, strain, stress, density=None, stiffness=None, name='')
+morphogen.homogenization.graded_crushing.CrushLayer.energy_until(self, stress)
+morphogen.homogenization.graded_crushing.CrushLayer.mass
+morphogen.homogenization.graded_crushing.CrushLayer.of_height(self, height)
+morphogen.homogenization.graded_crushing.CrushLayer.scaled(self, mass_ratio, exponent=1.0, name=None)
+morphogen.homogenization.graded_crushing.GradedDesign(layers, requirements, absorbed, minimize, uniform, curve)
+morphogen.homogenization.graded_crushing.GradedDesign.height
+morphogen.homogenization.graded_crushing.GradedDesign.mass
+morphogen.homogenization.graded_crushing.GradedDesign.rows(self)
+morphogen.homogenization.graded_crushing.GradedDesign.saving
+morphogen.homogenization.graded_crushing.StackCurve(layers, strain, stress, path_strain, path_stress, layer_strain, ended=())
+morphogen.homogenization.graded_crushing.StackCurve.absorption(self, window=None)
+morphogen.homogenization.graded_crushing.StackCurve.height
+morphogen.homogenization.graded_crushing.StackCurve.mass
+morphogen.homogenization.graded_crushing.StackCurve.order(self)
+morphogen.homogenization.graded_crushing.StackCurve.rows(self)
+morphogen.homogenization.graded_crushing.graded_design(candidates, requirements, *, minimize='mass', height=None, row=None)
+morphogen.homogenization.graded_crushing.stack_curve(layers, *, beyond='rigid')
 morphogen.homogenization.guaranteed.ConductivityBounds(lower, upper, dual_energy, voigt, reuss, iterations, converged, shape, spacing, factor=1, refine=1, seconds=0.0)
 morphogen.homogenization.guaranteed.ConductivityBounds.contains(self, tensor, rtol=0.0)
 morphogen.homogenization.guaranteed.ConductivityBounds.energies
@@ -6361,6 +6422,10 @@ morphogen.lattices: StrutFrame
 morphogen.lattices: ToleranceStudy
 morphogen.lattices: TrussLayout
 morphogen.lattices: UnitCell
+morphogen.lattices: Wall
+morphogen.lattices: WallBuckling
+morphogen.lattices: WallStrutModel
+morphogen.lattices: WallStrutState
 morphogen.lattices: analyze
 morphogen.lattices: as_built
 morphogen.lattices: as_built_image
@@ -6393,11 +6458,15 @@ morphogen.lattices: optimize_radii
 morphogen.lattices: parameterization
 morphogen.lattices: periodic_cell
 morphogen.lattices: pinned
+morphogen.lattices: prism_tube
 morphogen.lattices: rough_image
 morphogen.lattices: rough_stiffness
 morphogen.lattices: section_circles
+morphogen.lattices: skins
 morphogen.lattices: solid_stiffness
+morphogen.lattices: square_tube
 morphogen.lattices: strut_angles
+morphogen.lattices: strut_filler
 morphogen.lattices: strut_frame
 morphogen.lattices: strut_image
 morphogen.lattices: strut_measures
@@ -6502,6 +6571,7 @@ morphogen.lattices.buckling.BucklingModel.axial_forces(self, u)
 morphogen.lattices.buckling.BucklingModel.expand(self, q, free)
 morphogen.lattices.buckling.BucklingModel.geometric(self, forces)
 morphogen.lattices.buckling.BucklingModel.loads(self, conditions)
+morphogen.lattices.buckling.BucklingModel.masses(self)
 morphogen.lattices.buckling.BucklingModel.n_reduced
 morphogen.lattices.buckling.BucklingModel.static(self, conditions)
 morphogen.lattices.buckling.BucklingResult(model, factors, modes, u0, forces, levels, conditions=<factory>, info=<factory>)
@@ -6828,6 +6898,32 @@ morphogen.lattices.tolerances.ToleranceStudy.n_families
 morphogen.lattices.tolerances.ToleranceStudy.radii(self, sigma, mean=0.0, nominal=None, u=None)
 morphogen.lattices.validation.beam_versus_solid(families, radii, material=None, *, units=None, joints=('none', 'penalized', 'rigid'), shear='cowper', shape=96, tol=1e-06)
 morphogen.lattices.validation.solid_stiffness(structure, material=None, *, units=None, shape=96, tol=1e-06)
+morphogen.lattices.walls.CONTOUR
+morphogen.lattices.walls.MERGE
+morphogen.lattices.walls.STRUTS
+morphogen.lattices.walls.Wall(corner, side_1, side_2, section, divisions, name='')
+morphogen.lattices.walls.Wall.area
+morphogen.lattices.walls.Wall.coordinates(self, points)
+morphogen.lattices.walls.Wall.mesh(self)
+morphogen.lattices.walls.Wall.normal
+morphogen.lattices.walls.Wall.points(self, s, t)
+morphogen.lattices.walls.WallBuckling(state, factors, modes, energy, drives)
+morphogen.lattices.walls.WallBuckling.loads
+morphogen.lattices.walls.WallBuckling.rows(self)
+morphogen.lattices.walls.WallStrutModel(walls=(), frame=None, *, elements=4, joints='penalized', rule='angle', factor=1.5, fraction=0.9, shear='cowper', tie=True, reach=None)
+morphogen.lattices.walls.WallStrutModel.buckling(self, conditions, modes=4)
+morphogen.lattices.walls.WallStrutModel.compression(self, axis='z', shortening=1.0, *, ends='clamped', within=0.0)
+morphogen.lattices.walls.WallStrutModel.elements_of(self, name)
+morphogen.lattices.walls.WallStrutModel.masses
+morphogen.lattices.walls.WallStrutModel.static(self, conditions)
+morphogen.lattices.walls.WallStrutState(model, displacements, reactions, resultants, axial, energy, load, shift=None)
+morphogen.lattices.walls.WallStrutState.shares(self)
+morphogen.lattices.walls.WallStrutState.stiffness
+morphogen.lattices.walls.WallStrutState.wall_resultants(self, name)
+morphogen.lattices.walls.prism_tube(corners, height, section, size, *, base=0.0)
+morphogen.lattices.walls.skins(frame, section, size, *, axis='z')
+morphogen.lattices.walls.square_tube(width, height, section, size, *, base=0.0)
+morphogen.lattices.walls.strut_filler(lattice, lower, upper, *, young, poisson, density=0.0, origin=None, cut='xyz', keep=None)
 morphogen.learning: KINDS
 morphogen.learning: Band
 morphogen.learning: Dataset
@@ -7763,7 +7859,7 @@ morphogen.models.automata.ReactionDiffusionModel.generate(self, domain, seed=Non
 morphogen.models.automata.ReactionDiffusionModel.rates(self)
 morphogen.models.automata.ReactionDiffusionModel.system(self)
 morphogen.models.automata.ReactionDiffusionModel.theory(self, domain=None)
-morphogen.models.auxetics.AuxeticLattice(cell='re_entrant', rib_length=1.0, angle=None, length_ratio=None, thickness=0.1, node_radius=None, ring_thickness=None, wrap=0.0, axis=2, corner_radius=0.0)
+morphogen.models.auxetics.AuxeticLattice(cell='re_entrant', rib_length=1.0, angle=None, length_ratio=None, thickness=0.1, node_radius=None, ring_thickness=None, wrap=0.0, axis=2, corner_radius=0.0, tip_flat=0.0, foot_flat=0.0)
 morphogen.models.auxetics.AuxeticLattice.first_order_fraction(self)
 morphogen.models.auxetics.AuxeticLattice.free_length
 morphogen.models.auxetics.AuxeticLattice.generate(self, domain, seed=None)
@@ -7794,9 +7890,10 @@ morphogen.models.auxetics.RotatingUnits.kinematic_rates(self, step=1e-05)
 morphogen.models.auxetics.RotatingUnits.theory(self, domain=None)
 morphogen.models.auxetics.RotatingUnits.unit_area
 morphogen.models.auxetics.UNITS
+morphogen.models.auxetics.arrowhead_parameters(half_span, inner_height, period)
 morphogen.models.auxetics.chiral_lattice(cell, ligament, radius, thickness)
-morphogen.models.auxetics.double_arrowhead(angle, length_ratio=0.75)
-morphogen.models.auxetics.double_arrowhead_3d(angle, length_ratio=0.75)
+morphogen.models.auxetics.double_arrowhead(angle, length_ratio=0.75, flats=0.0)
+morphogen.models.auxetics.double_arrowhead_3d(angle, length_ratio=0.75, flats=0.0)
 morphogen.models.auxetics.hinge_stiffness(width, length=None, young=1.0)
 morphogen.models.auxetics.kinematic_poisson(periods)
 morphogen.models.auxetics.reentrant_honeycomb(angle, length_ratio=2.0, thickness_ratio=0.1, *, hinging=inf, stretching=True)
@@ -12199,6 +12296,19 @@ morphogen.shells.cases.tip_thickness()
 morphogen.shells.continuation.ContinuationPath(factors, states=<factory>, iterations=<factory>, lengths=<factory>, reason='')
 morphogen.shells.continuation.arc_length(system, x0, factor0=0.0, *, increment, steps=100, until=None, stop=None, tol=1e-06, iterations=15, target=6, growth=2.0, shrink=0.25, cuts=8, max_length=None, psi=0.0)
 morphogen.shells.continuation.newton(system, x0, factor, *, tol=1e-08, iterations=20, scale=None)
+morphogen.shells.elements.DRILLING
+morphogen.shells.elements.FlatShells(nodes, quads, abd, shear, direction)
+morphogen.shells.elements.FlatShells.areas
+morphogen.shells.elements.FlatShells.dofs
+morphogen.shells.elements.FlatShells.geometric(self, membrane)
+morphogen.shells.elements.FlatShells.motion(self, element, xi, eta)
+morphogen.shells.elements.FlatShells.resultants(self, u)
+morphogen.shells.elements.FlatShells.shear_forces(self, u)
+morphogen.shells.elements.FlatShells.strains(self, u)
+morphogen.shells.elements.PlateSection(abd, shear, thickness, mass=0.0, laminate=None)
+morphogen.shells.elements.PlateSection.homogeneous(cls, young, poisson, thickness, density=0.0)
+morphogen.shells.elements.WARPING
+morphogen.shells.elements.plate_section(value)
 morphogen.shells.fields.ENTRIES
 morphogen.shells.fields.FunctionPlate(function, *, keys=(), breaks=None)
 morphogen.shells.fields.FunctionPlate.at(self, x, y)

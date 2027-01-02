@@ -63,6 +63,7 @@ from morphogen.dynamics.openradioss import (
 from morphogen.dynamics.results import (
     ExplicitFrame,
     ExplicitResult,
+    deleted_mass,
     read_explicit_run,
     run_drop,
     summary,
@@ -182,6 +183,7 @@ __all__ = [
     "convert_outputs",
     "critical_time_step",
     "default_home",
+    "deleted_mass",
     "drop_estimate",
     "drop_screen",
     "drop_test",

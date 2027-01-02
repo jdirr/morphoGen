@@ -3,6 +3,7 @@ against the periodic frames of beams of their cells (low density), their kinemat
 against the periods of their cells along the mechanism, their fractions against voxels, and
 the finite elements of a sheet at finite density."""
 
+import dataclasses
 import math
 
 import numpy as np
@@ -15,6 +16,7 @@ from morphogen.models.auxetics import (
     AuxeticLattice,
     PerforatedAuxetic,
     RotatingUnits,
+    arrowhead_parameters,
     chiral_lattice,
     double_arrowhead,
     double_arrowhead_3d,
@@ -118,6 +120,47 @@ def test_arrowhead_stars_and_missing_rib_frames():
     assert AuxeticLattice(cell="star_4", angle=10.0).theory()["nu12_kinematic"] == pytest.approx(
         -1.0, abs=1e-6
     )
+
+
+def test_arrowheads_with_flat_tips():
+    """Flats at the tips and the feet: the period of a drawing, the ribs of a cell, the ratios
+    along the mechanism and those of the frames of thin ribs."""
+    # the cell of Lv et al. (2027): flats of 9 and 8 mm, half spans of 9, 10.34 and 41.37 high
+    drawn = arrowhead_parameters(9.0, 10.34, 31.03)
+    for cell, legs in (("double_arrowhead", 1), ("double_arrowhead_3d", 2)):
+        model = AuxeticLattice(cell=cell, thickness=0.2, tip_flat=9.0, foot_flat=8.0, **drawn)
+        assert model.period[:legs] == pytest.approx(35.0) and model.period[-1] == pytest.approx(
+            31.03
+        )
+        length = 2 * (math.hypot(9.0, 10.34) + math.hypot(9.0, 41.37)) + 17.0
+        assert model._cell().graph.material_length() == pytest.approx(legs * length)
+        closed = double_arrowhead(drawn["angle"], drawn["length_ratio"], 17.0 / drawn["rib_length"])
+        ratio = -(9.0 / 10.34) * (9.0 / 41.37) * 35.0 / 18.0
+        assert closed["nu12_kinematic"] == pytest.approx(ratio)
+        assert closed["nu21_kinematic"] == pytest.approx(1.0 / ratio)
+        th = model.theory()
+        axis = "nu12_kinematic" if legs == 1 else "nu13_kinematic"
+        assert th[axis] == pytest.approx(ratio, rel=1e-6)
+        s = frame_constants(model)
+        assert poisson(s, 0, legs) == pytest.approx(ratio, rel=3e-3)
+        assert poisson(s, legs, 0) == pytest.approx(1.0 / ratio, rel=2e-2)
+    # the flats bend with the ribs: a cell softer than that of pointed tips
+    stiff = AuxeticLattice(cell="double_arrowhead", thickness=0.2, **drawn)
+    soft = AuxeticLattice(
+        cell="double_arrowhead", thickness=0.2, tip_flat=9.0, foot_flat=8.0, **drawn
+    )
+    loads = [model.period[0] / frame_constants(model)[1, 1] for model in (stiff, soft)]
+    assert 0.3 * loads[0] < loads[1] < loads[0]  # per chevron
+    coarse = dataclasses.replace(soft, thickness=2.0)
+    micro = coarse.generate(coarse.cell_domain(1, thickness=1.0), seed=0)
+    image = micro.voxelize(grid=micro.domain.grid(shape=(700, 620, 1)))
+    assert image.data.mean() == pytest.approx(coarse.cell_fraction(), rel=0.01)
+    with pytest.raises(ValueError, match="arrowhead cells only"):
+        AuxeticLattice(cell="star_4", tip_flat=0.1)
+    with pytest.raises(ValueError, match="at least 0"):
+        AuxeticLattice(cell="double_arrowhead", foot_flat=-0.1)
+    with pytest.raises(ValueError, match="positive lengths"):
+        arrowhead_parameters(0.0, 1.0, 1.0)
 
 
 def test_chiral_frames_against_the_rigid_node_model():

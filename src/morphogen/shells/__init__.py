@@ -1,7 +1,7 @@
 """Panels and shells of variable stiffness and thickness, by the method of Ritz: the plates
 of graded architectures and of tow-steered laminates over rectangular panels, and layered
 shells in three dimensions, curved, of variable kinematics, through finite rotations
-(after Oliveri and Weaver 2027).
+(after Oliveri and Weaver 2027); and the flat shell elements of folded walls.
 
 * :mod:`morphogen.shells.materials`: the materials of layers and plies in their axes
   (orthotropic, of any anisotropy, a morphoGen material, a homogenized stiffness) and the
@@ -22,6 +22,8 @@ shells in three dimensions, curved, of variable kinematics, through finite rotat
 * :mod:`morphogen.shells.solid`: layered shells in three dimensions of variable
   kinematics, the strains of Green and Lagrange, supports by penalty, statics, buckling,
   vibrations and paths in finite rotations, assembled by sum factorization;
+* :mod:`morphogen.shells.elements`: flat shell finite elements of four nodes, for walls
+  that fold (tubes, boxes, skins; the walls of :mod:`morphogen.lattices.walls`);
 * :mod:`morphogen.shells.cases`: the cases of Oliveri and Weaver (2027) and their
   reference values.
 
