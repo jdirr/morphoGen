@@ -54,6 +54,66 @@ def test_a_part_between_bolts():
         bolted_part(fixed, components, ALUMINIUM, None, 2.0, only=("A", "C"))
 
 
+def connected(bolts, lengths, place, force):
+    """The force on each bore and its moment about the middle of the bore when a connection that
+    adds no stiffness joins a force at a ``place`` to points spread over the walls of the bores:
+    at each, the traction a + b x (point - place), balanced by the force."""
+    turn, rows = 2 * np.pi * np.arange(36) / 36, (np.arange(200) + 0.5) / 200
+    circle, walls = np.stack([np.cos(turn), np.sin(turn)], axis=1), []
+    for bolt, length in zip(bolts, lengths, strict=True):
+        ring = 0.5 * bolt.hole * circle @ np.linalg.svd(bolt.side[None])[2][1:]
+        along = length * rows[:, None, None] * bolt.side
+        walls.append((bolt.location + ring + along).reshape(-1, 3) - place)
+    weights = [0.5 * bolt.hole * length for bolt, length in zip(bolts, lengths, strict=True)]
+    balance = np.zeros((6, 6))
+    for k, unit in enumerate(np.eye(6)):
+        for x, w in zip(walls, weights, strict=True):
+            f = w * (unit[:3] + np.cross(unit[3:], x))
+            balance[:, k] += [*f.sum(axis=0), *np.cross(x, f).sum(axis=0)]
+    motion = np.linalg.solve(balance, [*force, 0, 0, 0])
+    out = []
+    for x, w in zip(walls, weights, strict=True):
+        f = w * (motion[:3] + np.cross(motion[3:], x))
+        out.append((f.sum(axis=0), np.cross(x - x.mean(axis=0), f).sum(axis=0)))
+    return out
+
+
+@pytest.mark.parametrize("places", [[(30, 0), (30, 40)], [(30, 0), (30, 20), (30, 40)],
+                                    [(30, 0), (30, 40), (50, 20)]])  # fmt: skip
+def test_the_pieces_of_a_part_bear_the_moments_of_their_bolts(places):
+    """Each piece has the force and the moment of its bolt by a connection drawn with points, and
+    the pieces together the whole load, which the forces alone are not for bolts in a line."""
+    own = [Fastener(f"L{i}", [*p, 0], [0, 0, 1], True, "M4") for i, p in enumerate(places)]
+    fixed = [Fastener(f"F{i}", [x - 22, y, 0], [0, 0, 1], True, "M4")
+             for i, (x, y) in enumerate(places)]  # fmt: skip
+    component = Component("box", 0.5, [33.0, 17.0, -29.0], own)
+    depth = {f.name: 6.0 + 1.5 * i for i, f in enumerate(own)}
+    cases = {"x": [30 * G, 0, 0], "y": [0, 20 * G, 0], "z": [7 * G, 0, -30 * G]}
+    total = {k: np.zeros((2, 3)) for k in cases}
+    for i, bolt in enumerate(own):
+        piece = bolted_part(fixed, [component], ALUMINIUM, cases, 1.5, margin=5.0, depth=depth,
+                            only=(f"F{i}", bolt.name))  # fmt: skip
+        middle = bolt.location + 0.5 * depth[bolt.name] * bolt.side
+        for k, (name, a) in enumerate(cases.items()):
+            weight = 0.5e-3 * np.asarray(a, dtype=float)
+            force, moment = connected(own, list(depth.values()), component.position, weight)[i]
+            nodal = piece.forces[..., k]
+            size = np.linalg.norm(weight)
+            np.testing.assert_allclose(nodal.sum(axis=0), force, atol=1e-4 * size)
+            np.testing.assert_allclose(np.cross(piece.nodes - middle, nodal).sum(axis=0), moment,
+                                       atol=1e-3 * size)  # fmt: skip
+            about = np.cross(piece.nodes - component.position, nodal).sum(axis=0)
+            total[name] += [nodal.sum(axis=0), about]
+    for name, a in cases.items():
+        np.testing.assert_allclose(total[name][0], 0.5e-3 * np.asarray(a), atol=1e-8)
+        np.testing.assert_allclose(total[name][1], 0.0, atol=1e-6)
+    forces = bolt_forces([component], cases, depth)["x"]
+    missed = sum(np.cross(f.location + 0.5 * depth[f.name] * f.side - component.position,
+                          forces[f.name]) for f in own)  # fmt: skip
+    weight = 0.5e-3 * 30 * G * 29.0  # about the line of the bolts
+    assert (np.linalg.norm(missed) > weight) == (len({x for x, _ in places}) == 1)
+
+
 def test_bolts_that_are_none():
     with pytest.raises(ValueError, match="a bolt of size"):
         Fastener("A", [0, 0, 0], [0, 0, 1], True, "M7")

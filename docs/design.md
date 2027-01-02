@@ -538,9 +538,11 @@ part = bolted_part(
 )
 ```
 
-`only=("A", "C")` designs the piece between these two bolts alone, under the forces that the bores
-bear (`bolt_forces`). `find_bore` finds the bore of a bolt in a finished CAD body. The brackets of
-NASA's challenge are read into such parts ([interop.md](interop.md)).
+`only=("A", "C")` designs the piece between these two bolts alone, under the force and the moment that
+the component puts on the bore of `C`. `bolt_forces` gives the forces without the moments: for a
+component on two bolts, they leave out all of the moment of its weight about the line of these bolts.
+`find_bore` finds the bore of a bolt in a finished CAD body. The brackets of NASA's challenge are read
+into such parts ([interop.md](interop.md)).
 
 ### Limits on the stresses
 

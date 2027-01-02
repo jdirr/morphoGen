@@ -239,8 +239,16 @@ def bolt_forces(components, cases, depth=None) -> dict[str, dict[str, np.ndarray
     names of the ``cases`` (a mapping to their accelerations, mm/s²) and of the bolts: the share
     that a connection that adds no stiffness gives it, which depends on the places and the lengths
     of the bores (``depth``, as :func:`bolted_part`) and not on the shape of the part. The moment
-    about the middle of a bore is left out: it is that of the force times a few hundredths of a
-    millimetre when the bolts are far apart."""
+    about the middle of a bore is left out: that of the force times some tenths of a millimetre for
+    M4 bolts 60 mm apart, but all of the moment of the load about the line of two bolts or more, or
+    about a single one (:func:`bolted_part` puts it on the piece of ``only``)."""
+    return {name: {k: force for k, (force, _, _) in found.items()}
+            for name, found in _bolt_loads(components, cases, depth).items()}  # fmt: skip
+
+
+def _bolt_loads(components, cases, depth=None) -> dict[str, dict[str, tuple]]:
+    """The force of each bolt on its bore (:func:`bolt_forces`), its moment about the middle of
+    the bore (N mm) and this middle."""
     long = _lengths([f for c in components for f in c.fasteners], depth)
     out: dict = {}
     for name, acceleration in cases.items():
@@ -260,8 +268,28 @@ def bolt_forces(components, cases, depth=None) -> dict[str, dict[str, np.ndarray
             force = c.mass * 1e-3 * np.asarray(acceleration, dtype=float)
             turn = np.linalg.solve(inertia, np.cross(c.position - centre, force))
             shares = area[:, None] * (force / area.sum() + np.cross(turn, arm))
-            for f, share in zip(c.fasteners, shares, strict=True):
-                found[f.name] = found.get(f.name, 0.0) + share
+            # (each bore: the traction turn × y about its middle)
+            moments = area[:, None] * (
+                across[:, None] * turn + ((radius**2 - across) * (axes @ turn))[:, None] * axes
+            )
+            for f, share, moment, place in zip(c.fasteners, shares, moments, middle, strict=True):
+                force, about, _ = found.get(f.name, (0.0, 0.0, None))
+                found[f.name] = (force + share, about + moment, place)
+    return out
+
+
+def _bore_loads(name: str, force, moment, middle, radius: float) -> list[dict]:
+    """The conditions that put a ``force`` and a ``moment`` about its ``middle`` on a bore: the
+    force there, and two forces that make the couple."""
+    out = [{"type": "force", "name": name, "names": [name], "value": force.tolist(),
+            "at": middle.tolist()}]  # fmt: skip
+    size = np.linalg.norm(moment)
+    if size > 1e-9 * radius * max(np.linalg.norm(force), 1e-300):
+        arm = np.linalg.svd(moment[None])[2][1]  # a direction across the moment
+        pull = np.cross(moment, arm) / (2.0 * radius)
+        out += [{"type": "force", "name": f"{name} couple {k}", "names": [name],
+                 "value": (sign * pull).tolist(), "at": (middle + sign * radius * arm).tolist()}
+                for k, sign in ((1, 1.0), (2, -1.0))]  # fmt: skip
     return out
 
 
@@ -303,9 +331,9 @@ def bolted_part(
     seat of each head, by a way wider by as much, whose edge is round.
 
     ``only``, the names of some of the bolts: the piece of the part that joins these alone, such as
-    a tab between a screw and a bore of the component beside it. Its loads are the forces that the
-    bores bear (:func:`bolt_forces`, whose shares follow the ``depth`` of all of them), and it
-    carries no mass: a limit on its frequency would mean nothing."""
+    a tab between a screw and a bore of the component beside it. Its loads are the forces that its
+    bores bear (:func:`bolt_forces`, whose shares follow the ``depth`` of all of them) and their
+    moments, and it carries no mass: a limit on its frequency would mean nothing."""
     from morphogen.optimization.solid_parts.part import SolidPart
 
     fixed, components = tuple(fixed), tuple(components)
@@ -372,9 +400,10 @@ def bolted_part(
     acting = {name: [{"type": "gravity", "value": np.asarray(a, dtype=float).tolist()}]
               for name, a in (cases or {}).items()}  # fmt: skip
     if only is not None:
-        for name, forces in bolt_forces(components, cases, long_of).items():
-            acting[name] += [{"type": "force", "name": k, "names": [k], "value": v.tolist()}
-                            for k, v in forces.items() if k in only]  # fmt: skip
+        holes = {f.name: 0.5 * f.hole for f in bolts}
+        for name, loads in _bolt_loads(components, cases, long_of).items():
+            for k in (k for k in loads if k in only):
+                acting[name] += _bore_loads(k, *loads[k], holes[k])
     size = high - low
     shape = np.maximum(np.round(size / float(voxel)), 1).astype(int)
     return SolidPart(size, shape, conditions, young=material["young"],
