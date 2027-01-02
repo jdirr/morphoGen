@@ -139,7 +139,8 @@ def test_designs_as_stored():
 def test_the_table_of_the_study():
     """Whole, the square lattice is the lightest of the paper's three; for the loss of any joint
     the disordered lattice pays the least of them, and an ordered one of the same
-    connections less still."""
+    connections less still. A least section ten times smaller changes little for the coarse
+    lattices and makes the loss dearer for the fine ones, which still pay less."""
     rows = {(r["lattice"], r["least_area"]): r for r in w.study()}
     at = {name: r for (name, least), r in rows.items() if least == w.LEAST_AREA}
     assert at["square"]["whole"] < at["hexagonal"]["whole"] < at["voronoi 0"]["whole"]
@@ -148,13 +149,29 @@ def test_the_table_of_the_study():
     assert at["ordered"]["any_joint"] < min(at[k]["any_joint"] for k in ("square", "voronoi 0"))
     for name in ("square", "hexagonal"):
         assert at[name]["whole"] == pytest.approx(w.PUBLISHED[name]["whole"], rel=0.01)
-        assert at[name]["any_joint"] == pytest.approx(w.PUBLISHED[name]["any_joint"], rel=0.06)
+        assert at[name]["any_joint"] == pytest.approx(w.PUBLISHED[name]["any_joint"], rel=0.04)
+    moved = [at[k]["premium"] for k in ("ordered", "ordered, disorder 0.5", "ordered, disorder 1")]
+    assert moved == sorted(moved) and moved[-1] < min(
+        at[f"voronoi {i}"]["premium"] for i in range(3)
+    )
+    thin = {name: r for (name, least), r in rows.items() if least < w.LEAST_AREA}
+    coarse, fine = {"square", "hexagonal"}, {"voronoi 0", "ordered", "square 26 x 4"}
+    fine |= {"voronoi 0, sparse", "ordered, sparse"}
+    assert set(thin) == coarse | fine
+    for group in (at, thin):
+        dear = min(group[k]["premium"] for k in coarse)
+        assert max(group[k]["premium"] for k in fine) < dear
+    for name, row in thin.items():
+        assert row["whole"] < at[name]["whole"] and row["any_joint"] < at[name]["any_joint"]
+        more = row["premium"] - at[name]["premium"]
+        assert 0 < more < 0.1 if name in coarse else 0.09 < more < 0.4
+        assert row["at_least_area"] < 0.5 * at[name]["at_least_area"]
 
 
-def _checked(name):
-    """The designs of a lattice at the least section of the paper, checked anew under the limits
-    aimed at (0.2 % for the rounded sections): the whole one keeps them whole but not after every
-    hit, that for the loss of any joint after all."""
+def _checked(name, *, least=w.LEAST_AREA, whole_hit=False):
+    """The two designs of a lattice at a ``least`` section, by default that of the paper, checked
+    anew under the limits aimed at (0.2 % for the rounded sections): both keep them whole, that
+    for the loss of any joint after every hit too, and the other not (``whole_hit``)."""
     lattice = w.controls()[name]
     aim = w.wing_limits(lattice)
     limits = replace(
@@ -163,20 +180,26 @@ def _checked(name):
         factor=aim.factor / 1.002,
         displacement=1.002 * aim.displacement,
     )
-    for d in w.designs():
-        if d.lattice != name or d.least_area != w.LEAST_AREA:
-            continue
+    both = [d for d in w.designs() if d.lattice == name and math.isclose(d.least_area, least)]
+    assert [d.any_joint for d in both] == [False, True]
+    for d in both:
         frame = w.wing_frame(lattice, d.areas)
         assert frame.whole.stress.max() <= limits.stress
         assert not len(frame.unstable_cases(frame.whole.force, limits.factor))
-        report = damage_check(
-            frame, limits=limits, hits="joints", radius=w.HIT_RADIUS, least=w.LEAST_STRUTS
-        )
-        assert report.fails.any() != d.any_joint
+        if d.any_joint or whole_hit:
+            report = damage_check(
+                frame, limits=limits, hits="joints", radius=w.HIT_RADIUS, least=w.LEAST_STRUTS
+            )
+            assert report.fails.any() != d.any_joint
 
 
 def test_the_square_designs_checked():
-    _checked("square")
+    _checked("square", whole_hit=True)
+
+
+@pytest.mark.parametrize("name", ["square", "hexagonal"])
+def test_the_designs_of_thinner_struts_checked(name):
+    _checked(name, least=0.1 * w.LEAST_AREA)
 
 
 @pytest.mark.slow

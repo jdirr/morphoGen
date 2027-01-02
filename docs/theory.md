@@ -45731,6 +45731,86 @@ lower strength in compression. Bars that run close to a lost one, or cross it, a
 where a blow would take them together, the loss of joints, or of all within a distance of a point
 (`zone_hits`), says more. The joints that are held or loaded are not lost.
 
+## 465. Lattice wingboxes for the loss of any joint: disorder or connections? (`validation.wing_lattices`)
+
+**The question.** Sharqi, Silber, Cesnik & Kotov (2026) size a square, a graded hexagonal and a Voronoi
+lattice that fill the wingbox of a light aircraft, for 183 load cases, then for the loss of any one
+joint as well. The second design weighs 67 %, 73 % and 21 % more than the first. They leave
+open whether the Voronoi lattice pays less because it is disordered or because more struts meet at
+its joints. The [case study](case_wing_lattices.md) builds their wings, and lattices that
+change one of these at a time.
+
+**The wing.** A half-span $s$ of 4 m, a root chord of 1 m, a taper of 0.5, a sweep of 20° of the
+quarter-chord line, a box 0.16 m deep between two skins that hold the same joints. Struts of aluminium
+of 20 to 500 mm², at most in the ratio 4 at a joint, beams of Euler and Bernoulli clamped at the root.
+
+**The loads.** The paper names its formulas and the values of its aircraft; the 61 flight conditions
+follow. With $W$ the weight, $S$ the area and $q = \rho V^2/2$, the stall bounds the load factor by
+$n = qSC_{L,\max}/W$, which gives the maneuvering speed. The gust factor is that of Pratt & Walker
+(1954),
+
+$$n = 1 \pm \frac{K_g\,\rho\,U V a}{2W/S},\qquad K_g = \frac{0.88\,\mu}{5.3+\mu},\qquad
+\mu = \frac{2W/S}{\rho\,\bar c\,a\,g} ,$$
+
+with $a$ the slope of the lift and $U$ the speed of the gust. The lift along the span is elliptic, the mean
+of an ellipse and of the chord (Schrenk 1940), or that of a vortex lattice: horseshoe vortices on
+strips of the plane wing, without flow across it at three quarters of the chord. Along the chord it is
+that of a flat plate, $\Delta c_p \propto \sqrt{(1-\xi)/\xi}$, with the moments of the mean line and of
+the aileron as the loading of a parabolic mean line, which has no lift. Each cell of a fine grid of the
+planform gives its load to the nearest joint of each skin, half to either. An aileron adds the lift of
+Glauert's thin flap to the vortex lattice, antisymmetric between the two wings.
+
+**The lattices.** The square and the hexagonal one have the joints and the struts of the paper. The
+Voronoi lattice follows its rules: 90 random points, 1.3 to 0.7 of their mean density from root to tip, 44
+on the outline, the Delaunay triangulation of each skin, an upright strut at each joint and
+struts to the joints that face its three nearest neighbours, none shorter than 50 mm. The random points
+of the paper are not published: three samples stand for the family. The controls put the same rules of
+connection on a regular staggered grid, move its joints by a share of its spacing, keep one of the three
+diagonals of each joint, or refine the square pattern to as many joints.
+
+**The designs** come from the sizing of §463, aimed at 200 MPa, 0.67 of every buckling load and 0.25 m near the
+tip. A hit takes the joint and all within 20 mm of it, then those left with fewer than three
+struts. They are shipped with their sections (`data/wing_lattices.csv`), so that anyone can check in
+seconds what took minutes to find.
+
+**What it finds.** Masses in kilograms, with the least section of the paper, 20 mm², and with a tenth of it:
+
+| Lattice | Joints | Struts at a joint | Whole | Any joint | More by | Whole, 2 mm² | Any joint, 2 mm² | More by |
+|---|---|---|---|---|---|---|---|---|
+| `square` | 90 | 7.0 | 13.6 | 23.3 | 72 % | 13.0 | 23.1 | 77 % |
+| `hexagonal` | 120 | 8.8 | 17.9 | 32.1 | 79 % | 17.1 | 31.9 | 86 % |
+| `voronoi 0` | 268 | 9.7 | 21.0 | 27.0 | 29 % | 16.7 | 24.7 | 48 % |
+| `voronoi 1` | 268 | 10.0 | 20.5 | 26.3 | 29 % | | | |
+| `voronoi 2` | 268 | 9.8 | 19.6 | 24.5 | 25 % | | | |
+| `ordered` | 264 | 9.6 | 17.2 | 19.6 | 14 % | 12.7 | 18.4 | 45 % |
+| `ordered, disorder 0.5` | 264 | 9.6 | 17.6 | 20.5 | 17 % | | | |
+| `ordered, disorder 1` | 264 | 9.6 | 18.5 | 22.7 | 22 % | | | |
+| `voronoi 0, sparse` | 268 | 7.4 | 20.2 | 27.8 | 38 % | 18.7 | 27.7 | 48 % |
+| `ordered, sparse` | 264 | 7.5 | 16.1 | 22.4 | 40 % | 14.1 | 21.7 | 53 % |
+| `square 26 x 4` | 270 | 7.8 | 13.9 | 18.3 | 32 % | 9.9 | 16.5 | 66 % |
+
+Whole, the masses of the square and hexagonal lattices are the paper's (13.54 and 17.92 kg) within 0.4 %; for
+any joint (22.58 and 31.06 kg) they are 3 % above. The designs here keep the targets after every loss too,
+200 MPa and 0.67 of the buckling load of each strut on its own. The paper judges a damaged wing by looser
+limits, 250 MPa and the buckling of the frame; a square wing of 21.5 kg and a hexagonal one of 22.2 kg keep
+these for every loss, and the struts' own loads when whole. The paper's masses lie between: what a loss
+costs depends on these targets too, not on the lattice alone.
+
+Disorder raises the mass and what the loss costs. Two things lower the cost: the number of joints, for a lost joint
+is a smaller part of a finer wing, and the least section, which 50 to 69 % of the struts of the fine lattices have
+when sized whole, metal beyond what the loads ask for. With a tenth of it the fine lattices pay 45 to 66 % instead of
+14 to 40 %, and the number of diagonals, which seemed to matter much, changes the cost by 8 points at most.
+
+**Checks** (`tests/test_wing_lattices.py`, `tests/test_cases.py`): the joints and struts of the paper; the
+ranges of speed, load factor and aileron of its table of conditions; the slope of the lift, 4.85
+against 4.87 per radian; the lift of every load case against the weight times its load factor; the mass,
+the stress, the buckling share and the deflection of the square lattice; the designs shipped, checked
+again by §462 for every loss (those of the fine lattices at 2 mm² once, outside the tests).
+
+**Limits.** Each design is a local minimum of the mass: sized again from random first sections, five of the
+lattices come back to the same mass for the loss of any joint within 0.4 %. The joints are points, their
+own mass and their strength left out. One wing, one material and one kind of hit were studied.
+
 ## 466. The electrical resistance of a strut network at each broken strut (`lattices.resistance`)
 
 **The question.** A lattice of a conducting material, or coated with one, is a network of resistors. A

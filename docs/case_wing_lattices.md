@@ -12,7 +12,18 @@ morphoGen, and adds lattices that change one thing at a time.
 
 In short:
 
-@SHORT@
+* Sized whole, the square and the hexagonal wing weigh what the paper says, within 0.4 %. Sized for the loss
+  of any joint they are 3 % heavier than the paper's, and pay 72 and 79 % for it.
+* Disorder does not make the loss cheap. An ordered lattice with as many joints as the Voronoi one and the same
+  rules of connection pays 14 %; with its joints moved at random 17, then 22 %; three Voronoi lattices
+  pay 25 to 29 %. Disorder also makes the wing heavier, whole or not.
+* Two things make it cheap. The first is the number of joints: a lost joint is a smaller part of a finer wing. The
+  square pattern pays 32 % with 270 joints instead of 72 % with 90. The second is the least section allowed,
+  20 mm²: many struts of a fine lattice are thicker than its loads ask for, and that metal serves when a joint is
+  lost. With 2 mm² the fine lattices pay 45 to 66 % instead of 14 to 40 %, the coarse ones about as much as before.
+* The lightest wing that survives the loss of any joint is the square pattern with 270 joints,
+  18.3 kg; the Voronoi ones weigh 24.5 to 27.0 kg.
+* The electrical resistance of the wing shows that a joint is lost, not whether it matters.
 
 The snippets follow each other in one session and take about a minute. The designs for the loss of
 any joint take minutes each to compute; they are shipped with morphoGen, and checked again here.
@@ -75,8 +86,8 @@ print(f"{square.mass:.2f} kg (the paper: {w.PUBLISHED['square']['whole']} kg)")
 ```
 
 The other designs are read from morphoGen's file. Each joint is then lost in turn, with the struts
-that meet there, and the wing checked under the 183 cases, as the paper judges it: a stress of
-250 MPa, buckling of every strut and of the frame, and the deflection.
+that meet there, and the wing checked under the 183 cases, as the paper judges a damaged one: a stress
+of 250 MPa, two thirds of the buckling load of the frame, and the deflection.
 
 ```python
 designs = {(d.lattice, d.any_joint): d for d in w.designs() if d.least_area == w.LEAST_AREA}
@@ -160,11 +171,65 @@ figure.savefig("wing_lattices_masses.png", dpi=150)
 :width: 90%
 ```
 
-@ANY@
+The square wing pays 72 % and the hexagonal one 79 % (the paper: 67 and 73 %). Both are 3 % heavier than the
+paper's. Ours keep the targets of a design after every loss too: 200 MPa, and two thirds of the buckling load of
+each strut on its own. The limits by which the paper judges a damaged wing are looser, and for these alone we
+found a square wing of 21.5 kg and a hexagonal one of 22.2 kg that survive every loss as well (they are not
+shipped). The paper's masses lie between these and ours.
+
+The Voronoi samples pay 25 to 29 %, the paper's 21 %. As in the paper, the disordered lattice pays the least
+of the three. But an ordered lattice with the same rules of connection pays half as much, and the lightest of all
+for the loss of any joint is a fine square one.
 
 ## 5. What makes the premium small
 
-@WHY@
+```python
+for row in w.study():
+    print(f"{row['lattice']:22} {1e6 * row['least_area']:3.0f} mm² at least, {row['joints']} joints, "
+          f"{row['coordination']:4.1f} struts at each: {row['whole']:.1f} kg whole, "
+          f"{row['any_joint']:.1f} kg for any joint, {100 * row['premium']:.0f} % more")
+```
+
+The masses in kilograms, with the least section of the paper, 20 mm², and with a tenth of it:
+
+| Lattice | Joints | Struts at a joint | Whole | Any joint | More by | Whole, 2 mm² | Any joint, 2 mm² | More by |
+|---|---|---|---|---|---|---|---|---|
+| `square` | 90 | 7.0 | 13.6 | 23.3 | 72 % | 13.0 | 23.1 | 77 % |
+| `hexagonal` | 120 | 8.8 | 17.9 | 32.1 | 79 % | 17.1 | 31.9 | 86 % |
+| `voronoi 0` | 268 | 9.7 | 21.0 | 27.0 | 29 % | 16.7 | 24.7 | 48 % |
+| `voronoi 1` | 268 | 10.0 | 20.5 | 26.3 | 29 % | | | |
+| `voronoi 2` | 268 | 9.8 | 19.6 | 24.5 | 25 % | | | |
+| `ordered` | 264 | 9.6 | 17.2 | 19.6 | 14 % | 12.7 | 18.4 | 45 % |
+| `ordered, disorder 0.5` | 264 | 9.6 | 17.6 | 20.5 | 17 % | | | |
+| `ordered, disorder 1` | 264 | 9.6 | 18.5 | 22.7 | 22 % | | | |
+| `voronoi 0, sparse` | 268 | 7.4 | 20.2 | 27.8 | 38 % | 18.7 | 27.7 | 48 % |
+| `ordered, sparse` | 264 | 7.5 | 16.1 | 22.4 | 40 % | 14.1 | 21.7 | 53 % |
+| `square 26 x 4` | 270 | 7.8 | 13.9 | 18.3 | 32 % | 9.9 | 16.5 | 66 % |
+
+**Disorder.** `ordered` and `voronoi 0` have almost as many joints, and the same rules of connection. The
+ordered one is lighter whole (17.2 against 21.0 kg) and pays half as much for the loss of any
+joint. Moving its joints at random, in two steps, makes it heavier and the loss dearer (one sample of each).
+
+**The number of joints.** The square pattern pays 32 % instead of 72 % with three times as many joints, and 66 %
+instead of 77 % with the small least section. In both tables the lattices of 264 to 270 joints pay less than
+those of 90 and 120: 14 to 40 % and 45 to 66 %, against 72 to 79 and 77 to 86 %. A lost joint is a smaller part of a
+finer wing.
+
+**The least section.** Sized whole, 50 to 69 % of the struts of the fine lattices are at the least section of 20 mm²,
+in the two coarse ones less than 30 %. They are thicker than the loads ask for, and ready for those of a lost
+neighbour. With 2 mm² the whole wing is lighter and has less to spare: the Voronoi lattice pays 48 % instead of
+29, the ordered one 45 instead of 14, the fine square pattern 66 instead of 32. For the coarse lattices little
+changes.
+
+**The connections.** With one diagonal at each joint instead of three, on the same joints, the ordered lattice
+pays 40 % instead of 14 %, the Voronoi lattice 38 % instead of 29 %. Most of this is the least section
+again, for fewer struts leave less metal to spare: with 2 mm² it is 53 % against 45 %, and 48 % for both
+Voronoi lattices. More diagonals do make the wing that survives lighter, by 3 kg with 2 mm² and by
+2.8 and 0.8 kg with 20. And the hexagonal lattice, with almost nine struts at a joint, pays the most of all.
+
+**A share can mislead.** A wing that is heavy when whole pays a smaller part of its mass. In kilograms, the loss of any
+joint costs the fine square wing 4.5, the ordered one 2.3, the Voronoi one 6.1, and the square and hexagonal ones of
+the paper 9.7 and 14.2.
 
 ## 6. Would the resistance of the wing tell?
 
@@ -184,16 +249,31 @@ for name, report in reports.items():
           f"the others {100 * np.median(change[~critical]):.1f} % (medians)")
 ```
 
-It shows the loss: every lost joint raises the resistance, by a percent or two at the median. It does not
-show whether the loss matters. In the square wing the critical joints change it *less* than the others, in
-the Voronoi wing a little more. A current flows by all the paths at once and shares itself among them; the
-wing fails by the buckling of one strut, which the current knows nothing of. The paper says the same
-of its own measure, and keeps the mechanical analysis for the verdict. The exact change at each
-broken strut is that of the [guide](lattices.md), section 14.
+It shows the loss: every lost joint raises the resistance, by one to four percent at the median, though by as
+little as 0.02 % in the Voronoi wing. It does not show whether the loss matters. In the square and hexagonal
+wings the critical joints change it *less* than the others, in the Voronoi wing a little more. Nearly every critical loss ends in buckling (61 of the 62 of the square
+wing), which depends on how the struts bend: the current knows nothing of it. The paper says so
+of its own resistance, which a lost bracing strut leaves almost unchanged, and designs with another
+estimate. The exact change at each broken strut is that of the [guide](lattices.md), section 14.
 
 ## 7. What the study says, and what it does not
 
-@SAYS@
+It answers the question for this wing, these loads and this kind of hit: disorder does not help, and the
+connections count mostly through the metal that they leave to spare. The Voronoi lattice survives the loss of a
+joint at little cost because it has many joints and because its struts cannot be thinner than 20 mm². An ordered
+lattice as fine does it with less mass.
+
+It does not say that fine lattices are safer against any damage. A hit takes one joint here, however
+small its part of the wing; a hole of a given size takes several joints of a fine lattice. The joints weigh
+nothing in the model, and are not checked: a wing with 270 joints instead of 90 pays for them in the
+workshop.
+
+The targets count too, not the lattice alone. With the looser limits alone the hexagonal wing needs 10 kg less, and the
+order of the lattices, which we did not compute there, may be another one.
+
+Each design is a local minimum of the mass. Sized again for the loss of any joint from random first sections,
+five of the lattices come back to the same mass within 0.4 %. The random points of the paper's Voronoi
+lattice are not published, so that its own masses could not be computed again, only those of lattices like it.
 
 References:
 

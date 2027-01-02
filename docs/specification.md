@@ -996,7 +996,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.249 | 2027-01-02 | Strut frames after the loss of a joint or a strut, whole or from a configuration (`lattices.damage`, `lattices.stability`) (FR-T19; theory notes §462) |
 | 2.250 | 2027-01-02 | Strut sizes of least mass under many load cases and for any loss (`lattices.sizing`) (FR-T20; theory notes §463) |
 | 2.251 | 2027-01-02 | Fail-safe truss layouts of proved least volume (`lattices.failsafe`) (FR-T21; theory notes §464) |
-| 2.252 | 2027-01-02 | Lattice wingboxes for the loss of any joint against Sharqi et al. (2026), with controls of their disorder and connections (`validation.wing_lattices`), a case study (FR-T22; theory notes §465) |
+| 2.252 | 2027-01-02 | Lattice wingboxes for the loss of any joint against Sharqi et al. (2026), with controls of their disorder, joints, connections and least section (`validation.wing_lattices`), a case study (FR-T22; theory notes §465) |
 | 2.253 | 2027-01-02 | The electrical resistance of strut networks and of each broken strut (`lattices.resistance`) (FR-T23; theory notes §466) |
 
 ## 14. References

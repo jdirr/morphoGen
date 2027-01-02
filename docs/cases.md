@@ -4,8 +4,9 @@ Studies from start to end, each set against published work: two from industry,
 where a lattice of titanium is sized and its fatigue is read from tests on specimens;
 two from research, where the classical laws of lattices and of packed beds are found
 again; one from public tomographies, where the cracks that a record does not mention are
-found, measured and costed; the others are validations, where a model of fracture is compared with
-beams that were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
+found, measured and costed; one from a question that a paper leaves open, what makes a
+lattice wing survive the loss of a joint at little cost; the others are validations, where a
+model of fracture is compared with beams that were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
 V&V 20, fitted laws of a polymer with tests that they were not fitted to, the beam of a
 composite wing box with its bending and twist measured, the stiffness of a foam
 computed from its tomography with its compression tests, the lattices of one shape printed
@@ -275,6 +276,20 @@ of auxetic cells in nylon with short or continuous glass fibres (Giorleo et al. 
 Poisson's ratio from the drawing and the marks read on the photographs, right for the cells of 30
 and 40 mm and too small for those of 20 mm, the two ratios of a lattice, and the stiffness that a
 filament adds where it lies.
+
+*Research. About a minute.*
+:::
+
+:::{container} gallery-card
+```{image} _static/cases/wing_lattices_critical.png
+:alt: plan views of the two skins of a square, a hexagonal and a Voronoi wingbox, the joints whose loss the wing does not survive in red
+```
+
+**[Lattice wings that survive the loss of any joint](case_wing_lattices.md)** — the square, hexagonal
+and Voronoi wingboxes of Sharqi et al. (2026), sized for 183 load cases, then for the loss of any one
+joint as well. The Voronoi one pays the least for it: because it is disordered, or because it is better
+connected? Lattices that change one thing at a time give the answer, and the electrical resistance is
+tried as a sign of the loss.
 
 *Research. About a minute.*
 :::

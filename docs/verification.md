@@ -293,6 +293,12 @@ The case studies that compare are written so that each step can be checked:
   uncertainty, 3 of the 6 of 20 mm, which widen 1.5 times more than the model on the photograph
   that shows it best. The stiffness with continuous fibres is 16 % too high on average, for a path
   of the filament read on a picture of the article.
+* [Lattice wings for the loss of any joint](case_wing_lattices.md): the wingboxes of Sharqi et al.
+  (2026), a comparison of two computations, not with a test. The masses of the square and the hexagonal
+  lattice agree within 0.4 % sized whole, and are 3 % above the paper's sized for the loss of any joint. The
+  random points of its Voronoi lattice are not published: three samples of the same rules weigh 1 % less to
+  6 % more whole, and 3 to 14 % more for any joint. 62, 66 and 40 to 46 joints are critical where the paper
+  finds 60, 64 and 28.
 * [A closed-cell aluminium foam](case_alsi_foam.md): the stiffness of the cores of three
   plates of an AlSi10Mg foam computed from their scans, between platens as tested, against
   their compression tests and the paper's own computations (Schlüter et al. 2026). The
