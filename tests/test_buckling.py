@@ -192,6 +192,26 @@ def test_the_largest_ratios_of_both_signs():
         largest_ratios(lambda v: g @ v, k, 61, lambda r: r)
 
 
+@pytest.mark.parametrize("others", [0.0, 1e-9])
+def test_fewer_ratios_than_asked_are_told(others, caplog):
+    """A numerator of two directions, the others zero or far smaller, with a rough preconditioner
+    and with the inverse."""
+    rng = np.random.default_rng(2)
+    a = rng.standard_normal((60, 60))
+    k = a @ a.T + 5 * np.eye(60)
+    turn = np.linalg.cholesky(k) @ np.linalg.qr(rng.standard_normal((60, 60)))[0]
+    g = (turn * np.r_[3.0, -2.0, others * rng.uniform(0.5, 1, 58)]) @ turn.T
+    diagonal, inverse = np.diag(k), np.linalg.inv(k)
+    for approximate in (lambda r: r / diagonal, lambda r: inverse @ r):
+        values, x, _ = largest_ratios(lambda v: g @ v, k, 4, approximate)
+        np.testing.assert_allclose(values[:2], [3.0, -2.0], rtol=1e-7)
+        assert np.all(np.abs(values[2:]) <= 1.01 * others + 1e-12) and len(values) == x.shape[1]
+        assert (len(values) == 4 and others) or "the buckling: " in caplog.text
+        caplog.clear()
+    with pytest.raises(ValueError, match="G is zero"):
+        largest_ratios(lambda v: 0.0 * v, k, 1, lambda r: r)
+
+
 def test_what_cannot_buckle(column, tmp_path, caplog):
     with pytest.raises(ValueError, match="a load, a prescribed"):
         buckling_factors(StructuralProblem(column, ALUMINIUM, [fixed(FOOT)]))

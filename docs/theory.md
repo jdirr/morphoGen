@@ -45567,7 +45567,7 @@ refused.
 block preconditioned conjugate gradients (Knyazev 2001): each step takes the Rayleigh-Ritz modes of
 the space of the current shapes, their preconditioned residuals and the last steps, with a
 few guard modes beyond those asked. The space is orthonormalized in the mass by its eigenvectors,
-those of a relative norm below $10^{-14}$ left out, which keeps it independent to the end. The
+those of a relative norm below $10^{-6}$ left out, which keeps it independent to the end. The
 preconditioner is the solver of the static analysis: the factorization of $K$, or a cycle of its
 multigrid. $B$ is dense over the faces, and never assembled: the products by $M$ apply it.
 

@@ -283,6 +283,7 @@ def buckling_factors(problem, count: int = 4, *, loads=None, solver: str = "auto
 
     inverses, x, info = largest_ratios(geometric, k, count, factor.approximate,
                                        tolerance=tolerance)  # fmt: skip
+    count = len(inverses)  # (fewer where the loads give no others)
     shapes = np.zeros((count, 3 * n))
     shapes[:, free] = x.T
     most = np.abs(shapes).argmax(axis=1)

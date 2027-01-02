@@ -67,9 +67,10 @@ def _orthonormalized(v, kv, mv):
     for _ in range(2):  # (the second pass takes the round-off of the first away)
         gram = v.T @ mv
         gram = 0.5 * (gram + gram.T)
-        scale = 1.0 / np.sqrt(np.maximum(np.diag(gram), 1e-300))
+        squares = np.diag(gram)  # (a vector of no length counts for nothing)
+        scale = np.where(squares > 0.0, 1.0 / np.sqrt(np.maximum(squares, 1e-300)), 0.0)
         lengths, turns = eigh(gram * scale[:, None] * scale[None, :])
-        kept = lengths > DEPENDENT * max(lengths[-1], 1e-300)
+        kept = lengths > DEPENDENT * lengths.max(initial=1e-300)
         change = (scale[:, None] * turns[:, kept]) / np.sqrt(lengths[kept])
         v, kv, mv = v @ change, kv @ change, mv @ change
     return v, kv, mv
@@ -200,7 +201,8 @@ def lowest_modes(stiffness, mass, count: int, precondition, *, null=None, start=
 def largest_ratios(numerator, stiffness, count: int, precondition, *, tolerance: float = 1e-8,
                    maxiter: int = 300, guard: int | None = None, seed: int = 0):  # fmt: skip
     """The ``count`` eigenvalues of ``G x = μ K x`` of the largest ``|μ|`` (see the module), the
-    largest first, their vectors (n x count, ``xᵀ K x = 1``) and the course of the solution.
+    largest first, their vectors (n x count, ``xᵀ K x = 1``) and the course of the solution; fewer,
+    with a warning, where ``G`` gives no others, or only some a million times smaller.
     ``numerator``: a function that multiplies a block of vectors by ``G``, symmetric;
     ``stiffness``: the matrix ``K``, positive definite; ``precondition``, ``guard``: as for
     :func:`lowest_modes`."""
@@ -221,6 +223,8 @@ def largest_ratios(numerator, stiffness, count: int, precondition, *, tolerance:
     # two steps of the power method: forces that the loads themselves put on a bent part
     x = _columns(precondition, numerator(_columns(precondition, forces)))
     x, kx, _ = _orthonormalized(x, *(2 * (stiffness @ x,)))
+    if not x.shape[1]:
+        raise ValueError("largest_ratios: G is zero")
     gx = numerator(x)
     values, c = ritz(x, kx, gx)
     x, kx, gx = x @ c, kx @ c, gx @ c
@@ -263,6 +267,9 @@ def largest_ratios(numerator, stiffness, count: int, precondition, *, tolerance:
     if error > tolerance:
         log.warning("the buckling: relative error %.1e of the factors after %d iterations "
                     "(tolerance %.1e)", error, iterations, tolerance)  # fmt: skip
+    if len(values) < count:
+        log.warning("the buckling: %d values of the %d asked, the others zero or a millionth of "
+                    "the first", len(values), count)  # fmt: skip
     info = {"unknowns": int(n), "iterations": int(iterations), "error": error,
             "time_s": round(time.perf_counter() - t0, 4)}  # fmt: skip
     return values[:count], x[:, :count], info
