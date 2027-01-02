@@ -45808,38 +45808,44 @@ the design. The octree that MMG cuts looks at the surface in cells of one voxel,
 elements asked for: in cells of the size of the elements, a web of one voxel could pass between two
 looks, and had holes that the design does not have. A design of §448 showed 571 MPa beside such a hole,
 and 194 without it. Flat voxels make flat cells, and many of them: 40 × 40 × 4 voxels of 1 × 1 × 0.1 mm
-have 5.3 million tetrahedra to cut, for 2.3 million in cells of the size of the elements. These voxels are measured by their shortest edge; that of a plate of one layer
-through its thickness does not count. On plates of 10 mm designed on one layer of voxels of 1 mm, the
-mean edge, 2.15 mm, gave elements that cut the webs: bodies of 84 to 91 % of the material of their
-designs, and 99.9 to 100.3 % with the edge of 1 mm. A design may have several pieces, each held by the
-supports: its body has them all, and leaves out the crumbs that a level can leave beside them, which
-nothing holds.
+have 5.3 million tetrahedra to cut, for 2.3 million in cells of the size of the elements. These voxels
+are measured by their shortest edge; that of a plate of one layer through its thickness does not count.
+On plates of 10 mm designed on one layer of voxels of 1 mm, the mean edge, 2.15 mm, gave elements that
+cut the webs: bodies of 84 to 91 % of the material of their designs, and 99.9 to 100.3 % with the edge
+of 1 mm. A design may have several pieces, each held by the supports: its body has them all, and leaves
+out the crumbs that a level can leave beside them, which nothing holds.
 
 A condition acts on the triangles of this mesh that draw the faces of the voxels on which it acts. A
-triangle draws the face whose centre and normal are the nearest to its own, less than 0.75 voxel
-away; a patch smaller than a triangle takes the nearest one that looks the same way. On the surface of
-a zone in front of a void one, it draws the nearest of those that this void leaves, whichever their
-distance: in voxels of 1 × 1 × 3 mm, half the wall of a bore of radius 2 mm between two layers is
-farther away than that. A plane patch cut by a box or a sphere ends between two rows of triangles: the value of a load
-per area is then divided by the ratio of the areas, which gives the body the total of the voxels. On
-a bore or another curved zone, the load acts on the true area, and a warning says when the areas
-projected along the three axes differ by more than 5 %: on its voxels, a bore of radius 2.6 is 6
-voxels wide, and the body has 0.87 times their projected area. A condition by a `normal` takes the
-triangles by their own, where the voxels only have six, and takes them whole: the pressure on 60° of this
-bore on each side of an axis ends at a triangle, one farther on one side than on the other, and may push
-by up to 9 % of itself across this axis (8 % with the default size, 2 % with triangles of one voxel). With the triangles wholly inside the box, as
-on a CAD part, a traction on 6 × 6 voxels at the end of a cantilever had 34 % of its total on the
-mesh of MMG and 44 % on that of the stuffing, with elements of 2 voxels.
+triangle draws the face whose centre and normal are the nearest to its own, less than 0.75 voxel away; a
+patch smaller than a triangle takes the nearest one that looks the same way. On the surface of a zone in
+front of a void one, it draws the nearest of those that this void leaves, whichever their distance: in
+voxels of 1 × 1 × 3 mm, half the wall of a bore of radius 2 mm between two layers is farther away than
+that. A plane patch cut by a box or a sphere ends between two rows of triangles: the value of a load per
+area is then divided by the ratio of the areas, which gives the body the total of the voxels. On a bore
+or another curved zone, the load acts on the true area, and a warning says when the areas projected
+along the three axes differ by more than 5 %: on its voxels, a bore of radius 2.6 is 6 voxels wide, and
+the body has 0.87 times their projected area. A condition by a `normal` takes the triangles by their
+own, where the voxels only have six, and takes them whole: the pressure on 60° of this bore on each side
+of an axis ends at a triangle, one farther on one side than on the other, and may push by up to 9 % of
+itself across this axis (2 to 6 % with triangles of one voxel). With the triangles wholly inside the
+box, as on a CAD part, a traction on 6 × 6 voxels at the end of a cantilever had 34 % of its total on
+the mesh of MMG and 44 % on that of the stuffing, with elements of 2 voxels.
 
 On the sides of the box, a `plane` takes the flat faces, not those of a zone that cuts less than half a
 voxel from this side, the floor of a shallow recess or the end of a slope, which have the name of their
-zone. What goes on from the flat faces without a step nor an edge, within 3° from one voxel to the
-next, is still the side: a crown, an end that hardly leans. The end of a bar of 20 × 10 × 6 voxels that
-leans by 0.01 voxel is held whole; held by its flat faces alone, the row beside its crest, the bar would
-be 47 times softer. Where a zone leaves no flat face on the voxels of a side, its `plane` takes them
-all. The faces of a CAD file that lie in these sides, within a thousandth of a voxel, or beyond them
-bound nothing: an obstacle drawn flush with a side leaves the same walls as a longer one, with sharp
-rims. Two solids of a file that touch leave a ridge between them on the body: they are best made one.
+zone. What goes on from this side without a step nor an edge is still the side: a crown, an end that
+hardly leans. The depth and the slope of a cut are read from the distance to its zone, at three points
+along each edge of a voxel: from one point to the next, a step of 0.02 voxel or a turn of 8° ends the
+side. Of several zones in one voxel the deepest counts, whatever their order. The end of a bar of 20 ×
+10 × 6 voxels that leans by 0.01 voxel is held whole; held by its flat faces alone, the row beside its
+crest, the bar would be 47 times softer. Where a side has neither flat faces nor any that go on from it,
+its `plane` takes them all. Deeper than half a voxel, a cut leaves the faces of other voxels, which the
+`plane` does not take: of a crown of radius 100 mm on a top 20 mm wide, 0.5 mm deep at its edges, it
+takes all on voxels of 1 mm and 70 % on those of 0.5 mm. The name of its zone takes all of it on both.
+
+The faces of a CAD file that lie in these sides, within a thousandth of a voxel, or beyond them bound
+nothing: an obstacle drawn flush with a side leaves the same walls as a longer one, with sharp rims. Two
+solids of a file that touch leave a ridge between them on the body: they are best made one.
 
 The name of a solid zone takes its faces by its own shape: those that have the zone just behind
 them, up to half a voxel, on the box, in a void zone or under a thinner cover of the design. A pad
@@ -45860,11 +45866,12 @@ would leave edges of a few micrometres, which no mesh of the part survives. Thos
 already make room, each in its order: at one depth, three of them would be on a line, and the kernel
 fails on a triangle without area. In a tool thinner than 1.2 voxels they stop at its middle, a third of
 its thickness from its sides at least. The kernel is exact to $10^{-7}$ mm, and far from the origin it
-loses a bore now and then, from some ten times the diagonal of a part on: a part that stands farther than
-once its diagonal is cut near the origin, then moved to its place. A solid larger than the box of its
-design is a failure of the kernel, and is refused. The triangles have 1.5 voxels at most, and one without
-MMG: they cut the corners of the thinnest members. A frame of bars of one voxel keeps 92 % of the volume of the
-smooth body (78 % with 1.5 voxels and no MMG), a design of members of two voxels or more 98.5 %.
+loses a bore now and then, from some ten times the diagonal of a part on: a part that stands farther
+than once its diagonal is cut near the origin, then moved to its place. A solid larger than the box of
+its design is a failure of the kernel, and is refused. The triangles have 1.5 voxels at most, and one
+without MMG: they cut the corners of the thinnest members. A frame of bars of one voxel keeps 92 % of
+the volume of the smooth body (78 % with 1.5 voxels and no MMG), a design of members of two voxels or
+more 98.5 %.
 
 The inner corners of the body raise the stresses. The rough part is closed by a ball of the radius of
 a `fillet`: its surface is moved out by this radius, then back by as much, at the distances to the

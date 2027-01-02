@@ -502,13 +502,14 @@ design.body.write("bracket.stl")
   of the zones by their `names`: supports, forces, pressures, tractions, gravity, carried masses. A box
   or a sphere takes the faces of the voxels wholly inside it, and on the smooth body the triangles that
   draw them. A side of the box by its `plane` is its flat faces, and what goes on from them without a
-  step nor an edge, such as a slight crown; the floor of a recess, even less than half a voxel deep,
-  goes by the name of its zone. Loads that do not act together go in `cases`. The supports must hold the
-  part along the three axes and against rotations: a design is refused otherwise. A support in a zone
-  that the design does not reach holds nothing: its body is solved without it, with a warning. A
-  traction, a force per area, acts on the true area of a bore or of an oblique face that a zone draws,
-  within a few per cent, or up to 12 % for a radius or a thickness of less than three voxels. A `mask` of
-  voxels draws none: there it acts on the stairs of its faces, up to 1.7 times as large.
+  step nor an edge, such as a slight crown, as far as half a voxel deep; the floor of a recess, however
+  shallow, goes by the name of its zone, as all of a crown does. Loads that do not act together go in
+  `cases`. The supports must hold the part along the three axes and against rotations: a design is
+  refused otherwise. A support in a zone that the design does not reach holds nothing: its body is
+  solved without it, with a warning. A traction, a force per area, acts on the true area of a bore or of
+  an oblique face that a zone draws, within a few per cent, or up to 12 % for a radius or a thickness of
+  less than three voxels. A `mask` of voxels draws none: there it acts on the stairs of its faces, up to
+  1.7 times as large.
 * **The objective** is `compliance`, `frequency` or `mass`; the `limits` are `mass` or
   `volume_fraction`, `frequency`, `compliance` and `stress`. The compliance of a force $F$ is $F$ times the
   deflection of its point: a deflection under 0.1 mm for 50 N is `limits={"compliance": 5}`. A

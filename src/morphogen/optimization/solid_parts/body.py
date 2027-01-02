@@ -324,11 +324,11 @@ class DesignBody(Microstructure):
         solid one behind it, up to half a voxel, by its own shape, and the void one before the face
         that it draws. Then the views from which they are found, a centre in voxels and a normal:
         those of these faces and those of the voxels. A face on the surface of a zone (``ids``, from
-        1; 0: none) in front of a void one always draws the nearest of those that this void leaves:
-        the wall of a bore may be far from them, in voxels longer than wide. So does one on a side
-        of the box where the void holds what is just inside: a cut too shallow for the mesh. The
-        others there draw the flat faces of the voxels; where a cut leaves only a rim narrower than
-        half a voxel, the faces of this cut, which does not hold them."""
+        1; 0: none) with void ones before it always draws the nearest of those that these leave: the
+        wall of a bore may be far from them, in voxels longer than wide. So does one on a side of
+        the box where a void holds what is just inside: a cut too shallow for the mesh. The others
+        there draw the flat faces of the voxels; where a cut leaves only a rim narrower than half a
+        voxel, the faces of this cut, which does not hold them."""
         part, spacing = self.part, np.asarray(self.part.spacing)
         x = nodes[faces] / spacing
         n = np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0])
@@ -350,14 +350,23 @@ class DesignBody(Microstructure):
         solid = np.array([*(z.material for z in part.zones), False])
         ahead = np.clip(x * spacing + step, (low + WITHIN) * spacing,
                         (low + part.shape - WITHIN) * spacing)  # fmt: skip
-        under, half, front = (self._last(p) for p in (x * spacing - step, (x - 0.5 * n) * spacing,
-                                                      ahead))  # fmt: skip
+        under, half = (self._last(p) for p in (x * spacing - step, (x - 0.5 * n) * spacing))
         behind = np.where(solid[under], under, np.where(solid[half], half, -1))
-        cut = (front >= 0) & ~solid[front]
-        for k in np.flatnonzero(~solid[:-1]):
-            own, at = np.flatnonzero(part._behind == k), (flat | (ids > 0)) & (front == k)
-            if own.size and at.any():
-                seen[at], there[at] = own[cKDTree(voxels[own]).query(views[at])[1]], True
+        front, nearest = np.zeros((len(part.zones), len(x)), dtype=bool), np.full(len(x), np.inf)
+        for k, sides in self._shapes:  # the void zones before each: a solid one fills them
+            held = self._zone(sides, ahead) <= 0.0
+            if solid[k]:
+                front[:, held] = False
+            else:
+                front[k] = held
+        cut = front.any(axis=0)
+        for k, held in enumerate(front):
+            own, at = np.flatnonzero(part._behind == k), np.flatnonzero((flat | (ids > 0)) & held)
+            if own.size and at.size:
+                gap, face = cKDTree(voxels[own]).query(views[at])
+                gap -= 0.5 * (ids[at] == k + 1)  # (first those of the zone that it bounds)
+                at, face, gap = (v[gap < nearest[at]] for v in (at, face, gap))
+                seen[at], there[at], nearest[at] = own[face], True, gap
         if (at := np.flatnonzero(flat & ~cut)).size and side.any():
             own = np.flatnonzero(side)
             gap, k = cKDTree(voxels[own]).query(views[at])
@@ -428,7 +437,7 @@ class DesignBody(Microstructure):
         """Which faces of a mesh of the body a condition takes, from what they draw (:meth:`_seen`):
         those that draw the faces of the voxels on which it acts, by their own normals and by the
         true shapes of the zones that it names, or those that hold a patch smaller than they are and
-        look the same way; none where the design has no material."""
+        look the same way the most; none where the design has no material."""
         part, near = self.part, np.flatnonzero(seen >= 0)
         mask = np.zeros(len(seen), dtype=bool)
         there = part._selected(c) & self.design.layout[tuple(part.face_cells.T)]
@@ -447,7 +456,9 @@ class DesignBody(Microstructure):
             near = near[cKDTree(views[near]).query(voxels[there], k=min(12, len(near)))[1]]
             near = near.reshape(len(x), -1)
             held = _before(x[:, None], mesh.mesh.nodes[mesh.faces[near, :3]] / part.spacing)
-            mask[near[held & (np.einsum("ikj,ij->ik", views[near, 3:], n) > 0.3)]] = True
+            alike = np.where(held, np.einsum("ikj,ij->ik", views[near, 3:], n), 0.0)
+            best = alike.max(axis=1, keepdims=True)
+            mask[near[alike > np.maximum(0.3, best - 0.3)]] = True
         return mask
 
     def problem(self, case: str | None = None, *, size: float | None = None, order: int = 2,

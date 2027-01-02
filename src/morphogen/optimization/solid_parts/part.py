@@ -63,9 +63,13 @@ FLAT = 4.0
 #: with it does, one that stops there from outside does not
 WITHIN = 1e-3
 
-#: The angle within which a surface goes on without an edge, in degrees, from a side of the box or
-#: from one voxel to the next
-EDGE = 3.0
+#: The angle from which a surface that turns has an edge, in degrees
+EDGE = 8.0
+#: The depth from which a surface that goes down has a step, in voxels
+STEP = 0.02
+#: The looks at a side of the box along an edge of each voxel, to find the steps and the edges of
+#: the zones that cut it (an odd number: its centre is one)
+LOOKS = 3
 
 #: The keys of the shapes of a zone (one of them)
 SHAPES = ("box", "sphere", "cylinder", "beyond", "file", "outside", "solid")
@@ -405,10 +409,12 @@ class SolidPart:
         self._leave_out(self._cut, "the band leaves out")
         self._drop_loose()
 
-    def _around(self, axis: int | None = None, depth: float = WITHIN) -> np.ndarray:
+    def _around(self, axis: int | None = None, depth: float = WITHIN,
+                looks: int = 1) -> np.ndarray:  # fmt: skip
         """The centres of the voxels and of one more layer of them around the box, those across an
-        ``axis`` moved to the two sides of the box, a ``depth`` (in voxels) inside."""
-        axes = [o + (np.arange(n + 2) - 0.5) * h
+        ``axis`` moved to the two sides of the box, a ``depth`` (in voxels) inside; or those of the
+        parts of these voxels, of which each edge has ``looks``."""
+        axes = [o + ((np.arange((n + 2) * looks) + 0.5) / looks - 1.0) * h
                 for n, h, o in zip(self.shape, self.spacing, self.origin, strict=True)]  # fmt: skip
         if axis is not None:
             depth *= self.spacing[axis]
@@ -454,45 +460,65 @@ class SolidPart:
             self.solid[own], self.inside[own] = z.material, z.material
         if not self.inside.any():
             raise ValueError("a part with a voxel at least")
-        for (k, z), axis in itertools.product(enumerate(self.zones), range(3)):
-            held, smooth = self._cut_sides(z, axis, slack)
+        for axis in range(3):
             sides = (slice(None),) * axis + ([0, -1],)
-            self._zones[sides] = np.where(held, -1 if z.material else k, self._zones[sides])
-            self._smooth[sides] = np.where(held, smooth, self._smooth[sides])
+            self._zones[sides], self._smooth[sides] = self._cut_sides(axis, slack)
 
-    def _cut_sides(self, zone: Zone, axis: int, slack: float) -> tuple[np.ndarray, np.ndarray]:
-        """Where a ``zone`` holds the two sides of the box across an ``axis``, and where its surface
-        goes on from them, without a step nor an edge (:data:`EDGE`). Where a void one cuts less
-        than half a voxel from a side, it holds it up to where its surface meets it: the crest of a
-        crown, the foot of a side that leans."""
-        near = zone.distance(self._around(axis))
-        held, others = near < slack, [a for a in range(3) if a != axis]
+    def _cut_sides(self, axis: int, slack: float) -> tuple[np.ndarray, np.ndarray]:
+        """The void zone that cuts each voxel on the two sides of the box across an ``axis`` (-1:
+        none), the deepest of several, and where its surface goes on from the side (see
+        ``_depths``)."""
+        others, x = tuple(a for a in range(3) if a != axis), self._around(axis)
+        zones, deep = np.full(x.shape[:3], -1, dtype=np.int64), np.zeros(x.shape[:3])
+        smooth = np.zeros(x.shape[:3], dtype=bool)
         voxels = np.pad(np.take(self.inside, [0, -1], axis=axis),
                         [(int(a != axis),) * 2 for a in range(3)])  # fmt: skip
-        cut = (held & voxels).any(axis=tuple(others), keepdims=True)
-        if zone.material or not cut.any():
-            return held, np.zeros_like(held)
-        # its distance grows with the depth by the cosine of the angle of its surface to the side
-        step, angle = WITHIN * self.spacing[axis], np.radians(EDGE)
-        cosine = (zone.distance(self._around(axis, 2.0 * WITHIN)) - near) / step
-        cosine = np.clip(cosine, 0.01, 1.0)
-        deep, lean, slope = step - near / cosine, np.arccos(cosine), np.tan(np.arccos(cosine))
-        held |= cut & (cosine > 0.5) & (deep > 0.0)
-        # from one voxel to the next, this surface goes down by its slope, and no more
-        most, pairs = np.tan(angle) * min(self.spacing), []
-        on = held & (lean < angle) & (deep < slope * max(self.spacing[a] for a in others) + most)
-        number = np.arange(held.size).reshape(held.shape)
+        for k, z in enumerate(self.zones):
+            held = z.distance(x) < slack
+            if z.material:  # it fills what those before it cut
+                zones[held], deep[held], smooth[held] = -1, 0.0, False
+                continue
+            cut = (held & voxels).any(axis=others, keepdims=True)
+            if cut.any():
+                depth, goes_on = self._depths(z, axis, cut, slack)
+                on = depth > deep - slack
+                zones[on], deep[on], smooth[on] = k, depth[on], goes_on[on]
+        return zones, smooth
+
+    def _depths(self, zone: Zone, axis: int, cut, slack: float) -> tuple[np.ndarray, np.ndarray]:
+        """How deep a void ``zone`` goes from the two sides of the box across an ``axis`` at the
+        centres of the voxels (below 0: it is not there), on the sides that it ``cut``s; and where
+        its surface goes on from the side without a step (:data:`STEP`) nor an edge (:data:`EDGE`),
+        as that of a crown or of an end that hardly leans."""
+        near, further = (zone.distance(self._around(axis, d, LOOKS)) for d in (WITHIN, 2 * WITHIN))
+        # its distance grows with the depth by the cosine of the angle of its surface to the side;
+        # it holds the side up to where they meet: the crest of a crown, the foot of a slope
+        step = WITHIN * self.spacing[axis]
+        cosine = np.clip((further - near) / step, 0.01, 1.0)
+        depth, lean, slope = step - near / cosine, np.arccos(cosine), np.tan(np.arccos(cosine))
+        held = (near < slack) | (cut & (cosine > 0.5) & (depth > -slack))
+        # from one look to the next, a surface without a step goes down by its slope at most
+        number, angle = np.arange(held.size).reshape(held.shape), np.radians(EDGE)
+        most, others, pairs = STEP * min(self.spacing), [a for a in range(3) if a != axis], []
         for a in others:
-            (one, two), (h1, h2), (l1, l2), (d1, d2), (s1, s2) = (
+            (one, two), (h1, h2), (d1, d2), (l1, l2), (s1, s2) = (
                 (v[:-1], v[1:])
-                for v in (np.moveaxis(w, a, 0) for w in (number, held, lean, deep, slope))
+                for v in (np.moveaxis(w, a, 0) for w in (number, held, depth, lean, slope))
             )
-            same = np.abs(d1 - d2) < np.maximum(s1, s2) * self.spacing[a] + most
+            same = np.abs(d1 - d2) < np.maximum(s1, s2) * self.spacing[a] / LOOKS + most
             pairs.append(np.stack([one, two])[:, h1 & h2 & same & (np.abs(l1 - l2) < angle)])
         one, two = np.concatenate(pairs, axis=1)
         graph = coo_array((np.ones(one.size), (one, two)), shape=(held.size, held.size))
         pieces = connected_components(graph, directed=False)[1].reshape(held.shape)
-        return held, held & np.isin(pieces, pieces[on])
+        most += slope * max(self.spacing[a] for a in others) / LOOKS
+        goes_on = held & np.isin(pieces, pieces[held & (lean < angle) & (depth < most)])
+        centres = tuple(slice(None) if a == axis else slice(LOOKS // 2, None, LOOKS)
+                        for a in range(3))  # fmt: skip
+        depth = np.where(held, depth, -np.inf)[centres]
+        for d in (0.1, 0.2, 0.3, 0.4):  # (beside a wall, the distance is that to this wall)
+            there = zone.distance(self._around(axis, d)) < slack
+            depth = np.where(there, depth, np.minimum(depth, d * self.spacing[axis]))
+        return depth, goes_on[centres]
 
     def _boundary(self) -> None:
         """The faces of the voxels between the part and what is not it: their nodes (k x 4), the
@@ -557,7 +583,8 @@ class SolidPart:
     def _within(self, where) -> np.ndarray:
         """The faces in the plane, the box and the sphere of a selection. A plane alone takes, on a
         side of the box, its flat faces and those of a zone that go on from it without a step nor an
-        edge, not the floor of a recess of less than half a voxel; all of them when none is flat."""
+        edge, not the floor of a recess of less than half a voxel; all of them when it has none of
+        these."""
         lower = np.asarray(self.origin)
         upper = lower + np.asarray(self.size)
         slack = PLANE_TOLERANCE * float(np.linalg.norm(upper - lower))
@@ -570,9 +597,9 @@ class SolidPart:
             mask &= np.all(gap <= float(where.sphere["radius"]) + slack, axis=1)
         if where.plane is not None:
             mask &= np.all(_on_plane(points, where.plane, lower, upper, slack), axis=1)
-            cut = self._sides() & (self._behind >= 0)
-            if where.names is None and (mask & ~cut).any():
-                mask &= ~cut | self._goes_on
+            flat = ~self._sides() | (self._behind < 0) | self._goes_on
+            if where.names is None and (mask & flat).any():
+                mask &= flat
         return mask
 
     def _drawn_areas(self, chosen) -> np.ndarray:

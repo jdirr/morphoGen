@@ -11636,7 +11636,9 @@ morphogen.optimization.solid_parts.optimizer.VOID
 morphogen.optimization.solid_parts.part.EDGE
 morphogen.optimization.solid_parts.part.FLAT
 morphogen.optimization.solid_parts.part.KINDS
+morphogen.optimization.solid_parts.part.LOOKS
 morphogen.optimization.solid_parts.part.SHAPES
+morphogen.optimization.solid_parts.part.STEP
 morphogen.optimization.solid_parts.part.SolidPart(size, shape, conditions, *, young, poisson, density=0.0, cases=None, zones=(), origin=(0.0, 0.0, 0.0), mask=None)
 morphogen.optimization.solid_parts.part.SolidPart.centres(self)
 morphogen.optimization.solid_parts.part.SolidPart.edges

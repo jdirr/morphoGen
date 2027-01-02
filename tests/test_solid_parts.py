@@ -1604,7 +1604,7 @@ def test_a_blind_bore_is_pushed_on_its_bottom(mesher, caplog):
     # a bore of a large radius that enters by less than half a voxel: two flat bands are left
     ({"cylinder": {"center": [0, 8, -11.55], "axis": "x", "radius": 12}},
      6 * (16 - 2 * np.sqrt(12**2 - 11.55**2))),
-    ({"beyond": {"point": [0, 8, 0], "normal": [0, 0.45, -8]}}, 6 * 8),  # a slope
+    ({"beyond": {"point": [0, 8, 0], "normal": [0, 0.18, -1]}}, 6 * 8),  # a slope of 10 degrees
 ], ids=["bore", "slope"])  # fmt: skip
 def test_a_plane_takes_what_is_left_flat_on_a_side_of_the_box(zone, left, mesher, caplog):
     part = SolidPart((6, 16, 8), (6, 16, 8), [{"type": "fixed", "plane": {"x": "min"}}],
@@ -1635,12 +1635,17 @@ def test_an_end_that_is_hardly_flat_is_held_whole(zone, mesher):
     assert list(found.values()) == pytest.approx([exact], rel=0.02)
 
 
-@pytest.mark.parametrize("radius", [100.0, 200.0])
-def test_a_crowned_top_is_pushed_whole_by_its_plane_as_by_its_name(radius, mesher):
-    """A cylinder along x tangent to the top of the box: 0.5 and 0.25 voxel lower at the edges."""
-    crown = {"center": [3, 10, 6 - radius], "axis": "x", "radius": 1e4, "inner": radius}
-    part = SolidPart((6, 20, 6), (6, 20, 6), [{"type": "fixed", "plane": {"x": "min"}}],
-                     young=1.0, poisson=0.3,
+@pytest.mark.parametrize("radius, width, origin", [
+    (100.0, 20, (0, 0, 0)), (200.0, 20, (0, 0, 0)),
+    # its crest on a row of voxels, from one to the next of which it turns by 3.8 degrees
+    (15.0, 7, (0, 0, 0)), (15.0, 7, (1.1, 2.2, 3.3)),
+])  # fmt: skip
+def test_a_crowned_top_is_pushed_whole_by_its_plane_as_by_its_name(radius, width, origin, mesher):
+    """A cylinder along x tangent to the top of the box: 0.25 to 0.5 voxel lower at the edges."""
+    centre = np.add(origin, [3, width / 2, 6 - radius]).tolist()
+    crown = {"center": centre, "axis": "x", "radius": 1e4, "inner": radius}
+    part = SolidPart((6, width, 6), (6, width, 6), [{"type": "fixed", "plane": {"x": "min"}}],
+                     young=1.0, poisson=0.3, origin=origin,
                      zones=[{"type": "void", "name": "crown", "cylinder": crown}], cases={
                          "plane": [{"type": "pressure", "plane": {"z": "max"}, "value": 1}],
                          "name": [{"type": "pressure", "names": ["crown"], "value": 1}]},
@@ -1650,7 +1655,32 @@ def test_a_crowned_top_is_pushed_whole_by_its_plane_as_by_its_name(radius, meshe
     for k, case in enumerate(part.case_names):
         loads = body.problem(case, mesh=mesh).load_vector()[0].reshape(-1, 3)
         for total in (part.forces[..., k].sum(axis=0), loads.sum(axis=0)):
-            assert total == pytest.approx([0, 0, -6 * 20], rel=0.001, abs=0.01)
+            assert total == pytest.approx([0, 0, -6 * width], rel=0.001, abs=0.01)
+
+
+@pytest.mark.parametrize("order", [1, -1])
+@pytest.mark.parametrize("top", [
+    {"beyond": {"point": [2, 0, 6], "normal": [np.sin(np.pi / 180), 0, np.cos(np.pi / 180)]}},
+    {"cylinder": {"center": [0, 7, -194], "axis": "x", "radius": 1e4, "inner": 200}},
+], ids=["lean", "crown"])  # fmt: skip
+def test_a_shallow_recess_goes_by_its_name_in_a_top_that_is_hardly_flat(top, order, mesher):
+    """A spot face 0.3 voxel deep in a top that leans by 1 degree, or in a crown that leaves no
+    voxel flat: its floor has the name of its zone, listed first or last."""
+    spot = {"center": [8, 7, 5.7], "axis": "z", "radius": 4, "from": 0, "to": 9}
+    zones = [{"type": "void", "name": "top", **top}, {"type": "void", "name": "spot",
+                                                      "cylinder": spot}]  # fmt: skip
+    part = SolidPart((16, 14, 6), (16, 14, 6), [{"type": "fixed", "plane": {"x": "min"}}],
+                     young=1.0, poisson=0.3, zones=zones[::order], cases={
+                         "plane": [{"type": "pressure", "plane": {"z": "max"}, "value": 1}],
+                         "name": [{"type": "pressure", "names": ["spot"], "value": 1}]},
+                     )  # fmt: skip
+    body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
+    mesh = body.mesh(mesher=mesher)
+    for k, (case, exact) in enumerate((("plane", 16 * 14 - 16 * np.pi), ("name", 16 * np.pi))):
+        loads = body.problem(case, mesh=mesh).load_vector()[0].reshape(-1, 3)
+        assert -part.forces[:, 2, k].sum() == pytest.approx(exact, rel=0.05)
+        # (the stuffing rounds the edge of a recess in a curved top, by 11 % of this small floor)
+        assert -loads[:, 2].sum() == pytest.approx(exact, rel=0.01 if mesher == "mmg" else 0.12)
 
 
 def test_a_plane_leaves_a_shallow_recess_to_its_name(mesher):
@@ -1685,25 +1715,30 @@ def test_the_floor_of_a_recess_goes_by_its_name_beside_a_thin_rim(mesher):
         assert loads.sum(axis=0) == pytest.approx([0, 0, -exact], rel=0.01, abs=0.01)
 
 
-def test_a_pressure_on_one_voxel_keeps_its_direction(mesher):
-    """On each face of the voxels of a block cut by a slot, smaller than the triangles of its body:
-    beside an edge, or across the slot, the nearest triangle may look another way."""
-    shape = (7, 4, 4)
+@pytest.mark.parametrize("cut", ["slot", "draft"])
+def test_a_pressure_on_one_voxel_keeps_its_direction(cut, mesher):
+    """On each face of the voxels of a block cut by a slot, or of the flat ones of a block whose end
+    leans by 20 degrees, smaller than the triangles of its body: beside an edge, or across the slot,
+    the nearest triangle may look another way."""
     wide = (3.49, 3.7) if mesher == "mmg" else (3.0, 4.0)  # (not under an element of the stuffing)
-    slot = {"type": "void", "name": "slot", "box": [[wide[0], -1, 1], [wide[1], 9, 9]]}
-    given = {"young": 1.0, "poisson": 0.3, "zones": [slot]}
+    shape, zone = {
+        "slot": ((7, 4, 4), {"box": [[wide[0], -1, 1], [wide[1], 9, 9]]}),
+        "draft": ((8, 6, 6), {"beyond": {"point": [7, 0, 6], "normal": [0.9397, 0, 0.3420]}}),
+    }[cut]
+    given = {"young": 1.0, "poisson": 0.3, "zones": [{"type": "void", "name": cut, **zone}]}
     clamp = {"type": "fixed", "plane": {"z": "min"}}
     bare = SolidPart(shape, shape, [clamp], **given)
-    corners = bare.nodes[bare.faces]
+    on = (bare._behind < 0) | (cut == "slot")
+    corners, normals = bare.nodes[bare.faces[on]], bare._normals[on]
     boxes = np.stack([corners.min(axis=1) - 1e-3, corners.max(axis=1) + 1e-3], axis=1)
     part = SolidPart(shape, shape, [clamp], **given, cases={
         str(k): [{"type": "pressure", "box": b.tolist(), "normal": n.tolist(), "value": 1}]
-        for k, (b, n) in enumerate(zip(boxes, bare._normals, strict=True))})  # fmt: skip
+        for k, (b, n) in enumerate(zip(boxes, normals, strict=True))})  # fmt: skip
     body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
     mesh = body.mesh(mesher=mesher)
     totals = [body.problem(c, mesh=mesh).load_vector()[0].reshape(-1, 3).sum(axis=0)
               for c in part.case_names]  # fmt: skip
-    np.testing.assert_allclose(totals, -bare._normals, atol=0.05)
+    np.testing.assert_allclose(totals, -normals, atol=0.05)
 
 
 @pytest.mark.parametrize("end", [-3e-4, 1e-2])
