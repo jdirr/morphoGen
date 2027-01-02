@@ -254,7 +254,7 @@ figure.savefig("origami_crushing.png", dpi=100)
 **Geometry A, folded far.** Free between smooth plates, the array folds and nothing buckles: at a strain
 of 20 % it carries 0.021 thousandths of $E$, for 0.0245 in the article with friction. Rough plates
 triple that, to 0.066; the article's own plates without slip double it, to 0.044, on an array five cells
-high. Held along $y$, the folding stops at a strain of some 10 %, where the walls next to the plates buckle:
+high. Held along $y$, it cannot open, and from a strain of some 10 % its walls bulge, most at mid-height:
 the stress levels off, then falls. The article, with friction, has 0.072 at 20 %; rough plates give 0.095.
 
 **Geometry C, nearly straight.** The walls buckle before the honeycomb folds. Held along $y$ or along both
