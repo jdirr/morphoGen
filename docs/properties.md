@@ -48,6 +48,8 @@ the place of `FFTElasticProblem` and `FFTThermalProblem`.
 ## Elasticity and conduction
 
 ```python
+import numpy as np
+
 import morphogen as mg
 from morphogen.homogenization import VOID, Material, homogenize
 
@@ -76,6 +78,26 @@ stiffness = results["stiffness.periodic"]
 print(stiffness["tensor"])  # C: Voigt 11 22 33 23 31 12, engineering shears
 print(stiffness["compliance"])  # S = C^-1 in the same notation: S44 = 1/G23, S66 = 1/G12
 print(stiffness["E1"], stiffness["nu12"], stiffness["G23"])  # its engineering constants
+```
+
+**Another solid in the same architecture** needs no other computation. In the plane the stiffness of a
+porous cell for one solid gives that for every other, exactly; in space two solutions give it within a
+fraction of a per cent, with its bounds ([theory notes](theory.md) §509):
+
+```python
+from morphogen.homogenization import any_solid, change_solid, pixel_stiffness
+
+gyroid = mg.model_from_config(
+    {"type": "tpms", "surface": "gyroid", "variant": "sheet", "volume_fraction": 0.3}
+).generate(mg.Domain((1, 1, 1), periodic=True), seed=0)
+sheets = any_solid(gyroid.voxelize(shape=48))  # solved for nu = 0 and 0.4
+print(sheets.of(70.0, 0.33)[0, 0], sheets.of(3.2, 0.36)[0, 0])  # aluminium, a polymer
+lower, upper = sheets.bounds(70.0, 0.33)  # 11.56 and 11.58 GPa for C11
+
+cells = np.zeros((1, 50, 50), dtype=int)
+cells[0, 20:30], cells[0, :, 20:30] = 1, 1  # a cross
+plane = pixel_stiffness(cells, {1: Material(young=70.0, poisson=0.33)}, plane="strain")
+print(change_solid(plane, (70.0, 0.33), (3.2, 0.36), plane="strain"))  # the same cross, moulded
 ```
 
 Every output of a stiffness gives its compliance beside it, in the same notation:

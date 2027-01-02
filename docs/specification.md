@@ -248,6 +248,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-V7 | RVE statistics of nonlinear responses: quantities of loading paths analysed like apparent properties | S | Done |
 | FR-V8 | Spherical and cubical volume elements cut from a non-periodic medium, with the statistics of their moduli and anisotropy | S | Done |
 | FR-V9 | The parameters of a random model for which parts of a given volume miss requirements with a given probability at most: the laws of the mean and of the scatter of the properties from one realization per point, their correlation, the scatter at other volumes, the probability of several requirements, a margin for the error of the laws, the check on fresh realizations (`rve.reliability`; theory notes §455) | S | Done |
+| FR-V12 | The stiffness of thirty cells of 50 x 50 pixels against the numbers printed with them in a figure, with the chance that they agree and the bound of Voigt (`validation.pixel_cells`; theory notes §514) | C | Done |
 
 ### 4.3 Exports and interoperability
 
@@ -499,6 +500,8 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H167 | Periodic networks of beams tuned by the beams taken out of them, one at a time, pinned or welded, in the plane and in space: the exact stiffness without each beam, the cuts that lower the Poisson's ratio or any function of the stiffness the most, a floor for the Young's modulus, the beams that would free a part kept (`homogenization.network_tuning`; theory notes §452) | S | Done |
 | FR-H168 | Kinematic conditions on the faces of voxel images that are not periodic, in elasticity and conduction, by the FFT solver with its fluctuation held on the faces, without a mesh (`homogenization.voxel_kubc`; theory notes §454) | S | Done |
 | FR-H169 | The buckling of a part under its loads, with its homogenized materials, its temperature and the masses that it carries: the factors nearest to zero, of the loads as they are and reversed, and their shapes; the forces away from the faces that bear them turn with these. Checked against columns whose factors are known and against CalculiX on the same mesh; the bodies of designed parts and the brackets of NASA's challenge checked by it (`structures.buckling`, the key `buckling` of `structure`; theory notes §456) | S | Done |
+| FR-H195 | The stiffness of a porous architecture for any solid from one solution or two: exactly in the plane, by the shift of the compliance with the lateral contraction of the solid, also for cells of several solids, and for the whole stiffness of a prism from its plane and its conductivity; in space an estimate and bounds from two solutions and their pressures (`homogenization.any_solid`; theory notes §509) | S | Done |
+| FR-H196 | The stiffness and the conductivity of periodic plane cells of fine pixels, of one solid or several, by thousands: quadrants between mirrors or whole cells, a compiled Cholesky of their band, no locking, the error of the corners of the pixels extrapolated with its exponent, the cells with hinges told (`homogenization.fine_pixels`; theory notes §510) | S | Done |
 
 ### 4.6 Automata, design and optimization
 
@@ -543,6 +546,9 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-O21 | A part designed on coarse voxels designed again on finer ones, in a band around the first design (`SolidPartOptimization.finer`, the key `finer` of `solid_part_design`); slender frames solved by sparse factors in the place of the multigrid; the CAD body of one design, or of several joined by links: a smooth rough part with fillets in its inner corners, cut by the CAD kernel with the true cylinders and planes of the bores, seats and mounting faces (`optimization.solid_parts.cad`); parts made from the bolts that hold them and those on which they carry something, and the tab between two of these bolts, under the forces and the moments on their bores (`optimization.solid_parts.bolts`). Checked against the multigrid, exact volumes and areas, and the statics of the bolts (theory notes §447) | S | Done |
 | FR-O22 | The final shape of a part designed for its stiffness: the folds of a triangulated surface ironed out on the exact one, without triangles that cross (`mesh.folds`); flakes thinner than a length taken off its body; the CAD body corrected in rounds from its own stresses, its fillets widened, its members thickened or trimmed, until it keeps its limits on a mesh and on a finer one (`optimization.solid_parts.shape`, the key `body.shaping` of `solid_part_design`). Checked against a surface known exactly, on a sharp corner and on crossings made at random (theory notes §450) | S | Done |
 | FR-O23 | Cells designed for an outline that the process moves, thinner or thicker by a distance: the worst of the three outlines optimized at the volume of the cell as drawn, the constraints held by the three, and any design checked with its outline moved by true distances (`outline_tolerance`, `optimization.outlines`; theory notes §453) | S | Done |
+| FR-O24 | The solid and the cell of an architecture chosen together, from a library of solids and a list of cells solved once: the nearest to a target stiffness, the least or largest value of a property under limits, stiffer than a given stiffness, and the pairs that no other beats in two properties (`optimization.choice`; theory notes §511) | S | Done |
+| FR-O25 | The surrogates of designs checked on whole designs: no design on both sides of a split, groups given, the error of each descriptor against the mean, an affine fit, the nearest design and the scatter of repeated runs, and every design held out once (`design.checks`, `train_surrogate`; theory notes §512) | S | Done |
+| FR-O26 | Solid parts filled with the cells of a family, the presence and the density of each designed for a stiffness, frequencies or the least mass under limits, with the proved bound of FR-O18; the cells drawn at their size with the mass of the design, solved and written (`optimization.solid_parts.graded`, the keys `cells` and `resolve` of `solid_part_design`; theory notes §513) | S | Done |
 
 ### 4.7 Laser-architectured sheets
 
@@ -1014,6 +1020,12 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.241 | 2027-01-01 | Kinematic conditions on voxel images without a mesh (`homogenization.voxel_kubc`) (FR-H168; theory notes §454) |
 | 2.242 | 2027-01-01 | The parameters of a random model for a probability of failure, from one realization per point (`rve.reliability`) (FR-V9; theory notes §455) |
 | 2.243 | 2027-01-01 | The buckling of a part under its loads (`structures.buckling`, `buckling_factors`), of the body of a design and of the brackets of NASA's challenge; the topology optimization of solid parts gathered in one package, with the parts held and loaded by bolts (`optimization.solid_parts`) (FR-H169; theory notes §456) |
+| 2.296 | 2027-01-02 | The stiffness of porous architectures for any solid from one solution or two (`change_solid`, `prism_stiffness`, `any_solid`) (FR-H195; theory notes §509) |
+| 2.297 | 2027-01-02 | Periodic cells of fine pixels solved by thousands (`pixel_stiffness`, `pixel_conductivity`) (FR-H196; theory notes §510) |
+| 2.298 | 2027-01-02 | The solid and the cell of an architecture chosen together (`CellCatalogue`, `choose`, `front`) (FR-O24; theory notes §511) |
+| 2.299 | 2027-01-02 | The surrogates of designs checked on whole designs, against baselines; `train_surrogate` keeps the runs of one design on one side of its split (FR-O25; theory notes §512) |
+| 2.300 | 2027-01-02 | Elastic parts graded with the cells of a family (`GradedPartOptimization`, the keys `cells` and `resolve` of `solid_part_design`) (FR-O26; theory notes §513) |
+| 2.301 | 2027-01-02 | Thirty cells of pixels of a published figure against the numbers printed with them (`validation.pixel_cells`) (FR-V12; theory notes §514) |
 
 ## 14. References
 

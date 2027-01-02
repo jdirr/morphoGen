@@ -655,6 +655,43 @@ walls by itself (12.1 g on 0.8 mm), and the walls drawn end 2 to 4 % heavier, so
 quarters of the time. The drawing is therefore for fine grids, where a direct optimization takes too
 long. Struts leave the cells open, for a powder or a resin to come out, and are less stiff than walls.
 
+### Parts filled with graded cells
+
+A part that must be porous (for a fluid, a tissue or a resin to go through) can be filled with the cells
+of one family, denser where it bears more. `GradedPartOptimization` chooses where there are cells and how
+dense each is, with the same loads, objectives and limits as above ([theory notes](theory.md) §513):
+
+```python
+import morphogen as mg
+from morphogen.optimization import CellFamily, GradedPartOptimization, SolidPart
+
+gyroid = mg.model_from_config(
+    {"type": "tpms", "surface": "gyroid", "variant": "sheet", "volume_fraction": 0.3}
+).generate(mg.Domain((1, 1, 1), periodic=True), seed=0)
+family = CellFamily.from_microstructure(gyroid, 32)  # thickened and thinned, from 22 % to solid
+part = SolidPart(
+    (48, 24, 12),
+    (24, 12, 6),
+    [
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "force", "plane": {"x": "max"}, "box": [[48, 8, 0], [48, 16, 12]],
+         "value": [0, -100, 0]},
+    ],
+    young=1700, poisson=0.35,
+)  # fmt: skip
+study = GradedPartOptimization(part, limits={"volume_fraction": 0.4}, cells=family)  # its law: 20 s
+design = study.run()
+print(design.value, design.certify().value)  # 43.5; no design does better than 31.1
+print(design.resolve(cell_size=8.0, voxels=16)["objective"])  # 44.4, the cells drawn and solved
+image = design.drawing(cell_size=8.0, voxels=16)  # for morphogen.mesh.surface.surface_mesh
+```
+
+A solid and void part is stiffer (36.3 here): choose graded cells because the part must be porous, not to
+save mass. With `layout=False` no voxel may be void (51.1). The densities change over `filter_radius`: take
+about the size of the cells. The stresses inside the cells are not known to a homogenized part, and a limit
+on them is refused: check the drawing. In a configuration: `cells` and `resolve`
+([configuration.md](configuration.md)).
+
 ### Finer voxels, and the CAD body
 
 The members of a light part fill a few per cent of its box. `finer` goes on with a design on smaller
@@ -677,6 +714,31 @@ outputs. A layout that the coarse voxels did not see is not found on the fine on
 From a configuration file: `morphogen template optimize_bracket -o bracket.yaml`, then
 `morphogen optimize bracket.yaml` ([configuration.md](configuration.md)). The brackets of NASA's
 challenge give their part directly ([interoperability](interop.md)).
+
+## The solid and the cell chosen together
+
+`CellCatalogue` holds the stiffness of a list of cells, each solved once; `choose` makes every cell of
+every solid and keeps the best pairs ([theory notes](theory.md) §511):
+
+```python
+from morphogen.design import format_quadrant, pixel_quadrants
+from morphogen.library import default_library
+from morphogen.optimization import CellCatalogue, choose, front
+
+quadrants = pixel_quadrants(4)  # 1,663 cells
+cells = CellCatalogue.from_pixels(quadrants, quadrants=True, plane="strain")  # 2 s
+metals = default_library().search(category="metal", has=("density", "young"))
+stiff = {"E1": (10, None), "E2": (10, None)}
+best = choose(cells, metals, limits=stiff, units="GPa")[0]  # the least density by default
+print(best.solid, best.density, format_quadrant(quadrants[best.index]))  # magnesium, 760 kg/m3
+near = choose(cells, metals, target=[[10, 3, 0], [3, 20, 0], [0, 0, None]], units="GPa")[0]
+print(near.solid, near.distance, near.stiffness)  # None: free
+chart = front(cells, metals, "density", "E1", units="GPa")  # what no other pair beats
+```
+
+Cells in space come from `any_solid` ([properties](properties.md)), and any stiffnesses homogenized for
+one solid of the plane from the constructor. The moduli of the library are those of isotropic solids: for a
+wood or a ply, the one along the fibres.
 
 ## Inverse design of active structures
 
@@ -801,6 +863,24 @@ version of those rules in the tests (3000 runs), with half the starts warm, 17 s
 of 20 instead of 5 put a structure near the target among their 10 best candidates
 ([theory notes](theory.md) §298).
 
+### How far to trust a surrogate
+
+`train_surrogate` keeps the runs of one design on one side of its split, and with `groups` the designs that
+go together (a topology in several solids). `cross_check` holds every design out once and sets the error
+of each descriptor against what learns nothing of the design ([theory notes](theory.md) §512):
+
+```python
+topology = x[:, :12] @ 2 ** np.arange(12)  # the same patches at other ratios: one group
+check = design.cross_check(
+    space, x, y, groups=topology, folds=3, hidden=(64, 64), augment=tile.augment
+)
+for row in check.table():
+    print(row["r2"], row["rmse"], row["rmse_mean"], row["rmse_affine"], row["rmse_nearest"])
+print(check.skill)  # the share of the best baseline's square error removed: 0.73 and 0.86
+```
+
+A skill near zero means that the mean, a straight line or the nearest design do as well, whatever the R².
+
 ### Against the record of Lin et al.
 
 The paper's record holds every design of its tiles (1043 x 10 runs), so a candidate's true
@@ -830,3 +910,6 @@ print(record.names[rows[0]], best[0], np.nanmin(truth))
 With the paper's settings and its 14 targets, the candidates as the paper selects them hold
 the record's best run for 4 targets; with `invert`'s default, which also keeps the best
 discrete design each start passed through, for 10.
+
+All the tiles of the authors' test split are in their training split, at other ratios. With whole tiles held
+out the error is a quarter to a third larger: what to expect for a tile that was never simulated.

@@ -2480,6 +2480,10 @@ that can be complete: `morphogen.design.pixel_quadrants` gives every cell in one
 pixels do not meet at corners alone, once each (37 of 3 × 3 pixels, 1,663 of 4 × 4, 292,908 of 5 × 5).
 Many of them are auxetic.
 
+Finer cells, periodic ones without mirrors and cells of several solids go to
+`morphogen.homogenization.pixel_stiffness`, which takes images by thousands (50 × 50 pixels: 4 ms each,
+the error of the mesh removed; [theory notes](theory.md) §510).
+
 `pixel_moduli` computes their moduli all together, so that a whole design space is ranked in
 seconds, here for the force that a cube of each cell passes on under a striker:
 

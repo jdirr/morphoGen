@@ -806,9 +806,17 @@ solid_part_design:
                              # polish: iterations on them (40), with a filter of 1.5 thicknesses;
                              # iterations and filter_radius of the first design, else those above.
                              # The body is then left out, unless it is asked for
+  # cells:                   # voxels filled with the cells of a family, each of its own density: model
+  #   {model: {type: tpms, surface: gyroid, variant: sheet, volume_fraction: 0.3}, voxels: 32}
+                             # (or design, start, law, seed, refinement, phase, width, skeleton and
+                             # frame, as the family of a heat_design); samples of its law (9);
+                             # layout: false, no voxel void but by a zone; finish: iterations once the
+                             # layout is fixed (50). Without limits on the stresses nor a body
+  # resolve: {cell_size: 4.0, voxels: 16}      # or a list: the cells drawn at a size and solved
 outputs:
   directory: out/bracket
   name: bracket
+  # drawing: [vti, stl]      # the cells of each resolve, as an image or as their surface
   image: [vti]               # layout, density, zones and stress (that of von Mises over the one
                              # allowed); architecture_density and architecture_share
   body: [stl, step]          # or {formats: [stl, step], unit: meter}: the smooth body, its surface, or
