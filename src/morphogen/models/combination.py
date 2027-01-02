@@ -193,7 +193,8 @@ class Combined(Microstructure):
     @property
     def sampling(self) -> np.ndarray | None:
         """The smallest cells that its components ask for, along each axis."""
-        asked = [p.sampling for p in self.parts if p.sampling is not None]
+        asked = [getattr(p, "sampling", None) for p in self.parts]
+        asked = [cells for cells in asked if cells is not None]
         return np.min(asked, axis=0) if asked else None
 
     def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:

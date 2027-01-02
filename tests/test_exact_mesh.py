@@ -2,6 +2,7 @@
 of level sets, meshes of convex pieces, and the route of each microstructure."""
 
 import itertools
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -192,8 +193,11 @@ def test_a_combination_looks_in_the_cells_that_its_components_ask_for():
     assert Combined(ball.domain, "union", [ball, ball]).sampling is None
     both = Combined(ball.domain, "union", [ball, wall, other])
     assert Combined(ball.domain, "complement", [both]).sampling == pytest.approx([0.1, 0.1, 0.3])
+    shape = SimpleNamespace(domain=ball.domain, level_set_at=ball.level_set_at)  # asks for none
+    assert (Combined(ball.domain, "union", [wall, shape]).sampling == wall.sampling).all()
     longer = Anisotropy(stretch=(1.0, 1.0, 4.0), euler=(30.0, 40.0, 10.0))
     assert AffineStructure(ball.domain, ball, longer).sampling is None
+    assert AffineStructure(ball.domain, shape, longer).sampling is None
     cells = AffineStructure(ball.domain, wall, longer).sampling
     inverse = np.linalg.inv(longer.matrix)
     corners = np.array(list(itertools.product((0, 1), repeat=3))) * cells @ inverse.T
