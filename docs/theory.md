@@ -17632,7 +17632,8 @@ connected piece of a body (its faces joined by their vertices) as a
 `MANIFOLD_SOLID_BREP`: a `CLOSED_SHELL` of `ADVANCED_FACE`s, each a `PLANE` (through its
 first vertex, along its outward normal) bounded by an `EDGE_LOOP` of three
 `ORIENTED_EDGE`s, each `EDGE_CURVE` (a `LINE` between two `VERTEX_POINT`s) shared by the
-two faces of the edge; `kind="faceted"`, lighter, writes `FACETED_BREP`s of
+two faces of the edge; a piece wound inwards, a closed cavity, is a void of the smallest
+piece around it (`BREP_WITH_VOIDS`), not a solid that fills it; `kind="faceted"`, lighter, writes `FACETED_BREP`s of
 `FACE_SURFACE`s bounded by `POLY_LOOP`s of shared points, which readers take as shells.
 OpenCascade 7.8 (the kernel of FreeCAD) reads the solids as valid solids at the volumes
 of their surfaces within $10^{-9}$: the three pieces of a gyroid sheet cut by its box, its

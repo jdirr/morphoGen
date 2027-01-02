@@ -138,6 +138,29 @@ def test_3mf(tmp_path):
         write_3mf(tmp_path / "bad.3mf", tetra, unit="furlong")
 
 
+def test_the_cavities_of_a_step_file(tmp_path):
+    """A hollow box in the cavity of another one, far from the origin, and a box beside them: three
+    solids, the first two with their cavities, which the CAD kernel reads at their volumes."""
+    from morphogen.io.printing import _box
+
+    def box(x, edge, inwards=False):
+        centre = np.array([1e3 + x, -2e3, 50.0])
+        v, t = _box(centre - 0.5 * edge, centre + 0.5 * edge)
+        return v, t[:, ::-1] if inwards else t
+
+    parts = [box(0, 2, True), box(20, 9), box(0, 10), box(0, 4), box(0, 6, True)]
+    faces = np.concatenate([t + 8 * k for k, (_, t) in enumerate(parts)])
+    surface = SurfaceMesh(np.concatenate([v for v, _ in parts]), faces)
+    text = write_step(tmp_path / "boxes.step", surface).read_text(encoding="ascii")
+    assert text.count("=BREP_WITH_VOIDS(") == 2 and text.count("=MANIFOLD_SOLID_BREP(") == 1
+    pytest.importorskip("gmsh")
+    from morphogen.io.cad import read_cad
+
+    solids = read_cad(tmp_path / "boxes.step", unit="millimeter").solids
+    exact = [4**3 - 2**3, 9**3, 10**3 - 6**3]
+    assert sorted(s.volume for s in solids) == pytest.approx(exact)
+
+
 @pytest.mark.parametrize("kind", ["solid", "faceted"])
 def test_step(tmp_path, kind):
     """A STEP file of two bodies: its entities, a solid per connected piece, the bodies

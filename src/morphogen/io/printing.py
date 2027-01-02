@@ -2003,6 +2003,35 @@ def _components(faces: np.ndarray, n_vertices: int) -> list[np.ndarray]:
     return [np.flatnonzero(labels == k) for k in np.unique(labels)]
 
 
+def _cavities(v: np.ndarray, tri: np.ndarray, pieces: list[np.ndarray]) -> dict[int, int]:
+    """The cavities among the closed ``pieces`` of a surface, those wound inwards: the piece that
+    each is in, the smallest of those around it (their triangles fill its view)."""
+
+    def volume(t) -> float:
+        a, b, c = np.moveaxis(t - t[0, 0], 1, 0)
+        return float(np.einsum("ij,ij->", a, np.cross(b, c)))
+
+    def around(t, point) -> bool:
+        a, b, c = np.moveaxis(t - point, 1, 0)
+        la, lb, lc = (np.linalg.norm(x, axis=1) for x in (a, b, c))
+        ab, bc, ca = (np.einsum("ij,ij->i", x, y) for x, y in ((a, b), (b, c), (c, a)))
+        angles = np.arctan2(np.einsum("ij,ij->i", a, np.cross(b, c)),
+                            la * lb * lc + ab * lc + bc * la + ca * lb)  # fmt: skip
+        return float(angles.sum()) > np.pi
+
+    corners = [v[tri[p]] for p in pieces]
+    volumes = np.array([volume(t) for t in corners])
+    low, high = (np.array([f(t, axis=(0, 1)) for t in corners]) for f in (np.min, np.max))
+    out = {}
+    for k in np.flatnonzero(volumes < 0.0).tolist():
+        larger = volumes > -volumes[k]
+        larger &= np.all((low <= low[k]) & (high >= high[k]), axis=1)
+        held = [j for j in np.flatnonzero(larger).tolist() if around(corners[j], corners[k][0, 0])]
+        if held:
+            out[k] = min(held, key=volumes.__getitem__)
+    return out
+
+
 class _Step:
     """The entities of a STEP file, numbered as they are added."""
 
@@ -2049,8 +2078,8 @@ class _Step:
         return self.add(f"FACETED_BREP_SHAPE_REPRESENTATION({label},(#{brep}),#{geometry})")
 
     def solid(self, label: str, v, tri, geometry: int) -> int:
-        """A solid of planar faces bounded by loops of shared edges, per connected piece;
-        their shape representation."""
+        """A solid of planar faces bounded by loops of shared edges, per connected piece,
+        with the cavities in it; their shape representation."""
         first = self.points(v)
         planes = self.planes(v, tri, first)
         vertex = {}
@@ -2068,10 +2097,11 @@ class _Step:
             line = self.add(f"LINE('',#{first + a},#{vector})")
             curves.append(self.add(f"EDGE_CURVE('',#{vertex[int(a)]},#{vertex[int(b)]},"
                                    f"#{line},.T.)"))  # fmt: skip
-        solids = []
-        for piece in _components(tri, len(v)):
+        pieces = _components(tri, len(v))
+        holders, voids, solids = _cavities(v, tri, pieces), {}, []
+        for k in sorted(range(len(pieces)), key=lambda k: k not in holders):  # the cavities first
             faces = []
-            for f in piece:
+            for f in pieces[k]:
                 oriented = []
                 for side in range(3):
                     e = inverse[f, side]
@@ -2081,7 +2111,14 @@ class _Step:
                 bound = self.add(f"FACE_OUTER_BOUND('',#{loop},.T.)")
                 faces.append(self.add(f"ADVANCED_FACE('',(#{bound}),#{planes[f]},.T.)"))
             shell = self.add("CLOSED_SHELL('',(" + ",".join(f"#{f}" for f in faces) + "))")
-            solids.append(self.add(f"MANIFOLD_SOLID_BREP({label},#{shell})"))
+            if k in holders:
+                void = self.add(f"ORIENTED_CLOSED_SHELL('',*,#{shell},.T.)")
+                voids.setdefault(holders[k], []).append(f"#{void}")
+            elif k in voids:
+                inner = ",".join(voids[k])
+                solids.append(self.add(f"BREP_WITH_VOIDS({label},#{shell},({inner}))"))
+            else:
+                solids.append(self.add(f"MANIFOLD_SOLID_BREP({label},#{shell})"))
         items = ",".join(f"#{s}" for s in solids)
         return self.add(f"ADVANCED_BREP_SHAPE_REPRESENTATION({label},({items}),#{geometry})")
 
@@ -2092,8 +2129,9 @@ def write_step(
     """Bodies (closed surfaces) written as one STEP file (AP214). ``kind="solid"``: each
     connected piece of a body a solid (``MANIFOLD_SOLID_BREP`` of planar ``ADVANCED_FACE``
     bounded by loops of shared edges and vertices: a closed shell that CAD programs read
-    as a solid); ``"faceted"``: a lighter shell of planar faces bounded by poly-loops of
-    shared points (``FACETED_BREP``), read as a shell."""
+    as a solid; ``BREP_WITH_VOIDS`` with the cavities in it, wound inwards);
+    ``"faceted"``: a lighter shell of planar faces bounded by poly-loops of shared points
+    (``FACETED_BREP``), read as a shell."""
     if unit not in UNITS_STEP:
         raise ValueError(f"unit: one of {', '.join(UNITS_STEP)}")
     if kind not in ("solid", "faceted"):

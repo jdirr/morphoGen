@@ -1215,6 +1215,28 @@ def test_a_zone_that_goes_far_beyond_the_box_is_cut_without_a_warning(tmp_path, 
     assert not caplog.records
 
 
+def test_the_files_of_a_design_with_a_closed_cavity_keep_it(tmp_path, caplog):
+    """A cube of 8 with a cavity of 4 drawn by a zone, then with one of its layout alone."""
+    pytest.importorskip("gmsh")
+    from morphogen.io.cad import read_cad
+    from morphogen.optimization.solid_parts.cad import write_design
+
+    for zones in ([{"type": "void", "box": [[2, 2, 2], [6, 6, 6]]}], []):
+        part = SolidPart((8, 8, 8), (8, 8, 8), [
+            {"type": "fixed", "plane": {"z": "min"}},
+            {"type": "force", "plane": {"z": "max"}, "value": [0, 0, 1]},
+        ], young=1.0, poisson=0.3, zones=zones)  # fmt: skip
+        design = whole(SolidPartOptimization(part, limits={"volume_fraction": 0.9}))
+        design.layout[2:6, 2:6, 2:6] = False
+        mesh = design.body.mesh(2.0, 1, mesher="stuffing")
+        rough = read_cad(design.body.write(tmp_path / "rough.step", mesh=mesh), unit="millimeter")
+        assert [s.volume for s in rough.solids] == pytest.approx([mesh.body.volume])
+        path = write_design(design, tmp_path / "part.step", mesher="stuffing")
+        (solid,) = read_cad(path, unit="millimeter").solids
+        assert solid.volume == pytest.approx(8**3 - 4**3, rel=1e-9 if zones else 0.03)
+    assert "left out" not in caplog.text
+
+
 @pytest.fixture(params=["mmg", "stuffing"])
 def mesher(request):
     from morphogen.mesh.conforming import has_mmg
