@@ -495,7 +495,9 @@ design.body.write("bracket.stl")
 
 * **The part** is a box. Zones say where the material must be and where it may not go: boxes, spheres,
   cylinders, what lies beyond a plane, the solids of a CAD file (`file`) or what is outside of them
-  (`outside`). The last zone wins.
+  (`outside`). A voxel belongs to the last zone that holds its centre. The design does not know of a
+  zone that holds none, such as a plate or a bore thinner than a voxel, although the smooth body has its
+  shape: a warning names it, but for a void one beside the box.
 * **The conditions** are those of the [parts from CAD files](structures.md), on the faces of the box or
   of the zones by their `names`: supports, forces, pressures, gravity, carried masses. Loads that do
   not act together go in `cases`.

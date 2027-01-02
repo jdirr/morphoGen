@@ -293,8 +293,44 @@ def test_the_zones_mark_voxels_and_name_faces():
     assert tube.distance(points) == pytest.approx([-1.0, 0.5, 1.0, 1.0, 1.0])
 
 
+def test_the_corners_of_a_box_come_in_any_order_and_a_zone_without_voxels_is_named(caplog):
+    low, high = [4.2, 0, 1], [12, 4, 8]
+    for a, b in ((low, high), (high, low), ([12, 0, 8], [4.2, 4, 1])):
+        part = cantilever((16, 8, 8), (16.0, 8.0, 8.0),
+                          zones=[{"type": "void", "box": [a, b]}])  # fmt: skip
+        i, j, k = np.indices(part.shape)
+        assert np.array_equal(~part.inside, (i >= 4) & (i < 12) & (j < 4) & (k >= 1))
+        assert part.zones[0].to_dict()["box"] == [low, high]
+    way = {"center": [5.0, 4, 0], "axis": "z", "radius": 2.0}
+    for ends in ({"from": 2, "to": 6}, {"from": 6, "to": 2}):  # and the ends of a cylinder
+        part = cantilever((16, 8, 8), (16.0, 8.0, 8.0),
+                          zones=[{"type": "void", "cylinder": {**way, **ends}}])  # fmt: skip
+        assert np.array_equal(~part.inside.all(axis=(0, 1)), (k[0, 0] >= 2) & (k[0, 0] < 6))
+    beside = [{"type": "void", "cylinder": {**way, "from": z, "to": 40}} for z in (8, 11)]
+    cantilever((16, 8, 8), (16.0, 8.0, 8.0), zones=beside)
+    assert not caplog.messages  # (the ways of tools above the part)
+    small = {"center": [5.0, 4, 0], "axis": "z", "radius": 0.2}  # where four voxels meet
+    empty = [
+        {"type": "solid", "name": "plate", "box": [[0, 0, 0], [16, 8, 0.4]]},
+        {"type": "void", "sphere": {"center": [8e3, 4e3, 4e3], "radius": 2e3}},  # other units
+        {"type": "void", "name": "bore", "cylinder": small},
+        {"type": "solid", "name": "boss", "cylinder": {**way, "from": 11, "to": 12}},
+    ]
+    part = cantilever((16, 8, 8), (16.0, 8.0, 8.0), zones=empty)
+    assert part.inside.all() and part.solid.sum() == 64  # those of the force at the end
+    named = [m.split(" holds")[0] for m in caplog.messages]
+    assert named == ["zone plate", "zone 2", "zone bore", "zone boss"]
+
+
 @pytest.mark.parametrize("change, message", [
     ({"zones": [{"type": "solid", "ball": 1}]}, "a shape among"),
+    ({"zones": [{"type": "void", "box": [0, 1]}]}, "two corners"),
+    ({"zones": [{"type": "void", "box": [[0, 0, 0], [1, 1, np.nan]]}]}, "two corners"),
+    ({"zones": [{"type": "void", "sphere": {"center": [0, 0, 0], "radius": -1}}]}, "above 0"),
+    ({"zones": [{"type": "void", "sphere": {"center": [0, 0, np.nan], "radius": 1}}]}, "finite"),
+    ({"zones": [{"type": "solid", "cylinder": {"center": [0, 0, 0], "radius": 2, "inner": 3}}]},
+     "above the inner one"),
+    ({"zones": [{"type": "void", "beyond": {"point": [0, np.inf, 0], "normal": "x"}}]}, "a point"),
     ({"zones": [{"type": "hard", "box": [[0, 0, 0], [1, 1, 1]]}]}, "solid or void"),
     ({"conditions": [{"type": "force", "plane": {"x": "max"}, "value": [1, 0, 0]}]}, "a part held"),
     ({"conditions": [{"type": "fixed", "names": ["a"]}]}, "no zone named a"),

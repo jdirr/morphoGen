@@ -134,6 +134,26 @@ class Zone:
         if len(given) != 1 or extra:
             raise ValueError(f"zone {self.name}: a shape among {', '.join(SHAPES)}, got "
                              f"{', '.join(sorted(self.shape)) or 'none'}")  # fmt: skip
+        if given == ["box"]:  # from its lowest corner, whichever two are given
+            corners = np.asarray(self.shape["box"], dtype=float)
+            if corners.shape != (2, 3) or not np.isfinite(corners).all():
+                raise ValueError(f"zone {self.name}: box, two corners [[x, y, z], [x, y, z]] of "
+                                 "finite numbers")  # fmt: skip
+            object.__setattr__(self, "shape", {"box": np.sort(corners, axis=0).tolist()})
+        elif given[0] in ("sphere", "cylinder"):  # (and a cylinder from its lower end)
+            spec = {k: v for k, v in self.shape[given[0]].items() if v is not None}
+            numbers = {k: np.asarray(v, dtype=float) for k, v in spec.items() if k != "axis"}
+            radius, inner = (float(numbers.get(k, 0.0)) for k in ("radius", "inner"))
+            if not (0.0 <= inner < radius and all(np.isfinite(v).all() for v in numbers.values())):
+                raise ValueError(f"zone {self.name}: {given[0]}: a radius above 0 and above the "
+                                 "inner one, and finite numbers")  # fmt: skip
+            if "from" in spec and "to" in spec:
+                spec["from"], spec["to"] = sorted((spec["from"], spec["to"]), key=float)
+            object.__setattr__(self, "shape", {given[0]: spec})
+        elif given == ["beyond"]:
+            point = np.asarray(self.shape["beyond"].get("point"), dtype=float)
+            if point.shape != (3,) or not np.isfinite(point).all():
+                raise ValueError(f"zone {self.name}: beyond, a point [x, y, z] and a normal")
 
     @property
     def drawn(self) -> bool:
@@ -374,7 +394,16 @@ class SolidPart:
         x, half = self._around(), 0.5 * np.array(self.spacing)
         slack = PLANE_TOLERANCE * self.edges[1]  # (centres on the surface of a zone are in it)
         for k, z in enumerate(self.zones):
-            own = z.distance(x)[1:-1, 1:-1, 1:-1] <= 0.0
+            distance = z.distance(x)[1:-1, 1:-1, 1:-1]
+            own, away = distance <= slack, float(distance.min())
+            if away > slack:
+                # (no fault of a void one beside the box: the way of a tool, an obstacle)
+                beside = np.isclose(away, half, atol=0.0).any() or (
+                    np.linalg.norm(half) < away < max(self.size)
+                )
+                log.log(logging.INFO if beside and not z.material else logging.WARNING,
+                        "zone %s holds the centre of no voxel (out of the box, or thinner than a "
+                        "voxel?): the design does not know of it", z.name or k + 1)  # fmt: skip
             self.zone[own] = k
             self.solid[own], self.inside[own] = z.material, z.material
             for axis in range(3):
