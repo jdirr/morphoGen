@@ -107,7 +107,9 @@ def test_a_plate_gives_way_sideways_under_a_load_beyond_its_end(arm):
                                                  ((3, 3, 300), (1, 1, 40), 1e-6),
                                                  ((60, 1, 30), (6, 1, 4), 1e-5)])  # fmt: skip
 def test_the_modes_of_slender_parts_that_carry_a_mass(size, cells, weight):
-    """Against the dense eigenvalue problem of the same matrices."""
+    """Against the dense eigenvalue problem of the same matrices, turned round: the lowest modes
+    are its largest eigenvalues, found a hundred times closer (the highest mode of the longest
+    bar is 2e5 times the first one, whose square would keep six digits)."""
     part = brick_part(size, cells)
     at = [size[0] / 2, size[1] / 2 + 20, size[2]]
     problem = StructuralProblem(part, ALUMINIUM, [fixed(FOOT), mass(END, weight, at)])
@@ -118,7 +120,8 @@ def test_the_modes_of_slender_parts_that_carry_a_mass(size, cells, weight):
     joined = np.zeros((3, problem.n_dofs))
     joined[:, (3 * link.nodes[:, None] + np.arange(3)).ravel()] = np.hstack(list(link.matrix))
     m = (m + weight * joined.T @ joined)[np.ix_(free, free)]
-    exact = np.sqrt(scipy.linalg.eigh(k, m, eigvals_only=True, subset_by_index=[0, 3]))
+    last = [len(k) - 4, len(k) - 1]
+    exact = scipy.linalg.eigh(m, k, eigvals_only=True, subset_by_index=last)[::-1] ** -0.5
     found = natural_modes(problem, 4)
     np.testing.assert_allclose(2 * np.pi * found.frequencies, exact, rtol=1e-6)
     assert found.info["iterations"] < 15
