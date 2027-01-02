@@ -1068,6 +1068,24 @@ def test_a_section_solid_part_design_run_by_morphogen_optimize(tmp_path, capsys)
         assert (out / name).stat().st_size > 0
 
 
+@pytest.mark.parametrize("kernel", [False, True])
+def test_a_step_file_without_true_bores_is_told(tmp_path, monkeypatch, caplog, kernel):
+    """Without gmsh the STEP file of a design is a solid of plane triangles: no cylinder is in it,
+    and the run says so."""
+    if kernel:
+        pytest.importorskip("gmsh")
+    else:
+        monkeypatch.setattr("morphogen.optimization.solid_parts.run.find_spec", lambda name: None)
+    spec = json.loads(json.dumps(BRACKET))
+    spec["solid_part_design"].update(grid=[15, 8, 3], iterations=2, limits={"frequency": 1})
+    spec["solid_part_design"]["body"]["size"] = 4.0
+    spec["outputs"] = {"directory": "out", "name": "b", "body": ["step"]}
+    run_solid_part_design(load_solid_part_config(spec, base_dir=tmp_path))
+    text = (tmp_path / "out" / "b.step").read_text(encoding="utf-8")
+    assert ("CYLINDRICAL_SURFACE" in text) == kernel
+    assert ("gmsh is missing: b.step is a solid of plane triangles" in caplog.text) != kernel
+
+
 def test_the_body_of_a_whole_block_is_the_block_with_its_bore():
     from morphogen.mesh.conforming import has_mmg
 

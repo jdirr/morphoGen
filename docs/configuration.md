@@ -789,12 +789,13 @@ solid_part_design:
   iterations: 200            # and penalty, projection, modes, move, tolerance
   bound: {tolerance: 1.0e-2, iterations: 80}    # or true; none by default: it takes about as
                              # long as the design
-  body: {size: 2.5}          # the smooth body meshed and solved again (true by default); its order,
-                             # its mesher (mmg or stuffing); passes: how many designs, each with the
-                             # stresses of the last body, until one bears its loads (2 by default
-                             # with limits on the stresses, else 1); shaping: true, the CAD body
-                             # corrected until its stresses keep their limits on two meshes, or its
-                             # options {trim: 0.15, least: 0.5, rounds: 6, margin: 0.02};
+  body: {size: 2.5}          # the smooth body meshed and solved again (true by default), by elements
+                             # of this size at most (2 voxels by default, 1 without MMG); its order,
+                             # its mesher (mmg or stuffing); passes: with limits on the stresses, how
+                             # many times the design is taken again with those of the last body, until
+                             # one bears its loads (2 by default, 0 with a shaping); shaping: true, the
+                             # CAD body corrected until its stresses keep their limits on two meshes,
+                             # or its options {trim: 0.15, least: 0.5, rounds: 6, margin: 0.02};
                              # buckling: true, by how much the loads can grow before it buckles
   # finer: {times: 2, reach: 2, iterations: 80}      # designed again on voxels times smaller, within
                              # reach (in the first voxels) of the first design; tolerance, move and

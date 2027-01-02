@@ -431,7 +431,10 @@ def run_solid_part_design(cfg: SolidPartDesignConfig, callback=None):
                 if fmt == "step" and find_spec("gmsh") is not None:
                     write_design(design, path, size=cfg.body.get("size"), unit=cfg.unit,
                                  mesher=cfg.body.get("mesher", "auto"))  # fmt: skip
-                else:  # (without the CAD kernel, a solid of plane triangles)
+                else:
+                    if fmt == "step":
+                        log.warning("gmsh is missing: %s is a solid of plane triangles, without "
+                                    "the true bores of the CAD body", path.name)  # fmt: skip
                     design.body.write(path, mesh=mesh, unit=cfg.unit)
         checked = design.body.check(mesh=mesh, path=outdir / f"{cfg.name}_body.vtu",
                                     buckling=cfg.buckling)  # fmt: skip
