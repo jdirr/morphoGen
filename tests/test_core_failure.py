@@ -97,14 +97,18 @@ def test_holes_weaken_by_their_field():
 
 def test_beyond_buckling():
     """Bent walls fail sooner than straight ones, and the core still carries more than at its
-    buckling."""
+    buckling. A break that the buckled core has not reached by the end of its path is left out:
+    the stress of the straight walls is never there."""
     core = honeycomb_core(W, H, carbon(0.09), 2.5, hole=2.5)
-    straight = core_mechanisms(core, {"33": -1.0}, away=1.0)
-    bent = core_mechanisms(core, {"33": -1.0}, away=1.0, beyond=8)
+    straight = core_mechanisms(core, {"33": -1.0})
+    bent = core_mechanisms(core, {"33": -1.0}, beyond=12)
     assert bent["buckling"] == straight["buckling"]
     for name in ("matrix cracks", "fibres break"):
         assert bent["buckling"] < bent[name] < 0.6 * straight[name]
     assert bent["matrix cracks"] < bent["fibres break"]
+    short = core_mechanisms(core, {"33": -1.0}, beyond=6, reach=1.0)
+    assert set(short) == {"buckling", "matrix cracks"}
+    assert short["matrix cracks"] == pytest.approx(bent["matrix cracks"], rel=0.05)
 
 
 def test_map_of_known_mechanisms():

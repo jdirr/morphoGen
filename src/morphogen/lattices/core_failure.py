@@ -66,13 +66,16 @@ COLORS = {
 
 
 def core_mechanisms(cell: WallCell, strain, *, free=(), criterion: str | None = None,
-                    away: float = 0.0, beyond: int = 0) -> dict[str, float]:  # fmt: skip
+                    away: float = 0.0, beyond: int = 0,
+                    reach: float = 2.0) -> dict[str, float]:  # fmt: skip
     """The mean stress of a core, along the largest component of ``strain`` (see
     :meth:`~morphogen.lattices.cores.WallCell.state`; only its direction counts), at which each
     mechanism starts (see the module), in absolute value; those that do not occur left out.
     ``criterion`` and ``away``: see :meth:`~morphogen.lattices.cores.CorePath.first_failure`.
-    ``beyond``: the steps of the path followed beyond buckling, up to the last failure of the
-    straight walls (0: the walls stay straight)."""
+    ``beyond``: the steps of the path followed beyond buckling (0: the walls stay straight), up
+    to ``reach`` times the strain of the last failure of the straight walls: buckling relieves
+    the middle of the walls and their holes, whose fibres may break at twice that strain. A
+    failure that the buckled walls do not reach by then is left out."""
     c = int(np.argmax(np.abs(_vector(strain))))
     state = cell.state(strain, free)
     b = cell.buckling(strain, 1, free=free)
@@ -86,12 +89,14 @@ def core_mechanisms(cell: WallCell, strain, *, free=(), criterion: str | None = 
     out |= {name: abs(float(f.stress[c])) for name, f in straight.items()}
     last = max((f.factor for f in straight.values()), default=0.0)
     if beyond and last > critical:
-        factors = last * np.linspace(0.0, 1.0, int(beyond) + 1)[1:]
-        path = cell.path(factors[-1] * _vector(strain), factors / last, free=free)
+        steps = np.linspace(0.0, 1.0, int(beyond) + 1)[1:]
+        path = cell.path(reach * last * _vector(strain), steps, free=free)
         for name in straight:
             bent = path.first_failure(PLY_MECHANISMS[name], criterion=criterion, away=away)
             if bent.factor < math.inf:
                 out[name] = abs(float(bent.stress[c]))
+            else:  # the buckled core never carries the stress of the straight walls
+                del out[name]
     return out
 
 

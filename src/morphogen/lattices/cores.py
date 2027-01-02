@@ -173,9 +173,12 @@ class CorePath:
         """The first failure of a ply along the path, between two steps by interpolation.
         ``modes``: only the modes whose name contains one of these words (``"fibre"``,
         ``("matrix", "shear")``; None: all); ``criterion``: of the plies (None: of each);
-        ``away``: the points nearer than this to the edge of a hole are left out — the stress of
-        an elastic wall there bounds the strength from below, and a characteristic distance does
-        better (:mod:`morphogen.laminates.holes`)."""
+        ``away``: the elements whose centre is nearer than this to the edge of a hole or of
+        their wall (a joint, a face) are left out. Without it (0) the first break is that of the
+        sharpest point, which comes sooner as the mesh is refined, as the walls of shells meet
+        on lines without thickness nor fillets; a characteristic distance, about 1 mm in carbon
+        plies, gives a strength that no longer depends on the mesh (:mod:`morphogen.laminates.
+        holes`). Keep it below the strips beside the joints that carry a buckled wall."""
         before, last = 0.0, 0.0
         for i, factor in enumerate(self.factors):
             state = self.cell.shells.large(self.displacements[i], self.initial, tangent=False)
@@ -584,13 +587,21 @@ class WallCell:
         return best, name, number
 
     def _clear(self, away: float) -> np.ndarray:
-        """Whether the centre of each element is at least ``away`` from the edges of the holes."""
+        """Whether the centre of each element is at least ``away`` from the edges of its wall
+        and of its holes."""
         out = np.ones(len(self.shells), dtype=bool)
-        if away > 0:
-            for k, wall in enumerate(self.walls):
-                for s, t, d in wall.holes:
-                    r = np.linalg.norm(self.shells.centres - wall.points(s, t), axis=1)
-                    out &= (self.owner != k) | (r >= 0.5 * d + away)
+        if away <= 0:
+            return out
+        for k, wall in enumerate(self.walls):
+            mine = np.flatnonzero(self.owner == k)
+            centres = self.shells.centres[mine]
+            s, t, _ = wall.coordinates(centres)
+            area = np.linalg.norm(np.cross(wall.side_1, wall.side_2))
+            across = area / np.linalg.norm(wall.side_2), area / np.linalg.norm(wall.side_1)
+            r = np.minimum(np.minimum(s, 1 - s) * across[0], np.minimum(t, 1 - t) * across[1])
+            for u, v, d in wall.holes:
+                r = np.minimum(r, np.linalg.norm(centres - wall.points(u, v), axis=1) - 0.5 * d)
+            out[mine] = r >= away * (1.0 - 1e-9)
         return out
 
 

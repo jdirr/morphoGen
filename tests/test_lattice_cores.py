@@ -277,6 +277,33 @@ def test_path_of_a_perforated_honeycomb():
     assert path.first_failure("fibre", away=1.0).factor >= fibre.factor
 
 
+def test_distances_from_the_edges_of_walls():
+    """``away`` counts from the sides of a skew wall and from its holes."""
+    walls = [Wall([0, 0, 0], [12, 0, 0], [5, 12, 0], WALL, (24, 24), "skew", ((0.5, 0.5, 2.0),))]
+    cell = WallCell(walls, [[12, 0, 0], [5, 12, 0], [0, 0, 1]])
+    x, y, _ = (cell.shells.centres - walls[0].points(0.5, 0.5)).T
+    far = np.minimum(6 - np.abs(y), (6 - np.abs(x - 5 / 12 * y)) * 12 / 13)
+    exact = np.minimum(far, np.hypot(x, y) - 1.0)
+    for away in (0.5, 1.5):
+        np.testing.assert_array_equal(cell._clear(away), exact >= away * (1 - 1e-9))
+    assert cell._clear(0.0).all() and not cell._clear(6.0).any()
+
+
+@pytest.mark.slow
+def test_a_break_at_a_distance_does_not_depend_on_the_mesh():
+    """The sharpest point of the joints breaks sooner on a finer mesh; a millimetre away from
+    them and from the holes, the fibres break at the same stress."""
+    thick = Laminate([(PLY.with_thickness(0.06), a) for a in (45, 0, -45)])
+    breaks = []
+    for size in (1.25, 0.85):
+        core = honeycomb_core(10 * math.sqrt(3), 20.0, thick, size, hole=4.0)
+        path = core.path({"33": -0.006}, 8)
+        breaks.append([-path.first_failure("fibre", away=a).stress[2] for a in (0.0, 1.0)])
+    (sharp, far), (sharper, farther) = breaks
+    assert sharper < 0.95 * sharp < 0.95 * far
+    assert farther == pytest.approx(far, rel=0.03)
+
+
 def test_prismatic_core_of_any_graph():
     """Triangular tubes from their plane graph; the sizes that cannot be are refused."""
     a = 8.0
