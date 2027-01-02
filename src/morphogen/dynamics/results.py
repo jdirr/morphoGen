@@ -6,7 +6,8 @@ displacement, the von Mises stress, the plastic strain, the energy density, the
 pressure and the status of each element), and the values that sum a test up
 (:func:`summary`: the peak stress, the absorbed energy, the plateau stress and the
 densification strain of a crushing, the equilibrium of the faces, the rebound of an
-impact, and the measures of a drop: :func:`run_drop`).
+impact, and the measures of a drop: :func:`run_drop`), with the energy that each phase
+takes (``part_energies``) and the mass of the elements deleted (:func:`deleted_mass`).
 
 The forces come from the time history (``th_to_csv``) when its columns name the nodes of
 the loaded faces, else from the reaction forces of the animations (``anim_to_vtk``), on
@@ -23,6 +24,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen.homogenization.absorption import energy_absorption
+from morphogen.homogenization.crushing import filling_compression
 
 #: The fields of the animations, by the words of their names in the files of anim_to_vtk
 #: (lower case), and the words that exclude a name
@@ -45,6 +47,8 @@ KUHN = np.array(
 )
 #: VTK's types of the solid cells
 SOLID_TYPES = (12, 10, 24)
+#: The share of the mass deleted from which the reading of a run warns of it
+LOST_MASS = 0.01
 
 
 def _find(arrays: dict, kind: str):
@@ -91,8 +95,10 @@ class ExplicitResult:
     """The results of a run (see the module): its ``manifest``, its ``mesh`` (nodes,
     elements, phases and loaded faces), its ``curves`` (time, displacement, strain,
     forces and nominal stresses of the upper and lower faces), its ``energies``
-    (time -> internal, kinetic... when the time history gives them), its ``frames``
-    and the ``source`` of its forces."""
+    (time -> internal, kinetic... when the time history gives them), its ``frames``,
+    the ``source`` of its forces and, if the time history tells the parts of several phases
+    apart, their energies (``part_energies``: the name of each phase -> its internal,
+    kinetic... over the ``time`` of ``energies``)."""
 
     directory: Path
     manifest: dict
@@ -102,6 +108,7 @@ class ExplicitResult:
     frames: list[ExplicitFrame]
     source: str
     warnings: list[str] = field(default_factory=list)
+    part_energies: dict[str, dict[str, np.ndarray]] = field(default_factory=dict)
 
     @property
     def name(self) -> str:
@@ -234,6 +241,12 @@ def read_frames(
                 else:
                     frame.cells[kind] = out
         frames.append(frame)
+    # the elements are all there in the first animation: a status of 0 for all of them then
+    # is a file whose 1 stands for the deleted ones
+    if frames and frames[0].status is not None and not np.any(frames[0].status):
+        for frame in frames:
+            if frame.status is not None:
+                frame.status = np.where(frame.status > 0, 0.0, 1.0)
     return frames, notes
 
 
@@ -351,21 +364,28 @@ def run_drop(result: ExplicitResult, *, over: float = 1e-3):
     )
 
 
+#: The columns of the energies and momenta of the time history
+_ENERGIES = {
+    "IE": "internal",
+    "KE": "kinetic",
+    "HE": "hourglass",
+    "XMOM": "momentum_x",
+    "YMOM": "momentum_y",
+    "ZMOM": "momentum_z",
+}
+
+
+def _tokens(name: str) -> list[str]:
+    return re.split(r"[^A-Z0-9]+", name.upper())
+
+
 def _energies_th(th: dict) -> dict[str, np.ndarray]:
     """The energies and momenta of the time history (its columns IE, KE, HE, XMOM...,
     summed over the parts; the global ones alone when it has them)."""
-    kinds = {
-        "IE": "internal",
-        "KE": "kinetic",
-        "HE": "hourglass",
-        "XMOM": "momentum_x",
-        "YMOM": "momentum_y",
-        "ZMOM": "momentum_z",
-    }
     columns: dict[str, list[tuple[bool, np.ndarray]]] = {}
     for name, values in th.items():
-        tokens = re.split(r"[^A-Z0-9]+", name.upper())
-        for token, kind in kinds.items():
+        tokens = _tokens(name)
+        for token, kind in _ENERGIES.items():
             if token in tokens:
                 columns.setdefault(kind, []).append(
                     ("GLOBAL" in tokens or "GLOB" in tokens, values)
@@ -377,6 +397,88 @@ def _energies_th(th: dict) -> dict[str, np.ndarray]:
     if out:
         out["time"] = th["time"]
     return out
+
+
+def phase_labels(manifest: dict) -> dict[int, str]:
+    """The name of each phase of a run: that given when it was written, else ``phase q``."""
+    names = {int(q): str(v) for q, v in (manifest.get("phase_names") or {}).items()}
+    return {int(q): names.get(int(q), f"phase {q}") for q in manifest["parts"]}
+
+
+def _part_energies_th(th: dict, manifest: dict) -> dict[str, dict[str, np.ndarray]]:
+    """The energies of each part of a run of several phases, by the name of its phase: the
+    columns that name one part alone, by its title (``phase q``, or the name of the phase)
+    or by its number; empty unless every part has the same columns, each once."""
+    parts = {int(q): int(k) for q, k in manifest["parts"].items()}
+    if len(parts) < 2:
+        return {}
+    labels = phase_labels(manifest)
+    found: dict[int, dict[str, np.ndarray]] = {q: {} for q in parts}
+    for name, values in th.items():
+        tokens = _tokens(name)
+        kinds = [kind for token, kind in _ENERGIES.items() if token in tokens]
+        if len(kinds) != 1 or "GLOBAL" in tokens or "GLOB" in tokens or "NODE" in tokens:
+            continue
+        padded = " " + " ".join(tokens) + " "
+        named = [q for q in parts if f" PHASE {q} " in padded]
+        if not named:
+            own = {q: " ".join(t for t in _tokens(labels[q]) if t) for q in parts}
+            named = [q for q, label in own.items() if label and f" {label} " in padded]
+        if not named:
+            named = [q for q, k in parts.items() if str(k) in tokens]
+        if len(named) != 1 or kinds[0] in found[named[0]]:
+            return {}
+        found[named[0]][kinds[0]] = values
+    first = set(next(iter(found.values())))
+    if not first or any(set(columns) != first for columns in found.values()):
+        return {}
+    return {labels[q]: columns for q, columns in found.items()}
+
+
+def element_masses(result: ExplicitResult) -> np.ndarray:
+    """The mass of each element of the mesh of a run, from its volume and the density of its
+    phase."""
+    nodes = np.asarray(result.mesh["nodes"], dtype=float)
+    elements = np.asarray(result.mesh["elements"], dtype=np.int64)
+    tets, owner = display_cells(elements)
+    x = nodes[tets[:, :4]]
+    volume = np.abs(np.linalg.det(x[:, 1:] - x[:, :1])) / 6.0
+    phase = np.asarray(result.mesh["phase"])
+    density = np.zeros(int(phase.max(initial=0)) + 1)
+    for q, material in result.manifest["materials"].items():
+        density[int(q)] = float(material["density"])
+    return np.bincount(owner, weights=volume, minlength=len(elements)) * density[phase]
+
+
+def deleted_mass(result: ExplicitResult) -> np.ndarray | None:
+    """The share of the mass of the specimen that its deleted elements held at each
+    animation (None when the animations do not give the status of the elements)."""
+    if not result.frames or any(f.status is None for f in result.frames):
+        return None
+    mass = element_masses(result)
+    return np.array([mass[f.status <= 0].sum() for f in result.frames]) / mass.sum()
+
+
+def _room_for_the_solid(result: ExplicitResult) -> list[str]:
+    """The warnings of a crush that has lost a part of the solid, or gone beyond the
+    compression where the solid fills the box."""
+    m = result.manifest
+    notes = []
+    lost = deleted_mass(result)
+    if lost is not None and lost[-1] > LOST_MASS:
+        notes.append(
+            f"{100 * lost[-1]:.1f} % of the mass is in deleted elements at the end: the crushed "
+            "specimen has less solid to compact than the real one"
+        )
+    strain = result.curves.get("strain")
+    if m["loading"]["kind"] in ("compression", "drop") and strain is not None and len(strain):
+        room = filling_compression(min(m["solid_volume"] / m["volume"], 1.0))
+        if float(np.max(strain)) > room:
+            notes.append(
+                f"the compression {float(np.max(strain)):.3g} is beyond {room:.3g}, where the "
+                "solid fills its box: it has spread out of it, or a part of it is lost"
+            )
+    return notes
 
 
 def read_explicit_run(directory) -> ExplicitResult:
@@ -394,12 +496,13 @@ def read_explicit_run(directory) -> ExplicitResult:
     vtk = sorted(directory.glob(f"{name}A*.vtk"), key=lambda p: p.name)
     frames, more = read_frames(directory, manifest, mesh, vtk)
     notes += more
-    th, energies = {}, {}
+    th, energies, by_part = {}, {}, {}
     csvs = sorted(directory.glob(f"{name}T01*.csv"))
     if csvs:
         try:
             th = read_radioss_th(csvs[0])
             energies = _energies_th(th)
+            by_part = _part_energies_th(th, manifest)
         except ValueError as exc:
             notes.append(f"time history not read: {exc}")
     lengths = np.asarray(manifest["lengths"], dtype=float)
@@ -448,7 +551,11 @@ def read_explicit_run(directory) -> ExplicitResult:
             "no forces of the faces: neither the time history nor the animations give "
             "them (are anim_to_vtk and th_to_csv in the installation?)"
         )
-    return ExplicitResult(directory, manifest, mesh, curves, energies, frames, source, notes)
+    result = ExplicitResult(
+        directory, manifest, mesh, curves, energies, frames, source, notes, by_part
+    )
+    notes += _room_for_the_solid(result)
+    return result
 
 
 # -- summary -------------------------------------------------------------------------------
@@ -472,7 +579,10 @@ def summary(result: ExplicitResult) -> dict:
     (:func:`~morphogen.homogenization.absorption.energy_absorption`); for an impact, the
     peak force on the wall and the kinetic energies; for a drop, the measures of
     :meth:`~morphogen.dynamics.drop.DropResult.summary` (those of the force on the support);
-    the energies at the end when the time history gives them; the size of the run."""
+    the energies at the end when the time history gives them, and the share of the internal
+    energy that each phase of a run of several takes; the compression at which the solid
+    fills the box of the specimen, and the share of its mass that is in deleted elements; the
+    size of the run."""
     m = result.manifest
     out: dict = {
         "loading": m["loading"]["kind"],
@@ -521,6 +631,16 @@ def summary(result: ExplicitResult) -> dict:
     for kind in ("internal", "kinetic", "hourglass"):
         if kind in e and len(e[kind]):
             out[f"{kind} energy at the end"] = float(e[kind][-1])
+    taken = {q: float(v["internal"][-1]) for q, v in result.part_energies.items()
+             if "internal" in v}  # fmt: skip
+    if sum(taken.values()) > 0:
+        for label, value in taken.items():
+            out[f"share of the internal energy: {label}"] = value / sum(taken.values())
+    if m["loading"]["kind"] in ("compression", "drop"):
+        out["compression that fills the box"] = filling_compression(min(out["solid fraction"], 1.0))
+    lost = deleted_mass(result)
+    if lost is not None:
+        out["share of the mass deleted"] = float(lost[-1])
     if m["loading"]["kind"] == "impact" and "kinetic" in e and len(e["kinetic"]) > 1:
         k0, k1 = float(e["kinetic"][0]), float(e["kinetic"][-1])
         out["initial kinetic energy"] = k0
