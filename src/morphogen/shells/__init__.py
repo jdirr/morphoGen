@@ -22,6 +22,9 @@ shells in three dimensions, curved, of variable kinematics, through finite rotat
 * :mod:`morphogen.shells.solid`: layered shells in three dimensions of variable
   kinematics, the strains of Green and Lagrange, supports by penalty, statics, buckling,
   vibrations and paths in finite rotations, assembled by sum factorization;
+* :mod:`morphogen.shells.solid_shells`: solid shells of eight nodes, without rotations, for
+  the thin walls of honeycombs and foams of any three-dimensional hyperelastic law, in
+  large strains and rotations;
 * :mod:`morphogen.shells.cases`: the cases of Oliveri and Weaver (2027) and their
   reference values.
 

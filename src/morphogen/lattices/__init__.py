@@ -36,6 +36,8 @@ stiffened joints, decomposed into their cells, reduced and optimized.
 * :mod:`~morphogen.lattices.nonlinear`: frames in large rotations (corotational beams):
   their paths through buckling and beyond, the strains of their struts and the rotations of
   their nodes;
+* :mod:`~morphogen.lattices.crushing`: honeycombs of thin walls crushed between two plates,
+  their sides free or held, through the buckling of their walls and their contact;
 * :mod:`~morphogen.lattices.hierarchy`: hierarchical structures with the levels of their
   members: lattices whose struts are lattice beams, and fractal frames;
 * :mod:`~morphogen.lattices.layout`: the layouts of trusses, the pin-jointed truss of least
