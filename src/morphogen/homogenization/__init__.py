@@ -73,7 +73,9 @@ polycrystal follows from its orientation and its neighbours without a full-field
 (:class:`Polycrystal`).
 Cells, plates and frames of rigid and perfectly plastic phases have their domains of
 strength bracketed by a static and a kinematic bound, by cone programs
-(:mod:`morphogen.homogenization.limit_analysis`).
+(:mod:`morphogen.homogenization.limit_analysis`). Solid cells buckle under any macroscopic
+stress (:func:`cell_buckling`), and a family of lattices yields or buckles first by its
+density, its temperature and the rate (:func:`collapse_map`).
 The yield stress of a textured polycrystal lies between those of Sachs and Taylor
 (:mod:`morphogen.homogenization.polycrystal_yield`).
 
@@ -150,6 +152,13 @@ from morphogen.homogenization.bloch import (
     scalar_band_structure,
 )
 from morphogen.homogenization.bounds import bounds
+from morphogen.homogenization.cell_buckling import CellBuckling, cell_buckling
+from morphogen.homogenization.collapse_maps import (
+    CollapseMap,
+    RelativeStrengths,
+    collapse_map,
+    relative_strengths,
+)
 from morphogen.homogenization.core import (
     BOUNDARY_CONDITIONS,
     Loading,
@@ -279,6 +288,8 @@ __all__ = [
     "Beremin",
     "Bifurcation",
     "BlochAttenuation",
+    "CellBuckling",
+    "CollapseMap",
     "CompressionTest",
     "ConductivityBounds",
     "CoupledProblem",
@@ -336,6 +347,7 @@ __all__ = [
     "PlateCollapse",
     "PlateStrength",
     "Polycrystal",
+    "RelativeStrengths",
     "Response",
     "RowScattering",
     "RowTransmissibility",
@@ -362,6 +374,8 @@ __all__ = [
     "bounds",
     "brillouin_path",
     "bruggeman_fit",
+    "cell_buckling",
+    "collapse_map",
     "compression_test",
     "conductivity_bounds",
     "conductivity_tensor",
@@ -416,6 +430,7 @@ __all__ = [
     "plate_waves",
     "poroelastic_tensors",
     "post_bifurcation",
+    "relative_strengths",
     "row_scattering",
     "row_transmissibility",
     "scalar_band_structure",

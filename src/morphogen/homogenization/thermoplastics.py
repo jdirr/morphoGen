@@ -76,6 +76,7 @@ from dataclasses import dataclass, field, fields
 
 import numpy as np
 from numba import njit, prange
+from scipy.optimize import brentq
 
 #: The state of a point before the strains of its branches: the plastic strain (6), the
 #: equivalent plastic strain, the largest energy, the heating, those of the last step
@@ -976,6 +977,49 @@ class Thermoplastic:
             log = glass if self.wlf is None else np.where(t < 0.0, glass, log)
         with np.errstate(over="ignore"):
             return np.exp(log)
+
+    def flow_stress(self, rate: float, *, strain: float | None = None, sense: str = "compression",
+                    temperature: float | None = None) -> float:  # fmt: skip
+        """The true stress (its magnitude) at which a bar flows at a plastic ``rate``, in
+        ``"compression"`` or ``"tension"``, at a ``temperature`` (K; that of the material by
+        default) and after an equivalent plastic ``strain`` (by default once the hardening has
+        saturated; to be given to a law with a linear hardening ``h0``): the root of
+        ``F = (eta rate / |dP / d sigma|)^r``. ``inf`` without yield stresses. The backstress is
+        left out, and nothing says that the bar gets there: a rubber reaches no such stress at
+        small strains."""
+        if sense not in ("compression", "tension"):
+            raise ValueError("flow_stress: sense 'compression' or 'tension'")
+        if not (np.isfinite(rate) and rate > 0.0):
+            raise ValueError("flow_stress: a positive rate")
+        if self.compression is None:
+            return math.inf
+        change = (self.temperature if temperature is None else float(temperature)) - self.reference
+        values = []
+        for name in ("compression", "tension"):
+            s0, h0, h1, h2 = getattr(self, name)
+            if strain is None and h0 != 0.0:
+                raise ValueError("flow_stress: this law hardens without end: give the strain")
+            g = math.inf if strain is None else float(strain)
+            hard = (h0 * g if h0 else 0.0) + h1 * (1.0 - math.exp(-h2 * g) if h2 else 0.0)
+            values.append((s0 + hard) * math.exp(-self.softening.get(name, 0.0) * change))
+        (sc, st), n = values, self.exponent
+        m = st / sc
+        a0, a1 = (m**n + m) / (m + 1.0), 3.0 * (m**n - 1.0) / ((m + 1.0) * sc)
+        side = -1.0 if sense == "compression" else 1.0
+        eta = self.viscosity * math.exp(-self.softening.get("viscosity", 0.0) * change)
+        gradient = 2.0 * (1.0 + self.beta / 9.0)  # of the potential, over the stress
+
+        def excess(s):
+            over = (eta * rate / (gradient * s)) ** self.rate_exponent if eta else 0.0
+            return (s / sc) ** n - a1 * side * s / 3.0 - a0 - over
+
+        low = sc if sense == "compression" else st
+        if not eta:
+            return float(low)
+        high = 2.0 * low
+        while excess(high) < 0.0:
+            high *= 2.0
+        return float(brentq(excess, low, high, xtol=1e-12 * low, rtol=1e-12))
 
     def relaxation(self, times, temperature: float | None = None):
         """The bulk and shear relaxation moduli ``K(t)``, ``G(t)`` at small strains and at a

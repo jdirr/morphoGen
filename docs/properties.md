@@ -784,6 +784,56 @@ octet = SpaceFrame.lattice_of("octet", radius=0.02, elements=1)
 la.FrameLimitAnalysis(octet, 1.0).strength({"11": 1.0}).lower  # 0.00711 = rho / 3
 ```
 
+## Yield or buckling first
+
+A lattice pressed to its collapse yields or buckles first, by its density, its temperature and the
+speed of the test (theory notes §482). `relative_strengths` computes the three numbers of its
+geometry: its modulus and its buckling stress over the modulus of the solid, and its limit load over
+the flow stress. `collapse_map` crosses them with a solid, here a printed polylactide on both
+sides of its glass transition.
+
+```python
+import numpy as np
+from morphogen.homogenization import collapse_map, relative_strengths
+from morphogen.homogenization.frames import SpaceFrame
+
+octets = [SpaceFrame.lattice_of("octet", radius=r, elements=2) for r in (0.02, 0.04, 0.08)]
+numbers = relative_strengths(octets)  # compressed along z: densities of 2, 9 and 34 %
+numbers.exponents()  # stiffness and limit load as the density, buckling as its square
+temperatures = 273.15 + np.array([25.0, 45.0, 55.0, 70.0])
+found = collapse_map(numbers, "polylactide", temperatures, rate=1e-3)
+found.transition()  # 0.16, 0.15, 0.25, inf: below this density they buckle
+found.stress  # the stress (MPa) at the first of the two, by temperature and density
+found.strain  # and the strain there
+```
+
+Up to 50 °C or so the glass loses its strength and its modulus together, and the border hardly moves.
+Close to the transition the modulus relaxes within the time of the test, and denser lattices
+buckle. In the rubber every one does: it strains by a hundred percent before it flows. The solid
+may also be given by its modulus and its flow stress, as numbers or functions of the temperature:
+`collapse_map(numbers, (2900.0, 56.0), [300.0])`. Where the two stresses are close, both act at once;
+`found.rankine` estimates the strength then, which is lower than either.
+
+**Walls.** Cells of solid walls are given as meshes. `mesh.sheet_mesh` makes those of a triply periodic
+surface, or of any periodic function: one or two curved elements through the thickness, a few
+thousand in a cell, where a grid of voxels needs millions. `cell_buckling` gives the buckling
+loads of any periodic solid cell, by wave vector.
+
+```python
+from morphogen.homogenization import Material, cell_buckling
+from morphogen.mesh import sheet_mesh
+
+walls = sheet_mesh("gyroid", 0.06, cells=6)  # walls of 6 % of the cell, a coarse mesh
+half = np.pi / walls.size  # the faces of the zone: modes repeated over two cells
+waves = [[0.0, 0.0, 0.0], [half[0], 0.0, 0.0]]
+first = cell_buckling(walls, {1: Material(young=3000.0, poisson=0.36)}, {"33": -1.0}, waves)
+first.factor, first.strain[2]  # 31 MPa, at 16 % of strain (25 MPa at 13 % on a finer mesh)
+```
+
+At such strains a glass has long yielded. Gyroids of printed polylactide at room temperature yield
+first at every density that can be printed, and buckle first above their transition: `relative_strengths`
+of a few meshes gives the numbers, in a few minutes each.
+
 ## Waves in periodic media
 
 Band structures of the elastic waves of periodic cells (meshes or voxel images) along the

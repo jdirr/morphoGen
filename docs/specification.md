@@ -498,6 +498,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H175 | Phases that are not bonded in linear homogenization: interfaces of a normal and a tangential stiffness per area, that slide, or of a contact resistance to heat and the other transports, for all the phases or by pairs, on conforming meshes, for the moduli, the tensors and the phases alone and together (`Interface`, the option `interfaces` of `homogenize`, `homogenization.interfaces`, `--imperfect`, the tool of the linear tensors; theory notes §473) | S | Done |
 | FR-H176 | Crushing of composites: the curve of a compression test read with the compliance of its machine and its toe (modulus, offset yield stress, energy to a compression), the plastic law of a solid from its modulus, mean stress and energy, the work done in each phase along a path (`compression_test`, `plastic_law`, the columns `W_i`; theory notes §475) | S | Done |
 | FR-H178 | Printed polylactide through its glass transition, 25 to 80 °C (`polylactide` of the published polymers): moduli, strengths and yield stresses by the temperature and the rate from the tests of two laboratories; the Arrhenius shift of the relaxation times of a glass below its reference temperature, beside that of Williams, Landel and Ferry above | S | Done |
+| FR-H179 | Which of yield and buckling comes first in a lattice, by its density, the temperature and the rate (`relative_strengths`, `collapse_map`), from three numbers of its cell, of struts or of walls, and the law of its solid; the Bloch buckling of any periodic solid cell (`cell_buckling`); meshes of curved elements of thin walls around triply periodic surfaces (`sheet_mesh`) | S | Done |
 
 ### 4.6 Automata, design and optimization
 
@@ -1000,6 +1001,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.261 | 2027-01-02 | The analysis of variance of factorial designs, the comparisons of their levels and the power laws (`validation.factorial`, `morphogen anova`; FR-V11; theory notes §474) |
 | 2.262 | 2027-01-02 | The curve of a compression test and the law of its solid, the energy that each phase of a composite absorbs along a path (`homogenization.absorption`; FR-H176; theory notes §475) |
 | 2.268 | 2027-01-02 | Printed polylactide from the glass to the rubber in the law of the polymers, and the shift of the times of a glass (`arrhenius`), checked against tests left out of the fit and against the fragility measured by dielectric relaxation (FR-H178; theory notes §481) |
+| 2.269 | 2027-01-02 | Yield or buckling first, by the density, the temperature and the rate, the Bloch buckling of solid cells and the meshes of thin walls, checked against closed forms, plates, laminates, voxels and cells followed in finite strains; the conic programs on which the solver breaks down solved again with a stronger regularization (FR-H179; theory notes §482) |
 
 ## 14. References
 

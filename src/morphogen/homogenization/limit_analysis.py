@@ -649,6 +649,10 @@ class StrengthDomain:
 
 # --- the analysis --------------------------------------------------------------------------
 
+#: The residuals above which a solver that stopped short of its tolerances is far from the
+#: optimum, and the regularizations with which the program is solved again
+_STALLED, _REGULARIZATIONS = 1e-4, (1e-7, 1e-6)
+
 
 def _clarabel():
     try:
@@ -710,6 +714,37 @@ def _accepted(status: str, a, b, x, n_zero: int, n_lin: int, dims, info: dict,
     info["residuals"] = {"equalities": eq, "inequalities": lin, "cones": cone}
     info["feasible"] = max(eq, lin, cone) <= tol
     return "Solved" if info["feasible"] else status
+
+
+def _conic(q, a, b, cones, settings, accept):
+    """Solve a program by Clarabel: its solution, its status as read by ``accept(status, x,
+    info)`` (:func:`_accepted`) and its report. Where the factorization breaks down far from
+    the optimum (the redundant equalities of thin walls), the program is solved again with a
+    stronger regularization, which the iterative refinement undoes: the fields found before
+    are admissible, but their bound may be several percents away. The best is kept."""
+    clarabel = _clarabel()
+    n = len(q)
+    q, b, a = np.asarray(q, float), np.asarray(b, float), sp.csc_matrix(a)
+    best = None
+    start = time.perf_counter()
+    for regularization in (None, *_REGULARIZATIONS):
+        if regularization is not None:
+            settings.static_regularization_constant = regularization
+        sol = clarabel.DefaultSolver(sp.csc_matrix((n, n)), q, a, b, cones, settings).solve()
+        raw, x = str(sol.status), np.asarray(sol.x)
+        info = {"status": raw, "iterations": int(sol.iterations),
+                "time": time.perf_counter() - start, "variables": n,
+                "constraints": int(a.shape[0])}  # fmt: skip
+        status = accept(raw, x, info)
+        value = float(q @ x) if status == "Solved" else math.inf
+        if best is None or value < best[0]:
+            best = value, x, status, info
+        gap = abs(sol.obj_val - sol.obj_val_dual) / max(1.0, abs(sol.obj_val))
+        done = raw in ("Solved", "AlmostSolved") or "Infeasible" in raw
+        if done or max(gap, sol.r_prim, sol.r_dual) < _STALLED:
+            break
+    best[3]["time"] = time.perf_counter() - start
+    return best[1:]
 
 
 def _largest_factor(solve, q, a: sp.csc_matrix, *cones):
@@ -953,18 +988,12 @@ class LimitAnalysis:
         settings.max_threads = self.threads
         cones = [clarabel.ZeroConeT(n_zero)] if n_zero else []
         cones += [clarabel.SecondOrderConeT(w) for w in dims]
-        n = len(q)
-        start = time.perf_counter()
-        p = sp.csc_matrix((n, n))
-        q, b = np.asarray(q, float), np.asarray(b, float)
-        solver = clarabel.DefaultSolver(p, q, sp.csc_matrix(a), b, cones, settings)
-        sol = solver.solve()
-        status = str(sol.status)
-        x = np.asarray(sol.x)
-        info = {"status": status, "iterations": int(sol.iterations),
-                "time": time.perf_counter() - start, "variables": n,
-                "constraints": int(a.shape[0]), "cones": len(dims)}  # fmt: skip
-        return x, _accepted(status, a, b, x, n_zero, 0, dims, info), info
+        x, status, info = _conic(
+            q, a, b, cones, settings,
+            lambda raw, x, info: _accepted(raw, a, b, x, n_zero, 0, dims, info),
+        )  # fmt: skip
+        info["cones"] = len(dims)
+        return x, status, info
 
     def _direction(self, direction, free):
         names = self.names
@@ -1595,15 +1624,10 @@ class FrameLimitAnalysis:
         if n_lin:
             cones.append(clarabel.NonnegativeConeT(n_lin))
         cones += [clarabel.SecondOrderConeT(w) for w in dims]
-        n = len(q)
-        start = time.perf_counter()
-        p = sp.csc_matrix((n, n))
-        q, b = np.asarray(q, float), np.asarray(b, float)
-        sol = clarabel.DefaultSolver(p, q, sp.csc_matrix(a), b, cones, settings).solve()
-        status, x = str(sol.status), np.asarray(sol.x)
-        info = {"status": status, "iterations": int(sol.iterations),
-                "time": time.perf_counter() - start}  # fmt: skip
-        return x, _accepted(status, a, b, x, n_zero, n_lin, dims, info), info
+        return _conic(
+            q, a, b, cones, settings,
+            lambda raw, x, info: _accepted(raw, a, b, x, n_zero, n_lin, dims, info),
+        )  # fmt: skip
 
     def domain(self, names=None, *, points: int = 12) -> StrengthDomain:
         """The domain of strength in the plane of two components, as

@@ -2613,6 +2613,8 @@ morphogen.homogenization: BeamProblem
 morphogen.homogenization: Beremin
 morphogen.homogenization: Bifurcation
 morphogen.homogenization: BlochAttenuation
+morphogen.homogenization: CellBuckling
+morphogen.homogenization: CollapseMap
 morphogen.homogenization: CompressionTest
 morphogen.homogenization: ConductivityBounds
 morphogen.homogenization: CoupledProblem
@@ -2670,6 +2672,7 @@ morphogen.homogenization: PlateBuckling
 morphogen.homogenization: PlateCollapse
 morphogen.homogenization: PlateStrength
 morphogen.homogenization: Polycrystal
+morphogen.homogenization: RelativeStrengths
 morphogen.homogenization: Response
 morphogen.homogenization: RowScattering
 morphogen.homogenization: RowTransmissibility
@@ -2696,6 +2699,8 @@ morphogen.homogenization: boundary_condition
 morphogen.homogenization: bounds
 morphogen.homogenization: brillouin_path
 morphogen.homogenization: bruggeman_fit
+morphogen.homogenization: cell_buckling
+morphogen.homogenization: collapse_map
 morphogen.homogenization: compression_test
 morphogen.homogenization: conductivity_bounds
 morphogen.homogenization: conductivity_tensor
@@ -2750,6 +2755,7 @@ morphogen.homogenization: plate_strength
 morphogen.homogenization: plate_waves
 morphogen.homogenization: poroelastic_tensors
 morphogen.homogenization: post_bifurcation
+morphogen.homogenization: relative_strengths
 morphogen.homogenization: row_scattering
 morphogen.homogenization: row_transmissibility
 morphogen.homogenization: scalar_band_structure
@@ -3012,6 +3018,12 @@ morphogen.homogenization.bounds.hashin_shtrikman_shear(fractions, bulk, shear)
 morphogen.homogenization.bounds.levin_expansion(fractions, materials, bulk)
 morphogen.homogenization.bounds.reuss(fractions, values)
 morphogen.homogenization.bounds.voigt(fractions, values)
+morphogen.homogenization.cell_buckling.CellBuckling(wavevectors, factors, stress, strains, distance, labels)
+morphogen.homogenization.cell_buckling.CellBuckling.factor
+morphogen.homogenization.cell_buckling.CellBuckling.strain
+morphogen.homogenization.cell_buckling.CellBuckling.wave
+morphogen.homogenization.cell_buckling.cell_buckling(sample, materials, stress, waves=None, *, modes=2, points=6, order=2, phases=None)
+morphogen.homogenization.cell_buckling.zone_corners(lattice)
 morphogen.homogenization.coextrusion.FREE_PATH_PRODUCTS
 morphogen.homogenization.coextrusion.HierarchicalWire(fractions, core, levels, wire)
 morphogen.homogenization.coextrusion.HierarchicalWire.constants(self)
@@ -3024,6 +3036,17 @@ morphogen.homogenization.coextrusion.orowan_strength(width, *, bulk, shear_modul
 morphogen.homogenization.coextrusion.polycrystal_material(crystal, texture=None, *, aspect=1.0)
 morphogen.homogenization.coextrusion.proof_stress(moduli, strengths, fractions, offset=0.002)
 morphogen.homogenization.coextrusion.size_conductivity(bulk, width, free_path)
+morphogen.homogenization.collapse_maps.CollapseMap(temperatures, densities, plastic, buckling, strain, rate)
+morphogen.homogenization.collapse_maps.CollapseMap.buckles
+morphogen.homogenization.collapse_maps.CollapseMap.rankine
+morphogen.homogenization.collapse_maps.CollapseMap.stress
+morphogen.homogenization.collapse_maps.CollapseMap.transition(self)
+morphogen.homogenization.collapse_maps.RelativeStrengths(density, stiffness, plastic, buckling, waves=None)
+morphogen.homogenization.collapse_maps.RelativeStrengths.at(self, density)
+morphogen.homogenization.collapse_maps.RelativeStrengths.critical_strain
+morphogen.homogenization.collapse_maps.RelativeStrengths.exponents(self)
+morphogen.homogenization.collapse_maps.collapse_map(strengths, solid, temperatures, *, rate=0.001, densities=None)
+morphogen.homogenization.collapse_maps.relative_strengths(cells, stress=None, *, poisson=0.36, asymmetry=1.0, waves=None, tol=1e-07)
 morphogen.homogenization.condensed.CondensedCell(mesh, materials, axis=0, *, free=(), loss_factors=None, dtemp=0.0, integration='full', what='a condensed cell')
 morphogen.homogenization.condensed.CondensedCell.blocks(self, omega)
 morphogen.homogenization.condensed.CondensedCell.condense(self, omega)
@@ -4366,6 +4389,7 @@ morphogen.homogenization.strands.strand_mechanics(layers, materials, *, length=N
 morphogen.homogenization.strands.thin_rod_strand(geometry, materials)
 morphogen.homogenization.thermoplastics.POLYMERS
 morphogen.homogenization.thermoplastics.Thermoplastic(young, poisson, branches=(), shear=(), bulk=(), scaling=None, sharpness=100.0, compression=None, tension=None, exponent=1.0, plastic_poisson=0.5, beta=None, viscosity=0.0, rate_exponent=1.0, kinematic=(), temperature=296.15, reference=None, wlf=None, arrhenius=0.0, softening=<factory>, mullins=0.0, heat_capacity=None, viscous_heat=True, convolution='exact')
+morphogen.homogenization.thermoplastics.Thermoplastic.flow_stress(self, rate, *, strain=None, sense='compression', temperature=None)
 morphogen.homogenization.thermoplastics.Thermoplastic.from_config(cls, spec)
 morphogen.homogenization.thermoplastics.Thermoplastic.initial_moduli(self)
 morphogen.homogenization.thermoplastics.Thermoplastic.law_of(self, expansion=0.0)
@@ -7080,6 +7104,8 @@ morphogen.mesh: periodic_links
 morphogen.mesh: plane_mesh
 morphogen.mesh: polyhedral_mesh
 morphogen.mesh: random_germs
+morphogen.mesh: sheet_mesh
+morphogen.mesh: sheet_surface
 morphogen.mesh: stuffed_mesh
 morphogen.mesh: surface_mesh
 morphogen.mesh: voxel_mesh
@@ -7212,6 +7238,8 @@ morphogen.mesh.polyhedra.periodic_cells(germs, weights=None, lower=(0.0, 0.0, 0.
 morphogen.mesh.polyhedra.power_complex(germs, weights=None, lower=(0.0, 0.0, 0.0), upper=(1.0, 1.0, 1.0), periodic=False, *, neighbours=30)
 morphogen.mesh.polyhedra.torus_classes(points, lower, size, tol)
 morphogen.mesh.regularize.regularize(cx, delta)
+morphogen.mesh.sheets.sheet_mesh(surface='gyroid', thickness=None, *, cells=12, cell_size=1.0, order=2, layers=None, phase=1, smoothing=30)
+morphogen.mesh.sheets.sheet_surface(surface='gyroid', *, cells=12, cell_size=1.0, smoothing=30)
 morphogen.mesh.stuffing.ALPHAS
 morphogen.mesh.stuffing.BOUNDS
 morphogen.mesh.stuffing.dihedral_angles(mesh)

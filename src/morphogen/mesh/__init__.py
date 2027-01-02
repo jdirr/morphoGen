@@ -4,9 +4,10 @@ background grid, meshes of two phases without MMG by isosurface stuffing
 (:mod:`morphogen.mesh.stuffing`), meshes of a ball symmetric with respect to its centre
 (spherical volume elements), triangular meshes of the plane (the exact columnar grains of
 tessellations of coplanar germs, the sections of any structure), voxel hexahedra and
-surface meshes (marching cubes). Periodic meshes of any shape (:mod:`morphogen.mesh.periodic`): the
-links of their nodes by the periods of an oblique lattice (multi-point constraints), and
-the whole cells of power diagrams of lattices of the plane."""
+surface meshes (marching cubes). Thin walls of constant thickness about a triply periodic surface,
+a layer or two of curved elements (:mod:`morphogen.mesh.sheets`). Periodic meshes of any shape
+(:mod:`morphogen.mesh.periodic`): the links of their nodes by the periods of an oblique lattice
+(multi-point constraints), and the whole cells of power diagrams of lattices of the plane."""
 
 from morphogen.mesh.ball import ball_mesh
 from morphogen.mesh.conforming import ImplicitBody, conforming_mesh, mirrored_mesh, mmg_executable
@@ -19,6 +20,7 @@ from morphogen.mesh.periodic import (
     random_germs,
     whole_cell_mesh,
 )
+from morphogen.mesh.sheets import sheet_mesh, sheet_surface
 from morphogen.mesh.stuffing import stuffed_mesh
 from morphogen.mesh.surface import SurfaceMesh, surface_mesh
 from morphogen.mesh.tetra import TetMesh
@@ -48,6 +50,8 @@ __all__ = [
     "plane_mesh",
     "polyhedral_mesh",
     "random_germs",
+    "sheet_mesh",
+    "sheet_surface",
     "stuffed_mesh",
     "surface_mesh",
     "voxel_mesh",

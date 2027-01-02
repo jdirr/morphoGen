@@ -397,13 +397,14 @@ def _homogenized_forces(stiffness: dict, loads, holds, temperature: float,
 
 
 def _factor_at(data: dict, k) -> tuple[np.ndarray, float]:
-    """The lowest load factors of the Bloch modes of a plate cell at the wave vector ``k``
+    """The lowest load factors of the Bloch modes of a cell at the wave vector ``k``
     (:func:`_factors`) and the bytes of the factorization of its stiffness."""
     tn = _bloch_operator(data["t"], data["periods"], k, 3)
     kc = _hermitian(tn.getH() @ data["stiffness"] @ tn)
     gc = _hermitian(tn.getH() @ data["geometric"] @ tn)
     modes = data["modes"]
-    frac = np.asarray(k[:2], dtype=float) * data["size"][:2] / (2.0 * np.pi)
+    axes = list(data["axes"])
+    frac = np.asarray(k, dtype=float)[axes] * data["size"][axes] / (2.0 * np.pi)
     if np.allclose(frac, np.round(frac), atol=1e-9):  # the translations: a node held
         keep = np.ones(kc.shape[0], dtype=bool)
         keep[[0, 1, 2]] = False
@@ -422,18 +423,18 @@ def _factor_at(data: dict, k) -> tuple[np.ndarray, float]:
     return out, _factor_bytes(lu)
 
 
-def _factors(stiffness, geometric, mesh: TetMesh, ks, modes: int) -> np.ndarray:
+def _factors(stiffness, geometric, mesh: TetMesh, ks, modes: int, axes=(0, 1)) -> np.ndarray:
     """The lowest ``modes`` load factors of ``(K + λ K_G) φ = 0`` for the Bloch modes of a
-    plate cell (periodic along x and y) at each wave vector: the inverses of the largest
-    positive eigenvalues of ``-K_G φ = μ K φ`` (the Arnoldi iterations of ARPACK in complex
-    arithmetic, with the factorization of ``K`` and forty vectors at least: at the corners of
-    the zone the modes of ``k`` and ``-k`` are one, which twenty vectors may not resolve),
-    the translations held at Γ and its images; NaN where fewer modes buckle. The wave
-    vectors on threads (:func:`~morphogen.homogenization.bloch._over_wavevectors`)."""
-    t, periods = _bloch_map(mesh, (0, 1))
+    cell periodic along ``axes`` (x and y for a plate) at each wave vector: the inverses of
+    the largest positive eigenvalues of ``-K_G φ = μ K φ`` (the Arnoldi iterations of ARPACK in
+    complex arithmetic, with the factorization of ``K`` and forty vectors at least: at the
+    corners of the zone the modes of ``k`` and ``-k`` are one, which twenty vectors may not
+    resolve), the translations held at Γ and its images; NaN where fewer modes buckle. The
+    wave vectors on threads (:func:`~morphogen.homogenization.bloch._over_wavevectors`)."""
+    t, periods = _bloch_map(mesh, axes)
     data = {"stiffness": stiffness.tocsr(), "geometric": geometric.tocsr(), "t": t,
             "periods": periods, "size": np.asarray(mesh.size, dtype=float),
-            "modes": int(modes)}  # fmt: skip
+            "modes": int(modes), "axes": tuple(axes)}  # fmt: skip
     rows = _over_wavevectors(_factor_at, data, ks)
     return np.array(rows, dtype=float).reshape(len(rows), int(modes))
 
