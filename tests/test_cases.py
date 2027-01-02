@@ -4,7 +4,8 @@ docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_wing_box.md,
 docs/case_alsi_foam.md, docs/case_electrodes.md, docs/case_ded_walls.md,
 docs/case_waam_walls.md, docs/case_pa12_lattices.md,
 docs/case_learned_paths.md, docs/case_printed_polycarbonate.md,
-docs/case_printed_concrete.md, docs/case_drop_tower.md, docs/case_printed_auxetics.md) stay correct:
+docs/case_printed_concrete.md, docs/case_drop_tower.md, docs/case_printed_auxetics.md,
+docs/case_printed_gyroids.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes, and
 come to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one. The
@@ -46,6 +47,7 @@ PRINTED_PC = DOCS / "case_printed_polycarbonate.md"
 PRINTED_CONCRETE = DOCS / "case_printed_concrete.md"
 DROP_TOWER = DOCS / "case_drop_tower.md"
 PRINTED_AUXETICS = DOCS / "case_printed_auxetics.md"
+PRINTED_GYROIDS = DOCS / "case_printed_gyroids.md"
 #: The electrodes of the test of the case of the electrodes: a calendered and an uncalendered
 #: one of each material, those of its sections on the anisotropy and the resolution
 FOUR = ["1-UNCAL", "1-CAL", "6-UNCAL", "6-CAL"]
@@ -144,6 +146,7 @@ PAGES = {
         "np.linspace(0.01, 8.01, 9)": "np.linspace(0.01, 8.01, 6)",
         "np.linspace(0.01, 4.01, 6)": "np.linspace(0.01, 4.01, 4)",
     },
+    PRINTED_GYROIDS: {"CELLS = 8": "CELLS = 6"},
 }
 #: The foam's section on its anisotropy, which reads the raw scans (12 GB, fetched only with
 #: ``MORPHOGEN_ALSI_FOAM_SCANS``; otherwise its snippets stop before the first that fetches
@@ -528,6 +531,31 @@ def test_printed_auxetics_case_snippets(tmp_path, monkeypatch):
     assert over["wide"] > 1.5
     for name in ("ratios", "rows"):
         assert (tmp_path / f"printed_auxetics_{name}.png").is_file(), name
+
+
+def test_printed_gyroids_case_snippets(tmp_path, monkeypatch):
+    """The printed gyroids: the gyroids and the diamonds of one laboratory reach the strength of
+    their solid, those of the other do not with the right moduli; the shortfall follows the tension
+    across the layers over three surfaces; the larger of two equal geometries is the weaker; the
+    walls yield first until their transition."""
+    ns = _run(PRINTED_GYROIDS, tmp_path, monkeypatch)
+    pg, ratios = ns["pg"], ns["ratios"]
+    assert ns["pressed"].modulus == pytest.approx(119, abs=3)
+    assert ns["pressed"].strength == pytest.approx(5.7, abs=0.25)
+    mean = {s: np.mean([ratios[t][1] for t in pg.TOWERS if t.surface == s]) for s in ns["NAMES"]}
+    assert mean == pytest.approx({"gyroid": 0.91, "schwarz_d": 0.99, "schwarz_p": 0.74}, abs=0.01)
+    blocks = np.array([ratios[t] for t in pg.BLOCKS])
+    assert np.all(np.abs(blocks[:, 0] - 1.0) < 0.23)
+    assert blocks[:, 1].min() == pytest.approx(0.27, abs=0.01)
+    assert blocks[:, 1].max() == pytest.approx(0.69, abs=0.01)
+    tension = [pg.tension_at_strength(t) / t.strength for t in pg.TOWERS]
+    shortfall = [ratios[t][1] for t in pg.TOWERS]
+    assert np.corrcoef(tension, shortfall)[0, 1] == pytest.approx(-0.93, abs=0.01)
+    assert np.polyfit(tension, shortfall, 1) == pytest.approx([-0.116, 0.996], abs=0.005)
+    assert ns["large"].strength / ns["small"].strength == pytest.approx(0.64, abs=0.01)
+    assert ns["celsius"][ns["found"].buckles[:, 0]].min() == 57.0
+    for name in ("strength", "temperature"):
+        assert (tmp_path / f"printed_gyroids_{name}.png").is_file(), name
 
 
 def test_wing_box_case_snippets(tmp_path, monkeypatch):

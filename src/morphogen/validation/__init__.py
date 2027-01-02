@@ -187,6 +187,11 @@ with them.
   their photographs (:class:`~morphogen.validation.printed_auxetics.Marks`), their specimens
   (:func:`~morphogen.validation.printed_auxetics.specimen`) and the filament along their walls
   (:func:`~morphogen.validation.printed_auxetics.glass_filament`);
+* :mod:`morphogen.validation.printed_gyroids`: sheet gyroids, diamonds and primitives printed in
+  polylactide and pressed by Justino Netto et al. (2024) and Saleh et al. (2022): their tests, the
+  walls that their densities give, one cell pressed with the solid of each laboratory
+  (:func:`~morphogen.validation.printed_gyroids.press`) and the tension across its layers
+  (:func:`~morphogen.validation.printed_gyroids.layer_tension`);
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented

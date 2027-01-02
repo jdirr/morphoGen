@@ -584,6 +584,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-T15 | Parts of any shape and channels as built by powder bed fusion, by the slope of their surfaces (the offset in the plane of the layers, the sink of the melt pool, the dross, the layers and the powder): voxel images of structures, images and triangle surfaces, the section of a channel in closed form and the section to draw so that it is built round | S | Done |
 | FR-T16 | Lattices of sintered polyamide 12 against their published tests: the single cells of one shape at five sizes, 230 struts and lattices of a thousand cells, measured on the published curves; the settings of their struts as built | S | Done |
 | FR-T17 | Printed lattices against their design by X-ray tomography: the surface of a scan between its voxels, laid on the triangles that were printed (cube found, rotation, translation, uniform strain), its deviation along the normal by the slope of the surface, the build direction found from it, and the law of the surface as built fitted (an offset and a dross); the scans of seventeen lattices of 316L and 4340 steels fetched slice by slice, their measures packaged with their provenance, and the stiffness of the cells of the scans against that of the design moved by the laws | S | Done |
+| FR-T25 | Printed gyroids, diamonds and primitives in polylactide against the tests of two laboratories (Justino Netto et al. 2024, Saleh et al. 2022): 27 designs, their walls from the measured density, their moduli and strengths from the solid alone, the tension across the layers of printing (`layer_tension`), and a case study | S | Done |
 
 ### 4.9 Kirigami sheets
 
@@ -1002,6 +1003,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.262 | 2027-01-02 | The curve of a compression test and the law of its solid, the energy that each phase of a composite absorbs along a path (`homogenization.absorption`; FR-H176; theory notes §475) |
 | 2.268 | 2027-01-02 | Printed polylactide from the glass to the rubber in the law of the polymers, and the shift of the times of a glass (`arrhenius`), checked against tests left out of the fit and against the fragility measured by dielectric relaxation (FR-H178; theory notes §481) |
 | 2.269 | 2027-01-02 | Yield or buckling first, by the density, the temperature and the rate, the Bloch buckling of solid cells and the meshes of thin walls, checked against closed forms, plates, laminates, voxels and cells followed in finite strains; the conic programs on which the solver breaks down solved again with a stronger regularization (FR-H179; theory notes §482) |
+| 2.270 | 2027-01-02 | Printed gyroids, diamonds and primitives against the tests of two laboratories (`validation.printed_gyroids`), a case study: FR-T25; theory notes §483 |
 
 ## 14. References
 

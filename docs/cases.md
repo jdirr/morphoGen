@@ -15,8 +15,9 @@ measured on the electrodes, the temperatures and the hardness of walls welded be
 those of walls that the model had not seen, the stiffness of printed beads with that of the
 sheets of a benchmark of NIST, the strength of printed concrete in four tests with the one
 predicted from a single kind of bending, the force that a printed lattice passes on under a falling
-weight with that of drop-tower tests, and the Poisson's ratio of printed auxetic cells with the one
-that their drawing gives between the marks of a camera. Each page
+weight with that of drop-tower tests, the Poisson's ratio of printed auxetic cells with the one
+that their drawing gives between the marks of a camera, and the strength of printed gyroids in two
+laboratories with that of their walls and their solid. Each page
 is a script in snippets that follow each other in one session, with the values that
 they print and the figures that they draw; the tests of morphoGen run them at smaller
 sizes, so that they stay correct. Their data come from the papers cited on each page;
@@ -279,6 +280,20 @@ filament adds where it lies.
 *Research. About a minute.*
 :::
 
+:::{container} gallery-card
+```{image} _static/cases/printed_gyroids_strength.png
+:alt: the measured strengths of 27 printed gyroids, diamonds and primitives against the computed ones, and their ratio against the tension across the layers of printing
+```
+
+**[Printed gyroids, what the solid gives and what the printing takes](case_printed_gyroids.md)** — 27
+designs of sheet gyroids, diamonds and primitives in polylactide, pressed in two laboratories (Justino
+Netto et al. 2024, Saleh et al. 2022): their moduli and strengths from the measured density and the
+solid alone, right for the gyroids and diamonds of one laboratory and two to four times too strong for
+the gyroids of the other, and what they would become through the glass transition.
+
+*Research. Less than a minute.*
+:::
+
 ::::
 
 The [benchmarks](benchmarks.md) go the other way: cases with references of known
@@ -306,4 +321,5 @@ case_printed_polycarbonate
 case_printed_concrete
 case_drop_tower
 case_printed_auxetics
+case_printed_gyroids
 ```

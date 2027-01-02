@@ -293,6 +293,12 @@ The case studies that compare are written so that each step can be checked:
   uncertainty, 3 of the 6 of 20 mm, which widen 1.5 times more than the model on the photograph
   that shows it best. The stiffness with continuous fibres is 16 % too high on average, for a path
   of the filament read on a picture of the article.
+* [Printed gyroids](case_printed_gyroids.md): the moduli and the strengths of 27 designs of two
+  laboratories from their measured density and their solid, without a fitted number. In the first study, 5
+  of the 9 moduli lie within twice their validation uncertainty and none of the 9 strengths, which are 0.27 to
+  0.69 times the computed ones: these walls break before they yield. In the second, the gyroids reach 0.91 and the
+  diamonds 0.99 times the computed strength on average, the primitives 0.74, and the moduli are a third
+  below a data sheet's; no uncertainty was read for these tests.
 * [A closed-cell aluminium foam](case_alsi_foam.md): the stiffness of the cores of three
   plates of an AlSi10Mg foam computed from their scans, between platens as tested, against
   their compression tests and the paper's own computations (Schlüter et al. 2026). The
