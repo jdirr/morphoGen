@@ -192,7 +192,8 @@ class Combined(Microstructure):
 
     @property
     def sampling(self) -> np.ndarray | None:
-        """The smallest cells that its components ask for, along each axis."""
+        """The smallest cells that its components ask for, along each axis: those from which the
+        mesh starts in the whole domain, also far from the component that asks for them."""
         asked = [getattr(p, "sampling", None) for p in self.parts]
         asked = [cells for cells in asked if cells is not None]
         return np.min(asked, axis=0) if asked else None
