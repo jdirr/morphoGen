@@ -309,6 +309,21 @@ def test_triangle_meshes_and_their_faces(tmp_path):
         cad.read_cad(tmp_path / "open.stl")
 
 
+@pytest.mark.parametrize("x, y", [(1.7, 2.1), (2.0, 2.0)])
+def test_a_cavity_that_touches_the_outside_of_its_solid_at_one_point(x, y):
+    """An octahedron whose first corner is in the top of a box, within one of its triangles or on
+    the edge of both: a cavity all the same, its triangles inward."""
+    outer = _box_surface([0, 0, 0], [4, 4, 4])
+    corners = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0], [0, 0, -1]])
+    faces = np.array([[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1], [5, 2, 1], [5, 3, 2], [5, 4, 3],
+                      [5, 1, 4]])  # fmt: skip
+    vertices = np.concatenate([outer.vertices, corners + np.array([x, y, 3.0])])
+    triangles = np.concatenate([outer.faces, faces + 8])
+    turned, _, depth, parent = cad._outwards(vertices, triangles, np.arange(len(triangles)))
+    assert depth.tolist() == [0, 1] and parent == {1: 0}
+    assert SurfaceMesh(vertices, turned).volume() == pytest.approx(64 - 4 / 3, rel=1e-12)
+
+
 class _CatiaDocument:
     def __init__(self, app, path):
         self.app, self.path = app, path

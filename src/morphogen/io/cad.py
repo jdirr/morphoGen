@@ -631,9 +631,10 @@ def _shell_labels(tri: np.ndarray, n_vertices: int) -> np.ndarray:
     return connected_components((incidence @ incidence.T).tocsr(), directed=False)[1]
 
 
-def _inside(point, vertices, faces) -> bool:
-    """Whether a point is inside a closed triangulation (the parity of the crossings of a
-    ray along a slightly tilted direction)."""
+def _inside(points, vertices, faces) -> bool:
+    """Whether a shell is inside a closed triangulation, by the first of some of its
+    ``points`` that is not on it, since they may touch (the parity of the crossings of a ray
+    along a slightly tilted direction)."""
     direction = np.array([0.5773, 0.5774, 0.5775])
     a, b, c = (vertices[faces[:, k]] for k in range(3))
     e1, e2 = b - a, c - a
@@ -641,13 +642,18 @@ def _inside(point, vertices, faces) -> bool:
     det = np.einsum("ij,ij->i", e1, p)
     ok = np.abs(det) > 1e-300
     inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
-    t = point - a
-    u = np.einsum("ij,ij->i", t, p) * inv
-    q = np.cross(t, e1)
-    w = (q @ direction) * inv
-    s = np.einsum("ij,ij->i", e2, q) * inv
-    hit = ok & (u >= 0) & (w >= 0) & (u + w <= 1) & (s > 0)
-    return bool(hit.sum() % 2)
+    crossings, size = 0, float(np.ptp(a, axis=0).max())
+    for point in points:
+        t = point - a
+        u = np.einsum("ij,ij->i", t, p) * inv
+        q = np.cross(t, e1)
+        w = (q @ direction) * inv
+        s = np.einsum("ij,ij->i", e2, q) * inv
+        crossings = int((ok & (u >= 0) & (w >= 0) & (u + w <= 1) & (s > 0)).sum())
+        away = np.maximum(np.maximum(-u, -w), np.maximum(u + w - 1, np.abs(s) / size))
+        if not (ok & (away < 1e-9)).any():
+            break
+    return bool(crossings % 2)
 
 
 def _nesting(vertices, tri, shell) -> tuple[np.ndarray, dict[int, int]]:
@@ -660,12 +666,15 @@ def _nesting(vertices, tri, shell) -> tuple[np.ndarray, dict[int, int]]:
     np.minimum.at(lo, shell, v.min(axis=1))
     np.maximum.at(hi, shell, v.max(axis=1))
     probe = vertices[tri[np.unique(shell, return_index=True)[1], 0]]
+    slack = 1e-9 * (hi - lo).max(axis=1, keepdims=True)
     around: dict[int, list[int]] = {}
     for k in range(n):
-        for j in range(n):
-            if j == k or np.any(probe[k] < lo[j]) or np.any(probe[k] > hi[j]):
-                continue
-            if _inside(probe[k], vertices, tri[shell == j]):
+        near = np.all((probe[k] >= lo - slack) & (probe[k] <= hi + slack), axis=1)
+        near[k] = False
+        some = v[shell == k][:, 0] if near.any() else ()  # a few corners, the first one first
+        some = some[:: max(1, len(some) // 8)]
+        for j in np.flatnonzero(near).tolist():
+            if _inside(some, vertices, tri[shell == j]):
                 around.setdefault(k, []).append(j)
     depth = np.array([len(around.get(k, [])) for k in range(n)], dtype=np.int64)
     parent = {}
