@@ -71,7 +71,7 @@ class Blank(DesignBody):
         # into the voids, whose voxels have the values of those around them, by a voxel and a half;
         # what is left of them is hollow when it is some voxels wide
         away = ndimage.distance_transform_edt(~part.inside, sampling=part.spacing)
-        hollow = away > (BEYOND + 0.5) * float(np.cbrt(part.voxel))
+        hollow = away > (BEYOND + 0.5) * part.edges[1]
         hollow = ndimage.binary_opening(hollow, iterations=2)
         self._field = body._field
         if hollow.any():
@@ -97,7 +97,7 @@ class Blank(DesignBody):
         enter."""
         from morphogen.domain import Domain, Grid
 
-        step = min(0.5 * float(np.cbrt(self.part.voxel)), 0.4 * radius)
+        step = min(0.5 * self.part.edges[0], 0.4 * radius)
         beyond = 1.5 * radius + 3.0 * step
         shape = tuple(int(n) for n in np.ceil((self.domain.lengths + 2.0 * beyond) / step))
         origin = np.asarray(self.domain.origin) - beyond
@@ -143,7 +143,7 @@ class Blank(DesignBody):
         """Its closed surface, in triangles of ``size`` at most."""
         from morphogen.mesh.conforming import conforming_mesh, has_mmg
 
-        edge = float(np.cbrt(self.part.voxel))
+        edge, _ = self.part.edges
         if mesher == "stuffing" or (mesher == "auto" and not has_mmg()):
             return _without_slits(self.mesh(size, 1, mesher=mesher).body.surface)
         mesh = conforming_mesh(self, size=size, min_size=min(FINEST * edge, 0.5 * size),
@@ -347,6 +347,14 @@ def _tools(session, zone, middle, reach: float, unit: str) -> list[tuple[int, in
     return occ.cut(every, found)[0]
 
 
+def _triangles(part, mesher: str) -> float:
+    """The largest triangles of the smooth surface of a part by default: 1.5 voxels, or one without
+    MMG (the elements of the stuffing have one size, which a web of one voxel needs)."""
+    from morphogen.mesh.conforming import has_mmg
+
+    return (1.5 if mesher != "stuffing" and has_mmg() else 1.0) * part.edges[0]
+
+
 def _cut_body(session, body: DesignBody, joined, *, size, skin, fillet: float, least: float,
               iron: bool, mesher: str, unit: str) -> list:  # fmt: skip
     """The solid of the ``body`` of a design in the model of a ``session`` of gmsh: its blank,
@@ -356,8 +364,8 @@ def _cut_body(session, body: DesignBody, joined, *, size, skin, fillet: float, l
     from morphogen.mesh.folds import ironed
 
     occ, part = session.gmsh.model.occ, body.part
-    edge = float(np.cbrt(part.voxel))
-    size = 1.5 * edge if size is None else float(size)
+    edge, _ = part.edges
+    size = _triangles(part, mesher) if size is None else float(size)
     blank = Blank(body, SKIN * edge if skin is None else skin, fillet, least)
     surface = blank.surface(size, mesher)
     if iron:

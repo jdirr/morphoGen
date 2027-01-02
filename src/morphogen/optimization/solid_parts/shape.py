@@ -40,7 +40,7 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 
 from morphogen.optimization.solid_parts.body import DesignBody
-from morphogen.optimization.solid_parts.cad import _distance, write_design
+from morphogen.optimization.solid_parts.cad import _distance, _triangles, write_design
 from morphogen.optimization.solid_parts.optimizer import _by_case
 
 __all__ = ["ShapedDesign", "shape_design"]
@@ -106,7 +106,7 @@ def _worst(stresses: dict, limits: dict) -> float:
 
 
 def _edge(body: DesignBody) -> float:
-    return float(np.cbrt(body.part.voxel))
+    return body.part.edges[0]
 
 
 def _centres(part) -> np.ndarray:
@@ -121,7 +121,7 @@ def _measured(part, values, shifts=()) -> np.ndarray:
     after the other, outwards when positive. The part goes on beyond its box."""
     from morphogen.domain import Domain, Grid
 
-    edge = float(np.cbrt(part.voxel))
+    edge, _ = part.edges
     values = -np.pad(values, _BAND, mode="edge")
     size = np.asarray(part.spacing) * values.shape
     grid = Grid(Domain(size=tuple(size), origin=(0.0, 0.0, 0.0), periodic=False), values.shape)
@@ -312,7 +312,7 @@ def shape_design(design, path, *, limits: dict | float | None = None, margin: fl
     limits = _by_case("limits", limits, part.case_names)
     if not 0 <= margin < 1 or not 0 < finer < 1 or rounds < 0 or trim < 0:
         raise ValueError("margin: from 0 to 1; finer: between 0 and 1; rounds, trim: zero or more")
-    options = {"size": 1.5 * edge if size is None else float(size), "skin": skin,
+    options = {"size": _triangles(part, mesher) if size is None else float(size), "skin": skin,
                "fillet": edge if fillet is None else float(fillet), "least": least,
                "mesher": mesher, "unit": unit}  # fmt: skip
     work = _Shaping(limits, 2.0 * edge if element is None else float(element), finer, solver,

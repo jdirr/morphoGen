@@ -11633,6 +11633,7 @@ morphogen.optimization.solid_parts.part.KINDS
 morphogen.optimization.solid_parts.part.SHAPES
 morphogen.optimization.solid_parts.part.SolidPart(size, shape, conditions, *, young, poisson, density=0.0, cases=None, zones=(), origin=(0.0, 0.0, 0.0), mask=None)
 morphogen.optimization.solid_parts.part.SolidPart.centres(self)
+morphogen.optimization.solid_parts.part.SolidPart.edges
 morphogen.optimization.solid_parts.part.SolidPart.gather(self, values)
 morphogen.optimization.solid_parts.part.SolidPart.image(self, values, name='density')
 morphogen.optimization.solid_parts.part.SolidPart.joined(self, layout)

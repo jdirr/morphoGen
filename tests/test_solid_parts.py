@@ -1275,6 +1275,47 @@ def test_every_voxel_of_a_design_stays_on_its_side_of_the_body():
     assert np.array_equal(held[part.inside], design.layout[part.inside])
 
 
+def frame(edges, layers):
+    """A frame of two windows and their diagonals, all of one voxel, in the middle of some layers: a
+    surface of four handles."""
+    shape = (15, 9, layers)
+    part = SolidPart(np.multiply(edges, shape), shape, [
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "force", "plane": {"x": "max"}, "value": [0, 0, 1]},
+    ], young=1.0, poisson=0.3)  # fmt: skip
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0}))
+    layout = np.zeros(shape, dtype=bool)
+    layout[:, [0, -1], layers // 2] = layout[[0, 7, -1], :, layers // 2] = True
+    steps = np.arange(8)
+    layout[steps, steps, layers // 2] = layout[steps, steps + 1, layers // 2] = True
+    layout[steps + 7, steps, layers // 2] = layout[steps + 7, steps + 1, layers // 2] = True
+    density = 0.5 + np.random.default_rng(1).uniform(0.1, 0.3, shape) * np.where(layout, 1, -1)
+    design.layout, design.filtered = layout, density
+    volume = np.prod(part.size) * design.body.voxelize([12 * n for n in shape]).data.mean()
+    return design, volume
+
+
+@pytest.mark.parametrize("edges, layers", [((1, 1, 10), 1), ((1, 1, 2), 3), ((1, 1, 1), 3)])
+def test_the_members_of_one_voxel_are_whole_by_default(edges, layers, mesher):
+    design, volume = frame(edges, layers)
+    mesh = design.body.mesh(mesher=mesher)
+    surface = mesh.body.surface
+    lines = np.sort(surface.faces[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), axis=1)
+    assert len(surface.vertices) - len(np.unique(lines, axis=0)) + len(surface.faces) == -6
+    assert np.abs(mesh.mesh.volumes()).sum() == pytest.approx(volume, rel=0.03)
+
+
+def test_the_members_of_one_voxel_are_whole_in_the_cad_body(tmp_path, mesher):
+    pytest.importorskip("gmsh")
+    from morphogen.io.cad import read_cad
+    from morphogen.optimization.solid_parts.cad import write_design
+
+    design, volume = frame((1, 1, 1), 3)
+    body = read_cad(write_design(design, tmp_path / "a.step", mesher=mesher), unit="millimeter")
+    assert len(body.solids) == 1
+    assert body.volume == pytest.approx(volume, rel=0.1)
+
+
 def test_the_mesh_of_a_design_that_fills_its_box():
     from morphogen.mesh.conforming import has_mmg
 
@@ -1679,11 +1720,14 @@ def test_a_body_that_cannot_be_meshed_is_written_again_in_other_triangles(tmp_pa
     monkeypatch.setattr(shaping._Shaping, "solved", stresses)
     monkeypatch.setattr(shaping, "_converted", lambda source, path: None)
     monkeypatch.setattr("morphogen.io.cad.read_cad", lambda *a, **k: SimpleNamespace(volume=1.0))
+    monkeypatch.setattr("morphogen.mesh.conforming.has_mmg", lambda: True)
     design = cornered()
     shaped = shaping.shape_design(design, tmp_path / "l.step", rounds=1, limits=32.0)
     assert sizes == pytest.approx([1.5, 1.35, 1.65, 1.5]) and solved == [None, [7], None, [7]]
     assert not shaped.passed and shaped.stresses == {"down": 33.0}
     assert [r["confirmed"] for r in shaped.rounds] == [True, True]
+    shaping.shape_design(design, tmp_path / "l.step", rounds=0, limits=32.0, mesher="stuffing")
+    assert sizes[4:] == [1.0]  # elements of one size, that of a voxel
     sizes[:] = []
     monkeypatch.setattr(shaping, "_SIZES", (1.0, 0.9))
     with pytest.raises(RuntimeError, match="overlapping"):

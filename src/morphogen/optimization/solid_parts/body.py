@@ -61,7 +61,7 @@ class DesignBody(Microstructure):
         super().__init__(Domain(size=part.size, origin=part.origin, periodic=False))
         self.design, self.part = design, part
         inside, layout = part.inside, design.layout
-        edge = float(np.cbrt(part.voxel))
+        edge, _ = part.edges
         away = design.optimization.filter_radius * np.abs(design.filtered - design.level)
         field = np.where(layout, 1.0, -1.0) * np.clip(away, NEAR[0] * edge, NEAR[1] * edge)
         # the voids of the zones, which have their own shapes: the values around them; no material
@@ -199,23 +199,25 @@ class DesignBody(Microstructure):
 
     def mesh(self, size: float | None = None, order: int = 2, *, mesher: str = "auto"):
         """The :class:`~morphogen.io.cad.CadMesh` of the body, of tetrahedra of about ``size`` at
-        most (by default two voxels), its faces named by the zones; ``mesher``:
-        ``"mmg"``, ``"stuffing"``, or the first when it is installed (see the module)."""
+        most (by default two voxels with MMG, one with the isosurface stuffing), its faces named by
+        the zones; ``mesher``: ``"mmg"``, ``"stuffing"``, or the first when it is installed (see the
+        module)."""
         from morphogen.mesh.conforming import conforming_mesh, has_mmg
         from morphogen.mesh.stuffing import stuffed_mesh
 
         if mesher not in ("auto", "mmg", "stuffing"):
             raise ValueError("mesher: auto, mmg or stuffing")
-        size = 2.0 * float(np.cbrt(self.part.voxel)) if size is None else float(size)
+        edge, _ = self.part.edges
         if mesher == "mmg" or (mesher == "auto" and has_mmg()):
-            # fine enough for a web of one voxel, whatever the largest element
-            edge = min(float(np.cbrt(self.part.voxel)), size)
+            size = 2.0 * edge if size is None else float(size)
+            edge = min(edge, size)  # fine enough for a web of one voxel, whatever the largest
             mesh = conforming_mesh(self, size=size, min_size=0.5 * edge, hausdorff=0.2 * edge,
                                    phases="solid", order=order, periodic=False)  # fmt: skip
         else:
             if mesher == "auto":
                 log.warning("the body of the design is meshed without MMG: the edges of the bores "
                             "are cut at the size of the elements")  # fmt: skip
+            size = edge if size is None else float(size)
             mesh = stuffed_mesh(self, size=size, phases=[1], order=order)
         return self._named(self._held(mesh), size)
 

@@ -45953,6 +45953,8 @@ the limits of the voxels are lowered by the worst corner of the body before, whe
 **What it does not say.**
 
 * The limit is that of a static load on a perfect material. Fatigue, notches and defects are not in it.
+* The largest stress of a smooth body depends on its mesh: one design of this bracket shows 243 MPa on
+  46,758 nodes and 225 on 47,426. A margin under ten per cent is not one.
 * The bound of §447 is not made tighter by the stresses: it is that of the other limits, and there is
   none when the stresses alone are limited.
 * The optimum is local, and more so than without stresses.

@@ -312,7 +312,7 @@ class ArchitectedOptimization(SolidPartOptimization):
         if "stress" in limits:
             raise ValueError("limits: no stress with an architecture (that of its walls is known "
                              "once they are drawn)")  # fmt: skip
-        largest = max(h for h, n in zip(part.spacing, part.shape, strict=True) if n > 1)
+        _, largest = part.edges
         super().__init__(part, objective, limits=limits, weights=weights, penalty=1.0,
                          filter_radius=1.5 * largest if filter_radius is None else filter_radius,
                          projection=0.0, symmetry=symmetry, modes=modes, iterations=iterations,

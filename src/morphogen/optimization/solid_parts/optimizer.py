@@ -281,7 +281,7 @@ class SolidPartOptimization:
         self.penalty, self.projection = float(penalty), float(projection)
         self.modes, self.iterations = int(modes), int(iterations)
         self.tolerance, self.move = float(tolerance), float(move)
-        largest = max(h for h, n in zip(part.spacing, part.shape, strict=True) if n > 1)
+        _, largest = part.edges
         self.filter_radius = 2.0 * largest if filter_radius is None else float(filter_radius)
         self.symmetry = "".join(a for a in "xyz" if a in str(symmetry))
         if set(str(symmetry)) - set("xyz"):
