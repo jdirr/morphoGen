@@ -20,8 +20,9 @@ How the structures are sampled (:attr:`Section.sampling`):
 * ``plane``: unions of spheres and segments (Boolean and hard-core spheres, fibres, strut
   and random lattices, foams, trees), TPMS, tessellations, Gaussian fields, lattice
   fields (automata, growth, reconstructions, tile assemblies; the cells themselves when
-  the grid is their lattice), laminates, honeycombs, nacre, Bouligand plywoods, level-set
-  foams, osteons, the prismatic layers, wood cells, tesserae, sutures, staggered
+  the grid is their lattice), laminates, honeycombs, folded and crossed lattices, nacre,
+  Bouligand plywoods, level-set foams, osteons, the prismatic layers, wood cells, tesserae,
+  sutures, staggered
   composites, crossed lamellae, tubules, foam-core tubes and swelling honeycombs of
   biological materials, fractal sponges, scale-rich networks, plate lattices, woven
   textiles, coextruded wires, printed beads, accumulative stackings, grains with subgrains or filled
@@ -90,6 +91,7 @@ from morphogen.models.crossed_lamellar import CrossedLamellarStructure
 from morphogen.models.deadleaves import DeadLeaves
 from morphogen.models.defects import DefectivePolycrystal
 from morphogen.models.foam_core import FoamCoreStructure
+from morphogen.models.folded import CrossedStructure, FoldedStructure
 from morphogen.models.fruit import FruitTissueStructure
 from morphogen.models.function_tessellation import InfluenceTessellation
 from morphogen.models.gaussian import GaussianField, GaussianPhases
@@ -229,6 +231,8 @@ _POINTWISE = (
     ScaleRichPlates,
     ScaleRichBeams,
     PlateLatticeStructure,
+    FoldedStructure,  # the lattice at the points unfolded, or exchanged
+    CrossedStructure,
     MicrogenStructure,
     TextileStructure,
     StrandStructure,
