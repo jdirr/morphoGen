@@ -239,6 +239,7 @@ itself when a material is `void` (`mesh: {phases: auto}`).
 materials = {0: Material(young=3.0, poisson=0.35), 1: Material(young=70.0, poisson=0.22)}
 stiffness = homogenize(image, materials, properties=["stiffness"])["stiffness.periodic"]
 print(stiffness["tensor"].shape, stiffness["E1"], stiffness["nu12"], stiffness["G23"])
+print(stiffness["E3_held_1"], stiffness["E3_held_12"])  # pressed along 3, its sides held
 print(stiffness["universal_anisotropy"])  # 0 for an isotropic tensor
 ```
 

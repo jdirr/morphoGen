@@ -7045,8 +7045,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--quantity",
         nargs="+",
-        help="young, linear_compressibility, shear, poisson, velocity, slowness, longitudinal, "
-        "transverse... (default: the main ones)",
+        help="young, confined (the sides held), linear_compressibility, shear, poisson, "
+        "velocity, slowness, longitudinal, transverse... (default: the main ones)",
     )
     p.add_argument(
         "--units",

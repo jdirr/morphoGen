@@ -944,7 +944,8 @@ A run directory contains:
   realization (measures, apparent properties `<property>.<bc>`, tensor components:
   of a stiffness the upper triangles of `C` and of its compliance `S = C^-1`,
   `stiffness.<bc>.C11` ... `C66` and `stiffness.<bc>.S11` ... `S66`, beside its
-  engineering constants `E1`, `nu12`, `G23`..., phase fractions, mesh size and quality);
+  engineering constants `E1`, `nu12`, `G23`... and its moduli with lateral directions held
+  `E1_held_2`, `E1_held_23`..., phase fractions, mesh size and quality);
 * `homogenization.csv` (`homogenization_task<i>of<n>.csv`): one row per realization,
   property and boundary condition (value, energy estimate, isotropy, response, solver
   data);

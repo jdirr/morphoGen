@@ -770,7 +770,8 @@ capacitances (`homogenization.shunts`; `morphogen row --live --ground --shunt`; 
 * Post-processing: the compliance S = C⁻¹ beside every stiffness C, in tables, JSON
   and the text of the commands (morphoGen's Voigt order 11, 22, 33, 23, 31, 12 with
   engineering shears, stated with each, TFEL and Abaqus ordering their shears 12, 13,
-  23), engineering constants, anisotropy indices (universal index, Zener
+  23), engineering constants, the moduli with one or both lateral directions held
+  (`E3_held_1`, `E3_held_12`; theory note §516), anisotropy indices (universal index, Zener
   ratio, distance to isotropy), macroscopic values of porous media
   (Σ = φ⟨σ⟩_solid), relative, normalized and specific properties.
 * Voigt, Reuss and Hashin–Shtrikman bounds, also for polycrystals of cubic crystals.
@@ -786,7 +787,8 @@ A tensor gives a property along each unit direction `n`: its surface has the pro
 radius along `n`, a sphere for the Young's modulus of an isotropic solid
 (`morphogen.homogenization.directional`, theory note §194). From a stiffness or a compliance
 (6 x 6 in morphoGen's Voigt notation, or Mandel's, or 3 x 3 x 3 x 3; 3 x 3 in a plane): the
-Young's modulus, the linear compressibility, and the shear modulus and Poisson's ratio of two
+Young's modulus, that of a material held laterally (`confined`), the linear compressibility,
+and the shear modulus and Poisson's ratio of two
 normal directions `n` and `m`, with their least, mean and largest values over `m` (exact);
 with a density, the three phase velocities of the Christoffel equation, their slownesses and
 group velocities. A second-order tensor (conductivity, permeability, permittivity, thermal

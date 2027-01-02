@@ -68,6 +68,7 @@ SURFACE = {
     "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice", "hierarchy",
     "strand", "wire_rope", "printed_beads", "accumulative_stacking", "rock_cracks", "joint_sets",
     "interlocked_tetrahedra", "platonic_solids", "interlocked_icosahedra", "jacks",
+    "miura_honeycomb", "miura_core",
     "aperiodic_tiling", "sheet_indentation", "roughness_transfer",
 }  # fmt: skip
 #: The templates whose faces are coloured by their labels in every phase (each lath of

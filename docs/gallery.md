@@ -2830,6 +2830,58 @@ morphogen run auxetic_reentrant_3d.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-miura-honeycomb
+
+```{image} _static/gallery/miura_honeycomb.png
+:alt: miura_honeycomb
+:loading: lazy
+```
+
+**`miura_honeycomb`** — A honeycomb of stacked Miura sheets, tubes that zigzag: it shortens along two axes together and widens along the third, by the folding of its creases, with its stiffness by finite elements on the exact mesh of its walls.
+
+*Needs the mesher MMG (extra `mesh`).*
+
+```bash
+morphogen template miura_honeycomb -o miura_honeycomb.yaml
+morphogen run miura_honeycomb.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/miura_honeycomb.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-miura-core
+
+```{image} _static/gallery/miura_core.png
+:alt: miura_core
+:loading: lazy
+```
+
+**`miura_core`** — A single Miura sheet, the folded core of a sandwich, at 10 % of the volume between its skins.
+
+*Needs scikit-image (extra `surface`).*
+
+```bash
+morphogen template miura_core -o miura_core.yaml
+morphogen run miura_core.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/miura_core.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-auxetic-slotted-cube
 
 ```{image} _static/gallery/auxetic_slotted_cube.png

@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 145 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 146 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -169,6 +169,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `auxetic_lattice` | Auxetic lattices with the parameter of their mechanism: re-entrant honeycombs (the angle of their ribs; the flexure, hinging and stretching of Masters and Evans), double arrowheads, four-, six- and three-pointed stars joined at their re-entrant vertices, the missing rib lattice, the chiral lattices of rings and tangent ligaments (tetra-, hexa- and trichiral, anti-tetra- and anti-trichiral; the wrap of the ligaments on the turning nodes), and in space the re-entrant lattice of bow-ties in two planes, the double arrowhead and a chiral cubic lattice; the kinematic Poisson's ratios of their mechanisms, the closed forms of their moduli, their frames of beams ([below](#auxetic-structures), [theory notes](theory.md) §192) |
 | `rotating_units` | Rigid squares, rectangles, rhombi or triangles joined at their vertices by hinges, along their opening angle: their kinematic Poisson's ratios (-1 for squares and triangles), the moduli of their hinges, their frames of rigid units and necks ([below](#auxetic-structures), [theory notes](theory.md) §193) |
 | `perforated_auxetic` | Sheets cut by orthogonal slits or perforated by alternating ellipses or peanuts, at a porosity and an elongation, and cubes cut by orthogonal slots; their exact porosity and their limit of thin ligaments, the rotating squares ([below](#auxetic-structures), [theory notes](theory.md) §193) |
+| `miura_origami` | Folded structures of the Miura pattern: the honeycomb of stacked sheets, rhombic tubes that zigzag (Schenk & Guest 2013), and the single sheet, the folded core of a sandwich; by the sides, the angle and the fold of their facets, at a thickness or an exact volume fraction; their kinematic Poisson's ratios, auxetic along two axes together; meshes that follow their walls ([below](#folded-structures), [theory notes](theory.md) §515) |
 | `pixelated_cell` | Cells of square pixels: a quadrant of `n × n` pixels, solid or void, and its mirror images; the quadrants that make a cell in one piece are listed completely (37 of 3 × 3 pixels, 1,663 of 4 × 4, 292,908 of 5 × 5) and their moduli computed all at once ([below](#pixelated-cells), [theory notes](theory.md) §420) |
 | `kirigami` | Sheets cut by a pattern written in one line, the line notation of kirigami (KiriSMILES, Hanakata 2026): slits, polyline cuts and cracks, holes and solids (polygons, ellipses, strips), free or on the lattice of a motif, as a prism of the material (the slits as slots of the kerf of the tool, `cut_width`); its exact share of material and its implicit function; the checks, meshes, plates, shells and cut files of the sheet in [kirigami.md](kirigami.md) ([below](#auxetic-structures), [theory notes](theory.md) §213 to §217) |
 | `archimedean_kirigami` | Kirigami of the eleven Archimedean tilings (Avanzini & Mizzi 2026): at each vertex, slits along its edges turned by the same angle, the two slits of each edge parallel with a ligament between them; the cell of the paper's Table 1 set by the edge, the width of the cuts, the ligament and the neck at the free end of each slit; the exact porosity, the lengths of the slits, the slenderness of the ligaments and the conditions of the paper; the cell as a prism of the material, the finite sheet with its cut files, and its moduli by finite elements ([kirigami.md](kirigami.md) §9, [theory notes](theory.md) §228) |
@@ -2470,6 +2471,35 @@ thin from 0.16 to 0.04 of their spacing, toward the -1 of the rotating squares; 
 -0.50 for the slotted cube in every direction. `examples/auxetics.py` draws the Poisson's ratio
 of each family along the parameter of its mechanism, closed forms against frames and finite
 elements.
+
+### Folded structures
+
+`miura_origami` folds sheets along the creases of the Miura pattern ([theory notes](theory.md) §515).
+`form: honeycomb` stacks them into rhombic tubes that zigzag; pressed along its tubes, it closes along
+one side as well and opens along the other. `form: sheet` is a single sheet, the folded core of a
+sandwich whose skins are normal to `axis`. A facet has the sides `side` and `crease` and the acute
+angle `facet_angle`; `fold_angle` is the dihedral angle between two facets that share a side `side`,
+180 degrees for the flat sheet.
+
+```python
+import morphogen as mg
+from morphogen.homogenization import VOID, Material, homogenize
+from morphogen.mesh import folded_mesh
+
+model = mg.models.MiuraOrigami(facet_angle=49.1, fold_angle=60.0, volume_fraction=0.1)
+model.theory()  # the cell, the thickness, the exact density, the kinematic ratios
+model.fold.closed(0.2).fold_angle  # the fold once shortened by 20 % along the tubes
+cell = model.generate(model.cell_domain())
+walls = folded_mesh(cell, divisions=(8, 6))  # elements along a wall and along half a period
+solid = Material(young=1.0, poisson=0.3)
+results = homogenize(walls, {0: VOID, 1: solid}, properties=["stiffness"])
+```
+
+The walls bend at their creases, and the modulus with the sides free needs a fine mesh there:
+`folded_mesh` puts its elements along the walls, shorter at the creases, with a given number through
+the thickness. The results give the moduli with the sides free (`E3`) and held (`E3_held_2`,
+`E3_held_12`; [theory notes](theory.md) §516), several times larger. The templates are
+`miura_honeycomb` and `miura_core`.
 
 ### Pixelated cells
 

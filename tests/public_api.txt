@@ -1240,6 +1240,11 @@ morphogen.contact.surfaces.Surface.rims(self)
 morphogen.contact.surfaces.Surface.size(self, nodes)
 morphogen.contact.surfaces.Surface.subset(self, keep)
 morphogen.contact.surfaces.assemble(meshes, phases=None)
+morphogen.contact.walls.WallContact(nodes, elements, thickness, stiffness, *, ramp=0.2)
+morphogen.contact.walls.WallContact.crossed(self, before, after)
+morphogen.contact.walls.WallContact.evaluate(self, positions, *, tangent=True)
+morphogen.contact.walls.WallForces(energy, forces, stiffness, area=0.0, overlap=0.0)
+morphogen.contact.walls.nearest_on_triangles(points, corners)
 morphogen.continua: SCHEMES
 morphogen.continua: THEORIES
 morphogen.continua: CauchyElasticity
@@ -3187,6 +3192,7 @@ morphogen.homogenization.directional.ElasticTensor.anisotropy(self, *, subdivisi
 morphogen.homogenization.directional.ElasticTensor.christoffel(self, directions)
 morphogen.homogenization.directional.ElasticTensor.compliance
 morphogen.homogenization.directional.ElasticTensor.group_velocities(self, directions)
+morphogen.homogenization.directional.ElasticTensor.held(self, n, m=None)
 morphogen.homogenization.directional.ElasticTensor.isotropic(cls, young, poisson, *, density=None)
 morphogen.homogenization.directional.ElasticTensor.linear_compressibility(self, directions)
 morphogen.homogenization.directional.ElasticTensor.poisson(self, n, m)
@@ -4170,6 +4176,7 @@ morphogen.homogenization.postprocess.cubic_log_anisotropy(stiffness, axes=None)
 morphogen.homogenization.postprocess.directional_modulus(stiffness, angles, *, plane=(0, 1), plane_strain=True)
 morphogen.homogenization.postprocess.effective_density(fractions, materials)
 morphogen.homogenization.postprocess.engineering_constants(stiffness)
+morphogen.homogenization.postprocess.held_moduli(stiffness)
 morphogen.homogenization.postprocess.log_anisotropy(stiffness)
 morphogen.homogenization.postprocess.matrix_entries(matrix, prefix)
 morphogen.homogenization.postprocess.normalized_values(values, fractions, materials)
@@ -6522,6 +6529,17 @@ morphogen.lattices.conditions.gravity(value, name='')
 morphogen.lattices.conditions.loads_of(specs)
 morphogen.lattices.conditions.moment(where, value, *, per_node=False, name='')
 morphogen.lattices.conditions.pinned(where, name='')
+morphogen.lattices.crushing.CrushingCurve(strain, stress, energy, dissipated, touches, positions=<factory>, complete=True, iterations=0, refused=0, seconds=0.0)
+morphogen.lattices.crushing.CrushingCurve.at(self, strain)
+morphogen.lattices.crushing.CrushingCurve.mean(self, low, high)
+morphogen.lattices.crushing.CrushingCurve.peak(self, drop=0.02)
+morphogen.lattices.crushing.CrushingCurve.rows(self)
+morphogen.lattices.crushing.PLATES
+morphogen.lattices.crushing.WallCrushing(nodes, elements, thickness, material, *, section, held=(), plates='rough', contact=True)
+morphogen.lattices.crushing.WallCrushing.crush(self, strain, *, step=0.01, viscosity=0.001, keep=(), time_limit=None, progress=None)
+morphogen.lattices.crushing.WallCrushing.modulus(self)
+morphogen.lattices.crushing.folded_array(model, cells=(2, 2, 2), *, held='', plates='rough', material=None, divisions=(6, 5), grading=1.5, imperfection=0.01, seed=0, contact=True)
+morphogen.lattices.crushing.noisy_walls(walls, amplitude, seed=0)
 morphogen.lattices.decomposition.CellBlock(index, struts, interface, interior, local, positions, signature)
 morphogen.lattices.decomposition.Decomposition(model, extra=None)
 morphogen.lattices.decomposition.Decomposition.condense(self, elements, cells=None)
@@ -7030,6 +7048,7 @@ morphogen.mesh: SurfaceMesh
 morphogen.mesh: TetMesh
 morphogen.mesh: TriMesh
 morphogen.mesh: VoxelMesh
+morphogen.mesh: WallMesh
 morphogen.mesh: adaptive_mesh
 morphogen.mesh: ball_mesh
 morphogen.mesh: conforming_mesh
@@ -7037,6 +7056,8 @@ morphogen.mesh: curved_mesh
 morphogen.mesh: curved_triangles
 morphogen.mesh: exact_mesh
 morphogen.mesh: exact_route
+morphogen.mesh: folded_mesh
+morphogen.mesh: folded_walls
 morphogen.mesh: mesh_links
 morphogen.mesh: mirrored_mesh
 morphogen.mesh: mmg_executable
@@ -7120,6 +7141,18 @@ morphogen.mesh.exact.grid_boxes(labels, edges)
 morphogen.mesh.exact.labelled(micro, mesh)
 morphogen.mesh.exact.pieces_mesh(pieces, phase, lower, upper, *, size, min_size=None, hausdorff=None, gradation=2.0, phases='all', cells=None, orientations=None, thin=None, order=1, periodic=False, executable=None, workdir=None, timeout=None)
 morphogen.mesh.exact.polyhedral_mesh(micro, *, size, by_piece=None, **options)
+morphogen.mesh.folded.WallMesh(nodes, elements, thick, joint, grid, divisions, through, cells, fold, thickness, form='honeycomb')
+morphogen.mesh.folded.WallMesh.classes(self)
+morphogen.mesh.folded.WallMesh.columns(self)
+morphogen.mesh.folded.WallMesh.joint_nodes(self, place)
+morphogen.mesh.folded.WallMesh.n_elements
+morphogen.mesh.folded.WallMesh.n_nodes
+morphogen.mesh.folded.WallMesh.shells
+morphogen.mesh.folded.WallMesh.tetrahedra(self)
+morphogen.mesh.folded.WallMesh.volumes(self)
+morphogen.mesh.folded.folded_mesh(micro, *, size=None, divisions=None, through=2, grading=1.5, order=2)
+morphogen.mesh.folded.folded_walls(model, cells=1, *, size=None, divisions=None, through=1, grading=1.5, array=False)
+morphogen.mesh.folded.graded(start, stop, n, grading=1.5)
 morphogen.mesh.grains.PER_DIAMETER
 morphogen.mesh.grains.grain_mesh(part, grains, *, orientations=None, weights=None, size=None, per_diameter=4.0, order=1, curvature=12, optimize=True, threads=None)
 morphogen.mesh.grains.grains_at(points, seeds, weights=None)
@@ -7481,6 +7514,9 @@ morphogen.models: MeshParticles
 morphogen.models: Microgen
 morphogen.models: MicrogenStructure
 morphogen.models: Microstructure
+morphogen.models: MiuraFold
+morphogen.models: MiuraOrigami
+morphogen.models: MiuraStructure
 morphogen.models: Model
 morphogen.models: MosaicFunction
 morphogen.models: MosaicRandomFunction
@@ -9127,6 +9163,39 @@ morphogen.models.microgen.MicrogenStructure.summary(self)
 morphogen.models.microgen.MicrogenStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.microgen.PARTS
 morphogen.models.microgen.build_shape(description, seed=None)
+morphogen.models.miura.FORMS
+morphogen.models.miura.MiuraFold(side, crease, facet_angle, fold_angle)
+morphogen.models.miura.MiuraFold.closed(self, strain)
+morphogen.models.miura.MiuraFold.facet_area
+morphogen.models.miura.MiuraFold.folded(self, fold_angle)
+morphogen.models.miura.MiuraFold.half_depth
+morphogen.models.miura.MiuraFold.half_length
+morphogen.models.miura.MiuraFold.height
+morphogen.models.miura.MiuraFold.period
+morphogen.models.miura.MiuraFold.poisson
+morphogen.models.miura.MiuraFold.rates
+morphogen.models.miura.MiuraFold.shift
+morphogen.models.miura.MiuraFold.slopes
+morphogen.models.miura.MiuraOrigami(form='honeycomb', side=1.25, crease=1.0, facet_angle=49.1, fold_angle=60.0, thickness=None, volume_fraction=None, axis=1)
+morphogen.models.miura.MiuraOrigami.cell_domain(self, cells=1, *, periodic=None, origin=(0.0, 0.0, 0.0))
+morphogen.models.miura.MiuraOrigami.core_height
+morphogen.models.miura.MiuraOrigami.expected_count(self, domain)
+morphogen.models.miura.MiuraOrigami.fold
+morphogen.models.miura.MiuraOrigami.generate(self, domain, seed=None)
+morphogen.models.miura.MiuraOrigami.period
+morphogen.models.miura.MiuraOrigami.theory(self, domain=None)
+morphogen.models.miura.MiuraOrigami.wall_share
+morphogen.models.miura.MiuraOrigami.wall_thickness
+morphogen.models.miura.MiuraStructure(domain, fold, thickness, form='honeycomb', axis=1, origin=(0.0, 0.0, 0.0), **kwargs)
+morphogen.models.miura.MiuraStructure.axes
+morphogen.models.miura.MiuraStructure.contains(self, points)
+morphogen.models.miura.MiuraStructure.convex_pieces(self)
+morphogen.models.miura.MiuraStructure.field(self, points)
+morphogen.models.miura.MiuraStructure.half_width
+morphogen.models.miura.MiuraStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.miura.MiuraStructure.level_set_at(self, points, reach=inf)
+morphogen.models.miura.MiuraStructure.summary(self)
+morphogen.models.miura.MiuraStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.mosaic_functions.MosaicFunction(surface_densities=(1.0,), values=({'type': 'uniform', 'low': 0.0, 'high': 1.0},), axes=None, thresholds=None, volume_fraction=None, phase_fractions=None)
 morphogen.models.mosaic_functions.MosaicFunction.active_phases(self)
 morphogen.models.mosaic_functions.MosaicFunction.bivariate(self, h, z1, z2, upper=True)
@@ -11931,6 +12000,19 @@ morphogen.shells.solid.ShellState.grid(self, count=21, xi3=0.0)
 morphogen.shells.solid.ShellState.position(self, xi)
 morphogen.shells.solid.ShellState.stress(self, xi, *, kind='cauchy', axes='global')
 morphogen.shells.solid.orders(kinematics, inplane=None)
+morphogen.shells.solid_shells.INTERNAL
+morphogen.shells.solid_shells.ShellState(energy, viscous, forces, residual, stiffness, strains)
+morphogen.shells.solid_shells.SolidShells(nodes, elements, material)
+morphogen.shells.solid_shells.SolidShells.advance(self, displacements)
+morphogen.shells.solid_shells.SolidShells.elastic_norm(self, displacements)
+morphogen.shells.solid_shells.SolidShells.energy(self, positions, internal)
+morphogen.shells.solid_shells.SolidShells.evaluate(self, positions, internal, *, predicted=None, damping=0.0, since=None)
+morphogen.shells.solid_shells.SolidShells.n_elements
+morphogen.shells.solid_shells.SolidShells.rest(self)
+morphogen.shells.solid_shells.SolidShells.strains(self, positions, internal)
+morphogen.shells.solid_shells.SolidShells.volumes
+morphogen.shells.solid_shells.admissible(strains)
+morphogen.shells.solid_shells.newton(shells, positions, internal, free, loads=None, *, tolerance=1e-08, iterations=40)
 morphogen.shells.surfaces.Annulus(inner, outer, angle=6.283185307179586, start=0.0)
 morphogen.shells.surfaces.Annulus.evaluate(self, xi1, xi2)
 morphogen.shells.surfaces.Cylinder(radius, length, angle)
