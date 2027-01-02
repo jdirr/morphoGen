@@ -45981,7 +45981,8 @@ Trabelsi 2008; Groen & Sigmund 2018). Three steps:
 Homogenization knows no scale. A part does: the arm of a bracket holds one web, not an endless number.
 In a layer hardly thicker than the cell, the number of walls is therefore a whole one, the same along the
 layer; the walls are laid about the middle of its material and numbered from voxel to voxel. Without this
-the web of an arm jumped sideways half way along it, and broke.
+the web of an arm jumped sideways half way along it, and broke. Voxels that are solid whatever the design,
+those of a zone or of a loaded face, hold no walls: the layers end there, as at the faces of the part.
 
 **The limits again.** The densities are multiplied by the least factor (the largest, when it is the mass
 that is limited) for which the part drawn, solved on its own voxels, meets the limits; a drawing in pieces
@@ -46037,7 +46038,9 @@ limit deserves a margin, and `draw` puts two voxels across the thinnest wall unl
 * a cantilever of walls of a lower compliance than the solid one of the same mass, over its bound, and
   stiffer than one of struts; walls under three load cases, which come to rest near the limit of each;
 * the phases of parallel walls, a plane wave; the density of the walls and of the struts drawn; uniform
-  walls at their thickness; a web that bends, one wall from end to end.
+  walls at their thickness, and uniform struts of unlike shares on both sides of their sections; a light
+  core, drawn alike between two solid skins and between free faces; a web that bends, one wall from end
+  to end.
 
 ## 450. The final shape: folds ironed out, and the CAD body corrected from its own stresses (`mesh.folds`, `optimization.solid_parts.shape`)
 

@@ -323,6 +323,33 @@ def test_a_family_left_out_does_not_fill_the_gaps_between_its_walls():
     assert np.all(np.abs(layout[:20].mean(axis=(1, 2)) - 2.0 / 7.5) < 0.05)
 
 
+@pytest.mark.parametrize("skins", [False, True])
+def test_a_light_core_is_drawn_alike_between_solid_skins_and_between_free_faces(skins):
+    """Two families at 45 degrees, each of the share f = 1 - √(1 - 0.2): walls of the least
+    thickness, 0.5, are 0.5 / f apart."""
+    size = (30, 6, 20)
+    layers = [{"type": "solid", "box": [[0, 0, z], [30, 6, z + 1]]} for z in (0, 19)]
+    part = SolidPart(size, size, [
+        {"type": "fixed", "plane": {"y": "min"}},
+        {"type": "force", "plane": {"y": "max"}, "value": [0, 0, -1.0]},
+    ], young=1.0, poisson=0.3, zones=layers if skins else ())  # fmt: skip
+    o = ArchitectedOptimization(part, limits={"volume_fraction": 0.9})
+    half = np.sqrt(0.5)
+    turned = np.array([[half, 0, -half], [0, 1, 0], [half, 0, half]])
+    design = ArchitectedDesign(o, np.where(part.solid, 1.0, 0.2),
+                               np.tile([0.5, 1e-6, 0.5], (*size, 1)),
+                               np.tile(turned, (*size, 1, 1)), None)  # fmt: skip
+    drawing = _Drawing(design, 4.0, part.refined(2), 0.5, 0.5)
+    core = np.zeros(drawing.fine.shape, dtype=bool)
+    core[16:-16, 2:-4, 4:-4] = True
+    assert drawing.layout(1.0)[core].mean() == pytest.approx(0.2, rel=0.15)
+    own = core[drawing.fine.inside]
+    apart = [
+        np.median(drawing.periods[i][own]) for i in range(3) if drawing.shares[own, i].mean() > 0.01
+    ]
+    assert apart == pytest.approx([0.5 / (1.0 - np.sqrt(0.8))] * 2, rel=0.1)
+
+
 def test_a_web_that_bends_is_one_wall_from_end_to_end():
     part = SolidPart((24, 12, 4), (24, 12, 4), [
         {"type": "fixed", "plane": {"x": "min"}},

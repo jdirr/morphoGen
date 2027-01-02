@@ -19,9 +19,10 @@ walls would be thinner than allowed. A layer of a family (a skin, the web of an 
 much thicker holds a whole number of walls, one at least, laid evenly about the middle of its
 material: the phases are drawn there to the values of these walls. How many is decided for the layer
 as a whole, unless its thickness doubles, and their numbers are followed from voxel to voxel, so
-that a wall goes on instead of jumping to the next one. At the faces of the part a wall is flush
-with them: the phases are drawn to ``k ± f/2``, the nearest of these values, and solved again,
-:data:`SNAPS` times.
+that a wall goes on instead of jumping to the next one. The voxels that are solid whatever the
+design (a zone, a loaded face) hold no walls: the layers end there, as at the faces of the part. At
+these faces a wall is flush: the phases are drawn to ``k ± f/2``, the nearest of these values, and
+solved again, :data:`SNAPS` times.
 
 **The walls** of a family fill the share ``fᵢ`` of its period, ``|φᵢ - round φᵢ| < fᵢ/2``, whatever
 the distance between them, so that the density stays right where the phases stretch. The ``fᵢ`` are
@@ -357,12 +358,14 @@ class _Drawing:
         for i in range(3):
             normal, own = frames[..., :, i], widths[..., i]
             weight = partial * shares[..., i]
-            layers = _Layers(own, normal, part.inside, part.spacing, SPARSE * cell)
+            layers = _Layers(np.where(part.solid, 0.0, own), normal, part.inside & ~part.solid,
+                             part.spacing, SPARSE * cell)  # fmt: skip
             cells = np.clip(thickness / np.maximum(layers.mean, 1e-12), cell, SPARSE * cell)
             # a whole number of walls in a layer that ends, or that is thinner than one period
             walls = _counted(layers.extent / cells, layers.closed & (weight > 0.02), weight)
             whole = layers.closed | (layers.extent < cells)
-            cells = np.where(whole & (weight > 0.0), layers.extent / walls, cells)
+            whole &= (weight > 0.0) & ~part.solid
+            cells = np.where(whole, layers.extent / walls, cells)
             solver = _Phases(part.spacing, normal, weight, cells)
             field = solver.solve()
             halves = np.where(walls % 2 == 1, 0.0, 0.5)
