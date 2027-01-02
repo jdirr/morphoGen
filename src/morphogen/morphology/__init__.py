@@ -30,7 +30,10 @@ random closed sets without the bias of a discretization:
   closed forms of a model or the measures of an image — a volume from a section;
 * :mod:`morphogen.morphology.fibre_tracking`: the fibres of a unidirectional composite
   tracked through the slices of a scan, their centre lines, a realization of them and the
-  parameters of the model ``long_fibers`` identified from them.
+  parameters of the model ``long_fibers`` identified from them;
+* :mod:`morphogen.morphology.profiles`: the particles of a phase by their height in a scan, or in
+  the layers of a stack: how much of it each slab holds and how the particles lie there, with the
+  probability that chance alone gives as much.
 """
 
 from morphogen.morphology.balls import (

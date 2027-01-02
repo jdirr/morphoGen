@@ -280,7 +280,9 @@ The case studies that compare are written so that each step can be checked:
   for cast beams and 10 % across the layers, splitting 42 and 30 %, and most single mixes lie
   outside twice their validation uncertainty. The fracture energies come from the literature;
   the loss of stiffness of the printed specimens is not explained by the pores that their
-  density gives.
+  density gives. Nor do pores explain why walls are weakest when pressed across the filaments, by
+  16 % over 32 mixes: cells whose pores are all aligned give 3 %, and the published pores are
+  weakly aligned.
 * [A printed lattice under a falling weight](case_drop_tower.md): the drop-tower tests of Zhai et
   al. (2026) at three speeds. Nothing is fitted on the tests, but the mass and the speeds of the
   weight are inferred, and one of two readings of the polymer is chosen on the paper's own

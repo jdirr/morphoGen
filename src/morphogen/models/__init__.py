@@ -257,6 +257,8 @@
 ``granular``                 Discrete assemblies: packings of spheres, ellipsoids, cuboids,
                              cylinders, Platonic solids, jacks and tetrapods, random, dense or
                              poured; contacts, coordination, fabric, order
+``layered_pores``            Flat pores whose size and direction change from the bottom to
+                             the top of each layer, as in the filaments of printed concrete
 ``auxetic_lattice``          Auxetic lattices with the parameter of their mechanism: re-entrant
                              honeycombs, double arrowheads, stars, missing ribs, chiral lattices
                              of rings and ligaments (tetra-, hexa-, trichiral, anti-chiral), and
@@ -388,6 +390,7 @@ from morphogen.models.lattice import StrutLattice
 from morphogen.models.lattice_field import LatticeField
 from morphogen.models.lattice_gas import LatticeGas, LatticeGasStructure
 from morphogen.models.layered_fibers import LayeredFibers
+from morphogen.models.layered_pores import LayeredPores
 from morphogen.models.levelset_foam import (
     DistanceFieldFoam,
     LevelSetFoam,
@@ -597,6 +600,7 @@ __all__ = [
     "LatticeGas",
     "LatticeGasStructure",
     "LayeredFibers",
+    "LayeredPores",
     "LevelSetFoam",
     "LongFibers",
     "MarkovJump",

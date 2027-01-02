@@ -1,0 +1,33 @@
+# The pores of a printed concrete, in two layers of 10 mm: flat ellipsoids, more often along
+# the filament (x) and finer in the middle half of each layer, coarser and more often across it
+# (y) in the bottom 35 % and the top 15 %, as in the wall that Zhang et al. (2027) scanned by
+# tomography. The heights, the directions and the order of the sizes are theirs; the sizes and
+# the orders are examples, stronger than their scan shows so that the eye sees them. Its
+# summary gives the pores of each zone; `orientation_profile` measures them on the voxels.
+model:
+  type: layered_pores
+  layer_height: 10.0               # mm
+  porosity: 0.02
+  axes: [2.0, 1.0, 0.6]            # along its direction, across it, along the vertical
+  zones:                           # from the bottom of a layer
+    - height: 0.35
+      diameter: {type: uniform, low: 1.0, high: 2.0}
+      orientation: {type: planar_von_mises, direction: [0, 1, 0], order: 0.8}
+    - height: 0.50
+      diameter: {type: uniform, low: 0.7, high: 1.3}
+      orientation: {type: planar_von_mises, direction: [1, 0, 0], order: 0.8}
+    - height: 0.15
+      diameter: {type: uniform, low: 1.0, high: 2.0}
+      orientation: {type: planar_von_mises, direction: [0, 1, 0], order: 0.8}
+domain:
+  size: [20.0, 20.0, 20.0]
+  periodic: true
+  unit: mm
+seed: 1
+voxels:
+  shape: 200
+outputs:
+  directory: out/printed_concrete_pores
+  name: pores
+  image: [vti]
+analysis: [volume_fraction]

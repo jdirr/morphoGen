@@ -393,6 +393,52 @@ beta and girdle laws by their mean log-likelihoods. The measure `fibre_orientati
 configuration files writes the mean direction, the RMS misalignment and its 95th
 percentile, and the eigenvalues of `a2`.
 
+### The pores of a stack of layers, by their height
+
+The pores of a printed concrete lie one way near the bottom of each layer and another way in its
+middle. Measured over the whole scan, the two hide each other. `orientation_profile` folds the scan
+on the height of a layer, cuts that height into slabs, and measures each.
+
+```python
+import numpy as np
+
+import morphogen as mg
+from morphogen.morphology.profiles import orientation_profile
+
+across = {"type": "planar_von_mises", "direction": [0, 1, 0], "order": 0.6}
+along = {"type": "planar_von_mises", "direction": [1, 0, 0], "order": 0.6}
+model = mg.models.LayeredPores(
+    layer_height=8.0,
+    porosity=0.03,
+    zones=[
+        {"height": 35, "orientation": across, "porosity": 0.05},
+        {"height": 50, "orientation": along},
+        {"height": 15, "orientation": across},
+    ],
+)
+wall = model.generate(mg.Domain(size=(16.0, 16.0, 16.0), periodic=True), seed=2)
+scan = wall.voxelize(voxel_size=0.125)  # two layers; the pores are the phase 0
+found = orientation_profile(scan, 0, slabs=[0.0, 2.8, 6.8, 8.0], layer=8.0, min_radius=0.25)
+print(np.round(found.fractions, 3))  # the porosity of each slab
+print(np.round(found.orders, 2))  # 0: no direction prevails, 1: all along one
+print(np.round(found.directions))  # the mean direction, in degrees from x
+print(found.p_values)  # the probability of such an order by chance
+print(found.change)  # and that of slabs as different by chance
+```
+
+Each slab gives the fraction of the phase, the number of particles and how many of them count once
+weighted by their volumes (`effective`), the orientation tensor of their longest axes, the shares of
+their angles to the `reference` axis from 0 to 30, 30 to 60 and 60 to 90 degrees, and the order with
+its `p_values`. Read the two together. A few large pores carry most of a porosity, and give an order
+of 0.3 or more without any preferred direction.
+
+Leave out the particles of a few voxels (`min_radius`): they have no direction to measure. The angles
+come from the second moments of the particles and not from their Feret diameters, which prefer some
+directions of the grid ([theory notes](theory.md), §488). `layer` and the bounds of the `slabs` are
+in the unit of the spacing of the image, and `origin` is the height where a layer begins. The result
+gives the zones of the model [`layered_pores`](models.md#flat-pores-in-layers): `order` in the law
+`planar_von_mises` is the order measured here.
+
 ### Fibres tracked through a scan
 
 `track_fibres(image)` follows each fibre of a unidirectional composite through the slices

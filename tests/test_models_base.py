@@ -809,6 +809,14 @@ CONFIGS = {
         },
         True,
     ),
+    "layered_pores": (
+        {
+            "layer_height": 4.0,
+            "porosity": 0.04,
+            "zones": [{"height": 1, "porosity": 0.08}, {"height": 2, "orientation": "isotropic"}],
+        },
+        True,
+    ),
     "granular": (
         {
             "shape": "jack",

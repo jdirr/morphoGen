@@ -36,6 +36,12 @@ on a beam of a perfectly uniform material it damages several sections before one
 and is then too strong. In splitting the crack meets the wedges under the strips, and the
 phase-field model of :mod:`morphogen.fracture.section` gives the curve. The fracture energy was
 not measured by the study: it is taken from the literature (:data:`FRACTURE_ENERGY`).
+
+**Compression.** :func:`strength_ratio` compares the directions in which the specimens were
+pressed, mix by mix. The pores of a printed concrete lie flat, and partly along the filaments
+(:data:`FILAMENT_PORES`, :func:`pore_order`): :func:`cell_strengths` presses a cell with such
+pores, those of the model :class:`~morphogen.models.layered_pores.LayeredPores`, to see how much of
+the differences they give.
 """
 
 from __future__ import annotations
@@ -104,6 +110,25 @@ FRACTURE_ENERGY = {
                              "shear strength of RC beams with multiple interfaces formed "
                              "before initial setting using 3D printing technology, "
                              "Materials 10 (2017) 1349, doi:10.3390/ma10121349, Table 2"},
+}  # fmt: skip
+
+#: Pores and compressive strengths of a printed wall of eight layers scanned by tomography (Zhang
+#: et al. 2027). ``zones``: the parts of the height of a layer, from its bottom, with the
+#: direction that prevails, ``u`` along the filaments or ``v`` across them. ``shares``: the pores
+#: of the top layer within 30 degrees of ``v``, from 30 to 60 degrees and beyond, in four parts
+#: of its height from the bottom (Fig. 9). ``volumes``: the pores within 30 degrees of each
+#: direction (mm³). ``strengths``: cubes of the top and of the bottom of the wall pressed along
+#: ``u`` and ``v`` at 28 days (MPa)
+FILAMENT_PORES = {
+    "zones": ((0.35, "v"), (0.50, "u"), (0.15, "v")),
+    "shares": ((0.426, 0.283, 0.291), (0.363, 0.295, 0.342), (0.326, 0.303, 0.371),
+               (0.339, 0.297, 0.364)),
+    "volumes": {"u": 3841.0, "v": 3721.0},
+    "strengths": {"top": {"u": 67.3, "v": 77.1}, "bottom": {"u": 73.3, "v": 70.2}},
+    "source": "C. Zhang, M. Li, X. Zhu, Y. Zhang, Y. Zhang, H. Ye, W. Li, K. Wang, "
+              "D.C.W. Tsang, Governing role of layered pore orientation induced by the "
+              "extrusion-deposition process in mechanical anisotropy of 3D printed concrete, "
+              "Cem. Concr. Res. 213 (2027) 108512, doi:10.1016/j.cemconres.2026.108512",
 }  # fmt: skip
 
 _DATA = "printed_concrete_tests.csv"
@@ -673,6 +698,115 @@ def porous_moduli(porosity: float, *, poisson: float = 0.2) -> dict[str, tuple[f
             "gaps": (1.0 - porosity, 1.0 - 3.0 * porosity)}  # fmt: skip
 
 
+# -- compression ---------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class StrengthRatio:
+    """The strength of one series over that of another from mix to mix: the geometric ``mean`` of
+    the ratios, its relative standard ``uncertainty``, their ``scatter`` (the standard deviation
+    of the logarithm), the ``count`` of the mixes and how many have a ratio ``above`` 1."""
+
+    mean: float
+    uncertainty: float
+    scatter: float
+    count: int
+    above: int
+
+
+def strength_ratio(first: dict[int, Series], second: dict[int, Series]) -> StrengthRatio:
+    """The mean strengths of the ``first`` series over those of the ``second``, for the mixes that
+    have both (:class:`StrengthRatio`)."""
+    logs = np.log([first[m].mean / second[m].mean for m in first if m in second])
+    if len(logs) < 2:
+        raise ValueError("strength_ratio: two mixes at least with both series")
+    scatter = float(logs.std(ddof=1))
+    return StrengthRatio(float(math.exp(logs.mean())), scatter / math.sqrt(len(logs)), scatter,
+                         len(logs), int(np.count_nonzero(logs > 0)))  # fmt: skip
+
+
+def pore_order(shares) -> float:
+    """The order of pores across the filaments from the ``shares`` of their directions within 30
+    degrees of ``v``, from 30 to 60 and beyond (those of :data:`FILAMENT_PORES`): that of the law
+    :class:`~morphogen.orientations.PlanarVonMises` with the same difference between the first
+    and the last, about ``0.91`` times it for a weak order. Negative: along the filaments."""
+    from morphogen.orientations import PlanarVonMises
+
+    near, _, far = (float(x) for x in shares)
+    if not (near >= 0 and far >= 0 and near + far <= 1.0 + 1e-9):
+        raise ValueError("pore_order: three shares that add up to 1")
+    gap = abs(near - far)
+    nodes, weights = np.polynomial.legendre.leggauss(40)
+    angle = (nodes + 1.0) * math.pi / 12.0  # from 0 to 30 degrees
+
+    def miss(order: float) -> float:
+        k = PlanarVonMises(order=order).concentration
+        every = 0.5 * math.pi * (np.arange(400) + 0.5) / 400
+        law = np.exp(k * (np.cos(2.0 * angle) - 1.0))
+        other = np.exp(-k * (np.cos(2.0 * angle) + 1.0))
+        whole = np.mean(np.exp(k * (np.cos(2.0 * every) - 1.0))) * 0.5 * math.pi
+        return float(weights @ (law - other)) * math.pi / 12.0 / whole - gap
+
+    if gap < 1e-12:
+        return 0.0
+    if miss(0.99) < 0:
+        raise ValueError("pore_order: pores aligned beyond an order of 0.99")
+    from scipy.optimize import brentq
+
+    return math.copysign(float(brentq(miss, 0.0, 0.99, xtol=1e-10)), near - far)
+
+
+def cell_strengths(
+    image,
+    axes: Iterable[int] = (0, 1, 2),
+    *,
+    young: float = 36.0e3,
+    poisson: float = 0.2,
+    tensile: float = 3.5,
+    compressive: float = 59.5,
+    energy: float = 0.1,
+    step: float = 6.25e-5,
+    drop: float = 0.005,
+) -> np.ndarray:
+    """The compressive strengths (MPa) of a periodic cell of concrete with its pores (an image in
+    mm, phase 0 the pores), pressed along each of the ``axes``, free across: the largest mean
+    stress before it falls by the part ``drop``. The concrete between the pores softens by an
+    isotropic damage (:class:`morphogen.homogenization.laws.Damage`, its equivalent strain that
+    of de Vree et al. 1995) from the ``tensile`` and ``compressive`` strengths (MPa) and the
+    fracture ``energy`` (N/mm), one voxel the width of the band that cracks. Strains grow by
+    ``step``. A cell without pores gives ``compressive``, 0.6 % more with the viscosity of the
+    damage."""
+    from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem
+    from morphogen.homogenization.materials import Material
+    from morphogen.homogenization.paths import LoadingPath
+
+    h = float(min(image.spacing))
+    concrete = Material(young=young, poisson=poisson, damage={
+        "strength": tensile, "fracture_energy": energy, "length": h, "equivalent": "mises",
+        "ratio": compressive / tensile, "viscosity": 0.002})  # fmt: skip
+    materials = {0: Material(void=True), 1: concrete}
+    # elastic up to more than half of the strength, then in small steps past the peak
+    first, last = 0.6 * compressive / young, 3.0 * compressive / young
+    path = {"times": [0.0, first / last, 1.0], "strain": [0.0, -first, -last],
+            "increments": [3, math.ceil((last - first) / step)]}  # fmt: skip
+    out = []
+    for axis in axes:
+        top = 0.0
+
+        def past(state, axis=axis) -> bool:
+            nonlocal top
+            stress = -float(np.asarray(state.stress)[axis])
+            top = max(top, stress)
+            return stress < (1.0 - drop) * top
+
+        problem = NonlinearFFTProblem(image, materials, tol=1e-4, newton_tol=1e-3)
+        result = problem.run(LoadingPath.uniaxial(int(axis), **path), monitor=past)
+        if -float(result.stress[-1, axis]) >= top:
+            raise RuntimeError("cell_strengths: the peak lies beyond the path")
+        out.append(top)
+    return np.array(out)
+
+
 # -- the database -------------------------------------------------------------------------------
 
 
@@ -805,6 +939,7 @@ def _check(test, value, force, side, width, span, inner) -> None:
 
 __all__ = [
     "ACROSS_LAYERS",
+    "FILAMENT_PORES",
     "FRACTURE_ENERGY",
     "PRINTED_CONCRETE",
     "TESTS",
@@ -813,15 +948,19 @@ __all__ = [
     "CrackPlane",
     "Series",
     "StrengthCurves",
+    "StrengthRatio",
     "bending_ratio",
     "bias",
+    "cell_strengths",
     "concretes",
     "density_ratios",
     "fetch_printed_concrete",
+    "pore_order",
     "porous_moduli",
     "predict",
     "prepare_printed_concrete",
     "printed_concrete_tests",
     "splitting_ratio",
+    "strength_ratio",
     "test_series",
 ]

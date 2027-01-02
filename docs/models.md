@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 145 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 146 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -112,6 +112,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `cracks` | Pre-cracked media: penny-shaped (oblate spheroids, elliptic or circular), disc or polygonal cracks of a law of diameters (a truncated power law over decades of sizes) and of normals (isotropic, sets of joints of Fisher's law, mixtures), at a crack density, an area per unit volume (P32) or a number, intersecting (a Poisson network) or apart; the clusters of their intersections and their percolation (wrapping around the periodic box), the mean number of intersections against the excluded volume, the moduli of the cracked solid for non-interacting cracks and by the self-consistent scheme of Budiansky and O'Connell ([below](#cracked-and-interlocked-media), [theory notes](theory.md) §186) |
 | `interlocking` | Topologically interlocked layers: blocks whose faces over the edges of a square or hexagonal tiling are tilted in turn, so that each block is held by its neighbours (the tetrahedra, cubes and octahedra that interlock among them, whole or cut by the faces of the layer), layers of identical dodecahedra or icosahedra, translates of one another, or osteomorphic blocks in rows whose curved ends, convex and concave in turn, hold each block between its two neighbours; joints, stacked layers; their volumes, contacts, shares and the linear programs that show them held ([below](#cracked-and-interlocked-media), [theory notes](theory.md) §187) |
 | `granular` | Discrete assemblies: packings of grains of a law of equivalent diameters and of a shape or a mixture of shapes — spheres, spheroids and ellipsoids, sharp or rounded cuboids, cylinders, plates, rods, lenses, the Platonic solids and other polyhedra, jacks (the knucklebones of the game: three orthogonal arms) and tetrapods — placed at random, packed densely by hard-particle Monte Carlo or on a lattice, turned at random or aligned; their exact volumes, contacts, mean coordination, fabric tensor and orientational order, the reference fractions of jammed and densest packings ([below](#granular-assemblies), [theory notes](theory.md) §188) |
+| `layered_pores` | Flat pores whose size and direction change from the bottom to the top of each layer, as in the filaments of a printed concrete: ellipsoids laid without overlap in zones that repeat from layer to layer, each zone with its porosity, its law of diameters, its proportions and its law of directions ([below](#flat-pores-in-layers), [theory notes](theory.md) §489) |
 
 ### Random functions and reconstructions
 
@@ -2019,6 +2020,51 @@ the mean coordination, the share of the grains without contact, the eigenvalues 
 tensor and its component along z, and the nematic order of the axes; the theory gives the
 fraction of the maximally random jammed packing and of the densest known packing of a single
 shape, and the isostatic coordination.
+
+## Flat pores in layers
+
+`layered_pores` gives the pores of a material laid layer after layer ([theory notes](theory.md)
+§489). A `layer_height` and `zones` say where a pore lies: each zone takes its part of the `height`
+of every layer, from the bottom up, and may have a `porosity`, a law of equivalent `diameter`,
+relative semi-`axes` and an `orientation` of its own, those of the model otherwise. A pore lies flat:
+its first semi-axis follows the orientation, its last is as close to the vertical as the first
+allows. The pores are the phase 0, the matrix the phase 1.
+
+The zones below are those that Zhang et al. (2027) found in a printed concrete: pores along the
+filament `x` in the middle half of a layer, coarser ones across it below and above. The sizes and
+the order are examples.
+
+```python
+import morphogen as mg
+
+
+def directions(axis, order):
+    """Directions in the plane of the layers, more often near an axis."""
+    return {"type": "planar_von_mises", "direction": axis, "order": order}
+
+
+coarse = {"type": "uniform", "low": 1.0, "high": 2.0}
+fine = {"type": "uniform", "low": 0.7, "high": 1.3}
+concrete = mg.models.LayeredPores(
+    layer_height=10.0,
+    porosity=0.02,
+    axes=(2.0, 1.0, 0.6),
+    zones=[
+        {"height": 0.35, "diameter": coarse, "orientation": directions([0, 1, 0], 0.5)},
+        {"height": 0.50, "diameter": fine, "orientation": directions([1, 0, 0], 0.5)},
+        {"height": 0.15, "diameter": coarse, "orientation": directions([0, 1, 0], 0.5)},
+    ],
+)
+wall = concrete.generate(mg.Domain(size=(20.0, 20.0, 20.0), periodic=True), seed=1)
+print(wall.summary())  # the porosity and the number of pores of each zone
+print(concrete.theory())  # porosity, pores and area of their surfaces per unit volume
+```
+
+`order` runs from 0, any direction of the plane alike, to 1, all along `direction`; it is the order
+that [`orientation_profile`](measures.md#the-pores-of-a-stack-of-layers-by-their-height) measures on
+a scan. Any other law of directions will do, also out of the plane. A periodic box must be a whole
+number of layers high; `axis` puts the layers across another axis. The template is
+`printed_concrete_pores`.
 
 ## Strands and ropes
 

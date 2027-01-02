@@ -248,8 +248,9 @@ polymer and with the one that the test along the beads demands.
 interlaboratory study of RILEM TC 304-ADC, 34 mixes: the strengths of the bulk and of the
 interface from three-point bending, and from them four-point bending (a tenth too strong),
 splitting (30 % too strong across the layers, 42 % in cast concrete) and the moduli, a plain miss.
+In compression, how little the direction of the pores explains.
 
-*Research. About four minutes.*
+*Research. About five minutes.*
 :::
 
 :::{container} gallery-card

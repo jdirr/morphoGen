@@ -2,7 +2,8 @@
 the table of its specimens holds no person and no laboratory, and its ratios are those published;
 the cohesive crack in bending converges with its grid, tends to its limits and agrees with the
 phase field; strengths identified are found again; the predictions of a synthetic mix are exact;
-the database is read, checked and written again on a small one made here."""
+the database is read, checked and written again on a small one made here. In compression: the
+ratios of two directions, the order of the pores of a published scan, and cells with pores."""
 
 from __future__ import annotations
 
@@ -222,3 +223,73 @@ def test_the_database_is_checked(tmp_path):
     pc._check("bending3", 1.5 * 1000 * 120 / (40 * 40**2), 1000.0, 40.0, 40.0, 120.0, math.nan)
     with pytest.raises(ValueError):
         pc._check("bending3", 10.0, 1000.0, 40.0, 40.0, 120.0, math.nan)
+
+
+def test_the_ratio_of_two_series():
+    def series(**means):
+        return {
+            int(k[1:]): pc.Series(int(k[1:]), "compression", "U", np.array([v, v]), 40.0, 28.0)
+            for k, v in means.items()
+        }
+
+    first, second = series(m1=20.0, m2=40.0, m3=50.0), series(m1=10.0, m2=80.0, m4=1.0)
+    ratio = pc.strength_ratio(first, second)  # 2 and 1/2, the mixes 3 and 4 alone
+    assert ratio.mean == pytest.approx(1.0) and (ratio.count, ratio.above) == (2, 1)
+    assert ratio.scatter == pytest.approx(math.sqrt(2.0) * math.log(2.0))
+    assert ratio.uncertainty == pytest.approx(math.log(2.0))
+    with pytest.raises(ValueError, match="two mixes"):
+        pc.strength_ratio(first, series(m3=1.0))
+
+
+def test_compression_is_weakest_across_the_filaments(tests):
+    u = pc.test_series(tests, "compression", "U", reference=None)
+    found = {}
+    for code in "VW":
+        other = pc.test_series(tests, "compression", code, reference=u)
+        found[code] = pc.strength_ratio(u, other)
+    assert found["V"].mean == pytest.approx(1.158, abs=0.005)
+    assert (found["V"].count, found["V"].above) == (32, 24)
+    assert found["W"].mean == pytest.approx(1.074, abs=0.005)
+
+
+def test_the_order_of_pores_from_their_shares():
+    from morphogen.orientations import PlanarVonMises
+
+    rng = np.random.default_rng(0)
+    axes = PlanarVonMises(direction=(0, 1, 0), order=0.5).sample(rng, 200_000)
+    angle = np.degrees(np.arccos(np.abs(axes[:, 1])))
+    shares = [np.mean(angle < 30), np.mean((angle >= 30) & (angle < 60)), np.mean(angle >= 60)]
+    assert pc.pore_order(shares) == pytest.approx(0.5, abs=0.005)
+    assert pc.pore_order(shares[::-1]) == -pc.pore_order(shares)
+    assert pc.pore_order([0.3, 0.4, 0.3]) == 0.0
+    weak = pc.pore_order([0.34, 1 / 3, 0.98 / 3])
+    assert weak == pytest.approx(math.pi / (2 * math.sqrt(3)) * (0.34 - 0.98 / 3), rel=1e-3)
+    orders = [pc.pore_order(s) for s in pc.FILAMENT_PORES["shares"]]
+    np.testing.assert_allclose(orders, [0.122, 0.019, -0.041, -0.023], atol=1e-3)
+    for bad in ([0.7, 0.0, 0.6], [1.0, 0.0, 0.0]):
+        with pytest.raises(ValueError, match="pore_order"):
+            pc.pore_order(bad)
+
+
+def _cell(semi_axes, n=12, size=3.0):
+    """A periodic cell with one ellipsoidal pore at its centre, its semi-axes in mm."""
+    from morphogen.image import VoxelImage
+
+    x = (np.arange(n) + 0.5) * size / n - 0.5 * size
+    grid = np.meshgrid(x, x, x, indexing="ij")
+    inside = sum((g / a) ** 2 for g, a in zip(grid, semi_axes, strict=True)) < 1.0
+    return VoxelImage((~inside).astype(np.uint8), spacing=(size / n,) * 3, periodic=True)
+
+
+def test_a_solid_cell_has_the_strength_of_its_concrete():
+    solid = pc.cell_strengths(_cell((1e-3,) * 3, n=4), axes=(0,))
+    assert solid[0] == pytest.approx(59.5, rel=0.01)
+
+
+def test_pores_weaken_a_cell_across_them():
+    pore = (1.1, 0.7, 0.45)
+    image = _cell(pore)
+    found = pc.cell_strengths(image, step=1.25e-4)
+    assert 59.5 > found[0] > found[1] > found[2] > 40.0  # the weakest pressed on its flat side
+    turned = pc.cell_strengths(_cell((pore[1], pore[2], pore[0])), axes=(2,), step=1.25e-4)
+    assert turned[0] == pytest.approx(found[0], rel=1e-3)

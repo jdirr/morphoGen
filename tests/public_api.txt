@@ -7473,6 +7473,7 @@ morphogen.models: LatticeField
 morphogen.models: LatticeGas
 morphogen.models: LatticeGasStructure
 morphogen.models: LayeredFibers
+morphogen.models: LayeredPores
 morphogen.models: LevelSetFoam
 morphogen.models: LongFibers
 morphogen.models: MarkovJump
@@ -9039,6 +9040,20 @@ morphogen.models.layered_fibers.midplane_fraction(intensity, radius, length)
 morphogen.models.layered_fibers.section_area(rho, length)
 morphogen.models.layered_fibers.slab_fraction(intensity, radius, length)
 morphogen.models.layered_fibers.specific_surface(intensity, radius, length)
+morphogen.models.layered_pores.LayeredPores(layer_height=10.0, porosity=0.02, diameter=Constant(value=1.0), axes=(2.0, 1.0, 0.6), orientation=None, zones=(), axis=2, gap=0.0, max_attempts=None)
+morphogen.models.layered_pores.LayeredPores.expected_count(self, domain)
+morphogen.models.layered_pores.LayeredPores.generate(self, domain, seed=None)
+morphogen.models.layered_pores.LayeredPores.layer_zones(self)
+morphogen.models.layered_pores.LayeredPores.mean_porosity(self)
+morphogen.models.layered_pores.LayeredPores.normal
+morphogen.models.layered_pores.LayeredPores.theory(self, domain=None)
+morphogen.models.layered_pores.LayeredPores.zone_of(self, heights)
+morphogen.models.layered_pores.PoreZone(low, high, porosity, diameter, axes, orientation)
+morphogen.models.layered_pores.PoreZone.height
+morphogen.models.layered_pores.PoreZone.number_density
+morphogen.models.layered_pores.PoreZone.semi_axes(self, diameters)
+morphogen.models.layered_pores.PoreZone.surface
+morphogen.models.layered_pores.flat_axes(directions, normal, rng)
 morphogen.models.levelset_foam.DistanceFieldFoam(domain, centres, axes, box_lower, box_lengths, thickness, *, curvature=0.0, c1=0.0, c2=0.0, cells='open', wall_thickness=0.0, periodic_box=True, struts=None, **kwargs)
 morphogen.models.levelset_foam.DistanceFieldFoam.contains(self, points)
 morphogen.models.levelset_foam.DistanceFieldFoam.distances(self, points)
@@ -11118,6 +11133,12 @@ morphogen.morphology.measures.phases_at(micro, points)
 morphogen.morphology.measures.sample_points(domain, n, *, seed=None, method='sobol', margin=None)
 morphogen.morphology.measures.specific_surface(micro, *, phase=1, lines=512, length=None, seed=0)
 morphogen.morphology.measures.volume_fraction(micro, phase=1, *, points=65536, seed=0)
+morphogen.morphology.profiles.ANGLE_CLASSES
+morphogen.morphology.profiles.OrientationProfile(axis, edges, fractions, counts, effective, tensors, shares, mean_angles, orders, directions, p_values, change)
+morphogen.morphology.profiles.change_with_height(angles, slabs, weights=None, *, draws=9999, seed=0)
+morphogen.morphology.profiles.orientation_profile(image, phase=1, *, axis=2, slabs=4, layer=None, origin=None, reference=None, weights='volume', min_radius=0.0, min_elongation=1.0, separate=True, shapes=None, draws=9999, seed=0)
+morphogen.morphology.profiles.planar_order(angles, weights=None, *, draws=9999, seed=0)
+morphogen.morphology.profiles.shadow_angles(shapes, axis=2)
 morphogen.morphology.reconstruction.Descriptors(shape, spacing, fraction, two_point, mask, lineal=None, axes=(0, 1, 2), source='')
 morphogen.morphology.reconstruction.Descriptors.max_lag
 morphogen.morphology.reconstruction.Reconstructed(structure, relaxed, energies=<factory>, iterations=0, evaluations=0, errors=<factory>)
@@ -11476,6 +11497,11 @@ morphogen.orientations.Planar(normal=(0.0, 0.0, 1.0))
 morphogen.orientations.Planar.quadrature(self, n=24)
 morphogen.orientations.Planar.sample(self, rng, n)
 morphogen.orientations.Planar.to_config(self)
+morphogen.orientations.PlanarVonMises(direction=(1.0, 0.0, 0.0), order=0.3, normal=(0.0, 0.0, 1.0))
+morphogen.orientations.PlanarVonMises.concentration
+morphogen.orientations.PlanarVonMises.quadrature(self, n=24)
+morphogen.orientations.PlanarVonMises.sample(self, rng, n)
+morphogen.orientations.PlanarVonMises.to_config(self)
 morphogen.orientations.VonMisesFisher(kappa=10.0, axis=(0.0, 0.0, 1.0))
 morphogen.orientations.VonMisesFisher.quadrature(self, n=24)
 morphogen.orientations.VonMisesFisher.sample(self, rng, n)
@@ -13364,6 +13390,7 @@ morphogen.validation.printed_concrete.ConcreteTest.cast
 morphogen.validation.printed_concrete.ConcreteTest.cylinder
 morphogen.validation.printed_concrete.CrackPlane(*, span=3.0, inner=None, pixels=60, poisson=0.2)
 morphogen.validation.printed_concrete.CrackPlane.strength(self, length_ratio, *, softening='cornelissen')
+morphogen.validation.printed_concrete.FILAMENT_PORES
 morphogen.validation.printed_concrete.FRACTURE_ENERGY
 morphogen.validation.printed_concrete.PRINTED_CONCRETE
 morphogen.validation.printed_concrete.Series(mix, test, orientation, values, depth, age)
@@ -13375,17 +13402,21 @@ morphogen.validation.printed_concrete.StrengthCurves.compute(cls, lengths, *, na
 morphogen.validation.printed_concrete.StrengthCurves.nominal(self, test, tensile, young, energy, depth)
 morphogen.validation.printed_concrete.StrengthCurves.ratio(self, test, length_ratio)
 morphogen.validation.printed_concrete.StrengthCurves.tensile(self, test, nominal, young, energy, depth, *, proportional=None, exponent=1.0)
+morphogen.validation.printed_concrete.StrengthRatio(mean, uncertainty, scatter, count, above)
 morphogen.validation.printed_concrete.TESTS
 morphogen.validation.printed_concrete.bending_ratio(length_ratio, *, span=3.0, inner=None, pixels=40, width=0.0625, steps=60, softening='cornelissen', layer=None, thickness=0.1)
 morphogen.validation.printed_concrete.bias(comparisons)
+morphogen.validation.printed_concrete.cell_strengths(image, axes=(0, 1, 2), *, young=36000.0, poisson=0.2, tensile=3.5, compressive=59.5, energy=0.1, step=6.25e-05, drop=0.005)
 morphogen.validation.printed_concrete.concretes(tests)
 morphogen.validation.printed_concrete.density_ratios(tests, *, least=5)
 morphogen.validation.printed_concrete.fetch_printed_concrete(directory, *, timeout=120.0)
+morphogen.validation.printed_concrete.pore_order(shares)
 morphogen.validation.printed_concrete.porous_moduli(porosity, *, poisson=0.2)
 morphogen.validation.printed_concrete.predict(concrete, target, curves, *, energy=(0.1, 0.03), exponent=1.0, numerical=0.0, shape=0.0)
 morphogen.validation.printed_concrete.prepare_printed_concrete(database, output=None)
 morphogen.validation.printed_concrete.printed_concrete_tests()
 morphogen.validation.printed_concrete.splitting_ratio(length_ratio, *, strip=0.1, cylinder=False, pixels=40, width=0.0625, steps=60, plane='strain', softening='cornelissen', layer=None, thickness=0.1)
+morphogen.validation.printed_concrete.strength_ratio(first, second)
 morphogen.validation.printed_concrete.test_series(tests, test, orientation, *, depth=(25.0, 60.0), age=21.0, reference=None, least=3)
 morphogen.validation.printed_lattices.CELL
 morphogen.validation.printed_lattices.DATASET

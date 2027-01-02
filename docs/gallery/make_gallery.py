@@ -68,6 +68,7 @@ SURFACE = {
     "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice", "hierarchy",
     "strand", "wire_rope", "printed_beads", "accumulative_stacking", "rock_cracks", "joint_sets",
     "interlocked_tetrahedra", "platonic_solids", "interlocked_icosahedra", "jacks",
+    "printed_concrete_pores",
     "aperiodic_tiling", "sheet_indentation", "roughness_transfer",
 }  # fmt: skip
 #: The templates whose faces are coloured by their labels in every phase (each lath of
@@ -75,8 +76,8 @@ SURFACE = {
 BY_LABELS = {"crossed_lamellar"}
 SURFACE_VOXELS = 256
 #: The templates of :data:`SURFACE` seen as the surface of another phase than 1 (the cracks
-#: of a rock, phase 0 in its matrix)
-SURFACE_PHASE = {"rock_cracks": 0, "joint_sets": 0}
+#: of a rock and the pores of a concrete, phase 0 in their matrix)
+SURFACE_PHASE = {"rock_cracks": 0, "joint_sets": 0, "printed_concrete_pores": 0}
 #: The templates of :data:`SURFACE` seen as the surface of all their phases but the matrix
 #: (the wires of all the layers of a strand), and on more voxels along the longest edge
 #: than :data:`SURFACE_VOXELS` (a long rope of thin wires)
@@ -585,6 +586,10 @@ FAMILIES = [
              "numbers, turned at random and packed to 45 % of the box. A colour per grain."),
             ("jacks", "Jacks, the knucklebones of the game: three orthogonal arms through the "
              "centre of each grain, their arms interlaced at 20 % of the box."),
+            ("printed_concrete_pores", "The pores of a printed concrete in two of its layers, "
+             "after the scan of Zhang et al. (2027): flat, along the filament in the middle of "
+             "each layer, coarser and across it at its bottom and its top. Here the surface of "
+             "the pores, the concrete left out."),
         ],
     ),
     (

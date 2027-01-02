@@ -3173,6 +3173,30 @@ morphogen run jacks.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-printed-concrete-pores
+
+```{image} _static/gallery/printed_concrete_pores.png
+:alt: printed_concrete_pores
+:loading: lazy
+```
+
+**`printed_concrete_pores`** — The pores of a printed concrete in two of its layers, after the scan of Zhang et al. (2027): flat, along the filament in the middle of each layer, coarser and across it at its bottom and its top. Here the surface of the pores, the concrete left out.
+
+```bash
+morphogen template printed_concrete_pores -o printed_concrete_pores.yaml
+morphogen run printed_concrete_pores.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/printed_concrete_pores.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Foams and lattices

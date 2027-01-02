@@ -467,7 +467,8 @@ def test_printed_concrete_case_snippets(tmp_path, monkeypatch):
     """The printed concrete: from three-point bending, four-point bending is predicted a tenth too
     strong, cast and across the layers alike, and its interfaces rank the mixes; splitting is too
     strong everywhere, less so across the layers; the pores that the density gives do not explain
-    the loss of stiffness; the bias on four-point bending does not go with the assumptions."""
+    the loss of stiffness; the bias on four-point bending does not go with the assumptions; in
+    compression, pores all along the filaments give a fifth of the difference across them."""
     ns = _run(PRINTED_CONCRETE, tmp_path, monkeypatch)
     assert len(ns["identified"]) == 31 and len(ns["part"]) == 28
     bias = {k: ns["pc"].bias(v.values())[0] for k, v in ns["results"].items()}
@@ -483,6 +484,10 @@ def test_printed_concrete_case_snippets(tmp_path, monkeypatch):
     assert 0.97 < across < along < 1.0
     assert np.median(ns["ratios"](ns["modulus"]["W"], ns["modulus"]["CAST"])) < 0.9
     assert ns["four"] == pytest.approx(1.13, abs=0.01)
+    measured = ns["pc"].strength_ratio(ns["press"]["U"], ns["press"]["V"])
+    assert measured.mean == pytest.approx(1.16, abs=0.01) and len(ns["common"]) == 27
+    assert ns["u"] / ns["v"] == pytest.approx(1.033, abs=0.005)
+    assert ns["u"] / ns["w"] == pytest.approx(1.10, abs=0.01)
     for name in ("predictions", "interfaces"):
         assert (tmp_path / f"printed_concrete_{name}.png").is_file(), name
 

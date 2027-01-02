@@ -5,6 +5,8 @@ Fibre axes are given in configuration files as::
     orientation: isotropic                              # uniform on the unit sphere
     orientation: {type: aligned, direction: [0, 0, 1]}  # all fibres along a direction
     orientation: {type: planar, normal: [0, 0, 1]}      # uniform in the plane normal to `normal`
+    # in that plane, more often near `direction`: order 0 is planar, order 1 aligned
+    orientation: {type: planar_von_mises, direction: [1, 0, 0], order: 0.3, normal: [0, 0, 1]}
     orientation: {type: beta, beta: 0.1, axis: [0, 0, 1]}  # Schladitz's beta law about `axis`
     orientation: {type: girdle, sigma: 0.4, axis: [0, 0, 1]}  # Gaussian girdle (Chatti et al.)
     orientation: {type: von_mises_fisher, kappa: 10, axis: [0, 0, 1]}  # about `axis`
@@ -152,6 +154,80 @@ class Planar(OrientationDistribution):
     def quadrature(self, n=24):
         """``8n`` equally spaced azimuths in the plane (the trapezoidal rule)."""
         return _about(self.normal, np.zeros(1), np.ones(1), 8 * n)
+
+
+@dataclass(frozen=True)
+class PlanarVonMises(OrientationDistribution):
+    """Directions in the plane orthogonal to ``normal``, more often near ``direction``: the
+    von Mises law of twice their angle ``t`` to it (Mardia & Jupp 2000, axial data), of density
+    ``exp(κ cos 2t) / (π I0(κ))`` over half a turn. Its ``order`` is the mean of ``cos 2t``,
+    ``I1(κ) / I0(κ)``: 0 for the directions of :class:`Planar`, 1 for those of
+    :class:`Aligned`; it is the order that
+    :func:`morphogen.morphology.profiles.orientation_profile` measures. The part of
+    ``direction`` along the normal is left out."""
+
+    direction: tuple[float, float, float] = (1.0, 0.0, 0.0)
+    order: float = 0.3
+    normal: tuple[float, float, float] = (0.0, 0.0, 1.0)
+
+    def __post_init__(self) -> None:
+        if not 0.0 <= self.order <= 1.0:
+            raise ValueError(f"planar_von_mises.order: from 0 to 1, got {self.order!r}")
+        n = unit_vector(self.normal, "planar_von_mises.normal")
+        d = unit_vector(self.direction, "planar_von_mises.direction")
+        flat = d - (d @ n) * n
+        if np.linalg.norm(flat) < 1e-6:
+            raise ValueError("planar_von_mises.direction: not along the normal")
+        flat /= np.linalg.norm(flat)
+        for name, u in (("normal", n), ("direction", flat)):
+            given = np.asarray(getattr(self, name), dtype=float)
+            if np.max(np.abs(u - given)) <= 1e-15:
+                u = given  # a unit vector kept (round trips)
+            object.__setattr__(self, name, tuple(float(c) for c in u))
+        object.__setattr__(self, "order", float(self.order))
+
+    @property
+    def concentration(self) -> float:
+        """``κ``, such that ``I1(κ) / I0(κ)`` is the order (infinite for 1)."""
+        r = self.order
+        if r >= 1.0 - 1e-9:
+            return math.inf
+        if r < 1e-9:
+            return 2.0 * r
+        from scipy.optimize import brentq
+        from scipy.special import ive
+
+        return float(brentq(lambda k: ive(1, k) / ive(0, k) - r, r, 2.0 / (1.0 - r), xtol=1e-13))
+
+    def _at(self, angles) -> np.ndarray:
+        """The axes at the ``angles`` (radians) to the direction, in the plane."""
+        d = np.asarray(self.direction)
+        side = np.cross(self.normal, d)
+        t = np.asarray(angles, dtype=float)[:, None]
+        return np.cos(t) * d + np.sin(t) * side
+
+    def sample(self, rng, n):
+        k = self.concentration
+        if math.isinf(k):
+            return np.tile(np.array(self.direction), (int(n), 1))
+        half = 0.5 * rng.vonmises(0.0, k, int(n))
+        return self._at(half + np.pi * rng.integers(0, 2, int(n)))
+
+    def to_config(self):
+        return {"type": "planar_von_mises", "direction": list(self.direction),
+                "order": self.order, "normal": list(self.normal)}  # fmt: skip
+
+    def quadrature(self, n=24):
+        """``8n`` equally spaced angles over the half turn (the trapezoidal rule), or over what
+        the law reaches of it when it is narrow."""
+        k = self.concentration
+        if math.isinf(k):
+            return np.array([self.direction]), np.ones(1)
+        # beyond it the density is below 1e-13 of its largest
+        reach = 0.5 * math.acos(1.0 - 30.0 / k) if k > 15.0 else 0.5 * math.pi
+        t = ((np.arange(8 * n) + 0.5) / (8 * n) * 2.0 - 1.0) * reach
+        w = np.exp(k * (np.cos(2.0 * t) - 1.0))
+        return self._at(t), w / w.sum()
 
 
 @dataclass(frozen=True)
@@ -581,12 +657,13 @@ def fit_orientation(axes, law: str = "von_mises_fisher", *, weights=None,
     return OrientationFit(fitted, -neg, ks, len(u))
 
 
-_TYPES = "isotropic, aligned, planar, beta, girdle, von_mises_fisher, mixture, measured"
+_TYPES = ", ".join(("isotropic", "aligned", "planar", "planar_von_mises", "beta", "girdle",
+                    "von_mises_fisher", "mixture", "measured"))  # fmt: skip
 
 
 def orientation_from_config(value, name: str = "orientation") -> OrientationDistribution:
     """An orientation distribution from a configuration value: its name (``isotropic``) or
-    a mapping with its ``type`` (isotropic, aligned, planar, beta, girdle,
+    a mapping with its ``type`` (isotropic, aligned, planar, planar_von_mises, beta, girdle,
     von_mises_fisher, mixture; measured: the texture of an orientation map) and
     parameters."""
     if isinstance(value, OrientationDistribution):
@@ -611,6 +688,10 @@ def orientation_from_config(value, name: str = "orientation") -> OrientationDist
             return Aligned(tuple(cfg.get("direction", (0.0, 0.0, 1.0))))
         if kind == "planar" and set(cfg) <= {"normal"}:
             return Planar(tuple(cfg.get("normal", (0.0, 0.0, 1.0))))
+        if kind == "planar_von_mises" and set(cfg) <= {"direction", "order", "normal"}:
+            direction = tuple(cfg.get("direction", (1.0, 0.0, 0.0)))
+            normal = tuple(cfg.get("normal", (0.0, 0.0, 1.0)))
+            return PlanarVonMises(direction, float(cfg.get("order", 0.3)), normal)
         if kind == "beta" and set(cfg) <= {"beta", "axis"}:
             return Beta(float(cfg.get("beta", 1.0)), tuple(cfg.get("axis", (0.0, 0.0, 1.0))))
         if kind == "girdle" and set(cfg) <= {"sigma", "axis"}:

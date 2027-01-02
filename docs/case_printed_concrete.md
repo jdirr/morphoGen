@@ -16,11 +16,13 @@ In short:
   across the layers. As the cast specimens miss as much, the interface is not the cause.
 * **The moduli are a plain miss.** Printed concrete is 8 to 13 % softer than cast; the
   pores that its density gives explain 1 to 2 %.
+* **In compression, the direction of the pores explains little.** Walls are 1.16 times stronger pressed
+  along the filaments than across them; pores all along the filaments would give 1.03.
 
 One mix is another matter: from mix to mix the predictions scatter by a factor of 1.3 to 1.6, and
 most of them lie outside twice their validation uncertainty.
 
-The snippets follow each other in one session and take about four minutes.
+The snippets follow each other in one session and take about five minutes.
 
 ## 1. The tests
 
@@ -138,7 +140,7 @@ the cast beams, that of the interface from the `U.W` beams. Three things are not
 |---|---|---|
 | Young's modulus | the cast specimens of the mix, else the median of the other mixes | their mean and 5 %, else their scatter |
 | Fracture energy of the bulk | **literature**: 100 N/m | ± 30 N/m |
-| Fracture energy of the interface | **assumed**: that of the bulk times the ratio of the strengths | section 7 |
+| Fracture energy of the interface | **assumed**: that of the bulk times the ratio of the strengths | section 8 |
 
 The study did not measure fracture energies. The value covers a cast mortar for printing
 (93 N/m, Tang et al. 2024) and a concrete (124 N/m, Kim et al. 2017). The interfaces of the same
@@ -388,7 +390,108 @@ layers, gaps would have to fill about 4 % of the volume, five times what the den
 unbonded areas would soften the stack without a loss of density, and so would a softer paste at
 the interfaces; these tests cannot tell them apart.
 
-## 7. What the assumptions change
+## 7. Compression, and the pores
+
+The database also holds cubes and prisms pressed along `u`, `v` and `w`. None of the above uses them.
+
+```python
+from scipy.stats import spearmanr
+
+press = {"U": pc.test_series(tests, "compression", "U", reference=None)}
+for code in ("V", "W", "CAST"):
+    press[code] = pc.test_series(tests, "compression", code, reference=press["U"])
+for first, second in (("U", "V"), ("U", "W"), ("U", "CAST"), ("V", "CAST"), ("W", "CAST")):
+    r = pc.strength_ratio(press[first], press[second])
+    print(
+        f"{first} over {second}: {r.mean:.2f} (× or ÷ {1 + r.uncertainty:.2f}), "
+        f"above 1 in {r.above} mixes of {r.count}"
+    )
+layered = {m for m, (_, interface) in identified.items() if np.isfinite(interface)}
+common = sorted(layered & set(press["U"]) & set(press["V"]))
+weak = [identified[m][1] / identified[m][0] for m in common]
+gap = [press["U"][m].mean / press["V"][m].mean for m in common]
+print(f"rank correlation with the interface in bending: {spearmanr(weak, gap).statistic:.2f}")
+```
+
+| | Mean ratio | Above 1 |
+|---|---|---|
+| `u` over `v` | 1.16 (× or ÷ 1.03) | 24 mixes of 32 |
+| `u` over `w` | 1.07 (× or ÷ 1.03) | 24 of 32 |
+| `u` over cast | 0.89 (× or ÷ 1.04) | 7 of 27 |
+| `v` over cast | 0.77 (× or ÷ 1.05) | 3 of 27 |
+| `w` over cast | 0.83 (× or ÷ 1.05) | 5 of 27 |
+
+Printed concrete is weakest when pressed across the filaments in their layer, not on the layers. The
+strength of the interface in bending does not say by how much: over the 27 mixes that have both, the
+two are unrelated (rank correlation −0.08).
+
+Zhang et al. (2027) scanned a printed wall, and explain such differences by the pores: flat, along the
+filament in the middle half of each layer, across it below and above. How much can they explain?
+Two things bound it: how well the pores are aligned, and what perfectly aligned pores would do.
+
+```python
+import morphogen as mg
+
+for shares in pc.FILAMENT_PORES["shares"]:  # of a layer, from its bottom
+    print(f"order across the filaments: {pc.pore_order(shares):+.2f}")
+
+
+def pressed(orientation, seed=1, side=7.5, voxels=24):
+    """The strengths along u, v and w (MPa) of a periodic cell with 2 % of flat pores."""
+    model = mg.models.LayeredPores(
+        layer_height=side,
+        porosity=0.02,
+        diameter={"type": "uniform", "low": 0.8, "high": 1.6},
+        axes=(2.0, 1.0, 0.6),
+        orientation=orientation,
+        gap=0.1,
+    )
+    cell = model.generate(mg.Domain.cube(side, periodic=True), seed=seed)
+    return pc.cell_strengths(cell.voxelize(shape=voxels), step=1.25e-4)
+
+
+u, v, w = pressed({"type": "aligned", "direction": [1, 0, 0]})
+print(f"all along u: {u:.1f}, {v:.1f}, {w:.1f} MPa; u over v {u / v:.3f}, u over w {u / w:.3f}")
+```
+
+The order is 1 for pores all across the filaments, −1 for pores all along them, 0 without a preferred
+direction. In the top layer of the wall it is +0.12 at the bottom and between −0.04 and +0.02 above.
+Where two layers meet, the paper reports more than twice as many pores across as along: about +0.2.
+In the whole wall the pores within 30 degrees of `u` and those within 30 degrees of `v` have the same
+volume, within 3 %. **On the published numbers, these pores are weakly aligned**, and one way in one
+part of a layer, the other way in the next.
+
+A cell of concrete of 59.5 MPa, its pores assumed (2 %, 0.8 to 1.6 mm, semi-axes 2 : 1 : 0.6), then
+gives, on 32³ voxels and three realizations:
+
+| Pores | Along `u` | Along `v` | Along `w` | `u` over `v` | `u` over `w` |
+|---|---|---|---|---|---|
+| all along `u` | 57.0 | 55.1 | 51.6 | 1.03 (1.03 to 1.04) | 1.10 (1.09 to 1.13) |
+| any direction of the layer | 55.8 | 55.5 | 51.2 | 1.01 (0.99 to 1.02) | 1.09 (1.07 to 1.11) |
+| across, along, across, in the zones of the scan | 56.1 | 56.2 | 52.2 | 1.00 (0.99 to 1.00) | 1.08 (1.07 to 1.08) |
+| **measured**, 32 mixes | | | | 1.16 (× or ÷ 1.03) | 1.07 (× or ÷ 1.03) |
+
+**The direction of the pores does not explain the difference between `u` and `v`.** Pores all along the
+filaments, far more aligned than in the scan, give 3 % of the 16 %. Once the zones of a layer are put
+together they give nothing. At the orders of the scan, 0.2 at most, each zone would give less than 1 %.
+
+The sign deserves a word. In these cells concrete is strongest when pressed along the long axis of its
+pores and weakest along the short one, as Bubeck et al. (2017) measured on basalts. Zhang et al.
+conclude the opposite from their computations, that a load along the pores is the most harmful.
+
+**Their flatness gives a difference of the right size between `u` and `w`**, 8 to 10 % for 7 %
+measured. That is no proof: the proportions and the 2 % were assumed. And the cells are weakest along
+`w`, the walls along `v`. Whatever weakens the walls across the filaments is not in these cells, which
+leave out the joints between filaments side by side and between layers. These tests cannot say whether
+it is the joints.
+
+Nor does the one wall with both a scan and tests settle it. Its cubes give `u` over `v` 0.87 at the top
+of the wall and 1.04 at the bottom, where the 32 mixes give 1.16.
+
+The voxels matter little. For the first realization with all its pores along `u`, `u` over `v` is 1.033
+on 24³ voxels, 1.036 on 32³ and 1.035 on 48³.
+
+## 8. What the assumptions change
 
 ```python
 def biases(**options):
@@ -447,15 +550,17 @@ print(f"three over four points by the volume under tension: {four:.2f}")
 That is the size of the error on four-point bending, 9 to 13 %. Splitting, which pulls on more
 material still, would move the same way. Testing it asks for beams of several sizes from one mix.
 
-## 8. What the study says, and what it does not
+## 9. What the study says, and what it does not
 
 * **Identified**: the tensile strengths of the bulk (31 mixes) and of the interface (28 mixes), on
   three-point bending alone.
 * **Predicted well on average**: four-point bending, cast and across the layers, and the
   beams along the filaments.
 * **Predicted badly**: splitting in every orientation, and the moduli.
-* **Assumed**: the fracture energies, the softening law, the width of the strips and the shape of the
-  pores. None of them was measured on these mixes.
+* **Not explained**: why walls pressed across the filaments are the weakest. The direction of the pores
+  gives a fifth of it at most.
+* **Assumed**: the fracture energies, the softening law, the width of the strips, and the shape and the
+  amount of the pores. None of them was measured on these mixes.
 * **Bending and splitting do not measure the same weakness.** A design that needs the tensile
   strength of an interface should not take it from one test and use it with the other.
 * **The study does not validate the model for one mix.** Its agreement is one of averages over
@@ -487,3 +592,9 @@ References:
 * A. Hillerborg, M. Modéer, P.-E. Petersson, *Analysis of crack formation and crack growth in
   concrete by means of fracture mechanics and finite elements*, Cement and Concrete Research 6,
   773–781 (1976).
+* A. Bubeck, R. J. Walker, D. Healy, M. Dobbs, D. A. Holwell, *Pore geometry as a control on rock
+  strength*, Earth and Planetary Science Letters 457, 38–48 (2017),
+  [doi:10.1016/j.epsl.2016.09.050](https://doi.org/10.1016/j.epsl.2016.09.050).
+* C. Zhang et al., *Governing role of layered pore orientation induced by the extrusion-deposition
+  process in mechanical anisotropy of 3D printed concrete*, Cement and Concrete Research 213, 108512
+  (2027), [doi:10.1016/j.cemconres.2026.108512](https://doi.org/10.1016/j.cemconres.2026.108512).

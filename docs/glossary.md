@@ -244,6 +244,12 @@ covariance
 specific surface
   The area of the interface between two phases per unit volume.
 
+order of directions
+  In a plane, how much of a direction a set of axes has: the length of the mean of `exp(2iθ)`, 0
+  when no direction prevails and 1 when all are parallel. A few axes at random have an order too, of
+  about one over the square root of their number (`planar_order`, `orientation_profile`, the law
+  `planar_von_mises`; [theory notes](theory.md), §488).
+
 percolation threshold
   The volume fraction above which a phase forms a cluster that spans the medium: from
   there a conducting phase in an insulator conducts across it
