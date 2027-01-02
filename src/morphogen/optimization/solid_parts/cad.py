@@ -237,8 +237,9 @@ def _cleared(vertices, tools, distance: float) -> np.ndarray:
     """The ``vertices`` without any within a ``distance`` of the surface of a tool: those closer
     are moved into it, beyond that depth, and those down to three times as deep give way to them,
     each in its order. At one depth, three of them could be on a line: a triangle without area. In a
-    tool thinner than six times the distance they stop at its middle, a third of its thickness deep
-    at least. ``tools``: the lists of the functions of their sides, negative within them."""
+    tool thinner than six times the distance they stop at its middle, at least as deep as the
+    distance, or as a third of its thickness where that is less. ``tools``: the lists of the
+    functions of their sides, negative within them."""
     x = np.array(vertices, dtype=float)
     for _ in range(3):  # what one tool moves may come close to another
         moved = False
