@@ -731,6 +731,38 @@ class LoadedFrame:
         top = np.abs(motion[:, :3]).max()
         return motion / (top if top > 1e-9 * np.abs(motion).max() else np.abs(motion).max())
 
+    def _energy_bound(self, force, motions, kept, low, high, tolerance):
+        """The least factor on the axial forces ``force`` (m) between ``low`` and ``high`` at
+        which a combination of the ``motions`` (k x n x 6) has no energy any more (or
+        ``high``), and this combination (k)."""
+        k = len(motions)
+        pairs = self.assembly.energy_forms(motions)
+        if kept is not None:
+            pairs = pairs * kept[:, None]
+        pairs = pairs.reshape(k * k, -1)
+
+        def form(factor):
+            return (pairs @ self.strut_terms(factor * force).ravel()).reshape(k, k)
+
+        def least(factor):
+            return np.linalg.eigvalsh(form(factor))[0]
+
+        if least(high) < 0 < least(low):
+            high = float(brentq(least, low, high, xtol=tolerance * high))
+        return high, np.linalg.eigh(form(high))[1][:, 0]
+
+    def mode_factor(self, force, motion, state: DamagedState | None = None) -> float:
+        """The factor on the axial forces ``force`` (m) of a case at which the frame resists a
+        ``motion`` (n x 6) no longer, above the critical factor of the case, or equal to it
+        when the motion is its buckling mode."""
+        limit = clamped_load(self.lengths, self.bending, self.transverse)
+        ratio = float((-force / limit).max())
+        if not ratio > 0:
+            return math.inf
+        kept = None if state is None else state.kept
+        motions = np.asarray(motion, dtype=float)[None]
+        return self._energy_bound(force, motions, kept, 0.0, (1.0 - 1e-9) / ratio, 1e-6)[0]
+
     def buckling_pair(
         self, force, guess: float, state: DamagedState | None = None, *, tolerance: float = 1e-6,
         start=None,
@@ -750,27 +782,12 @@ class LoadedFrame:
             raise ValueError("buckling_pair: a case with struts in compression")
         cap = (1.0 - 1e-9) / ratio
         a = self.assembly
-        mask = np.ones(len(force)) if kept is None else kept.astype(float)
 
         def stable(factor):
             return a.factorize(self.strut_terms(factor * force), kept, lost)
 
         def bound(motions, low, high):
-            """The least factor between ``low`` and ``high`` at which a combination of the
-            motions gives no energy any more (or ``high``), and this combination."""
-            k = len(motions)
-            pairs = a.products(motions[:, None], motions[None]) * mask[:, None]
-            pairs = pairs.reshape(k * k, -1)
-
-            def form(factor):
-                return (pairs @ self.strut_terms(factor * force).ravel()).reshape(k, k)
-
-            def least(factor):
-                return np.linalg.eigvalsh(form(factor))[0]
-
-            if least(high) < 0 < least(low):
-                high = float(brentq(least, low, high, xtol=0.01 * tolerance * high))
-            return high, np.linalg.eigh(form(high))[1][:, 0]
+            return self._energy_bound(force, motions, kept, low, high, 0.01 * tolerance)
 
         x = np.random.default_rng(0).standard_normal((a.size, BLOCK))
         high, low, back = cap, min(float(guess), cap), 0.15

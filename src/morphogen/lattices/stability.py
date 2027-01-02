@@ -384,10 +384,10 @@ class StrutAssembly:
             axis=-1,
         )
 
-    def energies(self, motion) -> np.ndarray:
-        """Those of one motion (n x 6) in the struts (m x 6): :meth:`products` of it with
-        itself."""
-        return _energies(self.struts, self.axes, np.ascontiguousarray(motion, dtype=float))
+    def energy_forms(self, motions) -> np.ndarray:
+        """:meth:`products` of every two of a few ``motions`` (k x n x 6): k x k x m x 6."""
+        motions = np.ascontiguousarray(motions, dtype=float)
+        return _energy_forms(self.struts, self.axes, motions)
 
     def spread(self, force, twist, first, second, struts=None) -> np.ndarray:
         """The transpose of :meth:`strains`: the forces and moments at the ends of the struts
@@ -446,20 +446,28 @@ def _strain(u, i, j, e, out):
 
 
 @njit(cache=True, nogil=True)
-def _energies(struts, axes, motion):
-    out = np.empty((len(struts), 6))
-    a = np.empty(11)
-    for s in range(len(struts)):
-        _strain(motion, struts[s, 0], struts[s, 1], axes[s], a)
-        out[s, 0], out[s, 1] = a[0] * a[0], a[1] * a[1]
-        dd = dt = near = far = 0.0
-        for q in range(3):
-            d, t1, t2 = a[2 + q], a[5 + q], a[8 + q]
-            dd += d * d
-            dt += d * (t1 + t2)
-            near += t1 * t1 + t2 * t2
-            far += t1 * t2
-        out[s, 2], out[s, 3], out[s, 4], out[s, 5] = dd, -2.0 * dt, near, 2.0 * far
+def _energy_forms(struts, axes, motions):
+    k, m = len(motions), len(struts)
+    out = np.empty((k, k, m, 6))
+    a = np.empty((k, 11))
+    for s in range(m):
+        for p in range(k):
+            _strain(motions[p], struts[s, 0], struts[s, 1], axes[s], a[p])
+        for p in range(k):
+            for r in range(p + 1):
+                dd = dt = near = far = 0.0
+                for q in range(3):
+                    d, t1, t2 = a[p, 2 + q], a[p, 5 + q], a[p, 8 + q]
+                    e, u1, u2 = a[r, 2 + q], a[r, 5 + q], a[r, 8 + q]
+                    dd += d * e
+                    dt += d * (u1 + u2) + e * (t1 + t2)
+                    near += t1 * u1 + t2 * u2
+                    far += t1 * u2 + t2 * u1
+                out[p, r, s, 0] = a[p, 0] * a[r, 0]
+                out[p, r, s, 1] = a[p, 1] * a[r, 1]
+                out[p, r, s, 2], out[p, r, s, 3] = dd, -dt
+                out[p, r, s, 4], out[p, r, s, 5] = near, far
+                out[r, p, s] = out[p, r, s]
     return out
 
 

@@ -122,7 +122,7 @@ def _tower(seed=0):
 def test_derivatives(component, grouped, monkeypatch):
     """Every limit (stress at both ends of a strut, strut and frame buckling, displacement), in
     the whole frame and in damaged ones, along random directions."""
-    for name, value in (("REACH", 1e3), ("SPARSE", 0.0), ("BAND", 50.0)):
+    for name, value in (("REACH", 1e3), ("SPARSE", 0.0), ("BAND", 50.0), ("MODES", 1000)):
         monkeypatch.setattr(module, name, value)
     frame = _tower()
     limits = Limits(stress=5.0, factor=1.0, displacement=0.05, component=component)
@@ -157,6 +157,21 @@ def test_derivatives(component, grouped, monkeypatch):
         up, down = (flat(*sizing.evaluate(x + s * h * q, hits)) for s in (1, -1))
         slope = ((up - down) / (2 * h))[place]
         np.testing.assert_allclose(rows @ q, slope, rtol=1e-5, atol=2e-5 * abs(slope).max())
+
+
+def test_the_modes_that_a_program_gets(monkeypatch):
+    """Every case that buckles the frame too early, and the nearest of the others."""
+    frame = _tower()
+    few = StrutSizing(frame, Limits(factor=1.0), (0.01, 0.2), ends=None)
+    x = np.full(few.n_groups, 2 * np.log(0.06))
+    monkeypatch.setattr(module, "MODES", 1000)
+    values = sorted(v for _, v, _ in few.evaluate(x, band=1e6)[1][0].modes)
+    assert len(values) == len(frame.whole.force) == 3
+    monkeypatch.setattr(module, "MODES", 1)
+    for k in range(3):
+        few.limits = Limits(factor=(1 + 1e-3) * values[k])
+        found = sorted(v for _, v, _ in few.evaluate(x, band=1e6)[1][0].modes)
+        assert found == pytest.approx(values[: k + 2], rel=1e-5)
 
 
 def test_programming_is_no_heavier_than_the_stress_ratio():

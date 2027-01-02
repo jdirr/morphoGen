@@ -45653,7 +45653,10 @@ stability functions are taken by a complex step, without any loss of digits.
 **Which losses count.** Few of them govern a design. The frame is sized whole, every loss is checked,
 those it does not survive join a working set, and it is sized again, until it survives them all. The
 design returned has passed the exact check of every loss. Each state keeps the response to the few
-load cases that its limits can need.
+load cases that its limits can need: for buckling, all those that buckle the frame too early and the
+four nearest to it. To find these four, the mode of one case stands for the others: the factor at which
+the frame resists it no longer, under the forces of another case, bounds that case from above, and
+orders them without a factorization.
 
 **Checks.** The three-bar truss; the lightest determinate truss for a displacement,
 $(\sum|N|L)^2/(PE\delta)$; columns sized by the buckling of the frame and by the strut's own load; all

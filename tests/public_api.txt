@@ -6564,6 +6564,7 @@ morphogen.lattices.damage.LoadedFrame.flexibility(self, rows)
 morphogen.lattices.damage.LoadedFrame.lengths
 morphogen.lattices.damage.LoadedFrame.mass(self)
 morphogen.lattices.damage.LoadedFrame.mechanisms(self, state=None)
+morphogen.lattices.damage.LoadedFrame.mode_factor(self, force, motion, state=None)
 morphogen.lattices.damage.LoadedFrame.n_cases
 morphogen.lattices.damage.LoadedFrame.n_joints
 morphogen.lattices.damage.LoadedFrame.resized(self, radii)
@@ -6810,6 +6811,7 @@ morphogen.lattices.sizing.DAMPING
 morphogen.lattices.sizing.FEEDBACK
 morphogen.lattices.sizing.GROWTH
 morphogen.lattices.sizing.METHODS
+morphogen.lattices.sizing.MODES
 morphogen.lattices.sizing.PATIENCE
 morphogen.lattices.sizing.PENALTY
 morphogen.lattices.sizing.PIECES
@@ -6838,7 +6840,7 @@ morphogen.lattices.stability.StrutAssembly(nodes, struts, free)
 morphogen.lattices.stability.StrutAssembly.band(self, terms, keep=None, held=None)
 morphogen.lattices.stability.StrutAssembly.blocks(self, terms, struts=None)
 morphogen.lattices.stability.StrutAssembly.end_forces(self, terms, motion)
-morphogen.lattices.stability.StrutAssembly.energies(self, motion)
+morphogen.lattices.stability.StrutAssembly.energy_forms(self, motions)
 morphogen.lattices.stability.StrutAssembly.factorize(self, terms, keep=None, held=None)
 morphogen.lattices.stability.StrutAssembly.gather(self, ends)
 morphogen.lattices.stability.StrutAssembly.loads(self, forces)

@@ -152,6 +152,9 @@ def test_energies_and_forces_are_those_of_the_matrix():
     x, y = rng.normal(size=(2, a.size))
     u, v = a.motion(x), a.motion(y)
     assert np.sum(a.products(u, v) * terms) == pytest.approx(x @ k @ y)
+    forms = a.energy_forms(np.array([u, v]))
+    for i, j in itertools.product(range(2), repeat=2):
+        np.testing.assert_allclose(forms[i, j], a.products((u, v)[i], (u, v)[j]), rtol=1e-12)
     np.testing.assert_allclose(a.loads(a.resisting(terms, u)), k @ x, rtol=1e-10)
     factors = a.factorize(terms)
     np.testing.assert_allclose(factors.solve(k @ np.c_[x, y]), np.c_[x, y], rtol=1e-7)
@@ -224,6 +227,41 @@ def test_groups_of_cases_give_the_verdict_of_each():
 
 
 # -- the load cases ------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("sigma", [0.0, 0.12])
+def test_critical_modes(sigma):
+    """The critical factor of a case with its mode, from any guess or from the mode of another
+    case, is that of the bisection, whole and damaged; so for a regular tower, whose modes come
+    in pairs. The frame resists the mode no longer, and any other motion longer than it."""
+    frame, root = _tower(3, shape=(2, 2, 4), sigma=sigma)
+    if sigma == 0.0:
+        frame = StrutFrame(frame.nodes, frame.struts, 0.06, 1000.0, 0.3, 1.0)
+    f = _loads(frame, root, cases=3, size=2e-5)
+    f[:, :, 2] -= 1e-3
+    model = LoadedFrame(frame, root, f)
+    start = None
+    for state in (None, model.damaged(joint_hits(model)[2])):
+        response = model.respond(state)
+        for c, n in enumerate(response.force):
+            one = type(response)(*(v[[c] * len(v)] for v in (  # (every case this one)
+                response.motion, response.force, response.torque, response.moment,
+                response.stress)))  # fmt: skip
+            value, _ = model.critical_factor(one, state, tolerance=1e-8)
+            found = [model.buckling_pair(n, k * value, state) for k in (0.5, 0.999999, 1.2, 9)]
+            if start is not None:
+                found.append(model.buckling_pair(n, value, state, start=start))
+            for factor, mode in found:
+                assert factor == pytest.approx(value, rel=1.5e-6)
+                assert model.mode_factor(n, mode, state) == pytest.approx(factor, rel=2e-6)
+                terms = [model.strut_terms(k * n) for k in (factor, 0.0)]
+                keep = None if state is None else state.kept
+                left = [model.assembly.resisting(t, mode, keep)[~root] for t in terms]
+                left = [np.abs(v).max() for v in left]  # (the foot holds what it must)
+                assert left[0] < 1e-4 * left[1]
+            start = found[0][1]
+            other = np.where(root[:, None], 0.0, np.random.default_rng(c).normal(size=start.shape))
+            assert model.mode_factor(n, other, state) > value
 
 
 def test_cases_inside_the_hull_change_nothing():

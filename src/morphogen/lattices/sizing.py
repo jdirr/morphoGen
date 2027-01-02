@@ -101,6 +101,9 @@ GROWTH = 1.7
 REACH = 3.0
 #: The load cases, the worst first, whose limits are linearized for each strut
 PIECES = 2
+#: The load cases nearest to buckling the frame, besides those that do, that are linearized in
+#: each of its states
+MODES = 4
 #: The derivatives below this fraction of the largest of their limit are left out of the matrix
 #: of a linear program: what they add up to is fed back to it, this many times
 SPARSE, FEEDBACK = 1e-3, 1
@@ -264,12 +267,28 @@ class StrutSizing:
         return u if state is None else np.where(state.lost[self.joints], 0.0, u)
 
     def _modes(self, design, state, response, band) -> list:
-        required = self.limits.factor
-        out = []
-        for c in design.unstable_cases(response.force, band * required, state):
-            start = out[-1][2] if out else None  # (the cases of a state buckle it much alike)
-            value, mode = design.buckling_pair(response.force[c], required, state, start=start)
-            out.append((int(c), value, mode))
+        """The critical modes of a state (the case, its factor, the mode): of every case that
+        misses the required factor, and of the :data:`MODES` nearest to it below ``band``
+        times this factor."""
+        required, force = self.limits.factor, response.force
+        out: list = []
+
+        def add(cases):
+            for c in cases:
+                start = out[-1][2] if out else None  # (the cases of a state buckle it alike)
+                out.append((int(c), *design.buckling_pair(force[c], required, state, start=start)))
+
+        missed = design.unstable_cases(force, required, state)
+        add(missed)
+        rest = np.setdiff1d(np.arange(len(force)), missed)
+        near = design.unstable_cases(force, band * required, state, among=rest)
+        if len(near) > MODES:
+            if not out:
+                add(near[:1])
+                near = near[1:]
+            above = [design.mode_factor(force[c], out[-1][2], state) for c in near]
+            near = near[np.argsort(above, kind="stable")[:MODES]]
+        add(near)
         return out
 
     def missed(self, states) -> tuple[float, float]:
