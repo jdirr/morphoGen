@@ -1992,3 +1992,24 @@ def test_phases_alone_and_together(tmp_path):
     assert values["phase_interaction.E1_gain"] > 0
     with pytest.raises(AssertionError, match="phases alone"):
         _run(session, "tensors", {**params, "method": "xfem"})
+
+
+def test_interfaces_of_the_tensors(tmp_path):
+    """Layers that slide, in the tool of the linear tensors: no shear across them, the modulus
+    of the bonded layers along their normal."""
+    session = api.Session(tmp_path)
+    config = {"type": "random_laminate", "axis": 2, "thickness": 0.5, "spacing": 0.5}
+    model = model_from_config(config)
+    micro = model.generate(Domain(size=1.0, periodic=True), derive_seed(1, 0))
+    key, _ = session.folder()
+    session.add(key, "morphology", "layers", micro=micro, seed=1, model=model.to_config(),
+                domain={"size": 1.0, "periodic": True},
+                phases={"0": "void", "1": "solid"})  # fmt: skip
+    params = {"source": key, "method": "fe", "element_size": 0.5, "tensors": ["stiffness"],
+              "materials": {"0": {"young": 1.0, "poisson": 0.3},
+                            "1": {"young": 10.0, "poisson": 0.2}}}  # fmt: skip
+    bonded = _run(session, "tensors", params)["values"]
+    sliding = {**params, "interface": "springs", "interface_tangential": 0.0}
+    found = _run(session, "tensors", sliding)["values"]
+    assert found["stiffness.E3"] == pytest.approx(bonded["stiffness.E3"], rel=1e-3)
+    assert found["stiffness.G23"] < 1e-4 * bonded["stiffness.G23"]

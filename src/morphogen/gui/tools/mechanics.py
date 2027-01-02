@@ -3356,6 +3356,43 @@ CRYSTALS = (
                 ("subc", "static (SUBC)"),
             ),
         ),
+        Field(
+            "interface",
+            "choice",
+            "bonded",
+            label="interfaces of the phases",
+            when={"method": "fe"},
+            choices=(
+                ("bonded", "bonded"),
+                ("springs", "tied by springs, sliding, or with a contact resistance"),
+            ),
+        ),
+        Field(
+            "interface_normal",
+            "float",
+            label="normal stiffness",
+            unit="stress per length",
+            when={"method": "fe", "interface": "springs"},
+            doc="of the interfaces, per area (blank: no opening); that of a soft layer, its "
+            "modulus over its thickness",
+        ),
+        Field(
+            "interface_tangential",
+            "float",
+            label="tangential stiffness",
+            unit="stress per length",
+            when={"method": "fe", "interface": "springs"},
+            doc="per area (blank: no slip; 0: the phases slide without friction)",
+        ),
+        Field(
+            "interface_resistance",
+            "float",
+            0.0,
+            label="contact resistance",
+            unit="length per conductivity",
+            when={"method": "fe", "interface": "springs"},
+            doc="to the heat that goes through the interfaces (0: none)",
+        ),
     ],
     order=6,
     menu="Linear elasticity",
@@ -3454,6 +3491,11 @@ def linear_tensors(p: dict, ctx) -> dict:
         if len(absent) == 1:  # the pores, left out of the mesh
             fractions[absent[0]] = max(0.0, 1.0 - sum(fractions.values()))
         info = {"elements": sample.n_elements, "nodes": sample.n_nodes}
+        if p.get("interface") == "springs":
+            from morphogen.homogenization.interfaces import INTERFACE_KEYS
+
+            law = {key: p.get(f"interface_{key}") for key in INTERFACE_KEYS}
+            extra_args["interfaces"] = {k: v for k, v in law.items() if v is not None}
     elif p["method"] == "plane":
         from morphogen.mesh.triangles import plane_mesh
 

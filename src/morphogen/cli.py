@@ -1097,6 +1097,29 @@ def _interface_options(text: str) -> dict:
     return out
 
 
+def _imperfect_interfaces(texts) -> dict | None:
+    """The interfaces of ``--imperfect``: ``KEY:VALUE`` pairs separated by commas
+    (``normal:2000,tangential:200``), or those of pairs of phases (``0-1=resistance:1e-3``)."""
+    out: dict = {}
+    for text in texts or ():
+        pair, sep, rest = text.partition("=")
+        values = {}
+        for item in (rest if sep else text).split(","):
+            key, colon, value = item.partition(":")
+            try:
+                values[key.strip()] = float(value)
+            except ValueError:
+                colon = ""
+            if not colon:
+                raise ValueError(f"--imperfect {text!r}: KEY:NUMBER pairs separated by commas, "
+                                 "after the pair of phases if any (0-1=...)")  # fmt: skip
+        if not sep and len(texts) > 1:
+            raise ValueError("--imperfect: once for all the phases, or once for each pair "
+                             "(0-1=...)")  # fmt: skip
+        out = out | {pair.strip(): values} if sep else values
+    return out or None
+
+
 def _nonlinear_options(args) -> dict | None:
     """The options of the loading paths of ``morphogen homogenize``: finite strains
     (``--finite``), the contact of the walls of the pores (``--contact [MU]``) and the
@@ -1170,6 +1193,7 @@ def cmd_homogenize(args) -> int:
         frequencies=args.frequencies,
         wavelengths=args.wavelengths,
         fluid_bulk_modulus=args.fluid_bulk_modulus,
+        interfaces=_imperfect_interfaces(args.imperfect),
         **grains,
     )
     if isinstance(sample, TetMesh):
@@ -5402,6 +5426,15 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="+",
         type=float,
         help="wavelengths of the effective refractive index (refractive_index)",
+    )
+    p.add_argument(
+        "--imperfect",
+        action="append",
+        metavar="[I-J=]KEY:VALUE,...",
+        help="the phases of a mesh are not bonded in the linear properties: the normal and "
+        "tangential stiffnesses of their interfaces per area (normal:2000,tangential:200; "
+        "tangential:0, they slide) and the resistance to the transports (resistance:1e-3); "
+        "once for each pair of phases (0-1=normal:2000), or for all",
     )
     p.add_argument(
         "--fluid-bulk-modulus",

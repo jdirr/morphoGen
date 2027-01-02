@@ -160,6 +160,10 @@ PHYSICS = {
     **dict.fromkeys(FLOW, "flow"),
     **dict.fromkeys(PLATES, "plate"),
 }
+#: The properties of phases tied by imperfect ``interfaces``
+#: (:mod:`morphogen.homogenization.interfaces`): the linear elastic and transport ones
+IMPERFECT = (*PLANE_PROPERTIES, *INTERACTION,
+             *(name for names in TRANSPORT_PROPERTIES.values() for name in names))  # fmt: skip
 
 
 def bulk_isotropy(tensor) -> float:
@@ -467,6 +471,7 @@ def make_problem(
     device: str = "cpu",
     integration: str | None = None,
     plane: str | None = None,
+    interfaces=None,
 ):
     """Boundary-value problem of a sample for ``physics`` 'elastic', 'thermal' or another
     transport phenomenon of a scalar potential (:data:`~morphogen.homogenization.materials.
@@ -491,6 +496,10 @@ def make_problem(
     fluctuation free, the structure in space) or ``"strain"`` (plane strain) for its
     elastic problems.
 
+    ``interfaces`` (a tetrahedral mesh): the phases are tied by springs, slide, or are kept apart
+    by a contact resistance along their interfaces (:class:`~morphogen.homogenization.
+    interfaces.Interface`, a mapping of its parameters, or of pairs of phases to them).
+
     Crystals (anisotropic materials) are turned by the orientation of their grain: the
     grains and orientations of a polycrystal mesh (``mesh.cell``, ``mesh.orientations``),
     or, for a voxel image, ``grains`` (image or array of grain labels, e.g.
@@ -499,6 +508,9 @@ def make_problem(
     elastic = not transport_physics(physics)
     if plane is not None and not isinstance(sample, TriMesh):
         raise ValueError("plane: the hypothesis of the elastic problems of a mesh of the plane")
+    if interfaces is not None and (not isinstance(sample, TetMesh) or solver == "fenicsx"):
+        raise ValueError("interfaces: those of the phases of a tetrahedral mesh, solved by the "
+                         "finite elements of morphoGen")  # fmt: skip
     if isinstance(sample, TriMesh):
         if grains is not None or orientations is not None:
             raise ValueError("a mesh carries its own grains and orientations (mesh.cell)")
@@ -538,6 +550,14 @@ def make_problem(
         options = {"integration": integration_of(integration)} if elastic else {}
         if solver == "fenicsx":
             options = {}
+        if interfaces is not None:
+            from morphogen.homogenization.interfaces import (
+                InterfaceElasticProblem,
+                InterfaceThermalProblem,
+            )
+
+            cls = InterfaceElasticProblem if elastic else InterfaceThermalProblem
+            options["interfaces"] = interfaces
         return cls(
             sample, materials, bc, solver=solver, tol=tol, maxiter=maxiter, physics=physics,
             **options,
@@ -602,6 +622,7 @@ def homogenize(
     crack_energy: dict | None = None,
     crack_front: dict | None = None,
     crack_onset: dict | None = None,
+    interfaces=None,
 ) -> dict[str, Apparent | Response | PathResult | dict]:
     """Apparent properties of ``sample`` for every pair (property, boundary condition).
 
@@ -758,6 +779,13 @@ def homogenize(
     composite (:mod:`morphogen.homogenization.interaction`): its stiffness (``tensor``), the
     ``sum`` of those of the phases ``alone``, and along each axis the Young's modulus ``E1``, that
     of each phase (``E1_<phase>``), their sum ``E1_sum`` and the gain ``E1_gain`` on it (%).
+
+    ``interfaces`` (a tetrahedral mesh; the linear properties of elasticity and of the
+    transport phenomena, and the ``loadings``): the phases are not bonded but tied by springs,
+    sliding, or kept apart by a contact resistance (:mod:`morphogen.homogenization.interfaces`):
+    an :class:`~morphogen.homogenization.interfaces.Interface`, a mapping of its parameters
+    ``normal``, ``tangential`` and ``resistance``, or of pairs of phases to them. Interfaces
+    that break along the ``paths`` are those of ``nonlinear["interfaces"]``.
     Two phases that are not void at least, under ``periodic`` and ``kubc`` conditions.
 
     A triangular mesh of the plane (:class:`~morphogen.mesh.triangles.TriMesh`) is solved
@@ -836,6 +864,15 @@ def homogenize(
     if unknown:
         raise ValueError(f"unknown properties {unknown}; available: {list(PHYSICS)}")
     bc_names = [boundary_condition(b) for b in bcs]
+    if interfaces is not None:
+        from morphogen.homogenization.interfaces import interface_laws
+
+        interfaces = interface_laws(interfaces)
+        other = [p for p in props if p not in IMPERFECT]
+        if other or named_paths:
+            raise ValueError(f"interfaces: the linear properties {sorted(IMPERFECT)}, not "
+                             f"{other or 'the loading paths'} (the interfaces that break along "
+                             "them: nonlinear['interfaces'])")  # fmt: skip
     if plane is not None and plane not in PLANES:
         raise ValueError(f"plane: one of {PLANES}")
     if isinstance(sample, TriMesh):
@@ -896,6 +933,8 @@ def homogenize(
             )
     out: dict = {}
     options = {"solver": solver, "tol": tol, "maxiter": maxiter}
+    if interfaces is not None:
+        options["interfaces"] = interfaces
     if grains is not None or orientations is not None:
         options.update(grains=grains, orientations=orientations)
     if isinstance(sample, VoxelImage):

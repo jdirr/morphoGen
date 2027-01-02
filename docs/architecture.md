@@ -229,6 +229,7 @@ src/morphogen/
     packed_beds.py    flow through packed beds: permeability, channelling, extraction
     bounds.py         bounds of effective properties
     interaction.py    the phases of a composite alone, their sum and the bonded composite
+    interfaces.py     phases tied by springs, sliding, or kept apart by a contact resistance
     ...               one module per further physics: waves, plates, flow, acoustics...
   fracture/           cohesive zones, cracks in 3D, phase field, debonding, sections in bending,
                       the toughness of composites (least energy, fronts), the onset of cracks

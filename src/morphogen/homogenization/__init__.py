@@ -63,8 +63,9 @@ of the porous alloy (:mod:`morphogen.homogenization.pore_fatigue`: Murakami, El 
 The largest stress of each point of a cell over all the macroscopic loadings is an
 eigenvalue (:func:`worst_stress`). The phases of a composite alone, their sum and the bonded
 composite tell what they give each other, and how much of it a test shows
-(:func:`phase_interaction`). The moduli of whole lists of pixelated cells come at once
-from their quadrants (:func:`pixel_moduli`).
+(:func:`phase_interaction`). The phases may be tied by springs rather than bonded, slide on each
+other, or be kept apart by a contact resistance (:class:`Interface`). The moduli of whole lists
+of pixelated cells come at once from their quadrants (:func:`pixel_moduli`).
 The slip of a cycle ranks the grains of a polycrystal by fatigue indicator parameters, whose
 highest values follow the laws of extremes
 (:mod:`morphogen.homogenization.fatigue_indicators`). The elastic stress of each grain of a
@@ -183,6 +184,7 @@ from morphogen.homogenization.guaranteed import (
     inner_outer,
 )
 from morphogen.homogenization.interaction import PhaseInteraction, Placement, phase_interaction
+from morphogen.homogenization.interfaces import Interface
 from morphogen.homogenization.laws import (
     Damage,
     Hyperelasticity,
@@ -294,6 +296,7 @@ __all__ = [
     "FrameLimitAnalysis",
     "GrainFields",
     "Hyperelasticity",
+    "Interface",
     "LevelSetSample",
     "LimitAnalysis",
     "LimitCell",

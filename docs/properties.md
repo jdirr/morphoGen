@@ -456,6 +456,35 @@ results `phase_interaction.E1`, `.E1_sum` and `.E1_gain` (and along the axes 2 a
 statistics of volume elements like the others; on the command line, `morphogen homogenize ...
 --property phase_interaction`; in the interface, the tool of the linear tensors.
 
+## Phases that are not bonded
+
+Between the phases apart and the perfect bond, an interface gives some of the stiffness: a soft
+or porous layer, phases that slide, a contact that resists heat. `Interface` ties the phases of a
+conforming mesh by springs, of a stiffness per area along the normal and the tangents of their
+interface, or keeps them apart by a contact resistance ([theory](theory.md) §473):
+
+```python
+from morphogen.homogenization import Interface, Material, homogenize
+from morphogen.mesh.conforming import conforming_mesh
+
+mesh = conforming_mesh(sheet.generate(mg.Domain.cube(6.0, periodic=True)), size=1.2, order=2)
+poor = Material(young=9.4, poisson=0.48)  # a layer ten times softer than the filler
+for law in (Interface(), Interface.layer(0.1, poor), Interface(tangential=0.0)):
+    found = homogenize(mesh, laws, properties=["stiffness"], interfaces=law)
+    print(found["stiffness.periodic"]["E1"])  # MPa: bonded 502; the layer, 447; sliding, 440
+```
+
+(the composite of the previous section). Infinite stiffnesses, the default, let nothing move;
+`tangential=0` lets the phases slide; `resistance` is that of the heat, the current or the
+diffusion, a length over a conductivity. A mapping of pairs of phases gives each interface its
+law: `interfaces={"0-1": {"normal": 2000.0}, "0-2": {"resistance": 1e-3}}`, as in a
+configuration (`homogenization: interfaces:`); on the command line, `--imperfect
+0-1=normal:2000,tangential:200`; in the interface, the tool of the linear tensors. It serves the
+moduli and the tensors of elasticity, of thermal expansion and of the transports, and
+`phase_interaction`, on meshes and not on voxel images. The springs resist opening and closing
+alike: interfaces that open, touch, rub and break along a loading path are
+those of [another tool](fracture.md#interfaces-that-debond).
+
 ## The periodic element of a cell of any shape
 
 The periodic element has the macroscopic strain, or its dual stress, among the degrees
