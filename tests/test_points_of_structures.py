@@ -140,3 +140,77 @@ def test_the_error_told_by_the_solver_cg():
         np.testing.assert_allclose(found, factors, rtol=1e-6)
 
 
+def test_the_sets_of_long_names_in_the_files(tmp_path):
+    """Names that agree in their first letters, longer than those of the other codes: a set each."""
+    part = brick_part((6.0, 2.0, 2.0), (3, 1, 1), order=1)
+    first, second = "the reaction wheel of the axis 1", "the reaction wheel of the axis 2"
+    left, right = {"plane": {"x": "min"}}, {"plane": {"x": "max"}}
+    problem = StructuralProblem(part, ALUMINIUM, [
+        displacement(left, [0, 0, 0], name="the displacement of clamp 1"),
+        displacement(right, {"z": 0.5}, name="the displacement of clamp 2"),
+        mass({"plane": {"y": "max"}}, 5e-5, [3, 4, 1], name=first),
+        mass({"plane": {"y": "min"}}, 5e-6, [3, -2, 1], name=second)])  # fmt: skip
+    text = write_calculix(tmp_path / "part.inp", problem, modes=2).read_text().splitlines()
+    weights = {line.split("=")[1]: float(text[k + 1]) for k, line in enumerate(text)
+               if line.startswith("*MASS, ELSET")}  # fmt: skip
+    assert sorted(weights.values()) == [5e-6, 5e-5]
+    assert sum(line.startswith("*ELEMENT, TYPE=MASS") for line in text) == 2
+    static = StructuralProblem(part, ALUMINIUM, problem.conditions[:2])
+    text = write_calculix(tmp_path / "static.inp", static).read_text().splitlines()
+    sets = [line.split("=")[1] for line in text if line.startswith("*NSET")]
+    assert len(set(sets)) == len(sets) == 4
+    held = text[text.index("*BOUNDARY") + 1 :][:4]
+    assert [float(line.split(",")[-1]) for line in held] == [0.0, 0.0, 0.0, 0.5]
+    assert [line.split(",")[0] for line in held] == sets
+    files = write_code_aster(tmp_path / "aster", static)
+    comm = next(p for p in (tmp_path / "aster").glob("*.comm")).read_text()
+    assert files and comm.count("DZ=0.5") == 1 and comm.count("GROUP_NO=") == 2 * 4
+
+
+def test_the_sets_of_the_files_bear_each_their_own_name(tmp_path):
+    """Where the number of a condition makes the name of another one of it, where a name is that of
+    the set of a solid, or that of a component held; names that no other bears stay as they are."""
+    part = brick_part((6.0, 2.0, 2.0), (3, 1, 1), order=1)
+    left, right, top = {"plane": {"x": "min"}}, {"plane": {"x": "max"}}, {"plane": {"z": "max"}}
+    problem = StructuralProblem(part, ALUMINIUM, [
+        displacement(left, [0, 0, 0], name="clamp 2"),
+        displacement(right, {"z": 0.1}, name="Clamp"),
+        displacement({"point": [6, 0, 0]}, {"y": 0.2}, name="clamp"),
+        displacement(top, {"y": 0}, name="guide")])  # fmt: skip
+    text = write_calculix(tmp_path / "held.inp", problem).read_text().splitlines()
+    sets = [line.split("=")[1] for line in text if line.startswith("*NSET")]
+    assert len(set(sets)) == len(sets) == 6 and "GUIDE_Y" in sets
+    held = [line.split(", ") for line in text[text.index("*BOUNDARY") + 1 :][:6]]
+    assert [name for name, *_ in held] == sets
+    assert [float(value) for *_, value in held] == [0, 0, 0, 0.1, 0.2, 0]
+    carried = StructuralProblem(part, ALUMINIUM, [
+        fixed(left, name="clamp"), mass(right, 1e-6, [8, 1, 1], name="solid 1")])  # fmt: skip
+    text = write_calculix(tmp_path / "mass.inp", carried, modes=2).read_text().splitlines()
+    assert text.count("*ELSET, ELSET=SOLID_1") == 1
+    assert [line for line in text if line.startswith("*MASS")] == ["*MASS, ELSET=SOLID_1_2"]
+
+    def groups(folder, conditions):
+        problem = StructuralProblem(part, ALUMINIUM, conditions)
+        out, name = {}, None
+        for path in write_code_aster(folder, problem):
+            for line in path.read_text().splitlines() if path.suffix == ".mail" else []:
+                if line.startswith("GROUP_"):
+                    kind, name = line.split()[0], line.split("NOM=")[1].split()[0]
+                    assert (kind, name) not in out
+                    out[kind, name] = 0
+                elif line.startswith("FINSF"):
+                    name = None
+                elif name is not None:
+                    out[kind, name] += len(line.split())
+        return out
+
+    found = groups(tmp_path / "a", [fixed(left, name="clamp"), pressure(top, 1, name="solid 1")])
+    assert found["GROUP_MA", "SOLID_1"] == part.mesh.n_elements == 18
+    assert found["GROUP_MA", "SOLID_1_2"] == 6
+    found = groups(tmp_path / "b", [
+        fixed(left, name="clamp"), force({"point": [6, 2, 2]}, [0, 0, 1], name="clamp x"),
+        pressure(top, 1.0, name="pression intérieure")])  # fmt: skip
+    nodes = {name: n for (kind, name), n in found.items() if kind == "GROUP_NO"}
+    assert sorted(nodes.values()) == [1, 4, 4, 4]
+
+

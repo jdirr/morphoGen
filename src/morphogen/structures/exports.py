@@ -89,6 +89,10 @@ SOLVERS = ("abaqus", "calculix", "code_aster")
 #: largest term), and of one counted as isotropic
 ORTHOTROPIC = 1e-6
 ISOTROPIC = 1e-6
+#: The names of the sets that the files make for themselves
+OWN_SETS = re.compile(r"ALL_NODES|ALL_ELEMENTS|SOLID_\d+|GRAIN_\d+_\d+")
+#: What they add at the end of the name of a condition: a component held, a side of its faces
+ENDS = ("_X", "_Y", "_Z", "_S1", "_S2", "_S3", "_S4")
 
 
 def _problem(source):
@@ -203,9 +207,34 @@ def _write_xdmf(path: Path, mesh, point: dict, cell: dict) -> Path:
 # -- the sets of the conditions -------------------------------------------------------------------
 
 
-def _held(problem) -> list[tuple[str, int, float, np.ndarray]]:
-    """The prescribed displacements as (name, component, value, nodes): per condition and
-    component, the nodes whose degree of freedom it holds last."""
+def _names(problem, width: int = 24) -> dict[str, str]:
+    """The name of the set of each condition by its label (:func:`_name`), with a number at its
+    end, that of the condition or the next one free, where it is that of a set of the file, of
+    another condition, or one that the file makes of it (:data:`ENDS`)."""
+    names = {c.label: _name(c.label, width) for c in problem.conditions}
+
+    def taken(name: str, others) -> bool:
+        ends = {name + end for end in ENDS}
+        return OWN_SETS.fullmatch(name) is not None or any(
+            name == other or other in ends or name in {other + end for end in ENDS}
+            for other in others
+        )
+
+    out: dict = {}
+    for k, (label, name) in enumerate(names.items(), start=1):
+        others = [*out.values(), *(other for key, other in names.items() if key != label)]
+        full = name
+        while taken(name, others):
+            name, k = f"{full[: width - 1 - len(str(k))]}_{k}", k + 1
+        out[label] = name
+    return out
+
+
+def _held(problem, width: int = 24) -> list[tuple[str, str, int, float, np.ndarray]]:
+    """The prescribed displacements as (label, name of the set, component, value, nodes): per
+    condition and component, the nodes whose degree of freedom it holds last. ``width``: the
+    length of the names, without their ``_X``."""
+    names = _names(problem, width)
     values, held_by = problem.prescribed()
     owner = np.full(problem.n_dofs, -1, dtype=np.int64)
     labels = list(held_by)
@@ -217,7 +246,9 @@ def _held(problem) -> list[tuple[str, int, float, np.ndarray]]:
         for c in range(3):
             own = np.unique(dofs[dofs % 3 == c])
             if len(own):
-                out.append((label, c, float(values[own[0]]), own // 3))
+                out.append(
+                    (label, f"{names[label]}_{'XYZ'[c]}", c, float(values[own[0]]), own // 3)
+                )
     return out
 
 
@@ -256,7 +287,7 @@ def _mass_elements(out, problem) -> None:
     carried = problem.carried()
     if not carried:
         return
-    mesh, node = problem.mesh, problem.mesh.n_nodes
+    mesh, node, names = problem.mesh, problem.mesh.n_nodes, _names(problem)
     sets, motion = [], {}  # the faces that bear the masses, and the nodes of their motions
     for c, link in carried:
         out.write(f"** {c.label}: a mass carried, joined to its faces without stiffness\n")
@@ -270,7 +301,7 @@ def _mass_elements(out, problem) -> None:
             for own in motion[same[0]]:
                 out.write("*NODE\n" + f"{own}, "
                           + ", ".join(f"{v:.13g}" for v in link.centre) + "\n")  # fmt: skip
-        node, name = node + 1, _name(c.label)
+        node, name = node + 1, names[c.label]
         out.write(f"*NODE\n{node}, " + ", ".join(f"{v:.13g}" for v in link.point) + "\n")
         out.write(f"*ELEMENT, TYPE=MASS, ELSET={name}\n{mesh.n_elements + node}, {node}\n")
         out.write(f"*MASS, ELSET={name}\n{c.value:.13g}\n")
@@ -316,8 +347,7 @@ def _mass_elements(out, problem) -> None:
 
 def _held_lines(held) -> str:
     """The prescribed displacements (:func:`_held`) as ``*BOUNDARY``."""
-    lines = [f"{_name(label)}_{'XYZ'[c]}, {c + 1}, {c + 1}, {value:.13g}\n"
-             for label, c, value, _ in held]  # fmt: skip
+    lines = [f"{name}, {c + 1}, {c + 1}, {value:.13g}\n" for _, name, c, value, _ in held]
     return "*BOUNDARY\n" + "".join(lines) if lines else ""
 
 
@@ -366,11 +396,12 @@ def write_abaqus(path, source, *, flavour: str = "abaqus", modes: int | None = N
             if len(own):
                 out.write(f"*ELSET, ELSET={group}\n")
                 out.write(_lines(own + 1))
-        for label, c, _, nodes in _held(problem):
-            out.write(f"*NSET, NSET={_name(label)}_{'XYZ'[c]}\n")
+        for _, name, _, _, nodes in _held(problem):
+            out.write(f"*NSET, NSET={name}\n")
             out.write(_lines(nodes + 1))
+        names = _names(problem, 70)
         for label, (elements, sides) in _surfaces(problem).items():
-            name = _name(label, 70)
+            name = names[label]
             for side in range(4):
                 own = elements[sides == side]
                 if len(own):
@@ -401,7 +432,7 @@ def write_abaqus(path, source, *, flavour: str = "abaqus", modes: int | None = N
                       f"ALL_NODES, {problem.reference:.13g}\n")  # fmt: skip
         if modes is not None:
             _mass_elements(out, problem)
-            held = [(label, c, 0.0, nodes) for label, c, _, nodes in _held(problem)]
+            held = [(label, name, c, 0.0, nodes) for label, name, c, _, nodes in _held(problem)]
             out.write(f"*STEP\n*FREQUENCY\n{int(modes)}\n{_held_lines(held)}")
             out.write("*OUTPUT, FIELD\n*NODE OUTPUT\nU\n*END STEP\n" if flavour == "abaqus"
                       else "*NODE FILE\nU\n*END STEP\n")  # fmt: skip
@@ -440,8 +471,8 @@ def write_abaqus(path, source, *, flavour: str = "abaqus", modes: int | None = N
             out.write("*OUTPUT, FIELD\n*NODE OUTPUT\nU, RF\n*ELEMENT OUTPUT\nS, E\n")
         else:
             out.write("*NODE FILE\nU, RF\n*EL FILE\nS, E\n")
-        for label, c, _, _ in held:  # the reactions of each held set, summed
-            out.write(f"*NODE PRINT, NSET={_name(label)}_{'XYZ'[c]}, TOTALS=ONLY\nRF\n")
+        for _, name, _, _, _ in held:  # the reactions of each held set, summed
+            out.write(f"*NODE PRINT, NSET={name}, TOTALS=ONLY\nRF\n")
         out.write("*END STEP\n")
     return path
 
@@ -579,7 +610,7 @@ def solve_with_calculix(source, directory, *, name: str = "structure", ccx=None,
 
         check.stress = frd.field("STRESS")[rows][:, list(FRD_TO_VOIGT)]
         check.max_von_mises = float(np.nanmax(von_mises(check.stress)))
-    sets = {f"{_name(label)}_{'XYZ'[c]}": (label, c) for label, c, _, _ in _held(problem)}
+    sets = {name: (label, c) for label, name, c, _, _ in _held(problem)}
     for table in run.dat:
         held = sets.get(table.set.upper())
         if held and table.name.lower().startswith("total force") and table.values.size:
@@ -767,22 +798,22 @@ def write_code_aster(directory, source, *, name: str = "structure", memory: floa
     for k, group in enumerate(solids):
         elements[group] = sections[k][2]
     start = mesh.n_elements
-    surfaces = {}
+    names, surfaces = _names(problem, 22), {}
     for c in problem.conditions:
         if c.kind in ("pressure", "traction", "force") and c.where.point is None:
             mask = c.where.triangles(problem.cad)
-            group = _name(c.label)
+            group = names[c.label]
             faces[group] = problem.cad.faces[mask]
             elements[group] = start + np.arange(int(mask.sum()))
             start += int(mask.sum())
             surfaces[c.label] = (group, mask)
-    held = _held(problem)
-    for label, comp, _, own in held:
-        nodes[f"{_name(label, 22)}_{'XYZ'[comp]}"] = own
+    held = _held(problem, 22)
+    for _, group, _, _, own in held:
+        nodes[group] = own
     points = {}
     for c in problem.conditions:
         if c.kind == "force" and c.where.point is not None:
-            group = _name(c.label)
+            group = names[c.label]
             nodes[group] = c.where.nodes(problem.cad)
             points[c.label] = group
     groups = AsterGroups(faces=faces, elements=elements, nodes=nodes)
@@ -813,8 +844,7 @@ def write_code_aster(directory, source, *, name: str = "structure", memory: floa
     loads = []
     if held:
         impo = []
-        for label, comp, value, _ in held:
-            group = f"{_name(label, 22)}_{'XYZ'[comp]}"
+        for _, group, comp, value, _ in held:
             impo.append(f'_F(GROUP_NO="{group}", D{"XYZ"[comp]}={_number(value)})')
         comm += _call("AFFE_CHAR_MECA", "HELD", ["MODELE=MODEL", f"DDL_IMPO={_factors(impo)}"])
         loads.append("HELD")
@@ -861,8 +891,7 @@ def write_code_aster(directory, source, *, name: str = "structure", memory: floa
     ])  # fmt: skip
     tables = {}
     unit = 81
-    for label, comp, _, _ in held:
-        group = f"{_name(label, 22)}_{'XYZ'[comp]}"
+    for _, group, _, _, _ in held:
         table = f"REAC_{len(tables) + 1}"
         comm += _call("POST_RELEVE_T", table, [
             f'ACTION=_F(INTITULE="{group}", GROUP_NO="{group}", RESULTAT=RESU, '
@@ -878,7 +907,7 @@ def write_code_aster(directory, source, *, name: str = "structure", memory: floa
     ])  # fmt: skip
     comm.append("FIN()")
     comm_file = directory / f"{name}.comm"
-    comm_file.write_text("\n".join(comm) + "\n", encoding="ascii")
+    comm_file.write_text("\n".join(comm) + "\n", encoding="ascii", errors="replace")
     export = [
         f"P time_limit {time_limit:g}",
         f"P memory_limit {memory:g}",

@@ -12508,6 +12508,7 @@ morphogen.structures.exports.CalculixCheck.summary(self)
 morphogen.structures.exports.CalculixModes(run, frequencies, morphogen_frequencies)
 morphogen.structures.exports.CalculixModes.difference
 morphogen.structures.exports.CalculixModes.summary(self)
+morphogen.structures.exports.ENDS
 morphogen.structures.exports.FIELD_FORMATS
 morphogen.structures.exports.ISOTROPIC
 morphogen.structures.exports.ORTHOTROPIC
