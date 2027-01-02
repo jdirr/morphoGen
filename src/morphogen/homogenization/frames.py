@@ -1070,9 +1070,9 @@ class SpaceFrame:
     def buckling(self, strain, modes: int = 6) -> tuple[np.ndarray, np.ndarray]:
         """The lowest ``modes`` positive load factors ``λ`` of the linear buckling of the
         cell under ``λ strain`` and their modes (dofs x modes). A chain of struts alone in
-        its cell turns freely about its axis, and this turn is held. The load of a chain
-        that does not lie in a plane is approximate: it depends on how the turn is held, by
-        tens of percent, as the initial stress is that of the axial forces alone."""
+        its cell turns freely about its axis, and this turn is held. The load of a kinked
+        chain is approximate: it depends on how the turn is held, mostly by a few percent, at
+        worst by tens of percent, as the initial stress is that of the axial forces alone."""
         forces, _ = self.axial_forces(strain)
         ke, kg = self._assemble(forces)
         z = _motions(self, ke, self.complement())

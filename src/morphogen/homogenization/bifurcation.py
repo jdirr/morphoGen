@@ -815,7 +815,9 @@ def post_bifurcation(
     a cell of two primitive cells along some axes by its translations first (by default
     beyond ``DENSE_LIMIT`` dofs); ``patterns``: those of all the irreps present
     (``"all"``, the default without ``bloch``) or of the irreps of the first bifurcation
-    (``"critical"``, the default with it)."""
+    (``"critical"``, the default with it). A chain of struts alone in a cell of space turns
+    freely about its axis, which is not held here: its patterns are often wrong, and its load
+    is that of :meth:`~morphogen.homogenization.frames.SpaceFrame.buckling`."""
     if patterns not in (None, "all", "critical"):
         raise ValueError("post_bifurcation: patterns 'all' or 'critical'")
     if isinstance(sample, (Frame, SpaceFrame)):
