@@ -180,6 +180,24 @@ def test_the_scatter_goes_to_other_volumes_by_the_scaling_law(laws):
     assert laws.reliable_volume([0.1, 20.0], bound, 0.01) == math.inf  # the mean fails
 
 
+@pytest.mark.parametrize("seed", [6, 11])
+def test_the_reliable_volume_is_the_first_one_that_does(seed):
+    """Volumes of 1 and 4, whose exponent is fitted with a large error: the margin of 99 % is
+    held over a range of volumes only, whose lower end is that of a fine grid."""
+    box = {"a": (0.0, 1.0)}
+    x = sample_points(box, 40, seed=seed)
+    v = np.where(np.arange(40) % 2 == 0, 1.0, 4.0)
+    e = np.random.default_rng(seed).standard_normal(40)
+    laws = fit_laws(box, x, {"p": 1.0 + x[:, 0] + 0.2 * v**-0.2 * e}, volumes=v, gamma=None)
+    need = Requirement("p", at_least=1.1)
+    grid = np.geomspace(1e-2, 1e6, 400)
+    bound = np.array([laws.failure([0.5], need, volume=q, confidence=0.99)[0] for q in grid])
+    first = int(np.argmax(bound <= 0.01))
+    assert first > 0 and bound[-1] > 0.01
+    found = laws.reliable_volume([0.5], need, 0.01, confidence=0.99)
+    assert grid[first - 1] <= found <= grid[first]
+
+
 # -- the probability of failure --------------------------------------------------------------
 
 

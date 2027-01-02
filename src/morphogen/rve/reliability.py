@@ -621,21 +621,24 @@ class PropertyLaws:
                         confidence: float | None = None,
                         factor: float = 1e6) -> float:  # fmt: skip
         """The smallest volume whose realizations at ``point`` fail with a probability below
-        ``target`` (``inf`` where none within ``factor`` times the reference does: the mean
-        itself fails, or its error, with ``confidence``; the smallest volume looked at is
-        the reference over ``factor``)."""
+        ``target``, among those from the reference over ``factor`` to ``factor`` times it,
+        sought by 80 equal ratios (``inf`` where none does: the mean itself fails, or its
+        error, with ``confidence``). Larger ones do too, but with ``confidence`` and a fitted
+        ``gamma``, whose error makes the margin grow again away from the volumes realized."""
 
         def excess(logv):
             p = self.failure(point, requirements, volume=self.volume * math.exp(logv),
                              confidence=confidence)[0]  # fmt: skip
             return math.log(max(p, 1e-300)) - math.log(target)
 
-        top = math.log(factor)
-        if excess(top) > 0.0:
+        grid = np.linspace(-math.log(factor), math.log(factor), 81)
+        first = next((i for i, logv in enumerate(grid) if excess(logv) <= 0.0), None)
+        if first is None:
             return math.inf
-        if excess(-top) <= 0.0:
+        if first == 0:
             return self.volume / factor
-        return self.volume * math.exp(optimize.brentq(excess, -top, top, xtol=1e-6))
+        root = optimize.brentq(excess, grid[first - 1], grid[first], xtol=1e-6)
+        return self.volume * math.exp(root)
 
     def extended(self, points, values, volumes=None) -> PropertyLaws:
         """The laws fitted again with more realizations, of ``volumes`` (default: the
