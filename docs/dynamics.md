@@ -82,6 +82,10 @@ that each one takes; the curves are in `result.part_energies`. A run that passes
 has lost more than 1 % of its mass, says so in `result.warnings`. The energies of the phases also say
 which part of a hybrid does the work ([a hybrid against its parts](behaviours.md#a-hybrid-against-its-parts)).
 
+**Together, or one layer at a time?** `dynamics.run_layers(result, 5)` gives the shortening and the
+sideways strain of each layer over the animations, and tells a specimen that crushes from one that folds
+([the layers of a crushed specimen](behaviours.md#the-layers-of-a-crushed-specimen)).
+
 ## Drop tests
 
 A rigid striker of a given mass falls on a specimen. What force does the specimen pass on, for how

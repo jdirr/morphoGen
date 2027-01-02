@@ -46,9 +46,9 @@ gives the height above which the beam buckles before it, and
 :mod:`~morphogen.homogenization.column_collapse` what happens between the two and after.
 
 References: F. Engesser, Z. Archit. Ing.-Ver. Hannover 35 (1889) 455 (not read); Z. P. Bažant, J.
-Appl. Mech. 38 (1971) 919 (the strain measure behind the formulas of Engesser and Haringx); G.
-Geymonat, S. Müller, N. Triantafyllidis, Arch. Ration. Mech. Anal. 122 (1993) 231. Theory notes:
-§519.
+Appl. Mech. 38 (1971) 919 (the strain measure behind the formulas of Engesser and Haringx; not
+read); G. Geymonat, S. Müller, N. Triantafyllidis, Arch. Ration. Mech. Anal. 122 (1993) 231. Theory
+notes: §519.
 """
 
 from __future__ import annotations

@@ -174,8 +174,42 @@ print(found.report())
 Without more, the energy is taken in proportion to the mass. Walls that fold do better when they are
 thicker: `mass_exponent(masses, energies)` fits the power on tubes of several thicknesses, and
 `compare_hybrid(..., exponents={"tube": exponent})` uses it. `Absorber.of_curves` reads force-displacement
-curves, `crush_measures` gives the peak, the mean force and the energy of one
-([theory notes](theory.md), §458).
+curves, `crush_measures` gives the peak, the mean force, the undulation and the energy of one
+([theory notes](theory.md), §458); with `stroke="densification"` it stops where the densification
+begins. Do the numbers of a table agree? `stated_measures` completes them and says which do not:
+
+```python
+from morphogen.homogenization import stated_measures
+
+found, notes = stated_measures(
+    {"stroke": 40.0, "mean force": 2.5, "absorbed energy": 110.0, "height": 60.0},
+    solid_fraction=0.38,
+)
+notes
+# ['the absorbed energy (110) is +10.0 % from the mean force times the stroke (100)',
+#  'the compression 0.667 is beyond 0.62, where the solid fills the box of the specimen']
+```
+
+### The layers of a crushed specimen
+
+Did the layers crush together, one after the other, or did the specimen fold? `layer_strains` reads it
+from the displacements of its nodes, and `dynamics.run_layers` from the animations of an explicit run,
+here `test`, a crush by [`dynamics.explicit_test`](dynamics.md):
+
+```python
+from morphogen.dynamics import run_layers
+
+layers = run_layers(test.result, 5)  # five layers across the axis of the loading
+layers.axial, layers.transverse  # the strains of each layer in each animation
+layers.ratios()  # the sideways strain over the shortening: negative when the layer narrows
+layers.participation()  # 1: all the layers together; 1/5: a single one
+layers.folded_share()  # the share of the shortening that comes from layers that turn
+layers.plateau(4.0, 30.0)  # the same over a plateau, here from 4 to 30 mm of shortening
+```
+
+`LayerStrains.of_sizes(widths, heights)` starts from the sizes of the layers on pictures of a test. The
+ratio of each layer and its dispersion are those of Song et al. (2027); compare specimens cut in as many
+layers ([theory notes](theory.md), §521).
 
 ### Graded stacks
 

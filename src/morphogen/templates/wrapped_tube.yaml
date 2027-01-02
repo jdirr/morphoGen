@@ -1,0 +1,35 @@
+# A tube of re-entrant cells for crushing: sixteen cells of the plane wrapped around the tube and
+# eight layers of them between two solid rings of 2 mm. Its wall, between the radii of 9 and 15 mm,
+# is made of radial ribs; the number of cells around sets their size (here ribs of 1.9 mm, 0.47 mm
+# thick at the mean radius), so that only the proportions of the cell count. Re-entrant cells narrow
+# as they are crushed; an angle of +20 degrees gives hexagons, which widen, and the cell
+# re_entrant_hybrid neither. From Python, its structure meshes one layer (cell_mesh), the whole tube
+# (tube_mesh) and its closed surface for printing (surface), with the sides of the ribs followed.
+model:
+  type: wrapped_tube
+  cell:
+    type: auxetic_lattice
+    cell: re_entrant
+    rib_length: 1.0
+    angle: -20.0
+    length_ratio: 1.6
+    thickness: 0.25
+  around: 16
+  layers: 8
+  radius: 15.0
+  inner_radius: 9.0
+  rings: [2.0, 2.0]
+  along: 1
+domain:
+  size: [30.5, 30.5, 32.5]
+  periodic: false
+  unit: mm
+seed: 1
+voxels:
+  voxel_size: 0.25
+outputs:
+  directory: out/wrapped_tube
+  name: tube
+  image: [vti]
+  geometry: [json]
+analysis: [volume_fraction]

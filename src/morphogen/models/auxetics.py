@@ -823,16 +823,6 @@ class AuxeticLattice(_Cellular, Model):
         doc="h / l of the re-entrant cells (default 2), inner over outer ribs of the "
         "arrowheads (default 0.75), links over edges of the stars (default 2)",
     )
-    link_ratio: float | None = param(
-        None,
-        doc="Re-entrant cells of the plane: length over l of every other rib h, the links between "
-        "two columns of cells along the first axis (default: length_ratio)",
-    )
-    skew: float = param(
-        0.0,
-        doc="re_entrant_stiffened: the shift along the first axis of the two vertices of a cell, "
-        "in opposite directions, over half its period (0: a straight stiffener; below 1)",
-    )
     thickness: float = param(
         0.1, doc="Thickness of the ribs (plane) or diameter of the struts (space)", unit="length"
     )
@@ -868,6 +858,16 @@ class AuxeticLattice(_Cellular, Model):
         doc="Arrowheads: length of the flat rib between the feet of two neighbouring chevrons "
         "(0: they meet at a point)",
         unit="length",
+    )
+    link_ratio: float | None = param(
+        None,
+        doc="Re-entrant cells of the plane: length over l of every other rib h, the links between "
+        "two columns of cells along the first axis (default: length_ratio)",
+    )
+    skew: float = param(
+        0.0,
+        doc="re_entrant_stiffened: the shift along the first axis of the two vertices of a cell, "
+        "in opposite directions, over half its period (0: a straight stiffener; below 1)",
     )
 
     # -- parameters --------------------------------------------------------------------

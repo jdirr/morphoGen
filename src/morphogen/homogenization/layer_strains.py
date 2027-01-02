@@ -12,7 +12,7 @@ the plane of the layer. :meth:`LayerStrains.of_sizes` starts from widths and hei
 pictures instead.
 
 *The ratio of each layer.* ``ν_j = -ε_t / ε_a``, the sideways strain over the shortening: negative
-for a layer that narrows as it is crushed (Yi et al. 2027, with their sign). It is a secant, from
+for a layer that narrows as it is crushed (Song et al. 2027, with their sign). It is a secant, from
 the first state, and a layer that has hardly shortened has none (``least``). Its mean over the
 layers and along the plateau, and its dispersion between the layers
 (:meth:`LayerStrains.plateau`), tell whether the layers narrow together.

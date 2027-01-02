@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 145 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 146 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -166,9 +166,10 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 
 | Model | Description |
 |---|---|
-| `auxetic_lattice` | Auxetic lattices with the parameter of their mechanism: re-entrant honeycombs (the angle of their ribs; the flexure, hinging and stretching of Masters and Evans), double arrowheads, four-, six- and three-pointed stars joined at their re-entrant vertices, the missing rib lattice, the chiral lattices of rings and tangent ligaments (tetra-, hexa- and trichiral, anti-tetra- and anti-trichiral; the wrap of the ligaments on the turning nodes), and in space the re-entrant lattice of bow-ties in two planes, the double arrowhead and a chiral cubic lattice; the kinematic Poisson's ratios of their mechanisms, the closed forms of their moduli, their frames of beams ([below](#auxetic-structures), [theory notes](theory.md) §192) |
+| `auxetic_lattice` | Auxetic lattices with the parameter of their mechanism: re-entrant honeycombs (the angle of their ribs; the flexure, hinging and stretching of Masters and Evans), double arrowheads, four-, six- and three-pointed stars joined at their re-entrant vertices, the missing rib lattice, a hybrid cell of Poisson's ratio zero and a stiffened re-entrant one, the chiral lattices of rings and tangent ligaments (tetra-, hexa- and trichiral, anti-tetra- and anti-trichiral; the wrap of the ligaments on the turning nodes), and in space the re-entrant lattice of bow-ties in two planes, the double arrowhead and a chiral cubic lattice; the kinematic Poisson's ratios of their mechanisms, the closed forms of their moduli, their frames of beams ([below](#auxetic-structures), [theory notes](theory.md) §192) |
 | `rotating_units` | Rigid squares, rectangles, rhombi or triangles joined at their vertices by hinges, along their opening angle: their kinematic Poisson's ratios (-1 for squares and triangles), the moduli of their hinges, their frames of rigid units and necks ([below](#auxetic-structures), [theory notes](theory.md) §193) |
 | `perforated_auxetic` | Sheets cut by orthogonal slits or perforated by alternating ellipses or peanuts, at a porosity and an elongation, and cubes cut by orthogonal slots; their exact porosity and their limit of thin ligaments, the rotating squares ([below](#auxetic-structures), [theory notes](theory.md) §193) |
+| `wrapped_tube` | Tubes whose wall is a cell of the plane wrapped around an axis (any cell of `auxetic_lattice`, `rotating_units` or `perforated_auxetic`), in whole cells around and in layers between two solid rings; the meshes of one layer and of the whole tube, and its closed surface for printing ([below](#tubes-of-wrapped-cells), [theory notes](theory.md) §520) |
 | `pixelated_cell` | Cells of square pixels: a quadrant of `n × n` pixels, solid or void, and its mirror images; the quadrants that make a cell in one piece are listed completely (37 of 3 × 3 pixels, 1,663 of 4 × 4, 292,908 of 5 × 5) and their moduli computed all at once ([below](#pixelated-cells), [theory notes](theory.md) §420) |
 | `kirigami` | Sheets cut by a pattern written in one line, the line notation of kirigami (KiriSMILES, Hanakata 2026): slits, polyline cuts and cracks, holes and solids (polygons, ellipses, strips), free or on the lattice of a motif, as a prism of the material (the slits as slots of the kerf of the tool, `cut_width`); its exact share of material and its implicit function; the checks, meshes, plates, shells and cut files of the sheet in [kirigami.md](kirigami.md) ([below](#auxetic-structures), [theory notes](theory.md) §213 to §217) |
 | `archimedean_kirigami` | Kirigami of the eleven Archimedean tilings (Avanzini & Mizzi 2026): at each vertex, slits along its edges turned by the same angle, the two slits of each edge parallel with a ligament between them; the cell of the paper's Table 1 set by the edge, the width of the cuts, the ligament and the neck at the free end of each slit; the exact porosity, the lengths of the slits, the slenderness of the ligaments and the conditions of the paper; the cell as a prism of the material, the finite sheet with its cut files, and its moduli by finite elements ([kirigami.md](kirigami.md) §9, [theory notes](theory.md) §228) |
@@ -2397,7 +2398,11 @@ sections in space, rigid nodes and units; the voxels and the implicit functions 
 finite density (FFT, finite elements on conforming meshes).
 
 * `auxetic_lattice`: `re_entrant` (inclined ribs `rib_length` at `angle` from the first
-  axis, negative for re-entrant cells, ribs `length_ratio` times longer along the second),
+  axis, negative for re-entrant cells, ribs `length_ratio` times longer along the second, and
+  `link_ratio` times for every other of them, the links between two columns of cells),
+  `re_entrant_hybrid` (columns of convex and of re-entrant cells in turn: a Poisson's ratio of
+  zero), `re_entrant_stiffened` (an inclined rib between the two vertices of each re-entrant cell,
+  moved apart by `skew`; [theory notes](theory.md) §520),
   `double_arrowhead` (nested chevrons sharing their tips, `length_ratio` the inner over the
   outer ribs, `tip_flat` and `foot_flat` the flats that end them, [theory notes](theory.md) §460), `star_3`, `star_4`, `star_6` (stars whose re-entrant vertices are joined by
   links `length_ratio` edges long, `angle` the half angle of their points), `missing_rib`
@@ -2470,6 +2475,32 @@ thin from 0.16 to 0.04 of their spacing, toward the -1 of the rotating squares; 
 -0.50 for the slotted cube in every direction. `examples/auxetics.py` draws the Poisson's ratio
 of each family along the parameter of its mechanism, closed forms against frames and finite
 elements.
+
+### Tubes of wrapped cells
+
+`wrapped_tube` makes a tube of a cell of the plane: `around` whole cells close its circumference and
+`layers` of them are stacked between two solid `rings`. The number of cells around sets their size, so
+only the proportions of the cell count. `along` tells which axis of the cell goes along the tube: 1 puts
+the columns of re-entrant cells along it.
+
+```python
+cell = mg.models.AuxeticLattice(
+    cell="re_entrant_hybrid", angle=20.0, length_ratio=1.3, thickness=0.25
+)
+model = mg.models.WrappedTube(
+    cell=cell, around=8, layers=10, radius=25.0, inner_radius=15.0, rings=(3.0, 3.0), along=1
+)
+tube = model.generate(model.tube_domain())
+tube.summary()  # the height of a layer, of the tube, the solid fraction
+layer = tube.cell_mesh(size=0.7)  # one layer, its two ends node to node: the cell of a column
+whole = tube.tube_mesh(size=0.7)  # the whole tube and its rings
+mg.io.write_stl("tube.stl", tube.surface(size=0.7))
+```
+
+Take `size` below the thickness of the ribs: a mesh that loses more than 5 % of the solid says so. One
+layer is enough to know when the tube buckles, at any height
+([columns](properties.md#columns-buckling-and-folding)). The template `wrapped_tube` is a tube of
+re-entrant cells for crushing.
 
 ### Pixelated cells
 

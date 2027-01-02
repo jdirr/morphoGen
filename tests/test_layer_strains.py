@@ -1,5 +1,5 @@
 """The strains of a specimen layer by layer (§521): affine layers, rigid turns, a folding column, a
-tube of cells in closed form, pictures, and the definitions of Yi et al. (2027) written out."""
+tube of cells in closed form, pictures, and the definitions of Song et al. (2027) written out."""
 
 import math
 
@@ -141,7 +141,7 @@ def test_a_tube_of_re_entrant_cells():
 
 
 def test_the_plateau_and_its_dispersion():
-    """The means of Yi et al. (2027) over a plateau, by sums over many states."""
+    """The means of Song et al. (2027) over a plateau, by sums over many states."""
     rng = np.random.default_rng(3)
     m, h0, w0 = 400, np.array([10.0, 12.0, 8.0]), np.array([30.0, 31.0, 29.0])
     t = np.linspace(0.0, 1.0, m)[:, None]

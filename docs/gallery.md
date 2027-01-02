@@ -2686,6 +2686,30 @@ morphogen run auxetic_reentrant.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-wrapped-tube
+
+```{image} _static/gallery/wrapped_tube.png
+:alt: wrapped_tube
+:loading: lazy
+```
+
+**`wrapped_tube`** — A tube of re-entrant cells: sixteen around it, eight layers between two solid rings, its wall made of radial ribs; any cell of the plane is wrapped so.
+
+```bash
+morphogen template wrapped_tube -o wrapped_tube.yaml
+morphogen run wrapped_tube.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/wrapped_tube.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-auxetic-arrowhead
 
 ```{image} _static/gallery/auxetic_arrowhead.png

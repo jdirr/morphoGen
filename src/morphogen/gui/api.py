@@ -228,7 +228,7 @@ MODEL_FAMILIES = {
     ),
     "Cracked, interlocked and granular media": ("cracks", "interlocking", "granular"),
     "Auxetics": ("auxetic_lattice", "rotating_units", "perforated_auxetic", "pixelated_cell",
-                 "kirigami",
+                 "wrapped_tube", "kirigami",
                  "archimedean_kirigami"),
     "Bio-inspired": (
         "nacre", "bouligand", "osteons", "tissue_growth", "bone_remodelling",

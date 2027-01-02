@@ -68,7 +68,7 @@ SURFACE = {
     "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice", "hierarchy",
     "strand", "wire_rope", "printed_beads", "accumulative_stacking", "rock_cracks", "joint_sets",
     "interlocked_tetrahedra", "platonic_solids", "interlocked_icosahedra", "jacks",
-    "aperiodic_tiling", "sheet_indentation", "roughness_transfer",
+    "aperiodic_tiling", "sheet_indentation", "roughness_transfer", "wrapped_tube",
 }  # fmt: skip
 #: The templates whose faces are coloured by their labels in every phase (each lath of
 #: the crossed lamellae, whatever its family), rather than as :func:`_colour_kind` says
@@ -526,6 +526,9 @@ FAMILIES = [
             ("auxetic_reentrant", "A re-entrant honeycomb at -30 degrees, h / l = 2: kinematic "
              "Poisson's ratios of -1, and the flexure and stretching of Masters and Evans, "
              "which its frame of beams reproduces."),
+            ("wrapped_tube", "A tube of re-entrant cells: sixteen around it, eight layers "
+             "between two solid rings, its wall made of radial ribs; any cell of the plane "
+             "is wrapped so."),
             ("auxetic_arrowhead", "A double arrowhead: nested chevrons sharing their tips, "
              "nu12 = -cot(theta1) cot(theta2) along the opening of the chevrons."),
             ("auxetic_stars", "Four-pointed stars joined at their re-entrant vertices: a "

@@ -831,6 +831,15 @@ CONFIGS = {
         {"pattern": "ellipses", "cell_size": 2.0, "porosity": 0.25, "aspect": 3.0},
         False,
     ),
+    "wrapped_tube": (
+        {
+            "cell": {"type": "auxetic_lattice", "angle": 20.0, "length_ratio": 1.2},
+            "around": 6,
+            "along": 1,
+            "rings": [0.5, 0.5],
+        },
+        False,
+    ),
     "kirigami": (
         {
             "string": "V5@1,0;C(2,-3;3,0;2,3)k0.3;X(-3,-3;-1,-3;-1,-1;-3,-1);+E(0.6,0.4,30)@-2,-2",

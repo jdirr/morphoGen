@@ -402,6 +402,62 @@ temperature=...)` of a `PlateProblem` or a `BeamProblem` returns the strain, the
 the energy of each element, and `write_cell_fields(path, mesh, fields)`
 (`morphogen.homogenization.plates`) writes them with the von Mises stress to a `.vtu` file.
 
+### Columns: buckling and folding
+
+How does a tall absorber give way: does it buckle, fold in its middle, or crush layer by layer? One
+layer of it is enough to answer at any height ([theory](theory.md) §519 and §522). Take a
+[tube of wrapped cells](models.md#tubes-of-wrapped-cells), 50 mm wide, in mm and MPa:
+
+```python
+import morphogen as mg
+from morphogen.homogenization import AxialBending, Material, beam_buckling, column_collapse
+from morphogen.homogenization import limit_analysis as la
+
+cell = mg.models.AuxeticLattice(
+    cell="re_entrant_hybrid", angle=20.0, length_ratio=1.3, thickness=0.25
+)
+model = mg.models.WrappedTube(
+    cell=cell, around=8, layers=10, radius=25.0, inner_radius=15.0, rings=(3.0, 3.0), along=1
+)
+tube = model.generate(model.tube_domain())
+
+# 1. the elastic buckling, from one layer (about a minute)
+layer = tube.cell_mesh(size=0.7, radial=1)
+buckling = beam_buckling(
+    layer,
+    {1: Material(young=2100.0, poisson=0.35)},
+    axis=2,
+    symmetry=8,
+    half_waves=[6.0, 20.0, 31.0, 60.0],
+)
+buckling.critical(62.0, "clamped")  # 12,400 N at 62 mm between clamped ends
+buckling.gives_way(62.0)  # "local": its walls, before it bends or twists
+buckling.homogenized()  # Engesser's loads of the homogenized beam, 8,400 to 9,000 N
+
+# 2. the plastic strength of the wall, from its cell in the plane
+plane = mg.mesh.plane_mesh(cell.generate(cell.cell_domain()), size=0.08)
+wall = la.LimitAnalysis(la.LimitCell.from_mesh(plane), {1: 44.5, 0: None}, kind="stress")
+strength = wall.strength({"11": 1.0})  # along axis 1 of the cell, which goes along the tube
+section = AxialBending.of_tube(25.0, 15.0, strength.lower)  # 3,900 N at least, without bending
+
+# 3. crushing or folding, for a mean crushing force of 2,700 N, each layer closed at 60 %
+found = column_collapse(
+    62.0, section, 2700.0, 0.6, layer_height=tube.layer_height, critical=buckling
+)
+found.mode  # "crushing"
+found.crushes_below, found.folds_above, found.held  # two heights, and the offset its hinges hold
+```
+
+The wavelengths are given as half waves: a clamped column bends in half its height, its walls fold in a
+layer or two, so a few short half waves and a few long ones are enough. `symmetry` counts the equal
+sectors around the axis, and makes the computation several times faster. The buckling load of a real
+column is lower, by its imperfections; `column_strength` gives what an offset axis leaves. The mean
+crushing force comes from a test, from an explicit run, or from a first estimate.
+
+For a strut or a bar whose cell is small, `la.LimitAnalysis` takes the cell in space, periodic along one
+axis (the kind `"beam"`): its strengths are those of the axial force `N`, of the torque `M1` and of the
+bending moments `M2` and `M3`, and `AxialBending.of_domain` reads its domain of `N` and `M2`.
+
 ## Macroscopic loadings and thermal expansion
 
 Loadings prescribe any mix of macroscopic strain and stress components (uniaxial stress,
@@ -765,6 +821,10 @@ cell = la.LimitCell.from_image(image, size=(0.3, 0.3, 0.4), periodic=(True, True
 plate = la.LimitAnalysis(cell, {0: 2.0, 1: 0.1})
 plate.strength({"M11": 1.0}).lower  # 0.03725: its skins and core fully plastic
 ```
+
+**Beams.** The cell of a bar, periodic along one axis only, gives the axial force `N`, the torque `M1`
+and the bending moments `M2` and `M3` that it carries, about the centre of its box or about a
+`reference` point of its section (the kind `"beam"`).
 
 **Frames.** `FrameLimitAnalysis` takes the periodic frames of `homogenization.frames`. Their
 struts are rigid and perfectly plastic, with axial forces, moments and torques only. The
