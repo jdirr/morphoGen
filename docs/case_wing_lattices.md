@@ -21,7 +21,7 @@ In short:
   square pattern pays 32 % with 270 joints instead of 72 % with 90. The second is the least section allowed,
   20 mm²: many struts of a fine lattice are thicker than its loads ask for, and that metal serves when a joint is
   lost. With 2 mm² the fine lattices pay 45 to 66 % instead of 14 to 40 %, the coarse ones about as much as before.
-* The lightest wing that survives the loss of any joint is the square pattern with 270 joints,
+* The lightest of these wings that survives the loss of any joint is the square pattern with 270 joints,
   18.3 kg; the Voronoi ones weigh 24.5 to 27.0 kg.
 * The electrical resistance of the wing shows that a joint is lost, not whether it matters.
 
@@ -35,7 +35,7 @@ import numpy as np
 from matplotlib.collections import LineCollection
 from matplotlib.figure import Figure
 
-from morphogen.lattices import StrutNetwork, joint_hits
+from morphogen.lattices import StrutNetwork
 from morphogen.validation import wing_lattices as w
 
 conditions = w.flight_conditions()
@@ -211,7 +211,7 @@ ordered one is lighter whole (17.2 against 21.0 kg) and pays half as much for th
 joint. Moving its joints at random, in two steps, makes it heavier and the loss dearer (one sample of each).
 
 **The number of joints.** The square pattern pays 32 % instead of 72 % with three times as many joints, and 66 %
-instead of 77 % with the small least section. In both tables the lattices of 264 to 270 joints pay less than
+instead of 77 % with the small least section. With either section the lattices of 264 to 270 joints pay less than
 those of 90 and 120: 14 to 40 % and 45 to 66 %, against 72 to 79 and 77 to 86 %. A lost joint is a smaller part of a
 finer wing.
 
