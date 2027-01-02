@@ -214,8 +214,38 @@ class StrutSizing:
                 s.motion = _log(u / lim.displacement)
             if lim.factor is not None and modes:
                 s.modes = self._modes(design, state, response)
-            states.append(s)
+            states.append(self._condensed(s))
         return design, states
+
+    def _condensed(self, s: _State) -> _State:
+        """A state with the cases alone that the limits can need: the worst
+        :data:`PIECES` of each strut within reach of the largest step (the stress ratio
+        shrinks a strut below it as much as it may), those of the displacement and of the
+        modes. A tenth of the memory, for frames with many losses."""
+        floor = -REACH * STEPS[1]
+        keep = np.zeros(len(s.response.force), dtype=bool)
+        keep[[c for c, _, _ in s.modes]] = True
+        for part in (s.stress, s.buckling):
+            if part is not None:
+                top = np.argpartition(-part, min(PIECES, len(part)) - 1, axis=0)[:PIECES]
+                keep[top[np.take_along_axis(part, top, axis=0) > floor]] = True
+        if s.motion is not None:
+            order = np.argsort(-s.motion, axis=None)[: 2 * PIECES]
+            keep[np.unravel_index(order, s.motion.shape)[0]] = True
+        keep[0] |= not keep.any()
+        cases = np.flatnonzero(keep)
+        r, state = s.response, s.state
+        none = np.zeros((len(cases), 0))
+        if state is not None:
+            s.solver.state = state = replace(state, loads=none)
+        return _State(
+            state,
+            s.solver,
+            replace(r, motion=r.motion[cases], force=r.force[cases], torque=none, moment=none,
+                    stress=none),
+            *(None if v is None else v[cases] for v in (s.stress, s.buckling, s.motion)),
+            [(int(np.searchsorted(cases, c)), value, mode) for c, value, mode in s.modes],
+        )  # fmt: skip
 
     def _watched(self, motion, state) -> np.ndarray:
         u = motion[:, self.joints, :3]
@@ -527,6 +557,7 @@ class StrutSizing:
         for _ in range(iterations):
             if rows is None:
                 rows = self._rows(design, states, largest)
+                states = None  # (its memory, for those of the trial)
             values, jac = rows
             near = values > -REACH * step
             d, promised = self._program(x, design, values[near], jac[near], step)
@@ -542,6 +573,7 @@ class StrutSizing:
             note("programming", trial, its, step)
             if gain > 0.05:
                 x, design, states, merit, missed, rows = new, trial, its, after, trial_missed, None
+            its = None
             if gain < 0.25:
                 step *= 0.4 if gain < 0 else 0.6
             elif gain > 0.7:
@@ -604,6 +636,7 @@ class StrutSizing:
             x = new
             new, design, states = self._secured(x, working, damage)
             worst = self.missed(states)[1]
+            states = None
             if worst > 1e-6:
                 warnings.warn(
                     "sizing: the largest radius does not keep the limits (utilisation "
@@ -642,7 +675,7 @@ class StrutSizing:
             report=report,
             history=history,
             converged=bool(converged and (report is None or not report.fails.any())),
-            utilisation=math.exp(self.missed(states)[1]),
+            utilisation=math.exp(worst),
             elapsed=time.perf_counter() - t0,
         )
 

@@ -734,7 +734,8 @@ class LoadedFrame:
         """The critical factor on the axial forces ``force`` (m) of one case and its mode (n x
         6), from a ``guess`` of the factor: each mode, by inverse iteration at a factor where
         the frame is stable, gives by its energy ``φᵀ K(λ N) φ = 0`` a factor above the
-        critical one, and the factorizations one below."""
+        critical one, and the factorizations one below; once the first settles, a
+        factorization just under it shows that no lower mode was missed."""
         kept = None if state is None else state.kept
         lost = None if state is None else state.lost
         limit = clamped_load(self.lengths, self.bending, self.transverse)
@@ -745,7 +746,11 @@ class LoadedFrame:
         high, low = cap, min(float(guess), cap)
         a = self.assembly
         mask = np.ones(len(force)) if kept is None else kept.astype(float)
-        while (factors := a.factorize(self.strut_terms(low * force), kept, lost)) is None:
+
+        def stable(factor):
+            return a.factorize(self.strut_terms(factor * force), kept, lost)
+
+        while (factors := stable(low)) is None:
             high, low = low, 0.85 * low
             if low < 1e-12 * cap:
                 raise ValueError("buckling_pair: the frame is not stable without load")
@@ -753,26 +758,29 @@ class LoadedFrame:
         if lost is not None:
             rows = a.place[lost].ravel()
             x[rows[rows >= 0]] = 0.0
+        before = math.inf
         for _ in range(60):
             for _ in range(4):
                 x = factors.solve(x)
                 x /= np.linalg.norm(x)
             motion = a.motion(x)
-            energy = a.products(motion, motion) * mask[:, None]
+            energy = a.energies(motion) * mask[:, None]
 
             def work(factor, energy=energy):
                 return float(np.sum(energy * self.strut_terms(factor * force)))
 
             if work(high) < 0:
-                high = min(high, float(brentq(work, low, high, xtol=1e-15, rtol=1e-12)))
+                high = float(brentq(work, low, high, xtol=0.01 * tolerance * high))
             if high - low <= tolerance * high:
                 break
-            middle = high - 0.1 * (high - low)
-            new = a.factorize(self.strut_terms(middle * force), kept, lost)
+            settled = before - high < 0.1 * tolerance * high
+            before = high
+            middle = high - (tolerance * high if settled else 0.1 * (high - low))
+            new = stable(middle)
             if new is None:
-                high = middle
+                high, before = middle, math.inf
                 middle = 0.5 * (low + high)
-                new = a.factorize(self.strut_terms(middle * force), kept, lost)
+                new = stable(middle)
                 if new is None:
                     high = middle
                     continue

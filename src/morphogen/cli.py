@@ -3185,6 +3185,26 @@ def cmd_lattice(args) -> int:
         )
     elif h is not None:
         print(f"periodic cell: {h['error']}")
+    d = summary.get("damage")
+    if d is not None:
+        why = ", ".join(f"{k} {v}" for k, v in d["reasons"].items() if v)
+        print(
+            f"damage: {d['fail']} of {d['hits']} losses miss a limit" + (f" ({why})" if why else "")
+        )
+    z = summary.get("sizing")
+    if z is not None:
+        print(
+            f"sizing ({z['method']}): volume {z['volume']:.6g}, mass {z['mass']:.6g}, radii "
+            f"{z['radius'][0]:.4g} to {z['radius'][1]:.4g}"
+            + (f", {z['fail']} of {z['hits']} losses miss a limit" if z.get("hits") else "")
+        )
+    r = summary.get("resistance")
+    if r is not None:
+        pairs = ", ".join(f"{n} {v:.6g}" for n, v in zip(r["pairs"], r["resistance"], strict=True))
+        print(
+            f"resistance: {pairs}; the loss of {r['detected']} of {r['struts']} struts changes one "
+            f"by more than {100 * r['threshold']:g} %"
+        )
     return 0
 
 

@@ -94,6 +94,14 @@ def strut_terms(length, axial, bending, torsion, shear=None, force=None, polar=N
     n = np.zeros(length.shape) if force is None else np.asarray(force)
     ga = None if shear is None else np.asarray(shear)
     kind = np.result_type(ea, ei, gj, n, *(() if ga is None else (ga,)), float)
+    if kind == float and length.ndim == 1:
+        m = length.shape
+        return _real_terms(
+            length, *(np.broadcast_to(np.asarray(v, dtype=float), m) for v in (ea, ei, gj)),
+            np.broadcast_to(np.inf if ga is None else np.asarray(ga, dtype=float), m),
+            np.broadcast_to(np.asarray(n, dtype=float), m),
+            np.broadcast_to(0.0 if polar is None else np.asarray(polar, dtype=float), m),
+        )  # fmt: skip
     out = np.empty((*length.shape, 6), dtype=kind)
     out[..., 0] = ea / length
     out[..., 1] = (gj + (0.0 if polar is None else n * np.asarray(polar))) / length
@@ -131,6 +139,41 @@ def strut_terms(length, axial, bending, torsion, shear=None, force=None, polar=N
         out[big, 3] = e * k**2 * couple / d
         out[big, 4] = e * k * near / d
         out[big, 5] = e * k * far / d
+    return out
+
+
+@njit(cache=True, nogil=True, error_model="numpy")
+def _real_terms(length, axial, bending, torsion, shear, force, polar):
+    """:func:`strut_terms` in real numbers (``shear`` infinite: Euler and Bernoulli's beam)."""
+    out = np.empty((len(length), 6))
+    for m in range(len(length)):
+        le, ei, n = length[m], bending[m], force[m]
+        out[m, 0] = axial[m] / le
+        out[m, 1] = (torsion[m] + n * polar[m]) / le
+        if abs(n) * le * le <= SMALL * SMALL * ei:
+            phi = 12.0 * ei / (shear[m] * le * le)
+            b = ei / (le**3 * (1.0 + phi))
+            g = n / (30.0 * le * (1.0 + phi) ** 2)
+            out[m, 2] = 12.0 * b + g * (36.0 + 60.0 * phi + 30.0 * phi * phi)
+            out[m, 3] = (6.0 * b + 3.0 * g) * le
+            out[m, 4] = ((4.0 + phi) * b + g * (4.0 + 5.0 * phi + 2.5 * phi * phi)) * le * le
+            out[m, 5] = ((2.0 - phi) * b - g * (1.0 + 5.0 * phi + 2.5 * phi * phi)) * le * le
+            continue
+        s = 1.0 / (1.0 + n / shear[m])
+        k = np.sqrt(s * abs(n) / ei)
+        a = k * le
+        if n < 0:
+            sin, cos = np.sin(a), np.cos(a)
+            d = 2.0 * s * (1.0 - cos) - a * sin
+            couple, near, far = 1.0 - cos, s * sin - a * cos, a - s * sin
+        else:  # divided by cosh α, which overflows in a slender tie
+            sin, cos = np.tanh(a), 1.0 / np.cosh(a)
+            d = 2.0 * s * (cos - 1.0) + a * sin
+            couple, near, far = 1.0 - cos, a - s * sin, s * sin - a * cos
+        out[m, 2] = ei * k**3 * sin / (s * d)
+        out[m, 3] = ei * k * k * couple / d
+        out[m, 4] = ei * k * near / d
+        out[m, 5] = ei * k * far / d
     return out
 
 
@@ -341,6 +384,11 @@ class StrutAssembly:
             axis=-1,
         )
 
+    def energies(self, motion) -> np.ndarray:
+        """Those of one motion (n x 6) in the struts (m x 6): :meth:`products` of it with
+        itself."""
+        return _energies(self.struts, self.axes, np.ascontiguousarray(motion, dtype=float))
+
     def spread(self, force, twist, first, second, struts=None) -> np.ndarray:
         """The transpose of :meth:`strains`: the forces and moments at the ends of the struts
         (..., m, 12) whose work in a motion is ``force`` (..., m, 3) times the relative
@@ -395,6 +443,24 @@ def _strain(u, i, j, e, out):
         out[at] = y * e[2] - z * e[1]
         out[at + 1] = z * e[0] - x * e[2]
         out[at + 2] = x * e[1] - y * e[0]
+
+
+@njit(cache=True, nogil=True)
+def _energies(struts, axes, motion):
+    out = np.empty((len(struts), 6))
+    a = np.empty(11)
+    for s in range(len(struts)):
+        _strain(motion, struts[s, 0], struts[s, 1], axes[s], a)
+        out[s, 0], out[s, 1] = a[0] * a[0], a[1] * a[1]
+        dd = dt = near = far = 0.0
+        for q in range(3):
+            d, t1, t2 = a[2 + q], a[5 + q], a[8 + q]
+            dd += d * d
+            dt += d * (t1 + t2)
+            near += t1 * t1 + t2 * t2
+            far += t1 * t2
+        out[s, 2], out[s, 3], out[s, 4], out[s, 5] = dd, -2.0 * dt, near, 2.0 * far
+    return out
 
 
 @njit(cache=True, nogil=True)

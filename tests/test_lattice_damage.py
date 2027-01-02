@@ -6,6 +6,7 @@ the mechanisms against the rank of the equilibrium matrix, the paths against cut
 
 import csv
 import itertools
+import json
 import math
 
 import numpy as np
@@ -543,3 +544,58 @@ def test_wrong_arguments(beam):
     ):  # fmt: skip
         with pytest.raises(ValueError, match=message):
             build()
+
+
+def test_a_configuration(tmp_path, capsys):
+    """The damage, the sizing and the resistance of ``morphogen lattice``: the files, and the
+    sized structure checked again."""
+    from morphogen.cli import main
+    from morphogen.config import ConfigError
+    from morphogen.lattices import StrutNetwork
+    from morphogen.lattices.run import load_lattice_config
+    from morphogen.lattices.structure import LatticeStructure
+
+    ends = [{"plane": {"x": "min"}}, {"plane": {"x": "max"}}]
+    load = {"type": "force", "where": ends[1], "value": [0, 0, -20]}
+    config = {
+        "lattice": {"cells": [2, 1, 1], "cell_size": 5.0, "families": ["bcc", "cubic"],
+                    "radius": [0.4, 0.3]},
+        "material": {"young": 2500.0, "poisson": 0.35, "density": 1e-9},
+        "units": "MPa mm",
+        "analysis": {"conditions": [{"type": "pinned", "where": ends[0]}, load]},
+        "damage": {"limits": {"stress": 20.0, "factor": 1.5}, "hits": "struts"},
+        "sizing": {"bounds": [0.1, 2.0], "ratio": 4, "hits": "struts"},
+        "resistance": {"electrodes": {"ends": ends}, "resistivity": 1.7e-3},
+        "outputs": {"directory": str(tmp_path / "out")},
+    }  # fmt: skip
+    path = tmp_path / "lattice.json"
+    path.write_text(json.dumps(config))
+    assert main(["lattice", str(path)]) == 0
+    text = capsys.readouterr().out
+    assert "losses miss a limit" in text and "sizing (programming)" in text
+    out = tmp_path / "out"
+    found = json.loads((out / "lattice.json").read_text())
+    n = found["structure"]["struts"]
+    assert found["damage"]["hits"] == n
+    sized = LatticeStructure.load(out / "sized.json")
+    cfg = load_lattice_config(config)
+    again = damage_check(sized, cfg.sizing["supports"], cfg.sizing["cases"], cfg.material,
+                         limits=cfg.sizing["limits"], hits="struts", units="MPa mm")  # fmt: skip
+    assert found["sizing"]["fail"] == 0 and not again.fails.any()
+    assert again.severity().max() == pytest.approx(1.0, abs=1e-3)
+    rows = list(csv.DictReader((out / "resistance.csv").open()))
+    net = StrutNetwork(cfg.structure, [ends], resistivity=1.7e-3)
+    assert [float(r["change ends"]) for r in rows] == pytest.approx(net.changes[0], rel=1e-6)
+    for name in ("damage.csv", "damage.png", "sized.png", "resistance.png"):
+        assert (out / name).stat().st_size > 0
+    for section, wrong, words in (
+        ("damage", {"limits": {}}, "at least one"),
+        ("damage", {"limits": {"stress": 1.0}, "hits": "cells"}, "joints or struts"),
+        ("sizing", {"bounds": [0.1, 1.0], "limits": {"stress": 1.0}, "cases": [[]]}, "forces"),
+        ("resistance", {}, "electrodes"),
+    ):
+        with pytest.raises(ConfigError, match=words):
+            load_lattice_config({**config, section: wrong})
+    free = {**config, "analysis": {"conditions": [load]}}
+    with pytest.raises(ConfigError, match="fixed or pinned"):
+        load_lattice_config(free)

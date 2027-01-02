@@ -34,6 +34,23 @@ Example (a beam of hybrid cells in three-point bending, its radii optimized cell
       method: mma                       # slsqp
       maxiter: 60
     homogenization: true                # optional: the stiffness of the periodic cell
+    damage:                             # optional: the loss of each joint or strut
+      limits: {stress: 120, factor: 1.5, displacement: 0.5}   # where, component
+      hits: joints                      # struts
+      cases:                            # the loads of each case (by default one: the forces
+        - [{type: force, where: {plane: {z: max}}, value: [0, 0, -100]}]   # of the analysis)
+      radius: 0.0                       # mm: the joints lost with the one that is hit
+      least: 1                          # a joint left with fewer struts is lost too
+      transfer: neighbours              # lost: the loads of a lost joint go with it
+    sizing:                             # optional: the radius of each strut, for the least mass
+      bounds: [0.1, 1.0]                # mm
+      hits: joints                      # the losses to survive: joints, struts, none
+      ratio: 4                          # optional: of the areas at a joint
+      limits: {stress: 100, factor: 1.5}   # by default those of damage, as its cases
+    resistance:                         # optional: the struts as resistors
+      electrodes: {ends: [{plane: {x: min}}, {plane: {x: max}}]}
+      resistivity: 1.7e-3               # Ohm mm
+      threshold: 1.0e-3                 # the relative change that is seen
     outputs:
       directory: out/lattice
       vtu: true                         # the struts and their results (ParaView)
@@ -45,8 +62,11 @@ The types of conditions are those of :mod:`morphogen.lattices.conditions` (``fix
 with ``components``, ``pinned``, ``displacement``, ``force`` and ``moment`` with
 ``value`` and ``per_node``, ``gravity``). Results: ``lattice.json`` (the settings, the
 structure, the analysis, the optimization, the homogenization), ``results.vtu``,
-``optimized.vtu``, ``history.csv`` (the iterations of the optimization), the structures
-and the figures.
+``optimized.vtu``, ``history.csv`` (the iterations of the optimization), ``damage.csv``
+(a row per loss), ``sized.json`` (the structure of the sizing), ``resistance.csv`` (a row
+per strut), the structures and the figures. The sections ``damage`` and ``sizing`` take the
+conditions ``fixed`` and ``pinned`` of the analysis as supports, its ``shear``, and the struts
+whole between their joints, whatever ``joints`` says.
 """
 
 from __future__ import annotations
@@ -70,6 +90,9 @@ TOP = {
     "analysis",
     "optimization",
     "homogenization",
+    "damage",
+    "sizing",
+    "resistance",
     "outputs",
     "version",
     "threads",
@@ -115,6 +138,9 @@ OPTIMIZATION = {
     "tol",
     "move",
 }
+DAMAGE = {"limits", "hits", "cases", "radius", "least", "transfer"}
+SIZING = DAMAGE | {"bounds", "ratio", "ends", "method"}
+RESISTANCE = {"electrodes", "resistivity", "threshold"}
 SURROGATE = {"lower", "upper", "samples", "sampling", "interpolation", "tolerance", "scale"}
 OUTPUTS = {"directory", "vtu", "structure", "beams_3mf", "figures"}
 SOLVERS = ("direct", "cg", "decomposition")
@@ -134,6 +160,9 @@ class LatticeConfig:
     homogenization: bool
     directory: Path
     outputs: dict
+    damage: dict | None = None
+    sizing: dict | None = None
+    resistance: dict | None = None
     source: dict = field(default_factory=dict)
 
 
@@ -231,6 +260,12 @@ def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
             raise ConfigError(f"optimization.method: one of {METHODS}")
         if not conditions:
             raise ConfigError("optimization: the analysis needs its conditions")
+    damage = _losses("damage", data.get("damage"), DAMAGE, conditions, None)
+    sizing = _losses("sizing", data.get("sizing"), SIZING, conditions, damage)
+    resistance = data.get("resistance")
+    if resistance is not None:
+        resistance = dict(resistance)
+        _check_keys("resistance", resistance, RESISTANCE, {"electrodes"})
     out = dict(data.get("outputs") or {})
     _check_keys("outputs", out, OUTPUTS)
     directory = Path(out.get("directory", "morphogen_lattice"))
@@ -251,8 +286,50 @@ def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
             "beams_3mf": bool(out.get("beams_3mf", False)),
             "figures": bool(out.get("figures", True)),
         },
+        damage=damage,
+        sizing=sizing,
+        resistance=resistance,
         source=data,
     )
+
+
+def _losses(name: str, sec, keys, conditions, other) -> dict | None:
+    """A section ``damage`` or ``sizing``, its limits, hits, load cases and supports read; what
+    it does not say of them, as in the ``other``."""
+    from morphogen.lattices.conditions import loads_of
+    from morphogen.lattices.damage import TRANSFERS, Limits
+
+    if sec is None:
+        return None
+    sec = dict(sec)
+    _check_keys(name, sec, keys, {"bounds"} if name == "sizing" else set())
+    for key in ("limits", "cases"):
+        if other is not None and key not in sec and key in other:
+            sec[key] = other[key]
+    try:
+        if not isinstance(sec.get("limits"), Limits):
+            sec["limits"] = Limits(**dict(sec.get("limits") or {}))
+        lim = sec["limits"]
+        if lim.stress is lim.factor is lim.displacement is None:
+            raise ValueError("limits: at least one of stress, factor and displacement")
+        cases = sec.get("cases")
+        if cases is None:
+            cases = [[c for c in conditions if c.kind in ("force", "moment")]]
+        sec["cases"] = [loads_of(c) for c in cases]
+    except (TypeError, ValueError) as exc:
+        raise ConfigError(f"{name}: {exc}") from None
+    if not sec["cases"] or not all(sec["cases"]):
+        raise ConfigError(f"{name}.cases: the forces of each load case")
+    sec["supports"] = [c for c in conditions if c.kind == "fixed"]
+    if not sec["supports"]:
+        raise ConfigError(f"{name}: the analysis needs conditions fixed or pinned")
+    sec["hits"] = None if sec.get("hits", "joints") in (None, "none") else sec.get("hits", "joints")
+    allowed = ("joints", "struts") + ((None,) if name == "sizing" else ())
+    if sec["hits"] not in allowed:
+        raise ConfigError(f"{name}.hits: joints or struts" + (" or none" * (name == "sizing")))
+    if sec.get("transfer", "neighbours") not in TRANSFERS:
+        raise ConfigError(f"{name}.transfer: one of {TRANSFERS}")
+    return sec
 
 
 def _beam_options(analysis: dict) -> dict:
@@ -398,8 +475,68 @@ def run_lattice(cfg: LatticeConfig, *, log=None, progress=None, figure=None) -> 
             }
         except ValueError as exc:
             summary["homogenization"] = {"error": str(exc)}
+    if cfg.damage is not None or cfg.sizing is not None or cfg.resistance is not None:
+        _run_damage(cfg, options["shear"], summary, say, step, figure)
     (out / "lattice.json").write_text(json.dumps(to_jsonable(summary), indent=2), encoding="utf-8")
     return summary, out
+
+
+def _run_damage(cfg: LatticeConfig, shear, summary: dict, say, step, figure) -> None:
+    """The sections ``damage``, ``sizing`` and ``resistance``: their results in ``summary`` and
+    in the directory."""
+    from morphogen.lattices.damage import damage_check
+    from morphogen.lattices.resistance import StrutNetwork
+    from morphogen.lattices.sizing import size_struts
+
+    s, out = cfg.structure, cfg.directory
+    shared = {"units": cfg.units, "shear": shear}
+    if cfg.damage is not None:
+        sec = dict(cfg.damage)
+        say("damage check: the loss of each of the %s", sec["hits"])
+        step(0.94, f"the loss of each of the {sec['hits']}")
+        report = damage_check(
+            s, sec.pop("supports"), sec.pop("cases"), cfg.material, **sec, **shared
+        )
+        summary["damage"] = report.summary()
+        report.write_csv(out / "damage.csv")
+        if cfg.outputs["figures"]:
+            _keep(out, report.plot().figure, "damage", "The losses that miss a limit", figure)
+    if cfg.sizing is not None:
+        sec = dict(cfg.sizing)
+        say("sizing of the struts (losses survived: %s)", sec["hits"] or "none")
+        step(0.95, "sizing of the struts")
+        sec["bounds"] = tuple(float(v) for v in sec["bounds"])
+        sized = size_struts(s, sec.pop("supports"), sec.pop("cases"), cfg.material, **sec, **shared)
+        summary["sizing"] = sized.summary()
+        if cfg.outputs["structure"]:
+            sized.structure().save(out / "sized.json")
+        if cfg.outputs["figures"]:
+            _keep(out, sized.plot().figure, "sized", "The struts sized", figure)
+    if cfg.resistance is not None:
+        sec = dict(cfg.resistance)
+        say("resistance of the struts")
+        network = StrutNetwork(s, sec["electrodes"], resistivity=sec.get("resistivity", 1.0))
+        summary["resistance"] = network.summary(float(sec.get("threshold", 1e-3)))
+        with (out / "resistance.csv").open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(
+                ["strut", "first", "second"]
+                + [f"{kind} {n}" for n in network.names for kind in ("current", "change")]
+            )
+            values = np.stack([network.currents, network.changes], axis=1)
+            values = values.reshape(-1, s.n_struts).T
+            for e, (ends, row) in enumerate(zip(network.frame.struts, values, strict=True)):
+                writer.writerow([e, *ends.tolist(), *(f"{v:.9g}" for v in row)])
+        if cfg.outputs["figures"]:
+            _keep(out, network.plot().figure, "resistance", "The change at each strut", figure)
+
+
+def _keep(out: Path, fig, name, title, figure) -> None:
+    """A figure given to ``figure(fig, name, title)``, or written as a PNG of ``out``."""
+    if figure is not None:
+        figure(fig, name, title)
+    else:
+        fig.savefig(out / f"{name}.png", dpi=150)
 
 
 def _figures(out: Path, best, result, figure=None) -> None:
