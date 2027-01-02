@@ -57,6 +57,10 @@ log = logging.getLogger("morphogen")
 #: inverse to tell the error of the modes
 FLAT = 4.0
 
+#: How far inside a side of the box a zone is asked whether it holds it, in voxels: one drawn flush
+#: with it does, one that stops there from outside does not
+WITHIN = 1e-3
+
 #: The keys of the shapes of a zone (one of them)
 SHAPES = ("box", "sphere", "cylinder", "beyond", "file", "outside", "solid")
 #: The conditions that a grid takes
@@ -110,12 +114,14 @@ class Zone:
         {"outside": "space.step"}
 
     ``round``: the radius of the edges at the ends of a cylinder, as those of the tool that cuts a
-    seat: a fillet is left around it.
+    seat: a fillet is left around it. ``within``: the lowest and the highest corners of the box of
+    its part, which gives them; the faces of a CAD file in the sides of this box are no boundaries.
     """
 
     material: bool
     shape: dict
     name: str = ""
+    within: tuple | None = field(default=None, repr=False, compare=False)
 
     @classmethod
     def from_config(cls, spec, base=None) -> Zone:
@@ -239,6 +245,18 @@ class Zone:
         path = self.shape.get("file") or self.shape["outside"]
         return _solid_surfaces(path, self.shape.get("unit", "millimeter"))
 
+    @cached_property
+    def _walls(self) -> list:
+        """The triangles of these solids that are not in the sides of the box of the part."""
+        if self.within is None:
+            return [s.faces for s in self._surfaces]
+        sides = np.asarray(self.within, dtype=float)
+        slack, out = PLANE_TOLERANCE * float(np.ptp(sides, axis=0).max()), []
+        for s in self._surfaces:
+            away = np.abs(s.vertices[s.faces][:, None] - sides[:, None])  # n x side x corner x axis
+            out.append(s.faces[~(away < slack).all(axis=2).any(axis=(1, 2))])
+        return out
+
     def _solid_distance(self, x) -> np.ndarray:
         """That to the solids of a CAD file, for the points of a regular grid (nx x ny x nz x
         3)."""
@@ -254,7 +272,9 @@ class Zone:
         box = Domain(size=tuple(spacing * shape), origin=tuple(x[0, 0, 0] - 0.5 * spacing),
                      periodic=False)  # fmt: skip
         grid = Grid(box, shape)
-        return np.min([signed_distance_grid(s, grid) for s in self._surfaces], axis=0)
+        return np.min([signed_distance_grid(s, grid, faces=walls)
+                       for s, walls in zip(self._surfaces, self._walls, strict=True)],
+                      axis=0)  # fmt: skip
 
     def to_dict(self) -> dict:
         shape = {k: v for k, v in self.shape.items() if k != "solid"}
@@ -301,7 +321,9 @@ class SolidPart:
         self.young, self.poisson, self.density = float(young), float(poisson), float(density)
         self.spacing = tuple(s / n for s, n in zip(self.size, self.shape, strict=True))
         self.voxel = float(np.prod(self.spacing))
-        self.zones = tuple(Zone.from_config(z) for z in zones)
+        box = (self.origin, tuple(np.add(self.origin, self.size).tolist()))
+        self.zones = tuple(replace(z, within=box) if z.drawn and z.within != box else z
+                           for z in map(Zone.from_config, zones))  # fmt: skip
         names = [z.name for z in self.zones if z.name]
         if len(set(names)) != len(names):
             raise ValueError("zones: names of their own")
@@ -366,13 +388,14 @@ class SolidPart:
         self._leave_out(self._cut, "the band leaves out")
         self._drop_loose()
 
-    def _around(self, axis: int | None = None) -> np.ndarray:
+    def _around(self, axis: int | None = None, depth: float = WITHIN) -> np.ndarray:
         """The centres of the voxels and of one more layer of them around the box, those across an
-        ``axis`` moved to the two sides of the box."""
+        ``axis`` moved to the two sides of the box, a ``depth`` (in voxels) inside."""
         axes = [o + (np.arange(n + 2) - 0.5) * h
                 for n, h, o in zip(self.shape, self.spacing, self.origin, strict=True)]  # fmt: skip
         if axis is not None:
-            axes[axis] = self.origin[axis] + np.array([0.0, self.size[axis]])
+            depth *= self.spacing[axis]
+            axes[axis] = self.origin[axis] + np.array([depth, self.size[axis] - depth])
         return np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1)
 
     def centres(self) -> np.ndarray:
@@ -411,7 +434,7 @@ class SolidPart:
             self.zone[own] = k
             self.solid[own], self.inside[own] = z.material, z.material
             for axis in range(3):
-                held = z.distance(self._around(axis)) < -slack
+                held = z.distance(self._around(axis)) < slack
                 sides = (slice(None),) * axis + ([0, -1],)
                 self._zones[sides] = np.where(held, -1 if z.material else k, self._zones[sides])
         if not self.inside.any():
@@ -459,11 +482,7 @@ class SolidPart:
                 f"{label}: a grid selects its faces by the names of zones, plane, box, sphere and "
                 f"normal, not by {', '.join(sorted(extra))}"
             )
-        lower = np.asarray(self.origin)
-        upper = lower + np.asarray(self.size)
-        slack = PLANE_TOLERANCE * float(np.linalg.norm(upper - lower))
-        points = self.nodes[self.faces]
-        mask = np.ones(len(points), dtype=bool)
+        mask = self._within(where)
         if where.names is not None:
             known = {z.name: k for k, z in enumerate(self.zones) if z.name}
             if missing := sorted(set(where.names) - set(known)):
@@ -471,13 +490,6 @@ class SolidPart:
             own = [known[n] for n in where.names]
             mask &= (np.isin(self._behind, own)
                      | np.isin(self.zone[tuple(self.face_cells.T)], own))  # fmt: skip
-        if where.plane is not None:
-            mask &= np.all(_on_plane(points, where.plane, lower, upper, slack), axis=1)
-        if where.box is not None:
-            mask &= np.all(_in_box(points, where.box, slack), axis=1)
-        if where.sphere is not None:
-            gap = np.linalg.norm(points - np.asarray(where.sphere["center"]), axis=2)
-            mask &= np.all(gap <= float(where.sphere["radius"]) + slack, axis=1)
         if where.normal is not None:
             direction = np.asarray(where.normal) / np.linalg.norm(where.normal)
             mask &= self._normals @ direction >= np.cos(np.radians(where.angle))
@@ -485,6 +497,27 @@ class SolidPart:
         if not mask.any() and not (condition.kind == "fixed" and self._cut.any()):
             raise ValueError(f"{label}: the selection ({where.describe()}) holds no face of the "
                              "part (whole faces of its voxels)")  # fmt: skip
+        return mask
+
+    def _within(self, where) -> np.ndarray:
+        """The faces in the plane, the box and the sphere of a selection. A plane alone takes, on a
+        side of the box, its flat faces, not those of a zone that cuts less than half a voxel from
+        it, when it has any."""
+        lower = np.asarray(self.origin)
+        upper = lower + np.asarray(self.size)
+        slack = PLANE_TOLERANCE * float(np.linalg.norm(upper - lower))
+        points = self.nodes[self.faces]
+        mask = np.ones(len(points), dtype=bool)
+        if where.box is not None:
+            mask &= np.all(_in_box(points, where.box, slack), axis=1)
+        if where.sphere is not None:
+            gap = np.linalg.norm(points - np.asarray(where.sphere["center"]), axis=2)
+            mask &= np.all(gap <= float(where.sphere["radius"]) + slack, axis=1)
+        if where.plane is not None:
+            mask &= np.all(_on_plane(points, where.plane, lower, upper, slack), axis=1)
+            flat = mask & ~(self._sides() & (self._behind >= 0))
+            if where.names is None and flat.any():
+                mask = flat
         return mask
 
     def _drawn_areas(self, chosen) -> np.ndarray:
@@ -495,19 +528,30 @@ class SolidPart:
         cells, normals = self.face_cells[chosen] + 1, self._normals[chosen].astype(int)
         beyond, own = cells + normals, self._zones[tuple(cells.T)]  # (around the box too)
         # the zone whose side is between two voxels is the last that holds one of them
-        last = np.maximum(np.where(self._sides(chosen), -1, own), self._behind[chosen])
+        edge = self._sides(chosen)
+        last = np.maximum(np.where(edge, -1, own), self._behind[chosen])
         x, out = self._around(), self._areas[chosen].copy()
+
+        def change(far, near):  # (of several sides, the one that leaves the other voxel out most)
+            return (far - near)[far.argmax(axis=0), np.arange(far.shape[1])]
+
         for k in np.unique(last[last >= 0]):
-            at = np.flatnonzero(last == k)
-            held = (own[at] == k)[:, None]
-            there = tuple(np.where(held, cells[at], beyond[at]).T)
-            away = tuple(np.where(held, beyond[at], cells[at]).T)
-            sides = [side(x) for side in self.zones[k].sides().values()]
-            far = np.array([d[away] for d in sides])
-            change = far - np.array([d[there] for d in sides])
-            # (of several sides, the one that leaves the other voxel out the most)
-            change = change[far.argmax(axis=0), np.arange(len(at))]
-            out[at] *= change / (np.abs(normals[at]) @ self.spacing)
+            sides = list(self.zones[k].sides().values())
+            at = np.flatnonzero((last == k) & ~edge)
+            if at.size:
+                held = (own[at] == k)[:, None]
+                there = tuple(np.where(held, cells[at], beyond[at]).T)
+                away = tuple(np.where(held, beyond[at], cells[at]).T)
+                far, near = (np.array([d[p] for d in (f(x) for f in sides)]) for p in (away, there))
+                out[at] *= change(far, near) / (np.abs(normals[at]) @ self.spacing)
+            for axis in range(3):  # a void zone that may end at the side of the box
+                at = np.flatnonzero((last == k) & edge & (normals[:, axis] != 0))
+                if at.size:
+                    p = cells[at].copy()
+                    p[:, axis] = normals[at, axis] > 0
+                    far, near = (np.array([f(self._around(axis, d))[tuple(p.T)] for f in sides])
+                                 for d in (0.49, 0.45))  # fmt: skip
+                    out[at] *= change(far, near) / (0.04 * self.spacing[axis])
         return out
 
     # -- the conditions ----------------------------------------------------------------------

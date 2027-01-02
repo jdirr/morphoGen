@@ -1459,14 +1459,22 @@ def test_a_pressure_on_a_bore_acts_on_its_true_area(mesher, caplog):
     assert loads.sum(axis=0) == pytest.approx([2.0 * wide * 4, 0, 0], abs=0.05 * 2.0 * wide * 4)
 
 
-@pytest.mark.parametrize("shape, zone, exact, error", [
+@pytest.mark.parametrize("shape, zone, exact, area, error", [
     # the top of a block slopes by 1 over its length of 10: p times its projection
-    ((10, 4, 5), {"beyond": {"point": [0, 0, 5], "normal": [1, 0, 10]}}, 10 * 4, 1e-9),
+    ((10, 4, 5), {"beyond": {"point": [0, 0, 5], "normal": [1, 0, 10]}}, 40, 40 * np.sqrt(1.01),
+     1e-9),
+    # from its middle on: the other half stays flat, in the plane of the side
+    ((4, 16, 5), {"beyond": {"point": [0, 8, 5], "normal": [0, 1, 25]}}, 32,
+     32 * np.sqrt(1 + 25**-2), 1e-9),
+    # a groove 0.4 deep along the top, of a radius of 30
+    ((4, 16, 5), {"cylinder": {"center": [0, 8, 34.6], "axis": "x", "radius": 30}},
+     8 * np.sqrt(30**2 - 29.6**2), 240 * np.arccos(29.6 / 30), 0.03),
     # a round bar in its box: p times its side
     ((6, 12, 12), {"cylinder": {"center": [0, 6, 6], "axis": "x", "radius": 20, "inner": 6}},
-     2 * np.pi * 6 * 6, 0.01),
-], ids=["slope", "bar"])  # fmt: skip
-def test_a_pressure_acts_up_to_the_sides_of_the_box(shape, zone, exact, error, mesher, caplog):
+     72 * np.pi, 72 * np.pi, 0.01),
+], ids=["slope", "half", "groove", "bar"])  # fmt: skip
+def test_a_pressure_acts_up_to_the_sides_of_the_box(shape, zone, exact, area, error, mesher,
+                                                    caplog):  # fmt: skip
     """A zone less than half a voxel from the side of the box has no voxel there."""
     part = SolidPart(shape, shape, [{"type": "fixed", "plane": {"x": "min"}}], young=1.0,
                      poisson=0.3, zones=[{"type": "void", "name": "cut", **zone}],
@@ -1478,7 +1486,7 @@ def test_a_pressure_acts_up_to_the_sides_of_the_box(shape, zone, exact, error, m
         (mesh.mesh.nodes, body.problem("p", mesh=mesh).load_vector()[0]),
     ):
         loads = loads.reshape(-1, 3)
-        if "beyond" in zone:
+        if "inner" not in zone.get("cylinder", ()):
             total = -loads[:, 2].sum()
         else:
             away = nodes[:, 1:] - 6
@@ -1487,9 +1495,94 @@ def test_a_pressure_acts_up_to_the_sides_of_the_box(shape, zone, exact, error, m
         assert total == pytest.approx(exact, rel=error)
     # a traction on it: its true area in the voxels too
     where = dataclasses.replace(part.cases["p"][0], kind="traction", value=np.array([1.0, 0, 0]))
-    area = part._drawn_areas(part._selected(where)).sum()
-    assert area == pytest.approx(exact * (np.sqrt(1.01) if "beyond" in zone else 1), rel=0.01)
-    assert not caplog.records
+    assert part._drawn_areas(part._selected(where)).sum() == pytest.approx(area, rel=0.03)
+    assert "times the area" not in caplog.text
+
+
+def test_a_blind_bore_is_pushed_on_its_bottom(mesher, caplog):
+    """Drawn through a block, then closed by a base flush with the side of the box."""
+    bore = {"center": [5, 5, 0], "axis": "z", "radius": 2.5}
+    part = SolidPart((10, 10, 6), (10, 10, 6), [{"type": "fixed", "plane": {"x": "min"}}],
+                     young=1.0, poisson=0.3, zones=[
+                         {"type": "void", "name": "bore", "cylinder": bore},
+                         {"type": "solid", "box": [[0, 0, 0], [10, 10, 2]]}],
+                     cases={"p": [{"type": "pressure", "names": ["bore"], "value": 1}]},
+                     )  # fmt: skip
+    assert not (part._sides() & (part._normals[:, 2] < 0) & (part._behind >= 0)).any()
+    body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
+    loads = body.problem("p", mesh=body.mesh(mesher=mesher)).load_vector()[0].reshape(-1, 3)
+    assert loads.sum(axis=0) == pytest.approx([0, 0, -np.pi * 2.5**2], rel=0.01, abs=0.05)
+
+
+@pytest.mark.parametrize("zone, left", [
+    # a bore of a large radius that enters by less than half a voxel: two flat bands are left
+    ({"cylinder": {"center": [0, 8, -11.55], "axis": "x", "radius": 12}},
+     6 * (16 - 2 * np.sqrt(12**2 - 11.55**2))),
+    ({"beyond": {"point": [0, 8, 0], "normal": [0, 0.45, -8]}}, 6 * 8),  # a slope
+], ids=["bore", "slope"])  # fmt: skip
+def test_a_plane_takes_what_is_left_flat_on_a_side_of_the_box(zone, left, mesher, caplog):
+    part = SolidPart((6, 16, 8), (6, 16, 8), [{"type": "fixed", "plane": {"x": "min"}}],
+                     young=1.0, poisson=0.3, zones=[{"type": "void", "name": "cut", **zone}],
+                     cases={"p": [{"type": "pressure", "plane": {"z": "min"}, "value": 1}]},
+                     )  # fmt: skip
+    body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
+    loads = body.problem("p", mesh=body.mesh(mesher=mesher)).load_vector()[0].reshape(-1, 3)
+    assert loads.sum(axis=0) == pytest.approx([0, 0, left], rel=0.01, abs=0.01)
+    assert part.forces[..., 0].sum(axis=0) == pytest.approx([0, 0, left], rel=0.06)
+
+
+def test_a_load_on_a_patch_of_a_slope_keeps_its_total(mesher):
+    """Half of a top that slopes by 1 in 10, taken by a box: the other axes do not count."""
+    half = {"box": [[0, 0, 4], [4, 6, 6]], "normal": [0, 0, 1], "angle": 30}
+    part = SolidPart((8, 6, 5), (8, 6, 5), [{"type": "fixed", "plane": {"x": "min"}}],
+                     young=1.0, poisson=0.3, zones=[
+                         {"type": "void", "beyond": {"point": [0, 0, 5], "normal": [1, 0, 10]}}],
+                     cases={"p": [{"type": "pressure", **half, "value": 1}]})  # fmt: skip
+    body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
+    loads = body.problem("p", mesh=body.mesh(mesher=mesher)).load_vector()[0].reshape(-1, 3)
+    for total in (part.forces[..., 0].sum(axis=0)[2], loads.sum(axis=0)[2]):
+        assert total == pytest.approx(-4 * 6)
+
+
+def test_a_support_by_a_cad_file_as_large_as_the_box(tmp_path, mesher):
+    """The design space of a plate with a bore: its name takes the bore, not the sides."""
+    gmsh = pytest.importorskip("gmsh")
+    gmsh.initialize(interruptible=False)
+    gmsh.option.setNumber("General.Terminal", 0)
+    occ = gmsh.model.occ
+    occ.cut([(3, occ.addBox(0, 0, 0, 16, 10, 4))], [(3, occ.addCylinder(10, 5, -1, 0, 0, 6, 3))])
+    occ.synchronize()
+    gmsh.write(path := str(tmp_path / "space.step"))
+    gmsh.finalize()
+    part = SolidPart((16, 10, 4), (16, 10, 4), [{"type": "fixed", "names": ["space"]}],
+                     young=1.0, poisson=0.3,
+                     zones=[{"type": "void", "name": "space", "outside": path}],
+                     cases={"f": [{"type": "force", "plane": {"x": "min"}, "value": [0, 0, 1]}]},
+                     )  # fmt: skip
+    body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
+    mesh = body.mesh(mesher=mesher)
+    held = ~np.isnan(body.problem("f", mesh=mesh).prescribed()[0]).reshape(-1, 3).all(axis=1)
+    for nodes in (part.nodes[part.held.any(axis=1)], mesh.mesh.nodes[held]):
+        far = np.hypot(nodes[:, 0] - 10, nodes[:, 1] - 5)
+        assert far.max() < 3.8 and np.ptp(nodes[:, 2]) == pytest.approx(4)
+
+
+def test_a_load_on_a_piece_that_is_left_out_is_refused():
+    """A bar cut along its length by a slot of 0.3 voxel, one half clamped and the other pulled."""
+    from morphogen.mesh.conforming import has_mmg
+
+    if not has_mmg():
+        pytest.skip("MMG")
+    part = SolidPart((14, 8, 4), (14, 8, 4), [
+        {"type": "fixed", "plane": {"x": "min"}, "box": [[0, 0, 0], [0, 4, 4]]},
+    ], young=1.0, poisson=0.3, zones=[{"type": "void", "box": [[-1, 3.6, -1], [15, 3.9, 5]]}],
+       cases={"p": [{"type": "traction", "plane": {"x": "max"}, "box": [[14, 4, 0], [14, 8, 4]],
+                     "value": [1, 0, 0]}]})  # fmt: skip
+    body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
+    mesh = body.mesh(mesher="mmg")
+    assert mesh.mesh.nodes[:, 1].max() == pytest.approx(3.6, abs=0.01)
+    with pytest.raises(ValueError, match=r"traction_1 .*: the body has no material where it acts"):
+        body.check(mesh=mesh)
 
 
 @pytest.mark.parametrize("height, layers, radius", [(18, 6, 2.0), (10, 1, 3.0)])

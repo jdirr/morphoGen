@@ -45828,6 +45828,12 @@ triangles by their own, where the voxels only have six. With the triangles wholl
 on a CAD part, a traction on 6 × 6 voxels at the end of a cantilever had 34 % of its total on the
 mesh of MMG and 44 % on that of the stuffing, with elements of 2 voxels.
 
+On the sides of the box, a `plane` takes the flat faces, not those of the stairs of a zone that cuts
+less than half a voxel from this side: the floor of a shallow recess, the end of a slope. They have
+the name of their zone. The faces of a CAD file that lie in these sides bound nothing, whether its
+solids stop there or go on beyond: an obstacle drawn flush with a side leaves the same walls as a
+longer one, with sharp rims.
+
 The name of a solid zone takes its faces by its own shape: those that have the zone just behind
 them, up to half a voxel, on the box, in a void zone or under a thinner cover of the design. A pad
 of radius 3 voxels flush with the top of its box has 28.2 mm² by its name on the mesh of MMG and

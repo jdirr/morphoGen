@@ -45,6 +45,7 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 
 from morphogen.models.base import Microstructure
+from morphogen.optimization.solid_parts.part import WITHIN
 from morphogen.structures.conditions import Selection
 
 __all__ = ["DesignBody"]
@@ -64,6 +65,20 @@ class _Drawn(Selection):
 
     def _faces(self, cad) -> np.ndarray:
         return self.mask
+
+
+def _before(points, corners, slack: float = 0.25) -> np.ndarray:
+    """Which triangles (``corners``, ... x 3 x 3) hold the points (... x 3) in front of them or
+    behind, less than 0.75 away, and at most ``slack`` beyond their edges."""
+    a, b, c = np.moveaxis(corners, -2, 0)
+    normal = np.cross(b - a, c - a)
+    normal /= np.maximum(np.linalg.norm(normal, axis=-1, keepdims=True), 1e-300)
+    out = np.abs(np.sum((points - a) * normal, axis=-1)) < 0.75
+    for p, q in ((a, b), (b, c), (c, a)):
+        inward = np.cross(normal, q - p)
+        inward /= np.maximum(np.linalg.norm(inward, axis=-1, keepdims=True), 1e-300)
+        out &= np.sum((points - p) * inward, axis=-1) > -slack
+    return out
 
 
 class DesignBody(Microstructure):
@@ -103,11 +118,11 @@ class DesignBody(Microstructure):
     # -- the function ------------------------------------------------------------------------
 
     def _sampled(self, function):
-        """The function of a CAD file, known on a grid that covers the box, at any points."""
-        part = self.part
-        step = 0.5 * np.asarray(part.spacing)
-        count = 2 * np.asarray(part.shape) + 3
-        first = np.asarray(part.origin) - step
+        """The function of a CAD file, known on a grid of the box, at any points: on the sides of
+        the box and beyond, that just inside them, which a solid drawn flush with a side holds."""
+        part, count = self.part, 2 * np.asarray(self.part.shape) + 1
+        first = np.asarray(part.origin) + WITHIN * np.asarray(part.spacing)
+        step = (0.5 - WITHIN / np.asarray(part.shape)) * part.spacing
         axes = [first[a] + np.arange(count[a]) * step[a] for a in range(3)]
         values = function(np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1))
         return lambda x: ndimage.map_coordinates(values, ((x - first) / step).T, order=1,
@@ -310,11 +325,15 @@ class DesignBody(Microstructure):
         centre in voxels and a normal: those of these faces and those of the voxels. A face on the
         surface of a zone (``ids``, from 1; 0: none) in front of a void one always draws the nearest
         of those that this void leaves: the wall of a bore may be far from them, in voxels longer
-        than wide."""
+        than wide. So does one on a side of the box where the void holds what is just inside: a cut
+        too shallow for the mesh. The others there draw the flat faces of the voxels."""
         part, spacing = self.part, np.asarray(self.part.spacing)
         x = nodes[faces] / spacing
         n = np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0])
         n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-300)
+        low = np.asarray(part.origin) / spacing
+        flat = ((np.abs(x - low).max(axis=1) < 1e-4) | (np.abs(x - low - part.shape).max(axis=1)
+                                                        < 1e-4)).any(axis=1)  # fmt: skip
         x = x.mean(axis=1)
         views = np.hstack([x, n])
         voxels = np.hstack([part.nodes[part.faces].mean(axis=1) / spacing, part._normals])
@@ -327,13 +346,20 @@ class DesignBody(Microstructure):
         step = n / spacing
         step *= 0.25 * part.edges[0] / np.linalg.norm(step, axis=1, keepdims=True)
         solid = np.array([*(z.material for z in part.zones), False])
+        ahead = np.clip(x * spacing + step, (low + WITHIN) * spacing,
+                        (low + part.shape - WITHIN) * spacing)  # fmt: skip
         under, half, front = (self._last(p) for p in (x * spacing - step, (x - 0.5 * n) * spacing,
-                                                      x * spacing + step))  # fmt: skip
+                                                      ahead))  # fmt: skip
         behind = np.where(solid[under], under, np.where(solid[half], half, -1))
+        cut = (front >= 0) & ~solid[front]
         for k in np.flatnonzero(~solid[:-1]):
-            own, at = np.flatnonzero(part._behind == k), (ids > 0) & (front == k)
+            own, at = np.flatnonzero(part._behind == k), (flat | (ids > 0)) & (front == k)
             if own.size and at.any():
                 seen[at], there[at] = own[cKDTree(voxels[own]).query(views[at])[1]], True
+        if (at := flat & ~cut).any() and side.any():
+            own = np.flatnonzero(side)
+            gap, k = cKDTree(voxels[own]).query(views[at])
+            seen[at], there[at] = own[k], gap < 0.75
         return np.where(there, seen, -1), behind, views, voxels
 
     def _owners(self, mesh, faces, size: float) -> np.ndarray:
@@ -382,8 +408,11 @@ class DesignBody(Microstructure):
                 continue
             if c.kind in ("pressure", "traction"):
                 on, areas = part._selected(c), face_integrals(mesh.mesh.nodes, mesh.faces[mask])[1]
+                plane = not np.ptp(part._normals[on], axis=0).any()
+                if plane:  # as the voxels see them, along their only normal
+                    areas = areas @ part._normals[on][0]
                 ratio = float(np.abs(areas).sum() / part._areas[on].sum())  # of their projections
-                if (c.where.box or c.where.sphere) and not np.ptp(part._normals[on], axis=0).any():
+                if (c.where.box or c.where.sphere) and plane:
                     c = replace(c, value=np.divide(c.value, ratio))
                 elif abs(ratio - 1.0) > 0.05:
                     log.warning("%s: projected along the axes, its faces on the body have %.2f "
@@ -401,8 +430,7 @@ class DesignBody(Microstructure):
         there = part._selected(c) & self.design.layout[tuple(part.face_cells.T)]
         if not there.any() or not near.size:
             return mask
-        others = replace(c, where=replace(c.where, names=None, normal=None))
-        mask[near] = part._selected(others)[seen[near]]
+        mask[near] = part._within(c.where)[seen[near]]
         if c.where.names is not None:
             own = [k for k, z in enumerate(part.zones) if z.name in c.where.names]
             mask &= np.isin(part._behind[seen], own) | np.isin(behind, own)
@@ -411,9 +439,10 @@ class DesignBody(Microstructure):
             least = np.cos(np.radians(c.where.angle)) * np.linalg.norm(c.where.normal)
             mask &= n @ c.where.normal >= least * np.linalg.norm(n, axis=1)
         if not mask.any():
-            gap, k = cKDTree(views[near]).query(voxels[there])
-            corners = mesh.mesh.nodes[mesh.faces[near[k], :3]] / part.spacing
-            mask[near[k][gap < np.ptp(corners, axis=1).max(axis=1)]] = True
+            near = near[cKDTree(views[near]).query(voxels[there], k=min(12, len(near)))[1]]
+            near = near.reshape(there.sum(), -1)
+            corners = mesh.mesh.nodes[mesh.faces[near, :3]] / part.spacing
+            mask[near[_before(voxels[there, :3][:, None], corners)]] = True
         return mask
 
     def problem(self, case: str | None = None, *, size: float | None = None, order: int = 2,

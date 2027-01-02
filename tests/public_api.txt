@@ -7169,7 +7169,7 @@ morphogen.mesh.distance.interpolate(values, grid, points)
 morphogen.mesh.distance.is_closed(surface)
 morphogen.mesh.distance.merged(surface, tolerance=1e-09)
 morphogen.mesh.distance.read_surface(path)
-morphogen.mesh.distance.signed_distance_grid(surface, grid, band=3)
+morphogen.mesh.distance.signed_distance_grid(surface, grid, band=3, *, faces=None)
 morphogen.mesh.exact.TOLERANCE
 morphogen.mesh.exact.adaptive_mesh(micro, *, size, hausdorff=None, min_size=None, gradation=1.8, phases='all', order=1, periodic=None, lipschitz=None, project=True, remove_islands=None, ridges=False, sharp_edges=None, retries=2, executable=None, workdir=None, timeout=None)
 morphogen.mesh.exact.exact_mesh(micro, *, size, min_size=None, hausdorff=None, gradation=None, phases='all', order=1, periodic=None, grains=None, sharp_edges=None, executable=None, workdir=None, timeout=None, **options)
@@ -11648,7 +11648,8 @@ morphogen.optimization.solid_parts.part.SolidPart.solve(self, scale, weights, *,
 morphogen.optimization.solid_parts.part.SolidPart.spread(self, values)
 morphogen.optimization.solid_parts.part.SolidPart.strain_energies(self, u, v=None)
 morphogen.optimization.solid_parts.part.SolidPartState(part, loads, displacements, compliances, frequencies, shapes, iterations=<factory>)
-morphogen.optimization.solid_parts.part.Zone(material, shape, name='')
+morphogen.optimization.solid_parts.part.WITHIN
+morphogen.optimization.solid_parts.part.Zone(material, shape, name='', within=None)
 morphogen.optimization.solid_parts.part.Zone.distance(self, points)
 morphogen.optimization.solid_parts.part.Zone.drawn
 morphogen.optimization.solid_parts.part.Zone.from_config(cls, spec, base=None)

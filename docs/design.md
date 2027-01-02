@@ -501,12 +501,14 @@ design.body.write("bracket.stl")
 * **The conditions** are those of the [parts from CAD files](structures.md), on the faces of the box or
   of the zones by their `names`: supports, forces, pressures, tractions, gravity, carried masses. A box
   or a sphere takes the faces of the voxels wholly inside it, and on the smooth body the triangles that
-  draw them. Loads that do not act together go in `cases`. The supports must hold the part along the
-  three axes and against rotations: a design is refused otherwise. A support in a zone that the design
-  does not reach holds nothing: its body is solved without it, with a warning. A traction, a force per
-  area, acts on the true area of a bore or of an oblique face that a zone draws, within a few per cent,
-  or up to 12 % for a radius or a thickness of less than three voxels. A `mask` of voxels draws none:
-  there it acts on the stairs of its faces, up to 1.7 times as large.
+  draw them. A side of the box by its `plane` is its flat faces: those of a zone that cuts into it, even
+  by less than half a voxel, go by its name. Loads that do not act together go in `cases`. The supports
+  must hold the part along the three axes and against rotations: a design is refused otherwise. A
+  support in a zone that the design does not reach holds nothing: its body is solved without it, with a
+  warning. A traction, a force per area, acts on the true area of a bore or of an oblique face that a
+  zone draws, within a few per cent, or up to 12 % for a radius or a thickness of less than three
+  voxels. A `mask` of voxels draws none: there it acts on the stairs of its faces, up to 1.7 times as
+  large.
 * **The objective** is `compliance`, `frequency` or `mass`; the `limits` are `mass` or
   `volume_fraction`, `frequency`, `compliance` and `stress`. The compliance of a force $F$ is $F$ times the
   deflection of its point: a deflection under 0.1 mm for 50 N is `limits={"compliance": 5}`. A
