@@ -7682,6 +7682,7 @@ morphogen.models.affine.AffineStructure.level_set_at(self, points, reach=inf)
 morphogen.models.affine.AffineStructure.lipschitz
 morphogen.models.affine.AffineStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.affine.AffineStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.affine.AffineStructure.sampling
 morphogen.models.affine.AffineStructure.summary(self)
 morphogen.models.affine.AffineStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.affine.Anisotropy(stretch=(1.0, 1.0, 1.0), euler=(0.0, 0.0, 0.0), elongation=None)
@@ -8111,6 +8112,7 @@ morphogen.models.combination.Combined.matrix
 morphogen.models.combination.Combined.orientations
 morphogen.models.combination.Combined.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.combination.Combined.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.combination.Combined.sampling
 morphogen.models.combination.Combined.summary(self)
 morphogen.models.combination.Combined.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.combination.OPERATIONS

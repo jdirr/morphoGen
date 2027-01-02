@@ -1,6 +1,8 @@
 """Exact meshes without a background grid: point-wise level sets, octrees, adaptive meshes
 of level sets, meshes of convex pieces, and the route of each microstructure."""
 
+import itertools
+
 import numpy as np
 import pytest
 
@@ -178,6 +180,24 @@ def test_the_octree_looks_at_some_leaves_at_a_time_and_never_at_the_smallest(mon
     assert np.array_equal(tree.level, whole.level) and np.array_equal(tree.ijk, whole.ijk)
     assert max(count for count, _ in seen) == 50
     assert min(side for _, side in seen) == pytest.approx(1 / 16)  # the smallest ones have 1/32
+
+
+def test_a_combination_looks_in_the_cells_that_its_components_ask_for():
+    """A wall thinner than the elements, alone and within others."""
+    from morphogen.models.affine import AffineStructure, Anisotropy
+    from morphogen.models.combination import Combined
+
+    ball, wall, other = (_sphere(False) for _ in range(3))
+    wall.sampling, other.sampling = np.array([0.1, 0.2, 0.3]), np.array([0.3, 0.1, 0.3])
+    assert Combined(ball.domain, "union", [ball, ball]).sampling is None
+    both = Combined(ball.domain, "union", [ball, wall, other])
+    assert Combined(ball.domain, "complement", [both]).sampling == pytest.approx([0.1, 0.1, 0.3])
+    longer = Anisotropy(stretch=(1.0, 1.0, 4.0), euler=(30.0, 40.0, 10.0))
+    assert AffineStructure(ball.domain, ball, longer).sampling is None
+    cells = AffineStructure(ball.domain, wall, longer).sampling
+    inverse = np.linalg.inv(longer.matrix)
+    corners = np.array(list(itertools.product((0, 1), repeat=3))) * cells @ inverse.T
+    assert (np.ptp(corners, axis=0) <= wall.sampling * (1 + 1e-12)).all()
 
 
 def _sphere(periodic: bool):
