@@ -11244,10 +11244,12 @@ morphogen.optimization: OBJECTIVES
 morphogen.optimization: ArchitectedDesign
 morphogen.optimization: ArchitectedOptimization
 morphogen.optimization: Architecture
+morphogen.optimization: CellCatalogue
 morphogen.optimization: CellDesign
 morphogen.optimization: CellFamily
 morphogen.optimization: CellJoint
 morphogen.optimization: CellOptimization
+morphogen.optimization: Choice
 morphogen.optimization: ConductionBound
 morphogen.optimization: Coverage
 morphogen.optimization: DensityFilter
@@ -11277,11 +11279,13 @@ morphogen.optimization: UnitSet
 morphogen.optimization: Zone
 morphogen.optimization: cell_frame
 morphogen.optimization: cell_joint
+morphogen.optimization: choose
 morphogen.optimization: conduction_bound
 morphogen.optimization: conductivity_bounds
 morphogen.optimization: count_hinges
 morphogen.optimization: cvar
 morphogen.optimization: fibre_chains
+morphogen.optimization: front
 morphogen.optimization: hat_filter
 morphogen.optimization: heaviside
 morphogen.optimization: initial_density
@@ -11304,6 +11308,16 @@ morphogen.optimization.cell.PeriodicCell.n_cases
 morphogen.optimization.cell.PeriodicCell.pairs(self)
 morphogen.optimization.cell.PeriodicCell.solve(self, scale)
 morphogen.optimization.cell.THERMAL_CASES
+morphogen.optimization.choice.CellCatalogue(stiffness, solid=(1.0, 0.0), *, fraction=None, plane='stress', names=None)
+morphogen.optimization.choice.CellCatalogue.from_pixels(cls, cells, *, plane='stress', names=None, **options)
+morphogen.optimization.choice.CellCatalogue.load(cls, path)
+morphogen.optimization.choice.CellCatalogue.properties(self, young, poisson, density=None)
+morphogen.optimization.choice.CellCatalogue.save(self, path)
+morphogen.optimization.choice.CellCatalogue.stiffness(self, young, poisson)
+morphogen.optimization.choice.Choice(solid, cell, index, stiffness, fraction=1.0, density=None, value=0.0, distance=None, moduli=<factory>)
+morphogen.optimization.choice.ROUNDED
+morphogen.optimization.choice.choose(catalogue, solids, *, target=None, at_least=None, limits=None, objective=None, count=10, per_solid=False, units=None)
+morphogen.optimization.choice.front(catalogue, solids, lower='density', higher='E1', *, limits=None, units=None)
 morphogen.optimization.family.CellFamily(solid, *, voxel_size=1.0, width=2.0, skeleton=True, held=None, name='cell')
 morphogen.optimization.family.CellFamily.densities(self, count=9)
 morphogen.optimization.family.CellFamily.density

@@ -29,6 +29,8 @@
   at risk of their work over realizations of a disordered solid and random directions;
 * :mod:`morphogen.optimization.family`: the families of a cell, thickened and thinned about its
   skeleton, their conductivity and stiffness as laws of the density, and frames;
+* :mod:`morphogen.optimization.choice`: the solid and the cell chosen together, every cell of a
+  list made of every solid of another, for a target stiffness or the least mass;
 * :mod:`morphogen.optimization.joints`: how well heat crosses from one cell to another;
 * :mod:`morphogen.optimization.heat`: parts designed for the conduction of heat, of solid or of
   graded cells, and the certified lower bound of the compliance of every structure of their
@@ -40,6 +42,7 @@
 """
 
 from morphogen.optimization.cell import PeriodicCell
+from morphogen.optimization.choice import CellCatalogue, Choice, choose, front
 from morphogen.optimization.family import (
     CellFamily,
     DensityLaw,
@@ -108,10 +111,12 @@ __all__ = [
     "ArchitectedDesign",
     "ArchitectedOptimization",
     "Architecture",
+    "CellCatalogue",
     "CellDesign",
     "CellFamily",
     "CellJoint",
     "CellOptimization",
+    "Choice",
     "ConductionBound",
     "Coverage",
     "DensityFilter",
@@ -141,11 +146,13 @@ __all__ = [
     "Zone",
     "cell_frame",
     "cell_joint",
+    "choose",
     "conduction_bound",
     "conductivity_bounds",
     "count_hinges",
     "cvar",
     "fibre_chains",
+    "front",
     "hat_filter",
     "heaviside",
     "initial_density",
