@@ -266,6 +266,22 @@ def test_realizations_checks_and_rounds():
     assert counted.verdict(0.5) == "kept" and counted.verdict(1e-9) != "kept"
 
 
+def test_rounds_that_go_on_draw_new_realizations():
+    """Three calls of one round, each on the laws of the one before: the 24 realizations of
+    the first seeds, then those of the next ones, never the same twice."""
+    box = {"a": (0.0, 1.0)}
+    x = sample_points(box, 30, seed=1)
+    laws = fit_laws(box, x, realize(_volume_of_a_mean, box, x), restarts=0)
+    for _ in range(3):
+        _, laws, _ = design_by_rounds(_volume_of_a_mean, laws, Requirement("p", at_least=0.4), "a",
+                                      rounds=1, confidence=None)  # fmt: skip
+    a = laws.points[30:, 0]
+    drawn = (laws.values["p"][30:] - a) / (0.2 - 0.1 * a)
+    right = [np.random.default_rng(100_000 + i).standard_normal() for i in range(72)]
+    np.testing.assert_allclose(drawn, right, rtol=1e-9)
+    assert laws.added == 72 and len(np.unique(laws.points[30:, 0])) > 60
+
+
 def test_intervals_of_a_count_of_failures():
     """The ends are where the binomial law leaves 2.5 % beyond the count; 34 failures in 870
     give the 0.0272 to 0.0542 of a design of Park et al. (2026, Table 3); no failure in ``n``

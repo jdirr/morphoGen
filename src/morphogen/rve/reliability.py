@@ -469,7 +469,7 @@ class PropertyLaws:
     ``parameters``: their bounds; ``laws``: one :class:`PropertyLaw` per property;
     ``correlation``: of the scatters of the properties; ``volume``: the reference ``V_0``,
     the geometric mean of those of the realizations; ``points``, ``values``, ``volumes``: the
-    realizations."""
+    realizations, the last ``added`` of them by :meth:`extended`."""
 
     parameters: dict[str, tuple[float, float]]
     laws: dict[str, PropertyLaw]
@@ -479,6 +479,7 @@ class PropertyLaws:
     values: dict[str, np.ndarray] = field(repr=False)
     volumes: np.ndarray = field(repr=False)
     options: dict = field(repr=False, default_factory=dict)
+    added: int = 0
 
     @property
     def log(self) -> bool:
@@ -619,13 +620,15 @@ class PropertyLaws:
         points = np.atleast_2d(np.asarray(points, dtype=float))
         more = np.full(len(points), self.volume) if volumes is None else volumes
         more = np.broadcast_to(np.asarray(more, dtype=float), (len(points),))
-        return fit_laws(
+        laws = fit_laws(
             self.parameters,
             np.vstack([self.points, points]),
             {k: np.r_[self.values[k], np.asarray(values[k], dtype=float)] for k in self.laws},
             volumes=np.r_[self.volumes, more],
             **self.options,
         )
+        laws.added = self.added + len(points)
+        return laws
 
     def assess(self, points, values, *, volume: float | None = None, level: float = 0.95) -> dict:
         """How well the laws tell realizations they were not fitted to, per property: the
@@ -927,6 +930,7 @@ def design_by_rounds(
     again. Returns the last design, its laws and the designs of every round: the error of the
     laws about the design, and the margin that ``confidence`` takes for it, shrink."""
     names, b = _bounds(laws.parameters)
+    seed = int(seed) + laws.added  # (no realization is drawn twice)
     found = design(laws, requirements, cost, target=target, volume=volume, confidence=confidence)
     history = [found]
     for r in range(int(rounds)):
