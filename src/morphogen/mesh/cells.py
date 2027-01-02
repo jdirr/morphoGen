@@ -4,7 +4,8 @@ The walls of :class:`~morphogen.models.honeycomb.PrismaticCells` are the points 
 cell nearer to its sides than half its wall: the lumen of a cell is its Voronoi polygon (or
 the rectangle of a radial file of wood) offset inward by half its wall — the intersection
 of its half planes moved in by it, an exact convex polygon —, and the walls are the rest of
-the box. Prisms along ``z`` do not
+the box; the lumens of a core of ribbons (:class:`~morphogen.models.honeycomb.RibbonCells`,
+without holes) are hexagons as well. Prisms along ``z`` do not
 vary along it: the mesh of their plane is the structure itself, whose stiffness and
 conductivity in space the finite elements of the plane give in generalized plane strain
 (:mod:`morphogen.homogenization.plane`). The edges of the lumens are graded across the
@@ -46,10 +47,14 @@ def cell_lumens(micro) -> list[tuple[int, np.ndarray]] | None:
     box: each cell (the Voronoi polygon of its germ, or the rectangle of a radial file of
     wood) offset inward by half its wall, cut by the box — in a periodic box, it and its
     translates —, as ``(cell, polygon)``, the vertices counterclockwise; None for another
-    structure (prisms along another axis, wood with rays, which vary along the prisms)."""
-    from morphogen.models.honeycomb import PrismaticCells
+    structure (prisms along another axis, wood with rays and walls with holes, which vary along
+    the prisms)."""
+    from morphogen.models.honeycomb import PrismaticCells, RibbonCells
 
-    if not isinstance(micro, PrismaticCells) or micro.axis != 2 or micro.rays is not None:
+    if isinstance(micro, RibbonCells):
+        if micro.axis != 2 or micro.holes:
+            return None
+    elif not isinstance(micro, PrismaticCells) or micro.axis != 2 or micro.rays is not None:
         return None
     domain = micro.domain
     lower = np.asarray(domain.lower[:2], dtype=float)
@@ -58,7 +63,13 @@ def cell_lumens(micro) -> list[tuple[int, np.ndarray]] | None:
     periodic = bool(domain.periodic)
     shifts = (np.array([(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)], dtype=float)
               if periodic else np.zeros((1, 2)))  # fmt: skip
-    lumens = _file_lumens(micro) if micro.files is not None else _voronoi_lumens(micro, shifts)
+    if isinstance(micro, RibbonCells):  # every cell that the box meets: no image to add
+        lumens = [(i, micro.lumen_polygon() + c) for i, c in enumerate(micro.centres())]
+        shifts = np.zeros((1, 2))
+    elif micro.files is not None:
+        lumens = _file_lumens(micro)
+    else:
+        lumens = _voronoi_lumens(micro, shifts)
     out = []
     for i, lumen in lumens:
         for shift in shifts:

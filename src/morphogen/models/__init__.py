@@ -374,7 +374,7 @@ from morphogen.models.hierarchical import HierarchicalLattice
 from morphogen.models.hierarchical_boolean import CellBooleanStructure, HierarchicalBoolean
 from morphogen.models.hierarchical_mosaic import HierarchicalMosaic, HierarchicalMosaicStructure
 from morphogen.models.hierarchy import HierarchicalStructure, Hierarchy
-from morphogen.models.honeycomb import Honeycomb, PrismaticCells
+from morphogen.models.honeycomb import Honeycomb, PrismaticCells, RibbonCells
 from morphogen.models.hybrid import Hybrid, HybridStructure
 from morphogen.models.image import ImageModel, ImageStructure
 from morphogen.models.implicit_particles import ImplicitParticleStructure, ImplicitShape
@@ -650,6 +650,7 @@ __all__ = [
     "RemodelledBone",
     "RestrictedFunction",
     "RestrictedRandomFunction",
+    "RibbonCells",
     "RopeStructure",
     "RotatingUnits",
     "RoughnessTransfer",

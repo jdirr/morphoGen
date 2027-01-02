@@ -98,7 +98,7 @@ from morphogen.models.harmonic import HarmonicStructure
 from morphogen.models.hierarchical_boolean import CellBooleanStructure
 from morphogen.models.hierarchical_mosaic import HierarchicalMosaicStructure
 from morphogen.models.hierarchy import HierarchicalStructure
-from morphogen.models.honeycomb import PrismaticCells
+from morphogen.models.honeycomb import PrismaticCells, RibbonCells
 from morphogen.models.hybrid import HybridStructure
 from morphogen.models.image import ImageStructure
 from morphogen.models.interlocking import OsteomorphicLayer
@@ -210,6 +210,7 @@ _POINTWISE = (
     LatticeField,
     Laminate,
     PrismaticCells,
+    RibbonCells,
     BouligandStructure,
     NacreStructure,
     DistanceFieldFoam,
