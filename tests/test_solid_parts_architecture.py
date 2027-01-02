@@ -313,6 +313,18 @@ def test_a_web_that_bends_is_one_wall_from_end_to_end():
     assert np.abs(np.array(middles) - line).max() < 0.8
 
 
+def test_a_part_drawn_without_a_polish_is_reported_and_refined():
+    drawn = draw(uniform(0.3), cell=3.0, thickness=1.0, refine=1)
+    summary = drawn.summary()
+    assert summary["objective"] == drawn.value and summary["fraction"] == drawn.fraction
+    assert summary["iterations"] == 0 and "before_projection" not in summary
+    finer, start = drawn.optimization.finer(drawn, 2, reach=1.0, iterations=4)
+    there = drawn.layout.repeat(2, 0).repeat(2, 1).repeat(2, 2)[finer.free]
+    assert start[there].min() > 0.5 > start[~there].max()  # the walls, smoothed
+    again = finer.run(start=start)
+    assert again.joins and again.summary()["before_projection"]["fraction"] > 0.0
+
+
 SPEC = {
     "size": [24, 12, 6],
     "grid": [12, 6, 3],
@@ -342,6 +354,17 @@ def test_an_architecture_designed_drawn_and_optimized_again(tmp_path, capsys):
     assert data["compliances"]["down"] <= 7.0 and "body" not in data
     for name in ("b_layout.npz", "b_architecture_density.npz", "b_architecture_share.npz"):
         assert (tmp_path / "out" / name).stat().st_size > 0
+
+
+def test_an_architecture_drawn_as_it_is(tmp_path, capsys):
+    drawing = {**SPEC["architecture"], "polish": 0}
+    spec = {**SPEC, "limits": {"compliance": 7.0}, "architecture": drawing}
+    text = json.dumps({"solid_part_design": spec, "outputs": {"directory": "out"}})
+    (tmp_path / "b.json").write_text(text, encoding="utf-8")
+    assert main(["optimize", str(tmp_path / "b.json")]) == 0, capsys.readouterr().err
+    data = json.loads((tmp_path / "out" / "solid_part_design.json").read_text(encoding="utf-8"))
+    assert data["iterations"] == 0 and data["excess"] <= 0.0 and data["joins"]
+    assert data["part"]["grid"] == [24, 12, 6] and data["architecture"]["grid"] == [12, 6, 3]
 
 
 @pytest.mark.parametrize("change, message", [

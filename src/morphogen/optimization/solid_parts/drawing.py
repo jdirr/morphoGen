@@ -532,4 +532,4 @@ def draw(design, *, cell: float, thickness: float, gap: float | None = None,
     if missed > 0.0:
         log.warning("the %s drawn miss a limit by %.1f %%", drawing.kind, 100.0 * missed)
     return SolidPartDesign(finer, layout, density, filtered, 0.5, finer.solved(layout),
-                           history={}, converged=True)  # fmt: skip
+                           history={}, converged=True, variables=start)  # fmt: skip
