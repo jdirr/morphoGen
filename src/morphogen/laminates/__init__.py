@@ -8,6 +8,8 @@ filament-wound pressure vessels.
 * :mod:`morphogen.laminates.clt`: the laminate (:class:`Laminate`), its stiffness
   ``[[A, B], [B, D]]`` and transverse shear, its stresses, its first-ply and last-ply
   failures, its panels (buckling, vibrations, deflection);
+* :mod:`morphogen.laminates.holes`: the stress around a round or elliptic hole in closed form
+  and the strength of the laminate that has one;
 * :mod:`morphogen.laminates.optimize`: the choice of the plies and of their stacking
   under loads, strengths, buckling and design rules, by a genetic algorithm
   (:func:`~morphogen.laminates.optimize.optimize_laminate`) or proven by integer

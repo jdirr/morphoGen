@@ -324,15 +324,49 @@ def strength_ratios(ply, stresses, residuals=None, criterion: str | None = None,
         parts = np.stack([f1 * at[:, 0] + f11 * at[:, 0] ** 2, f2 * at[:, 1] + f22 * at[:, 1] ** 2,
                           f66 * at[:, 2] ** 2], axis=1)  # fmt: skip
         return root, _modes(parts, at[:, 0], at[:, 1])
-    if r is None and criterion in (*_DEGREE_ONE, "hashin"):
-        if criterion == "hashin":  # degree one but in matrix compression: by points
-            q_neg = s[:, 1] < 0
-            if q_neg.any():
-                return _by_points(ply, s, r, criterion, kwargs)
+    if r is None and criterion == "hashin":
+        each = mode_ratios(ply, s, criterion, **kwargs)
+        names = np.array(list(each), dtype=object)
+        every = np.stack(list(each.values()))
+        k = np.argmin(every, axis=0)
+        return every[k, np.arange(n)], names[k]
+    if r is None and criterion in _DEGREE_ONE:
         value, modes = _indices(ply, s, criterion, kwargs)
         with np.errstate(divide="ignore"):
             return np.where(value > 0, 1.0 / np.where(value > 0, value, 1.0), np.inf), modes
     return _by_points(ply, s, r, criterion, kwargs)
+
+
+def mode_ratios(ply, stresses, criterion: str | None = None, **kwargs) -> dict[str, np.ndarray]:
+    """The strength ratio of each mode of failure apart, at many stresses of one ply (rows
+    ``(sigma_1, sigma_2, tau_12)``), ``inf`` where the mode does not occur: where the fibres
+    break, whether or not the matrix has cracked before. The criteria that do not tell the
+    modes apart (Tsai-Hill, Tsai-Wu) give each stress to the mode of its largest share."""
+    criterion = criterion or ply.criterion
+    s = np.atleast_2d(np.asarray(stresses, dtype=float))
+    if criterion not in ("max_stress", "hashin"):
+        ratios, modes = strength_ratios(ply, s, None, criterion, **kwargs)
+        return {str(m): np.where(modes == m, ratios, np.inf) for m in np.unique(modes) if m}
+    xt, xc, yt, yc, sh = _need(ply, "Xt", "Xc", "Yt", "Yc", "S")
+    s1, s2, t = s[:, 0], s[:, 1], s[:, 2]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        if criterion == "max_stress":
+            out = {"fibre tension": xt / s1, "fibre compression": -xc / s1,
+                   "matrix tension": yt / s2, "matrix compression": -yc / s2,
+                   "shear": sh / np.abs(t)}  # fmt: skip
+            return {m: np.where(np.isfinite(r) & (r > 0), r, np.inf) for m, r in out.items()}
+        st = kwargs.get("transverse_shear")
+        st = 0.5 * yc if st is None else float(st)
+        # the matrix in compression: (σ2/2St)² + ((Yc/2St)² - 1) σ2/Yc + (τ/S)² = 1 along the ray
+        a = (s2 / (2 * st)) ** 2 + (t / sh) ** 2
+        b = ((yc / (2 * st)) ** 2 - 1.0) * s2 / yc
+        root = np.sqrt(b * b + 4.0 * a)
+        pressed = np.where(b > 0, 2.0 / (b + root), (root - b) / (2.0 * a))
+        out = {"fibre tension": np.where(s1 >= 0, 1.0 / np.hypot(s1 / xt, t / sh), np.inf),
+               "fibre compression": np.where(s1 < 0, -xc / s1, np.inf),
+               "matrix tension": np.where(s2 >= 0, 1.0 / np.hypot(s2 / yt, t / sh), np.inf),
+               "matrix compression": np.where(s2 < 0, pressed, np.inf)}  # fmt: skip
+    return out
 
 
 def _by_points(ply, s, r, criterion, kwargs) -> tuple[np.ndarray, np.ndarray]:
