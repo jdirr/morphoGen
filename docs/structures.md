@@ -205,8 +205,9 @@ print(modes.effective_masses, modes.mass, modes.carried_mass)
 modes.write_vtu("modes.vtu")  # the shapes: warp by mode_1 in ParaView
 ```
 
-The frequencies are those of the part on its supports with the masses that it carries; the
-effective masses say along which axis a shaken base excites each mode. A part that its
+The frequencies are those of the part on its supports with the masses that it carries (its own
+density is needed even where it hardly counts); the effective masses say along which axis a
+shaken base excites each mode. A part that its
 supports leave free keeps its rigid motions, counted apart (`modes.rigid`). A carried mass, or
 a force `at` a point, is joined to the faces that bear it by a load-distributing connection:
 their mean motion follows the point, and they deform freely (the RBE3 of other codes; no

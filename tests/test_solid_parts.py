@@ -310,6 +310,20 @@ def test_a_part_that_its_supports_leave_free():
         assert bar(load, free=False)[0].solve(one, one).compliances[0] > 0.0
 
 
+def test_modes_without_a_density_are_refused():
+    """Its carried mass alone would give a part three modes at most."""
+    part = cantilever((8, 2, 2), (8.0, 2.0, 2.0), density=0.0, conditions=[
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "mass", "plane": {"x": "max"}, "value": 0.5, "at": [8.0, 1.0, 1.0]},
+    ])  # fmt: skip
+    one = np.ones(part.n_elements)
+    for count in (1, 4):
+        with pytest.raises(ValueError, match="modes: the density of the part"):
+            part.solve(one, one, modes=count)
+    with pytest.raises(ValueError, match="frequency: the density of the part"):
+        SolidPartOptimization(part, "frequency", limits={"volume_fraction": 0.5})
+
+
 @pytest.mark.parametrize("count", [1, 2])
 def test_modes_started_from_others_see_the_one_that_has_come_below(count):
     """Two posts alike on one face, the second stiffer, then softer than the first: its

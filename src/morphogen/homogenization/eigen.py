@@ -135,6 +135,8 @@ def lowest_modes(stiffness, mass, count: int, precondition, *, null=None, start=
             more = more - x @ (mx.T @ more)
         more = _orthonormalized(more, apply_k(more), apply_m(more))
         x, kx, mx = (np.column_stack(pair) for pair in zip((x, kx, mx), more, strict=True))
+    if x.shape[1] < count:
+        raise ValueError(f"lowest_modes: {count} modes of a mass that gives {x.shape[1]} only")
     values, turn = eigh(x.T @ kx)
     x, kx, mx = x @ turn, kx @ turn, mx @ turn
     p = kp = mp = np.zeros((n, 0))
@@ -171,8 +173,11 @@ def lowest_modes(stiffness, mass, count: int, precondition, *, null=None, start=
         small = s.T @ ks
         lengths = s.T @ ms
         size = x.shape[1]
-        values, c = eigh(0.5 * (small + small.T), 0.5 * (lengths + lengths.T),
-                         subset_by_index=[0, size - 1])  # fmt: skip
+        try:
+            values, c = eigh(0.5 * (small + small.T), 0.5 * (lengths + lengths.T),
+                             subset_by_index=[0, size - 1])  # fmt: skip
+        except np.linalg.LinAlgError as e:
+            raise ValueError("lowest_modes: unknowns without a mass, or nearly so") from e
         rest = c.copy()
         rest[:size] = 0.0
         p, kp, mp = s @ rest, ks @ rest, ms @ rest

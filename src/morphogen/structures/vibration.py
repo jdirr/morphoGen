@@ -104,7 +104,10 @@ def natural_modes(problem, count: int = 6, *, solver: str = "auto",
     values, _ = problem.prescribed()
     free = np.flatnonzero(np.isnan(values))
     held = np.flatnonzero(~np.isnan(values))
-    scalar = mass_matrix(mesh, problem.densities("natural_modes"))
+    densities = problem.densities("natural_modes")
+    if not np.any(densities > 0.0):
+        raise ValueError("natural_modes: the density of the part, also under a carried mass")
+    scalar = mass_matrix(mesh, densities)
     carried = problem.carried()
 
     def product(full):  # the mass by displacements of all the nodes (3n x k)

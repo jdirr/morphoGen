@@ -503,7 +503,8 @@ design.body.write("bracket.stl")
   not act together go in `cases`.
 * **The objective** is `compliance`, `frequency` or `mass`; the `limits` are `mass` or
   `volume_fraction`, `frequency`, `compliance` and `stress`. The compliance of a force $F$ is $F$ times the
-  deflection of its point: a deflection under 0.1 mm for 50 N is `limits={"compliance": 5}`.
+  deflection of its point: a deflection under 0.1 mm for 50 N is `limits={"compliance": 5}`. A
+  frequency needs the `density` of the part, also under a far heavier mass.
 * **`filter_radius`** sets the thickness of the members, 2 voxels by default; 3 often gives a better
   design as well as thicker webs.
 

@@ -108,6 +108,21 @@ def test_lowest_modes_from_repeated_vectors_and_a_heavy_node():
     np.testing.assert_allclose(x.T @ (m @ x), np.eye(4), atol=1e-6)
 
 
+def test_modes_without_a_density_are_refused(bracket):
+    """A mass of a few unknowns only gives as many modes at most."""
+    k = _laplacian(5, free=False)[0]
+    few = sp.diags(np.r_[np.ones(3), np.zeros(122)]).tocsr()
+    inverse = splu(k.tocsc()).solve
+    for count in (3, 4):
+        with pytest.raises(ValueError, match=r"lowest_modes: .* mass"):
+            lowest_modes(k, few, count, inverse)
+    weightless = EffectiveMaterial.isotropic(68900.0, 0.33, density=0.0, name="weightless")
+    held = [fixed(bore(8, 10, 3)), mass(bore(50, 5, 2), 1e-3, at=[50, 5, 4])]
+    for count in (1, 4):
+        with pytest.raises(ValueError, match="natural_modes: the density of the part"):
+            natural_modes(StructuralProblem(bracket, weightless, held), count)
+
+
 @pytest.mark.parametrize("more", [0, 2])
 def test_lowest_modes_started_from_those_of_another_model(more):
     """Random pencils of known eigenvalues, started from vectors that solve them exactly: those of

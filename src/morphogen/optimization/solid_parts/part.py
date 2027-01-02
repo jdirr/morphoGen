@@ -721,6 +721,8 @@ class SolidPart:
         own = scale.shape == (self.n_elements, 24, 24)
         k = self.stiffness.update(scale if own else scale.ravel())
         weights = np.asarray(weights, dtype=float).ravel()
+        if modes and not self.density > 0:
+            raise ValueError("modes: the density of the part, also under a carried mass")
         if start is not None:  # nothing moves where there is no material
             there = k.stiff
             start = replace(start, displacements=start.displacements * there[:, None, None],
@@ -736,8 +738,6 @@ class SolidPart:
         frequencies, shapes = np.zeros(0), np.zeros((self.n_nodes, 3, 0))
         info = {"cases": counts}
         if modes:
-            if not (self.density > 0 or self.carried):
-                raise ValueError("modes: a density, or a carried mass")
             frequencies, shapes, course = self._modes(k, weights, int(modes), start,
                                                       mode_tolerance)  # fmt: skip
             info["modes"] = course["iterations"]
