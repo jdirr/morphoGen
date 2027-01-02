@@ -198,8 +198,7 @@ def test_named_solids_share_their_contact_and_mesh_conformingly(parts):
 
 def test_curved_elements_that_fold_are_made_straight(tmp_path, monkeypatch):
     """A thin tube in elements as long as its radius: the curved 10-node elements that fold
-    are made straight, the others stay curved; the elements that gmsh fails to improve are
-    kept, its other errors raised."""
+    are made straight, the others stay curved; an error of gmsh is raised."""
     tube = {"tube": {"radius": 1.0, "inner_radius": 0.97, "length": 2.0, "axis": "z"}}
     part = cad.shape_step(tmp_path / "tube.step", tube)
     mesh = cad.mesh_cad(part, size=1.0, order=2, curvature=0, optimize=False).mesh
@@ -208,25 +207,20 @@ def test_curved_elements_that_fold_are_made_straight(tmp_path, monkeypatch):
     assert 0.3 < kept.mean() < 1.0
     generate = gmsh.model.mesh.generate
 
-    def failing(message):
-        def run(dim):
-            generate(dim)
-            if dim == 3:
-                raise Exception(message)
+    def failing(dim):
+        generate(dim)
+        if dim == 3:
+            raise Exception("No elements in volume 1")
 
-        monkeypatch.setattr(gmsh.model.mesh, "generate", run)
-
-    failing("Optimization failed (some measures below critical value)")
-    again = cad.mesh_cad(part, size=1.0, order=2, curvature=0, optimize=False).mesh
-    np.testing.assert_allclose(again.nodes, mesh.nodes, atol=1e-12)
-    failing("No elements in volume 1")
+    monkeypatch.setattr(gmsh.model.mesh, "generate", failing)
     with pytest.raises(Exception, match="No elements"):
         cad.mesh_cad(part, size=1.0, order=2, curvature=0, optimize=False)
 
 
 def test_a_mesh_that_loses_volume_where_its_elements_fold_is_told(tmp_path):
-    """A ring of 2 pi^2 R r^2 in elements of three times its radius: their curved edges fold, and
-    made straight they leave a fifth of it out; not with 12 elements along a turn."""
+    """A ring of 2 pi^2 R r^2 in elements of three times its radius: their curved edges fold, gmsh
+    cannot unfold them, and made straight they leave a fifth of it out; not with 12 elements along
+    a turn."""
     ring = _occ_step(tmp_path / "ring.step", lambda occ: occ.addTorus(0, 0, 0, 8, 1))
     exact = 2 * np.pi**2 * 8
     with pytest.warns(UserWarning, match="% of the volume of the part") as told:

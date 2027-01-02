@@ -1167,6 +1167,27 @@ class CadMesh:
         }
 
 
+def _fill(session: _Session, order: int, optimize: bool) -> None:
+    """The solids of the model filled with tetrahedra of ``order``, improved when ``optimize``: the
+    curved ones in a step of their own, which goes on where some stay folded (gmsh tells them by
+    an error, that would stop the program when one of its threads raises it)."""
+    gmsh = session.gmsh
+    session.number("Mesh.ElementOrder", order)
+    session.number("Mesh.SecondOrderLinear", 0)
+    session.number("Mesh.Optimize", 1 if optimize else 0)
+    session.number("Mesh.OptimizeNetgen", 1 if optimize else 0)
+    session.number("Mesh.HighOrderOptimize", 0)
+    with _silenced():
+        gmsh.model.mesh.generate(3)
+        if order == 2 and optimize:
+            raised = gmsh.option.getNumber("General.AbortOnError")
+            gmsh.option.setNumber("General.AbortOnError", 0)
+            try:
+                gmsh.model.mesh.optimize("HighOrder")
+            finally:
+                gmsh.option.setNumber("General.AbortOnError", raised)
+
+
 def _volume_mesh(gmsh, volumes: list[int], order: int) -> tuple:
     """The nodes, tetrahedra (morphoGen's order, positive) and phase of each element."""
     nodes, index = _mesh_nodes(gmsh)
@@ -1295,21 +1316,11 @@ def mesh_cad(source, *, size: float | None = None, order: int = 1, min_size: flo
         session.number("Mesh.MeshSizeMin", float(min_size) / scale)
         session.number("Mesh.MeshSizeFromCurvature", int(curvature) if suffix in CAD_SUFFIXES
                        else 0)  # fmt: skip
-        session.number("Mesh.ElementOrder", order)
-        session.number("Mesh.SecondOrderLinear", 0)
-        session.number("Mesh.Optimize", 1 if optimize else 0)
-        session.number("Mesh.OptimizeNetgen", 1 if optimize else 0)
-        session.number("Mesh.HighOrderOptimize", 1 if (optimize and order == 2) else 0)
         if threads:
             session.number("General.NumThreads", int(threads))
         if len(sizes):
             _local_sizes(gmsh, body, sizes, h, scale)
-        with _silenced():
-            try:
-                gmsh.model.mesh.generate(3)
-            except Exception as error:  # some curved elements still folded: see below
-                if order == 1 or "Optimization failed" not in str(error):
-                    raise
+        _fill(session, order, optimize)
         nodes, elements, phase, used = _volume_mesh(gmsh, volumes, order)
         nodes = nodes * scale
         mesh = TetMesh(nodes=nodes, elements=elements, phase=phase, lower=nodes.min(axis=0),
