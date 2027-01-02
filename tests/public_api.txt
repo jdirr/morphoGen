@@ -11592,6 +11592,7 @@ morphogen.optimization.solid_parts.optimizer.SHARPEN
 morphogen.optimization.solid_parts.optimizer.SPOILT
 morphogen.optimization.solid_parts.optimizer.STRESSED
 morphogen.optimization.solid_parts.optimizer.SolidPartBound(objective, value, relaxed, density, iterations=0)
+morphogen.optimization.solid_parts.optimizer.SolidPartBound.distance(self, value)
 morphogen.optimization.solid_parts.optimizer.SolidPartBound.gap
 morphogen.optimization.solid_parts.optimizer.SolidPartBound.possible
 morphogen.optimization.solid_parts.optimizer.SolidPartDesign(optimization, layout, density, filtered, level, state, history=<factory>, iterations=0, converged=False, time_s=0.0, variables=None, bound=None, place=-1)

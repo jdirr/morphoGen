@@ -223,12 +223,22 @@ class SolidPartBound:
     @property
     def possible(self) -> bool:
         """Whether a design may meet the limits, for all that is proved."""
-        return self.value not in (0.0, math.inf)
+        return self.value != (0.0 if self.objective == "frequency" else math.inf)
 
     @property
     def gap(self) -> float:
         """What the proof leaves open, relative (nothing when no design meets the limits)."""
-        return abs(self.relaxed / self.value - 1.0) if self.possible else 0.0
+        if not self.possible or self.relaxed == self.value:
+            return 0.0
+        return abs(self.relaxed / self.value - 1.0) if self.value else math.inf
+
+    def distance(self, value: float) -> float | None:
+        """How far a ``value`` of the objective is from the bound, relative (None when no design
+        meets the limits, and from a bound of zero)."""
+        if not self.possible or not self.value:
+            return None
+        ratio = value / self.value
+        return 1.0 - ratio if self.objective == "frequency" else ratio - 1.0
 
 
 def _by_case(where: str, caps, names) -> dict:
@@ -289,8 +299,12 @@ class SolidPartOptimization:
         self.weights = np.array([float(weights.get(n, 1.0)) for n in part.case_names])
         if self.weights.size and not (self.weights.min() >= 0 and self.weights.max() > 0):
             raise ValueError("weights: positive ones")
-        if objective == "compliance" and not len(part.case_names):
-            raise ValueError("compliance: a load at least")
+        loaded = np.any(np.where(part.held[..., None], 0.0, part.forces), axis=(0, 1))
+        if part.density > 0:
+            loaded = loaded | np.any(part.accelerations, axis=0)
+        if objective == "compliance" and not np.any(self.weights[loaded]):
+            raise ValueError("compliance: a load at least, on what is not held, in a case whose "
+                             "weight is not zero")  # fmt: skip
         self.vibrates = objective == "frequency" or "frequency" in self.limits
         if part.free_motions.size and (self.joins or self.vibrates):
             raise ValueError("the supports leave the part free to move: for a design, hold it "
@@ -348,6 +362,8 @@ class SolidPartOptimization:
             self.fraction = float(limits["mass"]) / (part.density * part.voxel * n)
         elif "volume_fraction" in limits:
             self.fraction = float(limits["volume_fraction"])
+            if self.fraction > 1.0:
+                raise ValueError("limits.volume_fraction: a share, 1 at the most")
         least = float(part.solid.sum()) / n
         if self.fraction is not None and self.fraction <= least:
             raise ValueError(
@@ -910,6 +926,8 @@ class SolidPartOptimization:
             free = self.free.ravel()
             x, _, state = steps.next(x, f0, df0[free], values, [s[free] for s in slopes], state,
                                      self.objective != "mass")  # fmt: skip
+        if self.objective != "frequency":
+            best = max(best, 0.0)  # (no compliance and no mass is negative)
         return SolidPartBound(self.objective, best, relaxed, kept, done)
 
     def _cut(self, state) -> dict:
@@ -1104,11 +1122,9 @@ class SolidPartDesign:
 
     @property
     def distance(self) -> float | None:
-        """How far the objective is from the bound, relative (None before :meth:`certify`)."""
-        if self.bound is None:
-            return None
-        ratio = self.value / self.bound.value
-        return 1.0 - ratio if self.optimization.objective == "frequency" else ratio - 1.0
+        """How far the objective is from the bound, relative (:meth:`SolidPartBound.distance`; None
+        before :meth:`certify`)."""
+        return None if self.bound is None else self.bound.distance(self.value)
 
     # -- the body ----------------------------------------------------------------------------
 

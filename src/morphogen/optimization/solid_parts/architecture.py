@@ -39,7 +39,6 @@ solid_parts.drawing` draws the walls and the struts themselves.
 from __future__ import annotations
 
 import logging
-import math
 import time
 from dataclasses import dataclass, field
 
@@ -531,11 +530,9 @@ class ArchitectedDesign:
 
     @property
     def distance(self) -> float | None:
-        """How far the objective is from the bound, relative (None before :meth:`certify`)."""
-        if self.bound is None or not math.isfinite(self.bound.value):
-            return None
-        ratio = self.value / self.bound.value
-        return 1.0 - ratio if self.optimization.objective == "frequency" else ratio - 1.0
+        """How far the objective is from the bound, relative (:meth:`~morphogen.optimization.
+        solid_parts.SolidPartBound.distance`; None before :meth:`certify`)."""
+        return None if self.bound is None else self.bound.distance(self.value)
 
     def draw(self, **options):
         """Its walls or its struts, drawn (:func:`morphogen.optimization.solid_parts.drawing.

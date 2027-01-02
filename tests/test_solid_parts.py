@@ -854,10 +854,61 @@ def test_the_density_returned_is_that_of_the_values_told():
     ("frequency", {"volume_fraction": 0.5}, {}, "density"),
     ("compliance", {"volume_fraction": 0.5}, {"symmetry": "x"}, "not symmetric along x"),
     ("compliance", {"volume_fraction": 0.5}, {"weights": {"a": 1}}, "no case named a"),
+    ("compliance", {"volume_fraction": 50}, {}, "a share"),
 ])  # fmt: skip
 def test_optimizations_refused(objective, limits, options, message):
     with pytest.raises(ValueError, match=message):
         SolidPartOptimization(half_beam((8, 6, 1)), objective, limits=limits, **options)
+
+
+def test_optimizations_without_an_answer_refused():
+    carried = {"type": "mass", "plane": {"x": "max"}, "value": 1.0, "at": [6, 2, 0.5]}
+    part = held_box((6, 4, 1), {**PUSH, "value": [0, 0, 0]}, carried)
+    with pytest.raises(ValueError, match="a load at least"):
+        SolidPartOptimization(part, limits={"volume_fraction": 0.5})
+    with pytest.raises(ValueError, match="a load at least"):  # one on what is held
+        held = {**PUSH, "plane": {"x": "min"}}
+        SolidPartOptimization(held_box((6, 4, 1), held), limits={"volume_fraction": 0.5})
+    cases = {"down": [PUSH], "none": [{**PUSH, "value": [0, 0, 0]}]}
+    with pytest.raises(ValueError, match="a case whose weight is not zero"):
+        SolidPartOptimization(held_box((6, 4, 1), cases=cases), limits={"volume_fraction": 0.5},
+                              weights={"down": 0.0})  # fmt: skip
+    with pytest.raises(ValueError, match="without which nothing"):
+        SolidPartOptimization(held_box((6, 4, 1)), "mass", limits={"frequency": 1.0})
+    with pytest.raises(ValueError, match="without which nothing"):
+        SolidPartOptimization(held_box((6, 4, 1), WEIGHT), "mass", limits={"compliance": 1.0})
+    empty = SolidPart((6, 4, 1), (6, 4, 1), [{"type": "fixed", "plane": {"x": "min"}}, carried],
+                      young=1000.0, poisson=0.3)  # fmt: skip
+    with pytest.raises(ValueError, match="the density of the part"):
+        SolidPartOptimization(empty, "frequency", limits={"volume_fraction": 0.5})
+
+
+@pytest.mark.parametrize("kind", [SolidPartOptimization, ArchitectedOptimization])
+def test_a_design_whose_limits_no_part_meets_is_told_all_the_same(kind):
+    carried = {"type": "mass", "plane": {"x": "max"}, "value": 1.0, "at": [6, 2, 1]}
+    part = held_box((6, 4, 2), carried, cases={"down": [PUSH]})
+    least = part.solve(part.inside, part.inside).compliances[0]  # that of the whole box
+    o = kind(part, "frequency", iterations=5,
+             limits={"volume_fraction": 0.7, "compliance": least / 2})  # fmt: skip
+    design = o.run()
+    design.certify(iterations=10)
+    told = design.summary()["bound"]
+    assert not told["possible"] and told["distance"] is None and design.excess > 0.9
+
+
+def test_the_bound_of_a_part_under_its_weight_alone_is_not_negative(tmp_path, capsys):
+    # (the best part is then the lightest, which hardly bends: the bound proves nothing)
+    data = {"solid_part_design": {
+        "size": [8, 4, 1], "grid": [8, 4, 1], "young": 1000, "poisson": 0.3, "density": 1e-3,
+        "conditions": [{"type": "fixed", "plane": {"x": "min"}}, WEIGHT], "iterations": 5,
+        "limits": {"volume_fraction": 0.4}, "bound": {"iterations": 5}, "body": False,
+    }, "outputs": {"name": "b"}}  # fmt: skip
+    (tmp_path / "b.json").write_text(json.dumps(data), encoding="utf-8")
+    assert main(["optimize", str(tmp_path / "b.json"), "-o", str(tmp_path)]) == 0
+    assert "does better than 0 (proved)\n" in capsys.readouterr().out
+    told = json.loads((tmp_path / "solid_part_design.json").read_text(encoding="utf-8"))
+    bound = told["design"]["bound"] if "design" in told else told["bound"]
+    assert bound["value"] == 0.0 and bound["possible"] and bound["distance"] is None
 
 
 # -- the body and the run -------------------------------------------------------------------------

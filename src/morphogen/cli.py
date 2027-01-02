@@ -3082,10 +3082,9 @@ def cmd_solid_part_design(args) -> int:
         print(f"a limit is missed by {design.excess:.2%}")
     if design.bound is not None:
         if design.bound.possible:
-            print(
-                f"no design on this grid does better than {design.bound.value:.6g} (proved): this "
-                f"one is {design.distance:.1%} away"
-            )
+            away = "" if design.distance is None else f": this one is {design.distance:.1%} away"
+            best = f"{design.bound.value:.6g}"
+            print(f"no design on this grid does better than {best} (proved){away}")
         else:
             print("no design on this grid meets the limits (proved)")
     if checked is not None:
