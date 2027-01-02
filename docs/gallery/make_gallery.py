@@ -68,7 +68,7 @@ SURFACE = {
     "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice", "hierarchy",
     "strand", "wire_rope", "printed_beads", "accumulative_stacking", "rock_cracks", "joint_sets",
     "interlocked_tetrahedra", "platonic_solids", "interlocked_icosahedra", "jacks",
-    "aperiodic_tiling", "sheet_indentation", "roughness_transfer",
+    "aperiodic_tiling", "sheet_indentation", "roughness_transfer", "crossed_lattice",
 }  # fmt: skip
 #: The templates whose faces are coloured by their labels in every phase (each lath of
 #: the crossed lamellae, whatever its family), rather than as :func:`_colour_kind` says
@@ -526,6 +526,12 @@ FAMILIES = [
             ("auxetic_reentrant", "A re-entrant honeycomb at -30 degrees, h / l = 2: kinematic "
              "Poisson's ratios of -1, and the flexure and stretching of Masters and Evans, "
              "which its frame of beams reproduces."),
+            ("folded_lattice", "A folded re-entrant honeycomb, the core of an origami panel: each "
+             "section is the honeycomb itself, moved back and forth along z by 20 degrees."),
+            ("crossed_lattice", "Strips of a re-entrant honeycomb and the same strips turned by "
+             "a quarter, which cross in its long ribs: an orthogonal core."),
+            ("folded_panel", "A sandwich panel for a blast: faces of 2 mm over three cells of a "
+             "folded re-entrant honeycomb, which OpenRadioss takes as shells."),
             ("auxetic_arrowhead", "A double arrowhead: nested chevrons sharing their tips, "
              "nu12 = -cot(theta1) cot(theta2) along the opening of the chevrons."),
             ("auxetic_stars", "Four-pointed stars joined at their re-entrant vertices: a "

@@ -1,0 +1,29 @@
+# A crossed re-entrant honeycomb (the orthogonal core of Zou et al. 2027): strips of a
+# re-entrant honeycomb 3 mm wide, prisms along x, and the same strips turned by a quarter
+# about y, one strip of each family per period of the cell. They cross in the long ribs,
+# which lie in planes normal to y. Two by two by two cells, periodic.
+model:
+  type: crossed_lattice
+  model:
+    type: auxetic_lattice
+    cell: re_entrant
+    axis: 0                     # prisms along x: the cell in the plane (y, z)
+    rib_length: 5.0
+    angle: -20.0
+    length_ratio: 1.5
+    thickness: 0.3
+  width: 3.0
+  offset: 0.25                  # through the middles of the long ribs at a quarter of z
+domain:
+  size: [23.159597133486622, 18.79385241571817, 23.159597133486622]  # cell_domain((2, 2, 2))
+  periodic: true
+  unit: mm
+seed: 1
+voxels:
+  voxel_size: 0.1
+outputs:
+  directory: out/crossed_lattice
+  name: crossed_lattice
+  image: [vti]
+  geometry: [json]
+analysis: [volume_fraction]

@@ -1,0 +1,31 @@
+# A folded re-entrant honeycomb, the core of the origami kind that Zou et al. (2027) compare
+# under blasts: the sections of a re-entrant honeycomb, prisms along x, move along z by
+# tan(20 degrees) per mm of x, back and forth over strips of 7 mm. Each section is the
+# honeycomb itself, so the share of solid is its own; the walls that stand across z fold in
+# zigzags, and those that lie along z bend in their plane. Two folds by two by two cells,
+# periodic.
+model:
+  type: folded_lattice
+  model:
+    type: auxetic_lattice
+    cell: re_entrant
+    axis: 0                     # prisms along x: the cell in the plane (y, z)
+    rib_length: 5.0
+    angle: -20.0
+    length_ratio: 1.5
+    thickness: 0.3
+  angle: 20.0
+  length: 7.0
+domain:
+  size: [28.0, 18.79385241571817, 23.159597133486622]   # FoldedLattice.cell_domain((2, 2, 2))
+  periodic: true
+  unit: mm
+seed: 1
+voxels:
+  voxel_size: 0.1
+outputs:
+  directory: out/folded_lattice
+  name: folded_lattice
+  image: [vti]
+  geometry: [json]
+analysis: [volume_fraction]

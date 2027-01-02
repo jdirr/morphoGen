@@ -483,6 +483,18 @@ CONFIGS = {
     ),
     "honeycomb": ({"cell_size": 2.0, "wall_thickness": 0.3, "arrangement": "voronoi"}, True),
     "pixelated_cell": ({"quadrant": "1000/1111/0001/0001", "pixel": 0.5}, True),
+    "folded_lattice": (
+        {
+            "model": {"type": "auxetic_lattice", "axis": 0, "thickness": 0.2},
+            "angle": 25.0,
+            "length": 0.5,
+        },
+        False,
+    ),
+    "crossed_lattice": (
+        {"model": {"type": "auxetic_lattice", "axis": 0, "thickness": 0.2}, "width": 0.8},
+        False,
+    ),
     "patchy_tiles": ({"design": "2222", "protrusion": 0.5, "steps": [200, 200, 1000]}, True),
     "osteons": (
         {"radius": {"type": "uniform", "low": 0.8, "high": 1.2}, "cement_thickness": 0.1},

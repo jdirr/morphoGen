@@ -267,6 +267,10 @@
                              vertices by hinges, counter-rotating as they open
 ``perforated_auxetic``       Sheets cut by orthogonal slits or perforated by alternating
                              elliptic or peanut holes, cubes cut by orthogonal slots
+``folded_lattice``           A lattice of the plane (walls or units, prisms along an axis) folded
+                             along its axis: an origami honeycomb of pleated walls
+``crossed_lattice``          Strips of a lattice of the plane crossing the same strips turned by
+                             a quarter
 ``pixelated_cell``           Cells of square pixels: a quadrant of n x n pixels, solid or void,
                              and its mirror images; all the quadrants that make a cell in one
                              piece are listed (:mod:`morphogen.design.pixels`)
@@ -360,6 +364,12 @@ from morphogen.models.fibers import (
 )
 from morphogen.models.foam import DelaunayNetwork, OpenFoam
 from morphogen.models.foam_core import FoamCoreStructure, FoamCoreTube
+from morphogen.models.folded import (
+    CrossedLattice,
+    CrossedStructure,
+    FoldedLattice,
+    FoldedStructure,
+)
 from morphogen.models.fruit import FruitTissue, FruitTissueStructure
 from morphogen.models.function_tessellation import FunctionTessellation, InfluenceTessellation
 from morphogen.models.gaussian import GaussianExcursion, GaussianField, GaussianPhases
@@ -535,6 +545,8 @@ __all__ = [
     "CrossLinkedFibers",
     "CrossedLamellar",
     "CrossedLamellarStructure",
+    "CrossedLattice",
+    "CrossedStructure",
     "CurvedFibers",
     "DeadLeaves",
     "DeadLeavesFunction",
@@ -549,6 +561,8 @@ __all__ = [
     "EndospermStructure",
     "FoamCoreStructure",
     "FoamCoreTube",
+    "FoldedLattice",
+    "FoldedStructure",
     "FractalSponge",
     "FractalStructure",
     "FruitTissue",

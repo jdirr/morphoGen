@@ -2686,6 +2686,78 @@ morphogen run auxetic_reentrant.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-folded-lattice
+
+```{image} _static/gallery/folded_lattice.png
+:alt: folded_lattice
+:loading: lazy
+```
+
+**`folded_lattice`** — A folded re-entrant honeycomb, the core of an origami panel: each section is the honeycomb itself, moved back and forth along z by 20 degrees.
+
+```bash
+morphogen template folded_lattice -o folded_lattice.yaml
+morphogen run folded_lattice.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/folded_lattice.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-crossed-lattice
+
+```{image} _static/gallery/crossed_lattice.png
+:alt: crossed_lattice
+:loading: lazy
+```
+
+**`crossed_lattice`** — Strips of a re-entrant honeycomb and the same strips turned by a quarter, which cross in its long ribs: an orthogonal core.
+
+```bash
+morphogen template crossed_lattice -o crossed_lattice.yaml
+morphogen run crossed_lattice.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/crossed_lattice.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-folded-panel
+
+```{image} _static/gallery/folded_panel.png
+:alt: folded_panel
+:loading: lazy
+```
+
+**`folded_panel`** — A sandwich panel for a blast: faces of 2 mm over three cells of a folded re-entrant honeycomb, which OpenRadioss takes as shells.
+
+```bash
+morphogen template folded_panel -o folded_panel.yaml
+morphogen run folded_panel.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/folded_panel.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-auxetic-arrowhead
 
 ```{image} _static/gallery/auxetic_arrowhead.png

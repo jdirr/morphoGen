@@ -1,0 +1,35 @@
+# A sandwich panel with a folded re-entrant core, for a blast on its upper face: faces of
+# 2 mm normal to y over three cells of the folded honeycomb (folded_lattice), whose walls are
+# 0.3 mm thick. Its geometry (.json) is meshed by shells on the mid-surfaces of its walls and
+# faces, and loaded by a charge, by
+#   morphogen radioss export out/folded_panel/folded_panel_0000.json --mesh shells --loading blast
+#     --axis y --charge 1e-4 --distance 120 --duration 1e-3 --materials materials.yaml
+# (Mg, mm, s: 100 g of TNT at 120 mm), the edges of the panel clamped.
+model:
+  type: sandwich
+  axis: 1
+  layers:
+    - {name: back face, thickness: 2.0, phase: 2}
+    - name: folded core
+      thickness: 28.190778623577256        # three cells of the honeycomb
+      phase: 1
+      model:
+        type: folded_lattice
+        model: {type: auxetic_lattice, cell: re_entrant, axis: 0, rib_length: 5.0,
+                angle: -20.0, length_ratio: 1.5, thickness: 0.3}
+        angle: 20.0
+        length: 7.0
+    - {name: front face, thickness: 2.0, phase: 3}
+domain:
+  size: [56.0, 32.190778623577256, 57.898992833716555]   # four folds by five cells
+  periodic: false
+  unit: mm
+seed: 1
+voxels:
+  voxel_size: 0.25
+outputs:
+  directory: out/folded_panel
+  name: folded_panel
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction]

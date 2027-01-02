@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 145 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 147 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -167,6 +167,8 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | Model | Description |
 |---|---|
 | `auxetic_lattice` | Auxetic lattices with the parameter of their mechanism: re-entrant honeycombs (the angle of their ribs; the flexure, hinging and stretching of Masters and Evans), double arrowheads, four-, six- and three-pointed stars joined at their re-entrant vertices, the missing rib lattice, the chiral lattices of rings and tangent ligaments (tetra-, hexa- and trichiral, anti-tetra- and anti-trichiral; the wrap of the ligaments on the turning nodes), and in space the re-entrant lattice of bow-ties in two planes, the double arrowhead and a chiral cubic lattice; the kinematic Poisson's ratios of their mechanisms, the closed forms of their moduli, their frames of beams ([below](#auxetic-structures), [theory notes](theory.md) §192) |
+| `folded_lattice` | Any lattice of prisms folded in zigzags along its axis, as an origami honeycomb: its sections move back and forth along one axis of its plane, and it keeps its share of solid, exactly ([below](#folded-and-crossed-lattices), [theory notes](theory.md) §507) |
+| `crossed_lattice` | Strips of any lattice of prisms and the same strips turned by a quarter, which cross in the walls that they share: an orthogonal core ([below](#folded-and-crossed-lattices), [theory notes](theory.md) §507) |
 | `rotating_units` | Rigid squares, rectangles, rhombi or triangles joined at their vertices by hinges, along their opening angle: their kinematic Poisson's ratios (-1 for squares and triangles), the moduli of their hinges, their frames of rigid units and necks ([below](#auxetic-structures), [theory notes](theory.md) §193) |
 | `perforated_auxetic` | Sheets cut by orthogonal slits or perforated by alternating ellipses or peanuts, at a porosity and an elongation, and cubes cut by orthogonal slots; their exact porosity and their limit of thin ligaments, the rotating squares ([below](#auxetic-structures), [theory notes](theory.md) §193) |
 | `pixelated_cell` | Cells of square pixels: a quadrant of `n × n` pixels, solid or void, and its mirror images; the quadrants that make a cell in one piece are listed completely (37 of 3 × 3 pixels, 1,663 of 4 × 4, 292,908 of 5 × 5) and their moduli computed all at once ([below](#pixelated-cells), [theory notes](theory.md) §420) |
@@ -2470,6 +2472,44 @@ thin from 0.16 to 0.04 of their spacing, toward the -1 of the rotating squares; 
 -0.50 for the slotted cube in every direction. `examples/auxetics.py` draws the Poisson's ratio
 of each family along the parameter of its mechanism, closed forms against frames and finite
 elements.
+
+### Folded and crossed lattices
+
+A honeycomb extruded across a panel has walls as long as the panel, which buckle along their whole
+length. Two models break them up and keep its cell ([theory notes](theory.md) §507), from any model
+of prisms (`auxetic_lattice` with all its plane cells, `rotating_units`, `perforated_auxetic`...), whose
+`axis` is that of the folds:
+
+* `folded_lattice` moves the sections along `direction` by ± tan(`angle`), back and forth over strips
+  of the `length`. The share of solid is that of the lattice.
+* `crossed_lattice` keeps strips of the lattice, `width` wide and `pitch` apart, and crosses them with
+  the same strips turned by a quarter about `normal`. With the re-entrant cells and the default `offset`, they
+  cross in the long ribs, which both share.
+
+```python
+import morphogen as mg
+
+lattice = mg.models.AuxeticLattice(
+    axis=0, rib_length=5.0, angle=-20.0, length_ratio=1.5, thickness=0.3
+)
+folded = mg.models.FoldedLattice(model=lattice, angle=20.0, length=7.0)
+micro = folded.generate(folded.cell_domain((2, 2, 2)), seed=1)  # two periods of folds, 2 x 2 cells
+crossed = mg.models.CrossedLattice(model=lattice, width=3.0)
+panel = mg.model_from_config(  # a core of three cells between faces of 2 mm
+    {
+        "type": "sandwich",
+        "axis": 1,
+        "layers": [
+            {"thickness": 2.0, "phase": 2},
+            {"thickness": 3 * lattice.period[0], "phase": 1, "model": folded.to_config()},
+            {"thickness": 2.0, "phase": 3},
+        ],
+    }
+)
+```
+
+Both answer point queries and give implicit functions, for voxels and conforming meshes. Their walls are
+also meshed as shells for OpenRadioss ([thin walls](dynamics.md#thin-walls-as-shells)).
 
 ### Pixelated cells
 
