@@ -109,8 +109,10 @@ from morphogen.lattices.damage import (
     joint_hits,
     strut_hits,
     support_paths,
+    zone_hits,
 )
 from morphogen.lattices.decomposition import Decomposition, DecompositionResult, decompose
+from morphogen.lattices.failsafe import FailSafeLayout, failsafe_layout, load_factor
 from morphogen.lattices.grading import Expression, Gradient
 from morphogen.lattices.hierarchy import LatticeBeam, fractal_column, nested_lattice
 from morphogen.lattices.joints import Joints, joint_lengths
@@ -153,6 +155,7 @@ __all__ = [
     "Decomposition",
     "DecompositionResult",
     "Expression",
+    "FailSafeLayout",
     "FramePath",
     "Gradient",
     "GroundStructure",
@@ -193,6 +196,7 @@ __all__ = [
     "displacement",
     "effective_diameters",
     "effective_stiffness",
+    "failsafe_layout",
     "fixed",
     "force",
     "fractal_column",
@@ -204,6 +208,7 @@ __all__ = [
     "lattice_structure",
     "least_density",
     "linear_buckling",
+    "load_factor",
     "moment",
     "nested_lattice",
     "offset_for_density",
@@ -226,4 +231,5 @@ __all__ = [
     "train_surrogate",
     "truss_layout",
     "with_plates",
+    "zone_hits",
 ]

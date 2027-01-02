@@ -535,6 +535,7 @@ class _Program:
     tension: float
     compression: float
     method: str
+    lost: np.ndarray | None = None  # cases x bars: those a case does without (failsafe)
 
     @property
     def n_cases(self) -> int:
@@ -620,7 +621,7 @@ class _Program:
         rhs = self._rhs()
         lengths = self.ground.lengths()[bars] / length
         m, rows, k = len(bars), b.shape[0], self.n_cases
-        if k == 1:
+        if k == 1 and self.lost is None:
             c = np.concatenate([lengths / tension, lengths / compression])
             res = self._linprog(
                 central, c=c, A_eq=sp.hstack([b, -b]).tocsc(), b_eq=rhs[0], bounds=(0, None)
@@ -639,6 +640,10 @@ class _Program:
                 blocks.append(
                     [-compression * eye] + [-eye if j == case else None for j in range(k)]
                 )
+            reach = np.full((k, m), np.inf)
+            if self.lost is not None:
+                reach[self.lost[:, bars]] = 0.0
+            reach = np.concatenate([np.full(m, np.inf), reach.ravel()])
             res = self._linprog(
                 central,
                 c=np.concatenate([lengths, np.zeros(k * m)]),
@@ -646,9 +651,7 @@ class _Program:
                 b_ub=np.zeros(2 * k * m),
                 A_eq=eq,
                 b_eq=rhs.ravel(),
-                bounds=np.column_stack(
-                    [np.r_[np.zeros(m), np.full(k * m, -np.inf)], np.full((k + 1) * m, np.inf)]
-                ),
+                bounds=np.column_stack([np.r_[np.zeros(m), -reach[m:]], reach]),
             )
             self._check(res)
             areas = res.x[:m]
@@ -723,10 +726,11 @@ def virtual_strains(ground: GroundStructure, displacements, strains=None, bars=N
     return out
 
 
-def _excess(strains: np.ndarray, tension: float, compression: float) -> np.ndarray:
-    """``Σ_c max(σ_T ε^c, −σ_C ε^c)`` of each bar: 1 at most for an admissible virtual
-    field."""
-    return np.sum(np.maximum(tension * strains, -compression * strains), axis=0)
+def _excess(strains: np.ndarray, tension: float, compression: float, lost=None) -> np.ndarray:
+    """``Σ_c max(σ_T ε^c, −σ_C ε^c)`` of each bar, over the cases that do not do without it
+    (``lost``: cases x bars): 1 at most for an admissible virtual field."""
+    work = np.maximum(tension * strains, -compression * strains)
+    return np.sum(work if lost is None else np.where(lost, 0.0, work), axis=0)
 
 
 def _to_add(excess: np.ndarray, left: int, fraction: float) -> int:
@@ -749,7 +753,9 @@ class TrussLayout:
     virtual macroscopic ``strains`` of a cell (cases x d x d), its ``loads`` (nodal forces,
     cases x n x d) or ``stresses`` (cases x d x d), its ``fixed`` degrees of freedom (n x
     d), the bars of the last program (``active``, a mask) and the ``history`` of the
-    member adding (one entry per program: bars, objective, violated bars, added)."""
+    member adding (one entry per program: bars, objective, violated bars, added);
+    ``lost``, the bars that each case does without (cases x bars; None: none), those of the
+    damaged states of :mod:`~morphogen.lattices.failsafe`."""
 
     ground: GroundStructure
     areas: np.ndarray
@@ -766,6 +772,7 @@ class TrussLayout:
     history: list
     converged: bool
     elapsed: float = 0.0
+    lost: np.ndarray | None = None
 
     @property
     def periodic(self) -> bool:
@@ -803,7 +810,8 @@ class TrussLayout:
         out = 0.0
         for start in range(0, self.ground.n_bars, CHUNK):
             bars = np.arange(start, min(start + CHUNK, self.ground.n_bars))
-            e = _excess(self.virtual_strains(bars), self.tension, self.compression)
+            lost = None if self.lost is None else self.lost[:, bars]
+            e = _excess(self.virtual_strains(bars), self.tension, self.compression, lost)
             out = max(out, float(e.max()))
         return out
 
@@ -956,6 +964,21 @@ class TrussLayout:
         return ax
 
 
+def _violated(program: _Program, duals, active, tolerance) -> tuple[np.ndarray, np.ndarray]:
+    """The bars out of ``active`` whose virtual strains exceed 1 by more than ``tolerance``
+    under the ``duals`` of a program, and by how much (``Σ_c max(σ_T ε, −σ_C ε)``)."""
+    displacements, strains = program.displacements(duals), program.strains(duals)
+    left = np.flatnonzero(~active)
+    excess = np.empty(len(left))
+    for s in range(0, len(left), CHUNK):
+        chunk = left[s : s + CHUNK]
+        e = virtual_strains(program.ground, displacements, strains, chunk)
+        lost = None if program.lost is None else program.lost[:, chunk]
+        excess[s : s + len(chunk)] = _excess(e, program.tension, program.compression, lost)
+    over = excess > 1.0 + tolerance
+    return left[over], excess[over]
+
+
 def _solve_layout(program: _Program, *, adding: bool, start, tolerance, fraction, iterations):
     """The member adding (see the module): the programs solved with central duals, the
     bars violated added, until none is; then the program of the bars added solved again
@@ -983,22 +1006,12 @@ def _solve_layout(program: _Program, *, adding: bool, start, tolerance, fraction
             more = g.lengths() <= reach * (1.0 + 1e-9)
             active = more if more.sum() > active.sum() else np.ones(g.n_bars, dtype=bool)
     for _ in range(int(iterations) if adding else 0):
-        displacements = program.displacements(solution["duals"])
-        strains = program.strains(solution["duals"])
-        left = np.flatnonzero(~active)
-        added = violated = 0
-        if len(left):
-            excess = np.empty(len(left))
-            for s in range(0, len(left), CHUNK):
-                chunk = left[s : s + CHUNK]
-                e = virtual_strains(g, displacements, strains, chunk)
-                excess[s : s + len(chunk)] = _excess(e, program.tension, program.compression)
-            over = np.flatnonzero(excess > 1.0 + tolerance)
-            violated = len(over)
-            if violated:
-                added = _to_add(excess[over], len(left), fraction)
-                worst = over[np.argsort(excess[over])[::-1][:added]]
-                active[left[worst]] = True
+        over, excess = _violated(program, solution["duals"], active, tolerance)
+        added = 0
+        violated = len(over)
+        if violated:
+            added = _to_add(excess, int((~active).sum()), fraction)
+            active[over[np.argsort(excess)[::-1][:added]]] = True
         history.append(
             {"bars": int(active.sum() - added), "objective": solution["objective"],
              "violated": int(violated), "added": int(added)}
@@ -1040,6 +1053,16 @@ def _check_options(method: str, tolerance, fraction, iterations) -> None:
         raise ValueError("iterations: at least 1")
 
 
+def _part_program(ground, fixed, cases, tension, compression, method, lost=None) -> _Program:
+    """The program of a part of ``fixed`` degrees of freedom (n x d) under the nodal forces
+    ``cases`` (cases x n x d), each without the bars it has ``lost``."""
+    free = ~fixed.ravel()
+    rows = np.full(free.size, -1, dtype=np.int64)
+    rows[free] = np.arange(int(free.sum()))
+    right = cases.reshape(len(cases), -1)[:, free]
+    return _Program(ground, rows, int(free.sum()), right, None, tension, compression, method, lost)
+
+
 def truss_layout(
     ground: GroundStructure,
     supports,
@@ -1070,12 +1093,7 @@ def truss_layout(
     t, c = _strengths(tension, compression)
     fixed = _fixed_dofs(ground, supports)
     cases = _load_cases(ground, loads)
-    free = ~fixed.ravel()
-    rows = np.full(free.size, -1, dtype=np.int64)
-    rows[free] = np.arange(int(free.sum()))
-    program = _Program(
-        ground, rows, int(free.sum()), cases.reshape(len(cases), -1)[:, free], None, t, c, method
-    )
+    program = _part_program(ground, fixed, cases, t, c, method)
     duals, areas, forces, active, history, converged, elapsed = _solve_layout(
         program, adding=adding, start=start, tolerance=float(tolerance),
         fraction=float(fraction), iterations=iterations,

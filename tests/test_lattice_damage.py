@@ -352,6 +352,26 @@ def test_what_hangs_from_nothing_is_lost_too():
         LoadedFrame(line, root[2:5], f[3:]).damaged(Hit((2,)))
 
 
+def test_a_support_left_without_struts():
+    """A pinned support whose only strut is lost has nothing left to turn: the two others
+    still carry the load of their joint, in equilibrium, and a load on it is its own."""
+    nodes = [[-1, 1, 0], [0, 1, 0], [1, 1, 0], [0, 0, 0]]
+    frame = StrutFrame(nodes, [[0, 3], [1, 3], [2, 3]], 0.02, 1000.0, 0.3, 1.0)
+    held = np.zeros((4, 6), dtype=bool)
+    held[:3, :3], held[3, 2] = True, True
+    f = np.zeros((2, 4, 3))
+    f[:, 3, 1] = -1e-4
+    f[1, 0, 0] = 1.0  # a load on the support itself
+    model = LoadedFrame(frame, held, f)
+    state = model.damaged(Hit((), (0,)))
+    assert list(state.lost) == [True, False, False, False]
+    motion = model.respond(state).motion
+    assert np.allclose(motion[:, 3, 1], -1e-4 / (1000 * np.pi * 0.02**2), rtol=1e-2)
+    assert not motion[:, 0].any()
+    report = damage_check(frame, held, f, hits="struts", limits=Limits(stress=1.0))
+    assert not any("free" in r or "mechanism" in r for h in range(3) for r in report.reasons(h))
+
+
 def test_a_frame_that_its_loss_frees():
     """Two struts hinged at the ground and tied at the top: without the tie, they swing."""
     nodes = [[0, 0, 0], [0, 0, 1], [1, 0, 1], [1, 0, 0]]

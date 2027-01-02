@@ -485,9 +485,10 @@ class LoadedFrame:
 
     def damaged(self, hit: Hit, *, least: int = 1, transfer: str = "neighbours") -> DamagedState:
         """What ``hit`` leaves of the frame (see the module): the joints left with fewer
-        than ``least`` struts are lost too (never a support), and what is no longer tied to
-        a support; the loads of the lost joints ``transfer`` to the ``neighbours``, or are
-        ``lost`` with them. ``loads`` of the state: those of the governing cases."""
+        than ``least`` struts are lost too (a support only once none is left there), and what
+        is no longer tied to a support; the loads of the lost joints ``transfer`` to the
+        ``neighbours``, or are ``lost`` with them. ``loads`` of the state: those of the
+        governing cases."""
         if transfer not in TRANSFERS:
             raise ValueError(f"transfer: one of {', '.join(TRANSFERS)}")
         n, struts = self.n_joints, self.frame.struts
@@ -506,27 +507,31 @@ class LoadedFrame:
             graph = sp.coo_matrix((np.ones(int(kept.sum())), struts[kept].T), shape=(n, n))
             piece = connected_components(graph, directed=False)[1]
             tied = np.isin(piece, piece[root & ~lost])
-            more = used & ~lost & ~root & ((degree < int(least)) | ~tied)
+            few = np.where(root, degree == 0, (degree < int(least)) | ~tied)
+            more = used & ~lost & few
             if not more.any():
                 break
             lost |= more
         loads = self.loads[self.governing].copy()
+        empty = lost & root & ~np.isin(np.arange(n), hit.joints)  # (supports without struts)
         if transfer == "neighbours":
-            self._move_loads(loads, lost)
-        loads[:, lost] = 0.0
+            self._move_loads(loads, lost, empty)
+        loads[:, lost & ~empty] = 0.0
         return DamagedState(hit, lost, kept, loads)
 
-    def _move_loads(self, loads, lost) -> None:
+    def _move_loads(self, loads, lost, empty) -> None:
         """The loads of the ``lost`` joints moved to the surviving ones around them (in
-        place): their neighbours through the struts of the whole frame, then the neighbours
-        of these, until three that are not aligned survive."""
+        place; to the supports that are ``empty`` of struts too): their neighbours through the
+        struts of the whole frame, then the neighbours of these, until three that are not
+        aligned survive."""
         nodes, neighbours = self.frame.nodes, self._neighbours
-        for r in np.flatnonzero(lost & ~self.supported & loads.any(axis=(0, 2))):
+        borne = self.held[:, :3].all(axis=1)  # (by the support itself)
+        for r in np.flatnonzero(lost & ~borne & loads.any(axis=(0, 2))):
             ring = np.zeros(self.n_joints, dtype=bool)
             ring[r] = True
             while True:
                 wider = ring | (neighbours @ ring)
-                s = np.flatnonzero(wider & ~lost)
+                s = np.flatnonzero(wider & (~lost | empty))
                 if len(s) >= 3:
                     d = nodes[s] - nodes[s].mean(axis=0)
                     j = np.sum(d**2) * np.eye(3) - d.T @ d
@@ -828,6 +833,29 @@ def strut_hits(frame, *, struts=None) -> list[Hit]:
     """The loss of each strut of a :class:`LoadedFrame` (of ``struts``)."""
     chosen = range(frame.frame.n_struts) if struts is None else np.ravel(struts)
     return [Hit((), (s,), f"strut {int(s)}") for s in chosen]
+
+
+def zone_hits(nodes, struts, centers, radius: float) -> list[Hit]:
+    """The loss of everything within ``radius`` of each of the points ``centers`` (k x 3, or
+    x 2 in the plane): the joints there and the struts that pass there, between their joints
+    too. For a frame (``frame.nodes, frame.struts``) or a ground structure (``ground.nodes,
+    ground.bars``); the points that nothing is near to give no hit."""
+    p = np.asarray(nodes, dtype=float)
+    c = np.atleast_2d(np.asarray(centers, dtype=float))
+    if c.shape[1] != p.shape[1]:
+        raise ValueError(f"zone_hits: points of {p.shape[1]} coordinates")
+    check_positive(radius, "radius")
+    s = np.asarray(struts, dtype=np.int64)
+    a, d = p[s[:, 0]], p[s[:, 1]] - p[s[:, 0]]
+    square = np.einsum("ij,ij->i", d, d)
+    out = []
+    for k, x in enumerate(c):
+        joints = np.flatnonzero(np.linalg.norm(p - x, axis=1) <= radius)
+        t = np.clip(np.einsum("ij,ij->i", x - a, d) / square, 0.0, 1.0)
+        near = np.flatnonzero(np.linalg.norm(a + t[:, None] * d - x, axis=1) <= radius)
+        if len(joints) or len(near):
+            out.append(Hit(joints, near, f"zone {k}"))
+    return out
 
 
 def support_paths(frame, state: DamagedState | None = None) -> np.ndarray:
