@@ -242,6 +242,15 @@ def cantilevered(size, force):
     return [{"type": "fixed", "plane": {"x": "min"}}, push], force**2 * work
 
 
+def test_voxels_much_wider_than_thick_are_solved_by_the_factors():
+    """A plate of voxels 50 times wider than thick, where the cycles make no progress."""
+    size = (16.0, 16.0, 0.32)
+    conditions, work = cantilevered(size, 1.0)
+    part, one = block(size, (16, 16, 16), conditions)
+    assert part.solve(one, one).compliances[0] == pytest.approx(work, rel=2e-3)
+    assert part.stiffness._factors is not None and part.stiffness.iterations < 10
+
+
 def test_displacements_lost_in_the_round_off_are_told_or_refused(caplog):
     """A strip 1500 times longer than thick keeps three digits and a warning; one of 10,000 times,
     or a block that nothing holds along z, has no solution in double precision."""

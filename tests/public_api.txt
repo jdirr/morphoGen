@@ -11438,11 +11438,13 @@ morphogen.optimization.morphing.MorphingTarget(points, component, values, time=-
 morphogen.optimization.morphing.STIMULI
 morphogen.optimization.morphing.hat_filter(shape, radius)
 morphogen.optimization.multigrid.ACCEPTED
+morphogen.optimization.multigrid.AFFORDED
 morphogen.optimization.multigrid.COARSEST
 morphogen.optimization.multigrid.CYCLE
 morphogen.optimization.multigrid.FAR
 morphogen.optimization.multigrid.GridStiffness(shape, element, held)
 morphogen.optimization.multigrid.GridStiffness.energies(self, u, v=None)
+morphogen.optimization.multigrid.GridStiffness.factorize(self)
 morphogen.optimization.multigrid.GridStiffness.precondition(self, r)
 morphogen.optimization.multigrid.GridStiffness.product(self, x)
 morphogen.optimization.multigrid.GridStiffness.solve(self, b, start=None, *, tolerance=1e-08, maxiter=1000)

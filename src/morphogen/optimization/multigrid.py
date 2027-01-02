@@ -726,7 +726,8 @@ class GridStiffness:
     @without_blas_threads
     def _directly(self, scale):
         """The places of the free components with some stiffness and the factors of their matrix;
-        None when it is singular (a piece that nothing holds)."""
+        None when it is singular (a piece that nothing holds), or when they do not fit in the
+        memory."""
         import scipy.sparse as sp
 
         from morphogen._sparse import spd_lu
@@ -747,9 +748,9 @@ class GridStiffness:
                                shape=(len(places), len(places)))  # fmt: skip
         try:
             factors = spd_lu(matrix)
-        except RuntimeError:
+            pivots = np.abs(factors.U.diagonal()) / np.abs(matrix.tocsr().diagonal())
+        except (RuntimeError, MemoryError):
             return None
-        pivots = np.abs(factors.U.diagonal()) / np.abs(matrix.tocsr().diagonal())
         return (places, factors) if pivots.min() > 1e-13 else None
 
     @without_blas_threads  # (small: they would wait for one another)
