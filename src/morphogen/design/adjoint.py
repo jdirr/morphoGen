@@ -25,7 +25,12 @@ component by the least and greatest values of the training set (min-max), the lo
 their mean square error; Adam (Kingma & Ba 2015) on shuffled mini-batches, an ``L2``
 penalty of the weights (``weight_decay``, added to their gradients), the rate halved
 after ``plateau`` epochs without a better validation loss, the weights of the best
-epoch kept and the training stopped after ``patience`` epochs without one. A symmetry of
+epoch kept and the training stopped after ``patience`` epochs without one. The validation
+set holds whole designs: the runs of one design never stand on both sides, nor do the designs
+of one of the ``groups`` given, such as the images of a tile or a tile at several densities
+(:func:`split_designs`); otherwise the network is asked for what it was shown. Its error of each
+descriptor is kept in the history, and :mod:`morphogen.design.checks` holds it against what
+needs no network. A symmetry of
 the designs (``augment``, e.g. :meth:`CyclicBlocks.augment`: the rotations of a square
 tile) adds the images of the training designs with the same descriptors. Everything is
 drawn from ``seed``.
@@ -461,6 +466,41 @@ def _adam(params, grads, state, rate, beta1=0.9, beta2=0.999, eps=1e-8) -> None:
         p -= (rate / c1) * m / (np.sqrt(v / c2) + eps)
 
 
+def design_groups(designs, groups=None) -> np.ndarray:
+    """The group of each design, numbered by first appearance. ``groups``: a label of each design
+    (numbers, names or rows), or a function of the designs that gives them
+    (:meth:`CyclicBlocks.canonical`); by default, the designs that are equal."""
+    x = np.array(designs, dtype=float, ndmin=2)
+    labels = x if groups is None else np.asarray(groups(x) if callable(groups) else groups)
+    if labels.ndim == 0 or len(labels) != len(x):
+        raise ValueError("groups: a label of each design")
+    _, first, group = np.unique(
+        labels.reshape(len(x), -1), axis=0, return_index=True, return_inverse=True
+    )
+    return np.argsort(np.argsort(first))[group.reshape(-1)]
+
+
+def split_designs(designs, fraction: float = 0.2, *, groups=None, seed=0):
+    """The rows of the designs kept for a training and those held out of it (two arrays), the
+    ``groups`` of :func:`design_groups` whole on one side or the other: as many groups, in the
+    order drawn from ``seed`` (or from a generator), as come nearest to the ``fraction`` held out,
+    one at least unless it is 0."""
+    if not 0.0 <= float(fraction) < 1.0:
+        raise ValueError("fraction: in [0, 1)")
+    group = design_groups(designs, groups)
+    count = int(group.max()) + 1 if group.size else 0
+    rank = np.argsort(np.random.default_rng(seed).permutation(count))[group]
+    rows = np.argsort(rank, kind="stable")
+    wanted = round(float(fraction) * len(group))
+    if wanted == 0:
+        return rows, rows[:0]
+    if count < 2:
+        raise ValueError("groups: two at least, to hold one out")
+    ends = np.cumsum(np.bincount(rank))[:-1]
+    held = int(ends[np.argmin(np.abs(ends - wanted))])
+    return rows[held:], rows[:held]
+
+
 def train_surrogate(
     space: DesignSpace,
     designs,
@@ -473,6 +513,7 @@ def train_surrogate(
     learning_rate: float = 1e-3,
     weight_decay: float = 0.0,
     validation=0.2,
+    groups=None,
     patience: int | None = 25,
     plateau: int | None = 5,
     factor: float = 0.5,
@@ -484,7 +525,8 @@ def train_surrogate(
     """A surrogate of the map from ``designs`` (rows of ``space``) to ``descriptors``
     (n x d), trained as the module says. ``validation``: the fraction of the designs set
     aside for the early stopping (drawn from ``seed``; 0: none, the training loss
-    decides), or a pair ``(designs, descriptors)``. ``augment(designs, descriptors)``
+    decides), whole ``groups`` of designs together (:func:`split_designs`; by default the equal
+    designs), or a pair ``(designs, descriptors)``. ``augment(designs, descriptors)``
     returns the training set extended by a symmetry (applied after the split, to the
     training designs only). ``callback(epoch, train_loss, validation_loss)`` after each
     epoch. The training runs in ``dtype``. float32 is twice as fast as float64, but the
@@ -507,10 +549,8 @@ def train_surrogate(
         frac = float(validation)
         if not 0.0 <= frac < 1.0:
             raise ValueError("validation: a fraction in [0, 1) or (designs, descriptors)")
-        order = rng.permutation(len(x))
-        nv = round(frac * len(x))
-        xv, yv = x[order[:nv]], y[order[:nv]]
-        xt, yt = x[order[nv:]], y[order[nv:]]
+        train, held = split_designs(x, frac, groups=groups, seed=rng)
+        xv, yv, xt, yt = x[held], y[held], x[train], y[train]
     if augment is not None:
         xt, yt = augment(xt, yt)
         xt, yt = space.check(xt), np.asarray(yt, dtype=float)
@@ -571,6 +611,12 @@ def train_surrogate(
             p[...] = q
         for p, q in zip(net.biases, kept[1], strict=True):
             p[...] = q
+    if checks is not None:  # of each descriptor, in its units, and the share it explains
+        error = np.mean((sur.unscale(net(checks[0])) - yv) ** 2, axis=0)
+        spread = np.var(yv, axis=0)
+        hist["validation_rmse"] = np.sqrt(error).tolist()
+        shares = zip(error.tolist(), spread.tolist(), strict=True)
+        hist["validation_r2"] = [1.0 - a / b if b > 0 else None for a, b in shares]
     hist.update(best_epoch=best_epoch, best_loss=float(best), stopped=stopped,
                 n_train=int(n), n_validation=len(xv), n_weights=net.n_weights,
                 time_s=round(time.perf_counter() - t0, 3))  # fmt: skip

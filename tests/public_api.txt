@@ -1626,15 +1626,19 @@ morphogen.design: Network
 morphogen.design: RuleFit
 morphogen.design: SearchResult
 morphogen.design: Surrogate
+morphogen.design: SurrogateCheck
 morphogen.design: TileSet
 morphogen.design: TransferMatrix
 morphogen.design: canonical_design
 morphogen.design: canonical_quadrant
+morphogen.design: check_surrogate
 morphogen.design: count_assemblies
 morphogen.design: count_designs
 morphogen.design: count_pixel_quadrants
 morphogen.design: count_polarized_blocks
+morphogen.design: cross_check
 morphogen.design: descriptor_cost
+morphogen.design: design_groups
 morphogen.design: edge_codes
 morphogen.design: fit_rule
 morphogen.design: format_quadrant
@@ -1651,6 +1655,7 @@ morphogen.design: pixel_quadrants
 morphogen.design: polarized_blocks
 morphogen.design: sample_uniform
 morphogen.design: simulated_annealing
+morphogen.design: split_designs
 morphogen.design: structure_descriptors
 morphogen.design: train_surrogate
 morphogen.design: wave_function_collapse
@@ -1690,9 +1695,16 @@ morphogen.design.adjoint.Surrogate.predict(self, designs)
 morphogen.design.adjoint.Surrogate.save(self, path)
 morphogen.design.adjoint.Surrogate.scale(self, descriptors)
 morphogen.design.adjoint.Surrogate.unscale(self, scaled)
+morphogen.design.adjoint.design_groups(designs, groups=None)
 morphogen.design.adjoint.gumbel_softmax(logits, temperature, rng=None, *, noise=None)
 morphogen.design.adjoint.invert(surrogate, target, *, starts=1000, steps=500, learning_rate=0.01, temperature=(10.0, 1.0), penalty=1.0, initial=None, top=20, grid=None, equivalent=None, tolerance=0.001, seed=0, chunk=None, discrete=True, paths=False, warm=0, warm_logit=3.0)
-morphogen.design.adjoint.train_surrogate(space, designs, descriptors, *, hidden=(256, 256, 256), activation='relu', epochs=300, batch=256, learning_rate=0.001, weight_decay=0.0, validation=0.2, patience=25, plateau=5, factor=0.5, augment=None, seed=0, dtype='float32', callback=None)
+morphogen.design.adjoint.split_designs(designs, fraction=0.2, *, groups=None, seed=0)
+morphogen.design.adjoint.train_surrogate(space, designs, descriptors, *, hidden=(256, 256, 256), activation='relu', epochs=300, batch=256, learning_rate=0.001, weight_decay=0.0, validation=0.2, groups=None, patience=25, plateau=5, factor=0.5, augment=None, seed=0, dtype='float32', callback=None)
+morphogen.design.checks.SurrogateCheck(names, rmse, mae, worst, r2, baselines, scatter, designs, rows, seen, predicted)
+morphogen.design.checks.SurrogateCheck.skill
+morphogen.design.checks.SurrogateCheck.table(self)
+morphogen.design.checks.check_surrogate(surrogate, training, held, *, groups=None, names=None)
+morphogen.design.checks.cross_check(space, designs, descriptors, *, groups=None, folds=5, names=None, seed=0, **options)
 morphogen.design.csp.MAX_TILES
 morphogen.design.csp.TransferMatrix(tileset, section, *, periodic=False, max_states=20000)
 morphogen.design.csp.TransferMatrix.count(self, length)

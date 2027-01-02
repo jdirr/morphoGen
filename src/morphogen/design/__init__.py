@@ -12,6 +12,8 @@
 * :mod:`morphogen.design.adjoint`: inverse design by a neural adjoint over categorical
   and continuous variables: a surrogate network of the descriptors of designs, inverted
   from many starts through a Gumbel-softmax relaxation of the categories.
+* :mod:`morphogen.design.checks`: the errors of a surrogate on whole designs it was not shown,
+  for each descriptor, against those of the mean, of an affine fit and of the nearest design;
 * :mod:`morphogen.design.patches`: designs of patchy polygons (patches at the sites of their
   edges), counted and listed up to rotations and reflections (Burnside's lemma);
 * :mod:`morphogen.design.pixels`: pixelated cells, the solid quadrants of ``n x n`` pixels
@@ -24,10 +26,13 @@ from morphogen.design.adjoint import (
     Inversion,
     Network,
     Surrogate,
+    design_groups,
     gumbel_softmax,
     invert,
+    split_designs,
     train_surrogate,
 )
+from morphogen.design.checks import SurrogateCheck, check_surrogate, cross_check
 from morphogen.design.csp import (
     TransferMatrix,
     count_assemblies,
@@ -73,15 +78,19 @@ __all__ = [
     "RuleFit",
     "SearchResult",
     "Surrogate",
+    "SurrogateCheck",
     "TileSet",
     "TransferMatrix",
     "canonical_design",
     "canonical_quadrant",
+    "check_surrogate",
     "count_assemblies",
     "count_designs",
     "count_pixel_quadrants",
     "count_polarized_blocks",
+    "cross_check",
     "descriptor_cost",
+    "design_groups",
     "edge_codes",
     "fit_rule",
     "format_quadrant",
@@ -98,6 +107,7 @@ __all__ = [
     "polarized_blocks",
     "sample_uniform",
     "simulated_annealing",
+    "split_designs",
     "structure_descriptors",
     "train_surrogate",
     "wave_function_collapse",
