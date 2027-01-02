@@ -261,7 +261,9 @@ class _Shaping:
         small = [*self.bores(body, cad), *(high or [])]
         sizes = [(sorted(set(small)), NEAR * size)] if small else []
         with _kernel():
-            return mesh_cad(cad, size=size, order=2, curvature=0, sizes=sizes)
+            mesh = mesh_cad(cad, size=size, order=2, curvature=0, sizes=sizes)
+        mesh.mesh.phase[:] = 0  # one solid, in several pieces or not
+        return mesh
 
     def buckling(self, body: DesignBody, path: Path) -> dict:
         """The buckling of the body of a CAD file, by case."""

@@ -514,10 +514,11 @@ stresses that the rules leave out, closer to a bore than 0.15 of its diameter; h
 distance, one voxel by default.
 
 Nothing in the optimization asks for one piece. Where each screw sits beside a bore of the component, as
-in A29, the material gathers in as many separate tabs, while the challenge wants every bolt connected
-(M5). `only` designs such a tab, between a screw and the bore beside it, under the forces that the
-component puts on this bore (`bolt_forces`): the four tabs of A29 are four small problems, each on
-finer voxels than the whole bracket could have. Links then join them in the CAD body:
+in A29, the material gathers in as many separate tabs, each a solid of the file, while the challenge
+wants every bolt connected by one (M5, of which `check_design` tells the number of solids). `only`
+designs such a tab, between a screw and the bore beside it, under the force and the moment that the
+component puts on this bore: the four tabs of A29 are four small problems, each on finer voxels than the
+whole bracket could have. Links then join them in the CAD body:
 
 ```python
 designs = []

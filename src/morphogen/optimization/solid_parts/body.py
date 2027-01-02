@@ -214,7 +214,7 @@ class DesignBody(Microstructure):
                 log.warning("the body of the design is meshed without MMG: the edges of the bores "
                             "are cut at the size of the elements")  # fmt: skip
             mesh = stuffed_mesh(self, size=size, phases=[1], order=order)
-        return self._named(self._largest(mesh), size)
+        return self._named(self._held(mesh), size)
 
     def _named(self, mesh, size: float):
         """The :class:`~morphogen.io.cad.CadMesh` of a mesh of the body, its faces named by the
@@ -240,9 +240,10 @@ class DesignBody(Microstructure):
         return CadMesh(mesh=mesh, faces=faces, face_ids=ids, elements=element, sides=side,
                        body=body)  # fmt: skip
 
-    @staticmethod
-    def _largest(mesh):
-        """The piece of a mesh of the largest volume (what a level leaves apart is dropped)."""
+    def _held(self, mesh):
+        """The pieces of a ``mesh`` whose voxels of the design the supports hold, as those of a
+        design in several pieces, or else the largest: the crumbs that a level leaves apart are
+        dropped, with a warning when they are more than a voxel."""
         import dataclasses
 
         import scipy.sparse as sp

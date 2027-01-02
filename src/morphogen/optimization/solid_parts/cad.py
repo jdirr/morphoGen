@@ -14,7 +14,8 @@ cylinders of the zones, that CAD programs and
 follow it would leave slivers along its edges; here the tools only cross them, and a corner of the
 triangles that is close to the surface of a tool is moved into it first, by two fifths of a voxel at
 most: a cut beside it would leave a tiny face). A solid zone that comes after a void one is joined
-with its own shape as well.
+with its own shape as well, before the faces of the box cut. Each piece that the supports hold is a
+solid of the file. The kernel and the file are in millimetres, whatever the unit of the design.
 
 **What is smoothed before** (:func:`write_design`): inner corners are rounded to the radius of a
 ball (``fillet``), flakes and spikes thinner than ``least`` are taken off, and the folds of the
@@ -24,6 +25,7 @@ valley raises a stress there that the smooth body does not have.
 
 from __future__ import annotations
 
+import itertools
 import logging
 import tempfile
 from functools import cached_property
@@ -147,7 +149,7 @@ class Blank(DesignBody):
         mesh = conforming_mesh(self, size=size, min_size=min(FINEST * edge, 0.5 * size),
                                hausdorff=0.2 * edge, phases="solid", order=1,
                                periodic=False)  # fmt: skip
-        faces = (mesh := self._largest(mesh)).free_faces()[:, :3]
+        faces = (mesh := self._held(mesh)).free_faces()[:, :3]
         used, corners = np.unique(faces, return_inverse=True)
         return _without_slits(SurfaceMesh(mesh.nodes[used], corners.reshape(-1, 3)))
 
@@ -374,14 +376,70 @@ def _boolean(operation, solids, tools) -> list:
     return [t for t in made if t[0] == 3]
 
 
+def _held(session, solids, bodies, scale: float) -> list:
+    """Those of some ``solids`` of the model, a ``scale`` times larger than the designs of the
+    ``bodies``, that the supports of these hold, or else the largest: a design may have several
+    pieces, and the cuts leave crumbs."""
+    if len(solids) < 2:
+        return solids
+    model, volumes, kept = session.gmsh.model, [], []
+    model.occ.synchronize()
+    first = scale * np.min([b.part.origin for b in bodies], axis=0)
+    last = scale * np.max([np.add(b.part.origin, b.part.size) for b in bodies], axis=0)
+    slack = 0.01 * scale * min(b.part.edges[0] for b in bodies)
+    borne = [_borne(b.part, b.design.layout) for b in bodies]
+    for solid in solids:
+        low, high = np.reshape(model.occ.getBoundingBox(*solid), (2, 3))
+        firm = any(_stands(model, solid, scale, b.part, *voxels, low, high)
+                   for b, voxels in zip(bodies, borne, strict=True))  # fmt: skip
+        kept += [solid] if firm else []
+        # what a zone has far beyond the box is not of the body
+        out = not firm and np.any((low < first - slack) | (high > last + slack))
+        volumes.append(0.0 if out else model.occ.getMass(*solid))
+    kept = kept or [solids[int(np.argmax(volumes))]]
+    lost = sum(v for t, v in zip(solids, volumes, strict=True) if t not in kept)
+    if lost > scale**3 * min(b.part.voxel for b in bodies):
+        log.warning("%.2g %% of the volume of the CAD body is left out: no support holds it",
+                    100.0 * lost / sum(volumes))  # fmt: skip
+    return kept
+
+
+def _borne(part, layout) -> tuple[np.ndarray, np.ndarray]:
+    """The voxels of a layout at the supports of a part (n x 3), and the piece of each."""
+    held = part.held.any(axis=1).reshape(np.add(part.shape, 1))
+    beside = np.zeros(part.shape, dtype=bool)
+    for corner in itertools.product((0, 1), repeat=3):
+        beside |= held[tuple(slice(c, c + n) for c, n in zip(corner, part.shape, strict=True))]
+    voxels = np.argwhere(beside & layout)
+    return voxels, ndimage.label(layout)[0][tuple(voxels.T)]
+
+
+def _stands(model, solid, scale: float, part, voxels, pieces, low, high) -> bool:
+    """Whether the supports of a part hold a ``solid`` of the model in the box from ``low`` to
+    ``high``, by the centres of the ``voxels`` at these supports that it holds: some of each of the
+    ``pieces`` of the design, one of each in turn."""
+    centres = scale * part.centres()[tuple(voxels.T)]
+    within = np.flatnonzero(np.all((centres > low) & (centres < high), axis=1))
+    own = [within[pieces[within] == p] for p in np.unique(pieces[within])]
+    own = [k[:: len(k) // 200 + 1] for k in own]
+    inside = np.zeros(part.shape, dtype=np.int64)
+    for k in (k for turn in itertools.zip_longest(*own) for k in turn if k is not None):
+        if model.isInside(*solid, centres[k].tolist()):
+            inside[tuple(voxels[k])] = 1
+            if part._firm(inside, 1)[1]:
+                return True
+    return False
+
+
 def write_design(design, path, *, size: float | None = None, skin: float | None = None,
                  fillet: float = 0.0, least: float = 0.0, iron: bool = False, joined=(),
                  mesher: str = "auto") -> Path:  # fmt: skip
     """The CAD body (see the module) of a stiffness ``design``
     (:class:`~morphogen.optimization.solid_parts.optimizer.SolidPartDesign`, or its
     :class:`~morphogen.optimization.solid_parts.body.DesignBody`), or of several made one, in the
-    file ``path`` (STEP, IGES or BREP, in millimetres). ``size``: the largest triangle of its smooth
-    surface (1.5 voxels by default); ``skin``: the extra thickness of the solid zones, a length;
+    file ``path`` (STEP, IGES or BREP, in millimetres): a solid, or several when the design has
+    pieces that nothing joins. ``size``: the largest triangle of its smooth surface (1.5 voxels by
+    default, one without MMG); ``skin``: the extra thickness of the solid zones, a length;
     ``fillet``: the least radius of the inner corners of the smooth surface (those that the tools
     leave have that of the ``round`` cylinders among the zones); ``least``: the least thickness of
     the design between the solid zones, which what is thinner leaves; ``iron``: whether the folds
@@ -410,13 +468,7 @@ def write_design(design, path, *, size: float | None = None, skin: float | None 
             solids = _boolean(occ.fuse, [t for t in solids if t not in others], others)
         if not solids:
             raise ValueError("nothing is left of the design once its zones are cut")
-        volumes = [occ.getMass(*t) for t in solids]
-        if len(solids) > 1:
-            log.warning("the zones cut the design in %d pieces: the largest is kept, %.2g %% of "
-                        "the volume is not", len(solids),
-                        100.0 * (1.0 - max(volumes) / sum(volumes)))  # fmt: skip
-            solids = [solids[int(np.argmax(volumes))]]
-        _write_shapes(session, path, only=solids)
+        _write_shapes(session, path, only=_held(session, solids, bodies, 1.0))
     if path.suffix.lower() in (".step", ".stp"):
         _finish_step(path, "millimeter", path.stem)
     return path

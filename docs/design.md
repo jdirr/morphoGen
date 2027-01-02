@@ -507,6 +507,8 @@ design.body.write("bracket.stl")
   frequency needs the `density` of the part, also under a far heavier mass.
 * **`filter_radius`** sets the thickness of the members, 2 voxels by default; 3 often gives a better
   design as well as thicker webs.
+* **The pieces**: nothing asks for a single one. Two loads above one floor may well give two columns, and
+  `design.body`, its check and its files have both.
 
 Four habits spare surprises:
 

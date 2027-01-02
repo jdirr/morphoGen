@@ -1095,6 +1095,88 @@ def whole(o):
                            iterations=0, converged=True, time_s=0.0)  # fmt: skip
 
 
+def two_bars(length=1.0):
+    """Two bars of 4 x 3 and 3 x 3 and 6 long, on both sides of a void zone of one box, each pulled
+    by a case of its own; all multiplied by a ``length``."""
+    ends = {"left": [[0, 0, 6], [4, 3, 6]], "right": [[7, 0, 6], [10, 3, 6]]}
+    part = SolidPart(length * np.array([10, 3, 6]), (10, 3, 6),
+                     [{"type": "fixed", "plane": {"z": "min"}}],
+                     young=70e3, poisson=0.0, density=2.7e-9,
+                     zones=[{"type": "void", "box": length * np.array([[4, -1, -1], [7, 4, 7]])}],
+                     cases={k: [{"type": "traction", "plane": {"z": "max"}, "value": [0, 0, 50],
+                                 "box": length * np.array(box)}] for k, box in ends.items()},
+                     )  # fmt: skip
+    return whole(SolidPartOptimization(part, limits={"volume_fraction": 0.9}))
+
+
+def test_the_cad_body_of_a_design_in_two_pieces_has_both(tmp_path, caplog):
+    pytest.importorskip("gmsh")
+    from morphogen.io.cad import read_cad
+    from morphogen.optimization.solid_parts.cad import write_design
+
+    design = two_bars()
+    body = read_cad(write_design(design, tmp_path / "bars.step", mesher="stuffing"),
+                    unit="millimeter")  # fmt: skip
+    assert sorted(s.volume for s in body.solids) == pytest.approx([54, 72])
+    assert sorted(f.area for f in body.faces.values()) == pytest.approx(
+        sorted([9, 9, 18, 18, 18, 18, 12, 12, 18, 18, 24, 24]))  # fmt: skip
+    assert not caplog.records
+    # a zone that leaves 0.2 of the right bar at its end, where the design has no voxel
+    cut = {"type": "void", "box": [[7, -1, -1], [9.8, 4, 7]]}
+    part = SolidPart((10, 3, 6), (10, 3, 6), design.part.conditions, young=1.0, poisson=0.0,
+                     zones=[*design.part.zones, cut],
+                     cases={"left": design.part.cases["left"]})  # fmt: skip
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 0.9}))
+    body = read_cad(write_design(design, tmp_path / "bar.step", mesher="stuffing"),
+                    unit="millimeter")  # fmt: skip
+    assert [s.volume for s in body.solids] == pytest.approx([72])
+    assert "4.8 % of the volume of the CAD body is left out: no support holds it" in caplog.text
+
+
+def test_a_thin_piece_of_a_design_is_kept_in_its_cad_body():
+    """A deck of one voxel on two posts, above a block: 1,090 of the 16,390 voxels of its box."""
+    pytest.importorskip("gmsh")
+    from morphogen.io.cad import _session
+    from morphogen.optimization.solid_parts.cad import _held
+
+    part = SolidPart((88, 12, 18), (88, 12, 18), [
+        {"type": "fixed", "plane": {"z": "min"}},
+        {"type": "force", "plane": {"z": "max"}, "value": [0, 0, 1]},
+    ], young=1.0, poisson=0.3)  # fmt: skip
+    boxes = [(0, 0, 0, 85, 12, 15), (0, 0, 17, 88, 12, 1), (87, 0, 0, 1, 1, 18),
+             (87, 11, 0, 1, 1, 18)]  # fmt: skip
+    layout = np.zeros(part.shape, dtype=bool)
+    for x, y, z, a, b, c in boxes:
+        layout[x : x + a, y : y + b, z : z + c] = True
+    body = SimpleNamespace(part=part, design=SimpleNamespace(layout=layout))
+    with _session("pieces") as session:
+        occ = session.gmsh.model.occ
+        block, *deck = [(3, occ.addBox(*box)) for box in boxes]
+        deck = occ.fuse(deck[:1], deck[1:])[0]
+        crumb = (3, occ.addBox(86.2, 5, 5, 0.2, 2, 2))
+        kept = _held(session, [block, *deck, crumb], [body], 1.0)
+    assert kept == [block, *deck]
+
+
+def test_what_a_slot_thinner_than_a_voxel_cuts_off_is_left_out(tmp_path, caplog):
+    """The voxels do not know of the slot: they join what the true shapes do not."""
+    pytest.importorskip("gmsh")
+    from morphogen.io.cad import read_cad
+    from morphogen.optimization.solid_parts.shape import shape_design
+
+    part = SolidPart((12, 3, 3), (12, 3, 3), [{"type": "fixed", "plane": {"x": "min"}}],
+                     young=70e3, poisson=0.3, density=2.7e-9,
+                     zones=[{"type": "void", "box": [[4.9, -1, -1], [5.1, 4, 4]]}],
+                     cases={"weight": [{"type": "gravity", "value": [0, 0, -9810]}]})  # fmt: skip
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0}))
+    shape = shape_design(design, tmp_path / "bar.step", limits=1.0, rounds=0, element=1.5,
+                         mesher="stuffing")  # fmt: skip
+    body = read_cad(shape.path, unit="millimeter")
+    assert [s.volume for s in body.solids] == pytest.approx([4.9 * 9])
+    assert shape.mass == pytest.approx(2.7e-9 * 4.9 * 9)
+    assert "58 % of the volume of the CAD body is left out: no support holds it" in caplog.text
+
+
 @pytest.fixture(params=["mmg", "stuffing"])
 def mesher(request):
     from morphogen.mesh.conforming import has_mmg

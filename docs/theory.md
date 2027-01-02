@@ -45804,9 +45804,14 @@ program, or a checker, could recognize. The smooth body is therefore made as a r
 tenth of a voxel thicker than the solid zones and without any of the void ones, as if they held
 material; then the CAD kernel cuts it with the planes of the box and with the cylinders, planes and
 solids of the void zones. The bores, the seats of the screws and the mounting planes are exact, and
-no triangle runs along a cylinder that is almost the same. The corners of the triangles closer than a
-fifth of a voxel to a plane or a cylinder of the tools are first moved as far into them: a cut beside
-a corner would leave edges of a few micrometres, which no mesh of the part survives.
+no triangle runs along a cylinder that is almost the same. Each piece of the design is a solid of
+the file. What no support holds is left out of it, as of the mesh: the crumbs of the cuts, and what
+a slot thinner than a voxel cuts off, which the voxels have joined to the rest. The corners of the
+triangles closer than a fifth of a voxel to a plane or a cylinder of the tools are first moved as
+far into them: a cut beside a corner would leave edges of a few micrometres, which no mesh of the
+part survives. Its triangles have 1.5 voxels at most, and one without MMG: they cut the corners of
+the thinnest members. A frame of bars of one voxel keeps 92 % of the volume of the smooth body (78 %
+with 1.5 voxels and no MMG), a design of members of two voxels or more 98.5 %.
 
 The inner corners of the body raise the stresses. The rough part is closed by a ball of the radius of
 a `fillet`: its surface is moved out by this radius, then back by as much, at the distances to the
