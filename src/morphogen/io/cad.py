@@ -631,10 +631,11 @@ def _shell_labels(tri: np.ndarray, n_vertices: int) -> np.ndarray:
     return connected_components((incidence @ incidence.T).tocsr(), directed=False)[1]
 
 
-def _inside(points, vertices, faces) -> bool:
-    """Whether a shell is inside a closed triangulation, by the first of some of its
-    ``points`` that is not on it, since they may touch (the parity of the crossings of a ray
-    along a slightly tilted direction)."""
+def _inside(points, vertices, faces, size: float) -> bool:
+    """Whether a shell of a ``size`` is inside a closed triangulation, which it may touch: the
+    parity of the crossings of a ray (along a slightly tilted direction) from one of its
+    ``points``, the first one farther from the triangles than a twentieth of this size, or
+    else the farthest."""
     direction = np.array([0.5773, 0.5774, 0.5775])
     a, b, c = (vertices[faces[:, k]] for k in range(3))
     e1, e2 = b - a, c - a
@@ -642,45 +643,48 @@ def _inside(points, vertices, faces) -> bool:
     det = np.einsum("ij,ij->i", e1, p)
     ok = np.abs(det) > 1e-300
     inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
-    crossings, size = 0, float(np.ptp(a, axis=0).max())
+    # how far from the plane of each triangle the ray goes by 1
+    steep = np.abs(det) / np.maximum(np.linalg.norm(np.cross(e1, e2), axis=1), 1e-300)
+    inside, farthest = False, -1.0
     for point in points:
         t = point - a
         u = np.einsum("ij,ij->i", t, p) * inv
         q = np.cross(t, e1)
         w = (q @ direction) * inv
         s = np.einsum("ij,ij->i", e2, q) * inv
-        crossings = int((ok & (u >= 0) & (w >= 0) & (u + w <= 1) & (s > 0)).sum())
-        away = np.maximum(np.maximum(-u, -w), np.maximum(u + w - 1, np.abs(s) / size))
-        if not (ok & (away < 1e-9)).any():
+        within = np.minimum(np.minimum(u, w), 1.0 - u - w)  # (below 0: beside the triangle)
+        gap = np.min(np.abs(s) * steep, where=ok & (within > -1e-3), initial=np.inf)
+        if (ok & (s > 0) & (np.abs(within) < 1e-9)).any():
+            gap = 0.0  # (through the edge of two triangles: one of them, or both)
+        if gap > farthest:
+            inside = bool((ok & (within >= 0) & (s > 0)).sum() % 2)
+            farthest = gap
+        if gap > 0.05 * size:
             break
-    return bool(crossings % 2)
+    return inside
 
 
 def _nesting(vertices, tri, shell) -> tuple[np.ndarray, dict[int, int]]:
     """The depth of each shell (the shells around it) and the shell just around each one
     of odd depth (the cavities of the solid of that shell)."""
-    n = int(shell.max()) + 1 if len(shell) else 0
-    lo = np.full((n, 3), np.inf)
-    hi = np.full((n, 3), -np.inf)
     v = vertices[tri]
-    np.minimum.at(lo, shell, v.min(axis=1))
-    np.maximum.at(hi, shell, v.max(axis=1))
-    probe = vertices[tri[np.unique(shell, return_index=True)[1], 0]]
-    slack = 1e-9 * (hi - lo).max(axis=1, keepdims=True)
-    around: dict[int, list[int]] = {}
-    for k in range(n):
-        near = np.all((probe[k] >= lo - slack) & (probe[k] <= hi + slack), axis=1)
-        near[k] = False
-        some = v[shell == k][:, 0] if near.any() else ()  # a few corners, the first one first
-        some = some[:: max(1, len(some) // 8)]
-        for j in np.flatnonzero(near).tolist():
-            if _inside(some, vertices, tri[shell == j]):
-                around.setdefault(k, []).append(j)
-    depth = np.array([len(around.get(k, [])) for k in range(n)], dtype=np.int64)
+    own = np.split(np.argsort(shell, kind="stable"), np.cumsum(np.bincount(shell))[:-1])
+    lo, hi = (np.array([end(v[o], axis=(0, 1)) for o in own]) for end in (np.min, np.max))
+    size = (hi - lo).max(axis=1)
+    slack = 1e-6 * (size + np.abs(v).max())  # (the last digit of the numbers of a mesh file)
+    around = []
+    for k, o in enumerate(own):
+        boxes = np.all((lo <= lo[k] + slack[k]) & (hi >= hi[k] - slack[k]), axis=1)
+        centres = v[o[:: max(1, len(o) // 32)]].mean(axis=1)
+        around.append([j for j in np.flatnonzero(boxes).tolist()
+                       if j != k and _inside(centres, vertices, tri[own[j]], size[k])])  # fmt: skip
+    depth = np.array([len(a) for a in around], dtype=np.int64)
     parent = {}
-    for k in range(n):
-        if depth[k] % 2:
-            parent[k] = next(j for j in around[k] if depth[j] == depth[k] - 1)
+    for k in np.flatnonzero(depth % 2).tolist():
+        just = [j for j in around[k] if depth[j] == depth[k] - 1]
+        if not just:
+            raise ValueError("closed surfaces that cross each other: join these bodies first")
+        parent[k] = just[0]
     return depth, parent
 
 

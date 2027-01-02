@@ -324,6 +324,44 @@ def test_a_cavity_that_touches_the_outside_of_its_solid_at_one_point(x, y):
     assert SurfaceMesh(vertices, turned).volume() == pytest.approx(64 - 4 / 3, rel=1e-12)
 
 
+@pytest.mark.parametrize("order", [1, -1])
+@pytest.mark.parametrize("boxes, depths", [
+    # a hollow box, its cavity, and two ribs from wall to wall of it
+    ([([0, 0, 0], [60, 40, 20]), ([3, 3, 3], [57, 37, 17]), ([20, 3, 3], [22, 37, 17]),
+      ([40, 3, 3], [42, 37, 17])], [0, 1, 2, 2]),
+    # a plate and six blocks on it
+    ([([0, 0, 0], [100, 60, 8])]
+     + [([10 + 30 * i, 8 + 26 * j, 8], [25 + 30 * i, 24 + 26 * j, 30]) for i in range(3)
+        for j in range(2)], [0] * 7),
+], ids=["ribs", "blocks"])  # fmt: skip
+def test_bodies_of_a_mesh_file_that_touch_are_solids(boxes, depths, order):
+    """Turned, in the 4-byte numbers of an STL file: all the corners of the ribs, and four of each
+    block, are on another body, a hair inside it or outside."""
+    surfaces = [_box_surface(*box) for box in boxes]
+    vertices = np.concatenate([s.vertices for s in surfaces])
+    axis, angle = np.array([1, 2, 3]) / np.sqrt(14), np.radians(37)
+    vertices = (vertices * np.cos(angle) + np.cross(axis, vertices) * np.sin(angle)
+                + np.outer(vertices @ axis, axis) * (1 - np.cos(angle)))  # fmt: skip
+    vertices = vertices.astype(np.float32).astype(float)
+    triangles = np.concatenate([s.faces[::order] + 8 * k for k, s in enumerate(surfaces)])
+    turned, _, depth, _ = cad._outwards(vertices, triangles, np.arange(len(triangles)))
+    assert depth.tolist() == depths
+    volumes = [np.prod(np.subtract(high, low)) * (-1) ** d
+               for (low, high), d in zip(boxes, depths, strict=True)]  # fmt: skip
+    assert SurfaceMesh(vertices, turned).volume() == pytest.approx(sum(volumes), rel=1e-5)
+
+
+def test_bodies_that_cross_are_refused():
+    """A box inside three others that cross one another: is it a cavity, and of which?"""
+    boxes = [([0, 0, 0], [12, 12, 12]), ([-1, 2, 2], [11, 11, 11]), ([3, -1, 3], [10, 13, 10]),
+             ([4, 4, 4], [9, 9, 9])]  # fmt: skip
+    surfaces = [_box_surface(*box) for box in boxes]
+    vertices = np.concatenate([s.vertices for s in surfaces])
+    triangles = np.concatenate([s.faces + 8 * k for k, s in enumerate(surfaces)])
+    with pytest.raises(ValueError, match="cross each other"):
+        cad._outwards(vertices, triangles, np.arange(len(triangles)))
+
+
 class _CatiaDocument:
     def __init__(self, app, path):
         self.app, self.path = app, path
