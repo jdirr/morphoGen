@@ -4329,7 +4329,7 @@ morphogen.homogenization.strands.strand_cell(layers, materials, length=None, **k
 morphogen.homogenization.strands.strand_mechanics(layers, materials, *, length=None, friction=0.0, tension=0.0001, elements_per_lay=24, contact_stiffness=1.0, curvature=None, steps=10, cycle=False, progress=None)
 morphogen.homogenization.strands.thin_rod_strand(geometry, materials)
 morphogen.homogenization.thermoplastics.POLYMERS
-morphogen.homogenization.thermoplastics.Thermoplastic(young, poisson, branches=(), shear=(), bulk=(), scaling=None, sharpness=100.0, compression=None, tension=None, exponent=1.0, plastic_poisson=0.5, beta=None, viscosity=0.0, rate_exponent=1.0, kinematic=(), temperature=296.15, reference=None, wlf=None, softening=<factory>, mullins=0.0, heat_capacity=None, viscous_heat=True, convolution='exact')
+morphogen.homogenization.thermoplastics.Thermoplastic(young, poisson, branches=(), shear=(), bulk=(), scaling=None, sharpness=100.0, compression=None, tension=None, exponent=1.0, plastic_poisson=0.5, beta=None, viscosity=0.0, rate_exponent=1.0, kinematic=(), temperature=296.15, reference=None, wlf=None, arrhenius=0.0, softening=<factory>, mullins=0.0, heat_capacity=None, viscous_heat=True, convolution='exact')
 morphogen.homogenization.thermoplastics.Thermoplastic.from_config(cls, spec)
 morphogen.homogenization.thermoplastics.Thermoplastic.initial_moduli(self)
 morphogen.homogenization.thermoplastics.Thermoplastic.law_of(self, expansion=0.0)

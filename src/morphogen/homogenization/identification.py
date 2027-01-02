@@ -69,7 +69,7 @@ _FLOW = ("A", "B", "n", "C", "m", "C0", "C1", "C2", "C3", "C4", "C5", "D", "q", 
          "S", "b")  # fmt: skip
 #: The scalars of the law of a thermoplastic polymer that can be identified
 _THERMOPLASTIC = ("young", "poisson", "exponent", "beta", "viscosity", "rate_exponent",
-                  "mullins", "heat_capacity")  # fmt: skip
+                  "mullins", "heat_capacity", "arrhenius")  # fmt: skip
 #: The residuals of a material point that fails (its Newton iterations diverge)
 FAILED = 1e3
 

@@ -22,7 +22,9 @@ in shear at large strains.
       A_t(s) = 1 / sqrt(a1 s + a2) + a3 (a4 + tanh(a5 s)),
 
   ``B`` the same of ``s = dev E_i : dev E_i``. The time is reduced by the shift factor of
-  Williams, Landel & Ferry (1955), ``dt / a_T``.
+  Williams, Landel & Ferry (1955), ``dt / a_T``; below the reference temperature, where the
+  polymer is a glass that this law no longer holds for, by that of Arrhenius if ``arrhenius``
+  is given.
 * **Viscoplasticity**: ``phi`` the stress less the backstress, ``q`` its equivalent stress of
   von Mises and ``p`` its mean, the yield function is
 
@@ -58,7 +60,8 @@ viscous stress and the growth of ``g``, solve::
 where that fails. The tangent is that of the discrete equations (the implicit function
 theorem on the same system); it is not symmetric.
 
-The parameters published for three materials are in :data:`POLYMERS`.
+The parameters of four materials, three published and one identified here on published tests
+(polylactide), are in :data:`POLYMERS`.
 
 Stresses use the Voigt order 11 22 33 23 31 12, strains the engineering shears; inside the
 kernels the components are those of Mandel (shears times ``sqrt 2``), so that the products of
@@ -84,8 +87,8 @@ _ONE = (0.0, 1.0, 0.0, 0.0, 0.0)
 _LINEAR = (*_ONE, *_ONE, *_ONE, *_ONE, 1.0)
 #: The scalar parameters of the kernels
 (_XI, _BETA, _K, _N, _R, _ETA, _SC, _HC0, _HC1, _HC2, _ST, _HT0, _HT1, _HT2, _MULLINS, _CP,
- _C1, _C2, _TREF, _CC, _CT, _CETA, _CB, _T0, _ALPHA, _MID, _VISCOUS, _NKIN,
- _KIN) = range(29)  # fmt: skip
+ _C1, _C2, _TREF, _CC, _CT, _CETA, _CB, _T0, _ALPHA, _MID, _VISCOUS, _ARRHENIUS, _NKIN,
+ _KIN) = range(30)  # fmt: skip
 _MAX_KINEMATIC = 4
 _N_PAR = _KIN + _MAX_KINEMATIC
 _R2 = math.sqrt(2.0)
@@ -436,17 +439,29 @@ def _newton(par, fc, ft, fb, eta, bulk, shear, rows, decay, trial, el_n, ep_n, g
     return merit < 1e-16, out
 
 
+@njit(cache=True, inline="always")
+def _hastening(par, d):
+    """``-ln a_T``, ``d`` above the reference temperature: Arrhenius' law below it, or at all
+    temperatures without that of Williams, Landel and Ferry. The glass of the latter alone is
+    frozen ``C2`` below the reference and under."""
+    if par[_ARRHENIUS] > 0.0 and (d < 0.0 or par[_C1] == 0.0):
+        return par[_ARRHENIUS] * d / (par[_TREF] * max(par[_TREF] + d, 1e-9))
+    if par[_C1] == 0.0:
+        return 0.0
+    return par[_C1] * d / max(par[_C2] + d, 1e-9)
+
+
 @njit(cache=True)
 def _reduced(par, temp0, temp1, dt, share):
     """The reduced time of the last ``share`` of a step ``dt`` whose temperature goes linearly
     from ``temp0`` to ``temp1``: the integral of ``1 / a_T`` by the two-point rule of Gauss."""
-    if par[_C1] == 0.0:
+    if par[_C1] == 0.0 and par[_ARRHENIUS] == 0.0:
         return share * dt
     total = 0.0
     for node in (-0.5773502691896257, 0.5773502691896257):
         at = 1.0 - share + share * 0.5 * (1.0 + node)
         d = temp0 + at * (temp1 - temp0) - par[_TREF]
-        total += 0.5 * math.exp(min(par[_C1] * d / max(par[_C2] + d, 1e-9), 600.0))
+        total += 0.5 * math.exp(min(_hastening(par, d), 600.0))
     return share * dt * total
 
 
@@ -740,7 +755,10 @@ class Thermoplastic:
 
     ``temperature``: that of the material before any change (K); ``reference``: that of the
     parameters (K); ``wlf``: ``[C1, C2]`` in natural logarithms, ``ln a_T = -C1 (T - T_ref) /
-    (C2 + T - T_ref)``; ``softening``: the coefficients ``c`` (1/K) of the ``compression``,
+    (C2 + T - T_ref)``; ``arrhenius``: the activation energy over the gas constant ``B`` (K),
+    ``ln a_T = B (1 / T - 1 / T_ref)``, below the reference temperature beside ``wlf`` (a glass
+    is out of equilibrium: its times hang on the temperature far less than that law says), at
+    all temperatures without; ``softening``: the coefficients ``c`` (1/K) of the ``compression``,
     ``tension``, ``viscosity`` and ``kinematic`` terms. ``mullins``: ``z`` in [0, 1);
     ``heat_capacity`` per unit volume (stress / K), ``viscous_heat``: whether the dashpots heat
     too. ``convolution``: ``exact`` for a strain linear over the step, or the ``midpoint`` rule
@@ -764,6 +782,7 @@ class Thermoplastic:
     temperature: float = 296.15
     reference: float | None = None
     wlf: tuple | None = None
+    arrhenius: float = 0.0
     softening: dict = field(default_factory=dict)
     mullins: float = 0.0
     heat_capacity: float | None = None
@@ -831,6 +850,7 @@ class Thermoplastic:
             put("wlf", _numbers(self.wlf, "wlf", 2, 2))
             if not (self.wlf[0] >= 0.0 and self.wlf[1] > 0.0):
                 raise ValueError("thermoplastic.wlf: C1 >= 0 and C2 > 0")
+        number("arrhenius", 0.0)
         known = ("compression", "tension", "viscosity", "kinematic")
         soft = dict(self.softening or {})
         if set(soft) - set(known):
@@ -942,11 +962,20 @@ class Thermoplastic:
         )
 
     def shift(self, temperature) -> np.ndarray:
-        """The shift factor ``a_T`` of the relaxation times at a temperature (K)."""
+        """The shift factor ``a_T`` of the relaxation times at a temperature (K); infinite
+        (nothing relaxes) where the law of Williams, Landel and Ferry ends, ``C2`` below the
+        reference temperature, unless ``arrhenius`` takes over there."""
         t = np.asarray(temperature, dtype=float) - self.reference
-        if self.wlf is None:
-            return np.ones_like(t)
-        return np.exp(-self.wlf[0] * t / (self.wlf[1] + t))
+        log = np.zeros_like(t)
+        if self.wlf is not None:
+            room = self.wlf[1] + t
+            with np.errstate(divide="ignore", invalid="ignore"):
+                log = np.where(room > 0.0, -self.wlf[0] * t / room, np.inf)
+        if self.arrhenius:
+            glass = -self.arrhenius * t / (self.reference * (self.reference + t))
+            log = glass if self.wlf is None else np.where(t < 0.0, glass, log)
+        with np.errstate(over="ignore"):
+            return np.exp(log)
 
     def relaxation(self, times, temperature: float | None = None):
         """The bulk and shear relaxation moduli ``K(t)``, ``G(t)`` at small strains and at a
@@ -1024,6 +1053,7 @@ class _ThermoplasticLaw:
         par[_MULLINS], par[_CP] = spec.mullins, spec.heat_capacity or 0.0
         if spec.wlf is not None:
             par[_C1], par[_C2] = spec.wlf
+        par[_ARRHENIUS] = spec.arrhenius
         par[_TREF], par[_T0], par[_ALPHA] = spec.reference, spec.temperature, float(expansion)
         for at, name in ((_CC, "compression"), (_CT, "tension"), (_CETA, "viscosity"),
                          (_CB, "kinematic")):  # fmt: skip
@@ -1107,7 +1137,12 @@ def _polypropylene_scaling() -> list[dict]:
 #: (``pa12_horizontal``): the most probable parameters of the Bayesian inference of Wu et al.
 #: (2023), at room temperature. The ``polypropylene`` BJ380MO (moulded) and the thermoplastic
 #: ``polyurethane`` 1301 (laser-sintered): Jinaga et al. (2025); the softening ``mullins`` of
-#: the polypropylene is that of 23 C, 0.6 at -10 C and 0.95 at 70 C
+#: the polypropylene is that of 23 C, 0.6 at -10 C and 0.95 at 70 C. The ``polylactide`` of
+#: fused filaments, 25 to 80 C, glass and rubber: identified here (theory notes, §481) on the
+#: tensions of Luo et al. (2022), 25 to 45 C and 1.7e-4 to 300 /s, and on the yields in
+#: compression and the glass transition of Slavkovic et al. (2024). In compression at room
+#: temperature the cubes of two other printers yield at 53 and 79 MPa where it gives 94: scale
+#: ``compression`` by a test of one's own
 POLYMERS: dict[str, dict] = {
     "pa12_vertical": {
         "young": 1366.7, "poisson": 0.278,
@@ -1147,5 +1182,14 @@ POLYMERS: dict[str, dict] = {
         "exponent": 3.5, "beta": 0.64, "viscosity": 1000.0, "rate_exponent": 0.21,
         "kinematic": [20.0, 25.0], "reference": 243.15, "wlf": [524.397, 699.768],
         "mullins": 0.99, "heat_capacity": 2.0535,
+    },
+    "polylactide": {
+        "young": 3.6, "poisson": 0.49979,  # the rubber: 1.2 MPa in shear, a bulk modulus of 2.9 GPa
+        "shear": _decades((1.5, 4.1, 4.1, 7.4, 37.6, 85.6, 101.0, 208.0, 759.0), 1e-6, 10.0),
+        "bulk": _decades((0.0,) * 9, 1e-6, 10.0),
+        "compression": [11.9, 0.0, 9.81, 100.0], "tension": [9.88, 0.0, 4.72, 100.0],
+        "viscosity": 1e5, "rate_exponent": 0.11,
+        "temperature": 298.15, "reference": 328.8, "wlf": [52.15, 51.6], "arrhenius": 19100.0,
+        "softening": {"compression": 0.0203, "tension": 0.0203},
     },
 }  # fmt: skip

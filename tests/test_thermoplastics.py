@@ -5,7 +5,8 @@ temperature, the scaled springs, Mullins' softening), the balance of energy of a
 cycle, consistent tangents by differences, the curves that the authors of the law computed
 with their own finite element code for a polyamide 12 (Wu et al. 2023; the runs published
 with it, CC BY 4.0) and for a polypropylene and a polyurethane (Jinaga et al. 2025;
-https://doi.org/10.5281/zenodo.15370425, CC BY 4.0), and their experiments."""
+https://doi.org/10.5281/zenodo.15370425, CC BY 4.0), and their experiments; a printed
+polylactide against its tests (Luo et al. 2022; Slavkovic et al. 2024)."""
 
 import itertools
 import math
@@ -138,6 +139,35 @@ def test_maxwell_relaxation_and_its_shift_with_the_temperature():
         k, g = law.relaxation(t, temperature)
         young = E + sum(m * np.exp(-t / (a * tau)) for m, tau in BRANCHES)
         np.testing.assert_allclose(9 * k * g / (3 * k + g), young, rtol=1e-12)
+
+
+def test_the_times_of_a_glass():
+    """Arrhenius' law below the reference temperature, that of Williams, Landel and Ferry above:
+    the compiled law against the closed form of the relaxation, and a glass that the second law
+    alone freezes ``C2`` below the reference."""
+    wlf, b, ref = [40.0, 50.0], 2e4, 330.0
+    spring = {"young": 1.0, "poisson": 0.3, "branches": [[1000.0, 1.0]], "reference": ref}
+    both = {**spring, "wlf": wlf, "arrhenius": b}
+    law = Thermoplastic(**both)
+    np.testing.assert_allclose(
+        np.log(law.shift([300.0, 330.0, 340.0])), [b * (1 / 300 - 1 / ref), 0.0, -400 / 60]
+    )
+    np.testing.assert_allclose(
+        np.log(Thermoplastic(**spring, arrhenius=b).shift([300.0, 340.0])),
+        [b * (1 / 300 - 1 / ref), b * (1 / 340 - 1 / ref)],
+    )
+    frozen = Thermoplastic(**spring, wlf=wlf)
+    assert np.isinf(frozen.shift([270.0, 280.0])).all() and frozen.shift(281.0) > 1e200
+    for parameters, kelvin in itertools.product(
+        (both, {**spring, "arrhenius": b}, {**spring, "wlf": wlf}), (270.0, 325.0, 335.0)
+    ):
+        law = Thermoplastic(**parameters, temperature=kelvin)
+        t = np.append(0.0, np.geomspace(1e-9, 0.5, 200))  # a jump of the strain, held
+        e = np.full(t.size, 1e-3)
+        e[0] = 0.0
+        out = law.uniaxial(e, t, finite=False).stress[-1] / 1e-3
+        k, g = law.relaxation(0.5)
+        np.testing.assert_allclose(out, 9 * k * g / (3 * k + g), rtol=1e-7)
 
 
 def test_the_bulk_and_the_shear_relax_on_their_own():
@@ -403,6 +433,62 @@ def test_the_published_materials_against_the_experiments():
         np.testing.assert_allclose(model, list(points.values()), rtol=0.10)
 
 
+#: Printed polylactide. Luo et al. (2022), tension: at a temperature (C) and a strain rate (1/s),
+#: the Young's modulus, the strength (MPa) and the strain at it
+PLA_TENSION = {
+    (25, 1.67e-4): (2990, 39.2, 0.0177), (25, 6.67e-3): (3190, 50.0, 0.0208),
+    (35, 1.67e-4): (2940, 33.0, 0.0157), (35, 6.67e-3): (3030, 39.5, 0.0173),
+    (45, 1.67e-4): (2530, 25.4, 0.0144), (45, 6.67e-3): (2860, 34.9, 0.0167),
+}  # fmt: skip
+#: The strengths at 25 C at high rates, and two that the identification did not see: 0 C
+PLA_FAST = {5.0: 68.9, 25.0: 73.8, 100.0: 81.5, 200.0: 86.5, 300.0: 89.3}
+PLA_COLD = {1.67e-4: (51.6, 0.0191), 6.67e-3: (62.0, 0.0257)}
+#: Slavkovic et al. (2024), yields in compression told in the text, to 10 MPa or so
+PLA_COMPRESSION = {(25, 1e-4): 80, (25, 1e-3): 90, (25, 1e-2): 100, (25, 1e-1): 110,
+                   (50, 1e-4): 41, (50, 1e-3): 58, (50, 1e-2): 60, (50, 1e-1): 80}  # fmt: skip
+
+
+def test_printed_polylactide_from_the_glass_to_the_rubber():
+    def polylactide(celsius):
+        return Thermoplastic.from_config({"polymer": "polylactide",
+                                          "temperature": 273.15 + celsius})  # fmt: skip
+
+    def bar(celsius, rate, end, at):
+        out = polylactide(celsius).uniaxial(*ramp(end, abs(end) / rate))
+        true = out.stress * (1.0 + out.strain) if end < 0 else out.stress
+        return np.interp(np.abs(at), np.abs(out.strain), np.abs(true))
+
+    for (celsius, rate), (young, strength, strain) in PLA_TENSION.items():
+        low, high, top = bar(celsius, rate, strain, [5e-4, 2.5e-3, strain])
+        assert (high - low) / 2e-3 == pytest.approx(young, rel=0.05)
+        assert top == pytest.approx(strength, rel=0.03)
+    for rate, strength in PLA_FAST.items():
+        assert bar(25, rate, 0.027, 0.027) == pytest.approx(strength, rel=0.10)
+    for (celsius, rate), stress in PLA_COMPRESSION.items():
+        assert bar(celsius, rate, -0.08, 0.08) == pytest.approx(stress, rel=0.10)
+    for rate, (strength, strain) in PLA_COLD.items():
+        assert strength < bar(0, rate, strain, strain) < 1.18 * strength
+    # the transition at 1 Hz (Slavkovic et al.: from 57 to 73 C, 1.2 MPa above, the peak of the
+    # loss factor at 65 C), and the fragility of the glass, which no test of the fit measures:
+    # 155 +- 20 by dielectric relaxation (Delpouve et al. 2014)
+    law = polylactide(25)
+    _, g, _, times = law.springs()
+    celsius = np.arange(25, 91)
+    x = 2 * np.pi * law.shift(273.15 + celsius)[:, None] * times[None, 1:]
+    storage = g[0] + (g[1:] * x**2 / (1 + x**2)).sum(1)
+    loss = (g[1:] * x / (1 + x**2)).sum(1)
+    at = dict(zip(celsius.tolist(), storage, strict=True))
+    assert 1000 < at[57] < at[25] < 1250 and at[65] < 50 and at[73] == pytest.approx(1.2, rel=0.05)
+    assert abs(celsius[np.argmax(loss / storage)] - 65) <= 2
+    fragility = law.wlf[0] / math.log(10) * law.reference / law.wlf[1]
+    assert fragility == pytest.approx(155, abs=20)
+    # a glass at 25 C that yields, a rubber at 70 C that does not
+    k, shear = law.relaxation(1.0)
+    assert (3 * k - 2 * shear) / (2 * (3 * k + shear)) == pytest.approx(0.327, abs=0.01)
+    warm = polylactide(70).uniaxial(*ramp(-0.1, 100.0))
+    assert warm.plastic_strain[-1] == 0.0 and -0.6 < warm.stress[-1] < -0.3
+
+
 # -- in the solvers ------------------------------------------------------------------------
 
 
@@ -467,6 +553,7 @@ def test_configurations_and_errors():
         ({**good, "scaling": {"tension": [1.0, 0.0]}}, "a2"),
         ({**good, "softening": {"young": 1}}, "softening"), ("wood", "polymer"), (3, "name"),
         ({**good, "convolution": "euler"}, "convolution"), ({**good, "wlf": [1]}, "wlf"),
+        ({**good, "arrhenius": -1.0}, "arrhenius"),
     ]:  # fmt: skip
         with pytest.raises(ValueError, match=words):
             Thermoplastic.from_config(bad)
@@ -488,6 +575,9 @@ def test_identification():
     law = Material.from_config(config).thermoplastic
     assert law.tension[2] == 9.0 and law.branches[2][1] == 7.0 and law.kinematic == (20.0, 30.0)
     assert get_parameter(config, "viscosity") == 1000.0
+    glass = {"thermoplastic": "polylactide"}
+    set_parameter(glass, "arrhenius", 2e4)
+    assert Material.from_config(glass).thermoplastic.arrhenius == 2e4
     with pytest.raises(ValueError, match="compression0"):
         get_parameter(config, "G1")
     true = {"young": 900.0, "poisson": 0.35, "branches": [[300.0, 5.0]],
@@ -519,4 +609,5 @@ def test_snippets_of_the_guide():
     for block in blocks:
         exec(compile(block, "behaviours.md", "exec"), space)
     assert 5.0 < space["test"].stress[-1] < 15.0 and 0.0 < space["test"].heating[-1] < 5.0
+    assert space["pressed"].stress[-1] == pytest.approx(-0.2, abs=0.05)
     assert space["mine"].thermoplastic is not None

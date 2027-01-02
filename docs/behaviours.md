@@ -212,13 +212,14 @@ A polymer creeps, yields later in compression than in tension and hardens with t
 with temperature, cycles and self-heating, of Jinaga et al. (2025) ([theory,
 §376](theory.md#376-thermoplastic-polymers-a-viscoelastic-viscoplastic-law-homogenizationthermoplastics)
 and [§377](theory.md#377-thermoplastic-polymers-temperature-softening-under-cycles-and-self-heating-homogenizationthermoplastics)).
-Four published materials go by their names:
+Five materials go by their names:
 
 | `polymer` | Material | Identified by |
 | --- | --- | --- |
 | `pa12_vertical`, `pa12_horizontal` | laser-sintered polyamide 12, pulled along the building direction or across it, 23 °C | Wu et al. (2023) |
 | `polypropylene` | moulded polypropylene, −10 °C to 70 °C | Jinaga et al. (2025) |
 | `polyurethane` | laser-sintered thermoplastic polyurethane, 23 °C, to 185 % of strain | Jinaga et al. (2025) |
+| `polylactide` | polylactide of fused filaments, 25 °C to 80 °C, through its glass transition | here, on the tests of Luo et al. (2022) and Slavković et al. (2024) ([theory, §481](theory.md#481-printed-polylactide-from-the-glass-to-the-rubber-homogenizationthermoplastics)) |
 
 ```python
 import numpy as np
@@ -251,9 +252,23 @@ mine = Material(
 The moduli are in the unit of the stresses and the relaxation times in that of the path. The
 law works at a material point, by finite elements and on voxel images, in small and finite
 strains; its tangent is not symmetric, so its solves cost more than a metal's. `identify_references`
-finds its parameters by their names (`viscosity`, `rate_exponent`, `tension0` … `tension3`,
-`compression0` …, `E1`, `tau1` …), and a Bayesian calibration gives them with their
+finds its parameters by their names (`viscosity`, `rate_exponent`, `arrhenius`, `tension0` …
+`tension3`, `compression0` …, `E1`, `tau1` …), and a Bayesian calibration gives them with their
 uncertainty ([guide](bricks.md#bayesian-calibration)).
+
+Printed polylactide softens early: at 50 °C it yields at 63 % of its stress at 25 °C, and at 70 °C
+it is a rubber of 4 MPa.
+
+```python
+for celsius in (25, 50, 70):
+    pla = Thermoplastic.from_config({"polymer": "polylactide", "temperature": 273.15 + celsius})
+    pressed = pla.uniaxial(np.linspace(0, -0.05, 101), np.linspace(0, 50, 101))
+    print(celsius, pressed.stress[-1])  # -87.4, -54.8 and -0.2 MPa
+```
+
+Two printers do not give the same polylactide: in compression at room temperature, cubes of two
+other laboratories yield at 53 and 79 MPa where this law gives 94. Scale the yield stresses
+`compression` (s0 and h1) by a test of your own.
 
 Two things to know. The strain rate matters at all strains, so a path needs the times of the
 test. And the instantaneous modulus of the polyamide (6.9 GPa) is that of a branch that relaxes in a
