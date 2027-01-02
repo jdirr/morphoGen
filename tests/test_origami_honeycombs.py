@@ -37,9 +37,11 @@ def test_stored_map_and_curves():
     for low, high in (("free", "x"), ("free", "y"), ("x", "xy"), ("y", "xy")):
         assert np.all(stored[low] <= stored[high] * (1 + 1e-9))
     curves = oh.computed_curves()
-    assert {("A", "free"), ("A", "y"), ("C", "free"), ("C", "y")} <= set(curves)
+    wanted = {("A", "free", "smooth"), ("A", "free", "rough"), ("A", "y", "rough")}
+    assert wanted | {("C", "free", "rough"), ("C", "y", "rough")} <= set(curves)
     for curve in curves.values():
-        assert np.all(np.diff(curve["strain"]) > 0.0) and np.all(curve["stress"] > 0.0)
+        assert curve["strain"][0] == curve["stress"][0] == 0.0
+        assert np.all(np.diff(curve["strain"]) > 0.0) and np.all(curve["stress"][1:] > 0.0)
 
 
 @pytest.mark.slow

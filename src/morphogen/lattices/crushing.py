@@ -13,7 +13,7 @@ constant rate. :func:`folded_array` makes that of a stacked Miura honeycomb
   does: the mean displacement normal to the side is zero for each group of nodes given (the
   joints on the side of the array, at each level of the mesh), their turning free.
 * **Contact.** The walls touch one another without friction
-  (:class:`~morphogen.contact.walls.WallContact`).
+  (:class:`~morphogen.contact.thin_walls.WallContact`).
 * **Imperfection.** Real walls are not flat, and the walls of a perfect mesh stay flat past
   their buckling: each place of the walls is moved along their normal by a random distance,
   Gaussian, of standard deviation ``imperfection`` times their thickness.
@@ -51,7 +51,7 @@ import numpy as np
 import scipy.sparse as sp
 
 from morphogen._sparse import SymmetricFactors
-from morphogen.contact.walls import WallContact
+from morphogen.contact.thin_walls import WallContact
 from morphogen.mesh.folded import WallMesh, folded_walls
 from morphogen.models.miura import MiuraOrigami
 from morphogen.shells.solid_shells import SolidShells
@@ -453,7 +453,7 @@ def folded_array(
     held: str = "",
     plates: str = "rough",
     material=None,
-    divisions: tuple[int, int] = (6, 5),
+    divisions: tuple[int, int] = (10, 8),
     grading: float = 1.5,
     imperfection: float = 0.01,
     seed=0,
@@ -467,8 +467,9 @@ def folded_array(
     ``material``: hyperelastic (by default the neo-Hookean solid of Young's modulus 1 and
     Poisson's ratio 0.475: the stresses are then fractions of ``E``). ``divisions``: the
     elements along a wall and along half a period of ``z`` (:func:`~morphogen.mesh.folded.
-    folded_walls`), two or three times as long as the walls are thick at least
-    (docs/theory.md, §517). ``imperfection``, ``seed``: see
+    folded_walls`): coarser ones raise the peaks, 6 and 5 by a seventh to a third; those next to
+    a joint stay longer than the walls are thick (docs/theory.md, §517 and §518).
+    ``imperfection``, ``seed``: see
     :func:`noisy_walls`, in thicknesses. The array comes with its mesh (``walls``)."""
     from morphogen.homogenization.materials import Material
 

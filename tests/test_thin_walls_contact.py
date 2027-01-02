@@ -1,11 +1,11 @@
-"""The contact of thin walls (morphogen.contact.walls, theory note §518): the nearest point of
+"""The contact of thin walls (morphogen.contact.thin_walls, theory note §518): the nearest point of
 a triangle, the pressure of two parallel walls, exact forces and tangents, and a wall gone
 through another."""
 
 import numpy as np
 import pytest
 
-from morphogen.contact.walls import WallContact, nearest_on_triangles
+from morphogen.contact.thin_walls import WallContact, nearest_on_triangles
 
 
 def wall(height, slope=0.0, n=3, thickness=0.1, shift=0.0):
@@ -53,9 +53,32 @@ def test_two_parallel_walls():
         r = 0.02
         p = 50.0 * overlap**2 / (2 * r) if overlap < r else 50.0 * (overlap - r / 2)
         up = out.forces.reshape(-1, 3)[half:].sum(axis=0)
-        np.testing.assert_allclose(up, [0.0, 0.0, -2.0 * p], atol=1e-12)
+        # half of the points face the line between two triangles, which both press them a little
+        assert -2.0 * p * 1.08 < up[2] < -2.0 * p and np.abs(up[:2]).max() < 1e-12
         assert out.area == pytest.approx(2.0) and out.overlap == pytest.approx(overlap)
         assert np.abs(out.forces.reshape(-1, 3).sum(axis=0)).max() < 1e-12
+
+
+def test_a_point_as_near_to_two_walls():
+    """A small wall in the corner of two others, moved from the one to the other: the forces
+    change little by little where the nearest one changes, or Newton's method never ends."""
+    floor, e_floor = wall(0.0)
+    upright = floor[:, [2, 1, 0]] * [-1.0, 1.0, 1.0]
+    small, e_small = wall(0.0, n=1)
+    small = (small - [0.5, 0.5, 0.0]) * [0.1, 0.1, 1.0]
+    small = small @ (np.array([[1, 0, -1], [0, 2**0.5, 0], [1, 0, 1]]) / 2**0.5)
+    nodes = np.vstack([floor, upright, small + 0.5])
+    elements = np.vstack([e_floor, e_floor + len(floor), e_small + 2 * len(floor)])
+    contact = WallContact(nodes, elements, 0.1, 50.0)
+    assert contact.evaluate(nodes).energy == 0.0
+    forces = []
+    for s in np.linspace(-0.03, 0.03, 601):
+        x = nodes.copy()
+        x[2 * len(floor) :] = small + np.array([0.07 + s, 0.4, 0.07 - s])
+        forces.append(contact.evaluate(x, tangent=False).forces)
+    change = np.abs(np.diff(forces, axis=0)).max(axis=1)
+    assert np.abs(forces[0]).max() > 0.0
+    assert change.max() < 0.01 * np.abs(forces).max()
 
 
 @pytest.mark.parametrize("seed", [0, 1])

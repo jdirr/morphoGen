@@ -691,14 +691,14 @@ from morphogen.lattices.crushing import folded_array
 model = mg.models.MiuraOrigami(facet_angle=49.1, fold_angle=152.1, thickness=0.03125)
 array = folded_array(model, cells=(1, 1, 1), held="y", plates="rough")
 array.modulus()  # at small strains, over that of the solid
-curve = array.crush(0.08, keep=(0.05,))  # the nominal strain: about a minute
+curve = array.crush(0.08, keep=(0.05,))  # the nominal strain: about two minutes
 curve.peak()  # the strain and the stress of the first peak: the buckling of the walls
 curve.stress, curve.touches, curve.positions[0.05]
 ```
 
 * The walls are one layer of solid shells of any hyperelastic material
   (`morphogen.shells.solid_shells`, [theory notes](theory.md) §517), slightly uneven
-  (`imperfection`), and their contact is that of thin walls (`morphogen.contact.walls`).
+  (`imperfection`), and their contact is that of thin walls (`morphogen.contact.thin_walls`).
 * `plates`: `rough` (the ends do not slide) or `smooth`. The plates push and never pull: the ends of
   a wall may lift off.
 * `held`: `""`, `"x"`, `"y"` or `"xy"`, the sides held in their plane ([models](models.md#folded-structures)
@@ -706,7 +706,10 @@ curve.stress, curve.touches, curve.positions[0.05]
 * `viscosity`: the walls are slightly viscous, which carries the path through the snaps of their
   buckling. `1e-3` is fast and rounds the first peak, some 10 % too high; `3e-4` gives it within a few
   per cent ([theory notes](theory.md) §518). `curve.dissipated` says what it took.
-* `WallCrushing` takes the mesh of any other walls. Arrays of 2 × 2 × 2 cells take about an hour to 30 %.
+* `WallCrushing` takes the mesh of any other walls. Arrays of 2 × 2 × 2 cells take
+  an hour or two.
+* `divisions`: the mesh of the walls. The buckles need the 10 by 8 elements of the default: 6 by 5
+  raise the peaks by a seventh to a third.
 
 [A case study](case_origami_honeycombs.md) crushes four honeycombs against published computations.
 

@@ -17,13 +17,16 @@ forth between the two sides of the jump where many points graze a wall.
 
 * **Points.** Four per element of the mid-surface (Gauss's), each with its share of the
   area at rest.
-* **Walls.** The nearest point of the triangles of the other elements (two per element, by
-  the regions of Ericson 2005), one on each side of the wall of the point: a wall pressed
-  between two others touches both.
+* **Walls.** The nearest points of the triangles of the other elements (two per element, by
+  the regions of Ericson 2005). The triangles on one side of the wall of the point press it
+  together, by one overlap ``G = (Σ g_j^16)^(1/16)``, a smooth maximum of theirs: with the
+  nearest one alone, a point in the corner of two walls, as near to one as to the other, goes
+  from the one to the other at each iteration, and no increment converges. The two sides
+  count apart: a wall pressed between two others touches both.
 * **Left out.** The elements that share a node with that of the point; and where two walls
   are already nearer than their thickness at rest (next to a joint), the distance that counts
   is 0.8 times that at rest.
-* **Derivatives.** The energy ``Σ w ∫ p dg`` is a function of the positions of the nodes; its
+* **Derivatives.** The energy ``Σ w ∫ p dG`` is a function of the positions of the nodes; its
   forces and its tangent, with the motion of the nearest point over its triangle, its edge or
   its corner, are exact and symmetric.
 
@@ -43,6 +46,8 @@ from scipy.spatial import cKDTree
 #: two corners) or its face
 _CORNER, _EDGES, _FACE = 0, {1: (0, 1), 2: (1, 2), 3: (0, 2)}, 4
 _G = 1.0 / math.sqrt(3.0)
+#: The power of the smooth maximum of the overlaps of a point
+_POWER = 16
 #: The functions of the four corners of an element at its four points
 _SHAPES = np.array([[0.25 * (1 + cx * x) * (1 + cy * y)
                      for cx, cy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
@@ -183,13 +188,15 @@ class WallContact:
         out = _Near(i, j, weights, where, vector, distance, np.full(len(i), reach))
         return out.take(keep)
 
-    def _touching(self, x) -> tuple[_Near | None, np.ndarray]:
-        """The contacts at the positions ``x``, and the corners of the triangles."""
+    def _touching(self, x) -> tuple[_Near | None, np.ndarray, np.ndarray]:
+        """The pairs that touch at the positions ``x``, the corners of the triangles, and the
+        group of each pair: those of one point on one side of its wall."""
         middle = self._middle(x)
         corners = self._corners(middle)
         near = self._near(self._points(middle), corners, self.thickness)
+        none = np.zeros(0, dtype=np.int64)
         if near is None:
-            return None, corners
+            return None, corners, none
         # next to a joint, the walls are nearer than their thickness at rest
         rest, at = self._rest_points[near.point], self._rest_corners[near.triangle]
         weights, _ = nearest_on_triangles(rest, at)
@@ -197,14 +204,11 @@ class WallContact:
         near.reach = np.minimum(self.thickness, 0.8 * before)
         near = near.take(near.distance < near.reach)
         if not len(near.point):
-            return None, corners
-        own = middle[self.element[near.point]]  # one wall on each side of that of the point
+            return None, corners, none
+        own = middle[self.element[near.point]]
         normal = np.cross(own[:, 2] - own[:, 0], own[:, 3] - own[:, 1])
         side = np.einsum("ij,ij->i", normal, near.vector) > 0.0
-        order = np.lexsort((near.distance - near.reach, side, near.point))
-        point, side = near.point[order], side[order]
-        first = np.r_[True, (point[1:] != point[:-1]) | (side[1:] != side[:-1])]
-        return near.take(order[first]), corners
+        return near, corners, np.unique(2 * near.point + side, return_inverse=True)[1]
 
     def _law(self, overlap):
         """The energy, the pressure and its slope (per unit area) of an overlap."""
@@ -218,13 +222,20 @@ class WallContact:
     def evaluate(self, positions, *, tangent: bool = True) -> WallForces:
         """The energy, the forces and the stiffness at the ``positions`` of the nodes."""
         x = np.asarray(positions, dtype=float)
-        near, corners = self._touching(x)
+        near, corners, group = self._touching(x)
         if near is None:
             return WallForces(0.0, np.zeros(x.size), None)
+        m, groups = len(group), int(group.max()) + 1
         overlap = near.reach - near.distance
-        energy, pressure, slope = self._law(overlap)
-        w = self.weights[near.point]
-        m = len(w)
+        deepest = np.zeros(groups)
+        np.maximum.at(deepest, group, overlap)
+        ratio = overlap / deepest[group]  # the smooth maximum, without underflow
+        whole = np.bincount(group, ratio**_POWER) ** (1.0 / _POWER)
+        ratio /= whole[group]  # g_j / G
+        whole *= deepest
+        energy, pressure, slope = self._law(whole)
+        w = np.zeros(groups)
+        w[group] = self.weights[near.point]
         # the distance as a function of the 4 corners of the point and the 3 of the triangle
         shares = np.concatenate([_SHAPES[near.point % 4], -near.weights], axis=1)
         unit = near.vector / near.distance[:, None]
@@ -236,19 +247,26 @@ class WallContact:
                                  np.take_along_axis(other, at + 4 * s, axis=1)], axis=1)
                  for s in (0, 1)]  # fmt: skip
         dofs = (3 * np.concatenate(faces, axis=1)[:, :, None] + np.arange(3)).reshape(m, 42)
-        half = -0.5 * (w * pressure)[:, None] * gradient  # shared by the two faces
-        forces = np.bincount(dofs.ravel(), np.concatenate([half, half], axis=1).ravel(),
+        # of G: each of the two faces has half of the move of the mid-surface
+        slopes = -0.5 * (ratio ** (_POWER - 1))[:, None] * np.tile(gradient, (1, 2))
+        press = w * pressure
+        forces = np.bincount(dofs.ravel(), (press[group, None] * slopes).ravel(),
                              minlength=x.size)  # fmt: skip
-        out = WallForces(float(w @ energy), forces, None, float(w.sum()), float(overlap.max()))
+        out = WallForces(float(w @ energy), forces, None, float(w.sum()), float(deepest.max()))
         if tangent:
+            n = x.size
             second = self._curvature(near, corners[near.triangle], shares, gradient)
-            local = (w * slope)[:, None, None] * gradient[:, :, None] * gradient[:, None, :]
-            local -= (w * pressure)[:, None, None] * second
+            bend = press[group] * (_POWER - 1) * ratio ** (_POWER - 2) / whole[group]
+            local = bend[:, None, None] * gradient[:, :, None] * gradient[:, None, :]
+            local -= (press[group] * ratio ** (_POWER - 1))[:, None, None] * second
             local = 0.25 * np.tile(local, (1, 2, 2))
             rows, columns = np.repeat(dofs, 42, axis=1), np.tile(dofs, (1, 42))
-            out.stiffness = sp.csr_matrix(
-                (local.ravel(), (rows.ravel(), columns.ravel())), shape=(x.size, x.size)
+            pairs = sp.csr_matrix((local.ravel(), (rows.ravel(), columns.ravel())), shape=(n, n))
+            moves = sp.csr_matrix(
+                (slopes.ravel(), (np.repeat(group, 42), dofs.ravel())), shape=(groups, n)
             )
+            factor = w * slope - press * (_POWER - 1) / whole
+            out.stiffness = pairs + moves.T @ sp.diags(factor) @ moves
         return out
 
     @staticmethod

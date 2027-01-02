@@ -148,7 +148,7 @@ PAGES = {
     },
     ORIGAMI: {
         "DIVISIONS = (12, 10)": "DIVISIONS = (5, 4)",
-        "CELLS, MESH, TO = 1, (6, 5), 0.08": "CELLS, MESH, TO = 1, (4, 3), 0.06",
+        "CELLS, MESH, TO = 1, (10, 8), 0.08": "CELLS, MESH, TO = 1, (4, 3), 0.06",
     },
 }
 #: The foam's section on its anisotropy, which reads the raw scans (12 GB, fetched only with
@@ -538,8 +538,8 @@ def test_printed_auxetics_case_snippets(tmp_path, monkeypatch):
 
 def test_origami_honeycombs_case_snippets(tmp_path, monkeypatch):
     """The origami honeycombs: every modulus above that of the article, the gains of the sides held
-    near its own, the walls of geometry C that buckle and lose force, the arrays kept whose peak is
-    above that of the article."""
+    near its own; among the arrays kept, those of geometry C held peak as in the article, the free
+    one higher, and that of A folds between smooth plates at its stress."""
     ns = _run(ORIGAMI, tmp_path, monkeypatch)
     oh, found = ns["oh"], ns["found"]
     for name, published in oh.PUBLISHED.items():
@@ -550,11 +550,18 @@ def test_origami_honeycombs_case_snippets(tmp_path, monkeypatch):
     assert gain == pytest.approx(oh.PUBLISHED["C"][2] / oh.PUBLISHED["C"][0], rel=0.1)
     assert ns["ratio"].min() > 1.0
     assert ns["curve"].complete and ns["curve"].stress.max() > 5e-4
-    for side in ("free", "y"):
-        curve = ns["curves"]["C", side]
-        assert 1e3 * curve["stress"].max() > oh.READINGS["C"][side][1]
-        assert curve["stress"][-1] < 0.9 * curve["stress"].max()
-    for name in ("stiffening", "crushing"):
+    highest = {
+        (name, side, plates): 1e3 * curve["stress"].max()
+        for (name, side, plates), curve in ns["curves"].items()
+    }
+    for side in ("y", "xy"):
+        reading = oh.READINGS["C"][side, "friction"][1]
+        assert highest["C", side, "rough"] == pytest.approx(reading, rel=0.1)
+    assert highest["C", "free", "rough"] > 1.2 * oh.READINGS["C"]["free", "rough"][1]
+    at, reading = oh.READINGS["A"]["free", "friction"]
+    free = ns["curves"]["A", "free", "smooth"]
+    assert 1e3 * np.interp(at, free["strain"], free["stress"]) == pytest.approx(reading, rel=0.2)
+    for name in ("stiffening", "buckles", "crushing"):
         assert (tmp_path / f"origami_{name}.png").is_file(), name
 
 

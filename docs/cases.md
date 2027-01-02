@@ -285,7 +285,9 @@ filament adds where it lies.
 ```
 
 **[Origami honeycombs, pressed with their sides held](case_origami_honeycombs.md)** — sheets folded in
-the Miura pattern and stacked (Schiavone & McShane 2027): @@CASEPAR@@
+the Miura pattern and stacked (Schiavone & McShane 2027): how much they stiffen when their
+sides are held, over the two angles of their folds, and how small arrays buckle between two plates. The
+stiffening agrees with the article, the moduli are 1.6 to 2.2 times its own.
 
 *Research. About four minutes.*
 :::

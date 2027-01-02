@@ -293,6 +293,12 @@ The case studies that compare are written so that each step can be checked:
   uncertainty, 3 of the 6 of 20 mm, which widen 1.5 times more than the model on the photograph
   that shows it best. The stiffness with continuous fibres is 16 % too high on average, for a path
   of the filament read on a picture of the article.
+* [Origami honeycombs](case_origami_honeycombs.md): the stacked Miura honeycombs of Schiavone and McShane
+  (2027), computations against computations, nothing fitted. The stiffening by held sides is that of the
+  article within 17 % (along the normal of the sheets and along both directions; 30 % along the
+  corrugation); the sixteen moduli are 1.6 to 2.2 times higher, and no cause was found. Crushed between
+  plates, the free folding honeycomb carries 15 % less than in the article, the nearly straight one
+  buckles at a stress within 5 % of its own with the sides held, 36 % too high when free.
 * [A closed-cell aluminium foam](case_alsi_foam.md): the stiffness of the cores of three
   plates of an AlSi10Mg foam computed from their scans, between platens as tested, against
   their compression tests and the paper's own computations (Schlüter et al. 2026). The

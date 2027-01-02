@@ -3,11 +3,11 @@ angles of their folds, and small arrays crushed between rough plates.
 
     python origami_honeycombs.py map               # the map of the moduli: half an hour
     python origami_honeycombs.py crush C y         # geometry C held along y: about an hour
-    python origami_honeycombs.py crush A free 1    # one cell instead of 2 x 2 x 2: minutes
+    python origami_honeycombs.py crush A free smooth 1    # smooth plates, one cell: minutes
 
-``map`` writes origami_map.csv, ``crush`` origami_crushing_<geometry>_<sides>.csv and a picture
-of the array as it is crushed. The case study docs/case_origami_honeycombs.md reads the same
-tables, computed once, from the package (``morphogen.validation.origami_honeycombs``).
+``map`` writes origami_map.csv, ``crush`` origami_crushing_<geometry>_<sides>_<plates>.csv and a
+picture of the array as it is crushed. The case study docs/case_origami_honeycombs.md reads the
+same tables, computed once, from the package (``morphogen.validation.origami_honeycombs``).
 """
 
 import csv
@@ -57,9 +57,9 @@ def draw(array, curve, path):
     print("written:", path)
 
 
-def crush(geometry="C", sides="y", cells=2, strain=0.3, viscosity=1e-3):
+def crush(geometry="C", sides="y", plates="rough", cells=2, strain=0.3, viscosity=1e-3):
     held = "" if sides == "free" else sides
-    array = folded_array(oh.honeycomb(geometry), cells, held=held)
+    array = folded_array(oh.honeycomb(geometry), cells, held=held, plates=plates)
     print(f"modulus at small strains {1e3 * array.modulus():.3f}e-3 E")
     step = 0.02 if geometry == "A" else 0.01
 
@@ -69,9 +69,9 @@ def crush(geometry="C", sides="y", cells=2, strain=0.3, viscosity=1e-3):
     keep = (0.05, 0.1, 0.2, 0.3)
     curve = array.crush(strain, step=step, viscosity=viscosity, keep=keep, progress=progress)
     print("first peak (strain, stress / E):", curve.peak())
-    rows = [{"geometry": geometry, "held": sides, **row} for row in curve.rows()]
-    write(f"origami_crushing_{geometry}_{sides}.csv", rows)
-    draw(array, curve, f"origami_crushing_{geometry}_{sides}.png")
+    rows = [{"geometry": geometry, "held": sides, "plates": plates, **row} for row in curve.rows()]
+    write(f"origami_crushing_{geometry}_{sides}_{plates}.csv", rows)
+    draw(array, curve, f"origami_crushing_{geometry}_{sides}_{plates}.png")
 
 
 if __name__ == "__main__":
@@ -79,5 +79,5 @@ if __name__ == "__main__":
     if words[0] == "map":
         write("origami_map.csv", oh.stiffening_map(FOLDS, FACETS, progress=print))
     else:
-        geometry, sides, cells = (*words[1:], *("C", "y", "2")[len(words) - 1 :])
-        crush(geometry, sides, int(cells))
+        geometry, sides, plates, cells = (*words[1:], *("C", "y", "rough", "2")[len(words) - 1 :])
+        crush(geometry, sides, plates, int(cells))

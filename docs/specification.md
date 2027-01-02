@@ -994,7 +994,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.230 | 2026-12-30 | The realizations of a ranking: every candidate model of an image on two, then the first and those too near it on eight, where two for all put a wrong model first on small sections and gave the right one a wrong length. On 64 images of each of eight known structures, the right family comes first for 89 % of the sections and 98 % of the volumes, against 78 and 94 % with two. Through an imaging, a model ranked again goes on from its first calibration, too short for coarse scans. Images one voxel thick of unions of spheres and segments are sampled 6 to 40 times faster (FR-M6, FR-M14; theory notes §106, §232, §442) |
 | 2.302 | 2027-01-02 | Miura honeycombs and folded cores (`models.miura`, `miura_origami`) and the meshes that follow their walls (`mesh.folded`): FR-G157; theory notes §515 |
 | 2.303 | 2027-01-02 | The moduli with lateral directions held (`held_moduli`, in the results of the stiffness; `ElasticTensor.held`, the quantity `confined`): FR-H197; theory notes §516 |
-| 2.304 | 2027-01-02 | Honeycombs of thin walls crushed between plates (`lattices.crushing`), by solid shells (`shells.solid_shells`) and the contact of thin walls (`contact.walls`): FR-H198; theory notes §517 and §518 |
+| 2.304 | 2027-01-02 | Honeycombs of thin walls crushed between plates (`lattices.crushing`), by solid shells (`shells.solid_shells`) and the contact of thin walls (`contact.thin_walls`): FR-H198; theory notes §517 and §518 |
 | 2.305 | 2027-01-02 | Origami honeycombs pressed with their sides held, a case study (`validation.origami_honeycombs`): FR-T30 |
 
 ## 14. References

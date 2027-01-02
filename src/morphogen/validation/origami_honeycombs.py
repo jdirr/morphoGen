@@ -58,12 +58,26 @@ PUBLISHED = {
     "D": (0.24, 1.07, 1.07, 1.26),
 }
 
-#: morphoGen's readings of its curves of crushing (``E`` = 1 GPa): for geometry A, the nominal
-#: stress at a strain of 0.2; for geometry C, the strain and the stress of the first peak;
-#: thousandths of ``E``
+#: morphoGen's readings of its curves of crushing (``E`` = 1 GPa), by geometry, then by sides
+#: held and plates (``friction``: Coulomb's, of 0.25; ``rough``: no slip): the strain and the
+#: stress in thousandths of ``E``, for geometry A at a strain of 0.2, for C at the first peak
 READINGS = {
-    "A": {"free": 0.0245, "x": 0.059, "y": 0.072, "xy": 0.0775},
-    "C": {"free": (0.04, 0.53), "x": (0.11, 0.90), "y": (0.07, 0.83)},
+    "A": {
+        ("free", "friction"): (0.2, 0.0245),
+        ("free", "rough"): (0.2, 0.044),
+        ("x", "friction"): (0.2, 0.059),
+        ("y", "friction"): (0.2, 0.072),
+        ("xy", "friction"): (0.2, 0.0775),
+        ("xy", "rough"): (0.2, 0.093),
+    },
+    "C": {
+        ("free", "friction"): (0.04, 0.53),
+        ("free", "rough"): (0.04, 0.565),
+        ("x", "friction"): (0.11, 0.90),
+        ("y", "friction"): (0.07, 0.83),
+        ("xy", "friction"): (0.075, 0.86),
+        ("xy", "rough"): (0.065, 0.85),
+    },
 }
 
 
@@ -133,13 +147,13 @@ def computed_map() -> dict[str, np.ndarray]:
     return out
 
 
-def computed_curves() -> dict[tuple[str, str], dict[str, np.ndarray]]:
-    """The curves of crushing of arrays of 2 x 2 x 2 cells between rough plates, computed once,
-    by geometry and sides held: the nominal ``strain``, the ``stress`` over the modulus of the
-    solid (0.475 its Poisson's ratio) and the share of the walls that ``touches`` another."""
-    out: dict[tuple[str, str], dict[str, list[float]]] = {}
+def computed_curves() -> dict[tuple[str, str, str], dict[str, np.ndarray]]:
+    """The curves of crushing of arrays of 2 x 2 x 2 cells, computed once, by geometry, sides held
+    and plates (``rough`` or ``smooth``): the nominal ``strain``, the ``stress`` over the modulus
+    of the solid (0.475 its Poisson's ratio) and the share of the walls that ``touches`` another."""
+    out: dict[tuple[str, str, str], dict[str, list[float]]] = {}
     for r in _table("origami_crushing.csv"):
-        curve = out.setdefault((r["geometry"], r["held"]), {})
+        curve = out.setdefault((r["geometry"], r["held"], r["plates"]), {})
         for name in ("strain", "stress", "touches"):
             curve.setdefault(name, []).append(float(r[name]))
     return {key: {k: np.array(v) for k, v in curve.items()} for key, curve in out.items()}

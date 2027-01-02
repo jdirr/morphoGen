@@ -3,4 +3,4 @@ Honeycombs crushed between two plates, through the buckling of their walls and t
 `folded_array` cuts cells of a Miura honeycomb, its sides free or held, and `crush` gives the force,
 the first peak, the energy and the deformed walls. `WallCrushing` takes any mesh of thin walls. Two
 new parts serve elsewhere: `shells.solid_shells`, solid shells of any hyperelastic material in large
-strains, and `contact.walls`, the contact of thin walls on both their sides.
+strains, and `contact.thin_walls`, the contact of thin walls on both their sides.
