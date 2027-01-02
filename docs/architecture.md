@@ -179,9 +179,9 @@ src/morphogen/
     hierarchy.py      models nested at any number of scales
     ...               one module per family of models (see models.md)
   automata/           cellular automata, reaction-diffusion, growth; on lattices and tilings
-  design/             tile assemblies, constraint solvers, rigidity of frameworks, search
-  optimization/       topology optimization of periodic cells (MMA); graded cells, parts for heat;
-                      active structures
+  design/             tile assemblies, constraint solvers, rigidity of frameworks, search, surrogates
+  optimization/       topology optimization of periodic cells (MMA); graded cells, parts for heat and
+                      for their stiffness; the solid and the cell chosen together; active structures
   iga/                isogeometric analysis of NURBS patches; shape optimization
   mesh/               meshes
     tetra.py          TetMesh: 4-node or 10-node tetrahedra of a box
@@ -229,6 +229,8 @@ src/morphogen/
     directional.py    properties in every direction: moduli, waves, tensors, their extremes
     packed_beds.py    flow through packed beds: permeability, channelling, extraction
     bounds.py         bounds of effective properties
+    any_solid.py      the stiffness of a porous architecture for any solid, from one run or two
+    fine_pixels.py    periodic plane cells of fine pixels, thousands at once
     network_tuning.py random networks tuned by the beams taken out of them
     texture_scatter.py the scatter of a finite number of grains; textures of a given stiffness
     ...               one module per further physics: waves, plates, flow, acoustics...
