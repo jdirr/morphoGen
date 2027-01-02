@@ -45972,7 +45972,10 @@ frame would follow one mode and lose the next. The densities go to the same opti
 with neither penalty nor projection: every density can be made.
 
 **The bound of §447 holds for these parts**, since no architecture is stiffer than its share of the
-solid. It is the same bound as for the solid parts of the grid, and these come much closer to it.
+solid. It is the same bound as for the solid parts of the grid, and these come much closer to it. Their
+voxels have $10^{-4}$ of the stiffness of the solid besides, those of the bound $10^{-6}$. In a part
+that fills little of its box this counts: bars of 5, 2.25 and 1.65 % of theirs pass the bound by 0.3, 0.9
+and 2.3 %.
 
 **The drawing** (`solid_parts.drawing.draw`) turns the densities, shares and frames into walls (Pantz &
 Trabelsi 2008; Groen & Sigmund 2018). Three steps:
