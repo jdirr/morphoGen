@@ -1,0 +1,187 @@
+{
+ "source": "Bowbrick Smith, G. et al. (2026), A Unified Multi-Material Structure-to-Property Framework, arXiv:2612.44679v1, figure S12",
+ "licence": "CC BY 4.0",
+ "processing": "the pixels read at their centres on the image of the figure, and made symmetric by the majority of their eight images (one pixel moved in two of them); quadrant: the 25 rows of 25 pixels from a corner of the cell, in hexadecimal, 1 for the solid",
+ "cells": [
+  {
+   "row": "C11",
+   "printed": 0.23,
+   "predicted": 0.32,
+   "quadrant": "1ffff00 1ffff00 1fff001 1ffe003 1ffe00f 1ffe03f 1ffe07f 1ffe1ff 1ffffff 1ffffff 1ffffff 1ffffff 1c1e0ff 181e070 181e020 181e000 183e000 003f000 007f800 00ffc00 00ff800 01ff000 01ff000 03ff000 07ff000"
+  },
+  {
+   "row": "C11",
+   "printed": 0.12,
+   "predicted": 0.2,
+   "quadrant": "1ffffbf 1ffff1f 1ffff1f 1ffee0f 1ffc61f 1ffc40f 1ff801f 1ff80ff 1ff807f 1ffc0ff 1f8f07f 1e078ff 1c07fbf 1e03f1f 1f81f1f 1f01e0f 1c01c1d 102b008 003e018 103f030 1d7fd70 1ffffc0 1ffff00 1fffe00 1ffff00"
+  },
+  {
+   "row": "C11",
+   "printed": 0.25,
+   "predicted": 0.33,
+   "quadrant": "1ff8001 1ff8001 1ff8001 1ff8001 1ff8007 1ff8007 1ffc01f 1ffffff 1ffffff 1ffffff 007ffff 003fc00 003f000 003e000 003e000 003c000 003c000 003c000 003c000 003c000 007c000 007c000 01fc000 01fc000 1ffc000"
+  },
+  {
+   "row": "C11",
+   "printed": 0.68,
+   "predicted": 0.6,
+   "quadrant": "1ffffff 1ffffff 1ffffff 1fffff8 1fffff0 1ffffe0 1ffffe0 1fffe00 1fffc00 1fff800 1fff000 1fff000 1ffe000 1ff8000 1ff0000 1fe0000 1fc0000 1fc0000 1fc0000 1fc0000 1f00000 1e00000 1c00000 1c00000 1c00000"
+  },
+  {
+   "row": "C11",
+   "printed": 0.27,
+   "predicted": 0.2,
+   "quadrant": "1ffffff 1fffff0 1ffffe0 1ffffc0 1ffffc0 1ffffc0 1ffff80 1ffff03 1fffe07 1fffe07 1fffe07 1fffe07 1ffff1f 1ffffff 1ffff0f 1fffe0f 1fe1c00 1fc0800 1f80800 1c00800 1801800 1001e00 101fe00 103fe00 103fe00"
+  },
+  {
+   "row": "C11",
+   "printed": 0.24,
+   "predicted": 0.3,
+   "quadrant": "0001fff 0001fff 0000fff 0000fff 00007ff 0000fff 0001fff 000bfff 001ffff 003ffaf 001ff8b 003ff03 187ff01 1efff01 1ffff00 1ffff01 1ffff83 1ffc1d7 1ff00ff 1ff807f 1ff00ff 1ffc07f 1ff80ff 1ffe1ff 1fffbff"
+  },
+  {
+   "row": "C11",
+   "printed": 0.21,
+   "predicted": 0.28,
+   "quadrant": "00080c0 00080c0 000c0e1 000c0f9 000e1ff 001f9ff 001ffff 003f83f 00ff03f 1ffe03f 07fe03f 01ff03f 00f303f 00e007f 004067f 00407ff 01c03ff 1fc03ff 1fc0fff 07fffff 03fffff 03fffff 01fffff 01fffff 07fffff"
+  },
+  {
+   "row": "C11",
+   "printed": 0.29,
+   "predicted": 0.35,
+   "quadrant": "1ffffff 1ffffff 1ffffff 1ffffff 1ffff0f 1ffff07 1fffe07 1ff8607 1ff0007 1fe0307 1fc03ff 1fc03ff 1fc03c3 1fc07c1 1fe0f80 1feff80 1f8ff00 1e07e00 1e07800 1e06000 1e06000 1f06000 1ffe000 1fff000 1fff800"
+  },
+  {
+   "row": "C11",
+   "printed": 0.15,
+   "predicted": 0.21,
+   "quadrant": "0000003 0000003 0000003 0000003 0000003 0000003 0000003 0000003 0000007 0000007 0000007 000000f 000000f 000000f 000000f 000000f 000000f 000001f 000001f 000003f 00000ff 0003fff 001ffff 1ffffff 1ffffff"
+  },
+  {
+   "row": "C11",
+   "printed": 0.44,
+   "predicted": 0.5,
+   "quadrant": "1ffc001 1ffc001 1ffc001 1ffc001 1ffc001 1ffc001 1ffc003 1ffe003 1fff007 1ffffff 1ffffff 003ffff 001ffc0 000ffc0 000ff80 000ff80 000ff00 000fe00 000f800 000e000 000e000 000e000 001e000 007e000 1ffe000"
+  },
+  {
+   "row": "C12",
+   "printed": 0.09,
+   "predicted": 0.13,
+   "quadrant": "000001f 000000f 000001f 000001f 0000007 0000001 0000001 0000001 0000001 0000001 0000001 0000003 0000007 000001f 000001f 000000f 000001f 000000f 000001f 000001f 1600d7f 1e00fff 1f01fff 1f03fff 1ffffff"
+  },
+  {
+   "row": "C12",
+   "printed": 0.3,
+   "predicted": 0.26,
+   "quadrant": "1fe007f 1fe007f 1fe007f 1fe007f 1fe007f 1ff007f 1ffc07f 1ffffff 00fffff 007ffff 007ffff 003ffff 003ffe1 003ff80 003ff00 003ff00 003ff00 003f800 1fff000 1fff000 1ffe000 1ffe000 1ffe000 1ffe000 1fff000"
+  },
+  {
+   "row": "C12",
+   "printed": 0.09,
+   "predicted": 0.06,
+   "quadrant": "1ffffff 1fc7fff 1fc03ff 1f8001f 1f80007 1f00001 1c00000 1000000 1000000 1000000 1800000 1800000 1800000 1800000 1800000 1c00000 1c00000 1c00000 1c00000 1c00000 1e00000 1e00000 1f00000 1f00000 1f80000"
+  },
+  {
+   "row": "C12",
+   "printed": 0.11,
+   "predicted": 0.15,
+   "quadrant": "00003ff 00003ff 00003ff 00003ff 00003ff 00003ff 00003ff 00003fc 00007f0 00007e0 0000fc0 0001fc0 0003fc0 0007fc0 001ffc0 1ffffc0 1ffffc0 1ffffc0 1ffffc0 1ff8000 1ff0000 1fe0000 1fe0000 1fc0000 1fc0000"
+  },
+  {
+   "row": "C12",
+   "printed": 0.01,
+   "predicted": 0.04,
+   "quadrant": "00fffff 007ffff 007ffff 007ffff 007ffff 10ffc1f 1fffc0f 1fffc07 1fffc03 1fffe01 1ffc001 1ff8001 1ff8001 1ff803f 1ff801f 1f0800f 1f00007 1f00003 1f00003 1f00803 1f80c03 1fc0e0f 1fe0f0f 1ff0fff 1ffffff"
+  },
+  {
+   "row": "C12",
+   "printed": 0.28,
+   "predicted": 0.25,
+   "quadrant": "00007ff 00007ff 00007ff 00007ff 0000fff 0000fff 00007ff 000079f 000060f 000040f 0000c0f 000180f 000381f 018703f 1ffc17f 1ff03ff 1fe07ff 1fe03ff 1fc07ff 1fc0fff 1fe1fff 1ffffff 1ffffff 1ffffff 1ffffff"
+  },
+  {
+   "row": "C12",
+   "printed": 0.17,
+   "predicted": 0.13,
+   "quadrant": "00000ff 000007f 000007f 000007f 000007f 000007f 000007f 000007f 00000ff 00001ff 00003ff 00007ff 0001fff 0001fff 0003fff 0007fff 000ffff 101ffff 1ffffff 1ffffff 1ffffff 1ffffff 1ffffff 1ffffff 1ffffff"
+  },
+  {
+   "row": "C12",
+   "printed": 0.19,
+   "predicted": 0.16,
+   "quadrant": "1ffffff 1ffffff 1ffffff 1fffc07 1fff003 1ffe001 1ffc000 1ff8000 1ff8000 1ff8000 1fc0000 1f80000 1f00000 1e00000 1e00000 1c00000 1c00000 1c00000 1c00000 1c00000 1c00000 1c00000 1e00000 1f00000 1f80000"
+  },
+  {
+   "row": "C12",
+   "printed": 0.18,
+   "predicted": 0.14,
+   "quadrant": "0001fff 0001fff 0001fff 0001fff 0001fff 0003fff 0003fff 0007fe1 001e0e0 001e000 003c000 00f8000 1fe0000 1fe0000 1fe0000 1fe0000 1fe0000 1ff0000 1ff0000 1ff0000 1fc0000 1fc0000 1fc0000 1fc0000 1fe0000"
+  },
+  {
+   "row": "C12",
+   "printed": 0.13,
+   "predicted": 0.09,
+   "quadrant": "1ffffff 1ffffff 1ffffff 1ffffff 1ffffff 1ffffff 1ffffff 1fffe0f 1fffc03 1fff801 1fff001 1fff001 1fff001 1ff8001 1ff0001 1fe0000 1fc0000 1fc0000 1fc0000 1fc0000 1fc0000 1fe0000 1fe0000 1ff0000 1fffc00"
+  },
+  {
+   "row": "C33",
+   "printed": 0.05,
+   "predicted": 0.1,
+   "quadrant": "0000600 0000200 0000200 0000200 0000600 0000600 0001f00 0001f00 001ff80 001ffc0 001ffe0 001ffff 007ffff 007ff03 11ffc00 1fff800 007f800 001f000 000f000 0007000 0003000 0003000 0003000 0003800 0003800"
+  },
+  {
+   "row": "C33",
+   "printed": 0.05,
+   "predicted": 0.08,
+   "quadrant": "0007fff 000ffff 0007fff 0007fff 0007fe0 0007f80 000ff00 0007e00 001fe00 085fe00 1fffe00 1fffe00 1fffe00 1fffe00 1fffe00 1fffe00 1fc0000 1f80000 1f00000 1f00000 1e00000 1e00000 1e00000 1e00000 1e00000"
+  },
+  {
+   "row": "C33",
+   "printed": 0.05,
+   "predicted": 0.08,
+   "quadrant": "0000700 0000700 0000700 0000f80 00007c0 00007e0 00007fb 0000fff 0000fff 0001fff 000103f 000000f 000c007 0238007 1ff8007 1ff800f 1ff800f 03f801f 01f801f 00fc03f 007c0ff 007e3ff 003ffff 007ffff 007ffff"
+  },
+  {
+   "row": "C33",
+   "printed": 0.1,
+   "predicted": 0.07,
+   "quadrant": "0000007 000000f 0000007 000000f 000000f 0000007 0000003 0000003 0000001 0000003 0000001 0000003 0000007 0000003 0000007 0000003 0000007 000000f 0000007 000000f 000001f 0b000bf 1f815ff 1febfff 1ffffff"
+  },
+  {
+   "row": "C33",
+   "printed": 0.02,
+   "predicted": 0.05,
+   "quadrant": "1fe0000 1fc0000 1fe0000 1fe0000 1ff0000 1ffc000 1fff100 17f9f80 01f0780 00e01c0 00c01f0 0040070 0060060 0020040 0030040 00300e0 007c0e0 003c3f0 000fffc 00073ff 00060ff 000007f 000007f 000003f 000003f"
+  },
+  {
+   "row": "C33",
+   "printed": 0.08,
+   "predicted": 0.06,
+   "quadrant": "1ffffff 1ffc07f 1ff801f 1ff000f 1ff0003 1fe0001 1fc0000 1f80000 1f00000 1c00000 1800000 1000000 1000000 1000000 1000000 1000000 1000000 1000000 1800000 1800000 1c00000 1e00000 1e00000 1f00000 1f80000"
+  },
+  {
+   "row": "C33",
+   "printed": 0.17,
+   "predicted": 0.14,
+   "quadrant": "000003f 000003f 000003f 000007f 000000f 000000f 000000f 000000f 000000f 000000f 000000f 000001f 000001f 000001f 000001f 000001f 000003f 000007f 02000ff 1e001ff 1e03fff 1ffffff 1ffffff 1ffffff 1ffffff"
+  },
+  {
+   "row": "C33",
+   "printed": 0.04,
+   "predicted": 0.07,
+   "quadrant": "0000fff 0000fff 0000fff 0000ff0 0000fc0 0000f00 0000f00 0000c00 0001c00 000fc00 000fc00 000f000 001f000 1ffc000 1ffc000 1fc0000 1fc0000 1f00000 1f00000 1e00000 1e00000 1c00000 1c00000 1c00000 1c00000"
+  },
+  {
+   "row": "C33",
+   "printed": 0.17,
+   "predicted": 0.15,
+   "quadrant": "000000f 000000f 000000f 000001f 000001f 000003f 000001f 0000007 0000007 0000007 0000007 0000007 0000007 0000007 000000f 000000f 000001f 000003f 000007f 00800ff 03c01ff 1fc07ff 1ffffff 1ffffff 1ffffff"
+  },
+  {
+   "row": "C33",
+   "printed": 0.06,
+   "predicted": 0.08,
+   "quadrant": "1ffffff 1ffffff 1ff0fff 1fc03f0 1f803c0 1f00300 1e00000 1c00000 1c00000 1800000 1800000 1800000 1800000 1c00000 1c00000 1f80000 1f80000 1f00000 1f00000 1e00000 1e00000 1c00000 1c00000 1c00000 1c00000"
+  }
+ ]
+}

@@ -255,6 +255,10 @@ with them.
   :func:`~morphogen.validation.coarsening.interface_statistics`) against those that Andrews,
   Voorhees and Thornton (2020) published, for the patterns of
   :mod:`morphogen.models.spinodal`;
+* :mod:`morphogen.validation.pixel_cells`: thirty plane cells of 50 x 50 pixels and the
+  stiffnesses printed with them (Bowbrick Smith et al. 2026), read off a figure and shipped,
+  against those of :func:`~morphogen.homogenization.pixel_stiffness`
+  (:func:`~morphogen.validation.pixel_cells.compared`);
 * :mod:`morphogen.validation.prisms_fatigue`: the polycrystals of aluminium 7075-T6 cycled by
   PRISMS-Fatigue (Yaghoobi et al. 2021), fetched at run time from Materials Commons
   (:func:`~morphogen.validation.prisms_fatigue.read`): their slips, against whose published

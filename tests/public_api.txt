@@ -13699,6 +13699,10 @@ morphogen.validation.patchy_assembly.rotations()
 morphogen.validation.patchy_assembly.snapshots(archive, names=None)
 morphogen.validation.patchy_assembly.targets(path)
 morphogen.validation.patchy_assembly.true_losses(data, designs, target, scale, *, family=('BO', 'VC'))
+morphogen.validation.pixel_cells.DIGIT
+morphogen.validation.pixel_cells.SOLID
+morphogen.validation.pixel_cells.compared(solid=(1.0, 0.29), *, plane='strain', extrapolate=False, **options)
+morphogen.validation.pixel_cells.printed_cells()
 morphogen.validation.ply_cracking.FILES
 morphogen.validation.ply_cracking.GrowthRow(specimen, fitted, bias, rms, stiffness_bias, stiffness_rms)
 morphogen.validation.ply_cracking.LEVELS

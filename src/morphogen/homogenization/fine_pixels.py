@@ -13,8 +13,8 @@ four nodes. The displacement is ``u = E x + w``, and the stiffness is the least 
   a narrow band.
 
 The matrices are factorized by a compiled Cholesky of their band, one cell per thread. On four
-cores, a cell of 50 x 50 pixels takes 0.5 ms with its mirrors and 5 ms without, on one mesh, and 4
-and 60 ms extrapolated.
+cores, a cell of 50 x 50 pixels takes 0.5 ms with its mirrors and 5 to 7 ms without, on one mesh,
+and 4 and 90 ms extrapolated.
 
 **The solid.** In the plane, the stiffness of a porous cell for one solid gives that for any other
 (:mod:`morphogen.homogenization.any_solid`). The cells are therefore solved with the solid for

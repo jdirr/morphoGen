@@ -5,8 +5,8 @@ A search over cells alone holds the solid fixed, and one over solids alone the c
 is found by neither. Here every cell of a list is made of every solid of another: the stiffness of a
 cell is computed once and moved to each solid (:mod:`morphogen.homogenization.any_solid`: exactly in
 the plane, by the estimate of two solutions in space), which takes microseconds. The whole product
-is looked at, so that the best pair is the best of the lists: 77 solids of the library and 1,663
-cells are ranked in some hundredths of a second.
+is looked at, so that the best pair is the best of the lists: 79 solids of the library and 1,663
+cells are ranked in 0.15 s.
 
 :class:`CellCatalogue` holds the cells and their stiffnesses; :func:`choose` gives the best pairs:
 
