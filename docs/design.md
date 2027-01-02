@@ -489,7 +489,7 @@ design = study.run()  # 50 s
 print(design.frequencies[0], design.mass)  # 370 Hz, 27.7 g
 design.certify(iterations=40)
 print(design.bound.value, design.distance)  # no design passes 430 Hz: this one is 14 % away
-print(design.body.check(size=3.0))  # its smooth body: 383 Hz
+print(design.body.check(size=3.0))  # its smooth body: 382 Hz
 design.body.write("bracket.stl")
 ```
 
@@ -586,8 +586,8 @@ better = study.refine(design, found)  # None when the body bears its loads
 ```
 
 A configuration does this by itself, `body: {passes: 2}`. The bracket of `optimize_bracket`, designed
-for its yield under 69 g, goes from 11.7 to 13.6 g between the two designs, and its body from 260 to
-163 MPa.
+for its yield under 69 g, goes from 11.1 to 13.5 g between the two designs, and its body from 282 to
+182 MPa.
 
 ### The final shape
 
@@ -638,21 +638,21 @@ study = ArchitectedOptimization(
     part, "frequency", limits={"volume_fraction": 0.3}, architecture="walls", symmetry="y"
 )
 first = study.run()  # densities, shares and frames
-print(first.frequencies[0])  # 418 Hz, where the solid design has 370 Hz and the bound is 430 Hz
-design = first.draw(cell=8.0, thickness=1.0, refine=2, polish=60)  # solid and void, 3 minutes
-print(design.frequencies[0])  # 419 Hz, on voxels of 1 mm
+print(first.frequencies[0])  # 419 Hz, where the solid design has 370 Hz and the bound is 430 Hz
+design = first.draw(cell=8.0, thickness=1.0, refine=2, polish=60)  # solid and void, 4 minutes
+print(design.frequencies[0])  # 431 Hz, on voxels of 1 mm
 ```
 
 A solid design made directly on the voxels of 1 mm (`part.refined(2)`, `filter_radius=1.5`) reaches
-433 Hz in three and a half minutes. `draw` leaves out the walls that the design wants thinner than half
+433 Hz in eight minutes. `draw` leaves out the walls that the design wants thinner than half
 of `thickness` (the struts, on one of their two sides), and warns when they hold more than a tenth of the
 material: the part drawn is then poor, and a smaller thickness or a wider cell is needed.
 
 What it is good for depends on the voxels that can be afforded. On coarse ones the walls are much
-lighter than solid members (12.0 g against 13.1 g for the bracket of `optimize_bracket` on voxels of
+lighter than solid members (12.0 g against 13.0 g for the bracket of `optimize_bracket` on voxels of
 1.6 mm), and tell in a minute what a finer design will weigh. On fine ones a solid design makes the thin
-walls by itself (12.0 g on 0.8 mm), and the walls drawn end 2 to 4 % heavier, sooner: in about half of
-the time on 0.53 mm. The drawing is therefore for fine grids, where a direct optimization takes too
+walls by itself (12.1 g on 0.8 mm), and the walls drawn end 2 to 4 % heavier, sooner: in half to three
+quarters of the time. The drawing is therefore for fine grids, where a direct optimization takes too
 long. Struts leave the cells open, for a powder or a resin to come out, and are less stiff than walls.
 
 ### Finer voxels, and the CAD body

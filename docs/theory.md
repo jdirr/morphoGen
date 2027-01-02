@@ -45870,14 +45870,14 @@ screw, which leaves its fillet around the seat.
 | Half of a beam on two supports, half of it solid, 30 × 10 voxels, $R = 1.5$ voxels | 162.4 | 137.5 | 18 % |
 | The same on 60 × 20 voxels, $R = 1.5$ | 179.6 | 150.4 | 19 % |
 | The same, $R = 3$ | 174.5 | 150.4 | 16 % |
-| The bracket of `optimize_bracket`, lightest above 500 Hz | 12.81 g | 11.64 g | 10 % |
+| The bracket of `optimize_bracket`, lightest above 500 Hz | 12.81 g | 11.65 g | 10 % |
 
 The compliances are in units of $F^2/(E\,h)$, $h$ the thickness. The radius of 3 voxels does better
 than that of 1.5: the problem has many local optima, and a larger radius passes some of them.
 
-The bracket has its first frequency at 500.3 Hz on its voxels of 1.2 mm; its smooth body, on
-45,000 nodes, at 499.6 Hz for 12.76 g. They do not always agree so well: the example of the design
-guide goes from 370 to 383 Hz, on voxels of 2 mm where the bore of 6 mm that holds it is a square of
+The bracket has its first frequency at 500.5 Hz on its voxels of 1.2 mm; its smooth body, on
+48,000 nodes, at 500.0 Hz for 12.77 g. They do not always agree so well: the example of the design
+guide goes from 370 to 382 Hz, on voxels of 2 mm where the bore of 6 mm that holds it is a square of
 4 mm. A limit deserves a margin, and the smooth body a check.
 
 **What it does not say.**
@@ -45974,30 +45974,32 @@ smallest held bore with `stress: allowed` for a part of NASA's challenge, as its
 
 **The smooth body has the last word.** Voxels do not see the corners where members meet. When these
 are three voxels wide or more the body passes the limit by 5 to 10 %; when they are one or two wide,
-by half as much again or more. The way that the surface is drawn is not the cause: every variant
-of it tried on one bracket gave between 424 and 546 MPa for a limit of 184. When the body passes the
-limit, the limits of the voxels are lowered in the same ratio, by 30 % at most at a time, and the
-design goes on from its variables (`refine`; the `passes` of a configuration). The limit judged is
-always the one asked for.
+by half as much again. When the body passes the limit, the limits of the voxels are lowered in the same
+ratio, by 30 % at most at a time, and the design goes on from its variables (`refine`; the `passes` of
+a configuration). The limit judged is always the one asked for.
 
 **Results.** The bracket of `optimize_bracket`, under 69 g on its own mass and on 1 kg that it
 carries, for the least mass with 184 MPa allowed, voxels of 1.2 mm and 1 mm, $R = 3$ mm:
 
-| Limits | Voxels | First design, its body | Second one, its body |
-|---|---|---|---|
-| 184 MPa, along $z$ | 50 × 30 × 8 | 11.72 g, 260 MPa | 13.57 g, 163 MPa |
-| 184 MPa, along $z$ | 60 × 36 × 10 | 11.17 g, 312 MPa | 13.58 g, 152 MPa |
-| 184 MPa along $x$, $y$ and $z$ in turn, 180 Hz | 50 × 30 × 8 | 11.56 g, 312 MPa | 16.49 g, 167 MPa |
+| Limits | Voxels | First design, its body | Second one | Third one |
+|---|---|---|---|---|
+| 184 MPa, along $z$ | 50 × 30 × 8 | 11.14 g, 282 MPa | 13.53 g, 182 MPa | |
+| 184 MPa, along $z$ | 60 × 36 × 10 | 11.09 g, 262 MPa | 13.50 g, 240 MPa | 18.05 g, 119 MPa |
+| 184 MPa along $x$, $y$ and $z$ in turn, 180 Hz | 50 × 30 × 8 | 11.61 g, 302 MPa | 13.37 g, 208 MPa | 15.01 g, 242 MPa |
 
-The final mass moves by less than 0.1 % from one grid to the other; the first designs, whose bodies
-break the limit, by 5 %. The second designs keep a margin of 9 to 17 % that they were not asked for:
-the limits of the voxels are lowered by the worst corner of the body before, wherever it was.
+The masses of the first two designs move by 0.5 % from one grid to the other, the stresses of their
+bodies by much more. The limits of all the voxels are lowered by the worst corner of the body before,
+wherever it was: the next design may have another corner, or far more material than it needs. The second
+line ends 35 % under its limit, a third heavier than the design before. The third one still breaks its
+limit, and the run says so: it returns the second design, the nearest to it. Where one corner is left,
+§450 corrects it on the body, for much less: the second design of the second line keeps 168 MPa on two
+meshes for 13.97 g, where the third one weighs 18.05 g.
 
 **What it does not say.**
 
 * The limit is that of a static load on a perfect material. Fatigue, notches and defects are not in it.
-* The largest stress of a smooth body depends on its mesh: one design of this bracket shows 243 MPa on
-  46,758 nodes and 225 on 47,426. A margin under ten per cent is not one.
+* The largest stress of a smooth body depends on its mesh: one design of this bracket shows 240 MPa on
+  69,708 nodes, 214 on 76,103 and 232 on 120,165. A margin under ten per cent is not one.
 * The bound of §447 is not made tighter by the stresses: it is that of the other limits, and there is
   none when the stresses alone are limited.
 * The optimum is local, and more so than without stresses.
@@ -46081,27 +46083,28 @@ is that of any part on the voxels of the line, solid or not:
 
 | Voxels | Design | Mass | Bound |
 |---|---|---|---|
-| 2.4 mm | solid, the best of several filters | 15.71 g | 11.12 g |
-| | struts | 11.82 g | |
+| 2.4 mm | solid, the best of several filters | 15.71 g | 11.13 g |
+| | struts | 11.79 g | |
 | | walls | 11.29 g | |
-| 1.6 mm | solid, the best of several filters | 13.11 g | 11.84 g |
+| 1.6 mm | solid, the best of several filters | 13.01 g | 11.83 g |
 | | walls | 12.01 g | |
-| 0.8 mm | solid, $R = 1.2$ mm | 11.96 g | 11.33 g |
-| | the walls of the 1.6 mm voxels drawn, at least 0.8 mm thick, 459 Hz | 12.96 g | |
-| | the same after their polish, $R = 1.2$ mm | 12.20 g | |
-| 0.53 mm | solid, $R = 0.8$ mm | 12.07 g | |
-| | the walls of the 1.6 mm voxels drawn, after their polish, $R = 0.8$ mm | 12.49 g | |
+| 0.8 mm | solid, $R = 1.2$ mm | 12.06 g | 11.46 g |
+| | the walls of the 1.6 mm voxels drawn, at least 0.8 mm thick, 503 Hz | 14.50 g | |
+| | the same after their polish, $R = 1.2$ mm | 12.32 g | |
+| 0.53 mm | solid, $R = 0.8$ mm | 12.06 g | |
+| | the walls of the 1.6 mm voxels drawn, after their polish, $R = 0.8$ mm | 12.57 g | |
 
 On the same voxels, walls are 8 to 28 % lighter than solid members, and within 1.5 % of the bound. The
 solid design catches up on voxels two to three times finer, where it makes the walls by itself: two
 skins, thick near the bolts, joined by one web of 0.8 mm along each arm. The walls of the coarse voxels give
-that mass, 12.0 g, in one minute on one core, where the solid designs of 0.8 and 0.53 mm take four and fifteen.
-Drawn and polished, they end 2 to 4 % heavier than these, in less time (about half of it at 0.53 mm, the
-coarse design counted): the polish improves the layout that the drawing gave it and does not leave it.
+that mass, 12.0 g, in one minute on one core, where the solid designs of 0.8 and 0.53 mm take thirteen
+and thirty-three. Drawn and polished, they end 2 to 4 % heavier than these, in less time (about half of
+it at 0.8 mm and three quarters at 0.53 mm, the coarse design counted): the polish improves the layout
+that the drawing gave it and does not leave it.
 Groen et al. (2020) found 5 to 10 % between the two on 200 million voxels, for a thousandth of the
 computation: the finer the voxels, the more the drawing is worth.
 
-The smooth body of the 12.20 g design weighs 12.19 g and has its first frequency at 490 Hz, 2 % under the
+The smooth body of the 12.32 g design weighs 12.18 g and has its first frequency at 487 Hz, 3 % under the
 limit: webs of one voxel lose more than thicker members when their steps are smoothed. The
 limit deserves a margin, and `draw` puts two voxels across the thinnest wall unless told otherwise.
 
