@@ -31,7 +31,10 @@ _NAMES = {
     "velocity": {1e-6: "µm/s", 1e-3: "mm/s", 1.0: "m/s", 1e3: "km/s"},
 }
 #: The kinds of loading of :class:`ExplicitLoading`
-LOADINGS = ("compression", "tension", "shear", "impact", "drop")
+LOADINGS = ("compression", "tension", "shear", "impact", "drop", "blast")
+#: What a blast leaves held: the lateral faces of the box (a panel clamped at its edges), or
+#: its lower face (a specimen on a rigid support)
+SUPPORTS = ("edges", "base")
 AXES = "xyz"
 
 
@@ -556,7 +559,15 @@ class ExplicitLoading:
       ``velocity``, under its weight if ``gravity`` (length / time²) is given, and is free
       to bounce back, the lower face held as in a compression: a drop-tower test, for
       ``duration`` (by default four times the time to travel ``strain`` times the length
-      at that velocity: the stroke expected, and the rebound).
+      at that velocity: the stroke expected, and the rebound);
+    * ``blast``: the pressure of a blast on the upper face, during ``duration``: either a
+      ``pulse`` uniform on the face (a :class:`~morphogen.dynamics.Pulse` or its fields
+      ``{peak, impulse, shape, duration}``), or a ``charge`` ``{mass, distance, burst}`` of TNT
+      whose centre lies at ``distance`` above the middle of the face (``burst`` ``air`` or
+      ``ground``: :class:`~morphogen.dynamics.BlastWave`; each point loaded after its own
+      distance and obliquity), everything in the units of the run (:meth:`of_blast` converts a
+      :class:`~morphogen.dynamics.BlastWave`). ``support``: ``edges`` (the lateral faces of the
+      box held, a clamped panel) or ``base`` (its lower face held).
 
     The driven velocities grow smoothly from 0 over the share ``ramp`` of the duration,
     which tempers the first waves. ``lateral``: ``fixed`` (the loaded faces held across
@@ -578,10 +589,14 @@ class ExplicitLoading:
     friction: float = 0.0
     mass: float = 0.0
     gravity: float = 0.0
+    pulse: object | None = None
+    charge: dict | None = None
+    support: str = "edges"
 
     def __post_init__(self) -> None:
         if self.kind not in LOADINGS:
             raise ValueError(f"loading: one of {', '.join(LOADINGS)}, got {self.kind!r}")
+        self._check_blast()
         object.__setattr__(self, "axis", _axis(self.axis))
         shear = self.shear_axis
         if self.kind == "shear":
@@ -596,7 +611,8 @@ class ExplicitLoading:
             raise ValueError("strain: a nominal compression below 1")
         object.__setattr__(self, "strain", strain)
         rate = float(self.strain_rate)
-        if self.kind not in ("impact", "drop") and not (math.isfinite(rate) and rate > 0.0):
+        unrated = self.kind in ("impact", "drop", "blast")
+        if not unrated and not (math.isfinite(rate) and rate > 0.0):
             raise ValueError(f"strain_rate: > 0, got {self.strain_rate!r}")
         object.__setattr__(self, "strain_rate", rate)
         v = float(self.velocity)
@@ -627,21 +643,91 @@ class ExplicitLoading:
         object.__setattr__(self, "friction", friction)
         object.__setattr__(self, "contact", bool(self.contact))
 
+    def _check_blast(self) -> None:
+        if self.support not in SUPPORTS:
+            raise ValueError(f"support: one of {', '.join(SUPPORTS)}, got {self.support!r}")
+        if self.kind != "blast":
+            if self.pulse is not None or self.charge is not None:
+                raise ValueError(f"pulse, charge: of a blast, not of a {self.kind}")
+            return
+        from morphogen.dynamics.blast import BURSTS, Pulse
+
+        if (self.pulse is None) == (self.charge is None):
+            raise ValueError("a blast: its pulse (peak and impulse) or its charge (mass and "
+                             "distance), one of them")  # fmt: skip
+        if self.duration is None:
+            raise ValueError("duration: that of the simulation of a blast (the panel stops long "
+                             "after the pulse)")  # fmt: skip
+        if self.pulse is not None:
+            if isinstance(self.pulse, dict):
+                try:
+                    object.__setattr__(self, "pulse", Pulse(**self.pulse))
+                except TypeError:
+                    raise ValueError("pulse: {peak, impulse, shape, duration}, got "
+                                     f"{sorted(self.pulse)}") from None  # fmt: skip
+            elif not isinstance(self.pulse, Pulse):
+                raise ValueError("pulse: {peak, impulse, shape, duration}")
+            return
+        charge = self.charge
+        if not isinstance(charge, dict) or not {"mass", "distance"} <= set(charge) <= {
+            "mass", "distance", "burst"}:  # fmt: skip
+            raise ValueError("charge: {mass, distance, burst}")
+        burst = charge.get("burst", "air")
+        if burst not in BURSTS:
+            raise ValueError(f"charge: burst: one of {', '.join(BURSTS)}, got {burst!r}")
+        values = {k: float(charge[k]) for k in ("mass", "distance")}
+        if not all(math.isfinite(v) and v > 0.0 for v in values.values()):
+            raise ValueError("charge: a mass and a distance > 0")
+        object.__setattr__(self, "charge", {**values, "burst": burst})
+
+    @classmethod
+    def of_blast(cls, wave, units=None, *, uniform: bool = False, **fields) -> ExplicitLoading:
+        """The blast of a :class:`~morphogen.dynamics.BlastWave` in the ``units`` of a run
+        (Mg mm s by default): its charge, or with ``uniform`` its reflected pulse on the whole
+        face; ``fields``: those of the loading (in the units of the run)."""
+        system = UnitSystem.parse(units)
+        if not uniform:
+            charge = {"mass": system.from_si(wave.mass * wave.equivalence, "mass"),
+                      "distance": system.from_si(wave.distance, "length"),
+                      "burst": wave.burst}  # fmt: skip
+            return cls(kind="blast", charge=charge, **fields)
+        pulse, stress, time = wave.pulse(), system.si("stress"), system.si("time")
+        spec = {"peak": pulse.peak / stress, "impulse": pulse.impulse / (stress * time),
+                "shape": pulse.shape}  # fmt: skip
+        if pulse.shape == "friedlander":
+            spec["duration"] = pulse.duration / time
+        return cls(kind="blast", pulse=spec, **fields)
+
+    def wave(self, units=None):
+        """The :class:`~morphogen.dynamics.BlastWave` of the charge of a blast, the loading
+        being in ``units`` (Mg mm s by default); None without a charge."""
+        from morphogen.dynamics.blast import BlastWave
+
+        if self.charge is None:
+            return None
+        system = UnitSystem.parse(units)
+        return BlastWave(system.to_si(self.charge["mass"], "mass"),
+                         system.to_si(self.charge["distance"], "length"),
+                         self.charge["burst"])  # fmt: skip
+
     @property
     def driven(self) -> int:
         """The axis along which the upper face is driven."""
         return self.shear_axis if self.kind == "shear" else self.axis
 
     def speed(self, lengths) -> float:
-        """The speed of the upper face once the ramp is over (that of the impact)."""
+        """The speed of the upper face once the ramp is over (that of the impact; 0 for a
+        blast, that drives no face)."""
+        if self.kind == "blast":
+            return 0.0
         if self.kind in ("impact", "drop"):
             return self.velocity
         return self.strain_rate * float(np.asarray(lengths, dtype=float)[self.axis])
 
     def sign(self) -> float:
         """The direction of the motion along :attr:`driven`: -1 for a compression, an
-        impact and a drop (toward the lower face), +1 otherwise."""
-        return -1.0 if self.kind in ("compression", "impact", "drop") else 1.0
+        impact, a drop and a blast (toward the lower face), +1 otherwise."""
+        return -1.0 if self.kind in ("compression", "impact", "drop", "blast") else 1.0
 
     def end_time(self, lengths) -> float:
         """The duration of the simulation: the nominal strain reached at the rate after
@@ -667,7 +753,10 @@ class ExplicitLoading:
 
     def displacement(self, times, lengths) -> np.ndarray:
         """The displacement of the upper face along :attr:`driven` at ``times`` (signed;
-        an impact or a drop: the distance travelled at the initial velocity)."""
+        an impact or a drop: the distance travelled at the initial velocity; not that of a
+        blast, which the run tells)."""
+        if self.kind == "blast":
+            raise ValueError("displacement: a blast drives no face")
         t = np.asarray(times, dtype=float)
         v = self.sign() * self.speed(lengths)
         if self.kind in ("impact", "drop"):
@@ -681,6 +770,18 @@ class ExplicitLoading:
 
     def to_config(self) -> dict:
         out = {"kind": self.kind, "axis": AXES[self.axis]}
+        if self.kind == "blast":
+            if self.charge is not None:
+                out["charge"] = dict(self.charge)
+            else:
+                pulse = self.pulse
+                out["pulse"] = {"peak": pulse.peak, "impulse": pulse.impulse,
+                                "shape": pulse.shape}  # fmt: skip
+                if pulse.shape == "friedlander":
+                    out["pulse"]["duration"] = pulse.duration
+            out.update(support=self.support, duration=self.duration, lateral=self.lateral,
+                       contact=self.contact, friction=self.friction)  # fmt: skip
+            return out
         if self.kind in ("impact", "drop"):
             out["velocity"] = self.velocity
             if self.kind == "drop":
@@ -722,6 +823,9 @@ class ExplicitLoading:
             "friction",
             "mass",
             "gravity",
+            "pulse",
+            "charge",
+            "support",
         }
         unknown = sorted(set(spec) - known)
         if unknown:
@@ -746,8 +850,19 @@ def explicit_mesh(
     8-node hexahedra of its voxel image of ``resolution`` voxels along its longest edge
     (:func:`morphogen.mesh.voxel.voxel_mesh`), or ``"conforming"``, tetrahedra of
     ``order`` 1 or 2 conforming to its level set, ``element_size`` the largest
-    (:func:`morphogen.mesh.conforming_mesh`; 1/12 of the longest edge by default)."""
+    (:func:`morphogen.mesh.conforming_mesh`; 1/12 of the longest edge by default), or
+    ``"shells"``, the mid-surfaces of the walls of a lattice, folded or crossed or not, alone
+    or between the two plates of a sandwich (:func:`~morphogen.dynamics.shell_mesh`,
+    ``element_size`` the largest)."""
     voids = {int(q) for q, m in materials.items() if m is None}
+    if mesh == "shells":
+        from morphogen.dynamics.shells import shell_mesh
+
+        shells = shell_mesh(micro, element_size)
+        missing = sorted({int(q) for q in np.unique(shells.phase)} - (set(materials) - voids))
+        if missing:
+            raise ValueError(f"phases {missing}: no material (the walls and sheets are solid)")
+        return shells
     if mesh == "voxels":
         from morphogen.mesh.voxel import voxel_mesh
 
@@ -762,7 +877,7 @@ def explicit_mesh(
         labels = micro.labels(grid=image.grid()) if getattr(micro, "has_labels", False) else None
         return voxel_mesh(image, solid if voids & present else None, labels=labels)
     if mesh != "conforming":
-        raise ValueError("mesh: voxels or conforming")
+        raise ValueError("mesh: voxels, conforming or shells")
     from morphogen.mesh import conforming_mesh
 
     edge = float(np.max(micro.domain.lengths))
@@ -783,7 +898,10 @@ def explicit_mesh(
 def element_lengths(mesh) -> np.ndarray:
     """The characteristic length of each element of a mesh: the smallest edge of the
     voxels of a voxel mesh; the smallest altitude (3 V / the largest face) of the
-    tetrahedra, halved for the quadratic ones (whose nodes lie twice as close)."""
+    tetrahedra, halved for the quadratic ones (whose nodes lie twice as close); the area of
+    the shells over their longest side."""
+    if hasattr(mesh, "thickness"):
+        return mesh.lengths()
     elements = np.asarray(mesh.elements)
     if elements.shape[1] == 8:
         return np.full(len(elements), float(np.min(mesh.spacing)))
@@ -810,7 +928,8 @@ def element_lengths(mesh) -> np.ndarray:
 def critical_time_step(mesh, materials: dict, *, scale: float = 0.9) -> float:
     """The stable time step of an explicit integration of a mesh, about: ``scale`` times
     the smallest time of a longitudinal wave across an element (its characteristic
-    length, :func:`element_lengths`, over the wave speed of its material). Radioss
+    length, :func:`element_lengths`, over the wave speed of its material, that of a plate for
+    the shells, ``sqrt(E / (ρ (1 - ν²)))``). Radioss
     computes its own, a little smaller with its bulk viscosity."""
     lengths = element_lengths(mesh)
     phase = np.asarray(mesh.phase)
@@ -820,4 +939,8 @@ def critical_time_step(mesh, materials: dict, *, scale: float = 0.9) -> float:
         if material is None:
             raise ValueError(f"phase {int(q)}: no material")
         speed[phase == q] = material.wave_speed
+        if hasattr(mesh, "thickness"):
+            speed[phase == q] = math.sqrt(
+                material.young / (material.density * (1.0 - material.poisson**2))
+            )
     return float(scale * np.min(lengths / speed))

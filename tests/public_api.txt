@@ -1889,6 +1889,9 @@ morphogen.domain.Grid.origin
 morphogen.domain.Grid.spacing
 morphogen.domain.Grid.voxel_volume
 morphogen.dynamics: LOADINGS
+morphogen.dynamics: BlastWave
+morphogen.dynamics: ClampedPanel
+morphogen.dynamics: Core
 morphogen.dynamics: DropResult
 morphogen.dynamics: ExplicitFrame
 morphogen.dynamics: ExplicitLoading
@@ -1897,9 +1900,13 @@ morphogen.dynamics: ExplicitResult
 morphogen.dynamics: ExplicitTest
 morphogen.dynamics: JohnsonCook
 morphogen.dynamics: OpenRadioss
+morphogen.dynamics: PanelResponse
+morphogen.dynamics: Pulse
 morphogen.dynamics: RadiossRun
+morphogen.dynamics: ShellMesh
 morphogen.dynamics: Striker
 morphogen.dynamics: UnitSystem
+morphogen.dynamics: blow_of
 morphogen.dynamics: convert_outputs
 morphogen.dynamics: critical_time_step
 morphogen.dynamics: default_home
@@ -1913,12 +1920,17 @@ morphogen.dynamics: explicit_test
 morphogen.dynamics: find_openradioss
 morphogen.dynamics: has_openradioss
 morphogen.dynamics: install_openradioss
+morphogen.dynamics: panel_response
 morphogen.dynamics: read_explicit_run
 morphogen.dynamics: release_asset
 morphogen.dynamics: release_info
 morphogen.dynamics: run_drop
 morphogen.dynamics: run_openradioss
+morphogen.dynamics: sandwich_shells
+morphogen.dynamics: shell_mesh
 morphogen.dynamics: summary
+morphogen.dynamics: taylor_transmission
+morphogen.dynamics: underwater_pulse
 morphogen.dynamics: wave_time
 morphogen.dynamics: write_frames
 morphogen.dynamics: write_tables
@@ -1937,6 +1949,34 @@ morphogen.dynamics.armour.transmission(z1, z2)
 morphogen.dynamics.armour.transmitted_stresses(impedances, stress=1.0)
 morphogen.dynamics.armour.transverse_wave_speed(strain, wave_speed)
 morphogen.dynamics.armour.wave_speed(modulus, density, poisson=0.0, *, wave='plate')
+morphogen.dynamics.blast.AIR
+morphogen.dynamics.blast.ATMOSPHERE
+morphogen.dynamics.blast.BURSTS
+morphogen.dynamics.blast.BlastWave(mass, distance, burst='air', equivalence=1.0)
+morphogen.dynamics.blast.BlastWave.air_mass
+morphogen.dynamics.blast.BlastWave.arrival
+morphogen.dynamics.blast.BlastWave.duration
+morphogen.dynamics.blast.BlastWave.impulse_at(self, offsets)
+morphogen.dynamics.blast.BlastWave.incident_impulse
+morphogen.dynamics.blast.BlastWave.incident_pressure
+morphogen.dynamics.blast.BlastWave.pressure_at(self, offsets)
+morphogen.dynamics.blast.BlastWave.pulse(self, reflected=True, shape=None)
+morphogen.dynamics.blast.BlastWave.reflected_impulse
+morphogen.dynamics.blast.BlastWave.reflected_pressure
+morphogen.dynamics.blast.BlastWave.scaled_distance
+morphogen.dynamics.blast.BlastWave.summary(self)
+morphogen.dynamics.blast.GROUND_FACTOR
+morphogen.dynamics.blast.PULSES
+morphogen.dynamics.blast.Pulse(peak, impulse, shape='exponential', duration=None)
+morphogen.dynamics.blast.Pulse.decay
+morphogen.dynamics.blast.Pulse.pressure(self, times)
+morphogen.dynamics.blast.Pulse.table(self, points=60)
+morphogen.dynamics.blast.SCALED_RANGE
+morphogen.dynamics.blast.UNDERWATER_RANGE
+morphogen.dynamics.blast.WATER
+morphogen.dynamics.blast.reflected_ratio(overpressure, atmosphere=101325.0)
+morphogen.dynamics.blast.taylor_transmission(decay, areal_mass, medium=(1.225, 340.0))
+morphogen.dynamics.blast.underwater_pulse(mass, distance)
 morphogen.dynamics.drop.DropResult(striker, times, force, stroke, speed, rebounds=False, peak=None, impulse=None, response=None, info=<factory>)
 morphogen.dynamics.drop.DropResult.absorbed_energy
 morphogen.dynamics.drop.DropResult.contact_time
@@ -1969,16 +2009,19 @@ morphogen.dynamics.drop.drop_test(problem, striker, *, axis='z', lateral='free',
 morphogen.dynamics.drop.wave_time(height, modulus, density)
 morphogen.dynamics.model.AXES
 morphogen.dynamics.model.CURVE_STRAINS
-morphogen.dynamics.model.ExplicitLoading(kind='compression', axis=2, strain=0.2, strain_rate=100.0, shear_axis=None, velocity=0.0, duration=None, ramp=0.05, lateral='fixed', contact=True, friction=0.0, mass=0.0, gravity=0.0)
+morphogen.dynamics.model.ExplicitLoading(kind='compression', axis=2, strain=0.2, strain_rate=100.0, shear_axis=None, velocity=0.0, duration=None, ramp=0.05, lateral='fixed', contact=True, friction=0.0, mass=0.0, gravity=0.0, pulse=None, charge=None, support='edges')
 morphogen.dynamics.model.ExplicitLoading.displacement(self, times, lengths)
 morphogen.dynamics.model.ExplicitLoading.driven
 morphogen.dynamics.model.ExplicitLoading.end_time(self, lengths)
 morphogen.dynamics.model.ExplicitLoading.from_config(cls, spec)
+morphogen.dynamics.model.ExplicitLoading.of_blast(cls, wave, units=None, *, uniform=False, **fields)
 morphogen.dynamics.model.ExplicitLoading.sign(self)
 morphogen.dynamics.model.ExplicitLoading.speed(self, lengths)
 morphogen.dynamics.model.ExplicitLoading.to_config(self)
 morphogen.dynamics.model.ExplicitLoading.velocity_function(self, end_time, points=11)
-morphogen.dynamics.model.ExplicitMaterial(young, poisson, density, plasticity=None, johnson_cook=None, failure_strain=None, viscoelasticity=None)
+morphogen.dynamics.model.ExplicitLoading.wave(self, units=None)
+morphogen.dynamics.model.ExplicitMaterial(young, poisson, density, plasticity=None, johnson_cook=None, failure_strain=None, viscoelasticity=None, flow_stress=None)
+morphogen.dynamics.model.ExplicitMaterial.elastic
 morphogen.dynamics.model.ExplicitMaterial.from_config(cls, spec, *, density=None, units=None)
 morphogen.dynamics.model.ExplicitMaterial.law
 morphogen.dynamics.model.ExplicitMaterial.long_term(self)
@@ -1986,6 +2029,7 @@ morphogen.dynamics.model.ExplicitMaterial.rates(self)
 morphogen.dynamics.model.ExplicitMaterial.to_config(self)
 morphogen.dynamics.model.ExplicitMaterial.wave_speed
 morphogen.dynamics.model.ExplicitMaterial.yield_curve(self, strains=None, rate=0.0)
+morphogen.dynamics.model.FLOW_RATES
 morphogen.dynamics.model.JohnsonCook(a, b=0.0, n=1.0, c=0.0, rate=1.0, max_stress=None, m=None, melting=None, room=293.15, heat_capacity=None)
 morphogen.dynamics.model.JohnsonCook.from_config(cls, spec)
 morphogen.dynamics.model.JohnsonCook.from_flow_stress(cls, flow)
@@ -1995,6 +2039,7 @@ morphogen.dynamics.model.LENGTH_UNITS
 morphogen.dynamics.model.LOADINGS
 morphogen.dynamics.model.MASS_UNITS
 morphogen.dynamics.model.NORTON_RATES
+morphogen.dynamics.model.SUPPORTS
 morphogen.dynamics.model.TIME_UNITS
 morphogen.dynamics.model.UnitSystem(mass='Mg', length='mm', time='s')
 morphogen.dynamics.model.UnitSystem.describe(self)
@@ -2029,13 +2074,45 @@ morphogen.dynamics.openradioss.install_openradioss(target=None, *, tag=None, api
 morphogen.dynamics.openradioss.release_asset(release, system=None, machine=None)
 morphogen.dynamics.openradioss.release_info(tag=None, *, api='https://api.github.com', timeout=60)
 morphogen.dynamics.openradioss.run_openradioss(directory, name=None, *, threads=None, mpi=None, installation=None, progress=None, convert=True, timeout=None)
+morphogen.dynamics.panel_response.CORES
+morphogen.dynamics.panel_response.CRUSHING
+morphogen.dynamics.panel_response.ClampedPanel(outline, size, faces, strength, density, core=None, core_thickness=0.0, moment=None, tension=None)
+morphogen.dynamics.panel_response.ClampedPanel.area
+morphogen.dynamics.panel_response.ClampedPanel.areal_mass
+morphogen.dynamics.panel_response.ClampedPanel.face_strength(self, strain=0.0, rate=0.0)
+morphogen.dynamics.panel_response.ClampedPanel.inner_radius
+morphogen.dynamics.panel_response.ClampedPanel.layers(self, strength, core_factor=1.0, crush=0.0)
+morphogen.dynamics.panel_response.ClampedPanel.masses
+morphogen.dynamics.panel_response.ClampedPanel.narrowing
+morphogen.dynamics.panel_response.ClampedPanel.perimeter
+morphogen.dynamics.panel_response.ClampedPanel.section(self, strength, core_factor=1.0, crush=0.0, locus='exact')
+morphogen.dynamics.panel_response.Core(density, crushing, along=0.0, densification=0.8)
+morphogen.dynamics.panel_response.Core.estimate(cls, kind, relative_density, strength, density, yield_strain=0.002)
+morphogen.dynamics.panel_response.Core.from_cell(cls, image, strength, density, *, size=1.0, across=None, held=True, densification=None, refine=1)
+morphogen.dynamics.panel_response.Core.from_curve(cls, strain, stress, density, along=0.0)
+morphogen.dynamics.panel_response.CoreCrush(strain, time, velocity, energy, crushed, slapped)
+morphogen.dynamics.panel_response.LOCI
+morphogen.dynamics.panel_response.OUTLINES
+morphogen.dynamics.panel_response.PanelResponse(panel, impulse, velocities, core, back, front, times, stretch, energy, strength, rate, bounds, notes=<factory>)
+morphogen.dynamics.panel_response.PanelResponse.summary(self)
+morphogen.dynamics.panel_response.PanelStop(deflection, time, stretch)
+morphogen.dynamics.panel_response.Section(moment, tension, loci, locus='exact')
+morphogen.dynamics.panel_response.Section.given(cls, moment, tension, locus='exact')
+morphogen.dynamics.panel_response.Section.of(cls, layers, locus='exact', points=400)
+morphogen.dynamics.panel_response.Section.work(self, extension)
+morphogen.dynamics.panel_response.blow_of(wave, panel, points=60)
+morphogen.dynamics.panel_response.crush_core(velocity, front, back, core, thickness, model='shock', points=400)
+morphogen.dynamics.panel_response.panel_response(panel, impulse, *, centre=None, crushing='shock', core_rate=None)
+morphogen.dynamics.panel_response.stop_panel(panel, velocity, section, points=400)
 morphogen.dynamics.results.CELL_FIELDS
 morphogen.dynamics.results.ExplicitFrame(time, displacement, reaction, cells=<factory>, status=None, striker=None)
 morphogen.dynamics.results.ExplicitResult(directory, manifest, mesh, curves, energies, frames, source, warnings=<factory>)
 morphogen.dynamics.results.ExplicitResult.name
 morphogen.dynamics.results.FIELDS
+morphogen.dynamics.results.SHELL_TYPES
 morphogen.dynamics.results.SOLID_TYPES
 morphogen.dynamics.results.display_cells(elements)
+morphogen.dynamics.results.display_mesh(mesh)
 morphogen.dynamics.results.frames_mesh(result)
 morphogen.dynamics.results.read_explicit_run(directory)
 morphogen.dynamics.results.read_frames(directory, manifest, mesh, paths)
@@ -2043,6 +2120,16 @@ morphogen.dynamics.results.run_drop(result, *, over=0.001)
 morphogen.dynamics.results.summary(result)
 morphogen.dynamics.results.write_frames(result, folder, *, prefix='frame')
 morphogen.dynamics.results.write_tables(result, folder)
+morphogen.dynamics.shells.ShellMesh(nodes, elements, thickness, phase, lower, upper, node_sets=<factory>, ties=<factory>, slenderness=inf)
+morphogen.dynamics.shells.ShellMesh.areas(self)
+morphogen.dynamics.shells.ShellMesh.lengths(self)
+morphogen.dynamics.shells.ShellMesh.n_elements
+morphogen.dynamics.shells.ShellMesh.normals(self)
+morphogen.dynamics.shells.ShellMesh.solid_fraction
+morphogen.dynamics.shells.ShellMesh.volumes(self)
+morphogen.dynamics.shells.THIN
+morphogen.dynamics.shells.sandwich_shells(core, faces, *, axis=2, element_size=None, phases=(2, 3))
+morphogen.dynamics.shells.shell_mesh(micro, element_size=None, *, phase=1)
 morphogen.fracture: ROSE
 morphogen.fracture: SOFTENING
 morphogen.fracture: XFEM
@@ -5277,11 +5364,13 @@ morphogen.io.radioss.RadiossInputs(directory, name, starter, engine, manifest=<f
 morphogen.io.radioss.RadiossInputs.end_time
 morphogen.io.radioss.RadiossListing(cycles, times, steps, errors, normal)
 morphogen.io.radioss.RadiossListing.time
+morphogen.io.radioss.SHELL_PROPERTY
 morphogen.io.radioss.SOLID_PROPERTY
 morphogen.io.radioss.box_of(mesh)
 morphogen.io.radioss.element_kind(mesh)
 morphogen.io.radioss.element_volumes(mesh)
 morphogen.io.radioss.face_nodes(mesh, axis, side)
+morphogen.io.radioss.loaded_segments(kind, elements, nodes, on_face, axis)
 morphogen.io.radioss.material_curve_strains()
 morphogen.io.radioss.oriented(mesh)
 morphogen.io.radioss.read_manifest(directory)
@@ -7411,6 +7500,8 @@ morphogen.models: Cracks
 morphogen.models: CrossLinkedFibers
 morphogen.models: CrossedLamellar
 morphogen.models: CrossedLamellarStructure
+morphogen.models: CrossedLattice
+morphogen.models: CrossedStructure
 morphogen.models: CurvedFibers
 morphogen.models: DeadLeaves
 morphogen.models: DeadLeavesFunction
@@ -7425,6 +7516,8 @@ morphogen.models: DistanceFieldFoam
 morphogen.models: EndospermStructure
 morphogen.models: FoamCoreStructure
 morphogen.models: FoamCoreTube
+morphogen.models: FoldedLattice
+morphogen.models: FoldedStructure
 morphogen.models: FractalSponge
 morphogen.models: FractalStructure
 morphogen.models: FruitTissue
@@ -8399,6 +8492,23 @@ morphogen.models.foam_core.closed_cell_modulus(relative_density, edge_fraction=0
 morphogen.models.foam_core.foam_filled_buckling(young, ratio, core_young, poisson=0.3, core_poisson=0.3)
 morphogen.models.foam_core.local_buckling_stress(young, ratio, poisson=0.3)
 morphogen.models.foam_core.section_moments(radius, thickness, half_widths=None)
+morphogen.models.folded.CrossedLattice(model=AuxeticLattice(cell='re_entrant', rib_length=1.0, angle=None, length_ratio=None, thickness=0.1, node_radius=None, ring_thickness=None, wrap=0.0, axis=0, corner_radius=0.0), width=0.3, pitch=None, normal=None, offset=0.25)
+morphogen.models.folded.CrossedLattice.generate(self, domain, seed=None)
+morphogen.models.folded.CrossedStructure(domain, inner, across, width, pitch, offset=0.25, **kwargs)
+morphogen.models.folded.CrossedStructure.contains(self, points)
+morphogen.models.folded.CrossedStructure.exchanged(self, points)
+morphogen.models.folded.CrossedStructure.level_set_at(self, points, reach=inf)
+morphogen.models.folded.CrossedStructure.strips(self, axis)
+morphogen.models.folded.FoldedLattice(model=AuxeticLattice(cell='re_entrant', rib_length=1.0, angle=None, length_ratio=None, thickness=0.1, node_radius=None, ring_thickness=None, wrap=0.0, axis=0, corner_radius=0.0), angle=20.0, length=1.0, direction=None)
+morphogen.models.folded.FoldedLattice.generate(self, domain, seed=None)
+morphogen.models.folded.FoldedLattice.theory(self, domain=None)
+morphogen.models.folded.FoldedStructure(domain, inner, direction, slope, length, **kwargs)
+morphogen.models.folded.FoldedStructure.contains(self, points)
+morphogen.models.folded.FoldedStructure.fold(self, points)
+morphogen.models.folded.FoldedStructure.folds(self)
+morphogen.models.folded.FoldedStructure.level_set_at(self, points, reach=inf)
+morphogen.models.folded.FoldedStructure.shift(self, along)
+morphogen.models.folded.FoldedStructure.unfold(self, points)
 morphogen.models.fruit.AIR
 morphogen.models.fruit.CAVITY
 morphogen.models.fruit.CONTENT

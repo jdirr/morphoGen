@@ -29,8 +29,9 @@ tab(
     "dynamics",
     "Explicit dynamics",
     "Explicit dynamics with OpenRadioss, the open-source crash and impact solver: the "
-    "crushing, tension, shear or impact of a morphology at high strain rates, or the drop of "
-    "a striker on it, on its voxels or a conforming mesh, its phases elastic, viscoelastic, "
+    "crushing, tension, shear or impact of a morphology at high strain rates, the drop of a "
+    "striker or a blast on it, on its voxels, a conforming mesh or shells for its thin walls, "
+    "its phases elastic, viscoelastic, "
     "von Mises elastoplastic (with Norton's viscosity) or Johnson–Cook, with failure, and the "
     "self contact of its folding struts and closing cells; its nominal stress–strain curves, "
     "energies, plateau stress, densification strain and absorbed energy, and its fields over "
@@ -48,6 +49,7 @@ LOADINGS = (
     ("shear", "shear: the upper face driven across"),
     ("impact", "impact: the morphology thrown against a rigid wall"),
     ("drop", "drop: a rigid striker meets the upper face and bounces back"),
+    ("blast", "blast: the pressure of a charge or a pulse on the upper face"),
 )
 AXES = (("x", "x"), ("y", "y"), ("z", "z"))
 MATERIALS_DOC = (
@@ -59,6 +61,9 @@ MATERIALS_DOC = (
     's), {"2": '
     '{"young": 3000, "poisson": 0.35, "density": 1200}}'
 )
+#: The duration of a blast when none is given (s): the clamped panels of some hundred mm that
+#: a charge bends stop in less
+BLAST_DURATION = 2e-3
 #: The rows of the curves shown in the page (the file holds them all)
 SHOWN_ROWS = 25
 #: Run on this machine with all the cores but one by default
@@ -74,6 +79,11 @@ FIELDS = [
         choices=(
             ("voxels", "voxels: 8-node bricks (robust, any morphology)"),
             ("conforming", "conforming tetrahedra of its level set (MMG)"),
+            (
+                "shells",
+                "shells on the mid-surfaces of thin walls (lattices of walls, "
+                "folded, crossed, as a sandwich)",
+            ),
         ),
     ),
     Field(
@@ -88,8 +98,9 @@ FIELDS = [
         "element_size",
         "float",
         unit="length",
-        when={"mesh": "conforming"},
-        doc="the largest element, in the unit of the morphology (blank: 1/12 of the edge)",
+        when={"mesh": ["conforming", "shells"]},
+        doc="the largest element, in the unit of the morphology (blank: 1/12 of the edge; "
+        "shells: 1/4 of the median wall)",
     ),
     Field(
         "order",
@@ -154,6 +165,7 @@ FIELDS = [
         "float",
         0.3,
         label="final strain",
+        when={"loading": ["compression", "tension", "shear", "impact", "drop"]},
         doc="nominal (shear: engineering); impact: the share of the length travelled at "
         "the impact speed (the duration, unless given); drop: the stroke expected (the "
         "duration is four times that of its travel)",
@@ -191,7 +203,75 @@ FIELDS = [
         doc="that pulls the striker (0: its weight neglected)",
         when={"loading": "drop"},
     ),
-    Field("duration", "float", unit="ms", doc="blank: the final strain at the rate or speed"),
+    Field(
+        "blow",
+        "choice",
+        "charge",
+        when={"loading": "blast"},
+        choices=(
+            ("charge", "a charge of TNT, by distance and incidence"),
+            ("pulse", "a uniform pulse of pressure"),
+        ),
+    ),
+    Field(
+        "charge",
+        "float",
+        0.1,
+        unit="kg",
+        label="mass of TNT",
+        when={"loading": "blast", "blow": "charge"},
+        doc="of a charge over the middle of the upper face",
+    ),
+    Field(
+        "distance",
+        "float",
+        120.0,
+        unit="mm",
+        label="distance of its centre",
+        when={"loading": "blast", "blow": "charge"},
+        doc="to the upper face",
+    ),
+    Field(
+        "burst",
+        "choice",
+        "air",
+        when={"loading": "blast", "blow": "charge"},
+        choices=(("air", "in the air, a sphere"), ("ground", "on the ground, a hemisphere")),
+    ),
+    Field(
+        "peak",
+        "float",
+        10.0,
+        unit="MPa",
+        label="peak of the pulse",
+        when={"loading": "blast", "blow": "pulse"},
+        doc="of a uniform pulse, a triangle that falls to zero",
+    ),
+    Field(
+        "impulse",
+        "float",
+        1000.0,
+        unit="Pa·s",
+        label="impulse of the pulse",
+        when={"loading": "blast", "blow": "pulse"},
+        doc="per unit area, of a uniform pulse",
+    ),
+    Field(
+        "support",
+        "choice",
+        "edges",
+        when={"loading": "blast"},
+        choices=(
+            ("edges", "the lateral faces clamped: a panel"),
+            ("base", "the lower face held: a block on the ground"),
+        ),
+    ),
+    Field(
+        "duration",
+        "float",
+        unit="ms",
+        doc="blank: the final strain at the rate or speed; a blast: 2 ms",
+    ),
     Field(
         "lateral",
         "choice",
@@ -309,6 +389,22 @@ def _loading(p: dict):
     from morphogen.dynamics import ExplicitLoading
 
     duration = float(p["duration"]) * 1e-3 if p.get("duration") else None
+    if p["loading"] == "blast":
+        if p["blow"] == "charge":  # kg in Mg
+            blow = {"charge": {"mass": float(p["charge"]) * 1e-3, "burst": p["burst"],
+                               "distance": float(p["distance"])}}  # fmt: skip
+        else:  # Pa·s in MPa·s
+            blow = {"pulse": {"peak": float(p["peak"]), "impulse": float(p["impulse"]) * 1e-6,
+                              "shape": "triangle"}}  # fmt: skip
+        return ExplicitLoading(
+            kind="blast",
+            axis=p["axis"],
+            duration=duration or BLAST_DURATION,
+            support=p["support"],
+            contact=bool(p.get("contact")),
+            friction=float(p.get("friction") or 0.0),
+            **blow,
+        )
     return ExplicitLoading(
         kind=p["loading"],
         axis=p["axis"],
@@ -484,7 +580,14 @@ def _report(ctx, result, *, title: str, extra: dict, video: bool = False) -> dic
         "time in contact": ("time in contact (ms)", to_ms),
         "rebound speed": ("rebound speed (m/s)", units.si("velocity")),
         "absorbed energy": ("absorbed energy (J)", to_j),
+        "peak force on the support": ("peak force on the support (N)", units.si("force")),
     }
+    for side in ("loaded face", "back face"):
+        for name in (f"largest deflection, {side}", f"final deflection, {side}"):
+            labels[name] = (f"{name} (mm)", units.si("length") * 1e3)
+        labels[f"largest speed, {side}"] = (f"largest speed, {side} (m/s)", units.si("velocity"))
+    for name in ("largest shortening", "final shortening"):
+        labels[name] = (f"{name} between the faces (mm)", units.si("length") * 1e3)
     for key, value in s.items():
         label, factor = labels.get(key, (key, None))
         values[label] = value * factor if factor is not None and isinstance(value, float) else value
@@ -513,10 +616,10 @@ def _report(ctx, result, *, title: str, extra: dict, video: bool = False) -> dic
                 columns[f"{key} (MPa)"] = np.asarray(value) * to_mpa
             elif key.startswith("force"):
                 columns[f"{key} (N)"] = np.asarray(value) * units.si("force")
-            elif key == "displacement":
-                columns["displacement (mm)"] = np.asarray(value) * units.si("length") * 1e3
-            elif key == "speed":
-                columns["speed (m/s)"] = np.asarray(value) * units.si("velocity")
+            elif key.startswith(("displacement", "deflection", "shortening")):
+                columns[f"{key} (mm)"] = np.asarray(value) * units.si("length") * 1e3
+            elif key.startswith("speed"):
+                columns[f"{key} (m/s)"] = np.asarray(value) * units.si("velocity")
             else:
                 columns[key] = np.asarray(value)
         if "stress_upper" in c:  # morphoGen's components, for the Comparisons tab
@@ -587,6 +690,26 @@ def _figures(ctx, result, to_mpa: float, to_ms: float, to_j: float) -> None:
             np.asarray(c["force_lower"]) * units.si("force"),
             -np.asarray(c["displacement"]) * units.si("length") * 1e3,
         )
+    elif "deflection_front" in c:
+        from morphogen.dynamics import UnitSystem
+
+        units = UnitSystem(*result.manifest["units"])
+        fig = Figure(figsize=(5.6, 3.9), layout="constrained")
+        ax = fig.subplots()
+        faces = (("front", "loaded face", "#2a78d6"), ("back", "back face", "#eb6834"))
+        for side, label, colour in faces:
+            ax.plot(
+                np.asarray(c["time"]) * to_ms,
+                np.asarray(c[f"deflection_{side}"]) * units.si("length") * 1e3,
+                lw=1.6,
+                color=colour,
+                label=label,
+            )
+        ax.set_xlabel("time (ms)")
+        ax.set_ylabel("deflection of the middle (mm)")
+        ax.grid(alpha=0.3)
+        ax.legend(fontsize=8, frameon=False)
+        ctx.figure(fig, "deflection", "deflection of the middles of both faces")
     elif "stress_upper" in c:
         fig = Figure(figsize=(5.6, 3.9), layout="constrained")
         ax = fig.subplots()
@@ -678,15 +801,16 @@ def _video(ctx, result, to_mpa: float, to_ms: float) -> None:
 
         if not vtk_can_render():
             return
-        from morphogen.dynamics.results import frames_mesh
+        from morphogen.dynamics.results import display_mesh, frames_mesh
 
         mesh, owner = frames_mesh(result)
+        follows = display_mesh(result.mesh)[3]
         fields = None
         if all("von_mises" in f.cells for f in result.frames):
             fields = [np.nan_to_num(f.cells["von_mises"][owner]) * to_mpa for f in result.frames]
         images = history_frames(
             mesh,
-            [f.displacement for f in result.frames],
+            [f.displacement[follows] for f in result.frames],
             fields,
             magnification=1.0,
             title="von Mises (MPa)" if fields is not None else "|u|",
@@ -701,9 +825,10 @@ def _video(ctx, result, to_mpa: float, to_ms: float) -> None:
     "radioss_test",
     "dynamics",
     "Dynamic test (OpenRadioss)",
-    "The crushing, tension, shear or impact of a morphology, or the drop of a rigid striker "
-    "on it, simulated by OpenRadioss: its "
-    "mesh (voxels or conforming tetrahedra), the materials of its phases (elastic, "
+    "The crushing, tension, shear or impact of a morphology, the drop of a rigid striker on "
+    "it or the blast of a charge, simulated by OpenRadioss: its "
+    "mesh (voxels, conforming tetrahedra or shells for thin walls), the materials of its "
+    "phases (elastic, "
     "viscoelastic, von Mises elastoplastic with a linear, Voce or viscous hardening, "
     "Johnson–Cook; failure by element deletion), the loaded faces held and driven at the "
     "strain rate after a smooth start (or the morphology thrown against a rigid wall), the self "

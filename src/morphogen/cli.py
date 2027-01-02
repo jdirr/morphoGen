@@ -4338,7 +4338,7 @@ def _radioss_print(out: dict, as_json: bool) -> None:
 
 def _radioss_mesh(args, materials):
     """The mesh of the source of ``morphogen radioss export``: a geometry (.json) meshed by
-    its voxels or conformingly, or the voxels of an image."""
+    its voxels, conformingly or by shells, or the voxels of an image."""
     from morphogen.dynamics import explicit_mesh
 
     path = Path(args.source)
@@ -4355,7 +4355,7 @@ def _radioss_mesh(args, materials):
         names = {int(k): str(v) for k, v in (getattr(micro, "phase_names", None) or {}).items()}
         return mesh, names, getattr(micro, "kind", None) or path.stem
     if args.mesh != "voxels":
-        raise ValueError("--mesh conforming: a geometry (.json), not an image")
+        raise ValueError(f"--mesh {args.mesh}: a geometry (.json), not an image")
     from morphogen.mesh.voxel import voxel_mesh
 
     image = io.load_image(path, name=args.array)
@@ -4392,6 +4392,16 @@ def _radioss_loading(args):
         spec["duration"] = args.duration
     if args.shear_axis is not None:
         spec["shear_axis"] = args.shear_axis
+    if args.charge is not None or args.distance is not None:
+        if None in (args.charge, args.distance):
+            raise ValueError("a charge: its --charge and --distance")
+        spec["charge"] = {"mass": args.charge, "distance": args.distance, "burst": args.burst}
+    if args.peak is not None or args.impulse is not None:
+        if None in (args.peak, args.impulse):
+            raise ValueError("a pulse of pressure: its --peak and --impulse")
+        spec["pulse"] = {"peak": args.peak, "impulse": args.impulse, "shape": args.pulse}
+    if args.support is not None:
+        spec["support"] = args.support
     return ExplicitLoading.from_config(spec)
 
 
@@ -6922,7 +6932,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser(
         "radioss",
         help="explicit dynamics with OpenRadioss: its installation, the inputs of a morphology "
-        "(crushing, tension, shear, impact, drop), their runs and their results",
+        "(crushing, tension, shear, impact, drop, blast), their runs and their results",
     )
     p.add_argument(
         "action",
@@ -6954,16 +6964,23 @@ def build_parser() -> argparse.ArgumentParser:
         default=1.0,
         help="export: the length unit of the units per unit of the geometry",
     )
-    p.add_argument("--mesh", choices=("voxels", "conforming"), default="voxels")
+    p.add_argument(
+        "--mesh",
+        choices=("voxels", "conforming", "shells"),
+        default="voxels",
+        help="export: voxels; conforming tetrahedra; shells on the mid-surfaces of thin walls",
+    )
     p.add_argument("--voxels", type=int, help="export: voxels per edge of a geometry (24)")
     p.add_argument(
-        "--element-size", type=float, help="export: conforming meshes, the largest element"
+        "--element-size",
+        type=float,
+        help="export: conforming meshes and shells, the largest element",
     )
     p.add_argument("--order", type=int, choices=(1, 2), default=1, help="conforming: tetrahedra")
     p.add_argument("--array", help="export: the array of an image (default: its first)")
     p.add_argument(
         "--loading",
-        choices=("compression", "tension", "shear", "impact", "drop"),
+        choices=("compression", "tension", "shear", "impact", "drop", "blast"),
         default="compression",
     )
     p.add_argument("--axis", default="z", help="normal to the loaded faces (x, y, z)")
@@ -6973,7 +6990,30 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--velocity", type=float, help="impact and drop: speed, in length/time")
     p.add_argument("--mass", type=float, help="drop: mass of the striker")
     p.add_argument("--gravity", type=float, help="drop: that pulls it (default: none)")
-    p.add_argument("--duration", type=float, help="duration (default: from the strain)")
+    p.add_argument(
+        "--duration", type=float, help="duration (default: from the strain; blast: required)"
+    )
+    p.add_argument("--charge", type=float, help="blast: mass of TNT, in the units of the run")
+    p.add_argument("--distance", type=float, help="blast: from its centre to the loaded face")
+    p.add_argument(
+        "--burst",
+        choices=("air", "ground"),
+        default="air",
+        help="blast: a sphere in the air, or a hemisphere on the ground",
+    )
+    p.add_argument("--peak", type=float, help="blast: peak of a uniform pulse of pressure")
+    p.add_argument("--impulse", type=float, help="blast: impulse of this pulse per unit area")
+    p.add_argument(
+        "--pulse",
+        choices=("triangle", "exponential"),
+        default="triangle",
+        help="blast: shape of this pulse",
+    )
+    p.add_argument(
+        "--support",
+        choices=("edges", "base"),
+        help="blast: the lateral faces held (default), or the lower face",
+    )
     p.add_argument(
         "--lateral",
         choices=("fixed", "free"),

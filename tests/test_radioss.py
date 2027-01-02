@@ -643,7 +643,7 @@ def test_mesh_of_a_morphology(tmp_path):
     assert set(np.unique(mesh.phase)) == {1} and mesh.n_elements < 1000
     with pytest.raises(ValueError, match="no material"):
         explicit_mesh(micro, {1: spec[1]}, resolution=10)
-    with pytest.raises(ValueError, match="voxels or conforming"):
+    with pytest.raises(ValueError, match="voxels, conforming or shells"):
         explicit_mesh(micro, spec, mesh="hexes")
 
 

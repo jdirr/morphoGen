@@ -5,7 +5,7 @@ at the rates of crashes, shocks and drops with
 [OpenRadioss](https://github.com/OpenRadioss/OpenRadioss), the open-source explicit
 finite element solver (AGPL-3.0; run as a separate program, installed from its
 releases by `morphogen radioss install`, see [Installation](installation.md#optional-components)): its voxels as stabilized 8-node bricks or a
-conforming mesh of its level set as tetrahedra, its phases elastic, von Mises
+conforming mesh of its level set as tetrahedra, or its thin walls as shells, its phases elastic, von Mises
 elastoplastic (the linear, Voce and Norton hardenings of morphoGen tabulated in LAW36),
 viscoelastic (the neo-Hookean LAW42 and a Prony series)
 or Johnson–Cook (LAW2, softened by the temperature that its plastic work raises: the
@@ -50,7 +50,8 @@ values = dynamics.summary(test.result)  # peak and plateau stresses (MPa), densi
 The loadings are `compression`, `tension` and `shear` (the lower face held, the upper
 one driven at the nominal strain rate after a smooth start, laterally `fixed` or
 `free`), `impact` (the morphology thrown at a `velocity` against a rigid wall) and `drop`
-(a rigid striker of a `mass` that meets it at a `velocity`, [below](#drop-tests)), with
+(a rigid striker of a `mass` that meets it at a `velocity`, [below](#drop-tests)) and `blast`
+(the pressure of a charge or a pulse on the upper face, [below](#blasts-on-panels)), with
 the self contact of the outer surface by default. The values are in the consistent unit
 system of `units` (`dynamics.UnitSystem`: Mg, mm, s by default, i.e. MPa, Mg/mm³, mm/s, N,
 mJ; `length_scale` converts the lengths of the morphology). The time step of an explicit
@@ -68,9 +69,9 @@ morphogen radioss read crush --frames-vtu       # curves.csv, energies.csv, fram
 ```
 
 The inputs follow the fields of the Radioss Reference Guide for the input version 2022
-(`/BEGIN`, `/NODE`, `/BRICK`, `/TETRA4`, `/TETRA10`, `/PART`, `/PROP/SOLID`, `/MAT/LAW1`,
+(`/BEGIN`, `/NODE`, `/BRICK`, `/TETRA4`, `/TETRA10`, `/SHELL`, `/PART`, `/PROP/SOLID`, `/PROP/SHELL`, `/MAT/LAW1`,
 `/MAT/LAW2`, `/MAT/LAW36`, `/MAT/LAW42`, `/VISC/PRONY`, `/FUNCT`, `/GRNOD`, `/BCS`, `/IMPVEL`, `/INIVEL`, `/RWALL`, `/CLOAD`,
-`/SURF/PART/EXT`, `/INTER/TYPE24`, `/TH/NODE`, `/TH/PART`, `/TH/RWALL`; `/RUN`, `/TFILE`,
+`/PLOAD`, `/LOAD/PBLAST`, `/SURF/SEG`, `/SURF/PART/EXT`, `/INTER/TYPE2`, `/INTER/TYPE24`, `/TH/NODE`, `/TH/PART`, `/TH/RWALL`; `/RUN`, `/TFILE`,
 `/ANIM`, `/DT/NODA/CST`); the forces of the faces come from the reactions of their nodes
 in the time history (`th_to_csv`) or in the animations (`anim_to_vtk`), the forces on a
 rigid wall from the change of the momentum.
@@ -146,6 +147,102 @@ morphogen drop --stiffness 40000 --mass 2 --fall 0.115 --relaxation 0.6:0.002 0.
 ```
 
 In the interface, the tools *Drop test at once* and *Dynamic test (OpenRadioss)* do the same.
+
+## Thin walls as shells
+
+Walls a few per cent of a cell thick ask for very many voxels. `mesh="shells"` meshes their mid-surfaces
+instead (`dynamics.shell_mesh`; [theory notes](theory.md) §508): the lattices of straight walls of
+`auxetic_lattice`, and the `folded_lattice` and `crossed_lattice` made from them, alone or as the core of a
+`sandwich` of two plates (the template `folded_panel`), whose edges are then tied to the faces.
+
+```python
+import morphogen as mg
+from morphogen import dynamics
+
+lattice = mg.models.AuxeticLattice(axis=0, rib_length=5.0, thickness=0.3)  # mm, its axis along x
+micro = lattice.generate(lattice.cell_domain((2, 2)), seed=1)
+shells = dynamics.shell_mesh(micro, 1.25)  # elements of 1.25 mm at most
+shells.n_elements, shells.slenderness, shells.volumes().sum()
+inputs = dynamics.explicit_test(
+    micro,
+    {
+        0: "void",
+        1: {"young": 70e3, "poisson": 0.33, "density": 2.7e-9, "plasticity": {"yield": 95.0}},
+    },
+    {"kind": "compression", "axis": "y", "strain": 0.5, "strain_rate": 1000.0},
+    "crush",
+    mesh="shells",
+    element_size=1.25,
+    run=False,  # the inputs alone
+).inputs
+```
+
+The size is by default a quarter of the median wall. The walls should be at least five times as long as thick:
+the solid of their junctions is counted in each of them. Cells with rigid nodes (the chiral
+ones), struts in space and viscoelastic phases need solid elements.
+
+## Blasts on panels
+
+**At once** ([theory notes](theory.md) §505 and §506). `BlastWave` gives the pressure pulse of a charge from
+its mass of TNT and its distance. `panel_response` gives what it does to a clamped panel, solid or sandwich: the
+deflection of both faces, the compression of the core, and the energy that each part takes. Everything is in
+SI units.
+
+```python
+from morphogen.dynamics import BlastWave, ClampedPanel, Core, blow_of, panel_response
+
+wave = BlastWave(mass=0.1, distance=0.12)  # 100 g of TNT at 120 mm
+wave.summary()  # incident and reflected pressures and impulses, arrival, duration
+core = Core.estimate("square_honeycomb", 0.1, strength=95e6, density=2700.0)
+panel = ClampedPanel("rectangle", (0.1425, 0.1425), (2e-3, 2e-3), 140e6, 2700.0, core, 0.03)
+impulse, middle = blow_of(wave, panel)
+found = panel_response(panel, impulse, centre=middle)
+found.back, found.front, found.core.strain, found.bounds, found.notes
+```
+
+The core is one of common kinds (`Core.estimate`), a cell by the limit analysis of its image
+(`Core.from_cell`), a crushing curve (`Core.from_curve`), or its strengths given. The deflections are within 0 to 20 %
+of the finite elements of the papers for most panels, and up to 36 % for cores of folded plates. They are not
+reliable for deflections of the order of the elastic ones, nor where the core is crushed in about the time
+that the panel takes to stop (a note says so): three published tests of this kind deflect far more than the
+model says. Use it to rank panels, then check those you keep with OpenRadioss.
+
+```bash
+morphogen blast --charge 0.1 --distance 0.12 --size 0.1425 0.1425 --faces 2e-3 2e-3 \
+    --strength 140e6 --density 2700 --core square_honeycomb --relative-density 0.1 --core-thickness 0.03
+```
+
+**With OpenRadioss**, the loading `blast` puts on the upper face the pressure of a `charge` above its
+middle (`/LOAD/PBLAST`) or a uniform `pulse`. The lateral faces are clamped (`support="edges"`, a panel), or the
+lower face is held (`"base"`, a block). The `duration` has to be given: one or two ms for panels of some
+hundred mm.
+
+```python
+from morphogen.dynamics import ExplicitLoading
+
+loading = ExplicitLoading.of_blast(wave, axis="y", duration=1e-3)  # SI turned into Mg, mm, s
+```
+
+```bash
+morphogen run folded_panel.yaml                 # the template: a folded re-entrant core
+morphogen radioss export out/folded_panel/folded_panel_0000.json --mesh shells \
+    --loading blast --axis y --charge 1e-4 --distance 120 --duration 1e-3 \
+    --materials aluminium.yaml -o blast         # Mg, mm, s
+morphogen radioss run blast
+```
+
+The results are the deflections and the speeds of the middles of the two faces (`deflection_front`,
+`deflection_back`, `speed_front`, `speed_back`), the `shortening` between them, the energies of the parts and,
+for a block, the force on its support. In the interface: the loading *blast* of *Dynamic test*, and *Blast
+on a panel* for the estimate.
+
+**Strengths that depend on the rate.** Beside Johnson and Cook's law, every `flow_stress` of morphoGen can
+be given (Cowper–Symonds, Ludwik, Swift, Hockett–Sherby, Zerilli–Armstrong without its heating). It is
+written as yield curves at 31 strain rates, from 1e-4 to 1e6 per unit time.
+
+The inputs of blasts and shells are checked card by card against the reference guide and with a stand-in of
+the solver; OpenRadioss itself has not been run on them yet. Look at the listing of your first run and compare it
+with `panel_response`.
 
 ## Layered armour: closed forms of impacts
 

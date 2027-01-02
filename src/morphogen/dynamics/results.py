@@ -6,13 +6,13 @@ displacement, the von Mises stress, the plastic strain, the energy density, the
 pressure and the status of each element), and the values that sum a test up
 (:func:`summary`: the peak stress, the absorbed energy, the plateau stress and the
 densification strain of a crushing, the equilibrium of the faces, the rebound of an
-impact, and the measures of a drop: :func:`run_drop`).
+impact, the measures of a drop: :func:`run_drop`, the deflections of a panel under a blast).
 
 The forces come from the time history (``th_to_csv``) when its columns name the nodes of
 the loaded faces, else from the reaction forces of the animations (``anim_to_vtk``), on
 the nodes that the manifest of the run names; :func:`write_frames` writes the fields of
-each animation as a ``.vtu`` file of tetrahedra (the bricks split in six) for the 3D views
-of morphoGen."""
+each animation as a ``.vtu`` file of tetrahedra (the bricks split in six, the shells given
+their thickness) for the 3D views of morphoGen."""
 
 from __future__ import annotations
 
@@ -45,6 +45,8 @@ KUHN = np.array(
 )
 #: VTK's types of the solid cells
 SOLID_TYPES = (12, 10, 24)
+#: Those of the shells (quadrangles, and triangles for those that have shrunk to one)
+SHELL_TYPES = (9, 5)
 
 
 def _find(arrays: dict, kind: str):
@@ -136,7 +138,7 @@ def read_frames(
     likewise (ELEMENT_ID)."""
     from scipy.spatial import cKDTree
 
-    from morphogen.io.vtk import cells_of_type, read_vtk_grid
+    from morphogen.io.vtk import read_vtk_grid
 
     notes: list[str] = []
     paths = list(paths)
@@ -165,8 +167,9 @@ def read_frames(
             node_index = np.where(far, -1, node_index)
         striker = np.zeros(0, dtype=np.int64)
     cell_index = None
-    for cell_type in SOLID_TYPES:
-        _, picked = cells_of_type(first, cell_type)
+    shells = str(mesh.get("kind")) == "shell"
+    for kinds in (SHELL_TYPES,) if shells else tuple((t,) for t in SOLID_TYPES):
+        picked = np.flatnonzero(np.isin(first["types"], kinds))
         if len(picked):
             eids = _ids(
                 {
@@ -185,8 +188,9 @@ def read_frames(
                 numbers = np.asarray(mesh["numbers"])
                 cell_index = (picked, np.argsort(numbers))  # the files in the order of the numbers
             else:
+                found = f"{len(picked)} {'shells' if shells else 'solid cells'}"
                 notes.append(
-                    f"{len(picked)} solid cells in the animations for {n_elements} elements: "
+                    f"{found} in the animations for {n_elements} elements: "
                     "their fields are left out"
                 )
             break
@@ -321,6 +325,53 @@ def _striker_curves(th: dict, frames: list, manifest: dict, mesh: dict, notes: l
     return curves, source
 
 
+def _blast_curves(th: dict, frames: list, manifest: dict, mesh: dict, notes: list):
+    """The curves of a blast and their source: the deflections (along the blow) and speeds of
+    the middles of the loaded and back faces, and the force on the support that holds the lower
+    face, from the time history (the nodes ``F<id>`` and ``B<id>``), else the animations."""
+    axis, spec = int(manifest["axis"]), manifest["blast"]
+    letter = "XYZ"[axis]
+    sides = {int(spec["front"]): "front", int(spec["back"]): "back"}
+    lower_ids = set((np.asarray(mesh["lower_nodes"]) + 1).tolist())
+    based = manifest["loading"]["support"] == "base"
+    curves: dict[str, np.ndarray] = {}
+    lower, count = None, 0
+    for name, values in (th or {}).items():
+        up = name.upper()
+        tokens = re.split(r"[^A-Z0-9]+", up)
+        numbers = {int(x) for x in re.findall(r"\d+", up)}
+        for token, kind in ((f"D{letter}", "deflection"), (f"V{letter}", "speed")):
+            for node in numbers & set(sides) if token in tokens else ():
+                curves[f"{kind}_{sides[node]}"] = -np.asarray(values, dtype=float)
+        if based and f"REAC{letter}" in up and numbers & lower_ids:
+            lower, count = (values.copy() if lower is None else lower + values), count + 1
+    source = "time history"
+    if {"deflection_front", "deflection_back"} <= set(curves):
+        times = np.asarray(th["time"], dtype=float)
+    elif frames and frames[0].displacement is not None:
+        source = "animations"
+        times = np.array([f.time for f in frames])
+        for node, side in sides.items():
+            curves[f"deflection_{side}"] = -np.array(
+                [f.displacement[node - 1, axis] for f in frames]
+            )
+        if based and frames[0].reaction is not None:
+            lower = np.array([f.reaction[mesh["lower_nodes"], axis].sum() for f in frames])
+            count = len(lower_ids)
+    else:
+        notes.append("no motion of the faces: neither the time history nor the animations give "
+                     "it")  # fmt: skip
+        return {}, "none"
+    for side in ("front", "back"):
+        if f"speed_{side}" not in curves and len(times) > 1:
+            curves[f"speed_{side}"] = np.gradient(curves[f"deflection_{side}"], times)
+    curves = {"time": times, **{k: curves[k] for k in sorted(curves)}}
+    curves["shortening"] = curves["deflection_front"] - curves["deflection_back"]
+    if lower is not None and count == len(lower_ids):
+        curves["force_support"] = np.asarray(lower, dtype=float)
+    return curves, source
+
+
 def run_drop(result: ExplicitResult, *, over: float = 1e-3):
     """The drop of a run as a :class:`~morphogen.dynamics.drop.DropResult`: the force that the
     specimen passes on to its support, the stroke and the speed of the striker, until the
@@ -410,10 +461,13 @@ def read_explicit_run(directory) -> ExplicitResult:
     loading = ExplicitLoading.from_config(manifest["loading"])
     curves: dict[str, np.ndarray] = {}
     source = "none"
-    walled = loading.kind in ("impact", "drop")
+    walled = loading.kind in ("impact", "drop", "blast")
     forces = _face_forces_th(th, manifest, mesh) if th and not walled else None
     if loading.kind == "drop":
         curves, source = _striker_curves(th, frames, manifest, mesh, notes)
+        times, lower, upper = None, None, None
+    elif loading.kind == "blast":
+        curves, source = _blast_curves(th, frames, manifest, mesh, notes)
         times, lower, upper = None, None, None
     elif forces is not None:
         times = np.asarray(th["time"], dtype=float)
@@ -470,7 +524,9 @@ def summary(result: ExplicitResult) -> dict:
     quasi-static test: small when the waves have settled), the plateau stress and the
     densification strain of a crushing, and whether the run has reached it
     (:func:`~morphogen.homogenization.absorption.energy_absorption`); for an impact, the
-    peak force on the wall and the kinetic energies; for a drop, the measures of
+    peak force on the wall and the kinetic energies; for a blast, the largest and final
+    deflections of the middles of both faces, the largest speed and the shortening between
+    them; for a drop, the measures of
     :meth:`~morphogen.dynamics.drop.DropResult.summary` (those of the force on the support);
     the energies at the end when the time history gives them; the size of the run."""
     m = result.manifest
@@ -488,6 +544,17 @@ def summary(result: ExplicitResult) -> dict:
     if m.get("striker"):
         if "speed" in c and len(c["time"]) > 1:
             out.update(run_drop(result).summary())
+    elif m.get("blast"):
+        if "deflection_front" in c and len(c["time"]) > 1:
+            for side, name in (("front", "loaded face"), ("back", "back face")):
+                w = np.asarray(c[f"deflection_{side}"])
+                out[f"largest deflection, {name}"] = float(w.max())
+                out[f"final deflection, {name}"] = float(w[-1])
+                out[f"largest speed, {name}"] = float(np.max(c[f"speed_{side}"]))
+            out["largest shortening"] = float(np.max(c["shortening"]))
+            out["final shortening"] = float(c["shortening"][-1])
+            if "force_support" in c:
+                out["peak force on the support"] = float(np.max(c["force_support"]))
     elif "stress_upper" in c and len(c["time"]) > 1:
         strain, stress = np.asarray(c["strain"]), np.asarray(c["stress_upper"])
         lower = np.asarray(c["stress_lower"])
@@ -534,8 +601,8 @@ def summary(result: ExplicitResult) -> dict:
 
 
 def display_cells(elements: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """The tetrahedra that draw a mesh (its tetrahedra, or six per brick) and the element
-    of each."""
+    """The tetrahedra that draw a mesh of solid elements (its tetrahedra, or six per brick) and
+    the element of each."""
     elements = np.asarray(elements, dtype=np.int64)
     if elements.shape[1] != 8:
         return elements, np.arange(len(elements))
@@ -543,17 +610,33 @@ def display_cells(elements: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return tets, np.repeat(np.arange(len(elements)), len(KUHN))
 
 
+def display_mesh(mesh: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """What draws the mesh of a run: points, tetrahedra, the element of each and the node that
+    each point follows. The solid elements are drawn on their nodes (:func:`display_cells`);
+    each shell as the brick of its thickness, half on each side of its nodes."""
+    nodes = np.asarray(mesh["nodes"], dtype=float)
+    elements = np.asarray(mesh["elements"], dtype=np.int64)
+    if str(mesh.get("kind")) != "shell":
+        return (nodes, *display_cells(elements), np.arange(len(nodes)))
+    x = nodes[elements]
+    normal = np.cross(x[:, 2] - x[:, 0], x[:, 3] - x[:, 1])
+    normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-300)
+    half = (0.5 * np.asarray(mesh["thickness"], dtype=float)[:, None] * normal)[:, None]
+    points = np.concatenate([x - half, x + half], axis=1).reshape(-1, 3)
+    bricks = np.arange(len(points)).reshape(-1, 8)
+    return (points, *display_cells(bricks), np.tile(elements, 2).reshape(-1))
+
+
 def write_frames(result: ExplicitResult, folder, *, prefix: str = "frame") -> list[Path]:
     """Write each animation of a run as ``<prefix>_0001.vtu``... in ``folder``: the
-    elements still active (the bricks split in six tetrahedra), their phase and fields,
+    elements still active (:func:`display_mesh`), their phase and fields,
     the displacement of the nodes, the box (morphoGen's 3D views draw the last one)."""
     from morphogen.io.vtk import write_vtu
 
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     mesh = result.mesh
-    nodes = np.asarray(mesh["nodes"], dtype=float)
-    tets, owner = display_cells(mesh["elements"])
+    points, tets, owner, follows = display_mesh(mesh)
     cell_type = 10 if tets.shape[1] == 4 else 24
     box = {
         "box_lower": np.asarray(result.manifest["lower"], dtype=float),
@@ -571,11 +654,11 @@ def write_frames(result: ExplicitResult, folder, *, prefix: str = "frame") -> li
             data[kind] = np.nan_to_num(values[owner][keep])
         point = {}
         if frame.displacement is not None:
-            point["displacement"] = frame.displacement
+            point["displacement"] = frame.displacement[follows]
         path = folder / f"{prefix}_{k:04d}.vtu"
         write_vtu(
             path,
-            nodes,
+            points,
             tets[keep],
             cell_type,
             data,
@@ -587,14 +670,15 @@ def write_frames(result: ExplicitResult, folder, *, prefix: str = "frame") -> li
 
 
 def frames_mesh(result: ExplicitResult):
-    """The mesh of the frames as a :class:`~morphogen.mesh.tetra.TetMesh` (the bricks
-    split in six), for the videos of :mod:`morphogen.viz.video`."""
+    """The mesh of the frames as a :class:`~morphogen.mesh.tetra.TetMesh`
+    (:func:`display_mesh`, whose last item is the node that each of its points follows) and
+    the element of each of its tetrahedra, for the videos of :mod:`morphogen.viz.video`."""
     from morphogen.mesh.tetra import TetMesh
 
-    tets, owner = display_cells(result.mesh["elements"])
+    points, tets, owner, _ = display_mesh(result.mesh)
     m = result.manifest
     return TetMesh(
-        np.asarray(result.mesh["nodes"], dtype=float),
+        points,
         tets,
         np.asarray(result.mesh["phase"])[owner],
         m["lower"],

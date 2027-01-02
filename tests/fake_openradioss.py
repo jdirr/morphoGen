@@ -7,7 +7,8 @@ of the elements, the identifiers of the nodes and elements), a time history that
 th_to_csv turns into CSV. The Engine deforms the morphology as a bar of the apparent
 modulus ``E phi`` (phi its solid fraction): the displacement of the driven face, linear
 across the box, and the reaction forces of the faces that carry it; a drop bounces on it as
-a mass on a spring. It tests the control
+a mass on a spring; a blast pushes the loaded face by a tenth of the height of the box and the
+back one by half as much, in a smooth motion that stops halfway. It tests the control
 flow and the reading of the results, not OpenRadioss (POSIX only: the scripts run by their
 shebang)."""
 
@@ -77,7 +78,22 @@ def fall(t):
         return v / omega * np.sin(omega * t), v * np.cos(omega * t)
     return v * (np.pi / omega - t), -v
 
+blast = m.get("blast")
+
+def pushed(t):
+    # the share of the final deflection of a blast, and its rate
+    s = min(2.0 * t / end, 1.0)
+    return s * (2.0 - s), (2.0 - 2.0 * s) * 2.0 / end if s < 1.0 else 0.0
+
 def state(t):
+    if blast:
+        u = np.zeros_like(nodes)
+        height = (nodes[:, axis] - lower[axis]) / lengths[axis]
+        u[:, axis] = -0.05 * lengths[axis] * pushed(t)[0] * (1.0 + height)
+        reac = np.zeros_like(nodes)
+        low = mesh["lower_nodes"]
+        reac[low, axis] = blast["loaded_area"] * blast["reflected_pressure"] / len(low)
+        return u, reac, 1.0
     if loading.kind == "drop":
         d = -max(fall(t)[0], 0.0)
         u = np.zeros_like(nodes)
@@ -118,7 +134,8 @@ for k in range(frames + 1):
         moved[axis] = -fall(t)[0]
         u, reac = np.vstack([u, moved]), np.vstack([reac, np.zeros(3)])
     Path(f"{name}A{k + 1:03d}").write_text(json.dumps({
-        "time": t, "points": (points + u).tolist(), "disp": u.tolist(), "reac": reac.tolist(),
+        "time": t, "shells": m["elements"] == "shell", "points": (points + u).tolist(),
+        "disp": u.tolist(), "reac": reac.tolist(),
         "elements": elements.tolist(), "numbers": mesh["numbers"].tolist(),
         "vonm": [vm] * len(elements), "off": [1.0] * len(elements)}))
 times = np.linspace(0.0, end, history + 1)
@@ -130,8 +147,18 @@ for t_index, t in enumerate(times):
         letter = "XYZ"[axis]
         columns.setdefault(f"NODE S{striker['node']} D{letter}", []).append(-x)
         columns.setdefault(f"NODE S{striker['node']} V{letter}", []).append(-v)
+    if blast:
+        letter = "XYZ"[axis]
+        for which, prefix in (("front", "F"), ("back", "B")):
+            n = blast[which]
+            ratio = pushed(t)[1] / pushed(t)[0] if pushed(t)[0] else 0.0
+            columns.setdefault(f"NODE {prefix}{n} D{letter}", []).append(float(u[n - 1, axis]))
+            columns.setdefault(f"NODE {prefix}{n} V{letter}", []).append(
+                float(u[n - 1, axis] * ratio))
     for face, prefix in (("lower_nodes", "L"), ("upper_nodes", "U")):
-        if striker and prefix == "U":
+        if (striker or blast) and prefix == "U":
+            continue
+        if blast and m["loading"]["support"] == "edges":
             continue
         for n in mesh[face]:
             name_ = f"NODE {prefix}{n + 1} REAC{'XYZ'[drive]}"
@@ -151,7 +178,7 @@ ANIM_TO_VTK = r"""
 frame = json.loads(Path(sys.argv[1]).read_text())
 points, elements = np.array(frame["points"]), np.array(frame["elements"])
 k = elements.shape[1]
-kind = {8: 12, 4: 10, 10: 24}[k]
+kind = {8: 12, 4: 9 if frame["shells"] else 10, 10: 24}[k]
 lines = ["# vtk DataFile Version 3.0", f"anim TIME = {frame['time']!r}", "ASCII",
          "DATASET UNSTRUCTURED_GRID", f"POINTS {len(points)} float"]
 lines += [" ".join(f"{v:.9g}" for v in p) for p in points]

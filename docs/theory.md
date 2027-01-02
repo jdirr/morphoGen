@@ -45511,6 +45511,233 @@ particles: 435 J/m² for 14.5 % of particles, for some 10 J/m² of the glass; Kr
 crack in a thick body: the arms of a specimen hold the front more, unless they are high against the
 spacing of the tough places. No wave.
 
+## 505. The pulse of an explosion (`dynamics.blast`)
+
+**The scaled distance.** Two charges of the same explosive give the same pressures at distances in the
+ratio of the cube roots of their masses, and impulses and times in that ratio: every parameter of the
+blast is a function of $Z = R/W^{1/3}$, $R$ the distance to the centre of the charge and $W$ its mass
+of TNT. `BlastWave` takes these functions from Shin, Whittaker, Aref & Cormie (2014): polynomials in
+$\log Z$ of the incident and reflected peak overpressures $p_s$ and $p_r$, of the incident and reflected
+impulses per unit area $i_s$ and $i_r$ and of the time of arrival, fitted to their computations of spherical
+charges in free air for $Z$ from 0.0553 to 40 m/kg$^{1/3}$. Their table gives the time of arrival in
+ms; the worked examples of the report and the speed of the shock say µs, which the code uses. A
+hemisphere on the ground is the blast in the air of 1.8 times its mass. The duration $t_0$ of the
+positive phase is that of the fits of Swisdak (1994), from $Z = 0.2$.
+
+**The pressure over time** (`Pulse`). A Friedlander pulse, $p = P\,(1 - t/t_0)\,e^{-b t/t_0}$, has the
+decay $b$ that gives its impulse,
+
+$$\frac{i}{P t_0} = \frac1b - \frac{1 - e^{-b}}{b^2};$$
+
+an exponential one, $P e^{-t/\theta}$, has $\theta = i/P$; a triangle lasts $2i/P$.
+
+**A shock on a wall.** For an ideal gas of adiabatic index 1.4, the conditions of Rankine and Hugoniot
+give $p_r = 2 p_s\,(7 p_0 + 4 p_s)/(7 p_0 + p_s)$ (`reflected_ratio`): twice the incident overpressure
+for a weak wave, eight times for a strong one. Close to a charge the air dissociates, and the fits go
+beyond: 12.6 times for 100 g at 120 mm.
+
+**Away from the foot of the perpendicular**, where the ray makes the angle $\alpha$ with the normal of
+the wall,
+
+$$i(\alpha) = i_r \cos^2\alpha + i_s\,(1 + \cos^2\alpha - 2\cos\alpha),$$
+
+at the slant distance, and the same for the peaks (Randers-Pehrson & Bannister 1997). Explicit solvers
+use this rule. It leaves out the Mach stems and the clearing of the wave at the edges of the panel.
+
+**What a plate that runs away takes.** Under an exponential wave of decay $\theta$ in a fluid of
+impedance $\rho c$, a free plate of mass $m$ per unit area takes the share $\beta^{\beta/(1-\beta)}$ of the
+impulse of a fixed one, $\beta = \rho c\,\theta/m$ (Taylor 1941; `taylor_transmission`). In air $\beta$ is
+small for a sheet of metal, which takes nearly the whole. Under water a light sheet takes little of
+it, and `underwater_pulse` gives the pulse (Swisdak 1978, in Fleck & Deshpande 2004). In the
+example of an air blast of Fleck & Deshpande, $\beta$ is printed a hundred times too large: with
+the values that they give for the air and the plate it is 0.00052, and the share transmitted
+0.996.
+
+**Checked** (`tests/test_blast.py`): the worked values of the report; the measurements compiled by
+Swisdak of hemispheres on the ground, within 15 to 20 % for the pressures and the incident impulses and 12 %
+for the reflected ones; the two halves of each fit where they meet; the impulse of every pulse.
+
+*Domain.* Spheres detonated at their centre. Around a cylinder, a slab, or within some diameters of
+the charge, the pressures depart from these by tens of per cent.
+
+## 506. A clamped panel under an impulse (`dynamics.panel_response`)
+
+Fleck & Deshpande (2004) split the response of a sandwich panel in three stages, each much longer than
+the one before: the front face takes the impulse, the core is crushed, the panel bends and stretches
+until it stops.
+
+**The impulse** $I$ per unit area sets the front face, of mass $m_f$, moving at $v_0 = I/m_f$.
+
+**The core** (`crush_core`), of thickness $c$ and density $\rho_c$, slows it and drags the back face, of
+mass $m_b$, until all move at $v_f = I/M$ with $M = m_f + m_b + \rho_c c$. Whatever the core, the energy
+$\tfrac12 m_f v_0^2 - \tfrac12 M v_f^2$ is lost. The core keeps its crushing stress $\sigma_c$ until the
+densification strain $\varepsilon_D$. A front runs through it: behind it the core is densified and moves with
+the front face, at $v_u$; ahead of it, it is at $\sigma_c$ and moves with the back face, at $v_d$. With
+$X$ the length run through,
+
+$$\varepsilon_D \dot X = v_u - v_d, \qquad \big(m_b + \rho_c (c - X)\big)\,\dot v_d = \sigma_c, \qquad
+(m_f + \rho_c X)\,v_u + \big(m_b + \rho_c(c - X)\big)\,v_d = I,$$
+
+integrated until $v_u = v_d$; the compression of the core is then $\varepsilon_D X/c$. The front loses
+$\sigma_c \varepsilon_D + \tfrac12 \rho_c (v_u - v_d)^2$ per unit volume, more than the work of the crushing stress, as
+its jump conditions have it (Tan, Reid & Harrigan 2005, on the balance of Fleck & Deshpande). If
+instead all of it is spent by the crushing stress (`crushing="static"`), the compression is the lost
+energy over $\sigma_c c$. Both agree for a core without mass.
+
+**The panel** (`stop_panel`), at $v_f$ but on its clamped edge, stops as a roof: the deflection is
+$w\,d/a$, $d$ the distance to the nearest edge and $a$ its largest value. Of all the motions of that shape, the
+mode approximation of Martin & Symonds (1966) takes the one nearest to the given velocities,
+which keeps $\int v_f\,d\,dA$: its energy is
+
+$$E = \tfrac12 M v_f^2\,\frac{(\int d\,dA)^2}{\int d^2\,dA}.$$
+
+A line from the edge to the hip or the ridge turns by $w/a$ at both ends and lengthens there by
+$w\,d/2a$ per radian. With $D(e)$ the work of a hinge per unit length and radian when it also lengthens
+by $e$ per radian, $k$ the length that a line at the distance $d$ loses per unit of $d$ ($2\pi$ for a
+disc, 8 for a rectangle, 0 for a strip) and $l$ the ridge, the resistance to the deflection is
+
+$$F(w) = \frac2a\Big[\int_0^a k\,D\!\Big(\frac{w d}{2a}\Big)\,dd + l\,D\!\Big(\frac w2\Big)\Big], \qquad
+\int_0^{w} F\,dw = E.$$
+
+$D$ is the largest $M + N e$ over the yield locus of the section. This locus is the exact one of its
+layers, $|M|/M_0 + |N|/N_0 = 1$ for two thin faces and $|M|/M_0 + (N/N_0)^2 = 1$ for a solid plate; the
+two squares that bound it, through $(M_0, N_0)$ and half as large, give the smallest and the largest
+deflections, `bounds`.
+
+For a solid disc and the circumscribed square, the integral gives
+
+$$\frac wH = \sqrt{1 + \frac{2 I^2 a^2}{3\rho\,\sigma H^4}} - 1,$$
+
+the closed form of Qiu, Deshpande & Fleck (2004), and so for a sandwich. Any outline whose sides touch one
+circle has the same ratios as the disc: a square stops as the disc that it holds. For a strip, the closed
+form of Fleck & Deshpande starts from another motion, with hinges that travel; the roof gives deflections
+6 to 12 % larger.
+
+**Strengths.** Those of the core come from a limit analysis of its cell (`Core.from_cell`), a crushing
+curve (`Core.from_curve`) or the estimates of Fleck & Deshpande for common cores, slender walls and struts
+buckling before they yield (`Core.estimate`). They are quasi-static: walls crushed along their plane at
+high speed resist more, by their inertia. For pyramidal cores they print the relative density
+at which buckling gives way to yielding as $96\sqrt2\,\varepsilon_Y/\pi^2$; the two laws meet at half of it,
+which the code uses. Faces whose strength depends on the strain and its rate take it at the mean
+strain $\tfrac12 (w/a)^2$ of the roof and its mean rate, found by iterations.
+
+**A charge above the middle** (`blow_of`). The impulse $i(\alpha)$ of §505 in the middle crushes the core there;
+the uniform impulse of the same momentum in the roof, $\int i\,d\,dA/\int d\,dA$, moves the panel.
+
+**Against computations.**
+
+| Panel | Reference | This model |
+|---|---|---|
+| Sandwich disc, $w/R$ | 0.095, finite elements of Qiu et al. 2004 | 0.077 (bounds 0.058 to 0.096) |
+| Solid strips, the four larger impulses of Xue & Hutchinson 2004 | finite elements | $-3$ to 0 % |
+| Strips with a square honeycomb | finite elements | $-3$ to $+16$ % |
+| Strips with a pyramidal core | finite elements | $-10$ to $+4$ % |
+| Strips with a folded plate | finite elements | $+11$ to $+36$ % |
+| Square panels, re-entrant cores of Zou et al. 2027, back face | 16.0 mm extruded, 21.4 crossed, 14.6 folded | 14.1 to 15.8, 15.2 to 16.5, 14.5 to 16.8 mm |
+| The same, compression of the core | 15.8, 12.3, 16.4 mm | 15 to 18 mm |
+
+The ranges of the last two rows are those of the strength given to the core. At the smallest impulse of Xue
+& Hutchinson the deflections are of the order of the elastic ones, which the model leaves out, and it
+falls 16 to 46 % short.
+
+**Against tests: no.** Zou et al. measured the back face of three panels of 240 mm under 60 g at
+200 mm: 28.6 and 27.3 mm with walls of 0.1 and 0.2 mm. The model gives 5 to 17 mm. The core there
+is crushed in about as long as the panel takes to stop, so that the stages are not apart; and the
+charge was a cylinder, whose blow on a panel facing its end may exceed that of a sphere. Neither was verified.
+A note of the result says when the crushing lasts more than a fifth of the bending.
+
+*Domain.* Deflections well beyond the elastic ones, and faces that do not tear: the mean strain is given, and
+a note above 20 %. The model screens panels; the simulations of §508 check those that it keeps.
+
+## 507. Folded and crossed lattices (`models.folded`)
+
+Zou et al. (2027) make three cores from one re-entrant honeycomb: extruded, crossed (orthogonal) and
+folded (origami). Here the last two are made from any lattice of prisms, of any axis $x$.
+
+**Folded.** The section at the abscissa $x$ is that of the lattice, moved along `direction` by
+
+$$s(x) = \tan\theta\,\big(z(x) - \tfrac12 \ell\big),$$
+
+$z$ the zigzag that rises from 0 to the `length` $\ell$ and falls back over the period $2\ell$. The map
+$(x, \mathbf y) \mapsto (x, \mathbf y + s(x)\,\mathbf e)$ is a shear between two folds: it keeps volumes, so
+that the folded lattice has the share of solid of the lattice, exactly. A point is in it if the point
+brought back is in the lattice. A wall whose normal makes the angle $\varphi$ with $\mathbf e$ in the section
+keeps its width $t$ there; across the wall its thickness is
+
+$$t_\perp = \frac{t}{\sqrt{1 + \tan^2\theta\,\cos^2\varphi}}.$$
+
+Walls along $\mathbf e$ stay flat. The others become pleated sheets, whose folds stop them from buckling in
+one half-wave along the whole core. The level set of the lattice at the point brought back is an implicit function
+of the folded one, its slope at most $\sqrt{1 + \tan^2\theta}$ times that of the lattice, which does not
+vary along $x$.
+
+**Crossed.** Strips of the lattice, `width` wide along $x$ and `pitch` apart, and the same strips turned by
+a quarter about `normal`, which exchanges $x$ with the other axis of the plane. The level set is that of
+the lattice cut by the signed distance to the sides of the strips, and the least of the two families. The
+families meet over squares of the width of a strip. Where a wall of the lattice normal to `normal` runs
+through the middle of these squares, as the long ribs of a re-entrant cell do at a quarter of the period,
+it is the same wall in both, and the two families hold together along it. The share of solid is
+found on points or voxels: what the two families share at their crossings has no simple form.
+
+**Checked** (`tests/test_folded_lattice.py`): the sections, the volume and the periods; the strips and
+their exchange; the implicit functions, their sign and their slope; the files.
+
+## 508. Thin walls as shells, and blasts in OpenRadioss (`dynamics.shells`, `io.radioss`)
+
+**Why shells.** A wall of thickness $t$ in a cell of size $L$ needs several bricks across its thickness to
+bend: a number of elements that grows as $(L/t)^3$ and a time step that falls as $t$. Its mid-surface needs
+elements of a fraction of $L$, and the time step is that of a plate wave across one of them,
+
+$$\Delta t = 0.9\,h\,\sqrt{\rho\,(1-\nu^2)/E},$$
+
+$h$ the area of the element over its longest side. The panel `folded_panel` of the templates, with walls
+of 0.3 mm in cells of 5 mm, has 25,000 shells; three bricks across its walls would make 100 million voxels.
+
+**The mid-surfaces** (`shell_mesh`). A lattice of prisms knows its walls: the segments of its `cell_graph`
+and their widths. The segments are cut where they meet, repeated over the box and clipped by it (a
+wall on a side of the box keeps half its width, the rest being in the next cell), divided into edges
+of the given size at most, their ends merged, and extruded along the axis. The walls share the nodes of
+their junctions, and no edge is free but on the box.
+
+* A folded lattice has levels at its folds. Its nodes are moved by $s(x)$; each element keeps its volume,
+  which gives its thickness $t_\perp$.
+* The strips of a crossed lattice are divided alike in both directions, and the shells that both have at
+  their crossings are kept once. Strips that cross where the walls are inclined would cut one another inside
+  the elements: this is refused.
+
+The solid that two walls share at their junction is counted in both. For ribs $t/L = 0.02$ to 0.04 the mass
+is 1 to 3 % too large, and the excess falls as $t/L$. Under five thicknesses in length, a warning says that
+the walls are no longer thin.
+
+**A panel** (`sandwich_shells`, or `shell_mesh` of a `sandwich` of plates around such a lattice). Each
+face sheet is at its mid-plane, half its thickness away from the edges of the core. These edges are tied to it by
+an interface without inertia nor penalty (`/INTER/TYPE2`) that carries the moment of the offset. The self
+contact leaves the tied nodes out, and keeps the surfaces of the shells half their thicknesses apart.
+
+**The elements** are the four-node shells QEPH of Radioss, with physical stabilization of their hourglass modes
+(Ishell 24), five points through the thickness with an iterative plane-stress plasticity, and the thickness following
+the strains. Viscoelastic phases (LAW42) need solid elements.
+
+**A blast** (`ExplicitLoading(kind="blast")`). The pressure acts on the outer segments of the upper face,
+solid or shell, along their normals, which follow the deformation. It is either a uniform pulse, drawn by segments
+that keep its impulse (`/PLOAD`), or that of a charge above the middle of the face (`/LOAD/PBLAST`), which Radioss
+computes at each segment from its own tables and the rule of §505, from the arrival of the wave. Either the lateral
+faces are clamped (`support="edges"`: a panel) or the lower face is held (`"base"`: a block on the
+ground). The results are the deflections and speeds of the middles of the two faces, the shortening between
+them, the energies and, for a block, the force on the ground.
+
+**Strengths that depend on the rate.** A flow stress without a law of its own in Radioss (Cowper &
+Symonds, Ludwik, Swift, Hockett & Sherby, Zerilli & Armstrong without its heating) is given as yield curves at
+rest and at 31 strain rates, three per decade from $10^{-4}$ to $10^{6}$ per unit time (LAW36), between
+which Radioss interpolates linearly. For $1 + (\dot\varepsilon/D)^{1/q}$ with the constants of a mild steel
+($D = 40.4$ s$^{-1}$, $q = 5$) the error is 1.0 % at most, and 0.6 % for the aluminium 5052 of Zou et al.
+
+**Checked** (`tests/test_explicit_shells.py`, `tests/test_radioss.py`): the volume of the shells against that of the solid, on
+points; the edges shared; the thickness across the folds; the sheets, the ties and their distances;
+the cards, field by field, with the normals and the area of the loaded segments for bricks, tetrahedra
+and shells; the results read back from a stand-in of the solver. OpenRadioss itself was not run on
+these inputs: the first run is worth a look at its listing and a comparison with §506.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -48790,3 +49017,27 @@ See [specification.md](specification.md#14-references). In addition:
   predictive capacity. *Proc. Natl. Acad. Sci. U.S.A.* 106, 17634–17639.
 * Ledoit, O., Wolf, M. (2004). A well-conditioned estimator for large-dimensional covariance
   matrices. *J. Multivar. Anal.* 88, 365–411.
+* Fleck, N. A., Deshpande, V. S. (2004). The resistance of clamped sandwich beams to shock loading.
+  *J. Appl. Mech.* 71, 386–401.
+* Martin, J. B., Symonds, P. S. (1966). Mode approximations for impulsively loaded rigid-plastic
+  structures. *J. Eng. Mech. Div. ASCE* 92, 43–66 (not read; as used by Fleck & Deshpande 2004).
+* Qiu, X., Deshpande, V. S., Fleck, N. A. (2004). Dynamic response of a clamped circular sandwich plate
+  subject to shock loading. *J. Appl. Mech.* 71, 637–645.
+* Randers-Pehrson, G., Bannister, K. A. (1997). *Airblast loading model for DYNA2D and DYNA3D*.
+  ARL-TR-1310, Army Research Laboratory (not read; the rule as the Radioss reference gives it).
+* Shin, J., Whittaker, A. S., Aref, A. J., Cormie, D. (2014). *Air blast effects on nuclear power
+  plants*. MCEER-14-0006, University at Buffalo.
+* Swisdak, M. M. (1978). *Explosion effects and properties, part II: explosion effects in water*.
+  NSWC/WOL TR 76-116 (not read; as given by Fleck & Deshpande 2004).
+* Swisdak, M. M. (1994). Simplified Kingery airblast calculations. *Proc. 26th DoD Explosives Safety
+  Seminar*, Miami.
+* Tan, P. J., Reid, S. R., Harrigan, J. J. (2005). Discussion: "The resistance of clamped sandwich beams to
+  shock loading". *J. Appl. Mech.* 72, 978–979.
+* Taylor, G. I. (1941). The pressure and impulse of submarine explosion waves on plates. In *The
+  Scientific Papers of G. I. Taylor*, vol. III, Cambridge University Press (1963), 287–303 (not read; as used by
+  Fleck & Deshpande 2004).
+* Xue, Z., Hutchinson, J. W. (2004). A comparative study of impulse-resistant metal sandwich plates.
+  *Int. J. Impact Eng.* 30, 1283–1305.
+* Zou, Z., Xu, F., Zhang, B., Yang, G., Zhang, X., Wei, X. (2027). Blast resistance of re-entrant
+  honeycomb cored sandwich panels obtained by extruded, orthogonal, and origami spatial transformations.
+  *Structures* 95, 113831.

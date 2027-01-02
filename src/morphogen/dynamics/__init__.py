@@ -6,7 +6,8 @@ mesh of a morphology (its voxels or a conforming mesh of its level set), the mat
 its phases and a loading (:mod:`morphogen.io.radioss`), runs them (:func:`run_openradioss`,
 an installation found or installed by :func:`install_openradioss`) and reads the results
 back (:func:`read_explicit_run`): the nominal stress-strain curves of its faces, its
-energies and its fields over time. :func:`explicit_test` does it all.
+energies and its fields over time. :func:`explicit_test` does it all. Thin walls are meshed
+by shells on their mid-surfaces (:func:`shell_mesh`, :func:`sandwich_shells`).
 
 The drop tests — a rigid striker of finite mass that meets a specimen and leaves it — are in
 :mod:`morphogen.dynamics.drop`: at once from the stiffness of the specimen and the relaxation
@@ -15,7 +16,8 @@ of the specimen in large strains (:func:`drop_test`), or by OpenRadioss (the loa
 
 The blasts are in :mod:`morphogen.dynamics.blast` (the pressure pulse of a charge at a distance:
 :class:`BlastWave`, :class:`Pulse`) and :mod:`morphogen.dynamics.panel_response` (what an
-impulse does to a clamped panel, solid or sandwich, at once: :func:`panel_response`).
+impulse does to a clamped panel, solid or sandwich, at once: :func:`panel_response`); the
+loading ``blast`` of OpenRadioss puts their pressure on a face.
 
 The closed forms of impacts on layered armour — areal densities, impedances and the
 waves across interfaces, yarns struck across, residual velocities — are in
@@ -81,6 +83,7 @@ from morphogen.dynamics.results import (
     write_frames,
     write_tables,
 )
+from morphogen.dynamics.shells import ShellMesh, sandwich_shells, shell_mesh
 
 
 @dataclass
@@ -124,7 +127,8 @@ def explicit_test(
 ) -> ExplicitTest:
     """An explicit dynamic test of a morphology in ``directory``: its mesh
     (:func:`explicit_mesh`: ``mesh`` ``"voxels"`` of ``resolution`` voxels along its
-    longest edge, or ``"conforming"`` tetrahedra of ``element_size`` and ``order``), the
+    longest edge, ``"conforming"`` tetrahedra of ``element_size`` and ``order``, or
+    ``"shells"`` of ``element_size`` on the mid-surfaces of its walls), the
     inputs of OpenRadioss (:func:`morphogen.io.write_radioss`: ``materials`` a mapping
     phase -> material, :func:`explicit_materials`, ``density`` that of the materials
     that give none; ``loading`` an :class:`ExplicitLoading` or its configuration;
@@ -194,6 +198,7 @@ __all__ = [
     "PanelResponse",
     "Pulse",
     "RadiossRun",
+    "ShellMesh",
     "Striker",
     "UnitSystem",
     "blow_of",
@@ -216,6 +221,8 @@ __all__ = [
     "release_info",
     "run_drop",
     "run_openradioss",
+    "sandwich_shells",
+    "shell_mesh",
     "summary",
     "taylor_transmission",
     "underwater_pulse",

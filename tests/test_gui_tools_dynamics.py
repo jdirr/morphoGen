@@ -302,3 +302,43 @@ def test_blast_on_a_panel(session):
     assert foam["values"]["areal mass (kg/m²)"] == pytest.approx(10.8 + 8.1)
     assert "scaled distance" in _error(s, "panel_blast", {"distance": 1})
     assert "densification" in _error(s, "panel_blast", {**params, "densification": 1.5})
+
+
+@posix
+def test_blast_on_the_shells_of_a_panel(session, tmp_path):
+    """The form of a blast: kg, mm and MPa in the units of the run, the deflections in mm."""
+    s, _ = session
+    lattice = {"type": "auxetic_lattice", "axis": 0, "rib_length": 5.0, "thickness": 0.2}
+    layers = [{"thickness": 1.0, "phase": 2}, {"thickness": 8.660254037844387, "model": lattice},
+              {"thickness": 1.0, "phase": 3}]  # fmt: skip
+    model = model_from_config({"type": "sandwich", "axis": 1, "layers": layers})
+    domain = Domain((10.0, 10.660254037844387, 15.0), periodic=False)
+    panel, _ = s.folder()
+    s.add(panel, "morphology", "panel", micro=model.generate(domain, 1), seed=1,
+          model=model.to_config(), domain=domain.to_dict(),
+          phases={"0": "void", "1": "core", "2": "back", "3": "front"})  # fmt: skip
+    metal = {"young": 70000, "poisson": 0.33}
+    params = {"source": panel, "mesh": "shells", "element_size": 2.5, "loading": "blast",
+              "axis": "y", "yield_stress": 95, "frames": 3, "duration": 1.0,
+              "materials": {"0": "void", "1": metal, "2": metal, "3": metal}}  # fmt: skip
+    root = fake_installation(tmp_path / "OpenRadioss")
+    result, folder = _run(s, "radioss_test", {**params, "installation": str(root)})
+    values = result["values"]
+    front = values["final deflection, loaded face (mm)"]
+    assert front == pytest.approx(0.05 * 10.66 * (1 + 10.16 / 10.66), rel=1e-3)
+    assert front > values["final deflection, back face (mm)"] > 0
+    assert values["largest speed, loaded face (m/s)"] > 0
+    curves = next(t for t in result["tables"] if "curves" in t["title"])
+    assert {"time (ms)", "deflection_front (mm)", "speed_back (m/s)"} <= set(curves["columns"])
+    import json
+
+    manifest = json.loads((folder / "openradioss" / "morphogen_radioss.json").read_text())
+    assert manifest["elements"] == "shell" and manifest["loading"]["support"] == "edges"
+    charge = manifest["loading"]["charge"]
+    assert charge == pytest.approx({"mass": 1e-4, "distance": 120.0, "burst": "air"})
+    pulse = {"blow": "pulse", "peak": 20.0, "impulse": 500.0, "support": "base", "run": False}
+    _, folder = _run(s, "radioss_test", {**params, **pulse})
+    manifest = json.loads((folder / "openradioss" / "morphogen_radioss.json").read_text())
+    pulse = manifest["loading"]["pulse"]
+    assert (pulse["peak"], pulse["shape"]) == (20.0, "triangle")
+    assert pulse["impulse"] == pytest.approx(5e-4) and "charge" not in manifest["loading"]

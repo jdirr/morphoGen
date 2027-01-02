@@ -27,8 +27,9 @@ from dataclasses import dataclass
 
 import numpy as np
 
-#: The pressure of the atmosphere (Pa), its density (kg/m³) and the speed of its sound (m/s)
+#: The pressure of the atmosphere (Pa)
 ATMOSPHERE = 101325.0
+#: The density (kg/m³) of the air and the speed of its sound (m/s)
 AIR = (1.225, 340.0)
 #: The density (kg/m³) of water and the speed of its sound (m/s)
 WATER = (1000.0, 1400.0)
