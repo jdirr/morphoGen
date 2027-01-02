@@ -1128,6 +1128,11 @@ def test_a_finer_design_in_a_band_around_a_coarse_one():
     part = cantilever((12, 4, 8), (24.0, 8.0, 16.0), poisson=0.3, young=100.0, density=1.0)
     o = SolidPartOptimization(part, limits={"volume_fraction": 0.3}, iterations=80)
     coarse = o.run()
+    # a share of the voxels is one of the whole part, whatever the band
+    finer, _ = o.finer(coarse, 2, reach=1.0)
+    assert finer.fraction * finer.full_mass == pytest.approx(o.fraction * o.full_mass)
+    again, _ = o.finer(coarse, 2, reach=1.0, limits={"volume_fraction": 0.2})
+    assert again.fraction * again.full_mass == pytest.approx(0.2 * o.full_mass)
     finer, start = o.finer(coarse, 2, reach=1.0, limits={"mass": coarse.mass}, iterations=12)
     assert finer.part.shape == (24, 8, 16)
     assert finer.filter_radius == pytest.approx(o.filter_radius / 2)

@@ -598,7 +598,8 @@ class SolidPartOptimization:
         """This optimization on voxels ``times`` smaller, only around a ``design``: within ``reach``
         (in voxels of the design) of what it holds. Returns it, with the variables of the design on
         its voxels, from which its :meth:`run` starts. Its settings are those of this one, the
-        filter as many voxels wide, but for the ``options`` given."""
+        filter as many voxels wide, but for the ``options`` given; a ``volume_fraction`` is still
+        one of this part, not of what is left around the design."""
         part = self.part
         if not reach > 0:
             raise ValueError("reach: positive")
@@ -613,7 +614,12 @@ class SolidPartOptimization:
         own["filter_radius"] /= times
         if not own["weights"]:
             del own["weights"]
-        out = SolidPartOptimization(fine, self.objective, **{**own, **options})
+        own.update(options)
+        if "volume_fraction" in own["limits"]:
+            share = part.inside.sum() * part.voxel / (fine.inside.sum() * fine.voxel)
+            share = min(float(own["limits"]["volume_fraction"]) * share, 1.0)
+            own["limits"] = {**own["limits"], "volume_fraction": share}
+        out = SolidPartOptimization(fine, self.objective, **own)
         full = part.solid.astype(float)
         full[self.free] = design.variables
         for a in range(3):
