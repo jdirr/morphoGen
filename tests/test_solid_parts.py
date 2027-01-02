@@ -1764,12 +1764,15 @@ def test_a_cad_pocket_that_ends_beside_the_sides_of_the_box(tmp_path, end, meshe
     assert loads.sum(axis=0) == pytest.approx(-d[[1, 0, 0]] * d[[2, 2, 1]], rel=0.03)
 
 
-@pytest.mark.parametrize("top", ["rounds", "crown"])
-def test_the_plane_of_a_top_drawn_by_a_cad_file(tmp_path, top, mesher):
+@pytest.mark.parametrize("top, size, exact", [
+    ("rounds", (16, 12, 8), 10 * 6), ((100.0, 9), (6, 20, 6), 6 * 20),
+    ((40.0, 3), (6, 12, 6), 6 * 12), ("drafts", (4, 30, 5), 4 * 30),
+], ids=["rounds", "crown", "rough crown", "drafts"])  # fmt: skip
+def test_the_plane_of_a_top_drawn_by_a_cad_file(tmp_path, top, size, exact, mesher):
     """A flat top, without the rounded edges of 3 voxels around it, half of which are less than half
-    a voxel deep (136 mm2 for 60); and a crown of facets, whole, though the middle one is flat."""
+    a voxel deep (136 mm2 for 60); crowns of a radius in nine facets of 1.3 degrees and in three of
+    6, whole, though the middle one is flat; a flat top with drafts of 3 degrees on two sides."""
     gmsh = pytest.importorskip("gmsh")
-    size, exact = ((16, 12, 8), 10 * 6) if top == "rounds" else ((6, 20, 6), 6 * 20)
     gmsh.initialize(interruptible=False)
     gmsh.option.setNumber("General.Terminal", 0)
     occ = gmsh.model.occ
@@ -1777,13 +1780,18 @@ def test_the_plane_of_a_top_drawn_by_a_cad_file(tmp_path, top, mesher):
         box = occ.addBox(0, 0, 0, *size)
         occ.synchronize()
         occ.fillet([box], [e for _, e in gmsh.model.getEntities(1)], [3.0])
-    else:  # nine facets of a radius of 100
-        y = np.linspace(-10, 10, 10)
-        z = np.sqrt(100.0**2 - y**2)
-        outline = [(-10, 0), (10, 0), *zip(y[::-1], z[::-1] - z[4] + 6, strict=True)]
-        corners = [occ.addPoint(0, 10 + a, b) for a, b in outline]
+    else:
+        if top == "drafts":
+            y = np.array([0.0, 7.0, 23.0, 30.0])
+            z = np.array([-7.0, 0.0, 0.0, -7.0]) * np.tan(np.radians(3.0))
+        else:
+            radius, facets = top
+            y = np.linspace(0, size[1], facets + 1)
+            z = np.sqrt(radius**2 - (y - size[1] / 2) ** 2)
+        outline = [(0, 0), (size[1], 0), *zip(y[::-1], z[::-1] - z.max() + size[2], strict=True)]
+        corners = [occ.addPoint(0, a, b) for a, b in outline]
         ring = [occ.addLine(a, b) for a, b in zip(corners, corners[1:] + corners[:1], strict=True)]
-        occ.extrude([(2, occ.addPlaneSurface([occ.addCurveLoop(ring)]))], 6, 0, 0)
+        occ.extrude([(2, occ.addPlaneSurface([occ.addCurveLoop(ring)]))], size[0], 0, 0)
     occ.synchronize()
     gmsh.write(path := str(tmp_path / "space.step"))
     gmsh.finalize()

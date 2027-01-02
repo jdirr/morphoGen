@@ -67,7 +67,7 @@ WITHIN = 1e-3
 EDGE = 8.0
 #: The angle up to which a surface is flat, and the one up to which what goes on from a flat face is
 #: still this face, not a rounded edge, in degrees
-LEVEL, LEAN = 0.02, 3.0
+LEVEL, LEAN = 0.02, 3.5
 #: The depth from which a surface that goes down has a step, in voxels
 STEP = 0.02
 #: The looks at a side of the box along an edge of each voxel, to find the steps and the edges of
@@ -540,7 +540,7 @@ class SolidPart:
             there = same & (np.minimum(d1, d2) - np.abs(d1 - d2) < most)
             touches.flat[np.where(d1 < d2, one, two)[there]] = True
             pairs.append(np.stack([one, two])[:, same])
-            gentle.append((np.minimum(l1, l2) < hardly)[same])
+            gentle.append((np.maximum(l1, l2) < edge)[same])
         pairs, gentle = np.concatenate(pairs, axis=1), np.concatenate(gentle)
 
         def pieces(pairs):
@@ -549,13 +549,13 @@ class SolidPart:
 
         whole = pieces(pairs)
         goes_on = np.isin(whole, whole[held & touches & (lean < edge)])
-        # a flat face is most of what hardly leans around it; the crest of a crown, or the facet
-        # that a CAD file has there, is not
+        # a flat face is more than two fifths of what goes on around it up to the angle of an
+        # edge; the crest of a crown, or the middle one of its facets in a CAD file, is not
         level = faces & (lean < flat) & (depth < step)
         if level.any():
             around = pieces(pairs[:, gentle])
             share = np.bincount(around.ravel(), level.ravel()) / np.bincount(around.ravel())
-            level = share[around] > 0.5
+            level = share[around] > 0.42
             goes_on = np.where(np.isin(whole, whole[level]), level & (lean < hardly), goes_on)
         depth = np.where(held, depth, -np.inf)
         return tuple(v[:, LOOKS // 2 :: LOOKS, LOOKS // 2 :: LOOKS] for v in (depth, goes_on))

@@ -45841,17 +45841,19 @@ On the sides of the box, a `plane` takes the flat faces, not those of a zone tha
 voxel from this side, the floor of a shallow recess or the end of a slope, which have the name of their
 zone. What goes on from this side without a step nor an edge is still the side: a crown, an end that
 hardly leans. Beside a flat face that a zone draws in the side, such as that of a CAD part, only what
-leans by less than 3° belongs to it, not its rounded edges: of a block of 16 × 12 mm with rounds of 3
+leans by less than 3.5° belongs to it, not its rounded edges: of a block of 16 × 12 mm with rounds of 3
 mm, the `plane` of the top takes the 60 mm² of its flat face, where the voxels of 1 mm less than half a
-voxel deep have 136 mm². The depth and the slope of a cut are read from the distance to its zone, at
-three points along each edge of a voxel: from one point to the next, a step of 0.02 voxel or a turn of
-8° ends the side. Of several zones in one voxel the deepest counts, whatever their order. The end of a
-bar of 20 × 10 × 6 voxels that leans by 0.01 voxel is held whole; held by its flat faces alone, the row
-beside its crest, the bar would be 47 times softer. Where a side has neither flat faces nor any that go
-on from it, its `plane` takes them all. Deeper than half a voxel, a cut leaves the faces of other
-voxels, which the `plane` does not take: of a crown of radius 100 mm on a top 20 mm wide, 0.5 mm deep at
-its edges, it takes all on voxels of 1 mm and 70 % on those of 0.5 mm. The name of its zone takes all of
-it on both.
+voxel deep have 136 mm². Such a face is more than two fifths of what leans by less than 8° around it.
+The middle one of the three facets of a crown in an STL file is not, nor a flat strip narrower than a
+fifth of the radius of the rounds beside it: there, and beside a crown, the rounded edges are taken too.
+The depth and the slope of a cut are read from the distance to its zone, at three points along each edge
+of a voxel: from one point to the next, a step of 0.02 voxel or a turn of 8° ends the side. Of several
+zones in one voxel the deepest counts, whatever their order. The end of a bar of 20 × 10 × 6 voxels that
+leans by 0.01 voxel is held whole; held by its flat faces alone, the row beside its crest, the bar would
+be 47 times softer. Where a side has neither flat faces nor any that go on from it, its `plane` takes
+them all. Deeper than half a voxel, a cut leaves the faces of other voxels, which the `plane` does not
+take: of a crown of radius 100 mm on a top 20 mm wide, 0.5 mm deep at its edges, it takes all on voxels
+of 1 mm and 70 % on those of 0.5 mm. The name of its zone takes all of it on both.
 
 The faces of a CAD file that lie in these sides, within a thousandth of a voxel, or beyond them bound
 nothing: an obstacle drawn flush with a side leaves the same walls as a longer one, with sharp rims. Two
