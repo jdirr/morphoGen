@@ -89,6 +89,18 @@ class EnergyAbsorption:
             return None
         return _energy_at(self.densification_strain, self.strain, self.stress, self.energy)
 
+    def absorbed_up_to(self, compression: float) -> float:
+        """The energy absorbed per unit volume up to a ``compression`` of the curve. Two
+        specimens are compared at the same one: up to the densification of each, or to the
+        end of each test, the one crushed further seems the better absorber."""
+        at = float(compression)
+        if not self.strain[0] <= at <= self.strain[-1] * (1.0 + 1e-9):
+            raise ValueError(
+                f"absorbed up to: a compression on the curve, from {self.strain[0]:.4g} to "
+                f"{self.strain[-1]:.4g}, not {at:.4g}"
+            )
+        return _energy_at(min(at, float(self.strain[-1])), self.strain, self.stress, self.energy)
+
     def values(self) -> dict:
         """The measures by name, for a table or a file; those that the curve does not
         reach are left out. ``densification reached``: whether the maximum of the
@@ -179,6 +191,27 @@ def energy_absorption(
         rising=rising,
         density=None if density is None else float(density),
     )
+
+
+def equal_compression(curves, compression: float | None = None) -> dict:
+    """The energies absorbed by several specimens up to the same ``compression`` (by default
+    the largest one that all their curves reach): for each name of ``curves``, a mapping of
+    names to :class:`EnergyAbsorption`, the ``energy`` per unit volume, its value
+    ``per_mass`` (None without the density) and the mean stress, all under ``compression``."""
+    if not curves:
+        raise ValueError("equal compression: at least one curve")
+    if compression is None:
+        compression = min(float(one.strain[-1]) for one in curves.values())
+    out = {}
+    for name, one in curves.items():
+        energy = one.absorbed_up_to(compression)
+        out[name] = {
+            "compression": float(compression),
+            "energy": energy,
+            "per_mass": None if one.density is None else energy / one.density,
+            "mean_stress": energy / (float(compression) - float(one.strain[0])),
+        }
+    return out
 
 
 def _summit(x: np.ndarray, y: np.ndarray, k: int) -> float:

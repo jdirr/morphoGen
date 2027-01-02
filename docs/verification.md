@@ -288,6 +288,13 @@ The case studies that compare are written so that each step can be checked:
   computations. The peak forces are 26, 26 and 15 % too high, 1.3, 1.0 and 0.6 times the validation
   uncertainty, most of which is that of the thickness of the ribs, assumed. Their growth with the
   speed, which the buckling of the ribs governs, is within 10 % of the tests.
+* [Blocks of printed steel cells](case_steel_blocks.md): the crush of a Schwarz P sheet of 316L (Zhang
+  et al. 2027) with no fitted number. At the density weighed, the mean stress is 9 % below the one
+  measured; at the density drawn, 45 %. The comparison validates the plateau of one lattice, not
+  its hardening, which the computation does not show, nor its modulus, six times the measured one,
+  whose strain is likely that of the machine. The mixed blocks are compared with two readings of
+  their parts, the sheet free and held on its sides. The layers lie between them; the columns are 3
+  to 5 % above the higher one, and whether their struts hold the sheet is not established.
 * [Printed bow-tie cells](case_printed_auxetics.md): the Poisson's ratio of the nine auxetic cells
   of Giorleo et al. (2026) from their drawing, without a fitted number, between marks placed as on
   the photographs. 11 of the 12 series of cells of 30 and 40 mm lie within twice their validation

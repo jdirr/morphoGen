@@ -87,7 +87,11 @@ Typical use::
     results["bulk_modulus.kubc"].value
 """
 
-from morphogen.homogenization.absorption import EnergyAbsorption, energy_absorption
+from morphogen.homogenization.absorption import (
+    EnergyAbsorption,
+    energy_absorption,
+    equal_compression,
+)
 from morphogen.homogenization.acoustics import (
     absorption,
     acoustic_parameters,
@@ -139,6 +143,12 @@ from morphogen.homogenization.bloch import (
     long_wavelength_speeds,
     plate_band_structure,
     scalar_band_structure,
+)
+from morphogen.homogenization.block_crushing import (
+    BlockCurve,
+    BlockCurves,
+    block_curves,
+    parallel_curve,
 )
 from morphogen.homogenization.bounds import bounds
 from morphogen.homogenization.core import (
@@ -284,6 +294,8 @@ __all__ = [
     "Beremin",
     "Bifurcation",
     "BlochAttenuation",
+    "BlockCurve",
+    "BlockCurves",
     "ConductivityBounds",
     "CoupledProblem",
     "Coupling",
@@ -364,6 +376,7 @@ __all__ = [
     "band_structure",
     "beam_stiffness",
     "bloch_attenuation",
+    "block_curves",
     "boundary_condition",
     "bounds",
     "brillouin_path",
@@ -377,6 +390,7 @@ __all__ = [
     "dynamic_density",
     "electromagnetic_band_structure",
     "energy_absorption",
+    "equal_compression",
     "equivalent_fluid",
     "fatigue",
     "fit_hyperelasticity",
@@ -402,6 +416,7 @@ __all__ = [
     "panel_deflection",
     "panel_frequencies",
     "panel_orders",
+    "parallel_curve",
     "patch_capacitance",
     "patched_beam",
     "path_beremin",

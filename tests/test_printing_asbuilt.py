@@ -13,8 +13,16 @@ from morphogen.domain import Domain, Grid
 from morphogen.dynamics.armour import areal_density
 from morphogen.image import VoxelImage
 from morphogen.lattices import AsBuilt, Roughness, strut_image
+from morphogen.mesh.surface import SurfaceMesh
+from morphogen.models import TPMS
 from morphogen.models.laminate import Laminate
-from morphogen.printing import as_built_channel, as_built_part, compensated_channel, printability
+from morphogen.printing import (
+    as_built_channel,
+    as_built_part,
+    compensated_channel,
+    part_offset_for_density,
+    printability,
+)
 from morphogen.printing.asbuilt import displacement
 
 #: The process of the four parts of NIST (morphogen.validation.overhangs), rounded, no steps
@@ -277,3 +285,35 @@ def test_refusals():
         as_built_part(part.with_data(np.ones(part.shape)), PROCESS)
     with pytest.raises(ValueError, match="level set"):
         as_built_part(part.with_data(np.ones(part.shape), name="stress"), PROCESS)
+
+
+def test_offset_of_a_weighed_density():
+    """A bar of 1 mm in a cell of 2.5 mm, along the build direction, of known area at each
+    offset; the periodic cell of a sheet with the dross of its process, thicker then thinner
+    than it; a cube given as a triangle surface, whose density is over its box as drawn."""
+    x = np.abs((np.arange(50) + 0.5) * 0.05 - 1.25)
+    bar = np.repeat((np.maximum.outer(x, x) < 0.5)[:, :, None], 50, axis=2)
+    image = VoxelImage(bar.astype(np.uint8), (0.05,) * 3, periodic=True)
+    plain = AsBuilt(offset=0.0, sink=0.0, dross=0.0, beads=0.0, coverage=(0.0, 0.0, 0.0), layer=0.0)
+    wider = part_offset_for_density(image, plain, (1.4 / 2.5) ** 2)
+    assert wider == pytest.approx(0.2, abs=0.03)
+    surface = plain.replace(dross=0.1, dross_exponent=3.0)
+    cell = TPMS(surface="gyroid", variant="sheet", cell_size=5.0, volume_fraction=0.2).generate(
+        Domain.cube(5.0), 0
+    )
+    drawn = as_built_part(cell, surface, shape=48).data.mean()
+    assert drawn > 0.21
+    for weighed in (0.27, 0.15):
+        offset = part_offset_for_density(cell, surface, weighed, shape=48)
+        built = as_built_part(cell, surface.replace(offset=offset), shape=48)
+        assert built.data.mean() == pytest.approx(weighed, abs=2e-3)
+        assert (offset > 0) == (weighed > drawn)
+    faces = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6],
+             [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]]  # fmt: skip
+    corners = [[x, y, z] for z in (0.0, 4.0) for x, y in ((0, 0), (4, 0), (4, 4), (0, 4))]
+    cube = SurfaceMesh(np.array(corners, dtype=float), np.array(faces))
+    thinner = part_offset_for_density(cube, plain, (3.6 / 4.0) ** 3, shape=64, plate=False)
+    assert thinner == pytest.approx(-0.2, abs=0.02)
+    for density in (0.0, 1.0):
+        with pytest.raises(ValueError, match="relative density"):
+            part_offset_for_density(cell, surface, density)

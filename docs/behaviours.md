@@ -202,6 +202,48 @@ Under one limit of stress the best stack is always one uniform layer; a grading 
 on. The layers are taken to crush slowly and as their uniform specimens do
 ([theory notes](theory.md), §459).
 
+### Blocks of several kinds of cells
+
+Layers carry the same force; columns side by side take the same compression. Any other block lies
+between, and `block_curves` reads its map of cells both ways, from the curves of the uniform blocks
+of each kind:
+
+```python
+from morphogen.homogenization import CrushLayer, block_curves, energy_absorption, equal_compression
+
+# the curves of two uniform blocks, heights not read (1.0)
+light = CrushLayer(1.0, strain_1, stress_1, density=0.15, name="light")
+dense = CrushLayer(1.0, strain_2, stress_2, density=0.30, name="dense")
+
+core = [[[0] * 4 for _ in range(4)] for _ in range(4)]  # the model of each cell along x, y, z
+for i in (1, 2):
+    for j in (1, 2):
+        core[i][j][1:3] = [1, 1]  # a dense core of 2 x 2 x 2 cells in 4 x 4 x 4
+block = block_curves(core, [light, dense])
+print(block.energies(0.3))  # each column on its own; each layer kept flat
+print(block.interaction(strain_measured, stress_measured, 0.3))  # the block over each, less 1
+
+tests = {
+    "light": energy_absorption(strain_1, stress_1, density=0.15),
+    "block": energy_absorption(strain_measured, stress_measured, density=0.17),
+}
+print(equal_compression(tests))  # the energies up to one compression, the largest they share
+```
+
+`cells` may also be a realization of the model `cell_arrangement`. The `columns` leave each column of
+cells free of its neighbours, the `layers` keep each layer of cells flat; both are the curve itself for
+layers and for columns that run through the block. Past the end of its curve a model is taken as
+rigid: give curves that go into the densification, or `beyond="stop"`.
+
+A uniform block spreads as it is crushed, and a weak layer between two strong ones, which hardly
+deform, cannot. Crush it on the computer with its lateral strains at zero too (`"strain": {"11": 0,
+"22": 0, "33": …}`): a Schwarz P sheet of steel then carries 1.9 times as much ([case
+study](case_steel_blocks.md)), and layers computed in full lie between the two readings, nearer to
+this one. Columns yield together instead, and hold each other only as far as one spreads less than
+the other. A block that absorbs much less than the lower reading may have junctions that do not
+carry their load, which [`junctions`](measures.md) measures. Check the masses first: a printed block
+rarely weighs what its parts say ([theory notes](theory.md), §480).
+
 ## Flow stresses at high rates and temperatures
 
 Impacts, ballistics, crashes and fast forming soften a metal by the heat of its own plastic

@@ -33,6 +33,9 @@ with them.
   measured on the curves of their record
   (:func:`~morphogen.validation.polyamide_lattices.pa12_tests`), shipped, and fetched and
   measured again;
+* :mod:`morphogen.validation.steel_blocks`: blocks of printed 316L lattices, uniform and of two
+  kinds of cells, drawn, weighed and crushed (Zhang et al. 2027), and the crush of the one that can
+  be drawn again, a Schwarz P sheet (:func:`~morphogen.validation.steel_blocks.crush`);
 * :mod:`morphogen.validation.drop_tower`: a weight dropped on a printed lattice at three speeds
   (Zhai et al. 2026): the relaxation of its polymer, the peaks of the force read on the
   published curves, and the impacts on a frame of the lattice

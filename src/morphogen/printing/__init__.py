@@ -33,7 +33,8 @@ toolpaths of parts; with them, the checks of printability and the fixes of
   G-code leave, with the gaps between them (:func:`printed_solid`), whose porosity and
   stiffness are then those of any microstructure;
 * :mod:`~morphogen.printing.asbuilt`: parts of any shape as powder bed fusion builds them,
-  their surfaces moved by their slope (:func:`as_built_part`), and the sections of channels
+  their surfaces moved by their slope (:func:`as_built_part`) or by the offset that gives the
+  density weighed (:func:`part_offset_for_density`), and the sections of channels
   as built (:func:`as_built_channel`) or to draw for a round one
   (:func:`compensated_channel`).
 
@@ -68,6 +69,7 @@ from morphogen.printing.asbuilt import (
     as_built_channel,
     as_built_part,
     compensated_channel,
+    part_offset_for_density,
 )
 from morphogen.printing.beads import printed_solid
 from morphogen.printing.deposited_walls import DepositedWall, FaceRelief, section_moduli
@@ -121,6 +123,7 @@ __all__ = [
     "literature",
     "load_processes",
     "make_printable",
+    "part_offset_for_density",
     "part_surface",
     "printability",
     "printed_solid",

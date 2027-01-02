@@ -33,7 +33,8 @@ or along a wall, the nearest point is no longer on the roof: the segments of len
 under each point of the surface are drawn there too. The part is sliced in layers before
 (``layer``: each holds the section of the part at its mid-height), nothing is added below the
 plate on which it stands (``plate``), and the particles and the beads of the powder are drawn
-over its surface, as many on average as on a strut.
+over its surface, as many on average as on a strut. :func:`part_offset_for_density` finds the
+``offset`` with which the part has the density at which it was weighed.
 
 **Channels.** :func:`as_built_channel` gives in closed form the section of a straight
 circular channel, its axis at an angle from the plate: its contour, area, hydraulic diameter,
@@ -66,7 +67,7 @@ from scipy import ndimage
 
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage, _part_unit
-from morphogen.lattices.asbuilt import BEAD_COVER, AsBuilt
+from morphogen.lattices.asbuilt import BEAD_COVER, AsBuilt, _false_position
 from morphogen.lattices.roughness import FIELDS, _Canvas
 
 __all__ = [
@@ -75,6 +76,7 @@ __all__ = [
     "as_built_part",
     "compensated_channel",
     "displacement",
+    "part_offset_for_density",
 ]
 
 #: The smoothing of a phase image before its distances, and of these before their slopes, in
@@ -429,6 +431,65 @@ def as_built_part(
     if field == "level_set":
         return VoxelImage.from_grid(canvas.data, grid, name="level_set", metadata=metadata)
     return VoxelImage.from_grid((canvas.data < 0).astype(np.uint8), grid, metadata=metadata)
+
+
+def part_offset_for_density(
+    part,
+    surface: AsBuilt,
+    density: float,
+    *,
+    phase: int = 1,
+    shape: int | None = None,
+    voxel_size: float | None = None,
+    plate: bool | None = None,
+    seed: int = 0,
+    tol: float = 1e-3,
+    steps: int = 30,
+) -> float:
+    """The offset of the surfaces (:attr:`~morphogen.lattices.asbuilt.AsBuilt.offset`) that gives
+    ``part``, as built with ``surface``, the relative ``density`` it was weighed at: the mass of
+    the specimen over that of a full block of the size of its box. Every other setting of
+    ``surface`` is kept, and the solid fraction of the image of :func:`as_built_part` (``phase``,
+    ``shape``, ``voxel_size``, ``plate`` and ``seed`` as there) is matched within ``tol``; for a
+    closed triangle surface, the volume of its solid over that of its box as drawn.
+
+    One weighing gives one number: how the metal added is shared between all the surfaces
+    (``offset``) and those that look down (``dross``) is not known from it, and the offset found
+    takes up everything else — pores, powder left in the lattice, an error of the drawn
+    density. For a lattice, take its periodic cell: a small block also gains metal on its
+    sides, outside of its box."""
+    from morphogen.mesh.surface import SurfaceMesh
+
+    target = float(density)
+    if not 0.0 < target < 1.0:
+        raise ValueError("offset for density: a relative density in (0, 1)")
+    box = None
+    if isinstance(part, SurfaceMesh):
+        box = float(np.prod(part.vertices.max(axis=0) - part.vertices.min(axis=0)))
+
+    def excess(offset: float) -> float:
+        built = surface.replace(offset=float(offset))
+        image = as_built_part(part, built, phase=phase, shape=shape, voxel_size=voxel_size,
+                              plate=plate, seed=seed)  # fmt: skip
+        size = float(np.prod(image.domain().size))
+        reached.append(size ** (1.0 / 3.0) / max(image.data.shape))
+        return float(image.data.mean()) * (1.0 if box is None else size / box) - target
+
+    reached: list[float] = []
+    start = float(surface.offset)
+    one = other = (start, excess(start))
+    step = reached[0]  # a voxel, then two, four...
+    for _ in range(steps):
+        if min(one[1], other[1]) <= 0.0 <= max(one[1], other[1]):
+            break
+        one = other
+        x = one[0] + (step if one[1] < 0 else -step)
+        other = (x, excess(x))
+        step *= 2.0
+    else:
+        raise ValueError("offset for density: the density is not reached")
+    low, high = sorted((one, other))
+    return _false_position(excess, low, high, tol, steps)
 
 
 def _lowest(up, distance, normals, b, spacing) -> float:

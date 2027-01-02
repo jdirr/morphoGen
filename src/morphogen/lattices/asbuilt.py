@@ -1050,6 +1050,34 @@ def as_built_stiffness(
     return out
 
 
+def _false_position(excess, low, high, tol: float, steps: int) -> float:
+    """The root of a rising function ``excess`` between two points ``(x, excess(x))`` around it,
+    by the false position (Illinois), within ``tol`` of its value; where a step of the function
+    jumps across the root, the point on its nearer side."""
+    (lo, f_lo), (hi, f_hi) = low, high
+    side = 0
+    for _ in range(steps):
+        if f_hi - f_lo <= 0:
+            break
+        x = hi - f_hi * (hi - lo) / (f_hi - f_lo)
+        f = excess(x)
+        if abs(f) <= tol:
+            return float(x)
+        if f > 0:
+            hi, f_hi = x, f
+            if side == 1:
+                f_lo *= 0.5
+            side = 1
+        else:
+            lo, f_lo = x, f
+            if side == -1:
+                f_hi *= 0.5
+            side = -1
+        if hi - lo <= 1e-9 * max(1.0, abs(hi)):
+            break
+    return float(hi if abs(f_hi) <= abs(f_lo) else lo)
+
+
 def offset_for_density(
     structure,
     surface: AsBuilt,
@@ -1097,24 +1125,4 @@ def offset_for_density(
         f_hi = excess(hi)
     else:
         raise ValueError("offset for density: the density is not reached")
-    side = 0
-    for _ in range(steps):
-        if f_hi - f_lo <= 0:
-            break
-        x = hi - f_hi * (hi - lo) / (f_hi - f_lo)
-        f = excess(x)
-        if abs(f) <= tol:
-            return float(x)
-        if f > 0:
-            hi, f_hi = x, f
-            if side == 1:
-                f_lo *= 0.5
-            side = 1
-        else:
-            lo, f_lo = x, f
-            if side == -1:
-                f_hi *= 0.5
-            side = -1
-        if hi - lo <= 1e-9 * max(1.0, abs(hi)):
-            break
-    return float(hi if abs(f_hi) <= abs(f_lo) else lo)
+    return _false_position(excess, (lo, f_lo), (hi, f_hi), tol, steps)

@@ -276,6 +276,21 @@ flattest surfaces. `as_built_part` takes a structure of morphoGen, a voxel image
 triangle surface; it also draws the layers and, where the process has them, the particles and
 beads of the powder. Voxels too coarse for the powder are refused.
 
+A lattice that was only weighed gives one number: the `offset` that explains its mass, the other
+terms of the process kept. `part_offset_for_density` finds it for any part, as
+`offset_for_density` does for the struts of the lattices:
+
+```python
+from morphogen.printing import part_offset_for_density
+
+offset = part_offset_for_density(cell, surface, 0.241)  # mm, for a relative density of 24.1 %
+built = as_built_part(cell, surface.replace(offset=offset))
+```
+
+Take the periodic cell, as a small block also gains metal on its sides, and do not read more in
+the offset than one weighing holds: pores, powder left inside and an error of the drawing all end
+in it ([case study](case_steel_blocks.md)).
+
 These constants were fitted on the channels, 4 mm in diameter, of four parts built and
 scanned by NIST (`morphogen.validation.overhangs`), which they give to 8 to 10 µm (root
 mean square). A face at 45°, left out of the fit, comes out 13 to 20 µm off, for 123 to

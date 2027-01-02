@@ -15,8 +15,9 @@ measured on the electrodes, the temperatures and the hardness of walls welded be
 those of walls that the model had not seen, the stiffness of printed beads with that of the
 sheets of a benchmark of NIST, the strength of printed concrete in four tests with the one
 predicted from a single kind of bending, the force that a printed lattice passes on under a falling
-weight with that of drop-tower tests, and the Poisson's ratio of printed auxetic cells with the one
-that their drawing gives between the marks of a camera. Each page
+weight with that of drop-tower tests, the Poisson's ratio of printed auxetic cells with the one
+that their drawing gives between the marks of a camera, and the stress that crushes a printed steel
+lattice, alone and among stiffer cells, with that of the tests. Each page
 is a script in snippets that follow each other in one session, with the values that
 they print and the figures that they draw; the tests of morphoGen run them at smaller
 sizes, so that they stay correct. Their data come from the papers cited on each page;
@@ -279,6 +280,20 @@ filament adds where it lies.
 *Research. About a minute.*
 :::
 
+:::{container} gallery-card
+```{image} _static/cases/steel_blocks_crush.png
+:alt: the stress of a Schwarz P sheet of printed steel against its compression, at two densities and held on its sides
+```
+
+**[What a printed steel lattice weighs, and what its neighbours add](case_steel_blocks.md)** —
+blocks of 316L cells, uniform or mixed in layers, columns and cores (Zhang et al. 2027): a third to
+two thirds heavier than drawn, crushed at the stress that the weighed density gives, and a sheet
+that carries nearly twice as much once its sides are held, as the layers between stronger ones
+show.
+
+*Research. About five minutes.*
+:::
+
 ::::
 
 The [benchmarks](benchmarks.md) go the other way: cases with references of known
@@ -306,4 +321,5 @@ case_printed_polycarbonate
 case_printed_concrete
 case_drop_tower
 case_printed_auxetics
+case_steel_blocks
 ```

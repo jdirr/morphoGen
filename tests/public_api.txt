@@ -2619,6 +2619,8 @@ morphogen.homogenization: BeamProblem
 morphogen.homogenization: Beremin
 morphogen.homogenization: Bifurcation
 morphogen.homogenization: BlochAttenuation
+morphogen.homogenization: BlockCurve
+morphogen.homogenization: BlockCurves
 morphogen.homogenization: ConductivityBounds
 morphogen.homogenization: CoupledProblem
 morphogen.homogenization: Coupling
@@ -2699,6 +2701,7 @@ morphogen.homogenization: apparent_shear_modulus
 morphogen.homogenization: band_structure
 morphogen.homogenization: beam_stiffness
 morphogen.homogenization: bloch_attenuation
+morphogen.homogenization: block_curves
 morphogen.homogenization: boundary_condition
 morphogen.homogenization: bounds
 morphogen.homogenization: brillouin_path
@@ -2712,6 +2715,7 @@ morphogen.homogenization: crush_measures
 morphogen.homogenization: dynamic_density
 morphogen.homogenization: electromagnetic_band_structure
 morphogen.homogenization: energy_absorption
+morphogen.homogenization: equal_compression
 morphogen.homogenization: equivalent_fluid
 morphogen.homogenization: fatigue
 morphogen.homogenization: fit_hyperelasticity
@@ -2737,6 +2741,7 @@ morphogen.homogenization: panel_collapse
 morphogen.homogenization: panel_deflection
 morphogen.homogenization: panel_frequencies
 morphogen.homogenization: panel_orders
+morphogen.homogenization: parallel_curve
 morphogen.homogenization: patch_capacitance
 morphogen.homogenization: patched_beam
 morphogen.homogenization: path_beremin
@@ -2778,12 +2783,14 @@ morphogen.homogenization.absorption.EnergyAbsorption(strain, stress, energy, eff
 morphogen.homogenization.absorption.EnergyAbsorption.absorbed
 morphogen.homogenization.absorption.EnergyAbsorption.absorbed_per_mass
 morphogen.homogenization.absorption.EnergyAbsorption.absorbed_to_densification
+morphogen.homogenization.absorption.EnergyAbsorption.absorbed_up_to(self, compression)
 morphogen.homogenization.absorption.EnergyAbsorption.largest_efficiency
 morphogen.homogenization.absorption.EnergyAbsorption.rows(self)
 morphogen.homogenization.absorption.EnergyAbsorption.values(self)
 morphogen.homogenization.absorption.PLATEAU
 morphogen.homogenization.absorption.PLATEAU_END
 morphogen.homogenization.absorption.energy_absorption(strain, stress, *, window=(0.2, 0.4), density=None)
+morphogen.homogenization.absorption.equal_compression(curves, compression=None)
 morphogen.homogenization.acoustics.Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0)
 morphogen.homogenization.acoustics.Fluid.impedance
 morphogen.homogenization.acoustics.Fluid.sound_speed
@@ -3002,6 +3009,13 @@ morphogen.homogenization.bloch.plate_band_structure(sample, materials, path=None
 morphogen.homogenization.bloch.scalar_band_structure(sample, stiffness, mass, path=('G', 'X', 'M', 'G', 'R'), *, bands=8, points=12, order=2, phases=None)
 morphogen.homogenization.bloch.voxel_tet_mesh(image, phases=None)
 morphogen.homogenization.bloch.wave_coefficients(waves, materials)
+morphogen.homogenization.block_crushing.BlockCurve(strain, stress, density=None)
+morphogen.homogenization.block_crushing.BlockCurve.absorption(self, window=None)
+morphogen.homogenization.block_crushing.BlockCurves(columns, layers, shares)
+morphogen.homogenization.block_crushing.BlockCurves.energies(self, compression)
+morphogen.homogenization.block_crushing.BlockCurves.interaction(self, strain, stress, compression)
+morphogen.homogenization.block_crushing.block_curves(cells, curves, *, axis=2, beyond='rigid')
+morphogen.homogenization.block_crushing.parallel_curve(columns, shares=None)
 morphogen.homogenization.bounds.bounds(fractions, materials)
 morphogen.homogenization.bounds.cubic_shear_bounds(c11, c12, c44)
 morphogen.homogenization.bounds.hashin_shtrikman_bulk(fractions, bulk, shear)
@@ -7539,6 +7553,8 @@ morphogen.models: BoxAggregates
 morphogen.models: BranchingNetwork
 morphogen.models: CauweStructure
 morphogen.models: CauweTessellation
+morphogen.models: CellArrangement
+morphogen.models: CellArrangementStructure
 morphogen.models: CellBooleanStructure
 morphogen.models: CellularAutomatonModel
 morphogen.models: Chocolate
@@ -7970,6 +7986,21 @@ morphogen.models.beads.TOLERANCE
 morphogen.models.beads.bead_area(width, height, rounding=1.0)
 morphogen.models.beads.bead_width(area, height, rounding=1.0)
 morphogen.models.beads.rounding_for_voids(voids, width, height)
+morphogen.models.blending.BlendedStructure(domain, parts, width, scale, levels=None, **kw)
+morphogen.models.blending.BlendedStructure.contains(self, points)
+morphogen.models.blending.BlendedStructure.grid_fields(self, grid)
+morphogen.models.blending.BlendedStructure.level_of(self, weights)
+morphogen.models.blending.BlendedStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.blending.BlendedStructure.level_set_at(self, points, reach=inf)
+morphogen.models.blending.BlendedStructure.lipschitz
+morphogen.models.blending.BlendedStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.blending.BlendedStructure.weights(self, points)
+morphogen.models.blending.JUNCTIONS
+morphogen.models.blending.blend_settings(parts, domain, scale, width, junction)
+morphogen.models.blending.check_blended(models, junction)
+morphogen.models.blending.median_scale(parts, domain)
+morphogen.models.blending.pair_levels(parts, scale, domain)
+morphogen.models.blending.realize(models, domain, seed)
 morphogen.models.boolean.BooleanCylinders(radius=Constant(value=1.0), length=Constant(value=10.0), orientation=Isotropic(), caps='flat', volume_fraction=None, intensity=None)
 morphogen.models.boolean.BooleanCylinders.covariance(self, h, direction=None)
 morphogen.models.boolean.BooleanCylinders.expected_count(self, domain)
@@ -8036,6 +8067,18 @@ morphogen.models.cauwe.CauweTessellation.section_spacing(self, h)
 morphogen.models.cauwe.CauweTessellation.spacing_on_lines(self, h)
 morphogen.models.cauwe.CauweTessellation.theory(self, domain=None)
 morphogen.models.cauwe.cauwe_planes(rng, lower, upper, surface_density, spacing, doublets=1.0, *, normals=None, axes=None, periodic=False, margin=0.0)
+morphogen.models.cell_arrangement.CellArrangement(models=(), cell_size=(1.0,), pattern='layers', axis=2, order=None, inner=None, map=None, width=0.1, scale=None, junction='density')
+morphogen.models.cell_arrangement.CellArrangement.cells(self, domain)
+morphogen.models.cell_arrangement.CellArrangement.generate(self, domain, seed=None)
+morphogen.models.cell_arrangement.CellArrangement.supports_periodic
+morphogen.models.cell_arrangement.CellArrangement.theory(self, domain=None)
+morphogen.models.cell_arrangement.CellArrangementStructure(domain, parts, cells, width, scale, levels=None, **kw)
+morphogen.models.cell_arrangement.CellArrangementStructure.cell_size
+morphogen.models.cell_arrangement.CellArrangementStructure.faces(self, axis)
+morphogen.models.cell_arrangement.CellArrangementStructure.shares
+morphogen.models.cell_arrangement.CellArrangementStructure.summary(self)
+morphogen.models.cell_arrangement.CellArrangementStructure.weights(self, points)
+morphogen.models.cell_arrangement.PATTERNS
 morphogen.models.chocolate.AIR
 morphogen.models.chocolate.CHOCOLATE
 morphogen.models.chocolate.CHOCOLATE_SECTION
@@ -8935,18 +8978,14 @@ morphogen.models.honeycomb.WoodRays(boundary, z, u, cells, width, height, cell_l
 morphogen.models.honeycomb.WoodRays.cell_distance(self, ray, u, rel, across)
 morphogen.models.honeycomb.WoodRays.locate(self, boundary, z)
 morphogen.models.honeycomb.WoodRays.to_dict(self)
-morphogen.models.hybrid.Hybrid(models=(), transition='linear', axis=2, position=None, radius=None, center=None, width=0.1, scale=None)
+morphogen.models.hybrid.Hybrid(models=(), transition='linear', axis=2, position=None, radius=None, center=None, width=0.1, scale=None, junction='density')
 morphogen.models.hybrid.Hybrid.generate(self, domain, seed=None)
 morphogen.models.hybrid.Hybrid.theory(self, domain=None)
-morphogen.models.hybrid.HybridStructure(domain, parts, transition, axis, position, radius, center, width, scale, **kw)
-morphogen.models.hybrid.HybridStructure.contains(self, points)
-morphogen.models.hybrid.HybridStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
-morphogen.models.hybrid.HybridStructure.level_set_at(self, points, reach=inf)
-morphogen.models.hybrid.HybridStructure.lipschitz
+morphogen.models.hybrid.HybridStructure(domain, parts, transition, axis, position, radius, center, width, scale, levels=None, **kw)
 morphogen.models.hybrid.HybridStructure.signed_distance(self, points)
 morphogen.models.hybrid.HybridStructure.summary(self)
-morphogen.models.hybrid.HybridStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.hybrid.HybridStructure.weight(self, points)
+morphogen.models.hybrid.HybridStructure.weights(self, points)
 morphogen.models.hybrid.TRANSITIONS
 morphogen.models.image.EXAMPLE
 morphogen.models.image.ImageModel(file='example_image.npz', array=None, classes=2, thresholds=None, sigma=0.0, spacing=None, window='origin')
@@ -11162,6 +11201,7 @@ morphogen.morphology: Comparison
 morphogen.morphology: Curve
 morphogen.morphology: DiscUnion
 morphogen.morphology: Estimate
+morphogen.morphology: Junction
 morphogen.morphology: capacity
 morphogen.morphology: chords
 morphogen.morphology: compare_with_theory
@@ -11171,6 +11211,7 @@ morphogen.morphology: crossings
 morphogen.morphology: dilation
 morphogen.morphology: first_hits
 morphogen.morphology: isotropic_directions
+morphogen.morphology: junctions
 morphogen.morphology: minkowski_functionals
 morphogen.morphology: phase_function
 morphogen.morphology: phases_at
@@ -11255,6 +11296,11 @@ morphogen.morphology.identification.fit(name, desc)
 morphogen.morphology.identification.identify(image, phase=1, *, candidates=('boolean_spheres', 'boolean_spheres_lognormal', 'hardcore_spheres', 'gaussian_excursion', 'poisson_fibers', 'voronoi', 'poisson_mosaic'), realizations=None, calibration=2, seed=0, imaging=None)
 morphogen.morphology.identification.score(measured, predicted)
 morphogen.morphology.identification.spheres_from_sections(image, phase=1, *, bins=20, classes=None, hardcore=True, separate=True, min_radius=0.0)
+morphogen.morphology.junctions.Junction(models, across, reach, section, section_alone, density, density_mixed, joined, faces, voxel)
+morphogen.morphology.junctions.Junction.to_dict(self)
+morphogen.morphology.junctions.TRANSITION
+morphogen.morphology.junctions.junction_columns(micro)
+morphogen.morphology.junctions.junctions(micro, *, voxel_size=None)
 morphogen.morphology.measures.Chords(lengths, weights)
 morphogen.morphology.measures.Chords.distribution(self, sizes)
 morphogen.morphology.measures.Chords.mean
@@ -11988,6 +12034,7 @@ morphogen.printing: list_processes
 morphogen.printing: literature
 morphogen.printing: load_processes
 morphogen.printing: make_printable
+morphogen.printing: part_offset_for_density
 morphogen.printing: part_surface
 morphogen.printing: printability
 morphogen.printing: printed_solid
@@ -12013,6 +12060,7 @@ morphogen.printing.asbuilt.as_built_channel(radius, surface, *, angle=0.0, point
 morphogen.printing.asbuilt.as_built_part(part, surface, *, phase=1, shape=None, voxel_size=None, plate=None, seed=0, field='phase')
 morphogen.printing.asbuilt.compensated_channel(radius, surface, *, angle=0.0, points=720)
 morphogen.printing.asbuilt.displacement(surface, u)
+morphogen.printing.asbuilt.part_offset_for_density(part, surface, density, *, phase=1, shape=None, voxel_size=None, plate=None, seed=0, tol=0.001, steps=30)
 morphogen.printing.beads.printed_solid(path, *, domain=None, width=None, height=None, rounding=1.0, bonded_width=None, bonded_height=None, separate=False, filament=1.75)
 morphogen.printing.deposited_walls.COUPONS_316L
 morphogen.printing.deposited_walls.DepositedWall(thickness, layer, right, left, period=2, correlation=0.0)
@@ -14020,6 +14068,17 @@ morphogen.validation.sea_urchin.measures(image, *, conduction=False)
 morphogen.validation.sea_urchin.order(image, peaks)
 morphogen.validation.sea_urchin.sample(kind, seed, size=94, voxel=1.69, **layer)
 morphogen.validation.sea_urchin.window(path, start, size=94)
+morphogen.validation.steel_blocks.BLOCKS
+morphogen.validation.steel_blocks.Block(pattern, lattice, drawn, weighed, energy, plateau, strength, modulus)
+morphogen.validation.steel_blocks.Block.surplus
+morphogen.validation.steel_blocks.CELL
+morphogen.validation.steel_blocks.DENSITY
+morphogen.validation.steel_blocks.SHARES
+morphogen.validation.steel_blocks.STEEL
+morphogen.validation.steel_blocks.crush(density, compression=0.45, *, held=False, size=0.7, steel=None, monitor=None)
+morphogen.validation.steel_blocks.mixed(pattern, lattice, kind='weighed')
+morphogen.validation.steel_blocks.primitive(density, *, eighth=False)
+morphogen.validation.steel_blocks.printed_offset(density=None, *, shape=96, dross=True)
 morphogen.validation.steel_texture.CRYSTAL
 morphogen.validation.steel_texture.LEVELS
 morphogen.validation.steel_texture.PATHS

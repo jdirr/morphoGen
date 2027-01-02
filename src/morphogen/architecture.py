@@ -117,7 +117,7 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
             "materials", "behaviours", "crystal", "dislocations", "porous", "laws", "finite",
             "flow_stress", "thermoplastics", "mfront", "zmat", "identification", "ntfa", "tensors"),
         "loading paths": ("paths", "nonlinear", "fft_nonlinear", "filling", "absorption",
-            "crushing", "graded_crushing"),
+            "crushing", "graded_crushing", "block_crushing"),
         "bounds, mean fields and post-processing": (
             "bounds", "polycrystal", "texture_scatter", "polycrystal_yield", "localization",
             "unidirectional", "postprocess", "directional", "guaranteed"),

@@ -4,7 +4,8 @@ docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_wing_box.md,
 docs/case_alsi_foam.md, docs/case_electrodes.md, docs/case_ded_walls.md,
 docs/case_waam_walls.md, docs/case_pa12_lattices.md,
 docs/case_learned_paths.md, docs/case_printed_polycarbonate.md,
-docs/case_printed_concrete.md, docs/case_drop_tower.md, docs/case_printed_auxetics.md) stay correct:
+docs/case_printed_concrete.md, docs/case_drop_tower.md, docs/case_printed_auxetics.md,
+docs/case_steel_blocks.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes, and
 come to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one. The
@@ -46,6 +47,7 @@ PRINTED_PC = DOCS / "case_printed_polycarbonate.md"
 PRINTED_CONCRETE = DOCS / "case_printed_concrete.md"
 DROP_TOWER = DOCS / "case_drop_tower.md"
 PRINTED_AUXETICS = DOCS / "case_printed_auxetics.md"
+STEEL_BLOCKS = DOCS / "case_steel_blocks.md"
 #: The electrodes of the test of the case of the electrodes: a calendered and an uncalendered
 #: one of each material, those of its sections on the anisotropy and the resolution
 FOUR = ["1-UNCAL", "1-CAL", "6-UNCAL", "6-CAL"]
@@ -130,6 +132,13 @@ PAGES = {
         "SIZES[1], epochs=30": "SIZES[1], epochs=10",
     },
     PRINTED_PC: {"VOXELS = 128  # across a bead": "VOXELS = 64"},
+    STEEL_BLOCKS: {
+        "COMPRESSION = 0.45": "COMPRESSION = 0.1",
+        "SIZE = 0.7  # mm": "SIZE = 1.2  # mm",
+        "VOXELS = 64": "VOXELS = 24",
+        "shape=96": "shape=48",
+        "sb.printed_offset()": "sb.printed_offset(shape=48)",
+    },
     PRINTED_CONCRETE: {
         '"pixels": 40, "width": 0.0625': '"pixels": 20, "width": 0.125',
         "for strip in (0.05, 0.2):": "for strip in (0.2,):",
@@ -741,3 +750,30 @@ def test_pa12_lattices_case_snippets(tmp_path, monkeypatch):
     assert np.abs(ns["oblique"] - np.array(list(cells.values())) / 85.15).max() < 0.2
     assert ns["lattice"] == pytest.approx(47.95, rel=0.06)
     assert (tmp_path / "pa12_lattices_size.png").is_file()
+
+
+@pytest.mark.slow
+def test_steel_blocks_case_snippets(tmp_path, monkeypatch):
+    """The blocks of printed steel: two layered blocks a tenth heavier than their parts; an
+    offset of about 50 µm for the mass weighed; the crush at the density weighed near the stress
+    measured, that at the density drawn far below; the sheet held on its sides nearly twice as
+    strong, and the three columns within 6 % of their parts with it; the cores of B and C read
+    to a larger compression than the uniform blocks."""
+    ns = _run(STEEL_BLOCKS, tmp_path, monkeypatch)
+    sb = ns["sb"]
+    heavier = {k: b.weighed / sb.mixed(*k) for k, b in sb.BLOCKS.items() if k[0] != "uniform"}
+    assert [k for k, r in heavier.items() if r > 1.09] == [("layers", "B"), ("layers", "C")]
+    assert ns["offset"] == pytest.approx(0.05, abs=0.006)
+    assert ns["as_scanned"] == pytest.approx(0.214, abs=0.004)
+    stress = {name: ns["mean"](curve) for name, curve in ns["curves"].items()}
+    assert 0.8 < stress["as weighed"] / ns["sheet"].plateau < 1.0
+    assert stress["as drawn"] / ns["sheet"].plateau < 0.65
+    assert 1.6 < ns["gain"] < 2.1
+    for (pattern, _), (free, held, measured) in ns["rows"].items():
+        if pattern == "column":
+            assert measured / free > 1.15 and measured / held == pytest.approx(1.04, abs=0.03)
+        if pattern == "layers":
+            assert free == ns["sheet"].plateau and 1.6 * free < measured < held
+    assert ns["modulus"] > 5.0 * ns["sheet"].modulus
+    for name in ("crush", "mixed"):
+        assert (tmp_path / f"steel_blocks_{name}.png").is_file(), name
