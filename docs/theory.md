@@ -45799,10 +45799,37 @@ filtered density and $t$ the level of the design, is close to a distance to its 
 voxel keeps its side: the value at its centre is set between 0.35 and 0.7 of a voxel, positive in the
 solid and negative in the void, and interpolated. The boundary then passes between a third and two
 thirds of the way from one centre to the next, and a web of one voxel stays a web. The level is
-chosen to keep the volume of the design. The zones are cut in or added with their own shapes,
-planes, cylinders and solids of a CAD file. The mesh of 10-node tetrahedra follows the surface and
-its sharp edges, with elements down to half a voxel, and §200 and §445 solve it: other elements,
-another geometry and another solver than those of the design.
+chosen to keep the volume of the design, and moved by 0.175 voxel at most: every voxel stays on its
+side, even where the bores are much smaller or larger than their voxels. The zones are cut in or
+added with their own shapes, planes, cylinders and solids of a CAD file. The mesh of 10-node
+tetrahedra follows the surface and its sharp edges, with elements down to half a voxel (without MMG,
+by isosurface stuffing, §348, all of one voxel), and §200 and §445 solve it: other elements, another
+geometry and another solver than those of the design. These voxels are measured by their shortest
+edge; that of a plate of one layer through its thickness does not count. On plates of 10 mm designed
+on one layer of voxels of 1 mm, the mean edge, 2.15 mm, gave elements that cut the webs: bodies of
+84 to 91 % of the material of their designs, and 99.9 to 100.3 % with the edge of 1 mm. A design may
+have several pieces, each held by the supports: its body has them all, and leaves out the crumbs
+that a level can leave beside them, which nothing holds.
+
+A condition acts on the triangles of this mesh that draw the faces of the voxels on which it acts. A
+triangle draws the face whose centre and normal are the nearest to its own, less than 0.75 voxel
+away; a patch smaller than a triangle takes the nearest one. On the surface of a zone in front of a
+void one, it draws the nearest of those that this void leaves, whichever their distance: in voxels
+of 1 × 1 × 3 mm, half the wall of a bore of radius 2 mm between two layers is farther away than
+that. A plane patch cut by a box or a sphere ends between two rows of triangles: the value of a load
+per area is then divided by the ratio of the areas, which gives the body the total of the voxels. On
+a bore or another curved zone, the load acts on the true area, and a warning says when the areas
+projected along the three axes differ by more than 5 %: on its voxels, a bore of radius 2.6 is 6
+voxels wide, and the body has 0.87 times their projected area. A condition by a `normal` takes the
+triangles by their own, where the voxels only have six. With the triangles wholly inside the box, as
+on a CAD part, a traction on 6 × 6 voxels at the end of a cantilever had 34 % of its total on the
+mesh of MMG and 44 % on that of the stuffing, with elements of 2 voxels.
+
+The name of a solid zone takes its faces by its own shape: those that have the zone just behind
+them, up to half a voxel, on the box, in a void zone or under a thinner cover of the design. A pad
+of radius 3 voxels flush with the top of its box has 28.2 mm² by its name on the mesh of MMG and
+28.0 on that of the stuffing, for $9\pi = 28.3$; its voxels have 32. A support whose zone the design
+does not reach is left out of its body, with a warning.
 
 **The CAD body** (`optimization.solid_parts.cad`). A solid of plane triangles has no bore that a CAD
 program, or a checker, could recognize. The smooth body is therefore made as a rough part first, a
@@ -45837,9 +45864,9 @@ The compliances are in units of $F^2/(E\,h)$, $h$ the thickness. The radius of 3
 than that of 1.5: the problem has many local optima, and a larger radius passes some of them.
 
 The bracket has its first frequency at 500.3 Hz on its voxels of 1.2 mm; its smooth body, on
-44,000 nodes, at 499.8 Hz for 12.76 g. They do not always agree so well: the example of the design
-guide falls from 367 to 355 Hz, on voxels of 2 mm. A limit deserves a margin, and the smooth body a
-check.
+45,000 nodes, at 499.6 Hz for 12.76 g. They do not always agree so well: the example of the design
+guide goes from 370 to 383 Hz, on voxels of 2 mm where the bore of 6 mm that holds it is a square of
+4 mm. A limit deserves a margin, and the smooth body a check.
 
 **What it does not say.**
 

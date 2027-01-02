@@ -1128,6 +1128,25 @@ def two_bars(length=1.0):
     return whole(SolidPartOptimization(part, limits={"volume_fraction": 0.9}))
 
 
+@pytest.mark.parametrize("mesher", ["mmg", "stuffing"])
+def test_the_body_of_a_design_in_two_pieces_has_both(tmp_path, mesher, caplog):
+    from morphogen.io.meshes import read_stl
+    from morphogen.mesh.conforming import has_mmg
+
+    if mesher == "mmg" and not has_mmg():
+        pytest.skip("MMG")
+    design = two_bars()
+    mesh = design.body.mesh(2.0, mesher=mesher)
+    checked = design.body.check(mesh=mesh)
+    assert checked["mass"] == pytest.approx((12 + 9) * 6 * 2.7e-9)
+    # the work of a traction t at the end of a bar: t^2 A H / E
+    assert checked["compliances"] == pytest.approx(
+        {"left": 50**2 * 12 * 6 / 70e3, "right": 50**2 * 9 * 6 / 70e3})  # fmt: skip
+    assert read_stl(design.body.write(tmp_path / "bars.stl", mesh=mesh)).volume() == pytest.approx(
+        (12 + 9) * 6)  # fmt: skip
+    assert not caplog.records
+
+
 def test_the_cad_body_of_a_design_in_two_pieces_has_both(tmp_path, caplog):
     pytest.importorskip("gmsh")
     from morphogen.io.cad import read_cad
@@ -1237,6 +1256,27 @@ def test_the_files_of_a_design_with_a_closed_cavity_keep_it(tmp_path, caplog):
     assert "left out" not in caplog.text
 
 
+@pytest.mark.parametrize("voxels, told", [((1, 1, 1), False), ((2, 3, 3), True)])
+def test_what_no_support_holds_is_left_out_of_the_body(voxels, told, caplog):
+    """A blob that a level leaves apart from the design, told when it is more than a voxel."""
+    from morphogen.optimization.solid_parts.cad import Blank
+
+    part = SolidPart((12, 5, 5), (12, 5, 5), [
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "force", "plane": {"z": "max"}, "box": [[0, 0, 5], [4, 5, 5]], "value": [0, 0, 1]},
+    ], young=1.0, poisson=0.3)  # fmt: skip
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 0.9}))
+    design.layout = part.centres()[..., 0] < 5
+    design.filtered = design.layout.astype(float)
+    blob = tuple(slice(first, first + n) for first, n in zip((8, 1, 1), voxels, strict=True))
+    design.body._field[blob] = 0.7
+    surfaces = [design.body.mesh(1.0, mesher="stuffing").body.surface,
+                Blank(design.body, 0.1).surface(1.0, "stuffing")]  # fmt: skip
+    assert max(s.vertices[:, 0].max() for s in surfaces) < 6.5
+    assert surfaces[0].volume() == pytest.approx(5**3, rel=1e-2)
+    assert ("of the body of the design, apart from the rest, is left out" in caplog.text) == told
+
+
 @pytest.fixture(params=["mmg", "stuffing"])
 def mesher(request):
     from morphogen.mesh.conforming import has_mmg
@@ -1314,6 +1354,138 @@ def test_the_members_of_one_voxel_are_whole_in_the_cad_body(tmp_path, mesher):
     body = read_cad(write_design(design, tmp_path / "a.step", mesher=mesher), unit="millimeter")
     assert len(body.solids) == 1
     assert body.volume == pytest.approx(volume, rel=0.1)
+
+
+@pytest.mark.parametrize("patch, area", [
+    ({"box": [[12, 3, 3], [12, 5, 5]]}, 4),  # smaller than an element
+    ({"plane": {"x": "max"}, "box": [[11, 1, 1], [13, 7, 7]]}, 36),
+    ({"sphere": {"center": [12, 4, 4], "radius": 2.9}}, 16),
+])  # fmt: skip
+def test_a_load_per_area_has_the_same_total_on_the_body(patch, area, mesher):
+    clamp = {"type": "fixed", "plane": {"x": "min"}}
+    part = SolidPart((12, 8, 8), (12, 8, 8), [clamp], young=1.0, poisson=0.3, cases={
+        "down": [{"type": "traction", **patch, "value": [0, 0, -2]}],
+        "along": [{"type": "pressure", **patch, "value": 3}]})  # fmt: skip
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0}))
+    mesh = design.body.mesh(mesher=mesher)
+    for case, total in (("down", [0, 0, -2 * area]), ("along", [-3 * area, 0, 0])):
+        loads = design.body.problem(case, mesh=mesh).load_vector()[0].reshape(-1, 3)
+        assert loads.sum(axis=0) == pytest.approx(total)
+        middle = np.abs(loads).sum(axis=1) @ mesh.mesh.nodes / np.abs(loads).sum()
+        assert middle == pytest.approx([12, 4, 4], abs=0.5)
+    compliances = design.body.check(mesh=mesh)["compliances"]
+    assert compliances["down"] == pytest.approx(design.compliances["down"], rel=0.1)
+
+
+def test_a_patch_smaller_than_a_triangle_acts_on_the_nearest_one(mesher):
+    """One voxel of the end of a beam, on elements of three."""
+    part = SolidPart((12, 8, 8), (12, 8, 8), [
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "traction", "box": [[12, 3, 5], [12, 4, 6]], "value": [0, 0, -2]},
+    ], young=1.0, poisson=0.3)  # fmt: skip
+    body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
+    mesh = body.mesh(3.0, mesher=mesher)
+    loads = body.problem(part.case_names[0], mesh=mesh).load_vector()[0].reshape(-1, 3)
+    assert loads.sum(axis=0) == pytest.approx([0, 0, -2])
+    middle = np.abs(loads).sum(axis=1) @ mesh.mesh.nodes / np.abs(loads).sum()
+    assert middle == pytest.approx([12, 3.5, 5.5], abs=1.5)
+
+
+def test_a_pressure_on_a_bore_acts_on_its_true_area(mesher, caplog):
+    """On a bore of radius 2.6, 6 voxels wide, and on 60 degrees of it on each side of an axis."""
+    bore = {"type": "void", "name": "bore"}
+    bore["cylinder"] = {"center": [6, 6, 0], "axis": "z", "radius": 2.6}
+    load = {"type": "pressure", "names": ["bore"], "value": 2.0}
+    part = SolidPart((12, 12, 4), (12, 12, 4), [
+        {"type": "fixed", "plane": {"x": "min"}},
+    ], young=1.0, poisson=0.3, zones=[bore], cases={
+        "whole": [load], "side": [{**load, "normal": [-1, 0, 0], "angle": 60}]})  # fmt: skip
+    body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
+    mesh = body.mesh(mesher=mesher)
+    loads = body.problem("whole", mesh=mesh).load_vector()[0].reshape(-1, 3)
+    said = [r.getMessage() for r in caplog.records if "times the area" in r.getMessage()]
+    assert len(said) == 1 and said[0].startswith("pressure_1 (names ['bore']): ")
+    ratio = float(re.search(r"have ([\d.]+) times", said[0])[1])
+    assert ratio == pytest.approx(5.2 / 6, abs=0.02)
+    away = mesh.mesh.nodes[:, :2] - 6
+    away /= np.linalg.norm(away, axis=1, keepdims=True)
+    assert np.sum(loads[:, :2] * away) == pytest.approx(2.0 * 2 * np.pi * 2.6 * 4, rel=0.03)
+    loads = body.problem("side", mesh=mesh).load_vector()[0].reshape(-1, 3)
+    wide = 2 * 2.6 * np.sin(np.pi / 3)
+    assert loads.sum(axis=0) == pytest.approx([2.0 * wide * 4, 0, 0], abs=0.05 * 2.0 * wide * 4)
+
+
+@pytest.mark.parametrize("shape, zone, exact, error", [
+    # the top of a block slopes by 1 over its length of 10: p times its projection
+    ((10, 4, 5), {"beyond": {"point": [0, 0, 5], "normal": [1, 0, 10]}}, 10 * 4, 1e-9),
+    # a round bar in its box: p times its side
+    ((6, 12, 12), {"cylinder": {"center": [0, 6, 6], "axis": "x", "radius": 20, "inner": 6}},
+     2 * np.pi * 6 * 6, 0.01),
+], ids=["slope", "bar"])  # fmt: skip
+def test_a_pressure_acts_up_to_the_sides_of_the_box(shape, zone, exact, error, mesher, caplog):
+    """A zone less than half a voxel from the side of the box has no voxel there."""
+    part = SolidPart(shape, shape, [{"type": "fixed", "plane": {"x": "min"}}], young=1.0,
+                     poisson=0.3, zones=[{"type": "void", "name": "cut", **zone}],
+                     cases={"p": [{"type": "pressure", "names": ["cut"], "value": 1}]})  # fmt: skip
+    body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
+    mesh = body.mesh(mesher=mesher)
+    for nodes, loads in (
+        (part.nodes, part.forces[..., 0]),
+        (mesh.mesh.nodes, body.problem("p", mesh=mesh).load_vector()[0]),
+    ):
+        loads = loads.reshape(-1, 3)
+        if "beyond" in zone:
+            total = -loads[:, 2].sum()
+        else:
+            away = nodes[:, 1:] - 6
+            far = np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-9)
+            total = -np.sum(loads[:, 1:] * away / far)
+        assert total == pytest.approx(exact, rel=error)
+    # a traction on it: its true area in the voxels too
+    where = dataclasses.replace(part.cases["p"][0], kind="traction", value=np.array([1.0, 0, 0]))
+    area = part._drawn_areas(part._selected(where)).sum()
+    assert area == pytest.approx(exact * (np.sqrt(1.01) if "beyond" in zone else 1), rel=0.01)
+    assert not caplog.records
+
+
+@pytest.mark.parametrize("height, layers, radius", [(18, 6, 2.0), (10, 1, 3.0)])
+def test_the_whole_wall_of_a_bore_in_long_voxels_bears_its_load(height, layers, radius, mesher):
+    # between two layers of 3 mm the wall is a voxel away from those that it leaves, and more in
+    # the edge of a plate of one layer, which the bore cuts in two
+    bore = {"center": [0, 8, height / 2], "axis": "x", "radius": radius}
+    part = SolidPart(
+        (8, 16, height), (8, 16, layers), [{"type": "fixed", "names": ["bore"]}],
+        young=1.0, poisson=0.3, zones=[{"type": "void", "name": "bore", "cylinder": bore}],
+        cases={"p": [{"type": "pressure", "names": ["bore"], "value": 1},
+                     {"type": "force", "plane": {"x": "max"}, "value": [1, 0, 0]}]},
+    )  # fmt: skip
+    body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
+    mesh = body.mesh(mesher=mesher)
+    problem = body.problem("p", mesh=mesh)
+    away = mesh.mesh.nodes[:, 1:] - [8, height / 2]
+    away /= np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-9)
+    total = np.sum(problem.load_vector()[0].reshape(-1, 3)[:, 1:] * away)
+    assert total == pytest.approx(2 * np.pi * radius * 8, rel=0.02)
+    held, loaded = (c.where.triangles(mesh) for c in problem.conditions if c.where.names)
+    assert np.array_equal(held, loaded)
+
+
+def test_the_name_of_a_pin_in_a_plate_of_one_layer_takes_its_side(mesher):
+    # half a voxel, 10 mm, behind the top of the pin is out of it
+    pin = {"center": [0, 10, 10], "axis": "x", "radius": 4}
+    part = SolidPart((8, 20, 20), (8, 20, 1), [{"type": "fixed", "plane": {"x": "min"}}],
+                     young=1.0, poisson=0.3,
+                     zones=[{"type": "void", "cylinder": {**pin, "radius": 8, "from": 2}},
+                            {"type": "solid", "name": "pin", "cylinder": pin}],
+                     cases={"p": [{"type": "pressure", "names": ["pin"], "value": 1}]})  # fmt: skip
+    body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
+    mesh = body.mesh(mesher=mesher)
+    (taken,) = (c.where.triangles(mesh) for c in body.problem("p", mesh=mesh).conditions[1:])
+    x = mesh.mesh.nodes[mesh.faces[:, :3]] - [0, 10, 10]
+    side = np.all(np.abs(np.hypot(x[..., 1], x[..., 2]) - 4) < 0.2, axis=1)
+    areas = 0.5 * np.linalg.norm(np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0]), axis=1)
+    assert areas[side & taken].sum() == pytest.approx(2 * np.pi * 4 * 6, rel=0.05)
+    assert areas[side & ~taken].sum() < 0.05 * 2 * np.pi * 4 * 6
 
 
 def test_the_mesh_of_a_design_that_fills_its_box():

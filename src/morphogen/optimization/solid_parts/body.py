@@ -15,21 +15,27 @@ again.
 
 **The mesh** (:meth:`DesignBody.mesh`), of 10-node tetrahedra, follows this function and the sharp
 edges where the zones meet the design and one another (:func:`morphogen.mesh.conforming.
-conforming_mesh`, with MMG), its smallest elements half a voxel, whatever the largest: coarser
-ones would drill holes in the webs of a single voxel. Without MMG, it is that of the isosurface
-stuffing (:mod:`morphogen.mesh.stuffing`), which cuts the sharp edges at the size of its elements:
-a short bore then loses a part of its height, and the masses that hang on it seem more loosely held
-than they are. The faces of the zones keep their names, by which the conditions select them.
+conforming_mesh`, with MMG), its smallest elements half a voxel, whatever the largest: coarser ones
+would drill holes in the webs of a single voxel. Without MMG, it is that of the isosurface stuffing
+(:mod:`morphogen.mesh.stuffing`), whose elements all have one size, a voxel by default: twice as
+large, they lose the webs of a single voxel. It cuts the sharp edges at this size, and a condition
+by a ``normal`` misses the slanted triangles along them: 42 % of the floor of a seat one voxel deep
+and two wide. A voxel is measured by its shortest edge, without the thickness of a plate of one
+layer (:attr:`SolidPart.edges`). The mesh has every piece of the design that the supports hold. The
+faces of the zones keep their names; a solid zone gives its name to its faces on the box as well,
+and to those of the design that cover it by less than half a voxel.
 
 **The check** (:meth:`DesignBody.check`) solves the cases and the modes on this mesh
 (:mod:`morphogen.structures`): other elements, another geometry and another solver than those of the
-optimization.
+optimization. Each condition acts on the triangles that draw the faces of the voxels on which it
+acts: those that are wholly inside a box are too few when they are as large as its patch.
 """
 
 from __future__ import annotations
 
 import itertools
 import logging
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from pathlib import Path
 
@@ -38,6 +44,7 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 
 from morphogen.models.base import Microstructure
+from morphogen.structures.conditions import Selection
 
 __all__ = ["DesignBody"]
 
@@ -46,6 +53,16 @@ log = logging.getLogger("morphogen")
 #: The least and the largest distance of the centre of a voxel to the boundary of the design, in
 #: voxels, as the shape sees it
 NEAR = (0.35, 0.7)
+
+
+@dataclass(frozen=True)
+class _Drawn(Selection):
+    """A selection of the faces of a part, with those that it takes on the mesh of a body."""
+
+    mask: np.ndarray | None = field(default=None, repr=False, compare=False)
+
+    def _faces(self, cad) -> np.ndarray:
+        return self.mask
 
 
 class DesignBody(Microstructure):
@@ -135,6 +152,13 @@ class DesignBody(Microstructure):
         if not sides:  # it holds the whole box
             return np.full(len(points), -np.inf)
         return np.max([f(points) for f in sides.values()], axis=0)
+
+    def _last(self, points) -> np.ndarray:
+        """The zone that decides at each point, the last that holds it (-1: none)."""
+        out = np.full(len(points), -1)
+        for k, sides in self._shapes:
+            out[self._zone(sides, points) <= 0.0] = k
+        return out
 
     def _own(self, points) -> np.ndarray:
         """The function of the design away from the zones."""
@@ -231,6 +255,8 @@ class DesignBody(Microstructure):
         element, side = np.nonzero(mesh._free_mask())
         faces = mesh.free_faces()
         ids = self._owners(mesh, faces[:, :3], size)
+        seen, behind, *_ = self._seen(mesh.nodes, faces[:, :3], ids)
+        ids = np.where((ids == 0) & (seen >= 0), behind + 1, ids)
         used, corners = np.unique(faces[:, :3], return_inverse=True)
         triangles = corners.reshape(-1, 3)
         points = mesh.nodes[used]
@@ -251,29 +277,57 @@ class DesignBody(Microstructure):
         dropped, with a warning when they are more than a voxel."""
         import dataclasses
 
-        import scipy.sparse as sp
-        from scipy.sparse.csgraph import connected_components
+        from morphogen.kernels.meshes import surface_parity
 
-        e = mesh.elements
-        rows = np.repeat(np.arange(len(e)), 4)
-        incidence = sp.csr_matrix((np.ones(rows.size), (rows, e[:, :4].ravel())),
-                                  shape=(len(e), len(mesh.nodes)))  # fmt: skip
-        count, label = connected_components(incidence @ incidence.T, directed=False)
-        phase = np.zeros(len(e), dtype=np.asarray(mesh.phase).dtype)
-        if count == 1:
-            return dataclasses.replace(mesh, phase=phase)
-        kept = label == np.argmax(np.bincount(label, np.abs(mesh.volumes())))
-        used, elements = np.unique(e[kept], return_inverse=True)
-        elements = elements.reshape(-1, e.shape[1])
-        faces = {}
-        if mesh.faces is not None:
-            number = np.full(len(mesh.nodes), -1, dtype=np.int64)
-            number[used] = np.arange(len(used))
-            moved = number[mesh.faces]
-            there = (moved >= 0).all(axis=1)
-            faces = {"faces": moved[there], "face_leaves": mesh.face_leaves[there]}
-        return dataclasses.replace(mesh, nodes=mesh.nodes[used], elements=elements,
-                                   phase=phase[kept], sharp=None, **faces)  # fmt: skip
+        label, count = mesh.components()
+        if count > 1:
+            part, layout = self.part, self.design.layout
+            places = (mesh.nodes - np.asarray(part.origin)) / np.asarray(part.spacing) - 0.5
+            faces, own = mesh.free_faces()[:, :3], label[np.nonzero(mesh._free_mask())[0]]
+            inside = [surface_parity(places, faces[own == k], part.shape) for k in range(count)]
+            held = np.array([part.joined(layout & (voxels > 0)).any() for voxels in inside])
+            volumes = np.bincount(label, np.abs(mesh.volumes()))
+            kept = held if held.any() else volumes == volumes.max()
+            lost = float(volumes[~kept].sum())
+            if lost > part.voxel:
+                log.warning("%.2g %% of the body of the design, apart from the rest, is left out: "
+                            "no support holds it", 100.0 * lost / volumes.sum())  # fmt: skip
+            mesh = mesh.select(kept[label])
+        return dataclasses.replace(mesh, phase=np.zeros(mesh.n_elements, dtype=np.int64))
+
+    def _seen(self, nodes, faces, ids) -> tuple:
+        """What each face of the surface of a mesh of the body draws: the face of the voxels of the
+        part that is the nearest and looks the same way, less than a voxel away, and in its plane on
+        a side of the box (-1: none, the design ends there); and the solid zone behind it, up to
+        half a voxel, by its own shape (-1: none). Then the views from which they are found, a
+        centre in voxels and a normal: those of these faces and those of the voxels. A face on the
+        surface of a zone (``ids``, from 1; 0: none) in front of a void one always draws the nearest
+        of those that this void leaves: the wall of a bore may be far from them, in voxels longer
+        than wide."""
+        part, spacing = self.part, np.asarray(self.part.spacing)
+        x = nodes[faces] / spacing
+        n = np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0])
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-300)
+        x = x.mean(axis=1)
+        views = np.hstack([x, n])
+        voxels = np.hstack([part.nodes[part.faces].mean(axis=1) / spacing, part._normals])
+        side = part._sides() & (part._behind < 0)
+        seen = cKDTree(voxels).query(views)[1]
+        away, normals = x - voxels[seen, :3], part._normals[seen]
+        ahead = np.abs(np.einsum("ij,ij->i", away, normals))
+        there = (np.abs(away).max(axis=1) < 0.75) & (np.einsum("ij,ij->i", n, normals) > 0.3)
+        there &= (ahead < 1e-4) | ~side[seen]
+        step = n / spacing
+        step *= 0.25 * part.edges[0] / np.linalg.norm(step, axis=1, keepdims=True)
+        solid = np.array([*(z.material for z in part.zones), False])
+        under, half, front = (self._last(p) for p in (x * spacing - step, (x - 0.5 * n) * spacing,
+                                                      x * spacing + step))  # fmt: skip
+        behind = np.where(solid[under], under, np.where(solid[half], half, -1))
+        for k in np.flatnonzero(~solid[:-1]):
+            own, at = np.flatnonzero(part._behind == k), (ids > 0) & (front == k)
+            if own.size and at.any():
+                seen[at], there[at] = own[cKDTree(voxels[own]).query(views[at])[1]], True
+        return np.where(there, seen, -1), behind, views, voxels
 
     def _owners(self, mesh, faces, size: float) -> np.ndarray:
         """The zone of each boundary face, from 1 (0: the design, or the box): the leaf of the
@@ -301,6 +355,60 @@ class DesignBody(Microstructure):
 
     # -- the check ---------------------------------------------------------------------------
 
+    def _placed(self, mesh, conditions) -> list:
+        """Some conditions of the part with the faces that they take on a mesh of the body
+        (:meth:`_taken`). A load per area keeps its total on a patch that a box or a sphere cuts in
+        plane faces. What would hold the part where the design has no material is left out."""
+        from morphogen.structures.problem import face_integrals
+
+        part, out = self.part, []
+        drawn = self._seen(mesh.mesh.nodes, mesh.faces[:, :3], mesh.face_ids)
+        for c in conditions:
+            if c.where is None:
+                out.append(c)
+                continue
+            mask, label = self._taken(c, mesh, *drawn), f"{c.label} ({c.where.describe()})"
+            if not mask.any():
+                if c.kind != "fixed":
+                    raise ValueError(f"{label}: the body has no material where it acts")
+                log.warning("%s does not hold the body, which has no material there", label)
+                continue
+            if c.kind in ("pressure", "traction"):
+                on, areas = part._selected(c), face_integrals(mesh.mesh.nodes, mesh.faces[mask])[1]
+                ratio = float(np.abs(areas).sum() / part._areas[on].sum())  # of their projections
+                if (c.where.box or c.where.sphere) and not np.ptp(part._normals[on], axis=0).any():
+                    c = replace(c, value=np.divide(c.value, ratio))
+                elif abs(ratio - 1.0) > 0.05:
+                    log.warning("%s: projected along the axes, its faces on the body have %.2f "
+                                "times the area of those of the voxels", label, ratio)  # fmt: skip
+            out.append(replace(c, where=_Drawn(**vars(c.where), mask=mask)))
+        return out
+
+    def _taken(self, c, mesh, seen, behind, views, voxels) -> np.ndarray:
+        """Which faces of a mesh of the body a condition takes, from what they draw (:meth:`_seen`):
+        those that draw the faces of the voxels on which it acts, by their own normals and by the
+        true shapes of the solid zones that it names, or those that hold a patch smaller than they
+        are; none where the design has no material."""
+        part, near = self.part, np.flatnonzero(seen >= 0)
+        mask = np.zeros(len(seen), dtype=bool)
+        there = part._selected(c) & self.design.layout[tuple(part.face_cells.T)]
+        if not there.any() or not near.size:
+            return mask
+        others = replace(c, where=replace(c.where, names=None, normal=None))
+        mask[near] = part._selected(others)[seen[near]]
+        if c.where.names is not None:
+            own = [k for k, z in enumerate(part.zones) if z.name in c.where.names]
+            mask &= np.isin(part._behind[seen], own) | np.isin(behind, own)
+        if c.where.normal is not None:
+            n = views[:, 3:] / part.spacing
+            least = np.cos(np.radians(c.where.angle)) * np.linalg.norm(c.where.normal)
+            mask &= n @ c.where.normal >= least * np.linalg.norm(n, axis=1)
+        if not mask.any():
+            gap, k = cKDTree(views[near]).query(voxels[there])
+            corners = mesh.mesh.nodes[mesh.faces[near[k], :3]] / part.spacing
+            mask[near[k][gap < np.ptp(corners, axis=1).max(axis=1)]] = True
+        return mask
+
     def problem(self, case: str | None = None, *, size: float | None = None, order: int = 2,
                 mesh=None):  # fmt: skip
         """The :class:`~morphogen.structures.problem.StructuralProblem` of a case (without its
@@ -313,7 +421,7 @@ class DesignBody(Microstructure):
         mesh = self.mesh(size, order) if mesh is None else mesh
         solid = EffectiveMaterial.isotropic(part.young, part.poisson, density=part.density or None)
         lasting = [c for c in part.conditions if c.kind in ("fixed", "mass")]
-        return StructuralProblem(mesh, solid, [*lasting, *self._loads(case)])
+        return StructuralProblem(mesh, solid, self._placed(mesh, [*lasting, *self._loads(case)]))
 
     def _loads(self, case: str | None) -> list:
         """The loads of a case: its own, and those that act in all of them."""
@@ -363,8 +471,9 @@ class DesignBody(Microstructure):
         counted = cKDTree(held).query(nodes)[0] > optimization.apart
         free = np.flatnonzero(np.isnan(values))
         factor = model._solver(model.stiffness()[free][:, free], free, solver, 1e-9)
+        loads = {name: self._placed(mesh, self._loads(name)) for name in part.case_names}
         for name in part.case_names:
-            load = sum(np.asarray(model.condition_loads(c)).ravel() for c in self._loads(name))
+            load = sum(np.asarray(model.condition_loads(c)).ravel() for c in loads[name])
             u = np.zeros(model.n_dofs)
             u[free] = factor.solve(load[free])[0]
             result = StructuralResult(problem=model, displacement=u.reshape(-1, 3), strain=None,
@@ -388,7 +497,7 @@ class DesignBody(Microstructure):
                 raise ValueError("buckling: a part with loads")
             out["buckling"] = {}
             for name in part.case_names:
-                found = buckling_factors(model, 2, loads=self._loads(name), factor=factor)
+                found = buckling_factors(model, 2, loads=loads[name], factor=factor)
                 out["buckling"][name] = {"critical": found.critical, "reversed": found.reversed,
                                          "factors": found.factors.tolist(),
                                          "places": found.places.tolist()}  # fmt: skip
