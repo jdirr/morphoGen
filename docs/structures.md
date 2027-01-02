@@ -753,12 +753,13 @@ positions free of stress and reaction, a bar held at both ends under a uniform h
 −EαΔT to 1e-7 with its reactions and strain energy; the temperatures and expansions of the
 inputs of Abaqus and CalculiX; a configuration that conducts heat and strains the part.
 
-**Limits.** Linear elasticity and statics: no contact between solids, no buckling, no
-plasticity of the part (the local stresses tell where the architecture would yield). The
-homogenized behaviour assumes cells much smaller than the part and than the variations of
-its strain; near the boundary the actual cells are cut, which the effective stiffness
-ignores. The conduction is linear: properties that do not depend on the temperature, no
-radiation, no resistance between solids in contact; the temperature strains the part
+**Limits.** Linear elasticity: no contact between solids, no plasticity of the part (the
+local stresses tell where the architecture would yield), and of its buckling the factors
+alone, not what the part does beyond them. The homogenized behaviour assumes cells much
+smaller than the part and than the variations of its strain; near the boundary the actual
+cells are cut, which the effective stiffness ignores. The conduction is linear: properties
+that do not depend on the temperature, no radiation, no resistance between solids in
+contact; the temperature strains the part
 without the part warming it back (no thermoelastic coupling), each time of a transient
 read as a static state. CalculiX reads the temperatures of the deck; its run under a
 temperature was not checked against a run of `ccx` in the tests.

@@ -55,3 +55,51 @@ def test_loads_that_share_a_name_act_each_at_its_point():
     assert told[1] < 0.7 * told[0]  # (the points differ enough to tell them apart)
 
 
+def test_the_turning_of_a_point_joined_to_any_faces():
+    """Faces turned as a rigid body by small rotations: the work of a force at the point, its
+    linear connection and the term of the buckling together, is that of the exact rotation to the
+    second order."""
+    rng = np.random.default_rng(1)
+    at = np.array([[1 / 6, 1 / 6], [2 / 3, 1 / 6], [1 / 6, 2 / 3]])
+    shapes = np.column_stack([1.0 - at.sum(axis=1), at])
+    for case in range(20):
+        nodes = rng.normal(size=(30, 3)) * rng.uniform(0.1, 3.0, 3) + 5.0 * rng.normal(size=3)
+        if case % 2:  # all the faces in one plane
+            nodes[:, 2] = 1.0
+            nodes = nodes @ Rotation.random(random_state=case).as_matrix()
+        faces = np.array([rng.choice(30, 3, replace=False) for _ in range(12)])
+        a, b, c = (nodes[faces[:, k]] for k in range(3))
+        areas = np.repeat(np.linalg.norm(np.cross(b - a, c - a), axis=1)[:, None] / 6, 3, axis=1)
+        point, load = 10.0 * rng.normal(size=3), rng.normal(size=3)
+        link = connect(nodes, faces, shapes, areas, point)
+        problem = SimpleNamespace(connection=lambda c, link=link: link, carried=lambda: [])
+        ((_, s),) = _turnings(problem, [SimpleNamespace(kind="force", at=1, value=load)])
+        turn, arm = 1e-3 * rng.normal(size=3), point - link.centre
+        missed = 0.0
+        for v in (turn, -turn):  # (the odd orders go)
+            by = Rotation.from_rotvec(v).as_matrix() - np.eye(3)
+            missed += 0.5 * load @ (link.motion((nodes - link.centre) @ by.T) - by @ arm)
+        scale = np.linalg.norm(load) * np.linalg.norm(arm) * (turn @ turn)
+        assert 0.5 * turn @ s @ turn == pytest.approx(missed, abs=1e-4 * scale)
+
+
+@pytest.mark.parametrize("arm", [10.0, 40.0])
+def test_a_plate_gives_way_sideways_under_a_load_beyond_its_end(arm):
+    """A strip clamped at its foot, a force in its plane and across its axis, beyond its end:
+    lateral buckling, as with the same elements and a stiff block in the place of the arm. A mass
+    there under gravity does the same."""
+    deep, thick, long = 6.0, 1.0, 40.0
+    soft = EffectiveMaterial.isotropic(1000.0, 0.0, density=1e-9)
+    stiff = EffectiveMaterial.isotropic(1e6, 0.0, density=1e-9)
+    strip = brick_part((deep, thick, long), (3, 1, 10))
+    at = [deep / 2, thick / 2, long + arm]
+    longer = brick_part((deep, thick, long + arm), (3, 1, 10 + int(arm / 4)),
+                        phase=lambda c: c[:, 2] > long)  # fmt: skip
+    block = StructuralProblem(longer, [soft, stiff], [fixed(FOOT), force(END, [1.0, 0, 0])])
+    exact = np.abs(buckling_factors(block, 2).factors).min()
+    for loads in ([force(END, [1.0, 0, 0], at=at)], [mass(END, 1e-3, at), gravity([1e3, 0, 0])]):
+        problem = StructuralProblem(strip, soft, [fixed(FOOT), *loads])
+        found = np.abs(buckling_factors(problem, 2).factors).min()
+        assert found == pytest.approx(exact, rel=2e-2)
+
+

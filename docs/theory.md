@@ -46433,16 +46433,24 @@ of a temperature, and the mean dilatation of an element where $K$ has it. $K_\si
 own at each place, so that $\lambda$ may be negative: the factor of the loads reversed.
 
 **A force away from its faces.** A weight $F$ hangs at the arm $r$ of the centre of the faces that bear
-it, by the connection of §445. When these turn by $\theta$, their mean rotation, the force keeps its
-direction and its point moves by $\tfrac12\,\theta\times(\theta\times r)$ more. Its work at second
-order,
+it, by the connection of §445. When these turn as a rigid body by a small $\theta$, the force keeps its
+direction and its point moves by $\theta\times r + \tfrac12\,\theta\times(\theta\times r)$. The
+connection, linear in the displacements, gives the point the mean rotation that it reads on the faces,
+$\theta + \tfrac12\,T^{-1}(M\theta\times\theta)$, with $M = \int y\,y^T dA$ their spread about
+their centre and $T = \mathrm{tr}(M)\,1 - M$: it tells a part of the second order already. The work
+that it leaves out,
 
-$$\tfrac12\left[(\theta\cdot r)(F\cdot\theta) - \theta^2\,F\cdot r\right],$$
+$$\tfrac12\left[(\theta\cdot r)(F\cdot\theta) - \theta^2\,F\cdot r
+- (M\theta\times\theta)\cdot T^{-1}(r\times F)\right],$$
 
-is taken from the energy, a term on the mean rotation alone. A weight above its support pushes the part
-over, and one below holds it back. For a column of length $L$ whose load stands at $h$ above its end,
-$\lambda F = E I k^2$ with $\cos kL = k h \sin kL$: with $h = L/4$ it bears 0.65 times Euler's load.
-Nodal forces alone, as in the decks of other codes, leave this term out.
+is taken from the energy, a term on the mean rotation alone. The last product is zero for a force
+along its arm, such as a weight straight above its faces, and counts for one across it: without it, a
+strip that gives way sideways under a force beyond its end would bear 28 % too much with an arm of a
+quarter of its length, and 63 % with an arm as long as itself. A weight
+above its support pushes the part over, and one below holds it back. For a column of length $L$
+whose load stands at $h$ above its end, $\lambda F = E I k^2$ with $\cos kL = k h \sin kL$: with
+$h = L/4$ it bears 0.65 times Euler's load. Nodal forces alone, as in the decks of other codes, leave
+this term out.
 
 **How.** With $\mu = 1/\lambda$, $-K_\sigma\varphi = \mu K\varphi$, and the factors nearest to zero are
 the largest $|\mu|$, at both ends of the spectrum. $K$ is positive definite: the iterations of §445
@@ -46459,7 +46467,9 @@ checked afterwards (`body: {buckling: true}`), and the slender ones thickened by
 under its own weight (Greenhill 1881: $q L^3 = 7.8373\,E I$) and under a load at its end, above it and
 below it, within 0.6 %; a column shortened or heated between two walls, which buckles under the same
 force, $4\pi^2 E I/L^2$ with its shear, within 1 %; a tie, whose factors are those of the strut reversed; a nearly
-incompressible column; CalculiX on the same mesh, to its seven digits.
+incompressible column; CalculiX on the same mesh, to its seven digits. In
+`tests/test_points_of_structures.py`: the term above, by exact rotations of faces of any shape; a strip
+under a force in its plane, beyond its end, as with a stiff block in the place of the arm, within 2 %.
 
 ## References
 

@@ -17,8 +17,10 @@ factor is below 1; the smallest positive one is its margin (``critical``).
 A force at a point away from the faces that bear it (a mass that the part carries, under gravity; a
 force ``at`` a point) keeps its direction while its arm ``r`` turns with the faces by their mean
 rotation ``θ``: it moves by ``½ θ × (θ × r)`` more, a weight above its support pushing the part over
-and one that hangs holding it back. This adds ``-½ λ [(θ·r)(F·θ) - θ² F·r]`` to the energy
-(``turning``; left out when it is false).
+and one that hangs holding it back. The mean rotation itself has a second order, ``½ T⁻¹ (M θ × θ)``
+for faces that turn as a rigid body, ``M`` and ``T`` their moments (:func:`_turnings`). Both add
+``-½ λ [(θ·r)(F·θ) - θ² F·r - (M θ × θ)·T⁻¹ (r × F)]`` to the energy (``turning``; left out when it
+is false).
 
 **How.** The factors are the inverses of the ``μ`` of the largest ``|μ|`` with ``-K_g φ = μ K φ``,
 computed by :func:`morphogen.homogenization.eigen.largest_ratios`, preconditioned by the solver of
@@ -45,6 +47,7 @@ from numba import njit, prange
 
 from morphogen.homogenization.eigen import largest_ratios
 from morphogen.homogenization.fe import GAUSS, _geometry, _point_gradients, _strain_of
+from morphogen.structures.connections import _cross
 
 log = logging.getLogger(__name__)
 
@@ -152,6 +155,11 @@ def _turnings(problem, loads) -> list[tuple]:
     for link, f in forces:
         arm = link.point - link.centre
         s = (f @ arm) * np.eye(3) - 0.5 * (np.outer(f, arm) + np.outer(arm, f))
+        # the mean rotation of faces turned by φ is φ + ½ T⁻¹ (M φ × φ), M their spread: the
+        # motion of the point under it holds this much of the second order already
+        inertia = np.trace(link.spread) * np.eye(3) - link.spread
+        told = link.spread @ _cross(np.linalg.solve(inertia, np.cross(arm, f)))
+        s -= 0.5 * (told + told.T)
         if np.abs(s).max() > 1e-12 * np.linalg.norm(f) * np.sqrt(link.area):
             out.append((link, s))
     return out

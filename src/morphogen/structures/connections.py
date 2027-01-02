@@ -46,7 +46,7 @@ class Connection:
     """A point joined to faces (see the module; :func:`connect`): the ``point``, the
     ``nodes`` of the faces (k), the weights ``translation`` (k) and the blocks ``rotation``
     (k x 3 x 3) of the mean rigid motion, ``t = Σ translation_a u_a`` and ``θ = Σ rotation_a
-    u_a``, the ``centre`` and the ``area`` of the faces."""
+    u_a``, the ``centre`` and the ``area`` of the faces, and their ``spread`` ``∫ y yᵀ dA``."""
 
     point: np.ndarray
     nodes: np.ndarray
@@ -54,6 +54,7 @@ class Connection:
     rotation: np.ndarray
     centre: np.ndarray
     area: float
+    spread: np.ndarray | None = None
 
     @cached_property
     def matrix(self) -> np.ndarray:
@@ -88,8 +89,8 @@ def connect(nodes, faces, shapes, areas, point) -> Connection:
     x = np.einsum("qa,kad->kqd", shapes, nodes[faces])
     centre = np.einsum("kq,kqd->d", areas, x) / area
     y = x - centre
-    inertia = np.einsum("kq,kqd,kqd->", areas, y, y) * np.eye(3)
-    inertia -= np.einsum("kq,kqd,kqe->de", areas, y, y)
+    spread = np.einsum("kq,kqd,kqe->de", areas, y, y)
+    inertia = np.trace(spread) * np.eye(3) - spread
     if np.linalg.cond(inertia) > 1e12:
         raise ValueError("connect: faces wider than a line (their rotation is not defined)")
     weight = np.einsum("kq,qa->ka", areas, shapes)
@@ -101,7 +102,7 @@ def connect(nodes, faces, shapes, areas, point) -> Connection:
     np.add.at(m, index, moment)
     return Connection(point=point, nodes=own, translation=w / area,
                       rotation=np.linalg.inv(inertia) @ _cross(m), centre=centre,
-                      area=area)  # fmt: skip
+                      area=area, spread=spread)  # fmt: skip
 
 
 __all__ = ["Connection", "connect"]
