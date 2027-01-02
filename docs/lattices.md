@@ -12,7 +12,7 @@ by angle, with the diameter they bear with, and every cell can be checked agains
 solid. The layouts of trusses, the lightest that carry given loads or macroscopic
 stresses, come from linear programming on ground structures (section 11).
 
-The formulas are in the [theory notes](theory.md) (§209 to §212, §218, §226, §343), the
+The formulas are in the [theory notes](theory.md) (§209 to §212, §218, §226, §343, §495), the
 classes and functions in the [API reference](api.md). The periodic frames of one cell,
 without joints, are those of the
 [properties](properties.md#lattices-and-fibre-networks-as-frames-of-beams), and the voxel
@@ -392,6 +392,29 @@ of octet columns, the modes localized near their boundaries and those of hierarc
 columns (a few minutes). The analysis is linear, on the perfect structure:
 imperfections, which lower the critical loads, plasticity and the path after buckling
 are not modelled.
+
+**Flat struts.** A lattice printed as walls has struts of rectangular section. `StrutFrame` takes
+their thickness and their depth (`flats`) in place of radii, and the direction of the depth (`across`, by
+default z). The same frame serves `linear_buckling` and `NonlinearFrame`.
+
+**Stayed lattices.** Thin diagonal stays between the ends of the columns and those of
+their cross-arms hold the middle of the columns. `press` compresses such a lattice, or any plane frame,
+between two platens, in large rotations and with a slight waviness:
+
+```python
+from morphogen.lattices import StayedLattice, press
+
+for depth in (0.0, 4.0, 5.6):  # of the stays, in walls of 8 mm
+    lattice = StayedLattice(columns=5, rows=3, thickness=0.8, stay=0.4, stay_depth=depth)
+    pressed = press(lattice.frame(young=3000.0), shortening=1.2)
+    print(depth, lattice.volume(), pressed.peak, pressed.at_peak)
+```
+
+The plain lattice levels off at 75 N, the stayed ones peak at 757 N and 790 N, with a third and a
+half more polymer. Do not take the load of a stayed lattice from `linear_buckling`: its first modes, at
+461 N, are those of the stays alone, and the lattice passes them without harm. `imperfection` takes a
+measured or a printed shape (`StayedLattice.shape`), `rupture` the strain at which the struts break.
+The theory is in §495 of the [theory notes](theory.md).
 
 ## 10. Struts as built by powder bed fusion
 

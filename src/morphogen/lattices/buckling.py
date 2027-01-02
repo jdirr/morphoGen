@@ -10,7 +10,9 @@ lattice), and the levels of its members above its struts (:class:`Level`): the s
 as a whole first, then, for a hierarchical structure, the members of each level, each
 made of struts of the levels below (:mod:`morphogen.lattices.hierarchy`). Each strut is cut
 into ``elements`` Timoshenko beams of circular section (solid or tubes; Cowper's shear
-coefficient), its stiffened ends at its joints as in :mod:`morphogen.lattices.analysis`
+coefficient) or of rectangular section (``flats``: the walls of a printed or extruded
+lattice, a thickness and a depth, theory.md §495), its stiffened ends at its joints as in
+:mod:`morphogen.lattices.analysis`
 (``penalized``: beams of the radius ``f r``; ``rigid``: of :data:`RIGID_FACTOR` times it;
 ``none``).
 
@@ -146,7 +148,14 @@ class StrutFrame:
     the width of the boundary layers (``cell``, a length; None: the median length of the
     struts), the ``base`` whose nodes and struts the selections of the conditions read (a
     :class:`~morphogen.lattices.structure.LatticeStructure` whose nodes are the first of
-    the frame; None: the frame) and ``metadata``."""
+    the frame; None: the frame) and ``metadata``.
+
+    ``flats``: the flat struts, of rectangular section: the thickness and the depth of each
+    (m x 2, or one pair for all; a row of NaN for a round strut; None: all round), the depth
+    along ``across`` (a direction for all or one per strut, of which the part normal to the
+    strut counts; by default z, the walls of a lattice drawn in the plane x y). The radius of
+    a flat strut is half its thickness, whatever ``radii`` holds there (None when all are
+    flat): that which its joints read, in the plane where it is thin."""
 
     nodes: np.ndarray
     struts: np.ndarray
@@ -160,11 +169,15 @@ class StrutFrame:
     cell: float | None = None
     base: object = None
     metadata: dict = field(default_factory=dict)
+    flats: np.ndarray | None = None
+    across: np.ndarray | None = None
 
     def __post_init__(self):
         self.nodes = np.asarray(self.nodes, dtype=float).reshape(-1, 3)
         self.struts = np.asarray(self.struts, dtype=np.int64).reshape(-1, 2)
         m = len(self.struts)
+        if self.radii is None:
+            self.radii = np.nan
         for name in ("radii", "young", "poisson", "density"):
             setattr(
                 self,
@@ -177,10 +190,45 @@ class StrutFrame:
                 raise ValueError("bores: the inner radii of tubes, in [0, radius)")
         if m and (self.struts.min() < 0 or self.struts.max() >= len(self.nodes)):
             raise ValueError("struts: pairs of indices of the nodes")
-        if np.any(self.radii <= 0) or np.any(self.young <= 0):
+        self._set_flats()
+        if not np.all(self.radii > 0) or np.any(self.young <= 0):
             raise ValueError("struts: positive radii and Young's moduli")
         if np.any(self.poisson <= -1.0) or np.any(self.poisson >= 0.5):
             raise ValueError("struts: Poisson's ratios in (-1, 0.5)")
+
+    def _set_flats(self):
+        """The flat struts read: their sides, the unit direction of their depth normal to each
+        (NaN for the round ones), their radii half their thickness."""
+        if self.flats is None:
+            if self.across is not None:
+                raise ValueError("across: the direction of the depth of flat struts (flats)")
+            return
+        m = len(self.struts)
+        self.flats = np.broadcast_to(np.asarray(self.flats, dtype=float), (m, 2)).copy()
+        flat = np.isfinite(self.flats).any(axis=1)
+        if not np.all(self.flats[flat] > 0):  # a NaN in one column alone too
+            raise ValueError("flats: a positive thickness and depth (both NaN: a round strut)")
+        if self.bores is not None and np.any(self.bores[flat] > 0):
+            raise ValueError("bores: of round struts alone")
+        way = np.array([0.0, 0.0, 1.0]) if self.across is None else self.across
+        way = np.broadcast_to(np.asarray(way, dtype=float), (m, 3)).copy()
+        along = self.nodes[self.struts[:, 1]] - self.nodes[self.struts[:, 0]]
+        size = np.einsum("ij,ij->i", along, along)
+        size = np.where(size > 0, size, 1.0)
+        normal = way - (np.einsum("ij,ij->i", way, along) / size)[:, None] * along
+        length = np.linalg.norm(normal, axis=1)
+        if np.any(length[flat] <= 1e-6 * np.linalg.norm(way[flat], axis=1)):
+            raise ValueError("across: the depth of a flat strut is normal to it, not along it")
+        self.across = np.full((m, 3), np.nan)
+        self.across[flat] = normal[flat] / length[flat, None]
+        self.radii[flat] = 0.5 * self.flats[flat, 0]
+
+    @property
+    def flat(self) -> np.ndarray:
+        """Which struts are flat (a mask)."""
+        if self.flats is None:
+            return np.zeros(self.n_struts, dtype=bool)
+        return np.isfinite(self.flats[:, 0])
 
     @property
     def n_nodes(self) -> int:
@@ -189,6 +237,19 @@ class StrutFrame:
     @property
     def n_struts(self) -> int:
         return len(self.struts)
+
+    def areas(self) -> np.ndarray:
+        """The area of the section of each strut."""
+        bore = 0.0 if self.bores is None else self.bores
+        area = np.pi * (self.radii**2 - bore**2)
+        if self.flats is not None:
+            area = np.where(self.flat, self.flats.prod(axis=1), area)
+        return area
+
+    def volume(self) -> float:
+        """The volume of the struts between their nodes, what they share there counted for
+        each."""
+        return float((self.areas() * self.lengths()).sum())
 
     def lengths(self) -> np.ndarray:
         return np.linalg.norm(self.nodes[self.struts[:, 1]] - self.nodes[self.struts[:, 0]], axis=1)
@@ -230,7 +291,15 @@ class StrutFrame:
         }
         if self.n_struts:
             out["strut_length"] = [float(self.lengths().min()), float(self.lengths().max())]
-            out["radius"] = [float(self.radii.min()), float(self.radii.max())]
+            flat = self.flat
+            if not flat.all():
+                r = self.radii[~flat]
+                out["radius"] = [float(r.min()), float(r.max())]
+            if flat.any():
+                sides = self.flats[flat]
+                out["flat_struts"] = int(flat.sum())
+                out["thickness"] = [float(sides[:, 0].min()), float(sides[:, 0].max())]
+                out["depth"] = [float(sides[:, 1].min()), float(sides[:, 1].max())]
         return out
 
 
@@ -331,6 +400,8 @@ def with_plates(frame: StrutFrame, axis=None) -> StrutFrame:
         frame.cell,
         frame.base,
         meta,
+        frame.flats,
+        frame.across,
     )
 
 
@@ -406,9 +477,23 @@ def cowper_tube(poisson, ratio) -> np.ndarray:
     )
 
 
-def section_stiffness(radius, bore, young, poisson, shear="cowper"):
+def torsion_constant(thickness, depth) -> np.ndarray:
+    """The torsion constant ``J`` of rectangles of sides ``thickness`` and ``depth`` (Saint-Venant's
+    series, Timoshenko & Goodier 1970): ``a b³ (1/3 - (64 b / π⁵ a) Σ tanh(n π a / 2 b) / n⁵)``,
+    ``a`` the longer side, ``n`` odd; 0.1406 ``a⁴`` for a square."""
+    t, w = np.broadcast_arrays(np.asarray(thickness, dtype=float), np.asarray(depth, dtype=float))
+    a, b = np.maximum(t, w), np.minimum(t, w)
+    n = np.arange(1, 40, 2).reshape((-1,) + (1,) * a.ndim)
+    series = (np.tanh(n * np.pi * a / (2.0 * b)) / n**5).sum(axis=0)
+    return a * b**3 * (1.0 / 3.0 - 64.0 * b / (np.pi**5 * a) * series)
+
+
+def section_stiffness(radius, bore, young, poisson, shear="cowper", flats=None):
     """``EA``, ``EI``, ``GJ``, ``κGA`` (None for Euler–Bernoulli beams) and ``I_p / A`` of
-    circular sections of outer ``radius`` and inner ``bore`` (0: solid)."""
+    circular sections of outer ``radius`` and inner ``bore`` (0: solid). With ``flats`` (the
+    thickness ``t`` and the depth ``w`` of rectangles, m x 2; rows of NaN: circular), ``EI``
+    has two columns: about the axis of the thickness, ``E t w³ / 12``, and about that of the
+    depth, ``E w t³ / 12`` (the soft one of a wall bent in its plane)."""
     r = np.asarray(radius, dtype=float)
     b = np.asarray(bore, dtype=float)
     e = np.asarray(young, dtype=float)
@@ -420,56 +505,102 @@ def section_stiffness(radius, bore, young, poisson, shear="cowper"):
     if kappa is not None and isinstance(shear, str):
         kappa = cowper_tube(nu, b / r)
     transverse = None if kappa is None else kappa * g * area
-    return e * area, e * inertia, g * 2.0 * inertia, transverse, 2.0 * inertia / area
+    ea, ei, gj, polar = e * area, e * inertia, g * 2.0 * inertia, 2.0 * inertia / area
+    if flats is None:
+        return ea, ei, gj, transverse, polar
+    m = len(flats)
+    ea, ei, gj, polar = (np.broadcast_to(v, (m,)).copy() for v in (ea, ei, gj, polar))
+    ei = np.stack([ei, ei], axis=1)
+    k = np.isfinite(flats[:, 0])
+    t, w = flats[k].T
+    e, g, nu = (np.broadcast_to(v, (m,))[k] for v in (e, g, nu))
+    ea[k] = e * t * w
+    ei[k] = np.stack([e * t * w**3, e * w * t**3], axis=1) / 12.0
+    gj[k] = g * torsion_constant(t, w)
+    polar[k] = (t**2 + w**2) / 12.0
+    if transverse is not None:
+        from morphogen.homogenization.frames import cowper_coefficient
+
+        transverse = np.broadcast_to(transverse, (m,)).copy()
+        kappa = cowper_coefficient(nu, "rectangular") if isinstance(shear, str) else float(shear)
+        transverse[k] = kappa * g * t * w
+    return ea, ei, gj, transverse, polar
 
 
-def beam_matrices(vectors, axial, bending, torsion, shear=None, force=None, polar=None):
+def section_axes(vectors, across=None) -> tuple[np.ndarray, np.ndarray]:
+    """The local axes of beams of ``vectors`` (m x 3 x 3, rows: along the beam, then the two
+    axes of its section) and their lengths: those of
+    :func:`~morphogen.lattices.analysis.local_axes`; for a flat strut, whose depth is along
+    ``across`` (m x 3, NaN for the round ones), the axis of its thickness, then that of its
+    depth."""
+    axes, length = local_axes(vectors)
+    if across is None:
+        return axes, length
+    k = np.isfinite(across[:, 0])
+    along = axes[k, 0]
+    depth = across[k] - np.einsum("ij,ij->i", across[k], along)[:, None] * along
+    depth /= np.linalg.norm(depth, axis=1)[:, None]
+    axes[k, 1], axes[k, 2] = np.cross(depth, along), depth
+    return axes, length
+
+
+def beam_matrices(
+    vectors, axial, bending, torsion, shear=None, force=None, polar=None, across=None
+):
     """The elastic and geometric stiffness (m x 12 x 12, global axes, dofs ``u v w θx θy
     θz`` of each end) of 3D Timoshenko beams (``shear`` = ``κGA``; None: Euler–Bernoulli)
-    of ``vectors``, ``EA``, ``EI`` (both axes), ``GJ``, under the axial forces ``force``
-    (positive in tension) with ``polar`` = ``I_p / A``: those of
-    :func:`morphogen.homogenization.frames.space_beam_matrices`, vectorized."""
+    of ``vectors``, ``EA``, ``EI`` (both axes; or two columns, about the thickness and about
+    the depth of flat struts whose depth is along ``across``, :func:`section_stiffness`),
+    ``GJ``, under the axial forces ``force`` (positive in tension) with ``polar`` =
+    ``I_p / A``: those of :func:`morphogen.homogenization.frames.space_beam_matrices`,
+    vectorized."""
     d = np.asarray(vectors, dtype=float).reshape(-1, 3)
     m = len(d)
-    axes, length = local_axes(d)
+    axes, length = section_axes(d, across)
     L = length
-    phi = np.zeros(m) if shear is None else 12.0 * bending / (np.asarray(shear, dtype=float) * L**2)
+    bending = np.asarray(bending, dtype=float)
+    # the deflections along the two axes of the section: each bends the beam about the other
+    bendings = (bending[:, 1], bending[:, 0]) if bending.ndim == 2 else (bending, bending)
+    phis = [
+        np.zeros(m) if shear is None else 12.0 * b / (np.asarray(shear, dtype=float) * L**2)
+        for b in bendings
+    ]
     ke = np.zeros((m, 12, 12))
     a, t = axial / L, torsion / L
     for i, j, v in ((0, 6, a), (3, 9, t)):
         ke[:, i, i] = ke[:, j, j] = v
         ke[:, i, j] = ke[:, j, i] = -v
-    b = bending / L**3 / (1.0 + phi)
-    plane = np.zeros((m, 4, 4))
-    plane[:, 0, 0] = plane[:, 2, 2] = 12.0
-    plane[:, 0, 2] = plane[:, 2, 0] = -12.0
-    for i, j, s in ((0, 1, 1.0), (0, 3, 1.0), (1, 2, -1.0), (2, 3, -1.0)):
-        plane[:, i, j] = plane[:, j, i] = s * 6.0 * L
-    plane[:, 1, 1] = plane[:, 3, 3] = (4.0 + phi) * L**2
-    plane[:, 1, 3] = plane[:, 3, 1] = (2.0 - phi) * L**2
-    plane *= b[:, None, None]
     flip = np.array([1.0, -1.0, 1.0, -1.0])
-    y, z = np.array([1, 5, 7, 11]), np.array([2, 4, 8, 10])
-    ke[:, y[:, None], y[None, :]] += plane
-    ke[:, z[:, None], z[None, :]] += plane * flip[:, None] * flip[None, :]
+    planes = ((np.array([1, 5, 7, 11]), np.ones(4)), (np.array([2, 4, 8, 10]), flip))
+    for (dofs, sign), bend, phi in zip(planes, bendings, phis, strict=True):
+        b = bend / L**3 / (1.0 + phi)
+        plane = np.zeros((m, 4, 4))
+        plane[:, 0, 0] = plane[:, 2, 2] = 12.0
+        plane[:, 0, 2] = plane[:, 2, 0] = -12.0
+        for i, j, s in ((0, 1, 1.0), (0, 3, 1.0), (1, 2, -1.0), (2, 3, -1.0)):
+            plane[:, i, j] = plane[:, j, i] = s * 6.0 * L
+        plane[:, 1, 1] = plane[:, 3, 3] = (4.0 + phi) * L**2
+        plane[:, 1, 3] = plane[:, 3, 1] = (2.0 - phi) * L**2
+        plane *= b[:, None, None]
+        ke[:, dofs[:, None], dofs[None, :]] += plane * sign[:, None] * sign[None, :]
     kg = None
     if force is not None:
         n = np.asarray(force, dtype=float)
-        g = n / (30.0 * L * (1.0 + phi) ** 2)
-        p = 36.0 + 60.0 * phi + 30.0 * phi**2
-        q = (4.0 + 5.0 * phi + 2.5 * phi**2) * L**2
-        r = -(1.0 + 5.0 * phi + 2.5 * phi**2) * L**2
-        geo = np.zeros((m, 4, 4))
-        geo[:, 0, 0] = geo[:, 2, 2] = p
-        geo[:, 0, 2] = geo[:, 2, 0] = -p
-        for i, j, s in ((0, 1, 1.0), (0, 3, 1.0), (1, 2, -1.0), (2, 3, -1.0)):
-            geo[:, i, j] = geo[:, j, i] = s * 3.0 * L
-        geo[:, 1, 1] = geo[:, 3, 3] = q
-        geo[:, 1, 3] = geo[:, 3, 1] = r
-        geo *= g[:, None, None]
         kg = np.zeros((m, 12, 12))
-        kg[:, y[:, None], y[None, :]] += geo
-        kg[:, z[:, None], z[None, :]] += geo * flip[:, None] * flip[None, :]
+        for (dofs, sign), phi in zip(planes, phis, strict=True):
+            g = n / (30.0 * L * (1.0 + phi) ** 2)
+            p = 36.0 + 60.0 * phi + 30.0 * phi**2
+            q = (4.0 + 5.0 * phi + 2.5 * phi**2) * L**2
+            r = -(1.0 + 5.0 * phi + 2.5 * phi**2) * L**2
+            geo = np.zeros((m, 4, 4))
+            geo[:, 0, 0] = geo[:, 2, 2] = p
+            geo[:, 0, 2] = geo[:, 2, 0] = -p
+            for i, j, s in ((0, 1, 1.0), (0, 3, 1.0), (1, 2, -1.0), (2, 3, -1.0)):
+                geo[:, i, j] = geo[:, j, i] = s * 3.0 * L
+            geo[:, 1, 1] = geo[:, 3, 3] = q
+            geo[:, 1, 3] = geo[:, 3, 1] = r
+            geo *= g[:, None, None]
+            kg[:, dofs[:, None], dofs[None, :]] += geo * sign[:, None] * sign[None, :]
         tw = n * (np.zeros(m) if polar is None else np.asarray(polar, dtype=float)) / L
         kg[:, 3, 3] = kg[:, 9, 9] = tw
         kg[:, 3, 9] = kg[:, 9, 3] = -tw
@@ -490,7 +621,8 @@ class BeamMesh:
     of the struts), the ``elements`` (node pairs), the ``strut`` of each, their sections
     (``radius``, ``bore``), materials, and the ``chain`` of the nodes of each strut
     (``chain_nodes[chain_start[s]:chain_start[s + 1]]``, from its first node to its
-    second)."""
+    second); of flat struts, the thickness and the depth of their beams (``flats``, NaN for
+    the round ones) and the direction of their depth (``across``)."""
 
     nodes: np.ndarray
     elements: np.ndarray
@@ -503,10 +635,18 @@ class BeamMesh:
     chain_nodes: np.ndarray
     chain_start: np.ndarray
     joints: object = None
+    flats: np.ndarray | None = None
+    across: np.ndarray | None = None
 
     @property
     def n_nodes(self) -> int:
         return len(self.nodes)
+
+    def sections(self, shear="cowper"):
+        """The stiffnesses of the sections of the beams (:func:`section_stiffness`)."""
+        return section_stiffness(
+            self.radius, self.bore, self.young, self.poisson, shear, self.flats
+        )
 
     def chain(self, strut: int) -> np.ndarray:
         return self.chain_nodes[self.chain_start[strut] : self.chain_start[strut + 1]]
@@ -526,7 +666,8 @@ def mesh_frame(
 ) -> BeamMesh:
     """Each strut of a frame cut into ``elements`` beams, after its stiffened ends at its
     joints (``joints``, ``rule``, ``factor``, ``fraction``: as
-    :func:`~morphogen.lattices.joints.joint_lengths`; a beam each)."""
+    :func:`~morphogen.lattices.joints.joint_lengths`; a beam each, its section enlarged, both
+    sides of a flat one)."""
     if joints not in JOINTS:
         raise ValueError(f"joints: one of {', '.join(JOINTS)}, got {joints!r}")
     k = int(elements)
@@ -585,11 +726,16 @@ def mesh_frame(
             elem_bore.append(bo.ravel())
     all_nodes = np.vstack([nodes, *new_points]) if new_points else nodes.copy()
     strut_of = np.concatenate(elem_strut) if elem_strut else np.zeros(0, dtype=np.int64)
+    radius = np.concatenate(elem_radius) if elem_radius else np.zeros(0)
+    flats = across = None
+    if frame.flats is not None:
+        flats = frame.flats[strut_of] * (radius / frame.radii[strut_of])[:, None]
+        across = frame.across[strut_of]
     return BeamMesh(
         all_nodes,
         np.vstack(elem) if elem else np.zeros((0, 2), dtype=np.int64),
         strut_of,
-        np.concatenate(elem_radius) if elem_radius else np.zeros(0),
+        radius,
         np.concatenate(elem_bore) if elem_bore else np.zeros(0),
         frame.young[strut_of],
         frame.poisson[strut_of],
@@ -597,6 +743,8 @@ def mesh_frame(
         chain_nodes,
         chain_start,
         joint,
+        flats,
+        across,
     )
 
 
@@ -636,12 +784,10 @@ class BucklingModel:
         )
         self.shear = shear
         mesh = self.mesh
-        ea, ei, gj, kga, polar = section_stiffness(
-            mesh.radius, mesh.bore, mesh.young, mesh.poisson, shear
-        )
+        ea, ei, gj, kga, polar = mesh.sections(shear)
         self.EA, self.EI, self.GJ, self.kGA, self.polar = ea, ei, gj, kga, polar
         self.lengths = np.linalg.norm(mesh.vectors(), axis=1)
-        self.ke, _ = beam_matrices(mesh.vectors(), ea, ei, gj, kga)
+        self.ke, _ = beam_matrices(mesh.vectors(), ea, ei, gj, kga, across=mesh.across)
         n = mesh.n_nodes
         self.dofs = (6 * mesh.elements[:, :, None] + np.arange(6)).reshape(-1, 12)
         self._rows = np.repeat(self.dofs, 12, axis=1).ravel()
@@ -710,9 +856,7 @@ class BucklingModel:
     def masses(self) -> np.ndarray:
         """The mass of each beam, of the section of its strut: the stiffened ends, whose beams
         are wider, weigh as the rest."""
-        frame, strut = self.frame, self.mesh.strut
-        area = frame.radii**2 - (0.0 if frame.bores is None else frame.bores**2)
-        return self.mesh.density * np.pi * area[strut] * self.lengths
+        return self.mesh.density * self.frame.areas()[self.mesh.strut] * self.lengths
 
     def loads(self, conditions) -> tuple[np.ndarray, dict]:
         """The applied loads (6n, all nodes) and the prescribed dofs (reduced) and values."""
@@ -791,7 +935,14 @@ class BucklingModel:
     def geometric(self, forces) -> np.ndarray:
         """The geometric stiffness of the beams under their axial ``forces`` (m x 12 x 12)."""
         _, kg = beam_matrices(
-            self.mesh.vectors(), self.EA, self.EI, self.GJ, self.kGA, forces, self.polar
+            self.mesh.vectors(),
+            self.EA,
+            self.EI,
+            self.GJ,
+            self.kGA,
+            forces,
+            self.polar,
+            self.mesh.across,
         )
         return kg
 
@@ -1220,6 +1371,15 @@ class BucklingResult:
         out[self.mesh.strut] = self.forces
         return out
 
+    def reaction(self, nodes) -> np.ndarray:
+        """The force (three components) that the beams take from ``nodes`` under the loads, its
+        sum over them: at the nodes driven by a prescribed displacement, the load there, which
+        :attr:`critical` times gives the buckling load."""
+        e = self.mesh.elements
+        ends = np.hstack([self.u0[e[:, 0]], self.u0[e[:, 1]]])
+        forces = np.einsum("mij,mj->mi", self.model.ke, ends).reshape(-1, 2, 6)[:, :, :3]
+        return forces[np.isin(e, np.asarray(nodes, dtype=np.int64))].sum(axis=0)
+
     def _geometry(self):
         """The ends of the members of each level and the nodes where they are measured
         (those of the ends of the members of the next level; all theirs for the struts)."""
@@ -1468,6 +1628,8 @@ class BucklingResult:
             "strut": mesh.strut.astype(np.int32),
             "radius": mesh.radius,
         }
+        if mesh.flats is not None:
+            cells["thickness"], cells["depth"] = mesh.flats.T
         for i, (level, per) in enumerate(zip(self.levels, self.scores(k), strict=True)):
             member = level.member[mesh.strut]
             cells[f"member_{i}"] = member.astype(np.int32)

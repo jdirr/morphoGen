@@ -2,7 +2,8 @@
 along paths of prescribed displacements (theory.md §350).
 
 **The beams** are those of :mod:`morphogen.lattices.buckling`: each strut cut into Timoshenko
-beams of circular section after its stiffened ends at its joints (:func:`mesh_frame`).
+beams of circular section, or of rectangular section (flat struts, whose two stiffnesses in
+bending differ: theory.md §495), after its stiffened ends at its joints (:func:`mesh_frame`).
 
 **Kinematics** (corotational: Crisfield 1990; Battini and Pacoste 2002). Each node carries
 its position ``x = X + u`` and a rotation ``R`` (from the initial configuration). A beam of
@@ -73,8 +74,7 @@ from numba import njit, prange
 from scipy.spatial.transform import Rotation
 
 from morphogen._sparse import spd_lu
-from morphogen.lattices.analysis import local_axes
-from morphogen.lattices.buckling import StrutFrame, mesh_frame, section_stiffness
+from morphogen.lattices.buckling import StrutFrame, mesh_frame, section_axes
 from morphogen.lattices.joints import END_FRACTION, PENALTY_FACTOR
 
 #: The relative steps of the differences: of the length of a beam, and in radians
@@ -129,15 +129,24 @@ def natural(x1, x2, r1, r2, axes, length):
 
 def energy(stretch, start, end, length, ea, ei, gj, phi, spin=None, hold=None):
     """The energy of beams of their natural deformations (see the module), and of the
-    springs ``hold`` (per beam) against the ``spin`` of the frames of some of them."""
+    springs ``hold`` (per beam) against the ``spin`` of the frames of some of them. ``ei`` and
+    ``phi``: one value per beam, or two (about the two axes of its section)."""
     w = 0.5 * ea / length * stretch**2 + 0.5 * gj / length * (end[:, 0] - start[:, 0]) ** 2
     if hold is not None:
         w = w + 0.5 * hold * spin**2
-    scale = 0.5 * ei / (length * (1.0 + phi))
+    ei, phi = _both(ei, len(w)), _both(phi, len(w))
     for c in (1, 2):
-        a, b = start[:, c], end[:, c]
-        w = w + scale * ((4.0 + phi) * (a * a + b * b) + 2.0 * (2.0 - phi) * a * b)
+        a, b, p = start[:, c], end[:, c], phi[:, c - 1]
+        scale = 0.5 * ei[:, c - 1] / (length * (1.0 + p))
+        w = w + scale * ((4.0 + p) * (a * a + b * b) + 2.0 * (2.0 - p) * a * b)
     return w
+
+
+def _both(values, count: int) -> np.ndarray:
+    """The values of beams about the two axes of their sections (``count`` x 2), from one or two
+    per beam."""
+    v = np.asarray(values, dtype=float)
+    return np.ascontiguousarray(v if v.ndim == 2 else np.broadcast_to(v.reshape(-1, 1), (count, 2)))
 
 
 @njit(cache=True, inline="always")
@@ -222,10 +231,10 @@ def _energies(x1, x2, r1, r2, axes, length, ea, ei, gj, phi, hold, rest, h, patt
             stretch = ln - length[b] - rest[b, 0]
             w = 0.5 * ea[b] / length[b] * stretch**2
             w += 0.5 * gj[b] / length[b] * (theta[1, 0] - theta[0, 0]) ** 2
-            scale = 0.5 * ei[b] / (length[b] * (1.0 + phi[b]))
             for i in (1, 2):
-                s, o = theta[0, i], theta[1, i]
-                w += scale * ((4.0 + phi[b]) * (s * s + o * o) + 2.0 * (2.0 - phi[b]) * s * o)
+                s, o, bent = theta[0, i], theta[1, i], phi[b, i - 1]
+                scale = 0.5 * ei[b, i - 1] / (length[b] * (1.0 + bent))
+                w += scale * ((4.0 + bent) * (s * s + o * o) + 2.0 * (2.0 - bent) * s * o)
             if hold[b] != 0.0:
                 # the spin: the initial second axis carried by the least rotation of the axis
                 cos = e[0, 0] * f[0, 0] + e[0, 1] * f[0, 1] + e[0, 2] * f[0, 2]
@@ -321,8 +330,7 @@ class NonlinearFrame:
         mesh = mesh_frame(frame, elements, joints="none" if joints == "pinned" else joints,
                           rule=rule, factor=factor, fraction=fraction)  # fmt: skip
         self.mesh = mesh
-        ea, ei, gj, kga, _ = section_stiffness(mesh.radius, mesh.bore, mesh.young,
-                                               mesh.poisson, shear)  # fmt: skip
+        ea, ei, gj, kga, _ = mesh.sections(shear)
         self.X = mesh.nodes.copy()
         self.elements = mesh.elements
         #: the natural deformations at which the beams are free of stress (beams x 7: their
@@ -372,9 +380,12 @@ class NonlinearFrame:
     def _geometry(self):
         """The initial axes and lengths of the beams, and their shear parameters."""
         vectors = self.X[self.elements[:, 1]] - self.X[self.elements[:, 0]]
-        self.axes, self.L0 = local_axes(vectors)
-        self.phi = (np.zeros(len(self.L0)) if self.kGA is None
-                    else 12.0 * self.EI / (self.kGA * self.L0**2))  # fmt: skip
+        self.axes, self.L0 = section_axes(vectors, self.mesh.across)
+        shear = None if self.kGA is None else self.kGA * self.L0**2
+        if shear is None:
+            self.phi = np.zeros(len(self.L0))
+        else:
+            self.phi = 12.0 * self.EI / (shear if self.EI.ndim == 1 else shear[:, None])
 
     @property
     def n_nodes(self) -> int:
@@ -428,9 +439,9 @@ class NonlinearFrame:
         h[:, [3, 4, 5, 9, 10, 11]] = STEP
         rows = PATTERNS if tangent else PATTERNS[: 1 + 24]
         values = np.empty((m, len(rows)))
-        _energies(x1, x2, r1, r2, self.axes, self.L0, self.EA, self.EI, self.GJ, self.phi,
-                  self.hold, self.rest, h, rows, _rotations(TURNS * STEP), WHICH[: len(rows)],
-                  values)  # fmt: skip
+        _energies(x1, x2, r1, r2, self.axes, self.L0, self.EA, _both(self.EI, m), self.GJ,
+                  _both(self.phi, m), self.hold, self.rest, h, rows, _rotations(TURNS * STEP),
+                  WHICH[: len(rows)], values)  # fmt: skip
         w0 = values[:, 0]
         grad = np.empty((m, 12))
         for i in range(12):
@@ -461,22 +472,34 @@ class NonlinearFrame:
     def surface_strains(self, u, rot) -> np.ndarray:
         """The largest strain of the surface of each beam: its stretch over its length and,
         at its more bent end, its curvature times its radius (the end moments of its
-        rotations over its bending stiffness), positive in tension."""
+        rotations over its bending stiffness), positive in tension; of a flat strut, that of
+        its corner: its two curvatures, each times half the side across its axis."""
         x1, x2, r1, r2 = self._state(u, rot)
         stretch, start, end, _ = natural(x1, x2, r1, r2, self.axes, self.L0)
-        phi = self.phi[:, None]
-        scale = 1.0 / (self.L0 * (1.0 + self.phi))[:, None]
+        phi = _both(self.phi, len(self.L0))
+        scale = 1.0 / (self.L0[:, None] * (1.0 + phi))
         first = ((4.0 + phi) * start[:, 1:] + (2.0 - phi) * end[:, 1:]) * scale
         second = ((2.0 - phi) * start[:, 1:] + (4.0 + phi) * end[:, 1:]) * scale
-        bent = np.maximum(np.linalg.norm(first, axis=1), np.linalg.norm(second, axis=1))
-        return stretch / self.L0 + self.radius * bent
+        bent = np.maximum(self._surface(first), self._surface(second))
+        return stretch / self.L0 + bent
+
+    def _surface(self, curvatures) -> np.ndarray:
+        """The strain of the surface of each beam for its curvatures about the two axes of its
+        section (beams x 2)."""
+        strain = self.radius * np.linalg.norm(curvatures, axis=1)
+        if self.mesh.flats is not None:
+            sides = 0.5 * self.mesh.flats[:, ::-1]  # about the thickness: half the depth
+            flat = np.isfinite(sides[:, 0])
+            strain[flat] = (sides[flat] * np.abs(curvatures[flat])).sum(axis=1)
+        return strain
 
     def _break(self, beams, residual: float) -> None:
         """The beams broken: they keep ``residual`` of their stiffnesses."""
         self.broken[beams] = True
         ea, ei, gj, kga = self._sound
         keep = np.where(self.broken, residual, 1.0)
-        self.EA, self.EI, self.GJ = ea * keep, ei * keep, gj * keep
+        self.EA, self.GJ = ea * keep, gj * keep
+        self.EI = ei * (keep if ei.ndim == 1 else keep[:, None])
         self.kGA = None if kga is None else kga * keep
 
     @staticmethod
@@ -837,12 +860,13 @@ def strut_strains(frame: NonlinearFrame, path: FramePath, step: int, *, clear: f
     """The axial and bending strains of each strut at a step, as Latture et al. (2018)
     measure them: the change of length of its axis away from its nodes (its parts within
     ``clear`` radii of them left out), and its mean curvature over its middle (``middle``
-    of its length left out at each end) times its radius."""
+    of its length left out at each end) times its radius (at the corner of a flat strut)."""
     u, rot = state(frame, path, step)
     mesh = frame.mesh
     x1, x2, r1, r2 = frame._state(u, rot)
     _, start, end, _ = natural(x1, x2, r1, r2, frame.axes, frame.L0)
-    curvature = np.linalg.norm(end[:, 1:] - start[:, 1:], axis=1) / frame.L0
+    strain = frame._surface((end[:, 1:] - start[:, 1:]) / frame.L0[:, None])
+    strain *= frame.frame.radii[mesh.strut] / mesh.radius  # the stiffened ends: as the strut
     axial = np.zeros(frame.frame.n_struts)
     bending = np.zeros(frame.frame.n_struts)
     x = frame.X + u
@@ -864,7 +888,7 @@ def strut_strains(frame: NonlinearFrame, path: FramePath, step: int, *, clear: f
         inner = beams[(t >= middle) & (t <= 1.0 - middle)]
         if len(inner):
             w = frame.L0[inner]
-            bending[k] = radius * float((curvature[inner] * w).sum() / w.sum())
+            bending[k] = float((strain[inner] * w).sum() / w.sum())
     return axial, bending
 
 

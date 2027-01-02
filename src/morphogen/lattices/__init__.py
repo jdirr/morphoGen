@@ -36,6 +36,8 @@ stiffened joints, decomposed into their cells, reduced and optimized.
 * :mod:`~morphogen.lattices.nonlinear`: frames in large rotations (corotational beams):
   their paths through buckling and beyond, the strains of their struts and the rotations of
   their nodes;
+* :mod:`~morphogen.lattices.stayed`: lattices of columns with cross-arms and diagonal stays,
+  printed as flat walls, and their compression between two platens;
 * :mod:`~morphogen.lattices.hierarchy`: hierarchical structures with the levels of their
   members: lattices whose struts are lattice beams, and fractal frames;
 * :mod:`~morphogen.lattices.layout`: the layouts of trusses, the pin-jointed truss of least
@@ -122,6 +124,7 @@ from morphogen.lattices.optimization import (
 )
 from morphogen.lattices.reduced import SchurSurrogate, UnitCell, train_surrogate
 from morphogen.lattices.roughness import Roughness, rough_image, rough_stiffness
+from morphogen.lattices.stayed import PressedFrame, StayedLattice, platens, press
 from morphogen.lattices.structure import (
     LatticeStructure,
     coordinates,
@@ -154,9 +157,11 @@ __all__ = [
     "NodeSelection",
     "NonlinearFrame",
     "OptimizationResult",
+    "PressedFrame",
     "RadiusOptimization",
     "Roughness",
     "SchurSurrogate",
+    "StayedLattice",
     "StrutFrame",
     "ToleranceStudy",
     "TrussLayout",
@@ -193,6 +198,8 @@ __all__ = [
     "parameterization",
     "periodic_cell",
     "pinned",
+    "platens",
+    "press",
     "rough_image",
     "rough_stiffness",
     "section_circles",
