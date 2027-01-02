@@ -77,10 +77,31 @@ def test_the_floor_and_the_beams_kept():
     first = tune_network(frame, max_share=0.05)
     kept = tune_network(frame, max_share=0.05, keep=first.cuts)
     assert not set(first.cuts) & set(kept.cuts)
+    assert list(tune_network(frame, max_share=0.05, keep=[]).cuts) == list(first.cuts)
     held = tune_network(frame, floor=0.8, max_share=0.3)
     young = held.moduli()["young"]
     assert young[-1] >= 0.8 * young[0]
     assert len(held.cuts) < 0.1 * len(frame.beams)
+
+
+@pytest.mark.parametrize("dimension", [2, 3])
+def test_a_network_in_another_unit(dimension):
+    """The lengths of a network a million times smaller: the same stiffness without each beam, the
+    same cuts."""
+    frame = _network(n=30, dimension=dimension)
+    powers = {"nodes": 1, "lattice": 1, "axial": dimension - 1, "bending": dimension + 1,
+              "torsion": 4, "polar": 2, "area": dimension - 1}  # fmt: skip
+    small = dataclasses.replace(frame, **{
+        k: getattr(frame, k) * 1e-6**power for k, power in powers.items()
+        if getattr(frame, k, None) is not None})  # fmt: skip
+    c, without, _ = _Network(small).state()
+    np.testing.assert_allclose(c, _Network(frame).state()[0], rtol=0, atol=1e-9 * c.max())
+    for b in (0, 7, 33):
+        again = frame_stiffness(_without(small, b)).stiffness
+        np.testing.assert_allclose(without[b], again, rtol=0, atol=1e-9 * c.max())
+    first, found = (tune_network(f, max_share=0.1) for f in (frame, small))
+    assert list(found.cuts) == list(first.cuts) and len(found.cuts) > 2
+    np.testing.assert_allclose(found.values, first.values, rtol=1e-8)
 
 
 def test_another_property():

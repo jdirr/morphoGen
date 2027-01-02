@@ -46190,7 +46190,8 @@ correct them for bending; here the joints may be welded, and the effect of each 
 
 **The effect of a cut.** The frame of §72 has the stiffness $K$ of its periodic fluctuations
 $w$ and the effective stiffness $C$. Let $k_b = S S^\top$ be the element stiffness of beam
-$b$ ($S$ of rank 3 in the plane, 6 in space, 1 for a pinned bar), $u_b$ the displacements of
+$b$ ($S$ of rank 3 in the plane, 6 in space, 1 for a pinned bar; its modes are those of the
+rotations counted in lengths of the beam, the same in any unit), $u_b$ the displacements of
 its ends under the unit macroscopic strains, $t = S^\top u_b$, and $A = S^\top (K^{-1})_{bb}
 S$. The energy of the frame without the beam is that of the whole frame under the forces that
 cancel those of the beam; by Woodbury's identity,

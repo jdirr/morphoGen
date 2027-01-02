@@ -105,9 +105,16 @@ class _Network:
     def __init__(self, frame) -> None:
         self.problem = p = _Periodic(frame)
         ke = sum(p.of_frame().values())
-        values, vectors = np.linalg.eigh(ke)
+        # the rotations counted in lengths of the beam, or its modes would depend on the unit
+        end = ke.shape[1] // 2
+        moves = 2 if end == 3 else 3  # (x, y, angle) in the plane, three and three in space
+        unit = np.ones((len(ke), 2, end))
+        unit[:, :, moves:] = 1.0 / p.lengths[:, None, None]
+        unit = unit.reshape(len(ke), -1)
+        values, vectors = np.linalg.eigh(ke * unit[:, :, None] * unit[:, None, :])
         rank = int((values > 1e-11 * values[:, -1:]).sum(axis=1).max())
-        self.roots = vectors[:, :, -rank:] * np.sqrt(np.maximum(values[:, None, -rank:], 0.0))
+        self.roots = (vectors[:, :, -rank:] * np.sqrt(np.maximum(values[:, None, -rank:], 0.0))
+                      / unit[:, :, None])  # fmt: skip
         self.ke = ke
         self.alive = np.ones(len(ke), dtype=bool)
         p.factor(ke)  # refuses the mechanisms
@@ -205,7 +212,7 @@ def tune_network(frame, objective: str | Callable = "poisson", *, until: float |
     net = _Network(frame)
     count = len(net.alive)
     allowed = np.ones(count, dtype=bool)
-    if keep is not None:
+    if keep is not None and np.size(keep):
         allowed[np.asarray(keep)] = False
     c, without, least = net.state()
     young = float(isotropic_moduli(c)[2])
