@@ -274,9 +274,9 @@ concentric: 198 N/mm measured, 453 computed with the spring, 312 with it in the 
 regular, with the last skin: buckles at 2626 N
 ```
 
-There the thin members bend, cables of 0.85 mm first, and they are two to three times softer than
-computed, even if the whole spring lies in the contacts of the nodes. A skin that bears nothing, 0.12
-to 0.14 mm deep, would do it: it takes more from a thin strut than from a thick one, and more from its
+There the thin members bend, cables of 0.85 mm first. The lattices are 2.3 to 3.2 times softer than
+computed, and still 1.6 to 2.6 times if the whole spring lies in the contacts of the nodes. A skin that
+bears nothing, 0.12 to 0.14 mm deep, would do it: it takes more from a thin strut than from a thick one, and more from its
 bending (the fourth power of the diameter) than from its compression (the square). The [struts of
 sintered polyamide](case_pa12_lattices.md) showed one of 0.06 to 0.13 mm on single struts pulled
 alone. But the same skin on the struts of 1.5 mm would let the regular lattice buckle well below its
