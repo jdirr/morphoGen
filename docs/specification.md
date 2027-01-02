@@ -580,6 +580,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-T19 | Strut structures after the loss of any joint or strut, under many load cases: exact statics from the flexibility of the whole frame, an exact verdict on buckling by one factorization with the stability functions, the loads of a lost joint moved to its neighbours, the critical joints, the mechanisms left and the independent routes to the supports | S | Done |
 | FR-T20 | The sections of struts for the least mass under limits of stress, strut buckling, frame buckling and displacement, for many load cases and for any lost joint or strut, by sequential linear programs with exact derivatives | S | Done |
 | FR-T21 | Trusses of least volume that carry their loads after the loss of any bar or joint, with a proved lower bound | S | Done |
+| FR-T22 | Lattice wingboxes sized for the loss of any joint against those of a published study (Sharqi et al. 2026): its wing, its 183 load cases and its square and hexagonal lattices rebuilt, its Voronoi lattice by its rules, and controls that change the disorder, the number of joints, the connections or the least section one at a time; the designs shipped, and a case study | S | Done |
 | FR-T23 | The electrical resistance of a strut network between electrodes and its exact change at each broken strut: the struts whose loss is seen, and those that explain a measured change | S | Done |
 
 ### 4.9 Kirigami sheets
@@ -995,6 +996,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.249 | 2027-01-02 | Strut frames after the loss of a joint or a strut, whole or from a configuration (`lattices.damage`, `lattices.stability`) (FR-T19; theory notes §462) |
 | 2.250 | 2027-01-02 | Strut sizes of least mass under many load cases and for any loss (`lattices.sizing`) (FR-T20; theory notes §463) |
 | 2.251 | 2027-01-02 | Fail-safe truss layouts of proved least volume (`lattices.failsafe`) (FR-T21; theory notes §464) |
+| 2.252 | 2027-01-02 | Lattice wingboxes for the loss of any joint against Sharqi et al. (2026), with controls of their disorder and connections (`validation.wing_lattices`), a case study (FR-T22; theory notes §465) |
 | 2.253 | 2027-01-02 | The electrical resistance of strut networks and of each broken strut (`lattices.resistance`) (FR-T23; theory notes §466) |
 
 ## 14. References

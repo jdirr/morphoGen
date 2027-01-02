@@ -37,6 +37,10 @@ with them.
   (Zhai et al. 2026): the relaxation of its polymer, the peaks of the force read on the
   published curves, and the impacts on a frame of the lattice
   (:func:`~morphogen.validation.drop_tower.impact`);
+* :mod:`morphogen.validation.wing_lattices`: wingboxes filled with lattices and sized for the
+  loss of any joint (Sharqi et al. 2026): the lattices and the 183 load cases of the study built
+  from its description, controls that tell disorder from connectivity, and the designs found
+  (:func:`~morphogen.validation.wing_lattices.study`);
 * :mod:`morphogen.validation.digital_rocks`: the digital rock physics benchmark of Andrä
   et al. (2013), fetched at run time (:func:`fetch_digital_rocks`): the Fontainebleau
   sandstone, the sphere pack and the properties that its codes computed (``REFERENCES``);

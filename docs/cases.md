@@ -306,4 +306,5 @@ case_printed_polycarbonate
 case_printed_concrete
 case_drop_tower
 case_printed_auxetics
+case_wing_lattices
 ```

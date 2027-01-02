@@ -4,7 +4,8 @@ docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_wing_box.md,
 docs/case_alsi_foam.md, docs/case_electrodes.md, docs/case_ded_walls.md,
 docs/case_waam_walls.md, docs/case_pa12_lattices.md,
 docs/case_learned_paths.md, docs/case_printed_polycarbonate.md,
-docs/case_printed_concrete.md, docs/case_drop_tower.md, docs/case_printed_auxetics.md) stay correct:
+docs/case_printed_concrete.md, docs/case_drop_tower.md, docs/case_printed_auxetics.md,
+docs/case_wing_lattices.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes, and
 come to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one. The
@@ -46,6 +47,7 @@ PRINTED_PC = DOCS / "case_printed_polycarbonate.md"
 PRINTED_CONCRETE = DOCS / "case_printed_concrete.md"
 DROP_TOWER = DOCS / "case_drop_tower.md"
 PRINTED_AUXETICS = DOCS / "case_printed_auxetics.md"
+WING_LATTICES = DOCS / "case_wing_lattices.md"
 #: The electrodes of the test of the case of the electrodes: a calendered and an uncalendered
 #: one of each material, those of its sections on the anisotropy and the resolution
 FOUR = ["1-UNCAL", "1-CAL", "6-UNCAL", "6-CAL"]
@@ -144,6 +146,7 @@ PAGES = {
         "np.linspace(0.01, 8.01, 9)": "np.linspace(0.01, 8.01, 6)",
         "np.linspace(0.01, 4.01, 6)": "np.linspace(0.01, 4.01, 4)",
     },
+    WING_LATTICES: {'PAPER = ("square", "hexagonal", "voronoi 0")': 'PAPER = ("square",)'},
 }
 #: The foam's section on its anisotropy, which reads the raw scans (12 GB, fetched only with
 #: ``MORPHOGEN_ALSI_FOAM_SCANS``; otherwise its snippets stop before the first that fetches
@@ -528,6 +531,26 @@ def test_printed_auxetics_case_snippets(tmp_path, monkeypatch):
     assert over["wide"] > 1.5
     for name in ("ratios", "rows"):
         assert (tmp_path / f"printed_auxetics_{name}.png").is_file(), name
+
+
+def test_wing_lattices_case_snippets(tmp_path, monkeypatch):
+    """The lattice wings: the square one sized here is the shipped one, and the paper's within
+    1 %; about as many of its joints are critical; for the loss of any joint, the ordered
+    lattice with the connections of the Voronoi one pays no more than it, and the square
+    pattern with as many joints half of what the square one pays."""
+    ns = _run(WING_LATTICES, tmp_path, monkeypatch)
+    assert ns["square"].mass == pytest.approx(13.54, rel=0.01)
+    report = ns["reports"]["square"]
+    assert report.fails.sum() == pytest.approx(60, abs=6) and report.n_hits == 84
+    designs = ns["designs"]
+    premium = {
+        name: designs[name, True].mass / designs[name, False].mass - 1 for name in ns["names"]
+    }
+    assert premium["ordered"] <= premium["voronoi 0"] < 0.5 * premium["square"]
+    assert premium["square 26 x 4"] < 0.6 * premium["square"]
+    assert ns["change"].min() > 0  # every lost joint raises the resistance
+    for name in ("critical", "masses"):
+        assert (tmp_path / f"wing_lattices_{name}.png").is_file(), name
 
 
 def test_wing_box_case_snippets(tmp_path, monkeypatch):
