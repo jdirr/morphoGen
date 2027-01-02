@@ -1764,6 +1764,66 @@ def test_a_cad_pocket_that_ends_beside_the_sides_of_the_box(tmp_path, end, meshe
     assert loads.sum(axis=0) == pytest.approx(-d[[1, 0, 0]] * d[[2, 2, 1]], rel=0.03)
 
 
+@pytest.mark.parametrize("top", ["rounds", "crown"])
+def test_the_plane_of_a_top_drawn_by_a_cad_file(tmp_path, top, mesher):
+    """A flat top, without the rounded edges of 3 voxels around it, half of which are less than half
+    a voxel deep (136 mm2 for 60); and a crown of facets, whole, though the middle one is flat."""
+    gmsh = pytest.importorskip("gmsh")
+    size, exact = ((16, 12, 8), 10 * 6) if top == "rounds" else ((6, 20, 6), 6 * 20)
+    gmsh.initialize(interruptible=False)
+    gmsh.option.setNumber("General.Terminal", 0)
+    occ = gmsh.model.occ
+    if top == "rounds":
+        box = occ.addBox(0, 0, 0, *size)
+        occ.synchronize()
+        occ.fillet([box], [e for _, e in gmsh.model.getEntities(1)], [3.0])
+    else:  # nine facets of a radius of 100
+        y = np.linspace(-10, 10, 10)
+        z = np.sqrt(100.0**2 - y**2)
+        outline = [(-10, 0), (10, 0), *zip(y[::-1], z[::-1] - z[4] + 6, strict=True)]
+        corners = [occ.addPoint(0, 10 + a, b) for a, b in outline]
+        ring = [occ.addLine(a, b) for a, b in zip(corners, corners[1:] + corners[:1], strict=True)]
+        occ.extrude([(2, occ.addPlaneSurface([occ.addCurveLoop(ring)]))], 6, 0, 0)
+    occ.synchronize()
+    gmsh.write(path := str(tmp_path / "space.step"))
+    gmsh.finalize()
+    part = SolidPart(size, size, [{"type": "fixed", "plane": {"z": "min"}}], young=1.0,
+                     poisson=0.3, zones=[{"type": "void", "name": "space", "outside": path}],
+                     cases={"p": [{"type": "pressure", "plane": {"z": "max"}, "value": 1}]},
+                     )  # fmt: skip
+    assert part.forces[..., 0].sum(axis=0) == pytest.approx([0, 0, -exact], abs=1e-9)
+    body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
+    loads = body.problem("p", mesh=body.mesh(mesher=mesher)).load_vector()[0].reshape(-1, 3)
+    assert loads.sum(axis=0) == pytest.approx([0, 0, -exact], rel=0.05, abs=0.01)
+
+
+def test_a_crown_of_a_solid_zone_is_pushed_whole(mesher):
+    """A tube of a radius of 80 that fills the void above a block, 0.45 voxel lower at the edges:
+    its plane took the row of voxels at its crest alone, and none of the body."""
+    tube = {"center": [0, 8.5, 8 - 80], "axis": "x", "radius": 80, "inner": 77}
+    part = SolidPart((12, 17, 8), (12, 17, 8), [{"type": "fixed", "plane": {"z": "min"}}],
+                     young=1.0, poisson=0.3, zones=[
+                         {"type": "void", "box": [[-1, -1, 7], [13, 18, 9]]},
+                         {"type": "solid", "cylinder": tube}],
+                     cases={"p": [{"type": "pressure", "plane": {"z": "max"}, "value": 1}]},
+                     )  # fmt: skip
+    body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
+    loads = body.problem("p", mesh=body.mesh(mesher=mesher)).load_vector()[0].reshape(-1, 3)
+    for total in (part.forces[..., 0].sum(axis=0), loads.sum(axis=0)):
+        assert total == pytest.approx([0, 0, -12 * 17], rel=0.002, abs=0.05)
+
+
+@pytest.mark.parametrize("long", [1, 3])
+def test_a_plane_leaves_a_shallow_groove_along_long_voxels(long):
+    """0.2 deep along x, its rims edges of 16 degrees, however long its voxels."""
+    groove = {"center": [0, 7.5, 6 + 5 - 0.2], "axis": "x", "radius": 5}
+    part = SolidPart((8 * long, 15, 6), (8, 15, 6), [{"type": "fixed", "plane": {"z": "min"}}],
+                     young=1.0, poisson=0.3, zones=[{"type": "void", "cylinder": groove}],
+                     cases={"p": [{"type": "pressure", "plane": {"z": "max"}, "value": 1}]},
+                     )  # fmt: skip
+    assert part.forces[:, 2].sum() == pytest.approx(-8 * long * (15 - 3))
+
+
 def test_a_load_on_a_patch_of_a_slope_keeps_its_total(mesher):
     """Half of a top that slopes by 1 in 10, taken by a box: the other axes do not count."""
     half = {"box": [[0, 0, 4], [4, 6, 6]], "normal": [0, 0, 1], "angle": 30}

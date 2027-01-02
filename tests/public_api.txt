@@ -11636,6 +11636,8 @@ morphogen.optimization.solid_parts.optimizer.VOID
 morphogen.optimization.solid_parts.part.EDGE
 morphogen.optimization.solid_parts.part.FLAT
 morphogen.optimization.solid_parts.part.KINDS
+morphogen.optimization.solid_parts.part.LEAN
+morphogen.optimization.solid_parts.part.LEVEL
 morphogen.optimization.solid_parts.part.LOOKS
 morphogen.optimization.solid_parts.part.SHAPES
 morphogen.optimization.solid_parts.part.STEP

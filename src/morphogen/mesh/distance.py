@@ -111,7 +111,8 @@ def is_closed(surface: SurfaceMesh) -> bool:
     """Whether every edge of the (merged) surface is shared by exactly two faces."""
     f = np.asarray(surface.faces, dtype=np.int64)
     edges = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), axis=1)
-    _, counts = np.unique(edges, axis=0, return_counts=True)
+    numbers = edges[:, 0] * (edges.max(initial=0) + 1) + edges[:, 1]  # (one for each edge)
+    _, counts = np.unique(numbers, return_counts=True)
     return bool(len(counts)) and bool(np.all(counts == 2))
 
 

@@ -65,6 +65,9 @@ WITHIN = 1e-3
 
 #: The angle from which a surface that turns has an edge, in degrees
 EDGE = 8.0
+#: The angle up to which a surface is flat, and the one up to which what goes on from a flat face is
+#: still this face, not a rounded edge, in degrees
+LEVEL, LEAN = 0.02, 3.0
 #: The depth from which a surface that goes down has a step, in voxels
 STEP = 0.02
 #: The looks at a side of the box along an edge of each voxel, to find the steps and the edges of
@@ -466,59 +469,96 @@ class SolidPart:
 
     def _cut_sides(self, axis: int, slack: float) -> tuple[np.ndarray, np.ndarray]:
         """The void zone that cuts each voxel on the two sides of the box across an ``axis`` (-1:
-        none), the deepest of several, and where its surface goes on from the side (see
-        ``_depths``)."""
-        others, x = tuple(a for a in range(3) if a != axis), self._around(axis)
-        zones, deep = np.full(x.shape[:3], -1, dtype=np.int64), np.zeros(x.shape[:3])
-        smooth = np.zeros(x.shape[:3], dtype=bool)
-        voxels = np.pad(np.take(self.inside, [0, -1], axis=axis),
-                        [(int(a != axis),) * 2 for a in range(3)])  # fmt: skip
+        none), the deepest of several, and where the surface that the zones leave goes on from the
+        side (see ``_depths``)."""
+
+        def there(zone, depth):  # (the two sides first)
+            return np.moveaxis(zone.distance(self._around(axis, depth)), axis, 0) < slack
+
+        def floor(zone, depth):  # (beside a wall, the distance is that to this wall)
+            for d in (0.1, 0.2, 0.3, 0.4):
+                least = np.minimum(depth, d * self.spacing[axis])
+                depth = np.where(there(zone, d), depth, least)
+            return depth
+
+        voxels = np.pad(np.moveaxis(self.inside, axis, 0)[[0, -1]], ((0, 0), (1, 1), (1, 1)))
+        zones, deep = np.full(voxels.shape, -1, dtype=np.int64), np.zeros(voxels.shape)
+        smooth, measured = np.zeros(voxels.shape, dtype=bool), set()
         for k, z in enumerate(self.zones):
-            held = z.distance(x) < slack
-            if z.material:  # it fills what those before it cut
-                zones[held], deep[held], smooth[held] = -1, 0.0, False
+            held = there(z, WITHIN)
+            cut = voxels & (zones >= 0 if z.material else held)
+            if not cut.any():
                 continue
-            cut = (held & voxels).any(axis=others, keepdims=True)
-            if cut.any():
-                depth, goes_on = self._depths(z, axis, cut, slack)
-                on = depth > deep - slack
-                zones[on], deep[on], smooth[on] = k, depth[on], goes_on[on]
-        return zones, smooth
+            depth, goes_on = self._depths(z, axis, cut, slack)
+            if z.material:  # it fills what those before it cut, from its own surface on
+                on = (zones >= 0) & (depth < deep)
+                deep[on], smooth[on] = np.maximum(depth[on], 0.0), goes_on[on]
+                zones[held] = -1
+                continue
+            met = set(zones[voxels & (depth > -np.inf)].tolist()) - {-1}
+            if met:  # (the floors of those of which the deepest counts)
+                for j in met - measured:
+                    deep = np.where(zones == j, floor(self.zones[j], deep), deep)
+                measured |= met | {k}
+                depth = floor(z, depth)
+            on = depth > deep - slack
+            zones[on], deep[on], smooth[on] = k, depth[on], goes_on[on]
+        return np.moveaxis(zones, 0, axis), np.moveaxis(smooth, 0, axis)
 
     def _depths(self, zone: Zone, axis: int, cut, slack: float) -> tuple[np.ndarray, np.ndarray]:
-        """How deep a void ``zone`` goes from the two sides of the box across an ``axis`` at the
-        centres of the voxels (below 0: it is not there), on the sides that it ``cut``s; and where
-        its surface goes on from the side without a step (:data:`STEP`) nor an edge (:data:`EDGE`),
-        as that of a crown or of an end that hardly leans."""
-        near, further = (zone.distance(self._around(axis, d, LOOKS)) for d in (WITHIN, 2 * WITHIN))
+        """How deep the surface of a ``zone`` is under the two sides of the box across an ``axis``
+        at the centres of the voxels (-inf: a void one is not there, a solid one goes through the
+        side), on the sides with voxels that are ``cut``; and where it goes on from the side
+        without a step (:data:`STEP`) nor an edge (:data:`EDGE`), as that of a crown or of an end
+        that hardly leans. Beside a flat face in the side, one that a CAD file leaves there among
+        them, only what hardly leans from it does (:data:`LEAN`), not a rounded edge."""
+        near, further = (np.moveaxis(zone.distance(self._around(axis, d, LOOKS)), axis, 0)
+                         for d in (WITHIN, 2 * WITHIN))  # fmt: skip
         # its distance grows with the depth by the cosine of the angle of its surface to the side;
         # it holds the side up to where they meet: the crest of a crown, the foot of a slope
-        step = WITHIN * self.spacing[axis]
-        cosine = np.clip((further - near) / step, 0.01, 1.0)
-        depth, lean, slope = step - near / cosine, np.arccos(cosine), np.tan(np.arccos(cosine))
-        held = (near < slack) | (cut & (cosine > 0.5) & (depth > -slack))
+        step, sign = WITHIN * self.spacing[axis], -1 if zone.material else 1
+        cosine = np.clip(sign * (further - near) / step, 0.01, 1.0)
+        depth, lean = step - sign * near / cosine, np.arccos(cosine)
+        held = cut.any(axis=(1, 2), keepdims=True) & (cosine > 0.5) | (sign * near < slack)
+        held &= depth > -slack
+        depth, lean, faces = np.where(held, depth, 0.0), np.where(held, lean, 0.0), held.copy()
+        if zone.drawn:  # (with the flat faces that it leaves in the side of the box)
+            faces[:, LOOKS:-LOOKS, LOOKS:-LOOKS] = True
         # from one look to the next, a surface without a step goes down by its slope at most
-        number, angle = np.arange(held.size).reshape(held.shape), np.radians(EDGE)
-        most, others, pairs = STEP * min(self.spacing), [a for a in range(3) if a != axis], []
-        for a in others:
-            (one, two), (h1, h2), (d1, d2), (l1, l2), (s1, s2) = (
+        flat, hardly, edge = np.radians([LEVEL, LEAN, EDGE])
+        most, spacing = STEP * min(self.spacing), np.delete(self.spacing, axis) / LOOKS
+        number, slope = np.arange(near.size).reshape(near.shape), np.tan(lean)
+        touches, pairs, gentle = depth < most, [], []
+        for a, h in enumerate(spacing, 1):
+            (one, two), (f1, f2), (d1, d2), (l1, l2), (s1, s2) = (
                 (v[:-1], v[1:])
-                for v in (np.moveaxis(w, a, 0) for w in (number, held, depth, lean, slope))
+                for v in (np.moveaxis(w, a, 0) for w in (number, faces, depth, lean, slope))
             )
-            same = np.abs(d1 - d2) < np.maximum(s1, s2) * self.spacing[a] / LOOKS + most
-            pairs.append(np.stack([one, two])[:, h1 & h2 & same & (np.abs(l1 - l2) < angle)])
-        one, two = np.concatenate(pairs, axis=1)
-        graph = coo_array((np.ones(one.size), (one, two)), shape=(held.size, held.size))
-        pieces = connected_components(graph, directed=False)[1].reshape(held.shape)
-        most += slope * max(self.spacing[a] for a in others) / LOOKS
-        goes_on = held & np.isin(pieces, pieces[held & (lean < angle) & (depth < most)])
-        centres = tuple(slice(None) if a == axis else slice(LOOKS // 2, None, LOOKS)
-                        for a in range(3))  # fmt: skip
-        depth = np.where(held, depth, -np.inf)[centres]
-        for d in (0.1, 0.2, 0.3, 0.4):  # (beside a wall, the distance is that to this wall)
-            there = zone.distance(self._around(axis, d)) < slack
-            depth = np.where(there, depth, np.minimum(depth, d * self.spacing[axis]))
-        return depth, goes_on[centres]
+            same = np.abs(d1 - d2) < np.maximum(s1, s2) * h + most
+            same &= f1 & f2 & (np.abs(l1 - l2) < edge)
+            # (one look further up its slope, it is at the side)
+            there = same & (np.minimum(d1, d2) - np.abs(d1 - d2) < most)
+            touches.flat[np.where(d1 < d2, one, two)[there]] = True
+            pairs.append(np.stack([one, two])[:, same])
+            gentle.append((np.minimum(l1, l2) < hardly)[same])
+        pairs, gentle = np.concatenate(pairs, axis=1), np.concatenate(gentle)
+
+        def pieces(pairs):
+            graph = coo_array((np.ones(len(pairs[0])), tuple(pairs)), shape=(near.size,) * 2)
+            return connected_components(graph, directed=False)[1].reshape(near.shape)
+
+        whole = pieces(pairs)
+        goes_on = np.isin(whole, whole[held & touches & (lean < edge)])
+        # a flat face is most of what hardly leans around it; the crest of a crown, or the facet
+        # that a CAD file has there, is not
+        level = faces & (lean < flat) & (depth < step)
+        if level.any():
+            around = pieces(pairs[:, gentle])
+            share = np.bincount(around.ravel(), level.ravel()) / np.bincount(around.ravel())
+            level = share[around] > 0.5
+            goes_on = np.where(np.isin(whole, whole[level]), level & (lean < hardly), goes_on)
+        depth = np.where(held, depth, -np.inf)
+        return tuple(v[:, LOOKS // 2 :: LOOKS, LOOKS // 2 :: LOOKS] for v in (depth, goes_on))
 
     def _boundary(self) -> None:
         """The faces of the voxels between the part and what is not it: their nodes (k x 4), the
@@ -583,8 +623,8 @@ class SolidPart:
     def _within(self, where) -> np.ndarray:
         """The faces in the plane, the box and the sphere of a selection. A plane alone takes, on a
         side of the box, its flat faces and those of a zone that go on from it without a step nor an
-        edge, not the floor of a recess of less than half a voxel; all of them when it has none of
-        these."""
+        edge, not the floor of a recess of less than half a voxel nor a rounded edge; all of them
+        when it has none of these."""
         lower = np.asarray(self.origin)
         upper = lower + np.asarray(self.size)
         slack = PLANE_TOLERANCE * float(np.linalg.norm(upper - lower))

@@ -45,7 +45,7 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 
 from morphogen.models.base import Microstructure
-from morphogen.optimization.solid_parts.part import WITHIN
+from morphogen.optimization.solid_parts.part import STEP, WITHIN
 from morphogen.structures.conditions import Selection
 
 __all__ = ["DesignBody"]
@@ -320,15 +320,16 @@ class DesignBody(Microstructure):
     def _seen(self, nodes, faces, ids) -> tuple:
         """What each face of the surface of a mesh of the body draws: the face of the voxels of the
         part that is the nearest and looks the same way, less than a voxel away, and in its plane on
-        a side of the box (-1: none, the design ends there); and the zones beside it (-1: none), the
-        solid one behind it, up to half a voxel, by its own shape, and the void one before the face
-        that it draws. Then the views from which they are found, a centre in voxels and a normal:
-        those of these faces and those of the voxels. A face on the surface of a zone (``ids``, from
-        1; 0: none) with void ones before it always draws the nearest of those that these leave: the
-        wall of a bore may be far from them, in voxels longer than wide. So does one on a side of
-        the box where a void holds what is just inside: a cut too shallow for the mesh. The others
-        there draw the flat faces of the voxels; where a cut leaves only a rim narrower than half a
-        voxel, the faces of this cut, which does not hold them."""
+        a side of the box (-1: none, the design ends there), or less than a step before it on the
+        surface of a zone, the crest of a crown; and the zones beside it (-1: none), the solid one
+        behind it, up to half a voxel, by its own shape, and the void one before the face that it
+        draws. Then the views from which they are found, a centre in voxels and a normal: those of
+        these faces and those of the voxels. A face on the surface of a zone (``ids``, from 1; 0:
+        none) with void ones before it always draws the nearest of those that these leave: the wall
+        of a bore may be far from them, in voxels longer than wide. So does one on a side of the box
+        where a void holds what is just inside: a cut too shallow for the mesh. The others there
+        draw the flat faces of the voxels; where a cut leaves only a rim narrower than half a voxel,
+        the faces of this cut, which does not hold them."""
         part, spacing = self.part, np.asarray(self.part.spacing)
         x = nodes[faces] / spacing
         n = np.cross(x[:, 1] - x[:, 0], x[:, 2] - x[:, 0])
@@ -344,7 +345,7 @@ class DesignBody(Microstructure):
         away, normals = x - voxels[seen, :3], part._normals[seen]
         ahead = np.abs(np.einsum("ij,ij->i", away, normals))
         there = (np.abs(away).max(axis=1) < 0.75) & (np.einsum("ij,ij->i", n, normals) > 0.3)
-        there &= (ahead < 1e-4) | ~side[seen]
+        there &= (ahead < np.where(ids > 0, STEP, 1e-4)) | ~side[seen]
         step = n / spacing
         step *= 0.25 * part.edges[0] / np.linalg.norm(step, axis=1, keepdims=True)
         solid = np.array([*(z.material for z in part.zones), False])
