@@ -187,9 +187,10 @@ class FilledPath:
         return float(self.fill_force[k] / self.force[k])
 
     def force_at(self, shortening) -> np.ndarray:
-        """The force at a shortening, between the steps (after the fractures of a step)."""
+        """The force at a shortening, between the steps (after the fractures of a step); nan
+        beyond the end of the path."""
         last = np.r_[np.diff(self.shortening) > 0, True]
-        return np.interp(shortening, self.shortening[last], self.force[last])
+        return np.interp(shortening, self.shortening[last], self.force[last], right=np.nan)
 
     def moved(self, step: int = -1) -> np.ndarray:
         """The places of the nodes at a step (n x 2)."""
@@ -805,7 +806,9 @@ class FilledLattice:
         compression, and the slope of the stress along their plastic strain (None: elastic).
         ``rupture``: the strain of tension at the surface of a wall at which it breaks; the
         lattice then finds its equilibrium again at the same shortening, and the path ends if it
-        finds none (``info["collapsed"]``). ``stop(shortening, force)`` may end it."""
+        finds none (``info["collapsed"]``). ``stop(shortening, force)`` may end it. It also ends
+        where ``max_cuts`` shorter steps in a row find no stable state: ``info["complete"]`` says
+        whether it reached ``shortening``; with more ``steps`` it may go further."""
         began = time.perf_counter()
         if not shortening > 0:
             raise ValueError("press: a positive shortening")
@@ -839,7 +842,7 @@ class FilledLattice:
             return surface
 
         at, step = 0.0, shortening / steps
-        cuts, easy, total, collapsed = 0, 0, 0, False
+        cuts, failed, easy, total, collapsed = 0, 0, 0, 0, False
         tangent = rest.evaluate(u, law())[3]
         while at < shortening * (1.0 - 1e-12):
             target = min(shortening, at + step)
@@ -851,13 +854,12 @@ class FilledLattice:
             done, new, got, it = rest._newton(trial, free, law(), tol, max_newton)
             total += it
             if not done:
-                cuts += 1
-                easy = 0
+                cuts, failed, easy = cuts + 1, failed + 1, 0
                 step *= 0.5
-                if cuts > max_cuts:
+                if failed > max_cuts:
                     break
                 continue
-            u, at, tangent = new, target, got[3]
+            u, at, tangent, failed = new, target, got[3], 0
             if strength is not None:
                 plastic, cumulated = rest._flow(u, strength, hardening, plastic, cumulated)
             surface = record(at, u, got)
@@ -884,7 +886,8 @@ class FilledLattice:
             if stop is not None and stop(at, out["force"][-1]):
                 break
         info = {"seconds": round(time.perf_counter() - began, 2), "cuts": cuts, "iterations": total,
-                "dofs": rest.n_dofs, "collapsed": collapsed}  # fmt: skip
+                "dofs": rest.n_dofs, "collapsed": collapsed,
+                "complete": bool(out["shortening"][-1] >= shortening * (1.0 - 1e-9))}  # fmt: skip
         return FilledPath(rest, *(np.array(out[key]) for key in out), np.array(states), fractures,
                           info)  # fmt: skip
 

@@ -256,7 +256,7 @@ morphogen gui                                            # the interface, in the
 | discover what morphoGen computes, with no prior knowledge | [morphoGen for newcomers](introduction.md) |
 | install morphoGen | [Installation](installation.md) |
 | learn it by a study | the [tutorials](tutorials.md): a whole study, the size of the representative volume, a rubber, exact geometry, isogeometric analysis, contact and damage, fracture, textures, the interface; applications to a battery electrode, a sound absorber, a thermal paste |
-| see what morphoGen does on published cases | the [case studies](cases.md): sizing a titanium implant, the fatigue of lattices, the scaling laws of lattices, the permeability of packed beds, fracture and fitted laws against tests, a composite wing box, an aluminium foam, battery electrodes, printed concrete, printed auxetic cells |
+| see what morphoGen does on published cases | the [case studies](cases.md): sizing a titanium implant, the fatigue of lattices, the scaling laws of lattices, the permeability of packed beds, fracture and fitted laws against tests, a composite wing box, an aluminium foam, battery electrodes, printed concrete, printed auxetic cells, printed columns held by stays |
 | compare another code with morphoGen | the [benchmarks](benchmarks.md): their definitions, inputs, references and results files |
 | choose what to measure on an image, or compare a descriptor of yours | the [benchmark of descriptors](benchmarks.md#descriptors-of-random-structures) |
 | go through the steps of a study | the [user guide](guide.md), a page for each step |

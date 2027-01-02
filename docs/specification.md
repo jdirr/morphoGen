@@ -581,6 +581,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-T15 | Parts of any shape and channels as built by powder bed fusion, by the slope of their surfaces (the offset in the plane of the layers, the sink of the melt pool, the dross, the layers and the powder): voxel images of structures, images and triangle surfaces, the section of a channel in closed form and the section to draw so that it is built round | S | Done |
 | FR-T16 | Lattices of sintered polyamide 12 against their published tests: the single cells of one shape at five sizes, 230 struts and lattices of a thousand cells, measured on the published curves; the settings of their struts as built | S | Done |
 | FR-T17 | Printed lattices against their design by X-ray tomography: the surface of a scan between its voxels, laid on the triangles that were printed (cube found, rotation, translation, uniform strain), its deviation along the normal by the slope of the surface, the build direction found from it, and the law of the surface as built fitted (an offset and a dross); the scans of seventeen lattices of 316L and 4340 steels fetched slice by slice, their measures packaged with their provenance, and the stiffness of the cells of the scans against that of the design moved by the laws | S | Done |
+| FR-T27 | Printed lattices of columns held by stays and by a fill of mycelium against the tests of Ou et al. (2024) and Panjalipoursangari et al. (2026): their peak loads, their drawings and their impacts, and a case study that predicts the loads without a fitted number and says where it fails (`validation.stayed_lattices`; theory notes §498) | S | Done |
 
 ### 4.9 Kirigami sheets
 
@@ -995,6 +996,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.282 | 2027-01-02 | Flat struts in the buckling and the large rotations of finite lattices, and stayed lattices pressed between platens (`lattices.stayed`) (FR-G153, FR-H186; theory notes §495) |
 | 2.283 | 2027-01-02 | Lattices of walls held by a soft solid that fills their cells, their walls elastic, yielding or breaking (`lattices.filled`) (FR-H187; theory notes §496) |
 | 2.284 | 2027-01-02 | The environmental impact of printed parts, and their performance at equal mass and at equal impact (`printing.footprint`) (FR-M30; theory notes §497) |
+| 2.285 | 2027-01-02 | Printed columns held by stays and by mycelium against their tests (`validation.stayed_lattices`), a case study (FR-T27; theory notes §498) |
 
 ## 14. References
 

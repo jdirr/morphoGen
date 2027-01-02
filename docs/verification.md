@@ -293,6 +293,12 @@ The case studies that compare are written so that each step can be checked:
   uncertainty, 3 of the 6 of 20 mm, which widen 1.5 times more than the model on the photograph
   that shows it best. The stiffness with continuous fibres is 16 % too high on average, for a path
   of the filament read on a picture of the article.
+* [Printed columns held by stays and by mycelium](case_stayed_lattices.md): the peak loads of the
+  lattices of Ou et al. (2024) and Panjalipoursangari et al. (2026) from their drawings and from
+  published properties, without a fitted number. The plain ones are within 7 %, those with deep stays 9 to
+  14 % too low, those with stays and a fill 4 to 10 % too high, and the load that remains at 2.5
+  mm is within the scatter of the tests. Stays of two thin strands come 1.5 times too strong, and the
+  quarter that the fill should add to a stayed lattice is not seen in the tests.
 * [A closed-cell aluminium foam](case_alsi_foam.md): the stiffness of the cores of three
   plates of an AlSi10Mg foam computed from their scans, between platens as tested, against
   their compression tests and the paper's own computations (Schlüter et al. 2026). The

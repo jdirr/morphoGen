@@ -270,3 +270,14 @@ def test_what_a_filled_lattice_refuses():
             lattice.press(0.1, **kwargs)
     with pytest.raises(ValueError, match="positive shortening"):
         lattice.press(0.0)
+
+
+def test_a_path_says_where_it_ends():
+    """The force beyond the end of a path is not a number, and a path stopped short says so."""
+    frame = StayedLattice(1, 1).frame(E)
+    whole = press(frame, 0.1, steps=4)
+    assert whole.info["complete"] and not whole.info["collapsed"]
+    assert whole.force_at(0.1) == pytest.approx(whole.force[-1])
+    assert np.isnan(whole.force_at(0.11))
+    short = press(frame, 0.1, steps=4, stop=lambda at, force: at > 0.04)
+    assert not short.info["complete"] and short.shortening[-1] < 0.1

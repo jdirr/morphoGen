@@ -15,8 +15,9 @@ measured on the electrodes, the temperatures and the hardness of walls welded be
 those of walls that the model had not seen, the stiffness of printed beads with that of the
 sheets of a benchmark of NIST, the strength of printed concrete in four tests with the one
 predicted from a single kind of bending, the force that a printed lattice passes on under a falling
-weight with that of drop-tower tests, and the Poisson's ratio of printed auxetic cells with the one
-that their drawing gives between the marks of a camera. Each page
+weight with that of drop-tower tests, the Poisson's ratio of printed auxetic cells with the one
+that their drawing gives between the marks of a camera, and the peak loads of printed columns held by
+stays and by a fill of mycelium with those of their drawings. Each page
 is a script in snippets that follow each other in one session, with the values that
 they print and the figures that they draw; the tests of morphoGen run them at smaller
 sizes, so that they stay correct. Their data come from the papers cited on each page;
@@ -279,6 +280,19 @@ filament adds where it lies.
 *Research. About a minute.*
 :::
 
+:::{container} gallery-card
+```{image} _static/cases/stayed_lattices_shapes.png
+:alt: a plain lattice of columns that bows as a whole, and one with diagonal stays before and after half of one of its rows folds
+```
+
+**[Printed columns held by stays and by mycelium](case_stayed_lattices.md)** — ten lattices of
+polylactic acid in compression (Ou et al. 2024, Panjalipoursangari et al. 2026), without a number
+fitted: the peak loads within 14 % but for stays of thin strands, 1.5 times too strong; what a fill
+of mycelium adds; and the load that stays and fill give for the same mass and the same impact.
+
+*Research. About two minutes.*
+:::
+
 ::::
 
 The [benchmarks](benchmarks.md) go the other way: cases with references of known
@@ -306,4 +320,5 @@ case_printed_polycarbonate
 case_printed_concrete
 case_drop_tower
 case_printed_auxetics
+case_stayed_lattices
 ```

@@ -13581,6 +13581,19 @@ morphogen.validation.sea_urchin.measures(image, *, conduction=False)
 morphogen.validation.sea_urchin.order(image, peaks)
 morphogen.validation.sea_urchin.sample(kind, seed, size=94, voxel=1.69, **layer)
 morphogen.validation.sea_urchin.window(path, start, size=94)
+morphogen.validation.stayed_lattices.AFTER_PEAK
+morphogen.validation.stayed_lattices.FIRST_PEAKS
+morphogen.validation.stayed_lattices.IMPACTS
+morphogen.validation.stayed_lattices.POWER
+morphogen.validation.stayed_lattices.SOURCES
+morphogen.validation.stayed_lattices.STRENGTH
+morphogen.validation.stayed_lattices.StayedTest(name, year, peak, stay_depth=0.0, cell=False, filled=False, mass=None, fill_mass=0.0, time=None)
+morphogen.validation.stayed_lattices.StayedTest.footprint(self)
+morphogen.validation.stayed_lattices.StayedTest.lattice
+morphogen.validation.stayed_lattices.StayedTest.model(self, young=3500.0, soft=None)
+morphogen.validation.stayed_lattices.TESTS
+morphogen.validation.stayed_lattices.YOUNG
+morphogen.validation.stayed_lattices.fill()
 morphogen.validation.steel_texture.CRYSTAL
 morphogen.validation.steel_texture.LEVELS
 morphogen.validation.steel_texture.PATHS

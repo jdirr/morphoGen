@@ -4,7 +4,8 @@ docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_wing_box.md,
 docs/case_alsi_foam.md, docs/case_electrodes.md, docs/case_ded_walls.md,
 docs/case_waam_walls.md, docs/case_pa12_lattices.md,
 docs/case_learned_paths.md, docs/case_printed_polycarbonate.md,
-docs/case_printed_concrete.md, docs/case_drop_tower.md, docs/case_printed_auxetics.md) stay correct:
+docs/case_printed_concrete.md, docs/case_drop_tower.md, docs/case_printed_auxetics.md,
+docs/case_stayed_lattices.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes, and
 come to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one. The
@@ -46,6 +47,7 @@ PRINTED_PC = DOCS / "case_printed_polycarbonate.md"
 PRINTED_CONCRETE = DOCS / "case_printed_concrete.md"
 DROP_TOWER = DOCS / "case_drop_tower.md"
 PRINTED_AUXETICS = DOCS / "case_printed_auxetics.md"
+STAYED_LATTICES = DOCS / "case_stayed_lattices.md"
 #: The electrodes of the test of the case of the electrodes: a calendered and an uncalendered
 #: one of each material, those of its sections on the anisotropy and the resolution
 FOUR = ["1-UNCAL", "1-CAL", "6-UNCAL", "6-CAL"]
@@ -138,6 +140,11 @@ PAGES = {
         '{"elements": 2}': '{"elements": 1}',
         "STEPS = 30": "STEPS = 12",
         "{10.5: 6e-3, 34.0: 6e-3, 103.0: 6e-3}": "{10.5: 4e-3, 34.0: 4e-3, 103.0: 2e-3}",
+    },
+    STAYED_LATTICES: {
+        "20, (0, 1, 2), (1e-3, 5e-3)": "16, (0,), (1e-3,)",
+        "[0.0, 0.1, 0.2, 0.4, 0.8, 1.5, 2.5, 4.0, 5.6, 8.0]": "[0.0, 0.2, 0.4, 0.8, 4.0]",
+        "[0.0, 0.2, 0.8, 2.5, 4.0, 8.0]": "[0.0]",
     },
     PRINTED_AUXETICS: {
         "SIZE = 0.8  # mm": "SIZE = 2.0  # mm",
@@ -528,6 +535,29 @@ def test_printed_auxetics_case_snippets(tmp_path, monkeypatch):
     assert over["wide"] > 1.5
     for name in ("ratios", "rows"):
         assert (tmp_path / f"printed_auxetics_{name}.png").is_file(), name
+
+
+@pytest.mark.slow
+def test_stayed_lattices_case_snippets(tmp_path, monkeypatch):
+    """The printed columns held by stays and mycelium: the peaks within 14 % but for the thin
+    strands, which hold like a third of their depth; the loads after the peak within the scatter
+    of the tests; the fill, which triples the plain lattice and loses at equal mass."""
+    ns = _run(STAYED_LATTICES, tmp_path, monkeypatch)
+    ratios = {(t.year, t.name): p[0] / t.peak for t, p in ns["peaks"].items()}
+    strands = {key: ratios.pop(key) for key in [(2024, "strands"), (2024, "cell, strands")]}
+    assert strands[2024, "strands"] > 1.4
+    assert np.abs(np.array(list(ratios.values())) - 1.0).max() < 0.16
+    assert ns["like"] == pytest.approx(0.29, abs=0.05)
+    for test, path in ns["after"].items():
+        low, high = ns["sl"].AFTER_PEAK[test.stay_depth]
+        assert path.info["complete"] and low - 5 < path.force_at(2.5) < high + 5, test.name
+    plain, *_ = [p[0].fill_share for t, p in ns["paths"].items() if t.filled]
+    assert plain == pytest.approx(0.029, abs=0.005)
+    rows = {t.name: row for t, row in zip(ns["tests"], ns["versus"].rows, strict=True)}
+    assert rows["50 % stays"]["equal_mass"] == pytest.approx(4.6, abs=0.05)
+    assert rows["plain, filled"]["equal_mass"] < 0.12
+    for name in ("peaks", "shapes"):
+        assert (tmp_path / f"stayed_lattices_{name}.png").is_file(), name
 
 
 def test_wing_box_case_snippets(tmp_path, monkeypatch):

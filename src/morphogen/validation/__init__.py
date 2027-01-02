@@ -187,6 +187,10 @@ with them.
   their photographs (:class:`~morphogen.validation.printed_auxetics.Marks`), their specimens
   (:func:`~morphogen.validation.printed_auxetics.specimen`) and the filament along their walls
   (:func:`~morphogen.validation.printed_auxetics.glass_filament`);
+* :mod:`morphogen.validation.stayed_lattices`: the printed lattices of columns with diagonal stays
+  and with a fill of mycelium of Ou et al. (2024) and Panjalipoursangari et al. (2026): their
+  peak loads and impacts, their lattices to press
+  (:class:`~morphogen.validation.stayed_lattices.StayedTest`);
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented
