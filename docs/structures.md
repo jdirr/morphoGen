@@ -70,8 +70,10 @@ gmsh meshes the solids with 4-node or 10-node tetrahedra, of size `size` at most
 where the faces curve (`curvature` elements along a turn), improved by its optimizers
 (slivers removed); the middle nodes of the 10-node elements lie on the curved faces of the
 CAD geometry, so that a plate with a hole keeps its volume to 1e-5 with elements of the
-size of the hole. Every face of an element on the boundary is labelled by its CAD face
-(`mesh.faces`, `mesh.face_ids`), and the phase of an element is the index of its solid.
+size of the hole. Elements too large for a curved face may fold: they are made straight, with
+a warning where the volume of the mesh is then one per cent off that of the part. Every face
+of an element on the boundary is labelled by its CAD face (`mesh.faces`, `mesh.face_ids`),
+and the phase of an element is the index of its solid.
 A triangle mesh is remeshed at `size`, or its triangles kept as the boundary without one.
 gmsh 4.13 and later mesh the parts, gmsh 5 with fewer nodes at the same `size` (10 to 30 %
 fewer in the benchmarks below, none inside a plate as thin as the size): the optimizer of

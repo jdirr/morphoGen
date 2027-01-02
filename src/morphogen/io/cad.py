@@ -55,6 +55,7 @@ import re
 import sys
 import tempfile
 import threading
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -1259,7 +1260,8 @@ def mesh_cad(source, *, size: float | None = None, order: int = 1, min_size: flo
     ``curvature`` the elements along a turn of a curved face (0: none); ``order``: 4-node
     (1) or 10-node (2) tetrahedra, the middle nodes of the latter on the curved faces;
     ``optimize``: the elements improved (their shape, and that of the curved 10-node ones;
-    those that stay folded are made straight); ``threads``: the threads of gmsh's mesher;
+    those that stay folded are made straight, with a warning where the mesh then loses or gains
+    one per cent of the volume of the part); ``threads``: the threads of gmsh's mesher;
     ``sizes``: smaller elements at some faces, pairs of their numbers and of the size of the
     elements on them, which grows by :data:`GROWTH` of the distance to them. A triangle mesh is
     remeshed at ``size`` when one is given (its faces reparametrized), its triangles kept as
@@ -1312,7 +1314,15 @@ def mesh_cad(source, *, size: float | None = None, order: int = 1, min_size: flo
                        metadata={"source": str(body.source or path), "unit": body.unit,
                                  "solids": [s.name for s in body.solids]})  # fmt: skip
         if order == 2:
-            mesh = mesh._unfolded()
+            curved, mesh = mesh, mesh._unfolded()
+            share = float(mesh.volumes().sum()) / body.volume
+            if mesh is not curved and abs(share - 1.0) > 0.01:
+                warnings.warn(
+                    f"the mesh has {100.0 * share:.3g} % of the volume of the part: folded at this "
+                    "size, its curved elements were made straight (give a smaller size, or more "
+                    "elements along a turn: curvature)",
+                    stacklevel=2,
+                )
         faces, ids, elem, local = _labelled_faces(gmsh, mesh, used, body.faces)
     return CadMesh(mesh=mesh, faces=faces, face_ids=ids, elements=elem, sides=local, body=body)
 

@@ -9,6 +9,7 @@ import math
 import re
 import shutil
 import sys
+import warnings
 
 import numpy as np
 import pytest
@@ -206,6 +207,21 @@ def test_curved_elements_that_fold_are_made_straight(tmp_path, monkeypatch):
     failing("No elements in volume 1")
     with pytest.raises(Exception, match="No elements"):
         cad.mesh_cad(part, size=1.0, order=2, curvature=0, optimize=False)
+
+
+def test_a_mesh_that_loses_volume_where_its_elements_fold_is_told(tmp_path):
+    """A ring of 2 pi^2 R r^2 in elements of three times its radius: their curved edges fold, and
+    made straight they leave a fifth of it out; not with 12 elements along a turn."""
+    ring = _occ_step(tmp_path / "ring.step", lambda occ: occ.addTorus(0, 0, 0, 8, 1))
+    exact = 2 * np.pi**2 * 8
+    with pytest.warns(UserWarning, match="% of the volume of the part") as told:
+        mesh = cad.mesh_cad(ring, size=3.0, order=2, curvature=0, unit="millimeter").mesh
+    share = mesh.volumes().sum() / exact
+    assert share < 0.9 and f"the mesh has {100 * share:.3g} %" in str(told[0].message)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        mesh = cad.mesh_cad(ring, size=3.0, order=2, unit="millimeter").mesh
+    assert mesh.volumes().sum() == pytest.approx(exact, rel=1e-3)
 
 
 def test_meshes_of_order_one_and_two_with_their_faces(parts):
