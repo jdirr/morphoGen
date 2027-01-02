@@ -13445,6 +13445,26 @@ morphogen.validation.printed_concrete.prepare_printed_concrete(database, output=
 morphogen.validation.printed_concrete.printed_concrete_tests()
 morphogen.validation.printed_concrete.splitting_ratio(length_ratio, *, strip=0.1, cylinder=False, pixels=40, width=0.0625, steps=60, plane='strain', softening='cornelissen', layer=None, thickness=0.1)
 morphogen.validation.printed_concrete.test_series(tests, test, orientation, *, depth=(25.0, 60.0), age=21.0, reference=None, least=3)
+morphogen.validation.printed_interpenetrating.CELL
+morphogen.validation.printed_interpenetrating.CELLS
+morphogen.validation.printed_interpenetrating.FRACTIONS
+morphogen.validation.printed_interpenetrating.GRADES
+morphogen.validation.printed_interpenetrating.POISSON
+morphogen.validation.printed_interpenetrating.PROPERTIES
+morphogen.validation.printed_interpenetrating.SOLIDS
+morphogen.validation.printed_interpenetrating.SOURCE
+morphogen.validation.printed_interpenetrating.SURFACES
+morphogen.validation.printed_interpenetrating.Solid(density, modulus, mean_stress, energy)
+morphogen.validation.printed_interpenetrating.Solid.material(self, poisson, *, plastic=False)
+morphogen.validation.printed_interpenetrating.WALLS
+morphogen.validation.printed_interpenetrating.campaign(designs=None, *, voxels=48, crushed=20, steps=10)
+morphogen.validation.printed_interpenetrating.crush(topology, fraction, grade, *, voxels=20, steps=10, to=0.5)
+morphogen.validation.printed_interpenetrating.image(topology, fraction, voxels=32)
+morphogen.validation.printed_interpenetrating.lattice(topology, fraction)
+morphogen.validation.printed_interpenetrating.materials(grade, *, plastic=False)
+morphogen.validation.printed_interpenetrating.moduli(topology, fraction, grade, *, voxels=48)
+morphogen.validation.printed_interpenetrating.specimens(name)
+morphogen.validation.printed_interpenetrating.tests(*, lattices=False)
 morphogen.validation.printed_lattices.CELL
 morphogen.validation.printed_lattices.DATASET
 morphogen.validation.printed_lattices.Design(distance, grid, half)

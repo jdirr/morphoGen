@@ -187,6 +187,12 @@ with them.
   their photographs (:class:`~morphogen.validation.printed_auxetics.Marks`), their specimens
   (:func:`~morphogen.validation.printed_auxetics.specimen`) and the filament along their walls
   (:func:`~morphogen.validation.printed_auxetics.glass_filament`);
+* :mod:`morphogen.validation.printed_interpenetrating`: the 48 composites of printed PLA sheets
+  filled with polyurethane of Khalil et al. (2026): their moduli, yield stresses, mean stresses and
+  energies read on the figures of the article
+  (:func:`~morphogen.validation.printed_interpenetrating.tests`), their cells, and the moduli and
+  the crushing that morphoGen computes from cubes of each solid
+  (:func:`~morphogen.validation.printed_interpenetrating.campaign`);
 * :mod:`morphogen.validation.alsi_foam`: three specimens of a closed-cell AlSi10Mg foam of
   Schlüter et al. (2026) on Zenodo, fetched at run time by range requests out of the
   archives of the record (:func:`~morphogen.validation.alsi_foam.fetch`): their segmented
