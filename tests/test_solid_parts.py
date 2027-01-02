@@ -1488,6 +1488,63 @@ def test_the_name_of_a_pin_in_a_plate_of_one_layer_takes_its_side(mesher):
     assert areas[side & ~taken].sum() < 0.05 * 2 * np.pi * 4 * 6
 
 
+PAD = {"type": "solid", "name": "pad", "cylinder": {"radius": 3, "from": 4}}
+BOSS = {"type": "solid", "name": "boss", "cylinder": {"radius": 4}}
+BORE = {"type": "void", "name": "bore", "cylinder": {"radius": 2}}
+AIR = {"type": "void", "name": "air", "box": [[-1, -1, 2], [17, 13, 7]]}
+PIN = {"type": "solid", "name": "pin", "cylinder": {"radius": 3, "from": 2}}
+
+
+@pytest.mark.parametrize("zones, ends, side", [
+    ([PAD], 9 * np.pi, 0),  # flush with the top, the design around it
+    ([BOSS, BORE], 24 * np.pi, 24 * np.pi),  # two rings, and the bore that is cut in it
+    ([AIR, PIN], 9 * np.pi, 24 * np.pi),  # its top and its side, in the air
+], ids=["pad", "boss", "pin"])  # fmt: skip
+def test_the_name_of_a_solid_zone_takes_its_faces_on_the_body(zones, ends, side, mesher):
+    place = {"center": [8, 6, 0], "axis": "z"}
+    zones = [{**z, "cylinder": {**place, **z["cylinder"]}} if "cylinder" in z else z for z in zones]
+    name = next(z["name"] for z in zones if z["type"] == "solid")
+    part = SolidPart((16, 12, 6), (16, 12, 6), [
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "traction", "names": [name], "value": [0, 1, 0]},
+    ], young=1.0, poisson=0.3, zones=zones)  # fmt: skip
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0}))
+    mesh = design.body.mesh(1.0, mesher=mesher)
+    loads = design.body.problem("loads", mesh=mesh).load_vector()[0].reshape(-1, 3)
+    assert loads.sum(axis=0) == pytest.approx([0, ends + side, 0], rel=0.05)
+    areas = {n: sum(f.area for f in mesh.body.faces.values() if f.name == n)
+             for n in (name, "bore")}  # fmt: skip
+    own = {"boss": (ends, side)}.get(name, (ends + side, 0))  # the side of the boss is the bore's
+    assert (areas[name], areas["bore"]) == pytest.approx(own, rel=0.05)
+
+
+def test_what_a_design_does_not_reach_is_left_out_of_its_body(mesher, caplog):
+    """A deck on one leg, held by two bores: the design reaches one of them."""
+    bores = [{"type": "void", "name": f"bolt{k}", "cylinder": {"center": [x, 3, 0], "axis": "z",
+              "radius": 1, "to": 3}} for k, x in enumerate((3, 11))]  # fmt: skip
+    part = SolidPart((14, 6, 6), (14, 6, 6), [
+        *[{"type": "fixed", "names": [f"bolt{k}"]} for k in range(2)],
+        {"type": "pressure", "names": ["deck"], "value": 2.0},
+    ], young=1.0, poisson=0.3, zones=[
+        *bores, {"type": "solid", "name": "deck", "box": [[0, 0, 4], [14, 6, 6]]}])  # fmt: skip
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0}))
+    design.layout[6:, :, :4] = False
+    design.filtered = design.layout.astype(float)
+    mesh = design.body.mesh(mesher=mesher)
+    design.layout[9, 2, 1] = True  # a crumb beside the bore, that the mesh does not have
+    # the pressure acts on the top of the deck and on its sides, not under it
+    problem = design.body.problem("loads", mesh=mesh)
+    loads = problem.load_vector()[0].reshape(-1, 3).sum(axis=0)
+    assert loads[2] == pytest.approx(-2 * 14 * 6)
+    assert np.abs(loads[:2]).max() < 4.0  # (the edges of the triangles do not follow its own)
+    assert "fixed_2 (names ['bolt1']) does not hold the body" in caplog.text
+    held = mesh.mesh.nodes[~np.isnan(problem.prescribed()[0]).reshape(-1, 3).all(axis=1)]
+    assert np.hypot(held[:, 0] - 3, held[:, 1] - 3).max() < 1.2
+    design.layout[:] = False
+    with pytest.raises(ValueError, match="no material where it acts"):
+        design.body.problem("loads", mesh=mesh)
+
+
 def test_the_mesh_of_a_design_that_fills_its_box():
     from morphogen.mesh.conforming import has_mmg
 

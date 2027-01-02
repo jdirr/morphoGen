@@ -45898,6 +45898,10 @@ guide goes from 370 to 383 Hz, on voxels of 2 mm where the bore of 6 mm that hol
 * the two sides of a symmetric design, voxel by voxel; the density returned, that of the values told;
 * the body of a full block with a bore: the area of the cylinder within 2 %, the mass within 0.5 %;
   its CAD body: the bore, the seat and the planes within 0.1 %, one solid;
+* the body of a block with a bore in millimetres, metres and micrometres, every voxel of a design on
+  its side, and bars of one voxel whole; the totals of loads per area on patches of 1 to 6 voxels, a
+  pressure on a bore and on a third of it, and the areas by the names of a pad, a boss and a pin,
+  within 5 %;
 * the products and the sweeps of the finest level against those of its stored matrix, on threads and
   on one; the solutions of a slender frame by its factors and by the multigrid;
 * strips against the beam, up to those that the round-off loses; a block left free along one axis
