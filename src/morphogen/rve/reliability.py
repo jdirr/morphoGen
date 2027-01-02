@@ -616,7 +616,8 @@ class PropertyLaws:
         return self.volume * math.exp(optimize.brentq(excess, -top, top, xtol=1e-6))
 
     def extended(self, points, values, volumes=None) -> PropertyLaws:
-        """The laws fitted again with more realizations."""
+        """The laws fitted again with more realizations, of ``volumes`` (default: the
+        reference); the new reference is the geometric mean of the volumes of them all."""
         points = np.atleast_2d(np.asarray(points, dtype=float))
         more = np.full(len(points), self.volume) if volumes is None else volumes
         more = np.broadcast_to(np.asarray(more, dtype=float), (len(points),))
@@ -925,12 +926,16 @@ def design_by_rounds(
     jobs: int = 1,
 ) -> tuple[ReliableDesign, PropertyLaws, list[ReliableDesign]]:
     """The design on ``laws`` (:func:`design`), then ``rounds`` times: ``batch`` realizations
-    of volume ``realized`` (default: the reference) drawn about the design, within ``width``
-    of the range of each parameter, the laws fitted again with them and the design made
-    again. Returns the last design, its laws and the designs of every round: the error of the
-    laws about the design, and the margin that ``confidence`` takes for it, shrink."""
+    of volume ``realized`` drawn about the design, within ``width`` of the range of each
+    parameter, the laws fitted again with them and the design made again, for the same
+    ``volume`` at every round (both volumes: by default the reference of the ``laws`` given).
+    Returns the last design, its laws and the designs of every round: the error of the laws
+    about the design, and the margin that ``confidence`` takes for it, shrink. ``seed``: of
+    the first realization; a call on laws that earlier rounds extended goes on with the next
+    ones, so that no realization is drawn twice."""
+    volume = laws.volume if volume is None else float(volume)
+    seed = int(seed) + laws.added
     names, b = _bounds(laws.parameters)
-    seed = int(seed) + laws.added  # (no realization is drawn twice)
     found = design(laws, requirements, cost, target=target, volume=volume, confidence=confidence)
     history = [found]
     for r in range(int(rounds)):

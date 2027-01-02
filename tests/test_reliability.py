@@ -266,6 +266,26 @@ def test_realizations_checks_and_rounds():
     assert counted.verdict(0.5) == "kept" and counted.verdict(1e-9) != "kept"
 
 
+def test_rounds_on_larger_parts_design_for_the_volume_of_the_laws():
+    """Laws of parts of volume 1, rounds on parts of volume 8: every design is for volume 1,
+    whose true probability of failure at the last one is about the target."""
+    box = {"a": (0.0, 1.0)}
+    x = sample_points(box, 100, seed=2)
+    laws = fit_laws(box, x, realize(_volume_of_a_mean, box, x), volumes=1.0, restarts=0)
+
+    def larger(point, seed):
+        deviation = _volume_of_a_mean(point, seed)["p"] - point["a"]
+        return {"p": point["a"] + deviation / math.sqrt(8.0)}
+
+    found, last, history = design_by_rounds(
+        larger, laws, Requirement("p", at_least=0.4), "a", realized=8.0, batch=50, confidence=None
+    )
+    assert [d.volume for d in history] == [1.0] * 4
+    assert last.volume == pytest.approx(8.0**0.6)  # 150 realizations of 250
+    a = found.point["a"]
+    assert ndtr((0.4 - a) / (0.2 - 0.1 * a)) == pytest.approx(0.01, abs=0.01)
+
+
 def test_rounds_that_go_on_draw_new_realizations():
     """Three calls of one round, each on the laws of the one before: the 24 realizations of
     the first seeds, then those of the next ones, never the same twice."""
