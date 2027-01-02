@@ -338,6 +338,39 @@ def test_voxels_against_the_exact_volumes_and_functions():
     assert np.array_equal(back.labels(shape=32).data, s.labels(shape=32).data)
 
 
+def test_contacts_give_exact_distances():
+    """The distances of the contacts of flat grains, whose centres are far beyond their
+    surfaces: those of a minimization over the two surfaces, whatever the tolerance."""
+    grains = mg.models.Granular(
+        shape="spheroid", aspect_ratio=0.1, packing="random", volume_fraction=0.08
+    ).generate(mg.Domain(size=8.0, periodic=True), seed=2)
+    near, wide = grains.contacts(0.05), grains.contacts(0.2)
+    gaps = {(int(r[0]), int(r[1])): r[2] for r in wide}
+    assert len(near) > 10 and len(wide) > 2 * len(near)
+    for row in near:  # the same pairs at the same distance, the tolerance aside
+        assert gaps[int(row[0]), int(row[1])] == pytest.approx(row[2], abs=1e-9)
+    b, box = grains.bodies, np.asarray(grains.domain.lengths)
+
+    def surface(k, centre, angles):
+        u = np.array([np.sin(angles[0]) * np.cos(angles[1]), np.sin(angles[0]) * np.sin(angles[1]),
+                      np.cos(angles[0])])  # fmt: skip
+        return centre + b.rotations[k] @ (b.params[k, :3] * u)
+
+    rng = np.random.default_rng(0)
+    for row in wide[:: max(len(wide) // 12, 1)]:
+        i, j = int(row[0]), int(row[1])
+        d = b.centers[j] - b.centers[i]
+        d -= box * np.round(d / box)
+
+        def apart(x, i=i, j=j, d=d):
+            return np.linalg.norm(surface(i, np.zeros(3), x[:2]) - surface(j, d, x[2:]))
+
+        best = min(minimize(apart, rng.uniform(0, np.pi, 4), method="Nelder-Mead",
+                            options={"xatol": 1e-10, "fatol": 1e-12, "maxiter": 4000}).fun
+                   for _ in range(12))  # fmt: skip
+        assert row[2] == pytest.approx(best, abs=2e-5)
+
+
 def test_packing_by_growth_and_compression():
     """Equal spheres grown to 0.5 in a periodic box, and cubes compressed along one axis: no
     two overlap; the contacts of the spheres are pairs at the sum of their radii."""

@@ -1997,10 +1997,10 @@ def contact_pairs(
     vstart,
     vcount,
 ):
-    """The pairs of bodies closer than ``tolerance`` (in contact), with their distance and the
-    unit vector between their centres (the nearest periodic images): ``(i, j, d, nx, ny, nz)``
-    rows, ``i < j``. All pairs are tested against their bounding spheres (quadratic: the
-    assemblies of a few thousand bodies)."""
+    """The pairs of bodies closer than ``tolerance`` (in contact), with their exact distance (0
+    when they overlap) and the unit vector between their centres (the nearest periodic
+    images): ``(i, j, d, nx, ny, nz)`` rows, ``i < j``. All pairs are tested against their
+    bounding spheres (quadratic: the assemblies of a few thousand bodies)."""
     n = pos.shape[0]
     out = np.empty((0, 6))
     rows = []
@@ -2044,6 +2044,31 @@ def contact_pairs(
                 vcount,
             )
             if d < tolerance:
+                if d > 0.0:  # (so far an upper bound of it, below the tolerance)
+                    d = bodies_distance(
+                        pos[i],
+                        rot[i],
+                        1.0,
+                        other,
+                        rot[j],
+                        1.0,
+                        i,
+                        j,
+                        start,
+                        count,
+                        poff,
+                        prot,
+                        pcode,
+                        ppar,
+                        ppoly,
+                        prad,
+                        pin,
+                        0.0,
+                        True,
+                        verts,
+                        vstart,
+                        vcount,
+                    )
                 norm = math.sqrt(d2)
                 rows.append((float(i), float(j), d, dx / norm, dy / norm, dz / norm))
     if len(rows):

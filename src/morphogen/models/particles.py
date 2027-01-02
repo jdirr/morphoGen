@@ -1601,7 +1601,10 @@ class ParticleStructure(Microstructure):
 
     def contacts(self, tolerance: float) -> np.ndarray:
         """The pairs of bodies closer than ``tolerance``: rows ``(i, j, distance, nx, ny,
-        nz)``, ``n`` the unit vector from the centre of ``i`` to that of ``j``."""
+        nz)``, the distance between their surfaces exact (0 when they overlap) and ``n`` the
+        unit vector from the centre of ``i`` to that of ``j`` (its nearest image in a periodic
+        box). The gaps of a network of particles, with every image:
+        :func:`morphogen.homogenization.particle_networks.particle_gaps`."""
         b = self.bodies
         box = np.asarray(self.domain.lengths, dtype=float)
         pos = b.centers - self.domain.lower
