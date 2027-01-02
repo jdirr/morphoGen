@@ -722,7 +722,7 @@ lattice = zoned_lattice((4, 4, 4), 10.0, stiff)
 ```
 
 The cells of `rotated_1` and `rotated_2` are not cubes (`expanded_octahedron("rotated_2").cell`) and
-their neighbours are their mirror images. The [case study](case_tensegrity_lattices.md) builds two
+their neighbours are their mirror images. The [case study](case_tensegrity_lattices.md) builds four
 printed lattices of them. In a configuration file, `lattice` takes `kinds` and `zones`:
 
 ```yaml

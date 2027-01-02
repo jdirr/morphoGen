@@ -7,7 +7,7 @@ them beside the same lattices without the grading. Their 19 curves are open data
 
 This case study builds the four lattices, fits the joints of their cells on solids, and sets the
 computed stiffness against the tests. The effect of the thicker cells is found to a quarter. The
-stiffness itself is half to a third of that computed: for the lattices pressed all over, most of the gap is a
+stiffness itself is half to a third of that computed: for the lattices pressed all over, the gap is a
 displacement that is not in the lattice; for those pressed on a square, it stays open.
 
 The snippets follow each other in one session and take about a minute.
@@ -408,9 +408,10 @@ largest stresses, and the photographs of the paper show it crushed between block
 
 ## What is checked
 
-The moduli of the solid cells move by 5 % at most from 48 to 72 voxels along a strut, the shipped
-ones; frames and solids agree by construction along the load. The plain frames of the cells agree with
-independent closed forms in `tests/test_tensegrity.py`. The edge of 10 mm is, for the cells on a
+The solid cells are computed on 72 voxels along a strut; on 96 to 100, the moduli of the regular
+cell, of the same with its links and of the thickest one move by 2.3 % at most. Frames and solids
+agree along the load by construction. The estimates of section 2 agree with the closed forms published
+for the three orientations (`tests/test_tensegrity.py`). The edge of 10 mm is, for the cells on a
 triangle, their height: the paper does not say so, its photographs do (specimens about 74 mm wide and
 60 mm high), and with it the nodes of four cells lie under the square. The record has four curves of
 the regular lattice, where the paper counts five specimens. `tests/test_tensegrity_lattices.py`
