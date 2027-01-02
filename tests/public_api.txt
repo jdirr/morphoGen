@@ -7760,7 +7760,7 @@ morphogen.models.automata.ReactionDiffusionModel.generate(self, domain, seed=Non
 morphogen.models.automata.ReactionDiffusionModel.rates(self)
 morphogen.models.automata.ReactionDiffusionModel.system(self)
 morphogen.models.automata.ReactionDiffusionModel.theory(self, domain=None)
-morphogen.models.auxetics.AuxeticLattice(cell='re_entrant', rib_length=1.0, angle=None, length_ratio=None, thickness=0.1, node_radius=None, ring_thickness=None, wrap=0.0, axis=2, corner_radius=0.0)
+morphogen.models.auxetics.AuxeticLattice(cell='re_entrant', rib_length=1.0, angle=None, length_ratio=None, thickness=0.1, node_radius=None, ring_thickness=None, wrap=0.0, axis=2, corner_radius=0.0, tip_flat=0.0, foot_flat=0.0)
 morphogen.models.auxetics.AuxeticLattice.first_order_fraction(self)
 morphogen.models.auxetics.AuxeticLattice.free_length
 morphogen.models.auxetics.AuxeticLattice.generate(self, domain, seed=None)
@@ -7791,9 +7791,10 @@ morphogen.models.auxetics.RotatingUnits.kinematic_rates(self, step=1e-05)
 morphogen.models.auxetics.RotatingUnits.theory(self, domain=None)
 morphogen.models.auxetics.RotatingUnits.unit_area
 morphogen.models.auxetics.UNITS
+morphogen.models.auxetics.arrowhead_parameters(half_span, inner_height, period)
 morphogen.models.auxetics.chiral_lattice(cell, ligament, radius, thickness)
-morphogen.models.auxetics.double_arrowhead(angle, length_ratio=0.75)
-morphogen.models.auxetics.double_arrowhead_3d(angle, length_ratio=0.75)
+morphogen.models.auxetics.double_arrowhead(angle, length_ratio=0.75, flats=0.0)
+morphogen.models.auxetics.double_arrowhead_3d(angle, length_ratio=0.75, flats=0.0)
 morphogen.models.auxetics.hinge_stiffness(width, length=None, young=1.0)
 morphogen.models.auxetics.kinematic_poisson(periods)
 morphogen.models.auxetics.reentrant_honeycomb(angle, length_ratio=2.0, thickness_ratio=0.1, *, hinging=inf, stretching=True)

@@ -2399,7 +2399,7 @@ finite density (FFT, finite elements on conforming meshes).
 * `auxetic_lattice`: `re_entrant` (inclined ribs `rib_length` at `angle` from the first
   axis, negative for re-entrant cells, ribs `length_ratio` times longer along the second),
   `double_arrowhead` (nested chevrons sharing their tips, `length_ratio` the inner over the
-  outer ribs), `star_3`, `star_4`, `star_6` (stars whose re-entrant vertices are joined by
+  outer ribs, `tip_flat` and `foot_flat` the flats that end them, [theory notes](theory.md) §460), `star_3`, `star_4`, `star_6` (stars whose re-entrant vertices are joined by
   links `length_ratio` edges long, `angle` the half angle of their points), `missing_rib`
   (crosses turned alternately by `angle`, their arms meeting at their ends), the chiral
   lattices `tetrachiral`, `hexachiral`, `trichiral`, `anti_tetrachiral` and
