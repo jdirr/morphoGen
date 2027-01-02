@@ -45711,8 +45711,10 @@ grid of 274 000, the six solutions of a step then take 5 s instead of 40.
 
 **From coarse voxels to fine ones.** The members of a light part fill a few per cent of its box. The
 layout is therefore sought on coarse voxels, and refined on smaller ones only within a couple of
-coarse voxels of what it holds (`finer`), starting from its variables. The filter keeps its width in
-voxels, so that the members may become thinner. What the band leaves out cannot come back: a better
+coarse voxels of what it holds (`finer`), starting from its variables. The faces where this band cuts
+the box are not those of the part: no support and no load acts on them. The filter keeps its width in
+voxels, so that the members may become thinner. The mass allowed stays the same, a share of the
+voxels being one of the whole part, not of the band. What the band leaves out cannot come back: a better
 layout elsewhere is not seen, and the bound below, which covers every design of a grid, is not given.
 
 **Solid and void.** The densest voxels are kept, as few as the limits need or as many as the mass

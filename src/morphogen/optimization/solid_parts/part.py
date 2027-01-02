@@ -280,6 +280,8 @@ class SolidPart:
         if len(set(names)) != len(names):
             raise ValueError("zones: names of their own")
         self._mask = None if mask is None else np.array(mask) > 0
+        #: The band to which it is limited (:meth:`refined`), and the voxels that this leaves out
+        self._band, self._cut = None, np.zeros(self.shape, dtype=bool)
         self._mark(mask)
         self._boundary()
         self.conditions = [Condition.from_config(c, k) for k, c in enumerate(conditions)]
@@ -287,6 +289,8 @@ class SolidPart:
         self.cases = {str(name): [Condition.from_config(c, k) for k, c in enumerate(loads)]
                       for name, loads in given.items()}  # fmt: skip
         self._apply()
+        #: The number of voxels left out because nothing joins them to the supports
+        self.loose = 0
         self._drop_loose()
 
     # -- the grid ----------------------------------------------------------------------------
@@ -301,28 +305,44 @@ class SolidPart:
 
     def refined(self, times: int, within=None) -> SolidPart:
         """The same part on voxels ``times`` smaller; ``within``: the voxels of this one (an image
-        of its grid) to which it is limited, its solid zones apart."""
+        of its grid) to which it is limited, apart from its solid zones and from what bears a load
+        or a mass. No condition acts on the faces where this cuts it."""
         times = int(times)
         if times < 1:
             raise ValueError("refined: a number, one or more")
-        mask = self._mask
+        band = self._band
         if within is not None:
             within = np.asarray(within) > 0
             if within.shape != self.shape:
                 raise ValueError("within: an image of the shape of the grid")
-            mask = within if mask is None else mask & within
-        if mask is not None:
-            mask = mask.repeat(times, 0).repeat(times, 1).repeat(times, 2)
-        return SolidPart(self.size, tuple(times * n for n in self.shape), self.conditions,
-                             young=self.young, poisson=self.poisson, density=self.density,
-                             cases=self.cases or None, zones=self.zones, origin=self.origin,
-                             mask=mask)  # fmt: skip
+            band = within if band is None else band & within
+        mask, band = (None if m is None else m.repeat(times, 0).repeat(times, 1).repeat(times, 2)
+                      for m in (self._mask, band))  # fmt: skip
+        out = SolidPart(self.size, tuple(times * n for n in self.shape), self.conditions,
+                        young=self.young, poisson=self.poisson, density=self.density,
+                        cases=self.cases or None, zones=self.zones, origin=self.origin,
+                        mask=mask)  # fmt: skip
+        if band is not None:
+            out._limit(band)
+        return out
+
+    def _limit(self, band) -> None:
+        """Leave out the voxels beyond a ``band``, but for those of the solid zones and those that
+        bear a load or a mass."""
+        self._band, self._cut = band, self.inside & (self.zone < 0) & ~band & ~self.solid
+        self._leave_out(self._cut, "the band leaves out")
+        self._drop_loose()
+
+    def _around(self, axis: int | None = None) -> np.ndarray:
+        """The centres of the voxels and of one more layer of them around the box, those across an
+        ``axis`` moved to the two sides of the box."""
+        axes = [o + (np.arange(n + 2) - 0.5) * h
+                for n, h, o in zip(self.shape, self.spacing, self.origin, strict=True)]  # fmt: skip
+        return np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1)
 
     def centres(self) -> np.ndarray:
         """The centres of the voxels (nx x ny x nz x 3)."""
-        axes = [o + (np.arange(n) + 0.5) * h
-                for n, h, o in zip(self.shape, self.spacing, self.origin, strict=True)]  # fmt: skip
-        return np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1)
+        return self._around()[1:-1, 1:-1, 1:-1]
 
     @cached_property
     def nodes(self) -> np.ndarray:
@@ -350,7 +370,7 @@ class SolidPart:
         """The faces of the voxels between the part and what is not it: their nodes (k x 4), the
         voxel and the zone behind each, their normals and areas."""
         strides = np.array([(self.shape[1] + 1) * (self.shape[2] + 1), self.shape[2] + 1, 1])
-        padded = np.pad(self.inside, 1)
+        padded = np.pad(self.inside | self._cut, 1)
         zones = np.pad(self.zone, 1, constant_values=-1)
         inner = (slice(1, -1),) * 3
         faces, cells, behind, normals, areas = [], [], [], [], []
@@ -405,7 +425,8 @@ class SolidPart:
         if where.normal is not None:
             direction = np.asarray(where.normal) / np.linalg.norm(where.normal)
             mask &= self._normals @ direction >= np.cos(np.radians(where.angle))
-        if not mask.any():
+        # (a support that a design leaves alone has no face left in the band around it)
+        if not mask.any() and not (condition.kind == "fixed" and self._cut.any()):
             raise ValueError(f"{label}: the selection ({where.describe()}) holds no face of the "
                              "part (whole faces of its voxels)")  # fmt: skip
         return mask
@@ -467,16 +488,21 @@ class SolidPart:
         self.loose = 0
         if not firm.any() or not loose.any():  # (a part that nothing holds fails when solved)
             return
+        self._leave_out(loose, "nothing joins to the supports")
+        self.loose += int(loose.sum())
+        log.warning("%d voxels of the part that nothing joins to the supports are left out",
+                    loose.sum())  # fmt: skip
+
+    def _leave_out(self, voxels, why: str) -> None:
+        """Take ``voxels`` from the part, and apply its conditions to the faces left."""
         for c, cells in self._bearing:
-            lost = loose[tuple(cells.T)]
+            lost = voxels[tuple(cells.T)]
             # a force or a mass keeps its total on the faces left; a pressure would lose some
             if lost.all() or (lost.any() and c.kind in ("pressure", "traction")):
-                raise ValueError(f"{c.label}: acts on voxels that nothing joins to the supports")
-        self.inside, self.solid, self.loose = firm, self.solid & firm, int(loose.sum())
+                raise ValueError(f"{c.label}: acts on voxels that {why}")
+        self.inside, self.solid = self.inside & ~voxels, self.solid & ~voxels
         self._boundary()
         self._apply()
-        log.warning("%d voxels of the part that nothing joins to the supports are left out",
-                    self.loose)  # fmt: skip
 
     def joined(self, layout) -> np.ndarray:
         """The voxels of a layout that their faces join in pieces that the supports hold: against

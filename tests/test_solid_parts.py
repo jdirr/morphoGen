@@ -954,11 +954,83 @@ def test_a_part_refined_within_some_of_its_voxels():
     fine = part.refined(3, within)
     assert fine.shape == (24, 6, 12) and fine.voxel == pytest.approx(part.voxel / 27)
     wanted = within.repeat(3, 0).repeat(3, 1).repeat(3, 2)
-    wanted[:3, :3, :3] = True  # the solid zone, apart
+    wanted[:3, :3, :3] = wanted[-1] = True  # the solid zone, and the voxels that bear the load
     assert np.array_equal(fine.inside, wanted)
     assert np.array_equal(part.refined(3).inside, np.ones((24, 6, 12), dtype=bool))
     with pytest.raises(ValueError, match="the shape of the grid"):
         part.refined(2, within[1:])
+
+
+def test_nothing_acts_on_the_faces_where_a_band_cuts_the_part():
+    """Against the faces of the whole part listed one by one: those of the band alone are no
+    place for a support or a load, however they are selected."""
+    above = {"normal": [0, 0, 1]}
+    ball = {"center": [0, 4, 4], "radius": 5.0}
+    zone = {"type": "void", "name": "slot", "box": [[6, 2, -1], [8, 6, 5]]}
+    part = SolidPart((16.0, 8.0, 8.0), (16, 8, 8), [
+        {"type": "fixed", "sphere": ball}, {"type": "pressure", **above, "value": 2.0},
+        {"type": "mass", "box": [[10, 0, 0], [16, 8, 8]], "value": 1.0, "at": [18, 4, 4]},
+    ], young=1.0, poisson=0.3, zones=[zone])  # fmt: skip
+    band = np.zeros(part.shape, dtype=bool)
+    band[:, 2:6, 2:], band[9:], band[:, :, -1] = True, True, True
+    fine, whole = part.refined(2, band), part.refined(2)
+    assert fine.inside.mean() < 0.8 * whole.inside.mean()
+    for p in (fine, whole.refined(1, band.repeat(2, 0).repeat(2, 1).repeat(2, 2))):
+        held, loaded = np.zeros(p.n_nodes, dtype=bool), np.zeros((p.n_nodes, 3))
+        pad = np.pad(whole.inside, 1)
+        for cell in np.argwhere(p.inside):
+            for axis, side in itertools.product(range(3), (0, 1)):
+                other = cell.copy()
+                other[axis] += 2 * side - 1
+                if pad[tuple(other + 1)]:  # material behind, in the band or not
+                    continue
+                corners = np.array([c for c in itertools.product((0, 1), repeat=3)
+                                    if c[axis] == side])  # fmt: skip
+                nodes = (cell + corners) @ np.array([17 * 17, 17, 1])
+                if np.all(np.linalg.norm(p.nodes[nodes] - ball["center"], axis=1) <= 5.0 + 1e-9):
+                    held[nodes] = True
+                if (axis, side) == (2, 1):
+                    loaded[nodes, 2] -= 2.0 * 0.25 / 4.0
+        assert np.array_equal(p.held.all(axis=1), held)
+        assert p.forces[..., 0] == pytest.approx(loaded)
+        assert p.forces[..., 0] == pytest.approx(whole.forces[..., 0])
+        assert p.carried[0][1].area == pytest.approx(whole.carried[0][1].area)
+    # the voxels that bear the pressure stay, out of the band or not
+    kept = part.refined(2, band & (part.centres()[..., 1] < 7))
+    assert kept.inside.sum() < fine.inside.sum()
+    assert kept.forces[..., 0] == pytest.approx(whole.forces[..., 0])
+
+
+def test_a_finer_design_bears_the_loads_of_the_coarse_one():
+    clamp = {"type": "fixed", "plane": {"x": "min"}}
+    push = {"type": "traction", "normal": [0, 0, 1], "value": [0, 0, -1.0]}
+    part = cantilever((12, 4, 6), (24.0, 8.0, 12.0), conditions=[clamp, push])
+    o = SolidPartOptimization(part, limits={"volume_fraction": 0.4}, iterations=5)
+    design = o.run()
+    for _ in range(2):  # finer voxels, and finer ones again
+        o, start = o.finer(design, 2, reach=1.0, iterations=3)
+        assert o.part.inside.mean() < 0.95
+        assert o.part.forces.sum(axis=0)[:, 0] == pytest.approx([0, 0, -24.0 * 8.0])
+        assert o.part.solid.sum() == 24 * 8 / o.part.spacing[0] ** 2  # the layer under the load
+        design = o.run(start=start)
+
+
+def test_a_band_keeps_what_bears_a_load_and_leaves_a_support_alone():
+    """A pressure on a box between the lines of the coarse voxels, 2 x 2 of them and 3 x 3 in
+    steps of half of one; a second support far from the design."""
+    part = cantilever((20, 4, 6), (20.0, 4.0, 6.0), conditions=[
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "fixed", "box": [[18, 0, 6], [20, 4, 6]]},
+        {"type": "pressure", "box": [[2.4, 0.4, 6], [5.6, 3.6, 6]], "value": 1.0},
+    ])  # fmt: skip
+    o = SolidPartOptimization(part, limits={"volume_fraction": 0.2}, iterations=15)
+    design = o.run()
+    assert design.joins and not design.layout[6:].any()
+    assert part.forces.sum() == pytest.approx(-4.0)
+    finer, _ = o.finer(design, 2, reach=1.0)
+    assert finer.part.forces.sum() == pytest.approx(-9.0)
+    held = finer.part.nodes[finer.part.held.all(axis=1)]
+    assert len(held) == 9 * 13 and np.all(held[:, 0] == 0)
 
 
 def test_a_finer_design_in_a_band_around_a_coarse_one():
