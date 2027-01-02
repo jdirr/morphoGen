@@ -5,10 +5,10 @@ import numpy as np
 import pytest
 import scipy.optimize as opt
 
-from morphogen.lattices import StayedLattice, linear_buckling, platens, press
+from morphogen.lattices import FilledLattice, StayedLattice, linear_buckling, platens, press
 from morphogen.lattices.buckling import BucklingModel, _eigen
 from morphogen.lattices.nonlinear import NonlinearFrame
-from morphogen.lattices.stayed import KINDS, wavy
+from morphogen.lattices.stayed import KINDS
 
 E = 3500.0
 
@@ -135,11 +135,13 @@ def test_a_stayed_cell_bears_more_than_its_column():
 
 def test_the_imperfections_of_a_path():
     frame = StayedLattice(2, 1).frame(E)
-    model = NonlinearFrame(frame, 4, joints="none")
-    shift = wavy(model, 1e-3)
+    lattice = FilledLattice(frame, elements=4)
+    shift = lattice.wavy(1e-3)
     assert np.abs(shift[:, 2]).max() == 0.0
-    assert np.array_equal(shift, wavy(model, 1e-3))
+    assert np.array_equal(shift, lattice.wavy(1e-3))
+    low = np.abs(shift[lattice.chains[0]]).max()  # a strut of a half cell, and the whole
+    assert 0.0 < low <= 1e-3 * (10.0 + 20.0)
     short = press(frame, 0.01, elements=4, steps=1, imperfection=shift)
-    assert short.frame.X == pytest.approx(model.X + shift)
+    assert short.lattice.X == pytest.approx(lattice.X + shift[:, :2])
     with pytest.raises(ValueError, match="translations"):
         press(frame, 0.01, elements=4, imperfection=shift[:-1])

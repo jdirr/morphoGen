@@ -37,9 +37,9 @@ stiffened joints, decomposed into their cells, reduced and optimized.
   their paths through buckling and beyond, the strains of their struts and the rotations of
   their nodes;
 * :mod:`~morphogen.lattices.stayed`: lattices of columns with cross-arms and diagonal stays,
-  printed as flat walls, and their compression between two platens;
+  printed as flat walls;
 * :mod:`~morphogen.lattices.filled`: plane lattices of walls held by a soft solid that fills their
-  cells, their walls elastic, or yielding and breaking;
+  cells, or bare, compressed between two platens, their walls elastic, or yielding and breaking;
 * :mod:`~morphogen.lattices.hierarchy`: hierarchical structures with the levels of their
   members: lattices whose struts are lattice beams, and fractal frames;
 * :mod:`~morphogen.lattices.layout`: the layouts of trusses, the pin-jointed truss of least
@@ -105,7 +105,7 @@ from morphogen.lattices.conditions import (
     pinned,
 )
 from morphogen.lattices.decomposition import Decomposition, DecompositionResult, decompose
-from morphogen.lattices.filled import Fill, FilledBuckling, FilledLattice, FilledPath
+from morphogen.lattices.filled import Fill, FilledBuckling, FilledLattice, FilledPath, press
 from morphogen.lattices.grading import Expression, Gradient
 from morphogen.lattices.hierarchy import LatticeBeam, fractal_column, nested_lattice
 from morphogen.lattices.joints import Joints, joint_lengths
@@ -127,7 +127,7 @@ from morphogen.lattices.optimization import (
 )
 from morphogen.lattices.reduced import SchurSurrogate, UnitCell, train_surrogate
 from morphogen.lattices.roughness import Roughness, rough_image, rough_stiffness
-from morphogen.lattices.stayed import PressedFrame, StayedLattice, platens, press
+from morphogen.lattices.stayed import StayedLattice, platens
 from morphogen.lattices.structure import (
     LatticeStructure,
     coordinates,
@@ -164,7 +164,6 @@ __all__ = [
     "NodeSelection",
     "NonlinearFrame",
     "OptimizationResult",
-    "PressedFrame",
     "RadiusOptimization",
     "Roughness",
     "SchurSurrogate",

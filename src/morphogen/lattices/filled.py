@@ -18,7 +18,7 @@ wall asks for. :class:`FilledLattice` takes a plane frame of flat struts
 
 :meth:`FilledLattice.buckling` gives the linear critical loads, :meth:`FilledLattice.press` the
 path, whose every state is a stable equilibrium (no negative pivot of its tangent). Without a fill
-the same class follows the bare lattice, with walls that yield or break.
+the same class follows the bare lattice, with walls that yield or break (:func:`press`).
 
 Left out: the contact of the walls with each other and the fill that comes off the walls or cracks;
 the fill goes on under the thickness of the walls (a few per cent of it), and its depth is that of
@@ -38,7 +38,15 @@ from morphogen._sparse import SymmetricFactors
 from morphogen.lattices.buckling import StrutFrame, _eigen, end_faces, section_stiffness
 from morphogen.lattices.stayed import ENDS, wavy_shape
 
-__all__ = ["FILL_ENDS", "PLANES", "Fill", "FilledBuckling", "FilledLattice", "FilledPath"]
+__all__ = [
+    "FILL_ENDS",
+    "PLANES",
+    "Fill",
+    "FilledBuckling",
+    "FilledLattice",
+    "FilledPath",
+    "press",
+]
 
 #: The state of the fill over the depth: free faces, or held ones
 PLANES = ("stress", "strain")
@@ -718,9 +726,9 @@ class FilledLattice:
         return out
 
     def wavy(self, share: float = 1e-3, seed: int = 0) -> np.ndarray:
-        """The imperfection of :func:`~morphogen.lattices.stayed.wavy` on the nodes of the walls:
-        each strut bows by ``share`` of its length to a side drawn at random, the whole by as much
-        of its height."""
+        """The imperfection of :func:`~morphogen.lattices.stayed.wavy_shape` on the nodes of the
+        walls: each strut bows by ``share`` of its length to a side drawn at random, the whole
+        by as much of its height."""
         place = np.column_stack([self.X[: self.n_wall], np.zeros(self.n_wall)])
         return wavy_shape(place, self.chains, share, seed)
 
@@ -889,3 +897,11 @@ class FilledLattice:
         over = np.maximum(np.abs(trial) - strength - hardening * cumulated, 0.0)
         flow = over / (young + hardening)
         return plastic + flow * np.sign(trial), cumulated + flow
+
+
+def press(frame: StrutFrame, shortening: float, *, elements: int = 6, shear="cowper",
+          **options) -> FilledPath:  # fmt: skip
+    """A plane lattice of walls without a fill pressed by ``shortening`` between two platens, in
+    large rotations: :meth:`FilledLattice.press` (its ``options``: the ends, the imperfection, the
+    strength of the walls, the steps) of ``FilledLattice(frame)``."""
+    return FilledLattice(frame, elements=elements, shear=shear).press(shortening, **options)

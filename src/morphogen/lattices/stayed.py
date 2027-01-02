@@ -15,12 +15,12 @@ row share the ends of their cross-arms, those of a file the ends of their column
 :meth:`~StayedLattice.frame` is a :class:`~morphogen.lattices.buckling.StrutFrame` of flat struts,
 for :func:`~morphogen.lattices.buckling.linear_buckling` and
 :class:`~morphogen.lattices.nonlinear.NonlinearFrame`; :func:`platens` holds its ends between two
-plates and :func:`press` follows it to its peak and beyond.
+plates and :func:`~morphogen.lattices.filled.press` follows it to its peak and beyond.
 
 **What governs.** Stays at 45 degrees shorten by half the strain of the columns, and they are the
 thinnest walls: the lowest linear mode of a stayed lattice is often that of its stays alone, at a
 load that the lattice passes without harm, for its stays on the other side still pull. The load
-that it bears is the peak of its path in large rotations (:func:`press`).
+that it bears is the peak of its path in large rotations (:func:`~morphogen.lattices.filled.press`).
 
 **Imperfections.** Ou et al. print some cells with a shape of their own: a C mode of amplitude
 ``A`` and a double S mode of amplitude ``B`` (:meth:`StayedLattice.shape`): with ``s`` the abscissa
@@ -40,18 +40,8 @@ import numpy as np
 
 from morphogen.lattices.buckling import Level, StrutFrame
 from morphogen.lattices.conditions import displacement, fixed
-from morphogen.lattices.nonlinear import FramePath, NonlinearFrame
 
-__all__ = [
-    "ENDS",
-    "KINDS",
-    "PressedFrame",
-    "StayedLattice",
-    "platens",
-    "press",
-    "wavy",
-    "wavy_shape",
-]
+__all__ = ["ENDS", "KINDS", "StayedLattice", "platens", "wavy_shape"]
 
 #: The families of the struts of a stayed lattice, in the order of their numbers (the ``kinds``
 #: of the metadata of its frame)
@@ -195,76 +185,11 @@ def platens(frame: StrutFrame, shortening: float = 1.0, *, ends: str = "pinned")
             displacement({"nodes": [int(k) for k in top]}, down, "top")]  # fmt: skip
 
 
-@dataclass
-class PressedFrame:
-    """A plane lattice pressed between two platens (:func:`press`): its ``frame`` in large
-    rotations, its ``path``, the ``shortening`` and the ``force`` of each step."""
-
-    frame: NonlinearFrame
-    path: FramePath
-    shortening: np.ndarray
-    force: np.ndarray
-
-    @property
-    def peak(self) -> float:
-        """The largest force of the path."""
-        return float(self.force.max())
-
-    @property
-    def at_peak(self) -> float:
-        """The shortening at the largest force."""
-        return float(self.shortening[int(np.argmax(self.force))])
-
-    @property
-    def stiffness(self) -> float:
-        """The stiffness of the first step."""
-        return float(self.force[1] / self.shortening[1])
-
-    def force_at(self, shortening) -> np.ndarray:
-        """The force at a shortening, between the steps."""
-        return np.interp(shortening, self.shortening, self.force)
-
-
-def press(frame: StrutFrame, shortening: float, *, ends: str = "pinned", imperfection=None,
-          elements: int = 6, steps: int = 40, joints: str = "none", shear="cowper",
-          rupture: float | None = None, tol: float = 1e-6, stop=None) -> PressedFrame:  # fmt: skip
-    """A plane lattice of flat struts pressed by ``shortening`` between two :func:`platens`, in
-    large rotations (:class:`~morphogen.lattices.nonlinear.NonlinearFrame`, ``elements`` beams per
-    strut, in ``steps`` steps at first).
-
-    ``imperfection``: the translations of the nodes of the beams (n x 3), or a function that gives
-    them from their places (:meth:`StayedLattice.shape`, for one); by default, each strut bows by a
-    thousandth of its length, to sides drawn from a seeded generator, and the whole by as much of
-    its height: a perfect lattice would stay straight far beyond its peak. ``rupture``: the strain
-    at which a strut breaks; ``stop(shortening, force)`` may end the path."""
-    model = NonlinearFrame(frame, elements, joints=joints, shear=shear)
-    if imperfection is None:
-        moved = wavy(model)
-    elif callable(imperfection):
-        moved = imperfection(model.X)
-    else:
-        moved = imperfection
-    moved = np.asarray(moved, dtype=float)
-    if moved.shape != model.X.shape:
-        raise ValueError(f"imperfection: {len(model.X)} translations of 3 components")
-    model.imperfect([moved], float(np.abs(moved).max()))
-    held, driven = model.components(platens(frame, 1.0, ends=ends))
-    path = model.path(held, driven, float(shortening), steps=steps, tol=tol, rupture=rupture,
-                      stop=stop)  # fmt: skip
-    return PressedFrame(model, path, path.lam, path.force)
-
-
-def wavy(model: NonlinearFrame, share: float = 1e-3, seed: int = 0) -> np.ndarray:
-    """An imperfection of a plane frame (the translations of the nodes of its beams): a half sine
-    of ``share`` of its length on each strut, in its plane, to a side drawn from a generator of
-    ``seed``, and one of ``share`` of the height on the whole."""
-    return wavy_shape(model.X, [model.mesh.chain(k) for k in range(model.frame.n_struts)],
-                      share, seed)  # fmt: skip
-
-
 def wavy_shape(x, chains, share: float = 1e-3, seed: int = 0) -> np.ndarray:
-    """The translations of :func:`wavy` of the nodes ``x`` (n x 3) of struts given by the nodes
-    along each (``chains``)."""
+    """An imperfection of a plane frame: the translations of the nodes ``x`` (n x 3) of its struts,
+    given by the nodes along each (``chains``). Each strut bows in a half sine of ``share`` of its
+    length, in its plane, to a side drawn from a generator of ``seed``, and the whole in one of
+    ``share`` of its height."""
     low, high = float(x[:, 1].min()), float(x[:, 1].max())
     out = np.zeros_like(x)
     out[:, 0] = share * (high - low) * np.sin(np.pi * (x[:, 1] - low) / (high - low))

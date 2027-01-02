@@ -45550,7 +45550,10 @@ $\psi = 3.726$, or 5.63 times Euler's load, where the column alone in two half w
 
 `StayedLattice` draws 5 × 3 such cells (or any number) side by side, the cells of a row sharing the tips of their
 cross-arms. `platens` holds the ends of the columns between two plates, pinned or clamped in
-the plane; `press` follows the lattice in large rotations.
+the plane; `press` follows the lattice in large rotations, with the solver of §496,
+which checks that every state is stable. `NonlinearFrame` (§350) takes flat struts too, but does not check: where
+thin stays give way suddenly (two strands of 0.4 × 0.4 mm), it drifts onto unstable equilibria beyond the peak, and
+its peak goes from 636 to 784 N as its steps coarsen (200 to 20), where `press` gives 640 to 622 N.
 
 **The first mode is not the load.** Printed cells of 20 mm, walls of 0.8 mm, stays of 0.4 mm
 over half the depth (Panjalipoursangari et al. 2026), $E$ = 3 GPa, ends pinned: without stays the columns

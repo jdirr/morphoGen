@@ -5,7 +5,17 @@ form, paths."""
 import numpy as np
 import pytest
 
-from morphogen.lattices import Fill, FilledLattice, StayedLattice, StrutFrame, press
+from morphogen._sparse import SymmetricFactors
+from morphogen.lattices import (
+    Fill,
+    FilledLattice,
+    NonlinearFrame,
+    StayedLattice,
+    StrutFrame,
+    linear_buckling,
+    platens,
+    press,
+)
 from morphogen.lattices.filled import LAYERS, PLANES
 
 E, NU = 3000.0, 0.35
@@ -125,15 +135,43 @@ def test_a_fill_stiff_in_shear_holds_columns_that_sway_together():
     assert held - bare == pytest.approx(0.5 / 2.4 * 20.0 * 8.0, rel=0.05)
 
 
+def _in_space(frame, shift, shortening, **kwargs):
+    """The same lattice pressed as a frame of space (docs/theory.md §350)."""
+    model = NonlinearFrame(frame, 6, joints="none")
+    model.imperfect([shift], float(np.abs(shift).max()))
+    held, driven = model.components(platens(frame))
+    return model.path(held, driven, shortening, tol=1e-6, **kwargs)
+
+
 def test_without_a_fill_it_is_the_frame():
     frame = StayedLattice(2, 2).frame(E)
     lattice = FilledLattice(frame)
-    found, other = lattice.press(0.6, steps=12), press(frame, 0.6, steps=12)
+    found = press(frame, 0.6, steps=12)
+    other = _in_space(frame, lattice.wavy(), 0.6, steps=12)
     at = np.array([0.1, 0.3, 0.6])
-    assert found.force_at(at) == pytest.approx(other.force_at(at), rel=5e-3)
-    assert found.peak == pytest.approx(other.peak, rel=5e-3)
+    assert found.force_at(at) == pytest.approx(np.interp(at, other.lam, other.force), rel=5e-3)
+    assert found.peak == pytest.approx(other.force.max(), rel=5e-3)
     assert found.fill_force.max() == 0.0 and found.fill_share == 0.0
-    assert lattice.buckling(1).loads[0] > 0.0
+    linear = linear_buckling(frame, platens(frame), modes=1, joints="none", elements=6)
+    load = -linear.reaction(frame.metadata["top"])[1] * linear.critical
+    assert lattice.buckling(1).loads[0] == pytest.approx(load, rel=1e-4)
+
+
+def test_the_path_stays_stable_through_a_sharp_peak():
+    """Thin stays give way suddenly: every state is an equilibrium without a negative pivot, and the
+    peak does not depend on the steps."""
+    frame = StayedLattice(5, 3, stay_depth=0.8).frame(E)
+    peaks = []
+    for steps in (40, 100):
+        path = press(frame, 0.5, steps=steps, grow=1.0)
+        peaks.append(path.peak)
+        lattice = path.lattice
+        held = lattice._platens("pinned", "bonded")[0]
+        for u in path.displacements[1::5]:
+            _, walls, fill, k = lattice.evaluate(u)
+            assert np.abs((walls + fill)[~held]).max() < 1e-4 * np.abs(walls).max()
+            assert SymmetricFactors(k[~held][:, ~held]).negative == 0
+    assert peaks[0] == pytest.approx(peaks[1], rel=0.02)
 
 
 def test_a_filled_lattice_bears_more():
@@ -190,8 +228,8 @@ def test_walls_that_break():
     path = FilledLattice(frame).press(0.8, **kwargs)
     assert path.fractures and path.force[-1] < 0.5 * path.peak
     first = path.fractures[0][0]
-    other = press(frame, 0.8, **kwargs)
-    assert first == pytest.approx(other.path.info["fractures"][0]["lam"], rel=0.1)
+    other = _in_space(frame, FilledLattice(frame).wavy(), 0.8, **kwargs)
+    assert first == pytest.approx(other.info["fractures"][0]["lam"], rel=0.1)
     filled = FilledLattice(frame, Fill(0.5, 0.2), outline="box").press(0.8, **kwargs)
     assert filled.peak > path.peak and filled.force[-1] > path.force[-1]
     assert filled.first_peak <= filled.peak

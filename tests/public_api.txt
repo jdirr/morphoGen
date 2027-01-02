@@ -6303,7 +6303,6 @@ morphogen.lattices: ModeReport
 morphogen.lattices: NodeSelection
 morphogen.lattices: NonlinearFrame
 morphogen.lattices: OptimizationResult
-morphogen.lattices: PressedFrame
 morphogen.lattices: RadiusOptimization
 morphogen.lattices: Roughness
 morphogen.lattices: SchurSurrogate
@@ -6579,6 +6578,7 @@ morphogen.lattices.filled.FilledPath.stiffness
 morphogen.lattices.filled.LAYERS
 morphogen.lattices.filled.PLANES
 morphogen.lattices.filled.RESIDUAL
+morphogen.lattices.filled.press(frame, shortening, *, elements=6, shear='cowper', **options)
 morphogen.lattices.grading.ALONG
 morphogen.lattices.grading.CONSTANTS
 morphogen.lattices.grading.Expression(text)
@@ -6747,11 +6747,6 @@ morphogen.lattices.run.run_lattice(cfg, *, log=None, progress=None, figure=None)
 morphogen.lattices.run.structure_from_config(sec)
 morphogen.lattices.stayed.ENDS
 morphogen.lattices.stayed.KINDS
-morphogen.lattices.stayed.PressedFrame(frame, path, shortening, force)
-morphogen.lattices.stayed.PressedFrame.at_peak
-morphogen.lattices.stayed.PressedFrame.force_at(self, shortening)
-morphogen.lattices.stayed.PressedFrame.peak
-morphogen.lattices.stayed.PressedFrame.stiffness
 morphogen.lattices.stayed.StayedLattice(columns=5, rows=3, width=20.0, height=20.0, thickness=0.8, depth=8.0, stay=0.4, stay_depth=4.0, arm=None, fillet=0.0)
 morphogen.lattices.stayed.StayedLattice.arm_thickness
 morphogen.lattices.stayed.StayedLattice.frame(self, young, poisson=0.35, density=1.0)
@@ -6759,8 +6754,6 @@ morphogen.lattices.stayed.StayedLattice.shape(self, points, c=0.0, s=0.0, cells=
 morphogen.lattices.stayed.StayedLattice.size
 morphogen.lattices.stayed.StayedLattice.volume(self)
 morphogen.lattices.stayed.platens(frame, shortening=1.0, *, ends='pinned')
-morphogen.lattices.stayed.press(frame, shortening, *, ends='pinned', imperfection=None, elements=6, steps=40, joints='none', shear='cowper', rupture=None, tol=1e-06, stop=None)
-morphogen.lattices.stayed.wavy(model, share=0.001, seed=0)
 morphogen.lattices.stayed.wavy_shape(x, chains, share=0.001, seed=0)
 morphogen.lattices.structure.BISECTIONS
 morphogen.lattices.structure.LatticeStructure(nodes, reference, struts, family, sharing, scatter, cell_radii, cell_material, present, edges, families, materials=(), metadata=<factory>)
