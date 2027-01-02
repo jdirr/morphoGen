@@ -249,6 +249,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-V6 | Bootstrap confidence intervals of γ, K and V_RVE; detection of several scaling regimes | C | Partial: bootstrap done |
 | FR-V7 | RVE statistics of nonlinear responses: quantities of loading paths analysed like apparent properties | S | Done |
 | FR-V8 | Spherical and cubical volume elements cut from a non-periodic medium, with the statistics of their moduli and anisotropy | S | Done |
+| FR-V10 | The plane elasticity of Penrose's rhombi as springs along their edges and at their corners, against the moduli of Rieger & Danescu (arXiv 2612.48062); the closed form of stiff corners, a Poisson's ratio of -1/3 for any tiling by rhombi of equally spaced directions (`validation.penrose_springs`; theory notes §470) | C | Done |
 
 ### 4.3 Exports and interoperability
 
@@ -994,6 +995,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.254 | 2027-01-02 | The stiffness of the tilings that have no period, read inside a box (`frame_stiffness` of `aperiodic_tiling` in any domain, `morphogen frame-stiffness --share`), the anisotropy of plane stiffnesses, the sun and the star of Penrose (`pattern`), the sum of the offsets of a Penrose tiling checked (FR-H173; theory notes §467) |
 | 2.255 | 2027-01-02 | The family of the hat, Tile(a, b): `long_side` of `aperiodic_tiling`, the turtle and every other member, and the Poisson's ratio of their lattices (FR-G145; theory notes §468) |
 | 2.256 | 2027-01-02 | Isotropic auxetic lattices on tilings without a period: struts bent in arcs to alternate sides, thicker at the nodes (FR-G146; theory notes §469) |
+| 2.257 | 2027-01-02 | Penrose's rhombi as springs against the moduli of Rieger & Danescu, and the Poisson's ratio of -1/3 of stiff corners (FR-V10; theory notes §470) |
 
 ## 14. References
 

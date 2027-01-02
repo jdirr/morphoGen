@@ -91,6 +91,12 @@ an environment of its own and runs the structure genomes that morphoGen writes, 
 of OpenSG's test suite and the cross-check against it, and the cross-check against
 TFEL/Material where conda-forge's TFEL is 5.2 or later.
 
+The plane elasticity of Penrose's rhombi as springs, computed by Rieger & Danescu (arXiv
+2612.48062) on disks of up to 426,000 tiles, is found again on periodic approximants
+(`morphogen.validation.penrose_springs`, [theory notes](theory.md) §470,
+`examples/aperiodic_elasticity.py`): their four Lamé moduli to 10⁻⁴ on 30,000 vertices, and
+the lowest Poisson's ratio of each of their two laws at the same stiffnesses.
+
 Three public datasets of other groups are fetched at run time and computed again
 ([benchmarks](benchmarks.md#public-datasets-to-check-morphogen-against)):
 - **Mechanical MNIST** (Lejeune 2020): the reaction forces of blocks made of handwritten

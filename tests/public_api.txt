@@ -13219,6 +13219,18 @@ morphogen.validation.patchy_assembly.rotations()
 morphogen.validation.patchy_assembly.snapshots(archive, names=None)
 morphogen.validation.patchy_assembly.targets(path)
 morphogen.validation.patchy_assembly.true_losses(data, designs, target, scale, *, family=('BO', 'VC'))
+morphogen.validation.penrose_springs.CORNERS
+morphogen.validation.penrose_springs.LOWEST
+morphogen.validation.penrose_springs.PAPER
+morphogen.validation.penrose_springs.compare(order=9)
+morphogen.validation.penrose_springs.corners(framework)
+morphogen.validation.penrose_springs.disk_moduli(radius, stretch=1.0, corner=0.1, law='keating', *, pattern='star')
+morphogen.validation.penrose_springs.lame(stiffness)
+morphogen.validation.penrose_springs.lowest_poisson(law='angular', order=6, step=3.0)
+morphogen.validation.penrose_springs.penrose_moduli(order=7, stretch=1.0, corner=0.1, law='keating', *, tiling='penrose', periods=1, seed=0)
+morphogen.validation.penrose_springs.poisson(lam, mu)
+morphogen.validation.penrose_springs.spring_stiffness(framework, stretch=1.0, corner=0.1, law='keating')
+morphogen.validation.penrose_springs.stiff_corners(tiling='penrose', stretch=1.0)
 morphogen.validation.ply_cracking.FILES
 morphogen.validation.ply_cracking.GrowthRow(specimen, fitted, bias, rms, stiffness_bias, stiffness_rms)
 morphogen.validation.ply_cracking.LEVELS

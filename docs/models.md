@@ -2393,9 +2393,18 @@ turtle = mg.models.AperiodicTiling(tiling="hat", edge=1.0, long_side=3**-0.5, ra
 
 # an isotropic auxetic lattice: the edges bent into arcs to alternate sides, so that the
 # neighbouring nodes turn in opposite senses, and thicker near the nodes (theory notes §469)
-auxetic = mg.models.AperiodicTiling(tiling="penrose", edge=1.0, radius=0.03, curvature=0.25,
-                                    end_ratio=4.0, end_share=0.7, frame_stiffness=True)
-summary = auxetic.generate(mg.Domain(size=[20.0, 20.0, 0.1], periodic=False), seed=1).metadata["summary"]
+auxetic = mg.models.AperiodicTiling(
+    tiling="penrose",
+    edge=1.0,
+    radius=0.03,
+    curvature=0.25,
+    end_ratio=4.0,
+    end_share=0.7,
+    frame_stiffness=True,
+)
+summary = auxetic.generate(mg.Domain(size=[20.0, 20.0, 0.1], periodic=False), seed=1).metadata[
+    "summary"
+]
 print(summary["frame_poisson"], summary["strut_contacts"])  # -0.80, and no struts that touch
 
 # the two Penrose tilings of a global fivefold symmetry, centred on the domain

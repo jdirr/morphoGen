@@ -82,6 +82,11 @@ with them.
   solver (:func:`~morphogen.validation.opensg_cases.beam_case`); and the cross-check of
   morphoGen against OpenSG on the cells that morphoGen writes for it
   (:func:`~morphogen.validation.opensg_cases.cross_check`);
+* :mod:`morphogen.validation.penrose_springs`: Penrose's rhombi as springs along their edges
+  and at their corners, the moduli of Rieger & Danescu (arXiv 2612.48062) found again on
+  periodic approximants and on their disks
+  (:func:`~morphogen.validation.penrose_springs.compare`), and the closed form of stiff
+  corners (:func:`~morphogen.validation.penrose_springs.stiff_corners`);
 * :mod:`morphogen.validation.wing_box`: a tailored composite wing box of NASA Langley
   (Wijayratne 2004, NASA/CR-2004-212650): its geometry, layups and material, the bending,
   twist and strains measured under a force at the corners of its tip and the predictions
