@@ -45825,7 +45825,9 @@ per area is then divided by the ratio of the areas, which gives the body the tot
 a bore or another curved zone, the load acts on the true area, and a warning says when the areas
 projected along the three axes differ by more than 5 %: on its voxels, a bore of radius 2.6 is 6
 voxels wide, and the body has 0.87 times their projected area. A condition by a `normal` takes the
-triangles by their own, where the voxels only have six. With the triangles wholly inside the box, as
+triangles by their own, where the voxels only have six, and takes them whole: the pressure on 60° of this
+bore on each side of an axis ends at a triangle, one farther on one side than on the other, and may push
+by up to 9 % of itself across this axis (8 % with the default size, 2 % with triangles of one voxel). With the triangles wholly inside the box, as
 on a CAD part, a traction on 6 × 6 voxels at the end of a cantilever had 34 % of its total on the
 mesh of MMG and 44 % on that of the stuffing, with elements of 2 voxels.
 

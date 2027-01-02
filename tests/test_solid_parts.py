@@ -1519,8 +1519,10 @@ def test_a_patch_smaller_than_a_triangle_acts_on_the_nearest_one(mesher):
     assert middle == pytest.approx([12, 3.5, 5.5], abs=1.5)
 
 
-def test_a_pressure_on_a_bore_acts_on_its_true_area(mesher, caplog):
-    """On a bore of radius 2.6, 6 voxels wide, and on 60 degrees of it on each side of an axis."""
+@pytest.mark.parametrize("size, across", [(1.0, 0.05), (None, 0.1)])
+def test_a_pressure_on_a_bore_acts_on_its_true_area(mesher, caplog, size, across):
+    """On a bore of radius 2.6, 6 voxels wide, and on 60 degrees of it on each side of an axis,
+    which whole triangles end, one farther on one side than on the other."""
     bore = {"type": "void", "name": "bore"}
     bore["cylinder"] = {"center": [6, 6, 0], "axis": "z", "radius": 2.6}
     load = {"type": "pressure", "names": ["bore"], "value": 2.0}
@@ -1529,7 +1531,7 @@ def test_a_pressure_on_a_bore_acts_on_its_true_area(mesher, caplog):
     ], young=1.0, poisson=0.3, zones=[bore], cases={
         "whole": [load], "side": [{**load, "normal": [-1, 0, 0], "angle": 60}]})  # fmt: skip
     body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
-    mesh = body.mesh(1.0, mesher=mesher)  # (each side of the 60 degrees ends at a triangle)
+    mesh = body.mesh(size, mesher=mesher)
     loads = body.problem("whole", mesh=mesh).load_vector()[0].reshape(-1, 3)
     said = [r.getMessage() for r in caplog.records if "times the area" in r.getMessage()]
     assert len(said) == 1 and said[0].startswith("pressure_1 (names ['bore']): ")
@@ -1539,8 +1541,8 @@ def test_a_pressure_on_a_bore_acts_on_its_true_area(mesher, caplog):
     away /= np.linalg.norm(away, axis=1, keepdims=True)
     assert np.sum(loads[:, :2] * away) == pytest.approx(2.0 * 2 * np.pi * 2.6 * 4, rel=0.03)
     loads = body.problem("side", mesh=mesh).load_vector()[0].reshape(-1, 3)
-    wide = 2 * 2.6 * np.sin(np.pi / 3)
-    assert loads.sum(axis=0) == pytest.approx([2.0 * wide * 4, 0, 0], abs=0.05 * 2.0 * wide * 4)
+    along, *aside = loads.sum(axis=0) / (2.0 * 2 * 2.6 * np.sin(np.pi / 3) * 4)
+    assert along == pytest.approx(1, abs=0.05) and aside == pytest.approx([0, 0], abs=across)
 
 
 @pytest.mark.parametrize("shape, zone, exact, area, error", [
