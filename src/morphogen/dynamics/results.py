@@ -7,7 +7,8 @@ pressure and the status of each element), and the values that sum a test up
 (:func:`summary`: the peak stress, the absorbed energy, the plateau stress and the
 densification strain of a crushing, the equilibrium of the faces, the rebound of an
 impact, and the measures of a drop: :func:`run_drop`), with the energy that each phase
-takes (``part_energies``) and the mass of the elements deleted (:func:`deleted_mass`).
+takes (``part_energies``), the mass of the elements deleted (:func:`deleted_mass`) and the
+strains of the specimen layer by layer (:func:`run_layers`).
 
 The forces come from the time history (``th_to_csv``) when its columns name the nodes of
 the loaded faces, else from the reaction forces of the animations (``anim_to_vtk``), on
@@ -457,6 +458,29 @@ def deleted_mass(result: ExplicitResult) -> np.ndarray | None:
         return None
     mass = element_masses(result)
     return np.array([mass[f.status <= 0].sum() for f in result.frames]) / mass.sum()
+
+
+def run_layers(result: ExplicitResult, layers=5, *, band: float = 0.25):
+    """The strains of a crushed specimen layer by layer over the animations of a run
+    (:func:`~morphogen.homogenization.layer_strains.layer_strains`): ``layers`` across the axis of
+    the loading, their number or the positions of their faces. The nodes weigh their shares of the
+    mass of the elements that are still active; the states are the animations that give the
+    displacements."""
+    from morphogen.homogenization.layer_strains import layer_strains
+
+    frames = [f for f in result.frames if f.displacement is not None]
+    if not frames:
+        raise ValueError("layers of a run: no animation with the displacements of its nodes")
+    nodes = np.asarray(result.mesh["nodes"], dtype=float)
+    elements = np.asarray(result.mesh["elements"], dtype=np.int64)
+    mass = element_masses(result) / elements.shape[1]
+    weights = []
+    for frame in frames:
+        here = mass if frame.status is None else np.where(frame.status > 0, mass, 0.0)
+        share = np.repeat(here, elements.shape[1])
+        weights.append(np.bincount(elements.ravel(), weights=share, minlength=len(nodes)))
+    return layer_strains(nodes, [f.displacement for f in frames], layers=layers,
+                         axis=int(result.manifest["axis"]), weights=weights, band=band)  # fmt: skip
 
 
 def _room_for_the_solid(result: ExplicitResult) -> list[str]:

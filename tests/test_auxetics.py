@@ -316,3 +316,80 @@ def test_finite_density_against_finite_elements():
     frame = frame_constants(model)
     assert poisson(s, 0, 1) == pytest.approx(poisson(frame, 0, 1), abs=0.05)
     assert poisson(s, 0, 1) < -0.8
+
+
+# -- the cells of columns (§520) ------------------------------------------------------------
+
+
+def test_links_of_another_length():
+    """Ribs h and links of two lengths: the closed forms at their mean length (the inclined ribs
+    carry the same loads), against the frame of the cell."""
+    model = AuxeticLattice(angle=25.0, length_ratio=1.8, link_ratio=0.7, thickness=0.01)
+    assert model.period[1] == pytest.approx(1.8 + 0.7 + 2.0 * math.sin(math.radians(25.0)))
+    s, closed = frame_constants(model), model.theory()
+    assert 1.0 / s[0, 0] == pytest.approx(closed["E1"], rel=2e-3)
+    assert 1.0 / s[1, 1] == pytest.approx(closed["E2"], rel=2e-3)
+    assert poisson(s, 0, 1) == pytest.approx(closed["nu12"], rel=2e-3)
+    assert poisson(s, 1, 0) == pytest.approx(closed["nu21"], rel=2e-3)
+    assert "G12" not in closed and "G12" in AuxeticLattice().theory()
+
+
+def test_columns_of_convex_and_re_entrant_cells_have_no_poisson_s_ratio():
+    """One column widens as much as the other narrows: zero ratios but for the stretch of the
+    ribs, and the modulus along the columns of the convex and the re-entrant cells alone (their
+    inclined ribs bend alike)."""
+    angle, ratio = 25.0, 1.6
+    model = AuxeticLattice(cell="re_entrant_hybrid", angle=angle, length_ratio=ratio,
+                           link_ratio=0.9, thickness=0.01)  # fmt: skip
+    assert model.theory()["nu12_kinematic"] == 0.0
+    c = math.cos(math.radians(angle))
+    assert model.period == pytest.approx([2.0 * c, 2.0 * (ratio + 0.9)])
+    s = frame_constants(model)
+    assert abs(poisson(s, 0, 1)) < 1e-3 and abs(poisson(s, 1, 0)) < 1e-3
+    alone = [reentrant_honeycomb(sign * angle, ratio, 0.01) for sign in (1.0, -1.0)]
+    # the same force bends each column: E1 over the width of a column is theirs
+    width = [ratio + sign * math.sin(math.radians(angle)) for sign in (1.0, -1.0)]
+    forces = [one["E1"] * w for one, w in zip(alone, width, strict=True)]
+    assert forces[0] == pytest.approx(forces[1], rel=2e-3)
+    assert 1.0 / s[0, 0] * 0.5 * model.period[1] == pytest.approx(2.0 * forces[0], rel=5e-3)
+    # the mirrored cell is the same lattice
+    other = dataclasses.replace(model, angle=-angle)
+    assert frame_constants(other) == pytest.approx(s, rel=1e-9, abs=1e-9 * s.max())
+
+
+def test_the_stiffener_of_the_re_entrant_cell():
+    """Straight, the rib between the two vertices of a cell holds its mechanism: the ribs stretch, a
+    modulus in t / l, not in its cube. Inclined, it lets the ribs h tilt: the ratio of this
+    mechanism, (1 - skew²) times that of the re-entrant cell, against the frame of thin ribs."""
+    shape = {"angle": -25.0, "length_ratio": 1.6, "link_ratio": 1.9}
+    plain = reentrant_honeycomb(-25.0, 1.75)["nu12_kinematic"]
+    for skew in (0.2, 0.5):
+        model = AuxeticLattice(cell="re_entrant_stiffened", skew=skew, thickness=0.002, **shape)
+        theory = model.theory()
+        assert theory["nu12_kinematic"] == pytest.approx((1.0 - skew**2) * plain, rel=1e-12)
+        s = frame_constants(model)
+        assert poisson(s, 0, 1) == pytest.approx(theory["nu12_kinematic"], rel=5e-3)
+        assert poisson(s, 1, 0) == pytest.approx(theory["nu21_kinematic"], rel=5e-3)
+    period = [2.0 * math.cos(math.radians(25.0)),
+              2.0 * (1.6 + 1.9 - 2.0 * math.sin(math.radians(25.0)))]  # fmt: skip
+    assert model.period == pytest.approx(period)
+    held = [
+        AuxeticLattice(cell="re_entrant_stiffened", thickness=t, **shape) for t in (0.01, 0.005)
+    ]
+    moduli = [1.0 / frame_constants(one)[0, 0] for one in held]
+    assert moduli[0] / moduli[1] == pytest.approx(2.0, rel=0.02)
+    assert "nu12_kinematic" not in held[0].theory() and not held[0].kinematic_rates().any()
+    for cell in ("re_entrant_hybrid", "re_entrant_stiffened"):
+        thin = AuxeticLattice(cell=cell, thickness=0.02)
+        assert thin.cell_fraction() == pytest.approx(thin.first_order_fraction(), rel=0.05)
+
+
+def test_validation_of_the_columns():
+    for bad, match in (({"cell": "star_4", "link_ratio": 1.0}, "link_ratio"),
+                       ({"link_ratio": 0.5, "angle": -30.0}, "link_ratio"),
+                       ({"cell": "re_entrant_hybrid", "angle": 50.0}, "apart"),
+                       ({"cell": "re_entrant_stiffened", "angle": 0.0}, "not 0"),
+                       ({"cell": "re_entrant_stiffened", "skew": 1.0}, "skew"),
+                       ({"skew": 0.1}, "skew")):  # fmt: skip
+        with pytest.raises(ValueError, match=match):
+            AuxeticLattice(**bad)

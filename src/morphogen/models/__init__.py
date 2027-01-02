@@ -267,6 +267,10 @@
                              vertices by hinges, counter-rotating as they open
 ``perforated_auxetic``       Sheets cut by orthogonal slits or perforated by alternating
                              elliptic or peanut holes, cubes cut by orthogonal slots
+``wrapped_tube``             Tubes whose wall is a cell of the plane wrapped around an axis
+                             (re-entrant, hybrid, stiffened or hexagonal columns, stars, chiral
+                             rings, rotating units, slotted sheets), whole cells around, in
+                             layers between solid end rings
 ``pixelated_cell``           Cells of square pixels: a quadrant of n x n pixels, solid or void,
                              and its mirror images; all the quadrants that make a cell in one
                              piece are listed (:mod:`morphogen.design.pixels`)
@@ -469,6 +473,7 @@ from morphogen.models.titanium import Titanium
 from morphogen.models.tpms import TPMS, TPMSLayers, TPMSLayersStructure, TPMSStructure
 from morphogen.models.transformed import TransformedStructure
 from morphogen.models.transparent import TransparentDeadLeaves, TransparentDeadLeavesModel
+from morphogen.models.tubes import TubeStructure, WrappedTube
 from morphogen.models.tubules import Tubules, TubuleStructure
 from morphogen.models.union import PrimitiveUnion
 from morphogen.models.varieties import BooleanVarieties, SlabUnion
@@ -711,6 +716,7 @@ __all__ = [
     "TransformedStructure",
     "TransparentDeadLeaves",
     "TransparentDeadLeavesModel",
+    "TubeStructure",
     "TubuleStructure",
     "Tubules",
     "Voronoi",
@@ -720,6 +726,7 @@ __all__ = [
     "WoodCellStructure",
     "WoodCells",
     "WovenTextile",
+    "WrappedTube",
     "calibrate_seeds",
     "get_model",
     "list_models",

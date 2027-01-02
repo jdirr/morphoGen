@@ -18,7 +18,8 @@ density.
   and struts of space. Re-entrant honeycombs (Gibson & Ashby 1997; the flexure, hinging
   and stretching of Masters & Evans 1996), double arrowheads (Larsen et al. 1997),
   connected stars (Theocaris et al. 1997; Grima et al. 2005), the missing rib lattice
-  (Smith et al. 2000) and the chiral lattices whose ligaments wind on their turning nodes:
+  (Smith et al. 2000), two cells of inclined ribs more, a hybrid of no Poisson's ratio and a
+  stiffened one (§520), and the chiral lattices whose ligaments wind on their turning nodes:
   tetra-, hexa- and trichiral, anti-tetra- and anti-trichiral (Prall & Lakes 1997;
   Alderson et al. 2010). In space: the re-entrant lattice of bow-ties in two planes (Yang
   et al. 2015), the double arrowhead in two planes and a chiral cubic lattice of
@@ -392,16 +393,58 @@ def _ribs(points, pairs) -> np.ndarray:
     return np.array([[pts[i], pts[j]] for i, j in pairs])
 
 
-def _reentrant(l, h, theta, t) -> Cell:
+def _reentrant(l, h, theta, t, link=None) -> Cell:
     s, c = math.sin(theta), math.cos(theta)
-    p1, p2 = 2.0 * l * c, 2.0 * (h + l * s)
+    link = h if link is None else link
+    p1, p2 = 2.0 * l * c, h + link + 2.0 * l * s
     a = np.array([0.25 * p1, 0.25 * p2 - 0.5 * h])
     up, right, left = np.array([0.0, h]), np.array([l * c, l * s]), np.array([-l * c, l * s])
     b = a + up
     cc = b + right
-    d = cc + up
+    d = cc + np.array([0.0, link])
     ends = [[a, b], [b, cc], [b, b + left], [cc, d], [d, d + right], [d, d + left]]
     return Cell(S.CellGraph.of([p1, p2], ends, t), [], 2)
+
+
+def _reentrant_hybrid(l, h, theta, t, link) -> Cell:
+    """Columns along axis 1 of convex and of re-entrant cells in turn: the ribs ``h`` at ``x1 =
+    0`` across each, the links between two columns half a cell further."""
+    half, depth = l * math.cos(theta), l * math.sin(theta)
+    period = np.array([2.0 * half, 2.0 * (h + link)])
+    centres = 0.25 * period[1] * np.array([1.0, 3.0])
+    ends = []
+    for centre, side in zip(centres, (1.0, -1.0), strict=True):  # convex, then re-entrant
+        feet = [np.array([0.0, centre + s * 0.5 * h]) for s in (-1.0, 1.0)]
+        ends.append(feet)
+        for s, foot in zip((-1.0, 1.0), feet, strict=True):
+            knee = np.array([half, foot[1] + s * side * depth])
+            ends += [[foot, knee], [knee, foot + np.array([period[0], 0.0])]]
+    # the knees of two neighbouring columns move together: the links keep their length
+    low = centres[0] + 0.5 * h + depth
+    ends.append([np.array([half, low]), np.array([half, low + link])])
+    high = centres[1] + 0.5 * h - depth
+    ends.append([np.array([half, high]), np.array([half, high + link])])
+    return Cell(S.CellGraph.of(period, ends, t), [], 2)
+
+
+def _reentrant_stiffened(l, h, theta, t, link, skew) -> Cell:
+    """Columns along axis 1 of re-entrant cells whose two vertices are moved along it in opposite
+    directions by ``skew`` half periods and joined by an inclined rib, each column the image of its
+    neighbours in a mirror."""
+    half, depth = l * math.cos(theta), l * math.sin(theta)
+    pitch = h + link + 2.0 * depth
+    period = np.array([2.0 * half, 2.0 * pitch])
+    ends = []
+    for centre, mirror in ((0.5 * pitch, 1.0), (1.5 * pitch, -1.0)):
+        low = np.array([half * (1.0 + skew * mirror), centre - 0.5 * h - depth])
+        high = np.array([half * (1.0 - skew * mirror), centre + 0.5 * h + depth])
+        foot = np.array([0.0, centre - 0.5 * h])
+        head = np.array([0.0, centre + 0.5 * h])
+        along = np.array([period[0], 0.0])
+        ends += [[foot, head], [foot, low], [low, foot + along], [head, high],
+                 [high, head + along], [low, high],
+                 [high, high + np.array([0.0, link])]]  # fmt: skip
+    return Cell(S.CellGraph.of(period, ends, t), [], 2)
 
 
 def _arrowhead(l1, ratio, theta, t, tip_flat=0.0, foot_flat=0.0) -> Cell:
@@ -587,19 +630,23 @@ def _chiral_3d(L, r, t) -> Cell:
 #: The cells of :class:`AuxeticLattice`: of the plane, and of space
 CELLS_2D = ("re_entrant", "double_arrowhead", "star_3", "star_4", "star_6", "missing_rib",
             "tetrachiral", "hexachiral", "trichiral", "anti_tetrachiral",
-            "anti_trichiral")  # fmt: skip
+            "anti_trichiral", "re_entrant_hybrid", "re_entrant_stiffened")  # fmt: skip
 CELLS_3D = ("re_entrant_3d", "double_arrowhead_3d", "chiral_3d")
 CHIRAL = ("tetrachiral", "hexachiral", "trichiral", "anti_tetrachiral", "anti_trichiral",
           "chiral_3d")  # fmt: skip
+#: The cells of the plane of inclined ribs and of ribs ``h`` across their columns, joined by links
+RE_ENTRANT = ("re_entrant", "re_entrant_hybrid", "re_entrant_stiffened")
 #: The default angle of each cell (degrees)
 DEFAULT_ANGLES = {"re_entrant": -30.0, "re_entrant_3d": -30.0, "double_arrowhead": 60.0,
                   "double_arrowhead_3d": 60.0, "star_3": 10.0, "star_4": 12.0, "star_6": 5.0,
-                  "missing_rib": 15.0}  # fmt: skip
+                  "missing_rib": 15.0, "re_entrant_hybrid": 20.0,
+                  "re_entrant_stiffened": -20.0}  # fmt: skip
 #: The default length ratio of each cell: h / l of re-entrant cells, l2 / l1 of arrowheads,
 #: the links of the stars over their edges
 DEFAULT_RATIOS = {"re_entrant": 2.0, "re_entrant_3d": 2.0, "double_arrowhead": 0.75,
                   "double_arrowhead_3d": 0.75, "star_3": 2.0, "star_4": 2.0,
-                  "star_6": 2.0}  # fmt: skip
+                  "star_6": 2.0, "re_entrant_hybrid": 1.5,
+                  "re_entrant_stiffened": 1.5}  # fmt: skip
 
 
 def _whole_cells(domain: Domain, period, axes, name: str) -> None:
@@ -696,7 +743,17 @@ class AuxeticLattice(_Cellular, Model):
 
     * ``re_entrant``: the honeycomb of Gibson & Ashby, inclined ribs ``rib_length`` (``l``)
       at ``angle`` from the first axis (negative: re-entrant cells), ribs ``h =
-      length_ratio l`` along the second;
+      length_ratio l`` along the second; every other of these ribs, the links between two
+      columns of cells along the first axis, is ``link_ratio l`` long if it is given (as in the
+      two cells that follow);
+    * ``re_entrant_hybrid``: columns along the first axis of convex and of re-entrant cells in
+      turn, the same ribs at ``angle`` and at ``-angle``: one widens as much as the other narrows,
+      and the Poisson's ratios are zero;
+    * ``re_entrant_stiffened``: columns of re-entrant cells whose two vertices are moved in
+      opposite directions along the first axis (by ``skew`` half periods) and joined by a rib,
+      each column mirroring its neighbours. Straight (``skew`` 0), this rib holds the mechanism;
+      inclined, it lets the ribs ``h`` tilt, and the ratio along the first axis is ``1 -
+      skew^2`` times that of the re-entrant cell;
     * ``double_arrowhead``: two nested chevrons sharing their tips, outer ribs ``l1`` at
       ``angle``, inner ribs ``length_ratio l1``; ``tip_flat`` and ``foot_flat`` put a flat
       rib between the two sides of each chevron at its tip, and between the feet of two
@@ -743,9 +800,9 @@ class AuxeticLattice(_Cellular, Model):
 
     cell: str = param(
         "re_entrant",
-        doc="Cell: re_entrant, double_arrowhead, star_3, star_4, star_6, missing_rib, "
-        "tetrachiral, hexachiral, trichiral, anti_tetrachiral, anti_trichiral (plane); "
-        "re_entrant_3d, double_arrowhead_3d, chiral_3d (space)",
+        doc="Cell: re_entrant, re_entrant_hybrid, re_entrant_stiffened, double_arrowhead, star_3, "
+        "star_4, star_6, missing_rib, tetrachiral, hexachiral, trichiral, anti_tetrachiral, "
+        "anti_trichiral (plane); re_entrant_3d, double_arrowhead_3d, chiral_3d (space)",
         kind="str",
     )
     rib_length: float = param(
@@ -765,6 +822,16 @@ class AuxeticLattice(_Cellular, Model):
         None,
         doc="h / l of the re-entrant cells (default 2), inner over outer ribs of the "
         "arrowheads (default 0.75), links over edges of the stars (default 2)",
+    )
+    link_ratio: float | None = param(
+        None,
+        doc="Re-entrant cells of the plane: length over l of every other rib h, the links between "
+        "two columns of cells along the first axis (default: length_ratio)",
+    )
+    skew: float = param(
+        0.0,
+        doc="re_entrant_stiffened: the shift along the first axis of the two vertices of a cell, "
+        "in opposite directions, over half its period (0: a straight stiffener; below 1)",
     )
     thickness: float = param(
         0.1, doc="Thickness of the ribs (plane) or diameter of the struts (space)", unit="length"
@@ -822,6 +889,13 @@ class AuxeticLattice(_Cellular, Model):
                 )
             if self.cell == "re_entrant_3d" and angle == 0.0:
                 raise ValueError("angle: not 0 for the re-entrant lattice of space")
+        elif self.cell in RE_ENTRANT:
+            if not -90.0 < angle < 90.0 or angle == 0.0:
+                raise ValueError("angle: in (-90, 90) degrees, not 0")
+            inner = -abs(angle) if self.cell == "re_entrant_hybrid" else angle
+            if ratio + 2.0 * math.sin(math.radians(inner)) <= 0.0:
+                raise ValueError("angle: length_ratio + 2 sin(angle) > 0 in the re-entrant cells "
+                                 "(their two vertices apart)")  # fmt: skip
         elif self.cell.startswith("double_arrowhead"):
             if not 0.0 < angle < 90.0 or not math.cos(math.radians(angle)) < ratio < 1.0:
                 raise ValueError(
@@ -855,6 +929,17 @@ class AuxeticLattice(_Cellular, Model):
             raise ValueError("node_radius, ring_thickness and wrap: chiral cells only")
         if self.length_ratio is not None and self.cell not in DEFAULT_RATIOS:
             raise ValueError("length_ratio: re-entrant and arrowhead cells only")
+        if self.link_ratio is not None:
+            if self.cell not in RE_ENTRANT:
+                raise ValueError(f"link_ratio: {', '.join(RE_ENTRANT)} only")
+            closed = self.links + 2.0 * math.sin(math.radians(angle)) <= 0.0
+            if not self.links > 0.0 or (self.cell == "re_entrant" and closed):
+                raise ValueError("link_ratio: positive, with link_ratio + 2 sin(angle) > 0 in the "
+                                 "re_entrant cell (vertices apart)")  # fmt: skip
+        if self.skew != 0.0 and self.cell != "re_entrant_stiffened":
+            raise ValueError("skew: the re_entrant_stiffened cell only")
+        if not 0.0 <= self.skew < 1.0:
+            raise ValueError("skew: in [0, 1)")
         if self.angle is not None and self.cell not in DEFAULT_ANGLES:
             raise ValueError("angle: not a parameter of the chiral cells (their mechanism: wrap)")
         if not (self.tip_flat >= 0.0 and self.foot_flat >= 0.0):
@@ -884,6 +969,11 @@ class AuxeticLattice(_Cellular, Model):
         return DEFAULT_RATIOS.get(self.cell, 1.0)
 
     @property
+    def links(self) -> float:
+        """The length of the links of the re-entrant cells of the plane over their ribs."""
+        return self.ratio if self.link_ratio is None else float(self.link_ratio)
+
+    @property
     def radius(self) -> float:
         """The radius of the chiral nodes."""
         return 0.25 * self.rib_length if self.node_radius is None else float(self.node_radius)
@@ -909,6 +999,7 @@ class AuxeticLattice(_Cellular, Model):
             self.free_length,
             self.thickness if self.ring_thickness is None else self.ring_thickness,
             (self.tip_flat, self.foot_flat),
+            (self.links, self.skew),
         )
 
     # -- realizations ------------------------------------------------------------------
@@ -937,7 +1028,17 @@ class AuxeticLattice(_Cellular, Model):
     def kinematic_rates(self, step: float = 1e-5) -> np.ndarray:
         """The logarithmic rates ``d ln L_i`` of the periods along the mechanism, per radian
         of its angle (central differences at fixed rib lengths; one-sided at the end of the
-        range of the angle)."""
+        range of the angle). The stiffened re-entrant cell moves along none of its parameters:
+        its rates at a unit rate of the first period (zeros for a straight stiffener, which holds
+        it)."""
+        if self.cell == "re_entrant_stiffened":
+            th = math.radians(self.theta)
+            # each rib h tilts, the two vertices of a cell keep their distance: with the lengths y
+            # and p - y of the two parts of the period p, and the depth d of the vertices, they
+            # come together by 2 y (p - y) / (p d) per unit of p
+            ratio = (1.0 - self.skew**2) * math.cos(th) ** 2 / (
+                math.sin(th) * (0.5 * (self.ratio + self.links) + math.sin(th)))  # fmt: skip
+            return np.array([1.0, -ratio]) if self.skew > 0.0 else np.zeros(2)
         key = "wrap" if self.cell in CHIRAL else "angle"
         value = self.wrap if key == "wrap" else self.theta
         return _rates(self, key, value, step)
@@ -975,16 +1076,22 @@ class AuxeticLattice(_Cellular, Model):
         out = {f"period_{k + 1}": float(p) for k, p in enumerate(cell.period)}
         out["volume_fraction_first_order"] = self.first_order_fraction()
         m = self.kinematic_rates()
+        if not m.any():  # no mechanism
+            return out
         nu = kinematic_poisson(m)
-        if cell.dimension == 2:
+        if self.cell == "re_entrant_hybrid":  # axis 2 keeps its length along the mechanism
+            out["nu12_kinematic"] = 0.0
+        elif cell.dimension == 2:
             out["nu12_kinematic"], out["nu21_kinematic"] = float(nu[0, 1]), float(nu[1, 0])
         else:
             out["nu12_kinematic"] = float(nu[0, 1])
             out["nu13_kinematic"], out["nu31_kinematic"] = float(nu[0, 2]), float(nu[2, 0])
         l, t = self.rib_length, self.thickness
         if self.cell == "re_entrant":
-            forms = reentrant_honeycomb(self.theta, self.ratio, t / l)
-            out.update({k: forms[k] for k in ("E1", "E2", "nu12", "nu21", "G12")})
+            # the inclined ribs carry the loads of ribs h and links of their mean length
+            forms = reentrant_honeycomb(self.theta, 0.5 * (self.ratio + self.links), t / l)
+            keys = ("E1", "E2", "nu12", "nu21", "G12")
+            out.update({k: forms[k] for k in keys[: 5 if self.links == self.ratio else 4]})
         elif self.cell == "re_entrant_3d":
             forms = reentrant_lattice_3d(self.theta, self.ratio, 0.5 * t / l)
             out.update({k: forms[k] for k in ("E1", "E3", "nu12", "nu13", "nu31")})
@@ -1011,10 +1118,15 @@ def _rates(model, key: str, value: float, step: float) -> np.ndarray:
     return np.sign(shift) * (np.log(period) - np.log(model.period)) / step
 
 
-def _cell_of(cell, l, angle, ratio, t, r, free, t_ring, flats=(0.0, 0.0)) -> Cell:
+def _cell_of(cell, l, angle, ratio, t, r, free, t_ring, flats=(0.0, 0.0),
+             links=(1.0, 0.0)) -> Cell:  # fmt: skip
     th = math.radians(angle)
     if cell == "re_entrant":
-        return _reentrant(l, ratio * l, th, t)
+        return _reentrant(l, ratio * l, th, t, links[0] * l)
+    if cell == "re_entrant_hybrid":
+        return _reentrant_hybrid(l, ratio * l, th, t, links[0] * l)
+    if cell == "re_entrant_stiffened":
+        return _reentrant_stiffened(l, ratio * l, th, t, links[0] * l, links[1])
     if cell == "double_arrowhead":
         return _arrowhead(l, ratio, th, t, *flats)
     if cell.startswith("star_"):

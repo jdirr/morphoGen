@@ -6,7 +6,13 @@ import math
 import numpy as np
 import pytest
 
-from morphogen.homogenization import Absorber, compare_hybrid, crush_measures, mass_exponent
+from morphogen.homogenization import (
+    Absorber,
+    compare_hybrid,
+    crush_measures,
+    mass_exponent,
+    stated_measures,
+)
 from morphogen.homogenization.crushing import Estimate, filling_compression
 
 # Lv et al. (2027), three tests of each: energies (kJ), peaks (kN), masses (kg), a stroke of
@@ -126,3 +132,45 @@ def test_what_weakens_a_comparison():
         compare_hybrid(parts[0], parts, energies_in_hybrid={"c": 1.0})
     with pytest.raises(ValueError, match="positive energies"):
         Absorber((1.0, -1.0), 1.0)
+
+
+def test_the_undulation_and_the_useful_stroke():
+    """The mean distance of the force from its mean, by hand; a stroke read on the curve."""
+    u = np.array([0.0, 1.0, 1.0 + 1e-12, 2.0])
+    steps = crush_measures(u, [3.0, 3.0, 1.0, 1.0])  # 1 above the mean, then 1 under it
+    assert steps.undulation == pytest.approx(0.5)
+    assert crush_measures([0, 1], [0, 2]).undulation == pytest.approx(0.5)  # straight through it
+    assert crush_measures([0, 1], [2, 2]).undulation == 0.0
+    x = np.linspace(0.0, 1.0, 4001)
+    wave = crush_measures(x, 1.0 + 0.2 * np.sin(20.0 * np.pi * x))
+    assert wave.undulation == pytest.approx(0.4 / np.pi, rel=1e-4)
+    assert wave.values()["undulation of the force"] == wave.undulation
+    # a peak, a plateau, and the densification from 8 on: E / F is the largest there
+    curve = ([0, 1, 2, 8, 9], [0, 5, 2, 2, 9])
+    useful = crush_measures(*curve, stroke="densification", height=12.0)
+    assert useful.stroke == 8.0 and useful.peak_force == 5.0
+    with pytest.raises(ValueError, match="stops before the densification"):
+        crush_measures([0, 1, 2, 8], [0, 5, 2, 2], stroke="densification")
+    with pytest.raises(ValueError, match="a stroke, or"):
+        crush_measures(*curve, stroke="end")
+
+
+def test_the_measures_of_a_table():
+    """Measures completed by their relations, and the lines of a table that do not agree."""
+    given = {"stroke": 40.0, "mean force": 2.5, "peak force": 4.0, "mass": 20.0, "height": 80.0}
+    found, notes = stated_measures(given, solid_fraction=0.3)
+    assert found["absorbed energy"] == 100.0 and found["absorbed energy per mass"] == 5.0
+    assert found["mean / peak force"] == 0.625 and found["compression"] == 0.5 and not notes
+    back, _ = stated_measures({"compression": 0.5, "height": 80.0, "absorbed energy": 100.0,
+                               "mean / peak force": 0.625})  # fmt: skip
+    assert back["peak force"] == pytest.approx(4.0) and back["stroke"] == 40.0
+    _, notes = stated_measures({**given, "absorbed energy": 110.0})
+    assert len(notes) == 1 and "+10.0 % from the mean force times the stroke (100)" in notes[0]
+    assert not stated_measures({**given, "absorbed energy": 101.0})[1]
+    _, notes = stated_measures({**given, "peak force": 2.0, "stroke": 60.0}, solid_fraction=0.3)
+    assert "1.25 times the peak force" in notes[0] and "beyond 0.7" in notes[1]
+    for bad in ({"force": 1.0}, {"stroke": -1.0}):
+        with pytest.raises(ValueError, match="stated measures"):
+            stated_measures(bad)
+    with pytest.raises(ValueError, match="tolerance"):
+        stated_measures(given, tolerance=0.0)

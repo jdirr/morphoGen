@@ -58,7 +58,16 @@ analysis (``kind``):
     plane, as in :mod:`~morphogen.homogenization.plates`): the domain of strength of the
     plate in its resultants per unit area ``N_ab = <int s_ab dz>`` and ``M_ab = <int (z -
     zr) s_ab dz>`` (Bleyer & de Buhan 2014), components ``N11``, ``N22``,
-    ``N12``, ``M11``, ``M22``, ``M12``.
+    ``N12``, ``M11``, ``M22``, ``M12``;
+``"beam"``
+    the cell of a beam periodic along one axis ``x1``, its other faces free, under the rates of
+    extension ``e``, of twist ``k1`` and of curvature ``k2``, ``k3`` about the axis through the
+    ``reference`` point of its section (those of
+    :mod:`~morphogen.homogenization.beam_sections`; the axial rate ``e + x3 k2 - x2 k3``, the
+    shear rates of the twist ``-x3 k1`` and ``x2 k1``): the domain of strength of the beam in its
+    axial force, its torque and its bending moments ``N``, ``M1``, ``M2``, ``M3``, the means along
+    the axis of ``int s11``, ``int (x2 s13 - x3 s12)``, ``int x3 s11`` and ``- int x2 s11`` over
+    the sections (theory notes, §522).
 
 The strain rates are in Voigt's notation with engineering shears (``2 D12``, ``2 E12``,
 ``2 K12``), so that ``S . D`` is the power of the stresses.
@@ -107,13 +116,14 @@ _SQ2 = math.sqrt(2.0)
 _SQ3 = math.sqrt(3.0)
 
 #: the kinds of analysis
-KINDS = ("strain", "stress", "3d", "plate")
-#: the macroscopic components of each kind (stresses; resultants per unit area for plates)
+KINDS = ("strain", "stress", "3d", "plate", "beam")
+#: the macroscopic components of each kind (stresses; resultants for plates and beams)
 COMPONENTS = {
     "strain": ("11", "22", "12"),
     "stress": ("11", "22", "12"),
     "3d": ("11", "22", "33", "23", "31", "12"),
     "plate": ("N11", "N22", "N12", "M11", "M22", "M12"),
+    "beam": ("N", "M1", "M2", "M3"),
 }
 #: the components of the stress carried at each vertex of an element (tensor components)
 _STRESS = {
@@ -121,6 +131,7 @@ _STRESS = {
     "stress": ("11", "22", "12"),
     "3d": ("11", "22", "33", "23", "31", "12"),
     "plate": ("11", "22", "33", "23", "31", "12"),
+    "beam": ("11", "22", "33", "23", "31", "12"),
 }
 #: the components of the strain rate at a vertex (tensor components; plane strain: d33 = 0)
 _RATE = {
@@ -128,6 +139,7 @@ _RATE = {
     "stress": ("11", "22", "12"),
     "3d": ("11", "22", "33", "23", "31", "12"),
     "plate": ("11", "22", "33", "23", "31", "12"),
+    "beam": ("11", "22", "33", "23", "31", "12"),
 }
 _PAIRS = {
     "11": (0, 0), "22": (1, 1), "33": (2, 2), "23": (1, 2), "31": (2, 0), "12": (0, 1),
@@ -736,10 +748,12 @@ class LimitAnalysis:
     perfectly plastic: ``phases`` maps each phase of the cell to its criterion
     (:class:`VonMises`, :class:`DruckerPrager`, a number: von Mises's strength, or ``None``
     for a pore). ``kind``: ``"strain"`` (default for 2D cells) or ``"stress"`` for 2D cells,
-    ``"3d"`` (default for 3D cells periodic along all axes) or ``"plate"`` (default for 3D
+    ``"3d"`` (default for 3D cells periodic along all axes), ``"plate"`` (default for 3D
     cells free along ``z``), with ``zr`` the reference plane of a plate (its middle by
-    default). ``tol``: the tolerances of the solver (Clarabel's gaps and feasibility),
-    ``threads``: those of its factorizations (faer's; 0: all the cores).
+    default), or ``"beam"`` (default for 3D cells periodic along one axis), with ``reference`` the
+    point of the section from which the moments are taken (its two coordinates in cyclic order;
+    the centre of the box by default). ``tol``: the tolerances of the solver (Clarabel's gaps and
+    feasibility), ``threads``: those of its factorizations (faer's; 0: all the cores).
 
     Strengths more than 100 times apart are solved twice, in two units of stress, and the better
     of each bound is kept; more than 10,000 times apart, a warning says that the bounds may be
@@ -747,7 +761,7 @@ class LimitAnalysis:
 
     def __init__(self, cell: LimitCell, phases: dict, *, kind: str | None = None,
                  zr: float | None = None, tol: float = 1e-8, threads: int = 1,
-                 max_iter: int = 200):  # fmt: skip
+                 max_iter: int = 200, reference=None):  # fmt: skip
         d = cell.dim
         per = cell.periodic
         if kind is None:
@@ -756,14 +770,16 @@ class LimitAnalysis:
             elif all(per):
                 kind = "3d"
             else:
-                kind = "plate"
+                kind = "beam" if sum(per) == 1 else "plate"
         if kind not in KINDS:
             raise ValueError(f"kind: one of {KINDS}, got {kind!r}")
         if (d == 2) != (kind in ("strain", "stress")):
             raise ValueError(f"kind {kind!r} for a {d}D cell")
         if kind == "plate" and tuple(per) != (True, True, False):
             raise ValueError("a plate: a cell periodic along x and y, free along z")
-        if kind != "plate" and not all(per):
+        if kind == "beam" and sum(per) != 1:
+            raise ValueError("a beam: a cell periodic along one axis, free along the two others")
+        if kind not in ("plate", "beam") and not all(per):
             raise ValueError(f"kind {kind!r}: a cell periodic along all its axes")
         self.cell, self.kind = cell, kind
         crit = {}
@@ -777,6 +793,16 @@ class LimitAnalysis:
             raise ValueError("phases: every element is a pore")
         self.solid = solid
         self.zr = (cell.lower[2] + 0.5 * cell.size[2]) if (kind == "plate" and zr is None) else zr
+        self._beam = None
+        if kind == "beam":  # its axis, the two of its section and the point of reference
+            a = per.index(True)
+            b, c = (a + 1) % 3, (a + 2) % 3
+            centre = cell.lower + 0.5 * cell.size
+            ref = (centre[b], centre[c]) if reference is None else reference
+            self._beam = (a, b, c)
+            self.reference = np.asarray(ref, dtype=float).reshape(2)
+        elif reference is not None:
+            raise ValueError("reference: the point of the section of a beam")
         self.tol, self.threads, self.max_iter = float(tol), int(threads), int(max_iter)
         self.names = COMPONENTS[kind]
         self.topology = _topology(cell)
@@ -791,15 +817,36 @@ class LimitAnalysis:
         self._kinematic = None
         ref = [c.strength if isinstance(c, VonMises) else c.k for c in crit.values() if c]
         self._scale = max(ref)  # the stresses of the programs are relative to it
-        # and their lengths to the thickness of a plate, to the longest side of another cell:
-        # the units of the macroscopic components are 1, that length for N, its square for M
-        self._length = float(cell.size[2] if kind == "plate" else cell.size.max())
-        powers = [{"N": 1, "M": 2}.get(name[0], 0) for name in self.names]
+        # and their lengths to the thickness of a plate, to the longest side of the section of a
+        # beam or of another cell: the units of the macroscopic components are 1, for a plate that
+        # length for N, its square for M, for a beam its square and its cube
+        self._length = float(cell.size[2] if kind == "plate" else
+                             cell.size[list(self._beam[1:])].max() if kind == "beam" else
+                             cell.size.max())  # fmt: skip
+        powers = [{"N": 1, "M": 2}.get(name[0], 0) + (kind == "beam") for name in self.names]
         self._units = self._length ** np.array(powers)
+        # the measure of the means: the box; the length of a beam times the unit of a section
+        self._measure = (float(cell.size[self._beam[0]]) * self._length**2 if kind == "beam"
+                         else cell.measure)  # fmt: skip
         # the tolerances of the solver are absolute: with strengths more than 100 times apart, the
         # stresses of a second solution are relative to the geometric mean of the two extremes
         self._contrast = max(ref) / min(ref)
         self._again = math.sqrt(max(ref) * min(ref)) if self._contrast > 100.0 else None
+
+    def _levers(self, es) -> list[tuple[int, str, np.ndarray]]:
+        """What the rates of a beam do in its elements ``es``: the index of each rate (of
+        :data:`COMPONENTS`), the component of the strain rate (engineering shears) and its value at
+        the vertices over the unit of length; the same levers give the resultants of the
+        stresses."""
+        a, b, c = self._beam
+        x = self.cell.corners[es]
+        y = (x[:, :, b] - self.reference[0]) / self._length
+        z = (x[:, :, c] - self.reference[1]) / self._length
+        index = {pair: name for name, pair in _PAIRS.items()}
+        index.update({pair[::-1]: name for name, pair in _PAIRS.items()})
+        along, ab, ac = index[a, a], index[a, b], index[a, c]
+        return [(0, along, np.ones_like(y)), (1, ab, -z), (1, ac, y), (2, along, z),
+                (3, along, -y)]  # fmt: skip
 
     # -- the macroscopic means of the static field -------------------------------------
 
@@ -824,6 +871,14 @@ class LimitAnalysis:
                 w = wn if name[0] == "N" else wm
                 rows.append(np.full(w.size, r))
                 cols.append((base + comp).reshape(-1))
+                vals.append(w.reshape(-1))
+        elif kind == "beam":
+            index = _index(_STRESS[kind])
+            for r, name, lever in self._levers(es):
+                w = (vol[:, None] * (lever.sum(axis=1, keepdims=True) + lever)
+                     / (k1 * (k1 + 1) * self._measure))  # fmt: skip
+                rows.append(np.full(w.size, r))
+                cols.append((base + index[_PAIRS[name]]).reshape(-1))
                 vals.append(w.reshape(-1))
         else:
             index = _index(_STRESS[kind])
@@ -1035,10 +1090,23 @@ class LimitAnalysis:
         _, label = connected_components(inc @ inc.T, directed=False)
         _, first = np.unique(label, return_index=True)
         fixed = np.unique(nodes[first, 0])
+        held = np.zeros((nn, d), dtype=bool)
+        held[fixed] = True
+        if kind == "beam":  # and its turn about the axis, by the farthest vertex of its section
+            _, b, c = self._beam
+            at = np.zeros((nn, 2))
+            at[nodes[:, :k1]] = cell.corners[es][:, :, [b, c]]
+            corner = np.zeros(nn, dtype=bool)
+            corner[nodes[:, :k1]] = True
+            for part, node in zip(label[first], nodes[first, 0], strict=True):
+                away = at - at[node]
+                away[~corner] = 0.0
+                away[np.setdiff1d(np.arange(nn), nodes[label == part])] = 0.0
+                far = int(np.argmax(np.einsum("ij,ij->i", away, away)))
+                held[far, c if abs(away[far, 0]) >= abs(away[far, 1]) else b] = True
         dof = -np.ones((nn, d), dtype=np.int64)
-        free_nodes = np.setdiff1d(np.arange(nn), fixed)
-        dof[free_nodes] = np.arange(len(free_nodes) * d).reshape(-1, d)
-        nv = len(free_nodes) * d
+        nv = int(np.count_nonzero(~held))
+        dof[~held] = np.arange(nv)
         nd = len(self.names)
         # gradients of the quadratic shape functions at the vertices: (ns, k1 vertex, n_local, d)
         g = top.grad[es] * self._length  # (ns, k1, d)
@@ -1079,6 +1147,12 @@ class LimitAnalysis:
                 rows += [r, r]
                 cols += [np.full(r.size, nv + m), np.full(r.size, nv + 3 + m)]
                 vals += [np.full(r.size, half), (half * z).reshape(-1)]
+        elif kind == "beam":
+            for m, name, lever in self._levers(es):
+                r = (point * nr + rates.index(name)).reshape(-1)
+                rows.append(r)
+                cols.append(np.full(r.size, nv + m))
+                vals.append((lever if name[0] == name[1] else 0.5 * lever).reshape(-1))
         else:
             for c, name in enumerate(rates):
                 m = self.names.index(name)
@@ -1092,7 +1166,7 @@ class LimitAnalysis:
         rate.sum_duplicates()
         # weights of the vertices: the measure of their element over (d + 1), per unit
         # measure of the cell
-        weight = np.repeat(top.volume[es] / (k1 * cell.measure), k1)
+        weight = np.repeat(top.volume[es] / (k1 * self._measure), k1)
         self._kinematic = {"rate": rate, "weight": weight, "nv": nv, "nd": nd, "dof": dof,
                            "used": used, "nodes": nodes, "es": es}  # fmt: skip
         return self._kinematic
@@ -1190,7 +1264,7 @@ class LimitAnalysis:
         kinematic bounds (``bounds``: ``"both"``, ``"static"`` or ``"kinematic"``),
         ``inf`` where the direction is unbounded (a dense cell of von Mises's phases under
         a mean pressure), as a :class:`LimitLoad` (its stresses in the units of the
-        strengths; resultants per unit length and per unit area for plates)."""
+        strengths; resultants per unit length for plates, those of its sections for a beam)."""
         if bounds not in ("both", "static", "kinematic"):
             raise ValueError(f"bounds: 'both', 'static' or 'kinematic', got {bounds!r}")
         s, free = self._direction(direction, free)
@@ -1264,7 +1338,8 @@ class LimitAnalysis:
 
     def support(self, rate, *, bounds: str = "both") -> tuple[float, float]:
         """The macroscopic dissipation ``pi_hom(D)`` of a strain rate (Voigt, engineering
-        shears; membrane rates and curvatures for plates): ``(lower, upper)``, the largest
+        shears; membrane rates and curvatures for plates; extension, twist and curvatures for
+        beams): ``(lower, upper)``, the largest
         power ``S . D`` of the static fields and the least power of the velocities of
         mean rate ``D``. The domain lies in the half-space ``S . D <= upper``."""
         d_rate = np.asarray(

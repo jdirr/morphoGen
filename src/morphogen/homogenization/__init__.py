@@ -118,6 +118,7 @@ from morphogen.homogenization.attenuation import (
     plane_waves,
     wave_attenuation,
 )
+from morphogen.homogenization.beam_buckling import BeamBuckling, beam_buckling
 from morphogen.homogenization.beam_sections import (
     BeamProblem,
     beam_stiffness,
@@ -141,6 +142,16 @@ from morphogen.homogenization.bloch import (
     scalar_band_structure,
 )
 from morphogen.homogenization.bounds import bounds
+from morphogen.homogenization.column_collapse import (
+    AxialBending,
+    ColumnCollapse,
+    FoldingPath,
+    column_collapse,
+    column_strength,
+    folding_height,
+    folding_path,
+    held_offset,
+)
 from morphogen.homogenization.core import (
     BOUNDARY_CONDITIONS,
     Loading,
@@ -162,6 +173,7 @@ from morphogen.homogenization.crushing import (
     compare_hybrid,
     crush_measures,
     mass_exponent,
+    stated_measures,
 )
 from morphogen.homogenization.crystal import CrystalPlasticity
 from morphogen.homogenization.dislocations import Dislocations
@@ -202,6 +214,7 @@ from morphogen.homogenization.laws import (
     Viscoelasticity,
     fit_hyperelasticity,
 )
+from morphogen.homogenization.layer_strains import LayerStrains, layer_strains
 from morphogen.homogenization.limit_analysis import (
     FrameLimitAnalysis,
     LimitAnalysis,
@@ -279,11 +292,14 @@ __all__ = [
     "VOID",
     "Absorber",
     "Apparent",
+    "AxialBending",
     "BandStructure",
+    "BeamBuckling",
     "BeamProblem",
     "Beremin",
     "Bifurcation",
     "BlochAttenuation",
+    "ColumnCollapse",
     "ConductivityBounds",
     "CoupledProblem",
     "Coupling",
@@ -306,12 +322,14 @@ __all__ = [
     "FilledCell",
     "Findley",
     "FiniteLife",
+    "FoldingPath",
     "Frame",
     "FrameLimitAnalysis",
     "GradedDesign",
     "GrainFields",
     "HybridComparison",
     "Hyperelasticity",
+    "LayerStrains",
     "LevelSetSample",
     "LimitAnalysis",
     "LimitCell",
@@ -362,12 +380,15 @@ __all__ = [
     "apparent_conductivity",
     "apparent_shear_modulus",
     "band_structure",
+    "beam_buckling",
     "beam_stiffness",
     "bloch_attenuation",
     "boundary_condition",
     "bounds",
     "brillouin_path",
     "bruggeman_fit",
+    "column_collapse",
+    "column_strength",
     "compare_hybrid",
     "conductivity_bounds",
     "conductivity_tensor",
@@ -380,8 +401,11 @@ __all__ = [
     "equivalent_fluid",
     "fatigue",
     "fit_hyperelasticity",
+    "folding_height",
+    "folding_path",
     "graded_design",
     "guaranteed_conductivity",
+    "held_offset",
     "homogenize",
     "homogenized_buckling",
     "inner_outer",
@@ -390,6 +414,7 @@ __all__ = [
     "laminate_bloch",
     "laminate_buckling",
     "laminate_waves",
+    "layer_strains",
     "loaded_band_structure",
     "loaded_cell",
     "long_wavelength_speeds",
@@ -428,6 +453,7 @@ __all__ = [
     "section_stiffness",
     "simulate_point",
     "stack_curve",
+    "stated_measures",
     "stiffness_tensor",
     "stokes_flow",
     "stress_amplitude",

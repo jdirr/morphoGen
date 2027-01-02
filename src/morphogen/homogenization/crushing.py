@@ -3,8 +3,10 @@ filler, a lattice with its foam, a sandwich with its skins (theory notes, §458)
 
 *An absorber.* :func:`crush_measures` reads a curve of force against displacement up to a
 ``stroke``: the energy, the peak and the mean force, the efficiency of the force (the mean
-over the peak), the first peak, and the energy per unit mass. :class:`Absorber` holds the
-energies of the tests repeated on one kind of specimen, with their mass.
+over the peak), the undulation of the force, the first peak, and the energy per unit mass.
+:class:`Absorber` holds the energies of the tests repeated on one kind of specimen, with their
+mass. :func:`stated_measures` completes those that a table gives, and tells the ones that do not
+agree (§521).
 
 *A hybrid.* :func:`compare_hybrid` answers two questions that are often taken for one:
 
@@ -60,7 +62,8 @@ class CrushMeasures:
     the ``energy`` absorbed, the ``peak_force`` and the ``peak_stroke`` where it is, the
     ``mean_force`` (the energy over the stroke), the ``first_peak`` and its stroke (None
     without a fall of the force), the ``mass``, the ``height`` and the ``solid_fraction`` of
-    the specimen if given, and the ``warnings``."""
+    the specimen if given, and the ``warnings``; the ``undulation`` of the force, the mean of its
+    distance from the mean force over that force (0 for a constant force)."""
 
     stroke: float
     energy: float
@@ -73,6 +76,7 @@ class CrushMeasures:
     height: float | None = None
     solid_fraction: float | None = None
     warnings: tuple[str, ...] = ()
+    undulation: float | None = None
 
     @property
     def force_efficiency(self) -> float:
@@ -102,6 +106,7 @@ class CrushMeasures:
             "stroke at the first peak": self.first_peak_stroke,
             "mean force": self.mean_force,
             "mean / peak force": self.force_efficiency,
+            "undulation of the force": self.undulation,
             "compression that fills the box": None
             if self.solid_fraction is None
             else filling_compression(self.solid_fraction),
@@ -113,23 +118,29 @@ def crush_measures(
     displacement,
     force,
     *,
-    stroke: float | None = None,
+    stroke: float | str | None = None,
     mass: float | None = None,
     height: float | None = None,
     solid_fraction: float | None = None,
 ) -> CrushMeasures:
     """The measures of a curve of ``force`` against ``displacement``, both positive in
-    compression (or both negative), up to ``stroke`` (None: the largest displacement). The
-    curve is that of :func:`~morphogen.homogenization.absorption.energy_absorption`:
-    its first passages, the work of its unloadings taken off. ``mass``, ``height`` and
-    ``solid_fraction`` (the volume of the solid over that of the box of the specimen): for
-    the energy per unit mass, the compression, and the warning of a stroke beyond the
-    solid. The first peak is the first maximum of the force after which it falls by
-    :data:`PEAK_FALL` of it."""
-    for value, name in ((mass, "mass"), (height, "height"), (stroke, "stroke")):
+    compression (or both negative), up to ``stroke`` (None: the largest displacement;
+    ``"densification"``: that where the energy over the force is the largest, the end of the useful
+    stroke, for curves of one specimen carried to different ends). The curve is that of
+    :func:`~morphogen.homogenization.absorption.energy_absorption`: its first passages, the work
+    of its unloadings taken off. ``mass``, ``height`` and ``solid_fraction`` (the volume of the
+    solid over that of the box of the specimen): for the energy per unit mass, the compression,
+    and the warning of a stroke beyond the solid. The first peak is the first maximum of the force
+    after which it falls by :data:`PEAK_FALL` of it."""
+    useful = isinstance(stroke, str)
+    if useful and stroke != "densification":
+        raise ValueError('crush measures: a stroke, or "densification"')
+    for value, name in ((mass, "mass"), (height, "height"), (None if useful else stroke, "stroke")):
         if value is not None and not value > 0:
             raise ValueError(f"crush measures: a positive {name}")
     curve = energy_absorption(displacement, force)
+    if useful:
+        stroke = _useful_stroke(curve)
     u, f, work = curve.strain, curve.stress, curve.energy
     end = float(u[-1]) if stroke is None else float(stroke)
     if end > u[-1] * (1.0 + 1e-9):
@@ -150,19 +161,39 @@ def crush_measures(
                 f"the compression {end / height:.3g} is beyond {room:.3g}, where the solid "
                 "fills the box of the specimen: it has spread out of it, or a part of it is lost"
             )
+    mean = energy / (end - float(u[0]))
     return CrushMeasures(
         stroke=end,
         energy=energy,
         peak_force=float(f[top]),
         peak_stroke=float(u[top]),
-        mean_force=energy / (end - float(u[0])),
+        mean_force=mean,
         first_peak=None if first is None else float(f[first]),
         first_peak_stroke=None if first is None else float(u[first]),
         mass=None if mass is None else float(mass),
         height=None if height is None else float(height),
         solid_fraction=None if solid_fraction is None else float(solid_fraction),
         warnings=tuple(notes),
+        undulation=_distance(u, f - mean) / energy if energy > 0 else None,
     )
+
+
+def _useful_stroke(curve) -> float:
+    """The displacement of the largest energy over force after the first peak of the force."""
+    u, f = curve.strain, curve.stress
+    first = _first_peak(f) or 0
+    after = first + int(np.argmax(curve.efficiency[first:]))
+    if after in (first, len(u) - 1):
+        raise ValueError("crush measures: the curve stops before the densification, or has none")
+    return float(u[after])
+
+
+def _distance(u: np.ndarray, gap: np.ndarray) -> float:
+    """The integral of the absolute value of ``gap``, straight between its points."""
+    a, b = np.abs(gap[:-1]), np.abs(gap[1:])
+    crossed = gap[:-1] * gap[1:] < 0.0
+    both = np.where(crossed, a**2 + b**2, 1.0) / np.where(crossed, a + b, 1.0)
+    return float(np.where(crossed, 0.5 * both, 0.5 * (a + b)) @ np.diff(u))
 
 
 def _first_peak(f: np.ndarray) -> int | None:
@@ -175,6 +206,70 @@ def _first_peak(f: np.ndarray) -> int | None:
         elif f[top] > 0 and f[k] <= (1.0 - PEAK_FALL) * f[top]:
             return top
     return None
+
+
+# -- the measures that a table states -------------------------------------------------------------
+
+#: The relations between the measures of a crush: the first is the product of the two others
+_RELATIONS = (
+    ("absorbed energy", "mean force", "stroke"),
+    ("absorbed energy", "absorbed energy per mass", "mass"),
+    ("mean force", "mean / peak force", "peak force"),
+    ("stroke", "compression", "height"),
+)
+
+
+def stated_measures(
+    values: Mapping, *, solid_fraction: float | None = None, tolerance: float = 0.02
+) -> tuple[dict, list[str]]:
+    """The measures that a publication or a data sheet states, completed and checked. ``values``, by
+    the names of :meth:`CrushMeasures.values`, in units that agree: ``"stroke"``, ``"height"``,
+    ``"compression"``, ``"mass"``, ``"absorbed energy"``, ``"absorbed energy per mass"``, ``"peak
+    force"``, ``"mean force"`` and ``"mean / peak force"``, those that are known.
+
+    Returns them with the ones that follow from ``E = F_m s``, ``E / m``, ``F_m / F_p`` and ``s /
+    H``, and a list of what does not agree: a relation that the given values break by more than the
+    ``tolerance``, a mean force above the peak, a stroke beyond the ``1 - φ`` of the
+    ``solid_fraction``. Two curves are often behind one line of a table (a mean force over the
+    plateau, an energy to the end of the test): the list says where to look."""
+    known = {name for relation in _RELATIONS for name in relation}
+    out = {}
+    for name, value in values.items():
+        if name not in known:
+            raise ValueError(f"stated measures: {name!r} is none of {', '.join(sorted(known))}")
+        if value is not None:
+            out[name] = float(value)
+            if not out[name] > 0:
+                raise ValueError(f"stated measures: a positive {name}")
+    if not tolerance > 0:
+        raise ValueError("stated measures: a positive tolerance")
+    notes = []
+    for whole, a, b in _RELATIONS:
+        if {whole, a, b} <= out.keys():
+            gap = out[whole] / (out[a] * out[b]) - 1.0
+            if abs(gap) > tolerance:
+                notes.append(
+                    f"the {whole} ({out[whole]:.6g}) is {100 * gap:+.1f} % from the {a} times the "
+                    f"{b} ({out[a] * out[b]:.6g})"
+                )
+    for _ in _RELATIONS:
+        for whole, a, b in _RELATIONS:
+            if a in out and b in out:
+                out.setdefault(whole, out[a] * out[b])
+            elif whole in out and a in out:
+                out[b] = out[whole] / out[a]
+            elif whole in out and b in out:
+                out[a] = out[whole] / out[b]
+    if out.get("mean / peak force", 0.0) > 1.0 + tolerance:
+        notes.append(f"the mean force is {out['mean / peak force']:.3g} times the peak force")
+    if "compression" in out:
+        room = 1.0 if solid_fraction is None else filling_compression(solid_fraction)
+        if out["compression"] > room:
+            notes.append(
+                f"the compression {out['compression']:.3g} is beyond {room:.3g}, where the solid "
+                "fills the box of the specimen"
+            )
+    return out, notes
 
 
 # -- repeated tests ----------------------------------------------------------------------------

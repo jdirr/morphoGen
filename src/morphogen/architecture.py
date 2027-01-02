@@ -117,7 +117,7 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
             "materials", "behaviours", "crystal", "dislocations", "porous", "laws", "finite",
             "flow_stress", "thermoplastics", "mfront", "zmat", "identification", "ntfa", "tensors"),
         "loading paths": ("paths", "nonlinear", "fft_nonlinear", "filling", "absorption",
-            "crushing", "graded_crushing"),
+            "crushing", "graded_crushing", "layer_strains"),
         "bounds, mean fields and post-processing": (
             "bounds", "polycrystal", "texture_scatter", "polycrystal_yield", "localization",
             "unidirectional", "postprocess", "directional", "guaranteed"),
@@ -128,9 +128,9 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
             "harmonic", "attenuation", "bloch", "loaded_waves", "photonic", "acoustics",
             "condensed", "rows", "shunts", "dynamic_density"),
         "plates, frames and hierarchical structures": (
-            "plates", "beam_sections", "panels", "plate_buckling", "plate_collapse",
-            "plate_strength", "frames", "networks", "network_tuning", "strands",
-            "coextrusion", "hierarchy", "hierarchy_buckling"),
+            "plates", "beam_sections", "beam_buckling", "column_collapse", "panels",
+            "plate_buckling", "plate_collapse", "plate_strength", "frames", "networks",
+            "network_tuning", "strands", "coextrusion", "hierarchy", "hierarchy_buckling"),
         "instabilities, fatigue and failure": (
             "bifurcation", "fatigue", "sn_curves", "random_fatigue_limit", "strain_life",
             "fatigue_indicators", "critical_distance", "pore_fatigue", "beremin",

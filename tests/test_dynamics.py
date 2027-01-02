@@ -122,6 +122,9 @@ def test_explicit_test_end_to_end(clean_env, gyroid):
     frame = result.frames[-1]
     assert np.allclose(frame.displacement[:, 2].min(), -3.0)
     assert np.allclose(frame.cells["von_mises"], 70e3 * phi * 0.3) and frame.status.min() == 1
+    layers = dynamics.run_layers(result, 4)  # the bar shortens evenly
+    assert layers.axial[-1] == pytest.approx(-0.3, abs=1e-6) and layers.axial.shape == (7, 4)
+    assert layers.participation()[-1] == pytest.approx(1.0)
     # the forces from the reactions of the animations when the time history is missing
     (test.directory / f"{m['name']}T01.csv").unlink()
     again = dynamics.read_explicit_run(test.directory)
