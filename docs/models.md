@@ -2375,6 +2375,22 @@ print(window.metadata["summary"]["tiles_direct"], window.metadata["summary"]["ti
 spectres = mg.models.AperiodicTiling(tiling="spectre", edge=1.0, radius=0.06)
 ```
 
+The stiffness of a lattice of hats, spectres or pinwheel triangles, which no cell repeats, is
+read inside the box (theory notes §467): the nodes on its sides follow the mean strain, and the
+mean stress and strain are taken inside with a smooth weight. About 40 edges are enough for
+struts of a radius above 0.02 to 0.03 edge; `frame_gap` shows when the box is too small.
+
+```python
+lattice = mg.models.AperiodicTiling(tiling="hat", edge=1.0, radius=0.05, frame_stiffness=True)
+box = mg.Domain(size=[60.0, 60.0, 0.1], periodic=False)
+summary = lattice.generate(box, seed=1).metadata["summary"]
+print(summary["frame_poisson"], summary["frame_gap"])  # near 0: hats neither thin nor swell
+print(summary["frame_anisotropy"])  # the distance to the nearest isotropic stiffness
+
+# the two Penrose tilings of a global fivefold symmetry, centred on the domain
+star = mg.models.AperiodicTiling(tiling="penrose", edge=1.0, radius=0.05, pattern="star")
+```
+
 The command line takes them as the other models: `morphogen template aperiodic_tiling`
 writes the configuration of the icosahedral approximant, `morphogen template
 penrose_lattice` that of the planar window, `morphogen template hat_lattice` that of a

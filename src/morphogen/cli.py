@@ -2658,7 +2658,10 @@ def cmd_frame_stiffness(args) -> int:
         kappa = "cowper" if args.shear_coefficient is None else args.shear_coefficient
     frame = network_frame(micro, young=args.young, poisson=args.poisson, shear_coefficient=kappa,
                           rigid_joints=args.rigid_joints)  # fmt: skip
-    result = frame_stiffness(frame)
+    if args.share is not None and frame.window is None:
+        raise ValueError("--share: of a tiling in a box that is not periodic")
+    result = frame_stiffness(frame) if args.share is None else frame_stiffness(
+        frame, share=args.share)  # fmt: skip
     dim = result.dimension
     axis = "xyz".index(args.axis)
     if axis >= dim:
@@ -2686,6 +2689,8 @@ def cmd_frame_stiffness(args) -> int:
         "engineering": result.engineering(),
         "axes": result.by_axis(),
         "summary": result.summary(args.young),
+        "window": frame.window,
+        "gap": result.gap,
     }
     if timoshenko:
         cowper = kappa == "cowper"
@@ -2753,6 +2758,11 @@ def _print_frame_stiffness(out: dict) -> None:
         f"{'per unit area' if plane else 'fraction'} {out['fibre_volume_fraction']:.4g}, mean "
         f"length {out['mean_length']:.4g}"
     )
+    if out["gap"] is not None:
+        print("no period: the nodes on the sides of the box follow the mean strain, the "
+              f"stiffness is that of the mean stress and strain inside ({out['gap']:.2g} at "
+              "most from that of the energy, over all strains: a larger box lowers both the "
+              "gap and the error)")  # fmt: skip
     units = ("of the modulus of the fibres", "its inverse")
     if plane:
         units = ("of the modulus of the fibres times a length (per unit area)", "its inverse")
@@ -6067,7 +6077,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser(
         "frame-stiffness",
         help="stiffness of the frame of beams of a fibre network, open foam or random lattice "
-        "(a realization of delaunay_network, open_foam or random_lattice)",
+        "(a realization of delaunay_network, open_foam or random_lattice), or of a tiling, "
+        "periodic or not (aperiodic_tiling)",
     )
     p.add_argument(
         "file",
@@ -6101,6 +6112,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--young", type=float, default=1.0, help="Young's modulus of the fibres")
     p.add_argument("--poisson", type=float, default=0.3, help="Poisson's ratio of the fibres")
+    p.add_argument(
+        "--share",
+        type=float,
+        help="of a tiling in a box that is not periodic (aperiodic_tiling): the part of the "
+        "half sides of the box where the mean stress and strain are taken (default 0.8)",
+    )
     p.add_argument(
         "--softening",
         nargs="+",

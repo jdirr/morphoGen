@@ -157,8 +157,28 @@ def _rigid_ends(rigid_joints, radius: np.ndarray, lengths: np.ndarray):
     return np.repeat((a * scale)[:, None], 2, axis=1)
 
 
+def _window(window, dimension: int) -> np.ndarray | None:
+    """The lower and upper corners (2 x ``dimension``) of the box of a frame without a
+    period, the third axis left out in the plane."""
+    if window is None:
+        return None
+    box = np.asarray(window, dtype=float)
+    if box.ndim != 2 or len(box) != 2 or box.shape[1] < dimension:
+        raise ValueError("window: the lower and upper corners of a box")
+    box = box[:, :dimension]
+    if not np.all(np.isfinite(box)) or not np.all(box[1] > box[0]):
+        raise ValueError("window: a box with its lower corner below its upper one")
+    return box
+
+
 def _check_rigid(frame) -> None:
-    """The dense paths (stiffness, axial forces, buckling) take beams without rigid ends."""
+    """The dense paths (stiffness, axial forces, buckling) take periodic frames of beams
+    without rigid ends."""
+    if frame.window is not None:
+        raise ValueError(
+            "a frame without a period: its effective stiffness only (effective_stiffness, "
+            "networks.frame_stiffness)"
+        )
     if frame.rigid is not None:
         raise ValueError(
             "rigid joints: the effective stiffness of the sparse periodic problem only "
@@ -286,7 +306,10 @@ class Frame:
     stiffness ``κGA`` of each beam: Timoshenko beams (None, the default: Euler–Bernoulli
     beams, rigid in shear) and the lengths of the rigid ends of each beam at its first and
     second node (m x 2; None, the default: none), which the effective stiffness alone
-    takes."""
+    takes. A frame without a period, cut out of a larger one, keeps the box it was cut by,
+    its lower and upper corners (``window``, 2 x 2; None, the default: a periodic frame):
+    its effective stiffness is read inside
+    (:mod:`morphogen.homogenization.networks`)."""
 
     nodes: np.ndarray
     beams: np.ndarray
@@ -299,11 +322,12 @@ class Frame:
     area: np.ndarray | None = None
     shear: np.ndarray | None = None
     rigid: np.ndarray | None = None
+    window: np.ndarray | None = None
 
     @classmethod
     def from_framework(
         cls, framework, radius, *, young=1.0, poisson=0.3, shear_coefficient=None,
-        rigid_joints=None,
+        rigid_joints=None, window=None,
     ) -> Frame:  # fmt: skip
         """The plane frame of a periodic framework of the plane (the first two axes of a
         :class:`morphogen.design.frames.Framework`, or of its dictionary as the metadata
@@ -316,7 +340,8 @@ class Frame:
         bar); Euler–Bernoulli beams without. With ``rigid_joints`` (one value or one per
         bar), the beams are rigid over that many of their radii from each node (the
         struts merged in the joints; :data:`FLEXIBLE_LIMIT` of the shortest left
-        flexible)."""
+        flexible). ``window``: the box of a framework without a period, its lower and upper
+        corners among the nodes."""
         nodes, bars, shifts, lattice = _framework_arrays(framework, 2)
         r = _per_bar(radius, len(bars), "radius")
         e = _per_bar(young, len(bars), "young")
@@ -334,6 +359,7 @@ class Frame:
             _shear_stiffness(shear_coefficient, e, poisson, area, "circular"),
         )
         frame.rigid = _rigid_ends(rigid_joints, r, np.linalg.norm(frame.vectors(), axis=1))
+        frame.window = _window(window, lattice.shape[0])
         return frame
 
     @classmethod
@@ -808,7 +834,8 @@ class SpaceFrame:
     each strut (for the relative density), its transverse shear stiffness ``κGA``:
     Timoshenko beams (None, the default: Euler–Bernoulli beams) and the lengths of its
     rigid ends at its first and second node (m x 2; None, the default: none), which the
-    effective stiffness alone takes."""
+    effective stiffness alone takes. ``window`` is, as for a :class:`Frame`, the box (2 x 3)
+    that cuts a frame without a period out of a larger one."""
 
     nodes: np.ndarray
     beams: np.ndarray
@@ -823,6 +850,7 @@ class SpaceFrame:
     area: np.ndarray | None = None
     shear: np.ndarray | None = None
     rigid: np.ndarray | None = None
+    window: np.ndarray | None = None
 
     @classmethod
     def lattice_of(
@@ -905,7 +933,7 @@ class SpaceFrame:
     @classmethod
     def from_framework(
         cls, framework, radius, *, young=1.0, poisson=0.3, shear_coefficient=None,
-        rigid_joints=None,
+        rigid_joints=None, window=None,
     ) -> SpaceFrame:  # fmt: skip
         """The frame of the bars of a periodic framework in space
         (:class:`morphogen.design.frames.Framework`, or its dictionary as the metadata of
@@ -918,7 +946,8 @@ class SpaceFrame:
         Timoshenko beams of shear stiffness ``κGA``; Euler–Bernoulli beams without. With
         ``rigid_joints`` (one value or one per bar), the struts are rigid over that many of
         their radii from each node (merged in the joints; :data:`FLEXIBLE_LIMIT` of the
-        shortest left flexible)."""
+        shortest left flexible). ``window``: the box of a framework without a period, its
+        lower and upper corners among the nodes."""
         nodes, bars, shifts, lattice = _framework_arrays(framework, 3)
         m = len(bars)
         r = _per_bar(radius, m, "radius")
@@ -942,6 +971,7 @@ class SpaceFrame:
             _shear_stiffness(shear_coefficient, e, nu, area, "circular"),
         )
         frame.rigid = _rigid_ends(rigid_joints, r, np.linalg.norm(frame.vectors(), axis=1))
+        frame.window = _window(window, lattice.shape[0])
         return frame
 
     @property

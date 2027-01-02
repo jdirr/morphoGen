@@ -54,6 +54,7 @@ morphogen frame-stiffness foam.yaml --beams timoshenko --rigid-joints 0.33 \
     --softening modulus           # a network as a frame of beams: stiffness, energy split
 morphogen frame-stiffness foam.yaml --softening bending --replicas 40 --cv 0.1 0.2 0.3 \
     --table replicas.csv --figure replicas.png   # Ban's replicas against s CV^2 and v CV^2
+morphogen frame-stiffness hats.yaml       # a tiling without a period: read inside its box
 morphogen view out/tpms/gyroid_0000.vti --surface       # 3D figure (matplotlib)
 morphogen materials                       # the library of materials (docs/library.md)
 morphogen materials epoxy e_glass --config --units GPa   # their block for a configuration

@@ -179,9 +179,14 @@ def anisotropy(stiffness) -> dict[str, float]:
     anisotropy index ``A_U = 5 G_V / G_R + K_V / K_R - 6`` (Ranganathan & Ostoja-
     Starzewski 2008, zero for isotropy), the Zener ratio ``2 C44 / (C11 - C12)`` of its
     mean cubic part (1 for isotropy) and the relative distance to the nearest isotropic
-    stiffness (its Voigt average, in the Mandel norm)."""
+    stiffness (its Voigt average, in the Mandel norm). Of a plane stiffness (3 x 3, Voigt
+    11, 22, 12), the same in the plane: the plane bulk modulus ``K = lambda + mu``, ``A_U =
+    2 G_V / G_R + K_V / K_R - 3``, the ratio of the mean square part, and the distance
+    ``|C - H| / |C|``, the anisotropy index of Rieger & Danescu (2024)."""
     c = np.asarray(stiffness, dtype=float)
     s = np.linalg.inv(c)
+    if c.shape == (3, 3):
+        return _plane_anisotropy(c, s)
     a, b, d = np.trace(c[:3, :3]), c[0, 1] + c[0, 2] + c[1, 2], np.trace(c[3:, 3:])
     kv, gv = (a + 2.0 * b) / 9.0, (a - b + 3.0 * d) / 15.0
     a, b, d = np.trace(s[:3, :3]), s[0, 1] + s[0, 2] + s[1, 2], np.trace(s[3:, 3:])
@@ -201,6 +206,26 @@ def anisotropy(stiffness) -> dict[str, float]:
         "shear_reuss": float(gr),
         "universal_anisotropy": float(5.0 * gv / gr + kv / kr - 6.0),
         "zener_ratio": float(2.0 * c44 / (c11 - c12)) if c11 != c12 else float("nan"),
+        "isotropy_distance": float(np.linalg.norm((c - iso) * mandel) / np.linalg.norm(c * mandel)),
+    }
+
+
+def _plane_anisotropy(c: np.ndarray, s: np.ndarray) -> dict[str, float]:
+    """:func:`anisotropy` of a plane stiffness ``c`` of compliance ``s``."""
+    kv = (c[0, 0] + c[1, 1] + 2.0 * c[0, 1]) / 4.0
+    gv = (c[0, 0] + c[1, 1] - 2.0 * c[0, 1] + 4.0 * c[2, 2]) / 8.0
+    kr = 1.0 / (s[0, 0] + s[1, 1] + 2.0 * s[0, 1])
+    gr = 2.0 / (s[0, 0] + s[1, 1] - 2.0 * s[0, 1] + s[2, 2])
+    c11 = 0.5 * (c[0, 0] + c[1, 1])
+    iso = np.array([[kv + gv, kv - gv, 0.0], [kv - gv, kv + gv, 0.0], [0.0, 0.0, gv]])
+    mandel = np.outer(_W[[0, 1, 5]], _W[[0, 1, 5]])
+    return {
+        "bulk_voigt": float(kv),
+        "bulk_reuss": float(kr),
+        "shear_voigt": float(gv),
+        "shear_reuss": float(gr),
+        "universal_anisotropy": float(2.0 * gv / gr + kv / kr - 3.0),
+        "zener_ratio": float(2.0 * c[2, 2] / (c11 - c[0, 1])) if c11 != c[0, 1] else float("nan"),
         "isotropy_distance": float(np.linalg.norm((c - iso) * mandel) / np.linalg.norm(c * mandel)),
     }
 

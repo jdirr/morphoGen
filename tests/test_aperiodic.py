@@ -148,10 +148,44 @@ def test_frame_of_an_icosahedral_approximant():
     s = model.generate(mg.Domain(size=size, periodic=True), seed=4).metadata["summary"]
     c11, c22, c33 = s["frame_C11"], s["frame_C22"], s["frame_C33"]
     assert c11 > 0 and c22 == pytest.approx(c11, rel=1e-6) and c33 == pytest.approx(c11, rel=1e-6)
-    with pytest.raises(ValueError, match="frame_stiffness"):
-        AperiodicTiling(tiling="penrose", radius=0.05, frame_stiffness=True).generate(
-            planar(5.0), seed=1
-        )
+
+
+def test_frames_without_a_period():
+    """The stiffness read inside a window (module docstring of networks): Penrose rhombi
+    against a periodic approximant of high order, the icosahedral tiling against one of its
+    approximants, and the hats, spectres and pinwheel triangles, which have none."""
+    radius = 0.05
+    model = AperiodicTiling(tiling="penrose", radius=radius, approximant=6, frame_stiffness=True)
+    period = model.period()
+    cell = mg.Domain(size=(period[0], period[1], 0.4), periodic=True)
+    exact = model.generate(cell, seed=1).metadata["summary"]
+    assert "frame_gap" not in exact and exact["frame_anisotropy"] < 0.005
+    window = AperiodicTiling(tiling="penrose", radius=radius, frame_stiffness=True)
+    micro = window.generate(planar(45.0), seed=1)
+    s = micro.metadata["summary"]
+    assert s["frame_young"] == pytest.approx(exact["frame_young"], rel=0.01)
+    assert s["frame_poisson"] == pytest.approx(exact["frame_poisson"], abs=0.004)
+    for key in ("frame_stretching", "frame_nonaffinity", "frame_affinity"):
+        assert s[key] == pytest.approx(exact[key], rel=0.03)
+    assert s["frame_young_per_density"] == pytest.approx(exact["frame_young_per_density"], rel=0.01)
+    assert 0 < s["frame_gap"] < 0.05 and s["frame_anisotropy"] < 0.02
+    lower, upper = np.array(micro.metadata["window"])
+    np.testing.assert_allclose(upper - lower, [45.0, 45.0, 0.4])
+    solid = AperiodicTiling(tiling="icosahedral", radius=0.08, approximant=3, frame_stiffness=True)
+    exact = solid.generate(mg.Domain(size=tuple(solid.period())), seed=1).metadata["summary"]
+    solid = AperiodicTiling(tiling="icosahedral", radius=0.08, frame_stiffness=True)
+    s = solid.generate(mg.Domain.cube(9.0, periodic=False), seed=1).metadata["summary"]
+    assert s["frame_young"] == pytest.approx(exact["frame_young"], rel=0.12)
+    assert s["frame_poisson"] == pytest.approx(exact["frame_poisson"], abs=0.005)
+    found = {}
+    for name, size in (("hat", 70.0), ("spectre", 45.0), ("pinwheel", 60.0)):
+        model = AperiodicTiling(tiling=name, radius=radius, frame_stiffness=True)
+        s = model.generate(planar(size), seed=2).metadata["summary"]
+        found[name] = s["frame_poisson"]
+        assert s["frame_anisotropy"] < 0.1, name
+    assert found["hat"] == pytest.approx(-0.04, abs=0.03)
+    assert found["spectre"] == pytest.approx(0.02, abs=0.04)
+    assert found["pinwheel"] == pytest.approx(0.275, abs=0.07)
 
 
 # -- stationary patches ------------------------------------------------------------------------
@@ -226,6 +260,39 @@ def test_same_seed_same_realization():
     u = given.generate(planar(6.0), seed=1).metadata
     v = given.generate(planar(6.0), seed=2).metadata
     assert u["framework"] == v["framework"] and u["offsets"] == [0.1, 0.2, -0.3, 0.25, -0.25]
+
+
+@pytest.mark.parametrize("name", ["sun", "star"])
+def test_penrose_patterns_of_fivefold_symmetry(name):
+    """The sun and the star: the domain holds their centre, wherever it lies, and the whole
+    patch is its own image by the turns of 72° about it; five thick rhombi meet there."""
+    from scipy.spatial import cKDTree
+
+    model = AperiodicTiling(tiling="penrose", radius=0.05, pattern=name)
+    domain = mg.Domain(size=(24.0, 24.0, 0.4), origin=(3.0, -7.0, 0.0), periodic=False)
+    micro = model.generate(domain, seed=1)
+    other = model.generate(domain, seed=2)
+    assert micro.metadata["framework"] == other.metadata["framework"]
+    x = np.array(micro.metadata["framework"]["nodes"])[:, :2]
+    x = x - np.mean(micro.metadata["window"], axis=0)[:2]
+    distance = np.linalg.norm(x, axis=1)
+    near = np.sort(distance)
+    assert near[0] < 1e-9 and near[1:6] == pytest.approx(1.0) and near[6] > 1.5
+    c, s = math.cos(0.4 * math.pi), math.sin(0.4 * math.pi)
+    turned = x[distance < 11.0] @ np.array([[c, s], [-s, c]])
+    assert len(turned) > 400 and cKDTree(x).query(turned)[0].max() < 1e-9
+
+
+def test_patterns_and_offsets_refused():
+    for options, message in (
+        ({"pattern": "moon"}, "one of"),
+        ({"pattern": "sun", "tiling": "ammann_beenker"}, "of the Penrose tiling"),
+        ({"pattern": "sun", "approximant": 3}, "no approximant"),
+        ({"pattern": "sun", "offsets": (0.2,) * 5}, "in place of the offsets"),
+        ({"offsets": (0.1,) * 5}, "sum to an integer, got 0.5"),
+    ):
+        with pytest.raises(ValueError, match=message):
+            AperiodicTiling(**{"tiling": "penrose", "radius": 0.05, **options})
 
 
 # -- substitution tilings ----------------------------------------------------------------------

@@ -19,6 +19,7 @@ import morphogen as mg
 from morphogen.design.frames import Framework
 from morphogen.homogenization.frames import FLEXIBLE_LIMIT, Frame, SpaceFrame
 from morphogen.homogenization.networks import (
+    beam_forces,
     fibre_scales,
     frame_stiffness,
     network_frame,
@@ -547,6 +548,85 @@ def test_frames_of_realizations():
         network_frame(spheres)
 
 
+def _cut(framework, lower, upper):
+    """The bars of a periodic framework that meet a box, unfolded over its copies: the nodes
+    and bars of a framework without a period."""
+    from scipy.spatial import cKDTree
+
+    box = np.asarray(framework.box, dtype=float)
+    copies = [np.arange(np.floor(a / b) - 1, np.ceil(c / b) + 1) if d < 2 else [0.0]
+              for d, (a, b, c) in enumerate(zip(lower, box, upper, strict=True))]  # fmt: skip
+    moves = np.stack(np.meshgrid(*copies, indexing="ij"), axis=-1).reshape(-1, 3) * box
+    start = np.asarray(framework.nodes)[framework.bars[:, 0]]
+    ends = np.stack([start, start + framework.vectors()], axis=1)
+    ends = (ends[None] + moves[:, None, None]).reshape(-1, 2, 3)
+    flat = ends[..., :2]
+    kept = np.all((flat.max(axis=1) > lower[:2]) & (flat.min(axis=1) < upper[:2]), axis=1)
+    points = ends[kept].reshape(-1, 3)
+    first = np.array([min(near) for near in cKDTree(points).query_ball_point(points, 1e-9)])
+    ids, inverse = np.unique(first, return_inverse=True)
+    bars = inverse.reshape(-1, 2)
+    return Framework(points[ids], bars, np.zeros((len(bars), 3), dtype=int), box)
+
+
+def test_frames_without_a_period():
+    """A lattice cut by a box, its stiffness read inside, against its cell: exactly where
+    the affine motion is the solution (a square lattice along its axes), within the error of
+    the window for its shear and for a Delaunay network."""
+    n = 12
+    i, j = (v.ravel() for v in np.meshgrid(np.arange(n), np.arange(n), indexing="ij"))
+    nodes = np.column_stack([i, j, 0 * i]).astype(float)
+    bars = np.concatenate([np.column_stack([i * n + j, (i + a) % n * n + (j + b) % n])
+                           for a, b in ((1, 0), (0, 1))])  # fmt: skip
+    shifts = np.concatenate([np.column_stack([(i + a) // n, (j + b) // n, 0 * i])
+                             for a, b in ((1, 0), (0, 1))])  # fmt: skip
+    square = Framework(nodes, bars, shifts, np.array([n, n, 1.0]))
+    lower, upper = np.array([0.3, 0.2, 0.0]), np.array([14.3, 14.2, 1.0])
+    cut, window = _cut(square, lower, upper), (lower, upper)
+    exact = network_stiffness(square, 0.05, dimension=2)
+    found = network_stiffness(cut, 0.05, dimension=2, window=window)
+    assert exact.gap is None and found.gap < 2e-3
+    np.testing.assert_allclose(found.stiffness[:2, :2], exact.stiffness[:2, :2],
+                               atol=5e-3 * exact.stiffness[0, 0])  # fmt: skip
+    assert found.stiffness[2, 2] == pytest.approx(exact.stiffness[2, 2], rel=5e-3)
+    assert found.anisotropy() == pytest.approx(exact.anisotropy(), rel=5e-3)
+    fw = DelaunayNetwork(n_points=900, radius=0.001, dimension=2).generate(
+        mg.Domain(size=(30.0, 30.0, 1.0)), seed=4).metadata["framework"]  # fmt: skip
+    fw = Framework.from_dict(fw)
+    exact = network_stiffness(fw, 0.06, dimension=2, young=3.0)
+    lower, upper = np.array([-15.0, -15.0, 0.0]), np.array([45.0, 45.0, 1.0])
+    window = (lower, upper)
+    cut = _cut(fw, lower, upper)
+    found = network_stiffness(cut, 0.06, dimension=2, young=3.0, window=window)
+    np.testing.assert_allclose(found.stiffness, exact.stiffness, atol=0.02 * exact.stiffness[0, 0])
+    assert found.gap < 0.03
+    assert found.split()["stretching"] == pytest.approx(exact.split()["stretching"], abs=0.01)
+    assert found.affinity() == pytest.approx(exact.affinity(), abs=0.02)
+    assert found.density == pytest.approx(exact.density, rel=0.03)
+    # the forces: the weighted energies add up to that of the energy of the unit stress
+    frame = Frame.from_framework(cut, 0.06, young=3.0, window=window)
+    loads = beam_forces(frame, 0)
+    e = loads["strain"]
+    assert np.sum(loads["weight"] * (loads["stretching"] + loads["bending"])) == pytest.approx(
+        0.5 * e @ (found.stretching + found.bending) @ e, rel=1e-9
+    )
+    assert found.stiffness @ e == pytest.approx([1.0, 0.0, 0.0], abs=1e-9)
+    # the share of the window, and what a frame without a period refuses
+    half = frame_stiffness(frame, share=0.5)
+    assert half.young(0) == pytest.approx(found.young(0), rel=0.05)
+    for call, message in (
+        (lambda: frame_stiffness(frame, share=1.5), "share"),
+        (lambda: frame.stiffness(), "without a period"),
+        (lambda: softening_coefficients(frame, "axial"), "without a period"),
+        (lambda: network_stiffness(cut, 0.06, dimension=2, window=(upper, lower)), "window"),
+        (lambda: network_stiffness(cut, 0.06, dimension=2, window=(lower - 9.0, upper + 9.0)),
+         "no node on the sides"),
+        (lambda: network_stiffness(fw, 0.06, dimension=2, window=window), "without periodic"),
+    ):  # fmt: skip
+        with pytest.raises(ValueError, match=message):
+            call()
+
+
 def test_frame_stiffness_command(tmp_path, capsys):
     """morphogen frame-stiffness: the frame of a realization of a configuration (seeded as
     the realizations of its batch run) or of a geometry, Euler-Bernoulli or Timoshenko beams
@@ -624,8 +704,26 @@ def test_frame_stiffness_command(tmp_path, capsys):
     assert set(out["engineering"]) == {"E1", "E2", "nu12", "nu21", "G12"}
     assert out["seed"] is None and out["realization"] is None
     assert "torsion" not in out["axes"][0] and len(out["axes"]) == 2
+    assert out["window"] is None and out["gap"] is None
     assert cli.main(["frame-stiffness", str(tmp_path / "planar.json")]) == 0
     assert "a plane frame of" in capsys.readouterr().out
+    # a tiling without a period, in a box that is not periodic
+    hats = {"model": {"type": "aperiodic_tiling", "tiling": "hat", "radius": 0.05},
+            "domain": {"size": [30.0, 30.0, 0.4], "periodic": False}, "seed": 5}  # fmt: skip
+    tiling = tmp_path / "hats.yaml"
+    tiling.write_text(yaml.safe_dump(hats), encoding="utf-8")
+    out = run(tiling)
+    micro = mg.models.AperiodicTiling(tiling="hat", radius=0.05).generate(
+        mg.Domain(size=(30.0, 30.0, 0.4), periodic=False), derive_seed(5, 0)
+    )
+    frame = network_frame(micro)
+    expected = frame_stiffness(frame)
+    assert gap(out, expected) < 1e-12 and out["gap"] == pytest.approx(expected.gap)
+    np.testing.assert_allclose(out["window"], frame.window)
+    assert out["summary"]["frame_anisotropy"] == pytest.approx(expected.anisotropy())
+    assert gap(run(tiling, "--share", "0.6"), frame_stiffness(frame, share=0.6)) < 1e-12
+    assert cli.main(["frame-stiffness", str(tiling)]) == 0
+    assert "no period: the nodes on the sides of the box" in capsys.readouterr().out
     # the errors, plainly
     spheres = {"model": {"type": "boolean_spheres", "radius": 0.1, "volume_fraction": 0.2},
                "domain": {"size": 1.0}, "seed": 1}  # fmt: skip
@@ -636,6 +734,9 @@ def test_frame_stiffness_command(tmp_path, capsys):
         ([tmp_path / "planar.json", "--softening", "axial", "--axis", "z"], "x or y"),
         ([tmp_path / "planar.json", "--seed", "3"], "a configuration"),
         ([path, "--rigid-joints", "-1"], "rigid_joints"),
+        ([path, "--share", "0.5"], "not periodic"),
+        ([tiling, "--share", "2"], "share"),
+        ([tiling, "--softening", "axial"], "without a period"),
     ):
         assert cli.main(["frame-stiffness", *map(str, args)]) == 2
         assert message in capsys.readouterr().err

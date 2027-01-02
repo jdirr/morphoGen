@@ -1,7 +1,7 @@
 """The effective stiffness of random periodic frameworks (fibre networks, open foams,
-lattices with defects) as periodic frames of Euler–Bernoulli beams (or of Timoshenko beams,
-the option of :mod:`morphogen.homogenization.frames`), and the softening of networks of
-non-identical beams (Ban, Barocas, Shephard & Picu 2016).
+lattices with defects) and of tilings without a period, as frames of Euler–Bernoulli beams
+(or of Timoshenko beams, the option of :mod:`morphogen.homogenization.frames`), and the
+softening of networks of non-identical beams (Ban, Barocas, Shephard & Picu 2016).
 
 A framework (:class:`morphogen.design.frames.Framework`: nodes in a periodic box, bars from
 a node to an image of another; ``delaunay_network``, ``open_foam`` and ``random_lattice``
@@ -42,6 +42,29 @@ dominated by the shortest); and the ratio of the Young's modulus to that of the 
 estimate. Beam by beam, the axial force and the energy of each part under a uniaxial
 stress (:func:`beam_forces`) show the force chains and the beams that bend.
 
+Frames without a period. The tilings by hats, spectres and pinwheel triangles, or a network
+cut out of a larger one, have no cell to repeat. Their frame keeps the box it was cut from
+(``window``, its lower and upper corners): the nodes on the box or beyond it move with the
+affine motion ``E x`` of each unit strain, their rotations free, those inside are in
+equilibrium. The energy of such a window is that of its boundary layer as much as that of
+the material: it overestimates the stiffness by a part that decreases only as the inverse
+of its size. The stiffness is therefore read inside, on means weighted by ``φ``, the
+product over the axes of ``cos²(π x / 2 L)``, zero beyond a ``share`` ``L`` of the half
+sides:
+
+    Σ̄ = Σ_beams φ f ⊗ d / ∫φ,   Ē = ∫ φ ∇ˢu / ∫φ,   Σ̄ = C Ē,
+
+``f`` the force on the second end of each beam and ``u`` interpolated on the Delaunay
+triangles (tetrahedra) of the nodes. The fields far from the sides depend on the conditions
+there through ``Ē`` alone, so that the ratio converges whatever these conditions (the means
+of the stress, the strain and the energy converge to those of the homogenized medium). The
+energy of the same fields, ``Σ_beams φ u_I · K_e u_J / ∫φ`` for unit ``Ē``, gives a second
+estimate ``C_e``: the parts of the energy split, and the ``gap`` between both, the largest
+``|λ - 1|`` of ``C x = λ C_e x``, of the order of the error that the size of the window
+leaves. Slender struts along rhombi need larger windows than the others: their shear
+modulus is ``(r/ℓ)²`` times smaller than their bulk modulus, and a strain that the sides
+leave inside in the stiff mode spoils the soft one.
+
 Networks of non-identical beams (Ban et al. 2016). The stiffness ``k_i`` of a mode of the
 beams (``axial``, ``bending``, or ``modulus``: all of them, the Young's modulus of each
 fibre) is drawn with mean ``k_0`` and coefficient of variation ``CV``. The Young's modulus
@@ -68,8 +91,10 @@ from __future__ import annotations
 
 import dataclasses
 from dataclasses import dataclass
+from typing import ClassVar
 
 import numpy as np
+import scipy.linalg
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 from scipy.sparse.csgraph import connected_components
@@ -94,6 +119,9 @@ BATCH = 256
 #: joints have none when connected; the short edges of Poisson-Voronoi foams stiffen
 #: some dofs by 1e16 times.
 MECHANISM = 1e-12
+#: The part of the half sides of a window in which the stiffness of a frame without a period
+#: is read (:func:`frame_stiffness`): the weight of the means vanishes beyond it
+WINDOW_SHARE = 0.8
 
 
 def _hermite(lengths: np.ndarray) -> np.ndarray:
@@ -210,9 +238,14 @@ class _Periodic:
     Beams with rigid ends take the stiffness of their flexible part (``flexible`` long),
     moved by the rigid arms of their nodes."""
 
+    factor_options: ClassVar[dict] = {}
+
     def __init__(self, frame) -> None:
         if not isinstance(frame, (Frame, SpaceFrame)):
             raise TypeError("frame_stiffness: a Frame or a SpaceFrame")
+        if frame.window is not None and not isinstance(self, _Window):
+            raise ValueError("a frame without a period: only its stiffness and the forces of "
+                             "its beams are defined")  # fmt: skip
         self.frame = frame
         self.space = isinstance(frame, SpaceFrame)
         self.dim = 3 if self.space else 2
@@ -223,6 +256,7 @@ class _Periodic:
         self.dofs = frame._dofs()
         self.n_dofs = int(frame.n_dofs)
         self.volume = float(abs(np.linalg.det(frame.lattice)))
+        self.weights = np.ones(len(self.lengths))  # of each beam in the means
         self.timoshenko = getattr(frame, "shear", None) is not None
         units = _space_units if self.space else _plane_units
         rigid = getattr(frame, "rigid", None)
@@ -254,15 +288,22 @@ class _Periodic:
             (np.ones(len(self.dofs)), (frame.beams[:, 0], frame.beams[:, 1])),
             shape=(len(frame.nodes),) * 2,
         )
-        if connected_components(graph, directed=False)[0] > 1:
+        held = self.held_nodes()
+        parts, label = connected_components(graph, directed=False)
+        if len(np.unique(label[held])) < parts:
             raise ValueError("frame_stiffness: the frame has disconnected parts")
         free = np.ones(self.n_dofs, dtype=bool)
-        free[: self.dim] = False  # the translations of the first node
+        free[(per_node * held[:, None] + np.arange(self.dim)).ravel()] = False
         torsion = frame.torsion if self.space else np.zeros(1)
         self.truss = not np.any(frame.bending) and not np.any(torsion)
         if self.truss:  # pin joints: the rotations are left out
             free[np.arange(self.n_dofs) % per_node >= self.dim] = False
         self.free = free
+
+    def held_nodes(self) -> np.ndarray:
+        """The nodes whose translations are held: the first one, as a periodic fluctuation is
+        defined up to a translation."""
+        return np.zeros(1, dtype=np.int64)
 
     def chord(self, bending, shear) -> tuple[np.ndarray, np.ndarray]:
         """The shear parameter ``Φ = 12 EI / (κGA l²)`` and the stiffness ``k_a = 12 EI /
@@ -333,7 +374,7 @@ class _Periodic:
             "disconnected parts or beams without stiffness)"
         )
         try:
-            lu = spla.splu(k)
+            lu = spla.splu(k, **self.factor_options)
         except RuntimeError as exc:  # exactly singular
             raise ValueError(message) from exc
         pivots = np.abs(lu.U.diagonal())
@@ -357,9 +398,117 @@ class _Periodic:
         return w[self.dofs] + self.affine, w, lu
 
     def energy(self, u: np.ndarray, ke: np.ndarray) -> np.ndarray:
-        """``(1 / V) Σ u_I · K_e u_J`` (strains x strains, symmetrized)."""
-        out = np.einsum("mai,mab,mbj->ij", u, ke, u) / self.volume
+        """``(1 / V) Σ u_I · K_e u_J`` (strains x strains, symmetrized), each beam with its
+        weight."""
+        out = np.einsum("m,mai,mab,mbj->ij", self.weights, u, ke, u, optimize=True) / self.volume
         return 0.5 * (out + out.T)
+
+    def macroscopic(self, u: np.ndarray, ke: np.ndarray) -> tuple[np.ndarray, float | None]:
+        """The effective stiffness, the energy of the unit strains, and None (no error of a
+        finite window)."""
+        return self.energy(u, ke), None
+
+
+class _Window(_Periodic):
+    """The problem of a frame without a period, cut by the box ``frame.window``: the nodes on
+    the box or beyond it follow the affine motion, and the means are weighted by the bump
+    ``φ`` of the module docstring, zero beyond the part ``share`` of the half sides.
+    ``volume`` is its integral and ``weights`` its value at the middle of each beam."""
+
+    factor_options: ClassVar[dict] = {  # the stiffness is positive definite
+        "permc_spec": "MMD_AT_PLUS_A",
+        "diag_pivot_thresh": 0.0,
+        "options": {"SymmetricMode": True},
+    }
+
+    def __init__(self, frame, share: float = WINDOW_SHARE) -> None:
+        if not 0.0 < share <= 1.0:
+            raise ValueError("share: the part of the window where the means are taken, in (0, 1]")
+        lower, upper = np.asarray(frame.window, dtype=float)
+        if np.any(np.asarray(frame.shifts) != 0):
+            raise ValueError("frame_stiffness: a window of a frame without periodic beams")
+        self.middle, self.half = 0.5 * (lower + upper), 0.5 * (upper - lower)
+        self.reach = share * self.half
+        super().__init__(frame)
+        nodes = np.asarray(frame.nodes, dtype=float)
+        self.weights = self.bump(nodes[frame.beams[:, 0]] + 0.5 * self.vectors)
+        cells, edges = self._cells(nodes)
+        self.cells = cells
+        # the integral of the gradient over a simplex of edges J: V J⁻¹ = adj(J) / dim!
+        if self.dim == 2:
+            (a, b), (c, d) = np.moveaxis(edges, 0, -1)
+            adjugate = np.moveaxis(np.array([[d, -b], [-c, a]]), -1, 0)
+        else:
+            a, b, c = np.moveaxis(edges, 1, 0)
+            adjugate = np.stack([np.cross(b, c), np.cross(c, a), np.cross(a, b)], axis=2)
+        signed = np.linalg.det(edges)
+        phi = self.bump(nodes[cells].mean(axis=1)) / (2.0 if self.dim == 2 else 6.0)
+        self.volume = float(phi @ np.abs(signed))
+        if not self.volume > 0 or not np.any(self.free):
+            raise ValueError("frame_stiffness: the window holds too few nodes")
+        self.gradients = (phi * np.sign(signed))[:, None, None] * adjugate
+
+    def _cells(self, nodes) -> tuple[np.ndarray, np.ndarray]:
+        """The Delaunay simplices of the nodes, and their edge vectors from their first
+        vertex: of nodes moved by a ten-millionth of a beam, so that no simplex is flat
+        (the vertices of tiles lie on common circles)."""
+        from scipy.spatial import Delaunay
+
+        shake = 1e-7 * float(self.lengths.mean())
+        moved = nodes + shake * np.random.default_rng(0).uniform(-1.0, 1.0, nodes.shape)
+        cells = Delaunay(moved).simplices
+        return cells, moved[cells[:, 1:]] - moved[cells[:, :1]]
+
+    def held_nodes(self) -> np.ndarray:
+        x = np.asarray(self.frame.nodes, dtype=float) - self.middle
+        tol = 1e-9 * float(self.lengths.mean())
+        held = np.flatnonzero(np.any(np.abs(x) >= self.half - tol, axis=1))
+        if not len(held):
+            raise ValueError("frame_stiffness: no node on the sides of the window or beyond them")
+        return held
+
+    def bump(self, x: np.ndarray) -> np.ndarray:
+        """The weight ``φ`` at the points ``x``."""
+        z = np.minimum(np.abs(x - self.middle) / self.reach, 1.0)
+        return np.prod(np.cos(0.5 * np.pi * z) ** 2, axis=1)
+
+    def solve(self, ke: np.ndarray):
+        """As :meth:`_Periodic.solve`, the fields combined so that the mean strains inside
+        are the unit strains."""
+        _, w, lu = super().solve(ke)
+        nodes = np.asarray(self.frame.nodes, dtype=float)
+        per_node, count = (6 if self.space else 3), len(self.strains)
+        affine = np.zeros((self.n_dofs, count))
+        for j, (a, b) in enumerate(self.strains):
+            e = np.zeros((self.dim, self.dim))
+            e[a, b] = e[b, a] = 1.0 if a == b else 0.5
+            for i in range(self.dim):
+                affine[i::per_node, j] = nodes @ e[i]
+        full = affine + w
+        u = np.stack([full[i::per_node] for i in range(self.dim)], axis=1)[self.cells]
+        jump = u[:, 1:] - u[:, :1]  # cells x edges x components x strains
+        mean = np.einsum("tke,teis->iks", self.gradients, jump, optimize=True) / self.volume
+        strain = np.array([mean[a, b] + (0.0 if a == b else mean[b, a]) for a, b in self.strains])
+        full = full @ np.linalg.inv(strain)
+        return full[self.dofs], full - affine, lu
+
+    def macroscopic(self, u: np.ndarray, ke: np.ndarray) -> tuple[np.ndarray, float | None]:
+        """The stiffness of the mean stresses of the unit mean strains, symmetrized, and its
+        gap to that of the energy: the largest ``|λ - 1|`` of ``C x = λ C_energy x``, over
+        the stiff and the soft strains alike."""
+        per_node = 6 if self.space else 3
+        force = np.einsum("mab,mbs->mas", ke, u)[:, per_node : per_node + self.dim]
+        sums = np.einsum("m,mis,mk->iks", self.weights, force, self.vectors, optimize=True)
+        sums /= self.volume
+        c = np.array([0.5 * (sums[a, b] + sums[b, a]) for a, b in self.strains])
+        c = 0.5 * (c + c.T)
+        ratios = scipy.linalg.eigh(c, self.energy(u, ke), eigvals_only=True)
+        return c, float(np.abs(ratios - 1.0).max())
+
+
+def _problem(frame, share: float = WINDOW_SHARE) -> _Periodic:
+    """The problem of a frame: periodic, or of the window that it was cut by."""
+    return _Periodic(frame) if getattr(frame, "window", None) is None else _Window(frame, share)
 
 
 def _strain_norm(strain: np.ndarray, dim: int) -> float:
@@ -371,7 +520,7 @@ def _strain_norm(strain: np.ndarray, dim: int) -> float:
 
 @dataclass
 class FrameStiffness:
-    """The effective stiffness of a periodic frame (:func:`frame_stiffness`): the
+    """The effective stiffness of a frame (:func:`frame_stiffness`): the
     ``stiffness`` (6 x 6, Voigt order 11, 22, 33, 23, 31, 12 with engineering shears; 3 x 3,
     11, 22, 12, per unit area in the plane) and its parts stored in the ``stretching``,
     ``bending`` and ``torsion`` of the beams (their sum), the ``affine`` estimate (the
@@ -381,7 +530,10 @@ class FrameStiffness:
     strains), the mean length of the beams, the fibre volume fraction (fibre volume per
     unit area in the plane; None when the sections are unknown), the dimension and, for
     Timoshenko beams, the part stored in their transverse ``shear`` (None for
-    Euler–Bernoulli beams)."""
+    Euler–Bernoulli beams). In a window of a frame without a period, ``stiffness`` is that
+    of the mean stresses and strains inside, the parts are those of the energy of the same
+    fields, and ``gap`` is the largest relative difference between that stiffness and the
+    sum of the parts, over all strains (None for a periodic frame)."""
 
     stiffness: np.ndarray
     stretching: np.ndarray
@@ -394,6 +546,7 @@ class FrameStiffness:
     density: float | None
     dimension: int
     shear: np.ndarray | None = None
+    gap: float | None = None
 
     def compliance(self) -> np.ndarray:
         return np.linalg.inv(self.stiffness)
@@ -441,18 +594,25 @@ class FrameStiffness:
             raise ValueError("strain: Voigt components (engineering shears) or a tensor")
         return e
 
+    def anisotropy(self) -> float:
+        """The relative distance of the stiffness to the nearest isotropic one
+        (:func:`morphogen.homogenization.postprocess.anisotropy`)."""
+        from morphogen.homogenization.postprocess import anisotropy
+
+        return anisotropy(self.stiffness)["isotropy_distance"]
+
     def split(self, strain=None) -> dict[str, float]:
         """The fractions of the energy of a macroscopic strain (Voigt components with
         engineering shears, or a tensor; by default that of a uniaxial stress along x)
         stored in the stretching, bending and torsion of the beams (and their transverse
         shear for Timoshenko beams)."""
         e = self._strain(strain)
-        total = float(e @ self.stiffness @ e)
         parts = {"stretching": self.stretching, "bending": self.bending}
         if self.dimension == 3:
             parts["torsion"] = self.torsion
         if self.shear is not None:
             parts["shear"] = self.shear
+        total = float(e @ sum(parts.values()) @ e)
         return {k: float(e @ v @ e) / total for k, v in parts.items()}
 
     def nonaffinity(self, strain=None) -> float:
@@ -510,14 +670,21 @@ class FrameStiffness:
         }
         if self.density:
             out["frame_young_per_density"] = out["frame_young"] / self.density
+        if self.dimension == 2:
+            out["frame_anisotropy"] = self.anisotropy()
+        if self.gap is not None:
+            out["frame_gap"] = self.gap
         return out
 
 
-def frame_stiffness(frame) -> FrameStiffness:
-    """The effective stiffness of a periodic frame (:class:`Frame` or :class:`SpaceFrame`)
-    by its sparse periodic problem, its split into stretching, bending and torsion and the
-    fluctuations of the nodes (the module docstring gives the conventions)."""
-    problem = _Periodic(frame)
+def frame_stiffness(frame, *, share: float = WINDOW_SHARE) -> FrameStiffness:
+    """The effective stiffness of a frame (:class:`Frame` or :class:`SpaceFrame`), its split
+    into stretching, bending and torsion and the fluctuations of the nodes (the module
+    docstring gives the conventions): by the sparse periodic problem of its cell, or, for a
+    frame without a period cut by a box (its ``window``), by the means of the stress and the
+    strain inside, weighted by a bump that vanishes beyond the part ``share`` of the half
+    sides of the box."""
+    problem = _problem(frame, share)
     modes = problem.of_frame()
     ke = sum(modes.values())
     u, w, _ = problem.solve(ke)
@@ -526,26 +693,29 @@ def frame_stiffness(frame) -> FrameStiffness:
     per_node = 6 if problem.space else 3
     ends = w[problem.dofs]  # beams x dofs x strains
     jump = ends[:, per_node : per_node + dim] - ends[:, :dim]
-    gram = np.einsum("mai,maj->ij", jump, jump) / np.sum(problem.lengths**2)
+    weights = problem.weights
+    gram = np.einsum("m,mai,maj->ij", weights, jump, jump) / np.sum(weights * problem.lengths**2)
     n = problem.vectors / problem.lengths[:, None]
     voigt = np.column_stack([n[:, a] * n[:, b] for a, b in problem.strains])
     # EA L N Nᵀ, the extension of a beam carried by its flexible part: EA L² / l
     stretch = frame.axial * problem.lengths**2 / problem.flexible
-    affine = np.einsum("m,mi,mj->ij", stretch, voigt, voigt)
+    affine = np.einsum("m,mi,mj->ij", weights * stretch, voigt, voigt)
     area = getattr(frame, "area", None)
-    density = None if area is None else float(np.sum(area * problem.lengths) / problem.volume)
+    fibres = None if area is None else float(np.sum(weights * area * problem.lengths))
+    stiffness, gap = problem.macroscopic(u, ke)
     return FrameStiffness(
-        stiffness=sum(parts.values()),
+        stiffness=sum(parts.values()) if gap is None else stiffness,
         stretching=parts["axial"],
         bending=parts["bending"],
         torsion=parts.get("torsion", np.zeros_like(parts["axial"])),
         affine=affine / problem.volume,
         gram=gram,
         fluctuations=w,
-        mean_length=float(problem.lengths.mean()),
-        density=density,
+        mean_length=float(np.average(problem.lengths, weights=weights)),
+        density=None if fibres is None else fibres / problem.volume,
         dimension=dim,
         shear=parts.get("shear"),
+        gap=gap,
     )
 
 
@@ -563,14 +733,16 @@ def beam_forces(frame, axis: int = 0, *, strain=None) -> dict:
     which its rigid ends do not change) and its energy per unit volume (per unit area in
     the plane) stored in its ``stretching``, ``bending``, ``torsion`` (in space) and
     transverse ``shear`` (Timoshenko beams), whose sum over the beams and the parts is
-    ``E · C E / 2``: the fractions of :meth:`FrameStiffness.split` beam by beam. They show
+    ``E · C E / 2``: the fractions of :meth:`FrameStiffness.split` beam by beam (in a window
+    of a frame without a period, ``E`` is the mean strain inside, and the sum takes the
+    weight of each beam, ``weight`` in the result). They show
     the force chains of a network and the beams that bend, as
     :func:`morphogen.viz.figures.frame_figure` draws them."""
-    problem = _Periodic(frame)
+    problem = _problem(frame)
     modes = problem.of_frame()
     ke = sum(modes.values())
     u, _, _ = problem.solve(ke)
-    c = problem.energy(u, ke)
+    c, gap = problem.macroscopic(u, ke)
     dim = problem.dim
     if strain is None:
         if not 0 <= int(axis) < dim:
@@ -588,6 +760,8 @@ def beam_forces(frame, axis: int = 0, *, strain=None) -> dict:
     extension = np.einsum("mi,mi->m", axes, uu[:, per_node : per_node + dim] - uu[:, :dim])
     force = np.asarray(frame.axial, dtype=float) * extension / problem.flexible
     out = {"strain": e, "force": force}
+    if gap is not None:
+        out["weight"] = problem.weights
     for mode, k in modes.items():
         out[PARTS[mode]] = 0.5 * np.einsum("ma,mab,mb->m", uu, k, uu) / problem.volume
     return out
@@ -595,19 +769,22 @@ def beam_forces(frame, axis: int = 0, *, strain=None) -> dict:
 
 def network_stiffness(
     framework, radius, *, young=1.0, poisson=0.3, dimension: int = 3, shear_coefficient=None,
-    rigid_joints=None,
+    rigid_joints=None, window=None,
 ):  # fmt: skip
     """:func:`frame_stiffness` of the frame of beams of circular sections of a periodic
     framework (or of its dictionary, as kept in the metadata of the network models):
     ``radius``, ``young`` and ``poisson`` one value or one per bar; Timoshenko beams with
     a ``shear_coefficient`` (``"cowper"``, a value or one per bar), Euler–Bernoulli beams
     without; with ``rigid_joints``, beams rigid over that many radii from each node (the
-    struts merged in the joints of a continuum)."""
+    struts merged in the joints of a continuum); with a ``window`` (the lower and upper
+    corners of a box, among the nodes), that of a framework without a period, read inside
+    the box."""
     options = {
         "young": young,
         "poisson": poisson,
         "shear_coefficient": shear_coefficient,
         "rigid_joints": rigid_joints,
+        "window": window,
     }
     if dimension == 2:
         return frame_stiffness(Frame.from_framework(framework, radius, **options))
@@ -642,7 +819,9 @@ def network_frame(micro, *, young=1.0, poisson=0.3, shear_coefficient=None, rigi
     sections of the radius of its fibres (:data:`RADII`; the radius of each fibre of
     polydisperse networks), with the options of :func:`network_stiffness`; a plane
     :class:`Frame` when the framework lies in a plane (its nodes at one height, no bar
-    across the box along z: a planar Delaunay network), else a :class:`SpaceFrame`. A
+    across the box along z: a planar Delaunay network), else a :class:`SpaceFrame`. The
+    frame of an ``aperiodic_tiling`` in a box that is not periodic keeps this box as its
+    ``window`` (in the metadata too, among the nodes of the framework). A
     structure whose metadata keeps the graph of the beams of its cell (``cell_graph``: the
     auxetic lattices, their ribs of rectangular sections and their rigid nodes) gives its own
     frame; a microstructure without a framework is refused."""
@@ -675,6 +854,7 @@ def network_frame(micro, *, young=1.0, poisson=0.3, shear_coefficient=None, rigi
         "poisson": poisson,
         "shear_coefficient": shear_coefficient,
         "rigid_joints": rigid_joints,
+        "window": metadata.get("window"),
     }
     nodes, shifts = np.asarray(framework.nodes), np.asarray(framework.shifts)
     if np.ptp(nodes[:, 2]) == 0 and not np.any(shifts[:, 2]):

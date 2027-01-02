@@ -226,6 +226,29 @@ def test_engineering_constants_and_anisotropy():
     assert a["universal_anisotropy"] == pytest.approx(expected, rel=1e-10)
 
 
+def test_plane_anisotropy():
+    """A plane stiffness of bulk modulus K and shear moduli m (of the axes) and g (at 45°),
+    turned by any angle: A_U = (m - g)^2 / (2 m g), the distance to the isotropic stiffness
+    of shear modulus (m + g) / 2 in closed form, zero for isotropy."""
+    bulk, m, g = 3.0, 1.1, 0.4
+    c = np.array([[bulk + m, bulk - m, 0.0], [bulk - m, bulk + m, 0.0], [0.0, 0.0, g]])
+    distance = math.sqrt(2.0) * (m - g) / (2.0 * math.sqrt(bulk**2 + m**2 + g**2))
+    for angle in (0.0, 0.3, 1.1):
+        x, y = math.cos(angle), math.sin(angle)
+        t = np.array(
+            [[x * x, y * y, x * y], [y * y, x * x, -x * y], [-2 * x * y, 2 * x * y, x * x - y * y]]
+        )  # strains, engineering shear
+        a = anisotropy(t.T @ c @ t)
+        assert a["bulk_voigt"] == pytest.approx(bulk) and a["bulk_reuss"] == pytest.approx(bulk)
+        assert a["shear_voigt"] == pytest.approx(0.5 * (m + g))
+        assert a["shear_reuss"] == pytest.approx(2.0 * m * g / (m + g))
+        assert a["universal_anisotropy"] == pytest.approx((m - g) ** 2 / (2.0 * m * g))
+        assert a["isotropy_distance"] == pytest.approx(distance)
+    assert anisotropy(c)["zener_ratio"] == pytest.approx(g / m)
+    c[2, 2] = m
+    assert anisotropy(c)["isotropy_distance"] < 1e-14
+
+
 #: An orthotropic material by its engineering constants (morphoGen's Voigt order 11, 22,
 #: 33, 23, 31, 12, engineering shears): three distinct shear moduli, so that an exchange
 #: of the shear components (TFEL and Abaqus order theirs 12, 13, 23) shows

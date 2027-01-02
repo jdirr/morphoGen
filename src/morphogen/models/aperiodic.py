@@ -34,10 +34,12 @@ spectre (BSD 3-Clause license, Copyright (c) 2023 Craig S. Kaplan), written here
 The quasi-periodic tilings are those of :mod:`morphogen.automata.tilings`, dual to multigrids (de
 Bruijn 1981; Gähler and Rhyner 1986): their offsets are drawn from the seed (a Penrose
 pentagrid's summing to 0), which shifts the tiling at random in its hull, so that the
-realizations are stationary. A periodic domain takes their periodic approximant of order
-``approximant`` (the same tiles, the golden or silver mean of the grids replaced by a
-ratio of Fibonacci or Pell numbers: a rectangle, or a cube for the icosahedral tiling, of
-which the box holds a whole number, fitted to it exactly).
+realizations are stationary. Two Penrose tilings have a centre of global fivefold symmetry,
+which ``pattern`` places at the centre of the domain: the ``sun`` and the ``star`` (Gardner
+1977), their five offsets equal to 1/5 and 2/5. A periodic domain takes their periodic
+approximant of order ``approximant`` (the same tiles, the golden or silver mean of the
+grids replaced by a ratio of Fibonacci or Pell numbers: a rectangle, or a cube for the
+icosahedral tiling, of which the box holds a whole number, fitted to it exactly).
 
 The struts are spherocylinders of radius ``radius`` along every edge of the tiles, with
 spheres of ``node_ratio`` radii at their vertices; the radius is given, or solved on each
@@ -47,7 +49,17 @@ plane ``z`` of the domain (``dimension: 2``), or are stacked in layers ``layer_h
 apart joined by struts along ``z`` at every vertex (``dimension: 3``: prisms over the
 tiles, as in the decagonal and octagonal quasicrystals, periodic along their axis). The
 framework of the nodes and struts is kept in the metadata, and with ``frame_stiffness``
-the stiffness of its frame of beams.
+the stiffness of its frame of beams: that of the cell in a periodic domain, or read inside
+the domain when it is not periodic (:mod:`morphogen.homogenization.networks`: the hats,
+spectres and pinwheel triangles have no approximant), which is then large (about 40 edges
+for the rhombi and struts of a radius above 0.02 edge, more for thinner ones).
+
+Approximants and slender struts. The bulk modulus of the rhombus tilings with welded
+slender struts converges slowly with the order of the approximant (0.33, 0.39, 0.43, 0.47,
+0.49 and 0.50 ``E A / ℓ`` for the orders 3 to 8 of Penrose's tiling and struts of radius
+0.01 edge, against 0.48 to 0.52 for a radius of 0.1): small approximants underestimate it
+by up to a third, when the Young's modulus, that of the bending of the struts, is within
+0.5 % of its limit from order 4 on.
 
 Every rhombus tiling has as many vertices as tiles and four edges at a vertex on
 average (``E = 2 F``, Euler's ``V - E + F = 0``): the edges of tiles of mean area ``a``
@@ -96,6 +108,10 @@ TILINGS = MULTIGRID + SUBSTITUTION
 SPATIAL = ("icosahedral",)
 #: The number of offsets of the grids of each multigrid tiling.
 GRIDS = {"penrose": 5, "ammann_beenker": 4, "icosahedral": 6}
+#: The Penrose tilings of a centre of global fivefold symmetry, and the offset common to the
+#: five grids that gives each (the others that sum to an integer, 3/5 and 4/5, give the same
+#: two turned by 36°; 0 is singular, five lines through a point): de Bruijn 1981.
+PATTERNS = {"sun": 0.2, "star": 0.4}
 #: The names of the tiles of each tiling, the larger first (the kinds of its cells).
 TILES = {
     "penrose": ("thick", "thin"),
@@ -770,6 +786,12 @@ class AperiodicTiling(Model):
         "Ammann-Beenker; 6 for the icosahedral tiling); default: drawn from the seed",
         kind="floats",
     )
+    pattern: str | None = param(
+        None,
+        doc="sun or star: the Penrose tiling of global fivefold symmetry of that name, its "
+        "centre at that of the domain, in place of a tiling drawn from the seed",
+        kind="str",
+    )
     frame_stiffness: bool = param(False, doc=FRAME_STIFFNESS, kind="bool", kw_only=True)
 
     # the radius of a fraction and the union of the open foams
@@ -808,6 +830,21 @@ class AperiodicTiling(Model):
                 raise ValueError(
                     f"offsets: {GRIDS[self.tiling]} numbers for the {self.tiling} tiling"
                 )
+            total = math.fsum(self.offsets)
+            if self.tiling == "penrose" and abs(total - round(total)) > 1e-9:
+                raise ValueError(
+                    f"offsets: those of a Penrose tiling sum to an integer, got {total:.6g} (the "
+                    "others give generalized tilings, whose rhombi meet against the matching "
+                    "rules)"
+                )
+        if self.pattern is not None:
+            if self.pattern not in PATTERNS:
+                raise ValueError(f"pattern: one of {list(PATTERNS)}, got {self.pattern!r}")
+            if self.tiling != "penrose":
+                raise ValueError("pattern: of the Penrose tiling")
+            if self.offsets is not None or self.approximant is not None:
+                raise ValueError("pattern: in place of the offsets, in the infinite tiling (no "
+                                 "approximant)")  # fmt: skip
 
     # -- geometry ----------------------------------------------------------------------
 
@@ -846,6 +883,8 @@ class AperiodicTiling(Model):
         made to sum to 0 by the last one)."""
         if self.offsets is not None:
             return np.asarray(self.offsets, dtype=float)
+        if self.pattern is not None:
+            return np.full(GRIDS[self.tiling], PATTERNS[self.pattern])
         u = rng.random(GRIDS[self.tiling])
         if self.tiling == "penrose":
             u[-1] = -u[:-1].sum()
@@ -969,8 +1008,6 @@ class AperiodicTiling(Model):
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> PrimitiveUnion:
         self._check_domain(domain)
-        if self.frame_stiffness and not domain.periodic:
-            raise ValueError("frame_stiffness: periodic domains (the frame of an approximant)")
         rng, seed_info = make_rng(seed)
         frame, origin, info = self.framework(domain, rng)
         vectors = frame.vectors()
@@ -1001,13 +1038,17 @@ class AperiodicTiling(Model):
         for key in ("periods", "stretch", "layers", "layer_height"):
             if key in info:
                 summary[key] = info[key]
-        if self.frame_stiffness:
-            summary.update(frame_summary(frame, r, 3 if self.spatial else 2))
         metadata = {
             "summary": summary,
             "framework": frame.to_dict(),
             "offsets": info.get("offsets"),
         }
+        window = None
+        if not domain.periodic:  # the domain among the nodes of the framework
+            window = [(corner - origin).tolist() for corner in (domain.lower, domain.upper)]
+            metadata["window"] = window
+        if self.frame_stiffness:
+            summary.update(frame_summary(frame, r, 3 if self.spatial else 2, window))
         if np.ndim(r):  # the radius of each strut, in the order of the bars of the framework
             metadata["radii"] = np.asarray(r).tolist()
         return self._union(domain, ends, vertices, r, bars=frame.bars, model=self,

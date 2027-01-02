@@ -1945,6 +1945,28 @@ def test_frame_replicas_and_drawing(tmp_path):
         assert message in _error(session, "frame", params)
 
 
+def test_frame_of_a_tiling_without_a_period(tmp_path):
+    """The stiffness of a hat lattice in a box that is not periodic, read inside the box:
+    the gap of the window, the distance to isotropy, the drawing of the beams of the box,
+    and the summary of Generate."""
+    session = api.Session(tmp_path)
+    request = {"model": "aperiodic_tiling", "domain": {"size": [30.0, 30.0, 0.4],
+               "periodic": False}, "seed": 3, "resolution": 24,
+               "params": {"tiling": "hat", "radius": 0.05, "frame_stiffness": True}}  # fmt: skip
+    made = api.generate(request, session)
+    frame = made["frame"]["values"]
+    assert set(frame) == set(api.FRAME_SUMMARY.values()) and 0 < frame["gap of the window"] < 0.5
+    key = made["item"]["key"]
+    for draw in ("force", "bending", "beams"):
+        out = _run(session, "frame", {"source": key, "draw": draw})
+        values = out["values"]
+        assert values["E / E_s"] == pytest.approx(frame["E / E_s"], rel=1e-6)
+        assert values["gap of the window"] == pytest.approx(frame["gap of the window"], rel=1e-5)
+        assert 0 < values["beams storing half the energy"] < 0.5
+        assert "Without a period" in out["text"] and len(out["figures"]) == 2
+    assert "without a period" in _error(session, "frame", {"source": key, "softening": ["axial"]})
+
+
 def test_frame_in_the_summaries_of_networks(tmp_path):
     """Generate: the stiffness of the frame of beams of a network model (frame_stiffness:
     true) in a table of its own, labelled, and in the card of its morphology."""
@@ -1958,7 +1980,9 @@ def test_frame_in_the_summaries_of_networks(tmp_path):
     frame = out["frame"]["values"]
     assert frame["E / E_s"] == out["summary"]["frame_young"]
     assert frame["E / (E_s φ)"] == out["summary"]["frame_young_per_density"]
-    assert list(frame) == list(api.FRAME_SUMMARY.values()) and "uniaxial" in out["frame"]["note"]
+    labels = {k: v for k, v in api.FRAME_SUMMARY.items() if k not in ("frame_anisotropy",
+                                                                      "frame_gap")}  # fmt: skip
+    assert list(frame) == list(labels.values()) and "uniaxial" in out["frame"]["note"]
     # its stiffness and compliance, in the summary and in tables of their own
     stiffness, compliance = out["frame"]["tables"]
     assert stiffness["title"].startswith("stiffness C_ij of the frame")

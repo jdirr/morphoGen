@@ -4928,8 +4928,9 @@ PLANE_COMPONENTS = ("11", "22", "12")
             label="network",
             required=True,
             needs=("framework",),
-            doc="a realization of delaunay_network, open_foam or random_lattice (Generate), "
-            "whose framework becomes the frame",
+            doc="a realization of delaunay_network, open_foam, random_lattice or "
+            "aperiodic_tiling (Generate), whose framework becomes the frame; the stiffness of "
+            "a tiling in a box that is not periodic is read inside the box",
         ),
         Field("beams", "choice", "euler_bernoulli", choices=BEAMS),
         Field(
@@ -5060,7 +5061,8 @@ def network_frame_stiffness(p: dict, ctx) -> dict:
     draw_axis = "xyz".index(p.get("draw_axis") or "x")
     if draw_axis >= dim:
         raise ValueError("axis of the stress drawn: x or y for a plane network")
-    ctx.progress(0.1, f"the periodic problem of {len(frame.beams)} beams")
+    problem = "periodic problem" if frame.window is None else "problem"
+    ctx.progress(0.1, f"the {problem} of {len(frame.beams)} beams")
     result = frame_stiffness(frame)
     rows = result.by_axis()
     summary = result.summary(young)
@@ -5081,6 +5083,10 @@ def network_frame_stiffness(p: dict, ctx) -> dict:
         "fibre radius": radius,
         "mean beam length": result.mean_length,
     }
+    if plane:
+        values["distance to isotropy"] = summary["frame_anisotropy"]
+    if result.gap is not None:
+        values["gap of the window"] = result.gap
     if timoshenko:
         cowper = kappa == "cowper"
         values["shear coefficient κ"] = float(cowper_coefficient(poisson) if cowper else kappa)
@@ -5124,6 +5130,11 @@ def network_frame_stiffness(p: dict, ctx) -> dict:
     if plane:
         text.append("In the plane, the stiffness is per unit area and φ the fibre volume per "
                     "unit area.")  # fmt: skip
+    if result.gap is not None:
+        text.append("Without a period, the nodes on the sides of the box follow the mean "
+                    "strain and the stiffness is that of the mean stress and strain inside, "
+                    f"{result.gap:.2g} at most from that of the energy over all strains (a "
+                    "larger box lowers the gap and the error).")  # fmt: skip
     out = {"stiffness": tensor, "compliance": compliance, "notation": notation(tensor),
            "engineering": result.engineering(), "axes": rows, "summary": summary,
            "affine": result.affine}  # fmt: skip
@@ -5222,10 +5233,11 @@ def _draw_frame(frame, drawn: str, axis: int, ctx) -> dict:
 
     loads = beam_forces(frame, axis)
     parts = [k for k in ("stretching", "bending", "torsion", "shear") if k in loads]
-    energy = sum(loads[k] for k in parts)
+    weight = loads.get("weight", 1.0)  # of each beam in the means of a window
+    energy = weight * sum(loads[k] for k in parts)
     total = float(energy.sum())
     stored = np.cumsum(np.sort(energy)[::-1]) / total
-    half = float((np.searchsorted(stored, 0.5) + 1) / len(energy))
+    half = float((np.searchsorted(stored, 0.5) + 1) / np.count_nonzero(energy))
     name = "xyz"[axis]
     scale, label = DRAWN[drawn]
     if drawn == "force":
@@ -5236,7 +5248,11 @@ def _draw_frame(frame, drawn: str, axis: int, ctx) -> dict:
         shown = sum(loads[k] for k in parts if k != "stretching") / total
     else:
         shown = None
+    if shown is not None and frame.window is not None:  # those of the means alone
+        shown = np.where(weight > 0, shown, np.nan)
     view = "in its plane" if len(frame.lattice) == 2 else "in the cell"
+    if frame.window is not None:
+        view = "in the box"
     title = f"{len(frame.beams)} beams {view}"
     caption = "the frame: its beams"
     if shown is not None:
@@ -5244,7 +5260,7 @@ def _draw_frame(frame, drawn: str, axis: int, ctx) -> dict:
         caption = f"the frame: {dict(DRAWINGS)[drawn]} under a stress along {name}"
     ctx.figure(frame_figure(frame, shown, scale=scale, label=label.format(axis=name), title=title),
                "frame", caption)  # fmt: skip
-    force = loads["force"]
+    force = loads["force"][np.broadcast_to(weight, energy.shape) > 0]
     text = (f"Under a uniaxial stress along {name}, {100 * half:.3g} % of the beams store half "
             f"the energy; axial forces from {force.min():.3g} to {force.max():.3g} for a stress "
             "of 1.")  # fmt: skip

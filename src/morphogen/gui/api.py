@@ -700,7 +700,8 @@ def _title(model, seed: int) -> str:
 
 #: The stiffness of the frame of beams in the summaries of the network models
 #: (``frame_stiffness: true``: :meth:`~morphogen.homogenization.networks.FrameStiffness.
-#: summary`), labelled as the page shows it, and how they compute it
+#: summary`), labelled as the page shows it (the distance to isotropy in a plane, the gap
+#: of a tiling in a box that is not periodic), and how they compute it
 FRAME_SUMMARY = {
     "frame_young": "E / E_s",
     "frame_poisson": "Poisson's ratio",
@@ -708,6 +709,8 @@ FRAME_SUMMARY = {
     "frame_stretching": "stretching energy",
     "frame_nonaffinity": "non-affinity",
     "frame_young_per_density": "E / (E_s φ)",
+    "frame_anisotropy": "distance to isotropy",
+    "frame_gap": "gap of the window",
 }
 FRAME_NOTE = (
     "Euler–Bernoulli beams along the fibres (E_s = 1, ν = 0.3) under a uniaxial stress, the "

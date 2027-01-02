@@ -3402,14 +3402,14 @@ morphogen.homogenization.flow_stress.STRESSES
 morphogen.homogenization.flow_stress.STRUCTURES
 morphogen.homogenization.frames.CUBIC_GENERATORS
 morphogen.homogenization.frames.FLEXIBLE_LIMIT
-morphogen.homogenization.frames.Frame(nodes, beams, shifts, lattice, axial, bending, centre, generators, area=None, shear=None, rigid=None)
+morphogen.homogenization.frames.Frame(nodes, beams, shifts, lattice, axial, bending, centre, generators, area=None, shear=None, rigid=None, window=None)
 morphogen.homogenization.frames.Frame.axial_forces(self, strain)
 morphogen.homogenization.frames.Frame.bloch_buckling(self, strain, wavevectors, modes=1)
 morphogen.homogenization.frames.Frame.block(rotation)
 morphogen.homogenization.frames.Frame.buckling(self, strain, modes=6)
 morphogen.homogenization.frames.Frame.complement(self)
 morphogen.homogenization.frames.Frame.effective_stiffness(self)
-morphogen.homogenization.frames.Frame.from_framework(cls, framework, radius, *, young=1.0, poisson=0.3, shear_coefficient=None, rigid_joints=None)
+morphogen.homogenization.frames.Frame.from_framework(cls, framework, radius, *, young=1.0, poisson=0.3, shear_coefficient=None, rigid_joints=None, window=None)
 morphogen.homogenization.frames.Frame.lattice_of(cls, kind='honeycomb', cells=(2, 2), *, length=1.0, elements=4, young=1.0, thickness=0.1, depth=1.0, poisson=0.3, shear_coefficient=None)
 morphogen.homogenization.frames.Frame.n_dofs
 morphogen.homogenization.frames.Frame.plot(self, ax=None, displacement=None, *, scale=0.0, tiles=(1, 1), **style)
@@ -3420,14 +3420,14 @@ morphogen.homogenization.frames.Frame.vectors(self)
 morphogen.homogenization.frames.LATTICES
 morphogen.homogenization.frames.SECTIONS
 morphogen.homogenization.frames.SPACE_LATTICES
-morphogen.homogenization.frames.SpaceFrame(nodes, beams, shifts, lattice, axial, bending, torsion, polar, centre, generators, area=None, shear=None, rigid=None)
+morphogen.homogenization.frames.SpaceFrame(nodes, beams, shifts, lattice, axial, bending, torsion, polar, centre, generators, area=None, shear=None, rigid=None, window=None)
 morphogen.homogenization.frames.SpaceFrame.axial_forces(self, strain)
 morphogen.homogenization.frames.SpaceFrame.bloch_buckling(self, strain, wavevectors, modes=1)
 morphogen.homogenization.frames.SpaceFrame.block(rotation)
 morphogen.homogenization.frames.SpaceFrame.buckling(self, strain, modes=6)
 morphogen.homogenization.frames.SpaceFrame.complement(self)
 morphogen.homogenization.frames.SpaceFrame.effective_stiffness(self)
-morphogen.homogenization.frames.SpaceFrame.from_framework(cls, framework, radius, *, young=1.0, poisson=0.3, shear_coefficient=None, rigid_joints=None)
+morphogen.homogenization.frames.SpaceFrame.from_framework(cls, framework, radius, *, young=1.0, poisson=0.3, shear_coefficient=None, rigid_joints=None, window=None)
 morphogen.homogenization.frames.SpaceFrame.lattice_of(cls, kind='octet', cells=(1, 1, 1), *, size=1.0, elements=2, young=1.0, poisson=0.3, radius=0.05, shear_coefficient=None)
 morphogen.homogenization.frames.SpaceFrame.macroscopic_stiffness(self)
 morphogen.homogenization.frames.SpaceFrame.n_dofs
@@ -3811,8 +3811,9 @@ morphogen.homogenization.micromagnetics.reversal_curves(image, magnets, amplitud
 morphogen.homogenization.micromagnetics.run_hysteresis(image, materials, options=None, *, grains=None, orientations=None)
 morphogen.homogenization.micromagnetics.run_reversal_curves(image, materials, options=None, *, grains=None, orientations=None)
 morphogen.homogenization.networks.BATCH
-morphogen.homogenization.networks.FrameStiffness(stiffness, stretching, bending, torsion, affine, gram, fluctuations, mean_length, density, dimension, shear=None)
+morphogen.homogenization.networks.FrameStiffness(stiffness, stretching, bending, torsion, affine, gram, fluctuations, mean_length, density, dimension, shear=None, gap=None)
 morphogen.homogenization.networks.FrameStiffness.affinity(self, axis=0)
+morphogen.homogenization.networks.FrameStiffness.anisotropy(self)
 morphogen.homogenization.networks.FrameStiffness.by_axis(self)
 morphogen.homogenization.networks.FrameStiffness.compliance(self)
 morphogen.homogenization.networks.FrameStiffness.engineering(self)
@@ -3834,11 +3835,12 @@ morphogen.homogenization.networks.Softening.predicted_scatter(self)
 morphogen.homogenization.networks.Softening.rows(self)
 morphogen.homogenization.networks.Softening.scatter(self)
 morphogen.homogenization.networks.Softening.softening(self)
+morphogen.homogenization.networks.WINDOW_SHARE
 morphogen.homogenization.networks.beam_forces(frame, axis=0, *, strain=None)
 morphogen.homogenization.networks.fibre_scales(count, cv, law='normal', seed=None)
-morphogen.homogenization.networks.frame_stiffness(frame)
+morphogen.homogenization.networks.frame_stiffness(frame, *, share=0.8)
 morphogen.homogenization.networks.network_frame(micro, *, young=1.0, poisson=0.3, shear_coefficient=None, rigid_joints=None)
-morphogen.homogenization.networks.network_stiffness(framework, radius, *, young=1.0, poisson=0.3, dimension=3, shear_coefficient=None, rigid_joints=None)
+morphogen.homogenization.networks.network_stiffness(framework, radius, *, young=1.0, poisson=0.3, dimension=3, shear_coefficient=None, rigid_joints=None, window=None)
 morphogen.homogenization.networks.scaled_frame(frame, scale, mode='modulus')
 morphogen.homogenization.networks.softening(frame, mode='modulus', cvs=(0.1, 0.2, 0.3), *, replicas=100, law='normal', axis=0, seed=None, callback=None)
 morphogen.homogenization.networks.softening_coefficients(frame, mode='modulus', axis=0)
@@ -7643,7 +7645,7 @@ morphogen.models.aggregates.BooleanAggregates.pair_measure(self, h)
 morphogen.models.aggregates.BooleanAggregates.theory(self, domain=None)
 morphogen.models.aggregates.BooleanAggregates.theta
 morphogen.models.aggregates.CONSTRUCTIONS
-morphogen.models.aperiodic.AperiodicTiling(tiling='penrose', edge=1.0, radius=None, volume_fraction=None, node_ratio=1.0, dimension=None, layer_height=None, approximant=None, offsets=None, *, frame_stiffness=False)
+morphogen.models.aperiodic.AperiodicTiling(tiling='penrose', edge=1.0, radius=None, volume_fraction=None, node_ratio=1.0, dimension=None, layer_height=None, approximant=None, offsets=None, pattern=None, *, frame_stiffness=False)
 morphogen.models.aperiodic.AperiodicTiling.expected_count(self, domain)
 morphogen.models.aperiodic.AperiodicTiling.framework(self, domain, rng)
 morphogen.models.aperiodic.AperiodicTiling.generate(self, domain, seed=None)
@@ -7659,6 +7661,7 @@ morphogen.models.aperiodic.HAT_RULES
 morphogen.models.aperiodic.MEASURES
 morphogen.models.aperiodic.MULTIGRID
 morphogen.models.aperiodic.PATCHES
+morphogen.models.aperiodic.PATTERNS
 morphogen.models.aperiodic.PERIMETERS
 morphogen.models.aperiodic.SHARES
 morphogen.models.aperiodic.SPATIAL
@@ -8352,7 +8355,7 @@ morphogen.models.foam.OpenFoam.theta(self, domain)
 morphogen.models.foam.RSA_JAMMING_3D
 morphogen.models.foam.VORONOI_EDGE_COEFF
 morphogen.models.foam.VORONOI_VERTEX_COEFF
-morphogen.models.foam.frame_summary(framework, radius, dimension=3)
+morphogen.models.foam.frame_summary(framework, radius, dimension=3, window=None)
 morphogen.models.foam.lloyd_step(germs, size, samples, rng)
 morphogen.models.foam.periodic_delaunay(points, size)
 morphogen.models.foam.periodic_edges(germs, size)

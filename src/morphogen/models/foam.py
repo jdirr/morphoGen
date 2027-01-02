@@ -157,17 +157,18 @@ def periodic_framework(germs: np.ndarray, size: np.ndarray) -> Framework:
     return _edge_framework(points, e, label, shift, size)
 
 
-def frame_summary(framework: Framework, radius: float, dimension: int = 3) -> dict:
+def frame_summary(framework: Framework, radius: float, dimension: int = 3, window=None) -> dict:
     """The stiffness of the frame of beams of a framework (fibres of Young's modulus 1 and
     Poisson's ratio 0.3), for the summaries of the network models
     (:meth:`morphogen.homogenization.networks.FrameStiffness.summary`), with the upper
     triangles of its stiffness ``frame_C11`` ... and of its compliance ``frame_S11`` ...
     (``S = C^-1``; Voigt order 11, 22, 33, 23, 31, 12 with engineering shears, 11, 22, 12
-    per unit area in the plane; in units of the modulus of the fibres)."""
+    per unit area in the plane; in units of the modulus of the fibres). ``window``: the box
+    of a framework without a period (:mod:`morphogen.homogenization.networks`)."""
     from morphogen.homogenization.networks import network_stiffness
     from morphogen.homogenization.postprocess import matrix_entries
 
-    stiffness = network_stiffness(framework, radius, dimension=dimension)
+    stiffness = network_stiffness(framework, radius, dimension=dimension, window=window)
     out = stiffness.summary()
     out.update({f"frame_{k}": v for k, v in matrix_entries(stiffness.stiffness, "C").items()})
     out.update({f"frame_{k}": v for k, v in matrix_entries(stiffness.compliance(), "S").items()})
@@ -179,7 +180,8 @@ FRAME_STIFFNESS = (
     "Add the stiffness of the frame of beams of the fibres (Young's modulus 1, Poisson's "
     "ratio 0.3) to the summary: E, Poisson's ratio, ratio to the affine estimate, fraction "
     "of stretching energy and non-affinity under uniaxial stress, and its stiffness C_ij and "
-    "compliance S_ij (Voigt 11, 22, 33, 23, 31, 12, engineering shears)"
+    "compliance S_ij (Voigt 11, 22, 33, 23, 31, 12, engineering shears); in a plane, its "
+    "distance to isotropy too"
 )
 
 

@@ -393,7 +393,16 @@ FRAME_SCALES = ("linear", "symmetric", "log")
 def _cell_segments(frame) -> tuple[np.ndarray, np.ndarray]:
     """The beams of a periodic frame as segments in its cell: each from its first node
     (brought into the cell), cut where it leaves the cell and its pieces brought back by
-    the periods (pieces x 2 x dimension), with the beam of each piece."""
+    the periods (pieces x 2 x dimension), with the beam of each piece; the beams of a frame
+    without a period as they are, those outside its window left out."""
+    if frame.window is not None:
+        start = np.asarray(frame.nodes, dtype=float)[frame.beams[:, 0]]
+        segments = np.stack([start, start + frame.vectors()], axis=1)
+        lower, upper = frame.window
+        kept = np.flatnonzero(
+            np.any(np.all((segments > lower) & (segments < upper), axis=2), axis=1)
+        )
+        return segments[kept], kept
     lattice = np.asarray(frame.lattice, dtype=float)
     inverse = np.linalg.inv(lattice)
     reduced = np.asarray(frame.nodes, dtype=float)[frame.beams[:, 0]] @ inverse.T
@@ -423,8 +432,10 @@ def frame_figure(frame, values=None, *, scale: str = "linear", label: str = "",
     :class:`~morphogen.homogenization.frames.Frame` in its plane, a
     :class:`~morphogen.homogenization.frames.SpaceFrame` in an orthographic 3D view),
     each cut where it leaves the cell and its pieces brought back by the periods, with the
-    outline of the cell; coloured by one value per beam (``values``, the colour bar
-    titled ``label``; none: the beams alone), the strongest drawn widest and on top, on a
+    outline of the cell (of the window of a frame without a period); coloured by one value
+    per beam (``values``, the colour bar titled ``label``; none: the beams alone), the
+    strongest drawn widest and on top (without a period, the beams of no finite value left
+    out), on a
     ``scale``: ``linear`` (from zero), ``symmetric`` (about zero, as the axial forces of
     :func:`~morphogen.homogenization.networks.beam_forces`: tension red, compression blue)
     up to the 99th percentile of their magnitudes, or ``log`` (three decades below the
@@ -442,7 +453,13 @@ def frame_figure(frame, values=None, *, scale: str = "linear", label: str = "",
         order = np.arange(len(owners))
     else:
         v = np.asarray(values, dtype=float).ravel()
-        if v.shape != (len(frame.beams),) or not np.all(np.isfinite(v)):
+        if v.shape != (len(frame.beams),):
+            raise ValueError("values: one finite value per beam")
+        if frame.window is not None:  # the beams outside the means of the window left out
+            drawn = np.isfinite(v)[owners]
+            segments, owners = segments[drawn], owners[drawn]
+            v = np.where(np.isfinite(v), v, 0.0)
+        if not np.all(np.isfinite(v)) or not len(owners):
             raise ValueError("values: one finite value per beam")
         if scale == "log":
             top = float(v.max()) if np.any(v > 0) else 1.0
@@ -462,7 +479,11 @@ def frame_figure(frame, values=None, *, scale: str = "linear", label: str = "",
     corners = np.array(list(np.ndindex(*(2,) * dim)), dtype=float)
     edges = [(i, j) for i in range(len(corners)) for j in range(i + 1, len(corners))
              if np.abs(corners[i] - corners[j]).sum() == 1]  # fmt: skip
-    outline = (corners @ np.asarray(frame.lattice, dtype=float).T)[np.array(edges)]
+    if frame.window is not None:
+        lower, upper = frame.window
+        outline = (lower + corners * (upper - lower))[np.array(edges)]
+    else:
+        outline = (corners @ np.asarray(frame.lattice, dtype=float).T)[np.array(edges)]
     if dim == 3:
         from mpl_toolkits.mplot3d.art3d import Line3DCollection as Lines
 
