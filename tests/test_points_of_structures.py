@@ -214,3 +214,40 @@ def test_the_sets_of_the_files_bear_each_their_own_name(tmp_path):
     assert sorted(nodes.values()) == [1, 4, 4, 4]
 
 
+def test_a_run_gives_the_modes_of_a_part_that_nothing_holds(tmp_path, monkeypatch):
+    """Heated or not, since a temperature strains nothing without conditions; the file for CalculiX,
+    where the rigid motions come first, asks for them too. The same with a mass on the part, and no
+    buckling without a load, told when the configuration is read."""
+    from morphogen.config import ConfigError
+    from morphogen.io import cad
+    from morphogen.structures.run import load_structure_config, run_structure
+
+    part = brick_part((60.0, 10.0, 4.0), (4, 1, 1))
+    monkeypatch.setattr(cad, "read_cad", lambda *a, **k: part.body)
+    monkeypatch.setattr(cad, "mesh_cad", lambda *a, **k: part)
+    monkeypatch.setattr(cad, "shape_step", lambda path, *a, **k: path)
+    section = {"part": {"box": {"size": [60, 10, 4]}}, "unit": "millimeter", "modes": 2,
+               "material": {"young": YOUNG, "poisson": 0.3, "density": DENSITY, "expansion": 2e-5,
+                            "conductivity": 150.0, "capacity": 2.4}}  # fmt: skip
+    ends = [{"type": "temperature", "plane": {"x": side}, "value": value}
+            for side, value in (("min", 20.0), ("max", 220.0))]  # fmt: skip
+    steady = {"conditions": ends}
+    transient = {**steady, "transient": {"duration": 10, "steps": 2, "initial": 20}}
+    outputs = {"directory": str(tmp_path), "fields": [], "solvers": ["calculix"]}
+    told = []
+    for more in ({}, {"thermal": steady}, {"thermal": transient}):
+        cfg = load_structure_config({"structure": {**section, **more}, "outputs": outputs})
+        out, _ = run_structure(cfg)
+        assert out["modes"]["rigid_motions"] == 6 and len(out["modes"]["frequencies"]) == 2
+        told.append(out["modes"]["frequencies"])
+        lines = Path(out["files"]["calculix_modes"]).read_text().splitlines()
+        assert int(lines[lines.index("*FREQUENCY") + 1]) == 6 + 2
+    np.testing.assert_allclose(told[1:], [told[0]] * 2, rtol=1e-9)
+    told, carried = [], [{"type": "mass", "value": 1e-5, "at": [60, 5, 20], "plane": {"x": "max"}}]
+    for more in ({}, {"thermal": steady}, {"thermal": {**steady, "reference": 20.0}}):
+        cfg = load_structure_config({"structure": {**section, **more, "conditions": carried},
+                                     "outputs": outputs})  # fmt: skip
+        told.append(run_structure(cfg)[0]["modes"]["frequencies"])
+    np.testing.assert_allclose(told[1:], [told[0]] * 2, rtol=1e-9)
+    with pytest.raises(ConfigError, match="with the supports and the loads of the part"):
+        load_structure_config({"structure": {**section, "thermal": steady, "buckling": 2}})

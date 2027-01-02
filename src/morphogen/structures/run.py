@@ -383,7 +383,7 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
         for k, v in materials.items():
             _check_material(v, f"structure.materials.{k}")
     conditions = list(sec.get("conditions") or [])
-    thermal = _thermal_config(sec.get("thermal"), bool(conditions))
+    thermal = _thermal_config(sec.get("thermal"), _strained(conditions))
     modes = sec.get("modes")
     if modes is not None:
         if isinstance(modes, bool) or not isinstance(modes, int) or modes < 1:
@@ -392,6 +392,9 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
     if buckling is not None and (isinstance(buckling, bool) or not isinstance(buckling, int)
                                  or buckling < 1):  # fmt: skip
         raise ConfigError("structure.buckling: the number of buckling factors")
+    if buckling is not None and not conditions:
+        raise ConfigError("structure.buckling: with the supports and the loads of the part "
+                          "(structure.conditions)")  # fmt: skip
     if not conditions and thermal is None and modes is None:
         raise ConfigError("structure.conditions: the supports and loads of the part (or "
                           "thermal: the conduction of heat in it)")  # fmt: skip
@@ -498,6 +501,12 @@ def _grains_config(spec, conditions, material, materials) -> dict | None:
     else:
         resolved = None
     return {**spec, "resolved": resolved, "measure": str(spec.get("measure", "von_mises"))}
+
+
+def _strained(conditions) -> bool:
+    """Whether the conditions of a configuration hold or load its part: the masses that it
+    carries leave it free."""
+    return any(c.get("type") != "mass" if isinstance(c, dict) else True for c in conditions)
 
 
 def _thermal_config(spec, stressed: bool) -> dict | None:
@@ -672,7 +681,7 @@ def run_structure(
         summary["materials"] = [m.summary() for m in solids]
         _fill(cfg, solids, body, outdir, files, summary, say)
         return _finish(cfg, summary, files, outdir, t0)
-    stressed = heat is not None and cfg.thermal["stresses"]
+    stressed = heat is not None and cfg.thermal["stresses"] and _strained(cfg.conditions)
     grains, kind = None, StructuralProblem
     if cfg.grains is not None:
         grains, mesh = _draw_grains(cfg, mesh, materials, say)
@@ -712,8 +721,9 @@ def run_structure(
         for solver in cfg.solvers:
             if solver != "code_aster":
                 target = outdir / f"{cfg.name}_{solver}_modes.inp"
-                files[f"{solver}_modes"] = str(write_abaqus(target, problem, flavour=solver,
-                                                            modes=cfg.modes))  # fmt: skip
+                # (the rigid motions of a part that is free count among the modes of these codes)
+                files[f"{solver}_modes"] = str(write_abaqus(
+                    target, problem, flavour=solver, modes=modes.rigid + cfg.modes))  # fmt: skip
         if "calculix" in cfg.run:
             say("the natural frequencies by CalculiX")
             theirs = modes_with_calculix(modes, outdir / "calculix", name=f"{cfg.name}_modes")
