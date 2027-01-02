@@ -667,44 +667,87 @@ def _share(one, two) -> float:
 
 def _nesting(vertices, tri, shell, volume) -> tuple[np.ndarray, dict[int, int]]:
     """The depth of each shell (the shells around it) and the shell just around each one
-    of odd depth (the cavities of the solid of that shell), from their signed volumes. A shell
-    is inside a larger one when more than half of its volume is, along lines through it: the
-    facets of round bodies that touch, or hardly miss one another, cross. One that is written
-    the same way round must be wholly in it, or nearly: it is a body sunk in the other if not.
-    Of two shells that fill nearly the same space, such as a ball and its cavity, the one
-    around the other is that whose corners reach farther, since facets cut round faces short
-    but not their corners."""
+    of odd depth (the cavities of the solid of that shell), from their signed volumes (times
+    6). Lines through a shell tell how much of its volume is in a larger one: the facets of
+    round bodies that touch, or hardly miss one another, cross.
+
+    A body is in the hollow of another one when more than half of it is, be its ends in the
+    walls or through them; a cavity is in a solid, and a shell in one written the same way
+    round, when it is wholly in it, or nearly: two bodies overlap if not. What is in a cavity
+    or is a cavity is in all that is around the shell just around it. Of two shells that fill
+    nearly the same space, such as a ball and its cavity, the one around the other is that with
+    clearly more of its corners outside it, or else with the farthest ones, since facets cut
+    round faces short but not their corners."""
     ends = np.cumsum(np.bincount(shell))
     own = [slice(a, b) for a, b in zip([0, *ends[:-1]], ends, strict=True)]
     tri = tri[np.argsort(shell, kind="stable")]  # shell by shell
     lo, hi = (np.array([end(vertices[tri[o]], axis=(0, 1)) for o in own])
               for end in (np.min, np.max))  # fmt: skip
-    margin = 0.05 * (hi - lo).max(axis=1)
     size = np.abs(volume)
-    rank = np.argsort(np.argsort(size, kind="stable"))
     # the lines follow the last axis of this frame, oblique to all those of the part
     frame = np.array([[20, 9, 12], [-15, 12, 16], [0, -20, 15]]) / 25
     corners = ((vertices - vertices.mean(axis=0)) @ frame)[tri]
     low, high = corners[:, :, 0].min(axis=1), corners[:, :, 0].max(axis=1)
-    around: list[list[int]] = [[] for _ in own]
-    for k, o in enumerate(own):
-        near = np.all((lo <= lo[k] + margin[k]) & (hi >= hi[k] - margin[k]), axis=1)
-        near = np.flatnonzero(near & (rank > rank[k])).tolist()
-        lines = corners[o][:: max(1, (o.stop - o.start) // 32)].mean(axis=1)
-        crossings = {i: _crossings(lines, tri[own[i]], corners[own[i]], low[own[i]], high[own[i]])
-                     for i in ([k, *near] if near else [])}  # fmt: skip
-        for j in near:
-            share = _share(crossings[k], crossings[j])
-            inner, outer = k, j
-            if share * size[k] > 0.8 * size[j]:
-                centre = (np.minimum(lo[j], lo[k]) + np.maximum(hi[j], hi[k])) / 2
-                reach = {i: np.linalg.norm(vertices[tri[own[i]]] - centre, axis=2).max()
-                         for i in (j, k)}  # fmt: skip
-                if reach[k] > reach[j] * (1 + 1e-6):
-                    inner, outer = j, k
-            if share > (0.5 if volume[j] * volume[k] < 0 else 0.9):
-                around[inner].append(outer)
-    depth = np.array([len(a) for a in around], dtype=np.int64)
+
+    def through(lines, j):
+        return _crossings(lines, tri[own[j]], corners[own[j]], low[own[j]], high[own[j]])
+
+    def spread(k):
+        """64 triangles of a shell spread evenly over its shadow along the lines."""
+        part = np.cumsum(shadow[own[k]])
+        return own[k].start + np.minimum(np.searchsorted(part, step * part[-1]), len(part) - 1)
+
+    def beyond(j, k):
+        """How many of the corners of a shell are outside another, and how far they reach."""
+        points = corners[spread(j), 0]
+        line, height = through(points, k)
+        above = np.bincount(line[height > points[line, 2]], minlength=len(points))
+        centre = (np.minimum(lo[j], lo[k]) + np.maximum(hi[j], hi[k])) / 2
+        reach = np.linalg.norm(vertices[tri[own[j]]] - centre, axis=2).max()
+        return np.mean(above % 2 == 0), reach
+
+    # they go through points spread evenly over the shadow of a shell along them, whatever the
+    # size of its triangles: as many for a long side as for a fillet of the same width
+    along = corners[:, 1:] - corners[:, :1]
+    shadow = np.abs(along[:, 0, 0] * along[:, 1, 1] - along[:, 0, 1] * along[:, 1, 0])
+    step = (np.arange(64) + 0.5) / 64
+    at = np.outer(np.arange(64), [0.7548776662466927, 0.5698402909980532]) % 1  # (Roberts' R2)
+    at = np.where(at.sum(axis=1, keepdims=True) > 1, 1 - at, at)
+    around: list[set[int]] = [set() for _ in own]
+    depth, order = np.zeros(len(own), dtype=np.int64), np.argsort(-size, kind="stable")
+    for i, k in enumerate(order.tolist()):
+        larger = order[:i]
+        against = volume[larger] * volume[k] < 0
+        least = np.where(against, np.where(depth[larger] % 2, 0.5, 0.9), 0.95)
+        # (no more of a shell is in another than what their boxes have in common)
+        room = np.clip(np.minimum(hi[larger], hi[k]) - np.maximum(lo[larger], lo[k]), 0, None)
+        near = np.flatnonzero(6 * np.prod(room, axis=1) > least * size[k])[::-1]
+        if not len(near):
+            continue
+        t = spread(k)
+        lines = corners[t, 0] + np.einsum("ij,ijk->ik", at, along[t])
+        itself, inside, held = through(lines, k), [], set()
+        for j, limit in zip(larger[near].tolist(), least[near].tolist(), strict=True):
+            share = _share(itself, through(lines, j))
+            if share <= limit:
+                continue
+            first, part = False, share * size[k] / size[j]
+            if part > 0.5:
+                (one, far), (two, farther) = beyond(j, k), beyond(k, j)
+                clear = abs(two - one) > 0.25
+                first = two > one if clear else part > 0.8 and farther > far * (1 + 1e-6)
+            held.add(j) if first else inside.append(j)
+        # the nearest one is that with the most of them around it
+        just = max(inside, key=depth.__getitem__, default=k)
+        around[k] = {just, *around[just]} if volume[k] * volume[just] < 0 else set(inside)
+        deeper = [m for m in larger.tolist() if m in held or held & around[m]] if held else []
+        for m in deeper:
+            around[m] |= {k, *around[k]}
+        for j in held:
+            if volume[k] * volume[j] < 0:  # (not in what crosses the one around it)
+                around[j] = {m for m in around[j] if m in {k, *around[k]} or k in around[m]}
+        for m in (k, *deeper):
+            depth[m] = len(around[m])
     parent = {}
     for k in np.flatnonzero(depth % 2).tolist():
         just = [j for j in around[k] if depth[j] == depth[k] - 1]

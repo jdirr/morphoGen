@@ -23184,12 +23184,16 @@ same direction have opposite orientations, and a traversal of the graph of the f
 them consistently. A connected shell is then turned outwards when its signed volume
 $\tfrac16\sum_k a_k\cdot(b_k\times c_k)$ is negative, and the shells nested inside another
 (an odd number of shells around them) are the cavities of its solid, turned inwards of
-themselves. A shell is inside a larger one when more than half of its volume is, by the
-parity of the crossings of up to 63 lines through it: the facets of round bodies that touch,
-or nearly, cross, and none of their corners tells. Two shells written the same way round ask
-for 90 %, so that a body sunk in another is no cavity. Of two shells that fill nearly the
-same space, such as a ball and its cavity, the one around the other is that whose corners
-reach farther, since facets cut round faces short but not their corners. A triangle mesh
+themselves. The share of the volume of a shell that is in a larger one is measured along 64
+lines spread evenly over its shadow, by the parity of their crossings: the facets of round
+bodies that touch, or nearly, cross, and none of their corners tells. A body is in a hollow
+when more than half of it is, be its ends sunk in the walls or through them, as those of a
+pillar or of a shaft; it is then in all that is around this hollow. A cavity is in a solid with
+more than 90 % of it, and a shell in another written the same way round with more than 95 %, so
+that a body sunk in another is no cavity. Of two shells that fill nearly the same space, such
+as a ball and its cavity, the one around the other is that with clearly more of its corners
+outside it, or else that whose corners reach farther, since facets cut round faces short but
+not their corners. A triangle mesh
 (STL, OBJ, PLY, OFF, 3MF, 3DM) is oriented the same way, triangle by triangle; its faces are
 the pieces of its surface between its edges of dihedral angle above `angle`, split where a
 piece could not be parametrized for remeshing, each outer shell a solid with the shells

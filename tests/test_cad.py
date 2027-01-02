@@ -409,6 +409,54 @@ def test_round_bodies_of_a_mesh_file_that_hold_one_another(bodies, depths, order
     assert SurfaceMesh(vertices, turned).volume() == pytest.approx(sum(volumes), rel=1e-9)
 
 
+def _moved(surface, by) -> SurfaceMesh:
+    return SurfaceMesh(surface.vertices + np.asarray(by, float), surface.faces)
+
+
+def _can(radius, low, high, sides) -> SurfaceMesh:
+    return _turned_surface([(0, low), (radius, low), (radius, high), (0, high)], sides)
+
+
+@pytest.mark.parametrize("order", [1, -1])
+@pytest.mark.parametrize("surfaces, depths, parents", [
+    # four pillars in a closed box, sunk in its walls by 1 mm of 3
+    ([_box_surface([0, 0, 0], [60, 40, 20]), _box_surface([3, 3, 3], [57, 37, 17]),
+      *(_box_surface([x, y, 2], [x + 4, y + 4, 18]) for x in (14, 42) for y in (9, 27))],
+     [0, 1, 2, 2, 2, 2], {1: 0}),
+    # a closed housing and a closed tube through it: the bore of the tube is its own
+    ([_can(20, 0, 30, 36), _can(17, 3, 27, 36), _can(4, -1, 31, 24), _can(3, 0, 30, 24)],
+     [0, 1, 2, 3], {1: 0, 3: 2}),
+    # a rotor whose shaft goes through the walls of its housing
+    ([_can(20, 0, 30, 36), _can(17, 3, 27, 36), _turned_surface(
+        [(0, -1), (4, -1), (4, 5), (15, 5), (15, 25), (4, 25), (4, 31), (0, 31)], 24)],
+     [0, 1, 2], {1: 0}),
+    # balls on the wall of a round vessel, two of them on the middle of its flat sides
+    ([_can(20, 0, 30, 18), _can(18, 2, 28, 18),
+      *(_moved(_turned_surface(_ball(1, 8), 16), [17 * np.cos(a), 17 * np.sin(a), 15])
+        for a in np.radians([0, 50, 90, 130, 270]))], [0, 1, 2, 2, 2, 2, 2], {1: 0}),
+    # a shim of 0.02 mm on a rod, drawn with half its sides: most of it is in the rod
+    ([_can(10, 0, 20, 48), _turned_surface([(10, 4), (10.02, 4), (10.02, 16), (10, 16)], 24, True)],
+     [0, 0], {}),
+    # balls in one another, the first cavity the coarsest: it is smaller than the two after it
+    ([_turned_surface(_ball(r, n // 2), n) for r, n in
+      ((20, 48), (19.886, 12), (19.562, 20), (19.411, 48), (19.223, 36), (18.75, 12))],
+     [0, 1, 2, 3, 4, 5], {1: 0, 3: 2, 5: 4}),
+], ids=["pillars", "tube", "rotor", "balls", "shim", "nest"])  # fmt: skip
+def test_bodies_of_a_mesh_file_that_go_through_walls(surfaces, depths, parents, order):
+    """Without a hole drawn for them: a body in a hollow is no cavity of its walls, be its ends in
+    them or through them, and each cavity belongs to the body around it. The cavities are written
+    inwards, as in most files."""
+    first = np.cumsum([0, *(len(s.vertices) for s in surfaces)])
+    vertices = np.concatenate([s.vertices for s in surfaces])
+    triangles = [s.faces[::order, :: -1 if d % 2 else 1] + k
+                 for s, k, d in zip(surfaces, first, depths, strict=False)]  # fmt: skip
+    triangles = np.concatenate(triangles)
+    turned, _, depth, parent = cad._outwards(vertices, triangles, np.arange(len(triangles)))
+    assert depth.tolist() == depths and parent == parents
+    volumes = [abs(s.volume()) * (-1) ** d for s, d in zip(surfaces, depths, strict=True)]
+    assert SurfaceMesh(vertices, turned).volume() == pytest.approx(sum(volumes), rel=1e-9)
+
+
 def test_bodies_that_cross_are_refused():
     """A box inside three others that cross one another: is it a cavity, and of which?"""
     boxes = [([0, 0, 0], [12, 12, 12]), ([-1, 2, 2], [11, 11, 11]), ([3, -1, 3], [10, 13, 10]),
