@@ -42,7 +42,7 @@ def test_eigen_and_divided_differences():
         assert log_divided2(z, x, y) == pytest.approx(log_divided2(x, y, z), rel=1e-12)
 
 
-def _point(material, grad, old=None, dt=0.5):
+def _point(material, grad, old=None, dt=0.5, fails=0):
     mats = {0: material}
     table = material_table([0], mats, "elastic")
     beh = behaviour_table([0], mats, table, finite=True)
@@ -51,7 +51,7 @@ def _point(material, grad, old=None, dt=0.5):
     p, a = np.zeros((1, 9)), np.zeros((1, 9, 9))
     failed = update_points_finite(beh.kind, table.mat, beh.pmat, beh.data, grad[None], 0.0, dt,
                                   old, new, p, a, 0, 1.0)  # fmt: skip
-    assert failed == 0
+    assert failed == fails
     return p[0], a[0], new
 
 
@@ -90,6 +90,17 @@ def test_tangent_and_objectivity(material):
     p_q = _point(material, (q @ f - np.eye(3)).ravel())[0]
     p = _point(material, grads[0])[0]
     assert np.allclose(p_q.reshape(3, 3), q @ p.reshape(3, 3), atol=1e-12 * np.abs(p).max())
+
+
+def test_a_state_that_has_diverged_fails():
+    """A trial step that diverges gives stretches many orders of magnitude apart: the point
+    fails, for the step to be cut, and the divided differences do not divide by zero. Large
+    stretches pass."""
+    turn = np.linalg.qr(np.random.default_rng(1).normal(size=(3, 3)))[0]
+    for stretches, fails in (((1e-3, 1e7, 2e7), 1), ((2e-3, 2.4e4, 4e5), 1), ((0.01, 1, 100), 0)):
+        for frame in (np.eye(3), turn):
+            far = frame @ np.diag(stretches) @ frame.T
+            _point(VON_MISES, (far - np.eye(3)).ravel(), fails=fails)
 
 
 def test_hencky_tension():
