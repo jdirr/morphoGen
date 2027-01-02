@@ -100,6 +100,16 @@ from morphogen.lattices.conditions import (
     moment,
     pinned,
 )
+from morphogen.lattices.damage import (
+    DamageReport,
+    Hit,
+    Limits,
+    LoadedFrame,
+    damage_check,
+    joint_hits,
+    strut_hits,
+    support_paths,
+)
 from morphogen.lattices.decomposition import Decomposition, DecompositionResult, decompose
 from morphogen.lattices.grading import Expression, Gradient
 from morphogen.lattices.hierarchy import LatticeBeam, fractal_column, nested_lattice
@@ -122,6 +132,7 @@ from morphogen.lattices.optimization import (
 )
 from morphogen.lattices.reduced import SchurSurrogate, UnitCell, train_surrogate
 from morphogen.lattices.roughness import Roughness, rough_image, rough_stiffness
+from morphogen.lattices.sizing import SizingResult, size_struts
 from morphogen.lattices.structure import (
     LatticeStructure,
     coordinates,
@@ -138,18 +149,22 @@ __all__ = [
     "BeamModel",
     "BeamResult",
     "BucklingResult",
+    "DamageReport",
     "Decomposition",
     "DecompositionResult",
     "Expression",
     "FramePath",
     "Gradient",
     "GroundStructure",
+    "Hit",
     "Homogenized",
     "Joints",
     "LatticeBeam",
     "LatticeStructure",
     "Level",
+    "Limits",
     "Load",
+    "LoadedFrame",
     "ModeReport",
     "NodeSelection",
     "NonlinearFrame",
@@ -157,6 +172,7 @@ __all__ = [
     "RadiusOptimization",
     "Roughness",
     "SchurSurrogate",
+    "SizingResult",
     "StrutFrame",
     "ToleranceStudy",
     "TrussLayout",
@@ -172,6 +188,7 @@ __all__ = [
     "column_conditions",
     "coordinates",
     "cylindrical",
+    "damage_check",
     "decompose",
     "displacement",
     "effective_diameters",
@@ -182,6 +199,7 @@ __all__ = [
     "gravity",
     "ground_structure",
     "ground_structure_of",
+    "joint_hits",
     "joint_lengths",
     "lattice_structure",
     "least_density",
@@ -196,11 +214,14 @@ __all__ = [
     "rough_image",
     "rough_stiffness",
     "section_circles",
+    "size_struts",
     "solid_stiffness",
     "strut_angles",
     "strut_frame",
+    "strut_hits",
     "strut_image",
     "strut_measures",
+    "support_paths",
     "surface",
     "train_surrogate",
     "truss_layout",
