@@ -279,6 +279,19 @@ filament adds where it lies.
 *Research. About a minute.*
 :::
 
+:::{container} gallery-card
+```{image} _static/cases/printed_interpenetrating_energy.png
+:alt: the energy that 48 composites absorb measured against computed, and the energy of each phase of one of them along its crushing
+```
+
+**[PLA sheets filled with polyurethane, 48 composites crushed](case_printed_interpenetrating.md)** —
+the tests of Khalil et al. (2026) from cubes of each solid: the factors that matter, the stiffness
+between phases alone and phases bonded, what an interface can explain and what it cannot, and the
+energy that each phase absorbs, 20 % too high on average.
+
+*Research. About a minute.*
+:::
+
 ::::
 
 The [benchmarks](benchmarks.md) go the other way: cases with references of known
@@ -306,4 +319,5 @@ case_printed_polycarbonate
 case_printed_concrete
 case_drop_tower
 case_printed_auxetics
+case_printed_interpenetrating
 ```

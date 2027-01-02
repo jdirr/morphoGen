@@ -4,7 +4,8 @@ docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_wing_box.md,
 docs/case_alsi_foam.md, docs/case_electrodes.md, docs/case_ded_walls.md,
 docs/case_waam_walls.md, docs/case_pa12_lattices.md,
 docs/case_learned_paths.md, docs/case_printed_polycarbonate.md,
-docs/case_printed_concrete.md, docs/case_drop_tower.md, docs/case_printed_auxetics.md) stay correct:
+docs/case_printed_concrete.md, docs/case_drop_tower.md, docs/case_printed_auxetics.md,
+docs/case_printed_interpenetrating.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes, and
 come to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one. The
@@ -46,6 +47,7 @@ PRINTED_PC = DOCS / "case_printed_polycarbonate.md"
 PRINTED_CONCRETE = DOCS / "case_printed_concrete.md"
 DROP_TOWER = DOCS / "case_drop_tower.md"
 PRINTED_AUXETICS = DOCS / "case_printed_auxetics.md"
+INTERPENETRATING = DOCS / "case_printed_interpenetrating.md"
 #: The electrodes of the test of the case of the electrodes: a calendered and an uncalendered
 #: one of each material, those of its sections on the anisotropy and the resolution
 FOUR = ["1-UNCAL", "1-CAL", "6-UNCAL", "6-CAL"]
@@ -143,6 +145,11 @@ PAGES = {
         "SIZE = 0.8  # mm": "SIZE = 2.0  # mm",
         "np.linspace(0.01, 8.01, 9)": "np.linspace(0.01, 8.01, 6)",
         "np.linspace(0.01, 4.01, 6)": "np.linspace(0.01, 4.01, 4)",
+    },
+    INTERPENETRATING: {
+        '"95A", voxels=32)': '"95A", voxels=20)',
+        '"95A", voxels=12)': '"95A", voxels=8)',
+        "size=3.0, order=2": "size=3.0, order=1",
     },
 }
 #: The foam's section on its anisotropy, which reads the raw scans (12 GB, fetched only with
@@ -528,6 +535,31 @@ def test_printed_auxetics_case_snippets(tmp_path, monkeypatch):
     assert over["wide"] > 1.5
     for name in ("ratios", "rows"):
         assert (tmp_path / f"printed_auxetics_{name}.png").is_file(), name
+
+
+def test_printed_interpenetrating_case_snippets(tmp_path, monkeypatch):
+    """The printed composites of PLA and polyurethane: the measured moduli below those of bonded
+    phases, above those of the phases alone with the two harder polyurethanes only; the order of
+    the interfaces; the energies too high, less than by the rule of mixtures; one exponent."""
+    ns = _run(INTERPENETRATING, tmp_path, monkeypatch)
+    ip, column, computed, measured = (ns[k] for k in ("ip", "column", "computed", "measured"))
+    assert all(t.adjusted < 1e-3 for found in ns["effects"].values() for t in found.terms)
+    below = {}
+    for grade in ip.GRADES:
+        tests = column(measured, "modulus", grade)
+        assert np.all(tests < column(computed, "bonded", grade))
+        below[grade] = int(np.sum(tests < column(computed, "sum", grade)))
+    assert below == {"85A": 11, "95A": 1, "64D": 0}
+    bonded = np.mean(column(measured, "modulus") / column(computed, "bonded"))
+    assert bonded == pytest.approx(0.78, abs=0.01)
+    assert sum(g < 0 for g in ns["gains"]) == 7
+    held = ns["held"]
+    assert 360 < held["apart"] < held["sliding"] < held["bonded"] < 600  # (flat elements here)
+    ratio = column(computed, "energy") / column(measured, "energy")
+    assert ratio.mean() == pytest.approx(1.20, abs=0.01) and ratio.min() > 0.99
+    assert ns["curve"].energy_to(0.5) == pytest.approx(16.4, rel=0.08)
+    for name in ("moduli", "energy"):
+        assert (tmp_path / f"printed_interpenetrating_{name}.png").is_file(), name
 
 
 def test_wing_box_case_snippets(tmp_path, monkeypatch):

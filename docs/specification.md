@@ -582,6 +582,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-T15 | Parts of any shape and channels as built by powder bed fusion, by the slope of their surfaces (the offset in the plane of the layers, the sink of the melt pool, the dross, the layers and the powder): voxel images of structures, images and triangle surfaces, the section of a channel in closed form and the section to draw so that it is built round | S | Done |
 | FR-T16 | Lattices of sintered polyamide 12 against their published tests: the single cells of one shape at five sizes, 230 struts and lattices of a thousand cells, measured on the published curves; the settings of their struts as built | S | Done |
 | FR-T17 | Printed lattices against their design by X-ray tomography: the surface of a scan between its voxels, laid on the triangles that were printed (cube found, rotation, translation, uniform strain), its deviation along the normal by the slope of the surface, the build direction found from it, and the law of the surface as built fitted (an offset and a dross); the scans of seventeen lattices of 316L and 4340 steels fetched slice by slice, their measures packaged with their provenance, and the stiffness of the cells of the scans against that of the design moved by the laws | S | Done |
+| FR-T24 | Interpenetrating composites of printed polymers against their published tests: the means and scatters of 48 designs, their cells, their moduli between phases alone and phases bonded and the energy of their crushing, from cubes of each solid (`validation.printed_interpenetrating`; theory notes §476) | S | Done |
 
 ### 4.9 Kirigami sheets
 
@@ -998,6 +999,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.260 | 2027-01-02 | Imperfect interfaces in linear homogenization: springs, sliding and contact resistance between the phases of a mesh (`homogenization.Interface`; FR-H175; theory notes §473) |
 | 2.261 | 2027-01-02 | The analysis of variance of factorial designs, the comparisons of their levels and the power laws (`validation.factorial`, `morphogen anova`; FR-V11; theory notes §474) |
 | 2.262 | 2027-01-02 | The curve of a compression test and the law of its solid, the energy that each phase of a composite absorbs along a path (`homogenization.absorption`; FR-H176; theory notes §475) |
+| 2.263 | 2027-01-02 | Printed sheets of PLA filled with polyurethane against their tests (`validation.printed_interpenetrating`, a case study; FR-T24; theory notes §476) |
 
 ## 14. References
 

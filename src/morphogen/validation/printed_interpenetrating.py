@@ -23,13 +23,14 @@ plasticity that gives the mean stress and the energy of these cubes
   (:func:`~morphogen.homogenization.interaction.phase_interaction`);
 * :func:`crush`: the composite crushed to half its height, its phases bonded, with the energy that
   each absorbs;
-* :func:`campaign`: both for the 48 designs."""
+* :func:`computed`: both for the 48 designs, as morphoGen found them with :func:`campaign`."""
 
 from __future__ import annotations
 
 import csv
 import logging
 from dataclasses import dataclass
+from functools import lru_cache
 from importlib import resources
 
 import numpy as np
@@ -71,8 +72,8 @@ SURFACES = {"gyroid": "gyroid", "primitive": "schwarz_p", "diamond": "schwarz_d"
 PROPERTIES = ("modulus", "yield_stress", "mean_stress", "energy")
 #: The Poisson's ratios taken for the PLA and the polyurethanes, which were not measured
 POISSON = {"PLA": 0.36, "85A": 0.48, "95A": 0.48, "64D": 0.48}
-#: The file of the tests
-_TESTS = "printed_interpenetrating_tests.csv"
+#: The files of the tests and of the results of :func:`campaign`
+_TESTS, _COMPUTED = "printed_interpenetrating_tests.csv", "printed_interpenetrating_computed.csv"
 #: Where the centres of the voxels are in theirs (:func:`image`): not on the planes of symmetry of
 #: the surfaces, where many would be at the same distance from the sheet
 _ORIGIN = np.array([0.317, 0.541, 0.223])
@@ -188,7 +189,7 @@ def crush(topology: str, fraction: float, grade: str, *, voxels: int = 20, steps
 
 
 def campaign(designs=None, *, voxels: int = 48, crushed: int = 20, steps: int = 10) -> list[dict]:
-    """The computations, a row per design of ``designs`` (triples topology,
+    """The computations of :func:`computed`, a row per design of ``designs`` (triples topology,
     fraction, grade; all by default, about a minute each on one core): the :func:`moduli` on
     ``voxels`` voxels per edge, the mean stress and the energy of :func:`crush` on ``crushed``
     ones, and the share of the PLA in this energy."""
@@ -205,3 +206,16 @@ def campaign(designs=None, *, voxels: int = 48, crushed: int = 20, steps: int = 
                      "pla_share": path.value("W_1") / path.work()})  # fmt: skip
         log.info("%s %g %s: done", topology, fraction, grade)
     return rows
+
+
+@lru_cache(maxsize=1)
+def _computed() -> tuple[dict, ...]:
+    return tuple(_rows(_COMPUTED))
+
+
+def computed() -> list[dict]:
+    """The results of :func:`campaign` for the 48 composites, a row each as in :func:`tests`: the
+    moduli of the ``lattice``, of the ``filler``, their ``sum`` and the ``bonded`` composite (MPa),
+    the ``mean_stress`` (MPa) and the ``energy`` (MJ/m3) of its crushing, and ``pla_share``, that of
+    the PLA in this energy."""
+    return [dict(row) for row in _computed()]

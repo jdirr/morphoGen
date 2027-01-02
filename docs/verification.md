@@ -293,6 +293,13 @@ The case studies that compare are written so that each step can be checked:
   uncertainty, 3 of the 6 of 20 mm, which widen 1.5 times more than the model on the photograph
   that shows it best. The stiffness with continuous fibres is 16 % too high on average, for a path
   of the filament read on a picture of the article.
+* [PLA sheets filled with polyurethane](case_printed_interpenetrating.md): the 48 interpenetrating
+  composites of Khalil et al. (2026) from the tests of each solid alone, without a fitted number. The
+  measured moduli lie 1 to 61 % below those of perfectly bonded phases, 22 % on average, and the
+  energies absorbed to 50 % of compression are computed 0 to 67 % too high, 20 % on average. Seven
+  composites of the softest polyurethane are measured softer than their lattice without its
+  filler, which no model of the interface gives. The differences between the four surfaces are
+  followed on the moduli of two of the three polyurethanes, not on the energies.
 * [A closed-cell aluminium foam](case_alsi_foam.md): the stiffness of the cores of three
   plates of an AlSi10Mg foam computed from their scans, between platens as tested, against
   their compression tests and the paper's own computations (Schlüter et al. 2026). The

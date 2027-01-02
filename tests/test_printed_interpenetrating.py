@@ -1,5 +1,6 @@
-"""The printed composites of PLA and polyurethane: the readings of the article against what its
-text states, and the cells against its drawings."""
+"""The printed composites of PLA and polyurethane (theory notes, §476): the readings of the article
+against what its text states, the cells against its drawings, and the computations stored against
+bounds and against a computation made again."""
 
 import numpy as np
 import pytest
@@ -67,3 +68,30 @@ def test_the_cells():
             ip.lattice(*wrong)
     with pytest.raises(ValueError, match="grade"):
         ip.materials("75A")
+
+
+def test_the_results_stored():
+    """Every design, its moduli between bounds: the phases alone below the bonded composite, which
+    is between the means of Reuss and of Voigt; the energy of the PLA below the whole."""
+    rows = ip.computed()
+    assert {tuple(r[k] for k in FACTORS) for r in rows} == {
+        tuple(r[k] for k in FACTORS) for r in ip.tests()
+    }
+    for row in rows:
+        f = row["fraction"]
+        stiff, soft = (ip.SOLIDS[n].modulus[0] for n in ("PLA", row["grade"]))
+        voigt, reuss = f * stiff + (1 - f) * soft, 1.0 / (f / stiff + (1 - f) / soft)
+        assert row["sum"] == pytest.approx(row["lattice"] + row["filler"], rel=1e-3)
+        assert max(reuss, row["sum"]) < row["bonded"] < voigt
+        assert 0.2 < row["pla_share"] < 0.9
+    rows[0]["energy"] = 0.0
+    assert ip.computed()[0]["energy"] > 0.0  # (copies)
+
+
+def test_a_design_computed_again():
+    """On a coarse grid, a few per cent from the result stored."""
+    row, = ip.campaign([("gyroid", 0.4, "95A")], voxels=24, crushed=12, steps=6)  # fmt: skip
+    kept = next(r for r in ip.computed() if all(r[k] == row[k] for k in FACTORS))
+    assert set(row) == set(kept)
+    for name in ("lattice", "filler", "bonded", "mean_stress", "energy", "pla_share"):
+        assert row[name] == pytest.approx(kept[name], rel=0.08), name

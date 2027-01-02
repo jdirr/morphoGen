@@ -176,7 +176,9 @@ print(absorbed.energy_to(0.5), absorbed.plateau_stress)  # 16.7 MJ/m3, 36.7 MPa
 print(curve.value("W_1") / curve.work())  # 0.61: the share of the PLA, 41 % of the volume
 ```
 
-The phases are bonded here, and the solids do not break: a real composite absorbs less.
+The phases are bonded here, and the solids do not break: a real composite absorbs less. The case
+study of [PLA sheets filled with polyurethane](case_printed_interpenetrating.md) compares 48 of them
+with their tests.
 
 A measured curve goes through `compression_test(strain, stress)` first: it takes off the
 displacement of the machine (`compliance`) and the toe, and gives the modulus, the yield stress at

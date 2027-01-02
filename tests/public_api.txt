@@ -13458,6 +13458,7 @@ morphogen.validation.printed_interpenetrating.Solid(density, modulus, mean_stres
 morphogen.validation.printed_interpenetrating.Solid.material(self, poisson, *, plastic=False)
 morphogen.validation.printed_interpenetrating.WALLS
 morphogen.validation.printed_interpenetrating.campaign(designs=None, *, voxels=48, crushed=20, steps=10)
+morphogen.validation.printed_interpenetrating.computed()
 morphogen.validation.printed_interpenetrating.crush(topology, fraction, grade, *, voxels=20, steps=10, to=0.5)
 morphogen.validation.printed_interpenetrating.image(topology, fraction, voxels=32)
 morphogen.validation.printed_interpenetrating.lattice(topology, fraction)
