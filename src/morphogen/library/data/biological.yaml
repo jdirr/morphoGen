@@ -1,5 +1,6 @@
 # The biological materials of the library of materials of morphoGen (docs/library.md):
-# mineralized tissues (bone, teeth, shells), wood and silks, at room temperature, wet
+# mineralized tissues (bone, teeth, shells), wood, silks and plant particles bound by a
+# fungus, at room temperature, wet
 # (tissues) or at 12 % moisture content (wood). Their properties vary from one individual,
 # tree or site to the next, with age and with water: the values of the material studied
 # should replace these. Bone and wood are orthotropic in their axes 1, 2, 3, the axis 3
@@ -98,6 +99,27 @@ materials:
       wet nacre of Pinctada (Jackson et al.; dry, 70 GPa and 170 MPa; its work of fracture
       350 to 1240 J/m^2 with the span and the water); Poisson's ratio 0.3, assumed; the
       density typical of nacre. Its tablets are the aragonite of the library.
+
+  mycelium_hemp:
+    title: hemp shives bound by mycelium (Fomes fomentarius)
+    category: biological
+    description: >-
+      a light composite of hemp shives through which a fungus has grown, dried and not
+      pressed, for insulation, packaging or the cells of a printed lattice
+    aliases: [mycelium_composite, mycelium_hemp_composite]
+    young: 0.6 MPa
+    poisson: 0.2
+    density: 78 kg/m^3
+    conductivity: 0.044 W/(m K)
+    compressive_strength: 0.034 MPa
+    sources: [pohl_2022, schmidt_2023]
+    note: >-
+      the density (78.4 +- 4.5 kg/m^3), the conductivity (0.041 to 0.046 W/(m K)) and the
+      stress at 10 % strain (the middle of 0.020 to 0.047 MPa) of Schmidt et al.; a foam, it
+      has no peak: 0.07 to 0.10 MPa at 20 % strain and 0.2 MPa at 50 % (Pohl et al.). The
+      Young's modulus is deduced: Pohl et al. give that of expanded polystyrene, 2.37 MPa,
+      as 4 times that of their composites. Poisson's ratio assumed. Pressed hot into boards
+      of 5 mm, the same composite reaches 150 to 1850 MPa (Schmidt et al.).
 
   sitka_spruce:
     title: Sitka spruce (clear wood)

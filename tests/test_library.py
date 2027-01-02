@@ -627,3 +627,13 @@ def test_explicit_dynamics_and_woven_tows_from_the_library():
     tow = model.tow_material("carbon_as4", "epoxy_3501_6", units="GPa")
     s = np.linalg.inv(tow.matrix("elastic"))
     assert 1 / s[2, 2] == pytest.approx(0.7 * 225 + 0.3 * 4.2, rel=2e-3)
+
+
+def test_the_mycelium_composite():
+    """Within the ranges of its two sources, its modulus a quarter of expanded polystyrene's."""
+    material = LIBRARY["mycelium_hemp"]
+    assert material is LIBRARY["Mycelium composite"]
+    assert material.value("density") == pytest.approx(78.0)
+    assert material.value("young") == pytest.approx(2.37e6 / 4.0, rel=0.02)
+    assert 0.0411 <= material.value("conductivity") <= 0.0458
+    assert 0.020e6 <= material.value("compressive_strength") <= 0.047e6

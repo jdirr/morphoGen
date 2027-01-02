@@ -31,7 +31,7 @@ library and replace some of its values, and a user may add files of materials of
 | polymer | 10 | `abs`, `epoxy`, `epoxy_3501_6`, `pla`, `pmma`, `polycarbonate`, `polyethylene_hd`, `polypropylene`, `polystyrene`, `ptfe` |
 | elastomer | 2 | `natural_rubber`, `pdms_sylgard_184` |
 | fibre | 7 | `carbon_as4`, `carbon_t300`, `carbon_t700s`, `e_glass`, `s2_glass`, `silkworm_silk`, `spider_dragline_silk` |
-| biological | 5 | `cortical_bone`, `dentin`, `enamel`, `nacre`, `trabecular_bone_tissue` |
+| biological | 6 | `cortical_bone`, `dentin`, `enamel`, `mycelium_hemp`, `nacre`, `trabecular_bone_tissue` |
 | wood | 2 | `douglas_fir`, `sitka_spruce` |
 | fluid | 2 | `air`, `water` |
 
@@ -49,7 +49,8 @@ weathering, and its note gives the ranges. Cortical bone is orthotropic in its r
 circumferential (2) and longitudinal (3) axes, from the technical constants measured by
 Ashman et al.; the woods are orthotropic in their radial (1), tangential (2) and
 longitudinal (3) axes, at 12 % moisture (the Wood Handbook); the tissues of trabecular
-bone, dentin, enamel and nacre are isotropic, and the silks are fibres. The carbon fibres
+bone, dentin, enamel and nacre are isotropic, and the silks are fibres. A light composite of hemp
+shives bound by mycelium is there too, its modulus deduced from a comparison in its source. The carbon fibres
 are transversely isotropic about their axis, the axis 3 of their material, which the tows
 of woven textiles turn along their paths (and the aligned fibres of a unidirectional tow
 keep along its axis). The fluids carry no stress: their materials hold their transport
