@@ -692,8 +692,9 @@ class StructuralProblem:
         return np.asarray(density)[self.mesh.phase]
 
     def connection(self, condition: Condition) -> Connection:
-        """The connection of the point ``at`` of a condition to its faces."""
-        key = condition.label
+        """The connection of the point ``at`` of a condition to its faces (kept by what it joins,
+        not by the name of the condition: loads given apart from the problem may share one)."""
+        key = repr((condition.where, condition.at))
         if key not in self._connections:
             faces = self.cad.faces[condition.where.triangles(self.cad)]
             shapes, areas = face_integrals(self.mesh.nodes, faces)
