@@ -46383,9 +46383,22 @@ of realizations:
 | 80 % | 65 % | 0.60 % | 71 % | 0.62 % |
 | 95 % | 86 % | 0.25 % | 92 % | 0.38 % |
 
-The quantile is approximate: 95 % asked, 86 to 92 % obtained. `check` counts the failures of
-fresh realizations, with the interval of Clopper & Pearson (1934); `design_by_rounds` adds
-realizations about the design and fits again.
+The quantile is approximate: 95 % asked, 86 to 92 % obtained. It is also that of each point
+alone. At a point chosen beforehand the bound holds in 93 to 100 % of the sets, but the search
+goes to the point where the errors of the laws flatter a design most, and every parameter adds
+such points. Designs truly below 1 % with the margin of 95 %, on laws of the form above over
+several parameters (some 450 sets of realizations in the first column, 150 in the others):
+
+| parameters | 40 realizations | 20 per parameter | 120 | 40, then three rounds of 24 |
+|---|---|---|---|---|
+| 3 | 74 % | 88 % | 94 % | 95 % |
+| 6 | 61 % | 89 % | 89 % | 92 % |
+
+From 40 realizations over six parameters, one design in ten fails in a quarter of the parts or
+more. The rounds are worth the most: their designs cost 3 to 4 % less than those made on as many
+realizations spread over the box. `check` counts the failures of fresh realizations, with the
+interval of Clopper & Pearson (1934); `design_by_rounds` adds realizations about the design and
+fits again.
 
 **Spinodoids.** The model of Kumar et al. (2020) with half-angles $\theta_1, \theta_2,
 \theta_3$ of its cones, half solid, cubes of 5 wavelengths under kinematic conditions (§454),

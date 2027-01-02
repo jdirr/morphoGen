@@ -816,14 +816,18 @@ def design(
     samples: int = 4096,
     rounds: int = 14,
 ) -> ReliableDesign:
-    """The least ``cost`` among the parameters for which a realization of ``volume`` misses
-    the ``requirements`` with a probability below ``target`` (see the module).
+    """The least ``cost`` among the parameters for which a realization of ``volume`` (default:
+    the reference of the laws) misses the ``requirements`` with a probability below
+    ``target`` (see the module).
 
-    ``cost``: the name of a parameter (``"volume_fraction"``) or of a property, its mean, to
-    lower, or to raise with a minus sign (``"-E1"``); or a function of an array of points
-    (rows) that returns their costs. ``confidence``: see :meth:`PropertyLaws.failure`; a
-    target of 0.5 without confidence is the design on the medians. ``samples``: the Sobol
-    points of the first search; ``rounds``: the halvings of the boxes about the best."""
+    ``cost``: the name of a parameter (``"volume_fraction"``) or of a property, its mean for
+    ``volume``, to lower, or to raise with a minus sign (``"-E1"``); or a function of an array
+    of points (rows) that returns their costs. ``confidence``: see :meth:`PropertyLaws.failure`;
+    this margin is that of each point alone, and the search goes where the errors flatter most:
+    have twenty realizations per parameter, forty at least, or go on with
+    :func:`design_by_rounds`. A target of 0.5 without confidence is the design on the medians.
+    ``samples``: the Sobol points of the first search; ``rounds``: the halvings of the boxes
+    about the best."""
     if not 0.0 < target < 1.0:
         raise ValueError("target: a probability between 0 and 1")
     names, b = _bounds(laws.parameters)

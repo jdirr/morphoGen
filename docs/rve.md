@@ -122,8 +122,11 @@ print(check(part, best, need, n=100))  # fresh realizations
 
 * **The margin.** The laws come from a few realizations, and a design takes advantage of their
   errors: with `confidence=0.95` the probability is held for the errors of the laws too. In 150
-  trials from 40 realizations each, aiming at 1 %, 86 % of the designs kept it, against 31 %
-  without the margin.
+  trials over one parameter from 40 realizations each, aiming at 1 %, 86 % of the designs kept
+  it, against 31 % without the margin. More parameters leave more places where the errors
+  flatter a design: over three, 74 % of the designs kept it, and over six, 61 %. Take twenty
+  realizations per parameter (88 and 89 %), but forty at least, or three rounds about the design
+  (95 and 92 %).
 * **The check.** `check` counts the failures of fresh realizations, with their interval;
   `design_by_rounds` adds realizations about the design, and repeats. Do not go without
   them: the laws are smooth and normal, and a model may be neither everywhere.
