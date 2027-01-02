@@ -630,7 +630,7 @@ class GridStiffness:
     """The stiffness of a grid of ``shape`` (nx, ny, nz) elements whose matrices are ``element``
     (24 x 24, :func:`brick_stiffness`) times a factor of their own (:meth:`update`), with the
     components of the displacements of its nodes ``held`` (n x 3) at zero (see the module). The
-    vectors are n x 3, or n x 3 x m for m of them."""
+    vectors are n x 3, or n x 3 x m for m of them; :meth:`solve` takes one."""
 
     def __init__(self, shape, element, held):
         self.shape = tuple(int(n) for n in shape)
@@ -844,7 +844,8 @@ class GridStiffness:
 
     @without_blas_threads
     def solve(self, b, start=None, *, tolerance: float = 1e-8, maxiter: int = 1000) -> np.ndarray:
-        """``K x = b`` to a relative residual ``tolerance``, from ``start``."""
+        """``K x = b``, one vector (n x 3), to a relative residual ``tolerance``, from ``start``; a
+        warning when the round-off leaves more, an error over :data:`LOST`."""
         b = np.where(self.free, np.asarray(b, dtype=float), 0.0)
         size = float(np.linalg.norm(b))
         there = np.einsum("npp->np", self.inverses[0]) > 0.0  # (nothing moves elsewhere)
