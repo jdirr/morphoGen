@@ -38,7 +38,10 @@ sensitivities of those within about 1 % of it. The optimizer is the method of mo
 **The design** ends solid or void: the densest voxels, up to the mass allowed, or as few of them as
 the limits need; where two of them would meet by an edge alone, a hinge, one more joins them;
 those that their faces do not join to the supports are taken away; and the part is solved again
-with nothing in the void. What :attr:`SolidPartDesign.state` holds is that part.
+with nothing in the void. When the densest voxels that the mass allows do not join the loads and the
+masses to the supports, or make a part much worse than the densities, or when these do not need all
+that mass, those at least half dense are also tried, without the ones that bear the least until the
+mass is met. What :attr:`SolidPartDesign.state` holds is the better part.
 
 **The bound** (:meth:`SolidPartOptimization.bound`). Were the stiffness of a voxel proportional to
 its density, the problem would be convex, and every solid and void design on the grid, whatever
@@ -126,6 +129,15 @@ def _vibrating(x) -> tuple[np.ndarray, np.ndarray]:
     low = x < LIGHT
     mass = EMPTY + np.where(low, 6e5 * x**6 - 5e6 * x**7, x)
     return mass, np.where(low, 3.6e6 * x**5 - 3.5e7 * x**6, 1.0)
+
+
+def _least(test, low: int, high: int) -> int:
+    """The least number that passes a ``test``, between ``low``, that does not, and ``high``, that
+    does, as all those over it."""
+    while high - low > 1:
+        middle = (low + high) // 2
+        low, high = (low, middle) if test(middle) else (middle, high)
+    return high
 
 
 class _Filter:
@@ -547,7 +559,8 @@ class SolidPartOptimization:
                     self.strength.update()
                     gain = math.inf if best is None else sign * (1.0 - value / best[0])
                     if beta >= self.projection and worst <= STRESSED and gain > 0:
-                        best = (value, steps.last["functions"][0], state)
+                        place = len(history["objective"]) - 1
+                        best = (value, steps.last["functions"][0], state, place)
                         idle = 0 if gain > self.tolerance else idle
                     idle += 1
                 if best is not None and idle > PATIENCE:
@@ -563,20 +576,19 @@ class SolidPartOptimization:
             if settled and sharp and worst <= near:
                 converged = True
                 break
-            if not sharp and (settled or since >= SHARPEN):
+            if not sharp and (settled or since >= SHARPEN) and it < self.iterations:
                 beta = min(2.0 * beta, self.projection)
                 steps.sharpened(self.move * min(1.0, GENTLE / beta))
                 since = 0
-        if steps.last is not None:  # the last design kept, not the one to try after it
-            x = steps.last["functions"][0]
+        x, place = steps.last["functions"][0], -1  # the last design kept, not the one after it
         if best is not None:
-            x, state = best[1:]
-        last = history["objective"][-1] if best is None else best[0]
+            x, state, place = best[1:]
+        last = history["objective"][place]
         rho, _ = self.physical(x, beta)
         filtered, _ = self.physical(x, 0.0)
-        layout, state, level = self._finish(filtered, state)
+        layout, state, level = self._finish(filtered, rho, state, last)
         design = SolidPartDesign(self, layout, rho, filtered, level, state, history=history,
-                                 iterations=it, converged=converged, variables=x,
+                                 iterations=it, converged=converged, variables=x, place=place,
                                  time_s=time.perf_counter() - t0)  # fmt: skip
         worse = (last / design.value if self.objective == "frequency" else design.value / last) - 1
         if worse > LOST:
@@ -660,6 +672,8 @@ class SolidPartOptimization:
                         if fill.any():
                             out[place] |= fill
                             added = True
+            for a in self.symmetry:
+                out |= np.flip(out, "xyz".index(a))
             if not added:
                 break
         return out
@@ -688,36 +702,35 @@ class SolidPartOptimization:
             out.append(float(ratios.max()) - 1.0)
         return max(out)
 
-    def _finish(self, rho, state):
+    def _finish(self, rho, density, state, last: float):
         """The layout of the densest voxels (see the module), its solution, and the density from
-        which they are kept."""
+        which they are kept. ``rho``: the densities before the projection, by which the voxels are
+        ranked; ``density``: those after it, whose objective is ``last``."""
         part = self.part
-        order = np.argsort(-rho[self.free], kind="stable")
-        places = np.flatnonzero(self.free.ravel())[order]
+        rho, first = self._mirrored(rho), np.arange(part.inside.size).reshape(part.shape)
+        for a in self.symmetry:
+            first = np.minimum(first, np.flip(first, "xyz".index(a)))
+        # the densest first, mirror images one after the other, and the counts that part none
+        order = np.lexsort((first[self.free], -rho[self.free]))
+        places, first = np.flatnonzero(self.free.ravel())[order], first[self.free][order]
+        counts = np.arange(len(places) + 1)
+        counts[1:-1][first[1:] == first[:-1]] = 0
+        counts = np.maximum.accumulate(counts)
 
         def level(count: int) -> float:
+            count = counts[count]
             if not 0 < count < len(places):
                 return 0.5
             return 0.5 * float(rho.ravel()[places[count - 1]] + rho.ravel()[places[count]])
 
         def layout(count: int) -> np.ndarray:
             out = part.solid.copy().ravel()
-            out[places[:count]] = True
+            out[places[: counts[count]]] = True
             return self.joined(self.welded(out.reshape(part.shape), rho))
 
-        fixed = int(part.solid.sum())
         if self.fraction is not None:
-            allowed = int(self.fraction * part.inside.sum() * (1.0 + 1e-9))
-            low, high = 0, min(max(allowed - fixed, 0), len(places))
-            count = high
-            while low < high:  # the most voxels, welds included
-                if layout(count).sum() <= allowed:
-                    low = count
-                else:
-                    high = count - 1
-                count = (low + high + 1) // 2
-            kept = layout(low)
-            return kept, self.solved(kept, state), level(low)
+            return self._limited(layout, level, rho, density, state, last)
+        fixed = int(part.solid.sum())
         # the fewest that meet the limits
         low, high = 0, len(places)
         count = min(max(round(float(rho.sum())) - fixed, 1), high)
@@ -727,7 +740,7 @@ class SolidPartOptimization:
         while high - low > max(1, len(places) // 1000):
             kept, state, excess = self._mended(layout(count), state, rho)
             closest = min(closest, (excess, count))
-            met = excess <= 0.0 and kept.sum() < fewest  # (mending may cost more than it saves)
+            met = excess <= 0.0 and kept.sum() <= fewest  # (mending may cost more than it saves)
             if met:
                 high, best, fewest = count, kept, kept.sum()
                 count = max(count - step, (low + high) // 2) if low == 0 else (low + high) // 2
@@ -742,6 +755,78 @@ class SolidPartOptimization:
                     break
         kept = layout(high) if best is None else best
         return kept, self.solved(kept, state), level(high)
+
+    def _limited(self, layout, level, rho, density, state, last: float):
+        """The layout under a limit on the mass: the densest voxels, as many as it allows. When they
+        do not hold all that is solid, or are much worse than the densities, or when these left much
+        of the mass aside: the voxels at least half dense, or the fewest that hold it, without those
+        that bear the least, where this is better."""
+        solid, most = self.part.solid, int(self.free.sum())
+        allowed = int(self.fraction * self.part.inside.sum() * (1.0 + 1e-9))
+        count = min(allowed - int(solid.sum()), most)
+        if layout(count).sum() > allowed:  # (the welds)
+            count = max(_least(lambda n: layout(n).sum() > allowed, 0, count) - 1, 0)
+        kept, found, sign = layout(count), [], -1.0 if self.objective == "frequency" else 1.0
+
+        def rated(kept, state, count):  # its limits first, then its objective
+            value = self.value(state, float(kept.sum() / self.part.inside.sum()))
+            missed = max(self.excess(state, kept) - 1e-9, 0.0)  # (1e-9: that of ``allowed``)
+            return missed, sign * value, (kept, state, level(count))
+
+        if kept[solid].all():
+            found.append(rated(kept, self.solved(kept, state), count))
+            lost = (found[0][1] - sign * last) / last
+            if lost <= LOST and density.sum() >= 0.98 * allowed:
+                return found[0][2]
+        count = int((density[self.free] >= 0.5).sum())
+        if not layout(count)[solid].all():
+            count = _least(lambda n: layout(n)[solid].all(), count, most)
+        if not layout(count).any():  # (nothing is solid, and no voxel half dense yet)
+            return found[0][2]
+        kept, state = self._lightened(layout(count), allowed, rho, state)
+        found.append(rated(kept, self.solved(kept, state), count))
+        best = min(found, key=lambda one: one[:2])[2]
+        over = best[0].sum() / allowed - 1.0
+        if over > 0:
+            log.warning("the solid and void design passes its limit on the mass by %.1f %%: none "
+                        "of its voxels can go without parting what is solid from the supports (a "
+                        "lighter design may exist: try finer voxels, or another filter_radius)",
+                        100.0 * over)  # fmt: skip
+        return best
+
+    def _lightened(self, kept, allowed: int, rho, state):
+        """A layout without the voxels that bear the least, until ``allowed`` at the most are left
+        or the others hold what is solid, and its solution."""
+        state, movable = self.solved(kept, state, 1e-6), ~self.part.solid
+        step = max(1, int(kept.sum() - allowed) // 10)
+        while kept.sum() > allowed and (kept & movable).any():
+            places = np.flatnonzero(kept & movable)
+            places = places[np.argsort(self._worth(state).ravel()[places], kind="stable")]
+            taken = min(step, int(kept.sum()) - allowed)
+            while taken:
+                gone = np.zeros(kept.shape, dtype=bool)
+                gone.ravel()[places[:taken]] = True
+                for a in self.symmetry:
+                    gone |= np.flip(gone, "xyz".index(a))
+                fewer = self.joined(self.welded(kept & ~gone, rho))
+                if fewer[self.part.solid].all() and fewer.sum() < kept.sum():
+                    kept, state = fewer, self.solved(fewer, state, 1e-6)
+                    break
+                if taken == 1:  # (it is needed)
+                    movable &= ~gone
+                taken //= 2
+        return kept, state
+
+    def _worth(self, state) -> np.ndarray:
+        """What the objective loses without each of the voxels of a part solved, about."""
+        if self.objective == "frequency":
+            near = state.frequencies <= (1.0 + CLOSE) * state.frequencies[0]
+            stiff, heavy = self._mode_energies(state)
+            worth = (stiff - heavy * (2.0 * np.pi * state.frequencies) ** 2)[:, near].sum(axis=1)
+        else:
+            ones = np.ones(self.part.inside.size)
+            worth = -self.weights @ self.compliance_gradients(state, ones, ones)
+        return self._mirrored(worth.reshape(self.part.shape))
 
     def _mended(self, kept, state, rho):
         """A layout with voxels added around those whose stresses pass their limits, until none
@@ -928,11 +1013,12 @@ class SolidPartOptimization:
 @dataclass
 class SolidPartDesign:
     """A design of :class:`SolidPartOptimization`: the ``layout`` of the part (a mask of its
-    voxels), solved in ``state``; the ``density`` of the last iteration, before it was made
-    solid or void, that ``filtered`` before the projection, and the ``level`` of the latter from
-    which the voxels are kept; the ``history`` of the iterations (the objective, the share of
-    material, the compliance, the first frequency, the largest stress over its limit, the worst of
-    the limits, the largest step and the sharpness of the projection)."""
+    voxels), solved in ``state``; the ``density`` before it was made solid or void, that
+    ``filtered`` before the projection, and the ``level`` of the latter from which the voxels are
+    kept, before those that bear the least are taken away; the ``history`` of the iterations (the
+    objective, the share of material, the compliance, the first frequency, the largest stress over
+    its limit, the worst of the limits, the largest step and the sharpness of the projection): its
+    values at ``place`` are those of the density."""
 
     optimization: SolidPartOptimization = field(repr=False)
     layout: np.ndarray = field(repr=False)
@@ -948,6 +1034,7 @@ class SolidPartDesign:
     variables: np.ndarray | None = field(default=None, repr=False)
     #: What no design can do better than (:meth:`certify`)
     bound: SolidPartBound | None = None
+    place: int = -1
 
     @property
     def part(self) -> SolidPart:
@@ -1041,9 +1128,10 @@ class SolidPartDesign:
             "stresses": self.stresses,
             "excess": self.excess,
             "joins": self.joins,
-            "before_projection": {k: self.history[k][-1] for k in
-                                  ("objective", "fraction", "compliance", "frequency", "excess")},
         }  # fmt: skip
+        if self.history:  # (walls drawn and not optimized again have none)
+            keys = ("objective", "fraction", "compliance", "frequency", "excess")
+            out["before_projection"] = {k: self.history[k][self.place] for k in keys}
         if self.bound is not None:
             out["bound"] = {"value": self.bound.value, "possible": self.bound.possible,
                             "relaxed": self.bound.relaxed, "gap": self.bound.gap,

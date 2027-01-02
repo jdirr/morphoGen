@@ -45720,9 +45720,21 @@ layout elsewhere is not seen, and the bound below, which covers every design of 
 **Solid and void.** The densest voxels are kept, as few as the limits need or as many as the mass
 allows. Two of them that would meet by an edge alone, a hinge, are joined by a third. A piece that
 its supports leave a rigid motion is removed. The part is solved again with nothing in the void, and
-it is this part whose mass, compliance and frequencies are reported. Voxels of the box that nothing
-joins to the supports, such as a pocket that an obstacle cuts off, are left out from the start: free
-to move, they would have modes of no frequency.
+it is this part whose mass, compliance and frequencies are reported.
+
+Under a limit on the mass the densest voxels may leave the load, or the mass that the part carries, out
+of reach: a member one voxel wide has a density of about a half everywhere, and a threshold cuts it.
+They may also be a much worse part than the densities, and a mass that these do not need would be
+filled with voxels almost empty. In the three cases a second part is made of the voxels at least
+half dense, or of the densest ones that join everything. Those that bear the least are then taken from
+it, a few at a time, by what the objective loses without each of them: $u^T K_e u$ for a compliance
+and $\varphi^T(K_e - \lambda M_e)\varphi$ for a frequency. This ends when the mass is met, or when none
+can go without leaving a load aside, which a warning tells. The better of the two parts is kept. Of 24
+plain cantilevers (12 to 24 voxels long, 4 to 8 high and one thick, 30 % or 50 % of the box, a force on
+their whole end), 19 ended without their load by the threshold alone.
+
+Voxels of the box that nothing joins to the supports, such as a pocket that an obstacle cuts off, are
+left out from the start: free to move, they would have modes of no frequency.
 
 **The bound.** Let the stiffness of a voxel be proportional to its density, $K(x) = \sum x_e K_e$.
 Every solid and void part on the grid is still one of those allowed, but the problem is now convex.
@@ -45780,8 +45792,8 @@ screw, which leaves its fillet around the seat.
 | Design | Value | Bound | Distance |
 |---|---|---|---|
 | Half of a beam on two supports, half of it solid, 30 × 10 voxels, $R = 1.5$ voxels | 162.4 | 137.5 | 18 % |
-| The same on 60 × 20 voxels, $R = 1.5$ | 178.2 | 151.1 | 18 % |
-| The same, $R = 3$ | 174.6 | 151.1 | 16 % |
+| The same on 60 × 20 voxels, $R = 1.5$ | 179.6 | 150.4 | 19 % |
+| The same, $R = 3$ | 174.5 | 150.4 | 16 % |
 | The bracket of `optimize_bracket`, lightest above 500 Hz | 12.81 g | 11.64 g | 10 % |
 
 The compliances are in units of $F^2/(E\,h)$, $h$ the thickness. The radius of 3 voxels does better
@@ -45797,8 +45809,9 @@ check.
 * The stresses are limited only when it is asked for (§448). The check of the smooth body gives them.
 * What holds the part and what it carries needs three or four voxels across, bores first. Held by
   bores two voxels high, a full block had twice the frequency of its smooth body.
-* On a grid of a dozen voxels a threshold may be far from the best layout. The run warns when the
-  design lost more than 10 % of its value in becoming solid and void.
+* On a grid of a dozen voxels a threshold may be far from the best layout, and when the mass allowed
+  leaves less than one voxel to each member there is no good one. The run warns when the design lost
+  more than 10 % of its value in becoming solid and void.
 * Nothing is said of how the part is made: no direction of a tool, no overhang, no buckling.
 
 **Checked** (`tests/test_solid_parts.py`):
@@ -45814,6 +45827,9 @@ check.
   and the least masses under a limit of each; a frequency that the full box does not reach is proved
   impossible;
 * the hinges filled, the loose pieces removed, and a beam cut by a void wall against the shorter beam;
+* beams whose load or whose carried mass the densest voxels do not reach: joined, within their mass; a
+  branch that bears nothing, the first to go; a mass that the best design does not need, left aside;
+* the two sides of a symmetric design, voxel by voxel; the density returned, that of the values told;
 * the body of a full block with a bore: the area of the cylinder within 2 %, the mass within 0.5 %;
   its CAD body: the bore, the seat and the planes within 0.1 %, one solid;
 * the products and the sweeps of the finest level against those of its stored matrix, on threads and

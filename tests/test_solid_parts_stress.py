@@ -9,6 +9,7 @@ import pytest
 
 from morphogen.cli import main
 from morphogen.config import ConfigError
+from morphogen.optimization.solid_parts import optimizer
 from morphogen.optimization.solid_parts.optimizer import SolidPartOptimization
 from morphogen.optimization.solid_parts.part import SolidPart
 from morphogen.optimization.solid_parts.run import build_solid_part_design, load_solid_part_config
@@ -93,6 +94,19 @@ def test_a_beam_as_light_as_its_yield_allows():
     assert o.strength.limits[0] == pytest.approx(lowered)
     assert after.stresses["down"] <= lowered * (1 + 1e-9) and after.mass > design.mass
     assert after.excess < -0.05  # against what is allowed
+
+
+def test_the_best_design_under_a_stress_is_told_with_its_own_values(monkeypatch):
+    # the iterations go on without a better one, and end
+    monkeypatch.setattr(optimizer, "PATIENCE", 5)
+    o = SolidPartOptimization(beam((15, 5, 1)), "mass", limits={"stress": 250.0}, projection=4.0,
+                              filter_radius=0.4, iterations=150, apart=0.3,
+                              tolerance=1e-7)  # fmt: skip
+    design = o.run()
+    told, last = design.summary()["before_projection"], design.history["fraction"][-1]
+    assert design.converged and told["fraction"] != last
+    share = design.density.sum() / o.part.inside.sum()
+    assert share == pytest.approx(told["fraction"], rel=1e-9) != last
 
 
 def test_a_case_without_a_load_changes_nothing():

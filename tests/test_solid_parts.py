@@ -592,6 +592,183 @@ def test_welds_fill_the_corners_and_loose_voxels_go():
     assert not kept[2, 1, 0] and kept[0, 5, 0] and kept[7, 0, 0]
 
 
+def held_box(shape, *ends, **options):
+    """A beam of voxels of 1, held at its first end."""
+    return SolidPart(shape, shape, [{"type": "fixed", "plane": {"x": "min"}}, *ends],
+                     young=1000.0, poisson=0.3, density=1e-3, **options)  # fmt: skip
+
+
+PUSH = {"type": "force", "plane": {"x": "max"}, "value": [0, -1.0, 0]}
+WEIGHT = {"type": "gravity", "value": [0, -9.81, 0]}
+
+
+@pytest.mark.parametrize("objective, shape, fraction", [
+    ("compliance", (12, 5, 1), 0.5),
+    ("compliance", (16, 6, 1), 0.5),
+    ("frequency", (12, 6, 2), 0.3),
+])  # fmt: skip
+def test_a_design_within_its_mass_holds_its_loads_and_what_it_carries(objective, shape, fraction):
+    # the densest voxels that the mass allows do not reach the end of these beams
+    end = PUSH
+    if objective == "frequency":
+        end = {"type": "mass", "plane": {"x": "max"}, "value": 1e-3 * np.prod(shape),
+               "at": [shape[0], shape[1] / 2, shape[2] / 2]}  # fmt: skip
+    part = held_box(shape, end)
+    o = SolidPartOptimization(part, objective, limits={"volume_fraction": fraction},
+                              iterations=30)  # fmt: skip
+    design = o.run()
+    assert design.joins and design.excess <= 1e-9
+    if objective == "frequency":  # no part without these voxels, whose mass the modes would miss
+        assert design.value < 1.5 * design.history["objective"][-1]
+
+
+def test_the_voxels_that_bear_the_least_go_first():
+    o = SolidPartOptimization(held_box((12, 6, 1), PUSH), limits={"volume_fraction": 0.5})
+    frame = np.zeros((12, 6, 1), dtype=bool)
+    frame[:, 0] = frame[:, -1] = frame[-1] = frame[4] = frame[9, 1] = True
+    branch = np.zeros_like(frame)
+    branch[7:10, 2] = True  # it ends in the void, and bears nothing
+    rho, n = (frame | branch).astype(float), int(frame.sum())
+    state = o.solved(frame | branch)
+    kept, after = o._lightened(frame | branch, n, rho, state)
+    assert np.array_equal(kept, frame)
+    assert after.compliances[0] == pytest.approx(state.compliances[0], rel=1e-3)
+    # when fewer are allowed than can hold the end: none of those left can go
+    kept, _ = o._lightened(frame, 5, rho, state)
+    assert kept[o.part.solid].all() and np.array_equal(o.joined(kept), kept)
+    for place in np.flatnonzero(kept & ~o.part.solid):
+        fewer = kept.copy()
+        fewer.ravel()[place] = False
+        assert not o.joined(fewer)[o.part.solid].all()
+
+
+def densest(o, design, count):
+    """The layout of that many of the densest voxels, beside those of the zones and the loads."""
+    layout = o.part.solid.copy()
+    rho = np.where(o.free, design.filtered, -1.0).ravel()
+    layout.ravel()[np.argsort(-rho, kind="stable")[:count]] = True
+    return o.joined(o.welded(layout, design.filtered))
+
+
+@pytest.mark.parametrize("objective, shape, top, mass, iterations, least", [
+    ("compliance", (10, 5, 1), [[10, 3, 0], [10, 5, 1]], 0.035, 30, 1.2),  # they make a poor part
+    ("frequency", (10, 4, 1), [[10, 2, 0], [10, 4, 1]], 0.032, 30, 1.05),  # not all are needed
+    ("compliance", (16, 6, 1), [[14, 6, 0], [16, 6, 1]], 0.043, 15, 1.0),  # the best one
+])  # fmt: skip
+def test_the_better_of_two_parts_is_kept(objective, shape, top, mass, iterations, least):
+    # the densest voxels, as many as the mass allows (a whole number of them, but for the rounding
+    # of the last one), against those at least half dense
+    end = {"type": "force", "box": top, "value": [0, -1.0, 0]}
+    if objective == "frequency":
+        end = {"type": "mass", "box": top, "value": 4e-6, "at": [shape[0], shape[1] / 2, 0.5]}
+    part = held_box(shape, end)
+    o = SolidPartOptimization(part, objective, limits={"mass": mass}, modes=3,
+                              iterations=iterations)  # fmt: skip
+    design = o.run()
+    allowed = round(mass / (part.density * part.voxel))
+    count = allowed - int(part.solid.sum())
+    while (first := densest(o, design, count)).sum() > allowed:  # (the welds)
+        count -= 1
+    assert first[part.solid].all()
+    ratio = design.value / o.value(o.solved(first), 1.0)
+    assert (ratio if objective == "frequency" else 1.0 / ratio) >= least * (1 - 1e-9)
+    assert design.joins and design.excess <= 1e-9
+
+
+def test_the_welds_of_the_solid_zones_alone_pass_the_mass_allowed():
+    zones = [{"type": "solid", "box": [[0, 0, 0], [4, 1, 1]]},
+             {"type": "solid", "box": [[4, 1, 0], [8, 2, 1]]}]  # fmt: skip
+    push = {**PUSH, "box": [[8, 1, 0], [8, 2, 1]]}
+    del push["plane"]
+    o = SolidPartOptimization(held_box((8, 4, 1), push, zones=zones), iterations=5,
+                              limits={"volume_fraction": 8.5 / 32})  # fmt: skip
+    design = o.run()
+    assert design.layout.sum() == 9 and design.joins  # the two zones, and the voxel between them
+
+
+def test_a_part_without_a_voxel_half_dense_yet():
+    o = SolidPartOptimization(held_box((12, 6, 1)), "frequency", limits={"volume_fraction": 0.3},
+                              iterations=3, modes=2)  # fmt: skip
+    design = o.run()
+    assert not np.any(design.density >= 0.5) and not o.part.solid.any()
+    assert design.layout.any() and design.excess <= 1e-9 and design.value > 0
+
+
+@pytest.mark.parametrize("objective", ["compliance", "frequency"])
+def test_the_worth_of_a_voxel_is_what_the_objective_loses_with_it(objective):
+    # a bar of square section, whose first two modes have one frequency
+    end = {"type": "mass", "plane": {"x": "max"}, "value": 0.05, "at": [6, 1.5, 1.5]}
+    part = held_box((6, 3, 3), PUSH if objective == "compliance" else end)
+    o = SolidPartOptimization(part, objective, limits={"volume_fraction": 0.5}, modes=2)
+    state, h = o.solved(part.inside), 1e-4
+    worth = o._worth(state)
+    for place in ((1, 0, 2), (4, 1, 0), (5, 1, 1)):
+        less = np.ones(part.shape)
+        less[place] -= h
+        after = part.solve(less.ravel(), less.ravel(), modes=o.modes if o.vibrates else 0,
+                           tolerance=1e-12, mode_tolerance=1e-12)  # fmt: skip
+        if objective == "compliance":
+            lost = after.compliances[0] - state.compliances[0]
+        else:
+            lost = (2 * np.pi) ** 2 * np.sum(state.frequencies**2 - after.frequencies**2)
+        assert worth[place] == pytest.approx(lost / h, rel=5e-3, abs=1e-4 * np.abs(worth).max())
+
+
+def test_a_mass_that_the_design_does_not_need_is_left_aside():
+    part = held_box((12, 4, 1))
+    o = SolidPartOptimization(part, "frequency", limits={"volume_fraction": 0.9}, iterations=30,
+                              modes=2)  # fmt: skip
+    design = o.run()
+    assert design.fraction < 0.5  # (the more at its end, the lower its frequency)
+    assert design.value > design.history["objective"][-1]
+
+
+def test_a_symmetric_design_is_the_same_on_both_sides():
+    push = {"type": "force", "plane": {"x": "max"}, "value": [-1.0, 0, 0], "at": [10, 3, 2.5]}
+    part = held_box((10, 6, 5), push, {**push, "value": [0, 0, -1.0]})
+    o = SolidPartOptimization(part, limits={"volume_fraction": 0.45}, symmetry="yz", iterations=25)
+    design = o.run()
+    assert design.joins and design.excess <= 1e-9
+    # nor do the welds choose a side, where the densities are the same
+    bars = np.zeros(part.shape, dtype=bool)
+    bars[:, 1, 1] = bars[:, 2, 2] = True  # (they meet by an edge)
+    bars |= np.flip(bars, 1)
+    bars |= np.flip(bars, 2)
+    welded = o.welded(bars, np.full(part.shape, 0.5))
+    assert welded.sum() > bars.sum()
+    for axis in (1, 2):
+        assert np.array_equal(design.layout, np.flip(design.layout, axis))
+        assert np.array_equal(welded, np.flip(welded, axis))
+
+
+def test_the_lightest_symmetric_part_has_the_fewest_of_its_densest_voxels():
+    # mirror images go together, so that some counts of voxels give the same part
+    push = {"type": "force", "box": [[8, 1, 1], [8, 3, 3]], "value": [0, -1.0, 0]}
+    part = held_box((8, 4, 4), push)
+    cap = 2.5 * part.solve(part.inside, part.inside).compliances[0]
+    o = SolidPartOptimization(part, "mass", limits={"compliance": cap}, symmetry="yz",
+                              iterations=30)  # fmt: skip
+    design = o.run()
+    rho, counts = o._mirrored(design.filtered), []
+    for level in np.unique(rho[o.free]):
+        kept = o.joined(o.welded(part.solid | (o.free & (rho >= level)), rho))
+        if kept[part.solid].all() and o.excess(o.solved(kept), kept) <= 0.0:
+            counts.append(int(kept.sum()))
+    assert design.layout.sum() == min(counts) and design.excess <= 0.0
+    assert not np.any(rho[o.free] == design.level)  # it falls between two groups of them
+
+
+def test_the_density_returned_is_that_of_the_values_told():
+    # the iterations end where the projection would become sharper
+    o = SolidPartOptimization(half_beam((12, 4, 1)), limits={"volume_fraction": 0.5},
+                              iterations=optimizer.SHARPEN)  # fmt: skip
+    design = o.run()
+    told = design.summary()["before_projection"]
+    assert told["objective"] == design.history["objective"][-1]
+    assert o.analyse(design.density)[0].compliances[0] == pytest.approx(told["objective"], rel=1e-5)
+    assert design.density.sum() / o.part.inside.sum() == pytest.approx(told["fraction"])
+
+
 @pytest.mark.parametrize("objective, limits, options, message", [
     ("weight", {}, {}, "objective"),
     ("compliance", {}, {}, "volume_fraction"),
