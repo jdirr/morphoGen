@@ -124,3 +124,19 @@ def test_the_modes_of_slender_parts_that_carry_a_mass(size, cells, weight):
     assert found.info["iterations"] < 15
 
 
+def test_the_error_told_by_the_solver_cg():
+    """``cg`` has no preconditioner good enough for the error of a mode: another one serves, also
+    where the solver of the static analysis is handed over."""
+    part = brick_part((1.0, 1.5, 24.0), (1, 1, 12))
+    problem = StructuralProblem(part, ALUMINIUM, [fixed(FOOT), force(END, [0, 0, -1.0])])
+    free = np.flatnonzero(np.isnan(problem.prescribed()[0]))
+    handed = problem._solver(problem.stiffness()[free][:, free], free, "cg", 1e-9)
+    modes = natural_modes(problem, 2, solver="direct").frequencies
+    factors = buckling_factors(problem, 1, solver="direct").factors
+    for given in ({"solver": "cg"}, {"factor": handed}, {"solver": "cg", "factor": handed}):
+        found = natural_modes(problem, 2, **given).frequencies
+        np.testing.assert_allclose(found, modes, rtol=1e-6)
+        found = buckling_factors(problem, 1, **given).factors
+        np.testing.assert_allclose(found, factors, rtol=1e-6)
+
+

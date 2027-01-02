@@ -91,13 +91,15 @@ def natural_modes(problem, count: int = 6, *, solver: str = "auto",
     """The ``count`` lowest natural modes (:class:`Modes`; see the module) of a
     :class:`~morphogen.structures.problem.StructuralProblem`, whose materials have a
     density: ``solver`` the preconditioner (``direct``: the factorization of the stiffness;
-    ``amg``, ``cg``; ``auto``: by the number of unknowns), ``tolerance`` the relative error of
+    ``amg``; ``auto``, and ``cg``, whose own is too poor here: by the number of unknowns),
+    ``tolerance`` the relative error of
     the squares of the frequencies, ``start`` shapes to start from (m x n x 3), ``factor`` the
     :class:`~morphogen.homogenization.solvers.LinearSolver` of the stiffness of a part that
     its supports hold, where a static analysis has made it."""
     from morphogen.structures.problem import mass_matrix, rigid_modes
 
     t0 = time.perf_counter()
+    solver = "auto" if solver == "cg" else solver
     mesh, n = problem.mesh, problem.mesh.n_nodes
     values, _ = problem.prescribed()
     free = np.flatnonzero(np.isnan(values))
@@ -130,7 +132,7 @@ def natural_modes(problem, count: int = 6, *, solver: str = "auto",
         body = sp.kron(scalar, sp.identity(3), format="csr")[free][:, free]
         shift = SHIFT * float(np.median(k.diagonal()) / np.median(body.diagonal()))
         shifted = (k + shift * body).tocsr()
-    if factor is None or null.shape[1]:
+    if factor is None or factor.method == "cg" or null.shape[1]:
         factor = problem._solver(shifted, free, solver, tolerance)
     first = None if start is None else np.asarray(start).reshape(len(start), -1)[:, free].T
     squares, x, info = lowest_modes(k, lambda x: product(expand(x))[free], count,

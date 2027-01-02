@@ -229,13 +229,15 @@ def buckling_factors(problem, count: int = 4, *, loads=None, solver: str = "auto
     loads of a :class:`~morphogen.structures.problem.StructuralProblem`, held by its supports.
     ``loads``: conditions in the place of its own loads (its supports, its prescribed
     displacements and the masses that it carries stay; its temperature does not act); ``solver``:
-    ``direct``, ``amg``, ``cg`` or ``auto``; ``tolerance``: the relative error of the factors;
+    ``direct``, ``amg`` or ``auto`` (that of ``cg`` is too poor here: ``auto`` in its place);
+    ``tolerance``: the relative error of the factors;
     ``turning``: the forces at points turn with the faces that bear them; ``factor``: the
     :class:`~morphogen.homogenization.solvers.LinearSolver` of the stiffness of the part, where
     another analysis has made it."""
     from morphogen.structures.conditions import NO_LOADS
 
     t0 = time.perf_counter()
+    solver = "auto" if solver == "cg" else solver
     mesh, n = problem.mesh, problem.mesh.n_nodes
     own = loads is None
     loads = [c for c in (problem.conditions if own else loads) if not (own and c.kind in NO_LOADS)]
@@ -261,7 +263,7 @@ def buckling_factors(problem, count: int = 4, *, loads=None, solver: str = "auto
     if not np.any(f):
         raise ValueError("buckling: a load, a prescribed displacement or a temperature")
     k = k[:, free].tocsr()
-    if factor is None:
+    if factor is None or factor.method == "cg":
         factor = problem._solver(k, free, solver, 1e-10)
     u = np.where(held, values, 0.0)
     u[free] = factor.solve(f)[0]
