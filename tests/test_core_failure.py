@@ -158,3 +158,8 @@ def test_plot_of_a_map(tmp_path):
     ax.figure.savefig(tmp_path / "map.png")
     assert (tmp_path / "map.png").stat().st_size > 5000
     m.plot(among=("crushing",))
+    # a mechanism that is first in two places has its name in each
+    split = failure_map(lambda x, y: {"yield": abs(x - 0.5) + 1.0, "buckling": 1.25 * y},
+                        np.linspace(0.0, 1.0, 9), np.array([0.99, 1.0, 1.01]))  # fmt: skip
+    texts = [t.get_text() for t in split.plot().texts]
+    assert texts.count("buckling") == 2 and texts.count("yield") == 1

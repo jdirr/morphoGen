@@ -14,12 +14,12 @@ sizes, such as the thickness of the walls and the diameter of their holes (theor
 *From the shells.* :func:`core_mechanisms` reads them in a :class:`~morphogen.lattices.cores.
 WallCell`: in its linear state, walls straight, a few tenths of a second for a core; or along its
 path beyond buckling, where the bent walls fail sooner, a few seconds. Walls that buckle in shear
-need some 14 elements across them for 3 %, in compression 7 for 5 %.
+need some 14 elements across them for 5 %, in compression 7 for 7 %.
 
-*In closed form.* :func:`honeycomb_mechanisms` for a honeycomb of ribbons, about a tenth of
-a second: the walls as panels clamped in the faces and supported along their joints, the shear
-flows that balance at the joints, the strength of the laminate with its hole by Whitney and
-Nuismer.
+*In closed form.* :func:`honeycomb_mechanisms` for a honeycomb of ribbons, in a few tenths of a
+second, and milliseconds for each other diameter of the holes: the walls as panels clamped in the
+faces and supported along their joints, the shear flows that balance at the joints, the strength
+of the laminate with its hole by Whitney and Nuismer.
 
 *Maps.* :func:`failure_map` computes the mechanisms over two sizes; a :class:`FailureMap` tells
 which is first where, at which stress, and where two of them are equal, the corner of a design
@@ -115,7 +115,8 @@ def honeycomb_mechanisms(cell_size: float, height: float, laminate, component: s
     The walls buckle as panels whose ``edges`` are ``CSCS``: clamped in the faces, supported along
     the joints; they are free to widen as they shorten (the joints hold some of it back in the
     shells of :func:`core_mechanisms`) and their shear flows are uniform (the faces make them
-    uneven). ``hole``: the diameter of a hole in the inclined walls, whose stress counts at the
+    uneven); their buckling does not see the holes, which lower it where they are large (§487).
+    ``hole``: the diameter of a hole in the inclined walls, whose stress counts at the
     characteristic ``distance`` (``method``: see :class:`~morphogen.laminates.holes.
     HoledPlate`). ``strength``: that of a wall without holes, over its thickness, as tested
     (compression or shear); None: the first break of the fibres of its plies."""
@@ -302,9 +303,9 @@ class FailureMap:
                         alpha=0.35)  # fmt: skip
             if (lead < 0).any():
                 ax.contour(fx, fy, lead, levels=[0.0], colors="white", linewidths=2.0)
-            place = _inside(lead > 0)
-            ax.text(fx[place[1]], fy[place[0]], name, ha="center", va="center", color=ink,
-                    fontsize=9, fontweight="bold", path_effects=halo, zorder=5)  # fmt: skip
+            for j, i in _inside(lead > 0):
+                ax.text(fx[i], fy[j], name, ha="center", va="center", color=ink, fontsize=9,
+                        fontweight="bold", path_effects=halo, zorder=5)  # fmt: skip
         lines = ax.contour(fx, fy, np.exp(fine.min(axis=0)), levels=levels, colors=grey,
                            linewidths=0.8)  # fmt: skip
         suffix = f" {unit}" if unit else ""
@@ -319,13 +320,20 @@ def _bilinear(x, y, z, fx, fy) -> np.ndarray:
     return np.array([np.interp(fy, y, column) for column in rows.T]).T
 
 
-def _inside(mask: np.ndarray) -> tuple[int, int]:
-    """The point of a region farthest from its border."""
-    from scipy.ndimage import distance_transform_edt
+def _inside(mask: np.ndarray, least: float = 0.02) -> list[tuple[int, int]]:
+    """For each connected region of a mask, the point farthest from its border; regions below a
+    share ``least`` of the whole are left out, unless none is larger."""
+    from scipy.ndimage import distance_transform_edt, label
 
+    regions, count = label(mask)
+    sizes = np.bincount(regions.ravel(), minlength=count + 1)[1:]
+    large = np.flatnonzero(sizes >= min(least * mask.size, sizes.max())) + 1
     depth = distance_transform_edt(np.pad(mask, 1))[1:-1, 1:-1]
-    j, i = np.unravel_index(int(np.argmax(depth)), depth.shape)
-    return int(j), int(i)
+    out = []
+    for k in large:
+        j, i = np.unravel_index(int(np.argmax(np.where(regions == k, depth, -1.0))), depth.shape)
+        out.append((int(j), int(i)))
+    return out
 
 
 def failure_map(make: Callable, x, y, *, names=("x", "y")) -> FailureMap:

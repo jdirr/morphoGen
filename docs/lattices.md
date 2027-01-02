@@ -10,9 +10,10 @@ and its Schur complement given by a reduced model; the radii are optimized with 
 gradients. The struts can be made rough, or drawn as powder bed fusion builds them, angle
 by angle, with the diameter they bear with, and every cell can be checked against its
 solid. The layouts of trusses, the lightest that carry given loads or macroscopic
-stresses, come from linear programming on ground structures (section 11).
+stresses, come from linear programming on ground structures (section 11). Cores whose cells have
+walls in place of struts, such as honeycombs, are in section 13.
 
-The formulas are in the [theory notes](theory.md) (§209 to §212, §218, §226, §343, §461), the
+The formulas are in the [theory notes](theory.md) (§209 to §212, §218, §226, §343, §461, §485, §487), the
 classes and functions in the [API reference](api.md). The periodic frames of one cell,
 without joints, are those of the
 [properties](properties.md#lattices-and-fibre-networks-as-frames-of-beams), and the voxel
@@ -738,13 +739,89 @@ within 1 to 6.5 % of solid elements. Larger elements hold the walls too firmly, 
 the tube above goes from 47 to 42 MPa as its elements go from 7 to 2.5 mm. The theory is in §461 of the
 [theory notes](theory.md).
 
-## 13. What is checked
+## 13. Cores of thin walls
+
+Honeycombs, folded cores and plate lattices carry loads in walls a few hundredths as thick as they are
+wide. `morphogen.lattices.cores` computes one cell of them in flat shell elements, between the two faces of a
+sandwich or repeated in space. The walls are plates or laminates, with round holes or not.
+
+```python
+import numpy as np
+
+from morphogen.laminates import Laminate, Ply
+from morphogen.lattices import failure_map, honeycomb_core, honeycomb_mechanisms
+
+
+def wall(thickness):
+    """Three plies of carbon at 45, 0 and -45 degrees from the axis of the cells."""
+    ply = Ply(
+        "carbon", "ud", thickness / 3, E1=130e3, E2=9e3, G12=4.5e3, nu12=0.3, G13=4.5e3, G23=3e3,
+        density=1.6e-9, Xt=1800.0, Xc=1100.0, Yt=50.0, Yc=180.0, S=70.0, criterion="hashin",
+    )  # fmt: skip
+    return Laminate([(ply, 45), (ply, 0), (ply, -45)])
+
+
+core = honeycomb_core(cell_size=10.0, height=15.0, section=wall(0.15), size=0.8, hole=2.0)
+print(1e12 * core.density, core.moduli())  # kg/m³, MPa
+
+first = core.buckling({"33": -1.0}, modes=1)
+print(first.stresses[0, 2])  # the stress of the core at which its walls buckle
+path = core.path({"33": -0.012}, 16)  # crushed by 1.2 %, beyond buckling
+for words in (("matrix", "shear"), "fibre"):
+    for away in (0.0, 1.0):
+        found = path.first_failure(words, away=away)
+        print(words, away, found.stress[2], found.mode, found.wall)
+```
+
+The units are millimetres, newtons, megapascals and tonnes. This core weighs 63 kg/m³. Its modulus in compression is
+2600 MPa, and those in transverse shear are 520 MPa along the ribbons and 310 MPa across them. Its walls buckle at 3.1 MPa, and it
+still carries more: the matrix first cracks at 4.6 MPa, and the fibres break at 7.2 MPa at the sharpest
+point, 10.6 MPa one millimetre away from it.
+
+* The walls along the ribbons are two sheets glued (`ribbon="glued"`), the direction `"11"` is across the ribbons, `"22"` along
+  them and `"33"` along the cells. The plies are counted from the axis of the cells.
+* `folded_core` (corrugated, or folded like Miura's sheets), `plate_cell` (cubic or octet plates),
+  `prismatic_core` (the prisms of any plane graph) and `WallCell` (any walls) make other cores;
+  `faces="hinged"` lets the walls turn at the faces.
+* A strain such as `{"33": -1.0}` leaves the others at zero, held by the faces; `free=("11", "22")` lets
+  these stresses vanish. `{"23": 1.0}` shears the core along its ribbons.
+* `path` starts from a small deflection in the shape of the first mode (`imperfection`, over the thickness),
+  or from none with 0: the walls then buckle by themselves.
+
+**Choose the distance `away` with care.** The stress of an elastic wall beside a hole or along a joint rises
+as the elements shrink, and the first break with it comes sooner. A millimetre away, it does not depend
+on the mesh. On three cores crushed by Jiao et al. (2027), the measured strengths lie between the two; two others, sheared across their
+ribbons, carried 1.5 and 2.3 times the second: a first break does not end the strength of buckled walls in shear. Take 7 elements
+across a wall for a first estimate; buckling in shear is then 25 % too high, and 14 bring it within 5 %.
+
+**Which failure comes first** depends on the thickness of the walls and on their holes. For honeycombs, closed
+forms give it fast enough for a map:
+
+```python
+maps = failure_map(
+    lambda t, d: honeycomb_mechanisms(10.0, 15.0, wall(t), "33", hole=d, distance=1.0),
+    np.linspace(0.1, 0.8, 8),
+    np.linspace(0.5, 3.0, 6),
+    names=("walls (mm)", "holes (mm)"),
+)
+print(maps.first())
+print(maps.boundary("buckling", "fibres break"))  # the diameter at each thickness
+maps.plot(among=("buckling", "matrix cracks", "fibres break"), unit="MPa")
+```
+
+Below 0.3 mm the walls buckle first and the holes cost no strength; above 0.4 mm the plies fail first
+whatever the hole, and every hole counts. In between, the two are equal for a hole of 2.8 mm at 0.3 mm and of 0.5 mm at 0.4 mm.
+`core_mechanisms(core, {"33": -1.0}, away=1.0, beyond=16)` gives the same mechanisms from the shells, along the path
+beyond buckling, in a few seconds per core: `failure_map` takes it, or any function of two sizes, in place of the closed
+forms. The theory is in §485 to §487 of the [theory notes](theory.md).
+
+## 14. What is checked
 
 `tests/test_lattice_structures.py`, `test_lattice_beams.py`,
 `test_lattice_decomposition.py`, `test_lattice_optimization.py`,
 `test_lattice_roughness.py`, `test_lattice_asbuilt.py`, `test_lattice_validation.py`,
-`test_lattice_buckling.py`, `test_lattice_walls.py`, `test_lattice_layout.py` and
-`test_gui_tools_lattices.py`: the
+`test_lattice_buckling.py`, `test_lattice_walls.py`, `test_lattice_cores.py`, `test_core_failure.py`,
+`test_lattice_layout.py` and `test_gui_tools_lattices.py`: the
 merged nodes and shared struts of the cells; the beams against Euler-Bernoulli and
 Timoshenko's cantilevers and morphoGen's periodic frames; the sensitivities against finite
 differences (where the lengths of the joints tie, their shared derivative along a change
@@ -770,7 +847,9 @@ volumes, from above toward the exact one, the half strips of unequal strengths f
 toward the volumes of Graczykowski & Lewiński (2010), the member adding against the program
 of the whole ground structure, and the cells against the bound of a uniform stress; walls
 and struts against plates, columns and tubes in closed form, panels by the method of Ritz
-and a strut on a plate in solid elements.
+and a strut on a plate in solid elements; cores of thin walls against the moduli of honeycombs,
+corrugated cores and plate lattices in closed form, supported plates and half their stiffness
+beyond buckling, and the field around a hole.
 
 ## References
 

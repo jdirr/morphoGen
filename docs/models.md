@@ -195,7 +195,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 |---|---|
 | `nacre` | Brick-and-mortar stacks of mineral tablets, polygonal or staggered bricks |
 | `bouligand` | Twisted plywoods of fibres (arthropod cuticles, fish scales), periodic fibre families |
-| `honeycomb` | Prismatic cells: hexagonal, square or random honeycombs; softwood with radial files, growth rings and rays; the honeycombs and wood without rays meshed exactly in their plane, their lumens polygons |
+| `honeycomb` | Prismatic cells: hexagonal, square or random honeycombs; cores made of ribbons, their glued walls double, any angle, vent holes ([below](#honeycombs-made-of-ribbons)); softwood with radial files, growth rings and rays; the honeycombs and wood without rays meshed exactly in their plane, their lumens polygons |
 | `osteons` | Haversian bone: osteons with canals and cement lines, remodelled one after another (dead leaves) |
 | `tissue_growth` | Bone tissue grown into the pores of a scaffold at a rate proportional to the curvature of its surface where it is concave (Rumpler et al., Bidan et al.): built-in channels of circular, square, triangular, hexagonal or cross-shaped section, spherical cavities, or the pores of any model (honeycombs, TPMS, lattices, osteon canals); the age of the tissue kept, to grade its properties |
 | `bone_remodelling` | Trabecular bone shaped by its remodelling (Weinkamer et al., Dunlop et al., Hartmann et al.): packets of bone exchanged at random at the surface of a lattice of bone and marrow, resorbed at random and deposited with a probability set by the mechanical stimulus of their bone neighbours (the linear, step, Frost and linear 2 rules of Dunlop et al. 2009), the strains by the FFT solver under a macroscopic stress; from a dense block, a column or any model; the age and the calcium content of each packet (the BMDD), the history of BV/TV, BS/TV and the remodelling events; the closed forms of the steady state and of a renewal at random |
@@ -1039,6 +1039,33 @@ faces of closed cells, the relative density times the modulus of the walls.
 The template `foam_core_tube` homogenizes the quill of the American porcupine by FFT along its
 axis, and quotes the local buckling that the foam of the African quill would give its cortex by
 Karam and Gibson: 61.5 MPa, against 62.9 MPa measured on the whole quill.
+
+### Honeycombs made of ribbons
+
+Honeycomb cores are made of sheets glued along strips. The walls along these ribbons are two sheets
+thick, the cells are regular only if the core is opened to that point, and round holes vent them.
+`honeycomb` takes all of it with the arrangement `hexagonal`:
+
+```python
+import morphogen as mg
+from morphogen.models import Honeycomb
+
+core = Honeycomb(
+    cell_size=6.0,  # the width of the cells across the ribbons
+    wall_thickness=0.3,
+    ribbon_walls=2.0,  # two sheets glued along the ribbons
+    cell_angle=35.0,  # 30 for regular hexagons
+    hole_diameter=1.2,  # in the inclined walls ("all": in the glued ones too)
+    hole_spacing=6.0,  # along the cells
+)
+print(core.theory()["volume_fraction"])  # 0.121, the corners and the holes counted exactly
+micro = core.generate(mg.Domain(size=(24.0, 25.0, 12.0)), seed=1)
+```
+
+The ribbons run along the second axis of the plane of the cells. `length_ratio` is the length of the walls along the ribbons
+over that of the inclined ones. A periodic box holds whole cells, stretched to fit it: its fraction is in
+`micro.summary()`. For the stiffness, the buckling and the strength of thin walls, use the shells of
+[`morphogen.lattices.cores`](lattices.md#13-cores-of-thin-walls), which take the same sizes (theory notes §484, §485).
 
 ### Swelling honeycombs
 

@@ -5719,8 +5719,22 @@ morphogen.laminates.failure.CRITERIA
 morphogen.laminates.failure.ORTHOTROPIC
 morphogen.laminates.failure.discount(ply, mode)
 morphogen.laminates.failure.failure_index(ply, stress, criterion=None, *, f12=None, transverse_shear=None)
+morphogen.laminates.failure.mode_ratios(ply, stresses, criterion=None, **kwargs)
 morphogen.laminates.failure.strength_ratio(ply, stress, residual=None, criterion=None, **kwargs)
 morphogen.laminates.failure.strength_ratios(ply, stresses, residuals=None, criterion=None, **kwargs)
+morphogen.laminates.holes.HoleFailure(load_factor, angle, place, layer, mode)
+morphogen.laminates.holes.HoledPlate(plate, diameter, across=None)
+morphogen.laminates.holes.HoledPlate.concentration(self, load=(1.0, 0.0, 0.0))
+morphogen.laminates.holes.HoledPlate.curve(self, angles, distance=0.0)
+morphogen.laminates.holes.HoledPlate.hoop(self, angles, load)
+morphogen.laminates.holes.HoledPlate.peak(self, distance, method='point')
+morphogen.laminates.holes.HoledPlate.ply_failure(self, load, distance=0.0, *, criterion=None, modes=None, angles=180)
+morphogen.laminates.holes.HoledPlate.resultants(self, points, load)
+morphogen.laminates.holes.HoledPlate.strength(self, plain, distance, method='point', *, width=None)
+morphogen.laminates.holes.SPLIT
+morphogen.laminates.holes.characteristic_distance(plate, diameter, ratio, method='point', *, width=None)
+morphogen.laminates.holes.orthotropic_concentration(ex, ey, gxy, nuxy)
+morphogen.laminates.holes.width_factor(ratio, concentration=3.0)
 morphogen.laminates.kinking.ANGLE_STEP
 morphogen.laminates.kinking.KinkingResult(strength, strain, strains, stress, angles, weights, peaks, average_strains=None)
 morphogen.laminates.kinking.KinkingResult.mean_angle_strength
@@ -6347,6 +6361,7 @@ morphogen.lattices: BucklingResult
 morphogen.lattices: Decomposition
 morphogen.lattices: DecompositionResult
 morphogen.lattices: Expression
+morphogen.lattices: FailureMap
 morphogen.lattices: FramePath
 morphogen.lattices: Gradient
 morphogen.lattices: GroundStructure
@@ -6369,6 +6384,7 @@ morphogen.lattices: TrussLayout
 morphogen.lattices: UnitCell
 morphogen.lattices: Wall
 morphogen.lattices: WallBuckling
+morphogen.lattices: WallCell
 morphogen.lattices: WallStrutModel
 morphogen.lattices: WallStrutState
 morphogen.lattices: analyze
@@ -6381,17 +6397,22 @@ morphogen.lattices: bending_diameters
 morphogen.lattices: cell_layout
 morphogen.lattices: column_conditions
 morphogen.lattices: coordinates
+morphogen.lattices: core_mechanisms
 morphogen.lattices: cylindrical
 morphogen.lattices: decompose
 morphogen.lattices: displacement
 morphogen.lattices: effective_diameters
 morphogen.lattices: effective_stiffness
+morphogen.lattices: failure_map
 morphogen.lattices: fixed
+morphogen.lattices: folded_core
 morphogen.lattices: force
 morphogen.lattices: fractal_column
 morphogen.lattices: gravity
 morphogen.lattices: ground_structure
 morphogen.lattices: ground_structure_of
+morphogen.lattices: honeycomb_core
+morphogen.lattices: honeycomb_mechanisms
 morphogen.lattices: joint_lengths
 morphogen.lattices: lattice_structure
 morphogen.lattices: least_density
@@ -6403,7 +6424,9 @@ morphogen.lattices: optimize_radii
 morphogen.lattices: parameterization
 morphogen.lattices: periodic_cell
 morphogen.lattices: pinned
+morphogen.lattices: plate_cell
 morphogen.lattices: prism_tube
+morphogen.lattices: prismatic_core
 morphogen.lattices: rough_image
 morphogen.lattices: rough_stiffness
 morphogen.lattices: section_circles
@@ -6592,6 +6615,46 @@ morphogen.lattices.conditions.gravity(value, name='')
 morphogen.lattices.conditions.loads_of(specs)
 morphogen.lattices.conditions.moment(where, value, *, per_node=False, name='')
 morphogen.lattices.conditions.pinned(where, name='')
+morphogen.lattices.core_failure.COLORS
+morphogen.lattices.core_failure.FailureMap(x, y, stresses, names=('x', 'y'))
+morphogen.lattices.core_failure.FailureMap.boundary(self, one, other)
+morphogen.lattices.core_failure.FailureMap.first(self, among=None)
+morphogen.lattices.core_failure.FailureMap.plot(self, ax=None, *, among=None, levels=None, unit='')
+morphogen.lattices.core_failure.FailureMap.rows(self)
+morphogen.lattices.core_failure.FailureMap.shares(self, among=None)
+morphogen.lattices.core_failure.FailureMap.stress(self, among=None)
+morphogen.lattices.core_failure.PLY_MECHANISMS
+morphogen.lattices.core_failure.core_mechanisms(cell, strain, *, free=(), criterion=None, away=0.0, beyond=0, reach=2.0)
+morphogen.lattices.core_failure.failure_map(make, x, y, *, names=('x', 'y'))
+morphogen.lattices.core_failure.honeycomb_mechanisms(cell_size, height, laminate, component='33', *, ribbon=None, cell_angle=30.0, length_ratio=1.0, hole=0.0, distance=0.0, method='point', criterion=None, edges='CSCS', strength=None)
+morphogen.lattices.cores.COMPONENTS
+morphogen.lattices.cores.CellState(cell, strain, stress, displacements, resultants)
+morphogen.lattices.cores.CellState.first_failure(self, modes=None, *, criterion=None, away=0.0)
+morphogen.lattices.cores.CoreBuckling(state, factors, waves, modes)
+morphogen.lattices.cores.CoreBuckling.stresses
+morphogen.lattices.cores.CorePath(cell, factors, strains, stresses, energy, deflection, jumps, displacements, initial=None)
+morphogen.lattices.cores.CorePath.first_failure(self, modes=None, *, criterion=None, away=0.0)
+morphogen.lattices.cores.CorePath.resultants(self, step)
+morphogen.lattices.cores.CorePath.rows(self, component='33')
+morphogen.lattices.cores.IMPERFECTION
+morphogen.lattices.cores.PlyFailure(factor, strain, stress, mode='', wall='', ply=-1, place=None)
+morphogen.lattices.cores.TOLERANCE
+morphogen.lattices.cores.WallCell(walls, periods, *, faces='bonded')
+morphogen.lattices.cores.WallCell.buckling(self, strain, modes=4, *, free=(), waves=None)
+morphogen.lattices.cores.WallCell.density
+morphogen.lattices.cores.WallCell.failure_indices(self, strains, modes=None, criterion=None, away=0.0)
+morphogen.lattices.cores.WallCell.mass
+morphogen.lattices.cores.WallCell.moduli(self)
+morphogen.lattices.cores.WallCell.path(self, strain, steps=20, *, free=(), imperfection=None, initial=None, iterations=200)
+morphogen.lattices.cores.WallCell.repeated(self, *counts)
+morphogen.lattices.cores.WallCell.state(self, strain, free=())
+morphogen.lattices.cores.WallCell.stiffness
+morphogen.lattices.cores.WallCell.volume_fraction
+morphogen.lattices.cores.WallCell.wall_of(self, element)
+morphogen.lattices.cores.folded_core(half_width, length, height, section, size, *, shift=0.0, hole=0.0, faces='bonded')
+morphogen.lattices.cores.honeycomb_core(cell_size, height, section, size, *, ribbon='glued', cell_angle=30.0, length_ratio=1.0, hole=0.0, hole_walls='inclined', faces='bonded')
+morphogen.lattices.cores.plate_cell(size_cell, section, size, *, cell='cubic')
+morphogen.lattices.cores.prismatic_core(segments, periods, height, sections, size, *, holes=None, names=None, faces='bonded')
 morphogen.lattices.decomposition.CellBlock(index, struts, interface, interior, local, positions, signature)
 morphogen.lattices.decomposition.Decomposition(model, extra=None)
 morphogen.lattices.decomposition.Decomposition.condense(self, elements, cells=None)
@@ -6846,7 +6909,7 @@ morphogen.lattices.validation.solid_stiffness(structure, material=None, *, units
 morphogen.lattices.walls.CONTOUR
 morphogen.lattices.walls.MERGE
 morphogen.lattices.walls.STRUTS
-morphogen.lattices.walls.Wall(corner, side_1, side_2, section, divisions, name='')
+morphogen.lattices.walls.Wall(corner, side_1, side_2, section, divisions, name='', holes=())
 morphogen.lattices.walls.Wall.area
 morphogen.lattices.walls.Wall.coordinates(self, points)
 morphogen.lattices.walls.Wall.mesh(self)
@@ -7622,6 +7685,7 @@ morphogen.models: Reconstruction
 morphogen.models: RemodelledBone
 morphogen.models: RestrictedFunction
 morphogen.models: RestrictedRandomFunction
+morphogen.models: RibbonCells
 morphogen.models: RopeStructure
 morphogen.models: RotatingUnits
 morphogen.models: RoughnessTransfer
@@ -8846,11 +8910,13 @@ morphogen.models.hierarchy.Level.relabel(self, raw)
 morphogen.models.hierarchy.Level.to_dict(self)
 morphogen.models.hierarchy.RESOLVED
 morphogen.models.honeycomb.ARRANGEMENTS
-morphogen.models.honeycomb.Honeycomb(cell_size=1.0, wall_thickness=0.1, arrangement='hexagonal', regularity=0.7, disorder=0.0, ring_width=None, latewood_fraction=0.3, latewood_size=0.4, latewood_wall=2.0, ray_fraction=0.0, ray_width=1, ray_height=None, ray_cell_length=None, ray_cell_width=None, ray_cell_height=None, ray_wall=None, axis=2)
+morphogen.models.honeycomb.HOLE_WALLS
+morphogen.models.honeycomb.Honeycomb(cell_size=1.0, wall_thickness=0.1, arrangement='hexagonal', regularity=0.7, disorder=0.0, ring_width=None, latewood_fraction=0.3, latewood_size=0.4, latewood_wall=2.0, ray_fraction=0.0, ray_width=1, ray_height=None, ray_cell_length=None, ray_cell_width=None, ray_cell_height=None, ray_wall=None, axis=2, ribbon_walls=1.0, cell_angle=30.0, length_ratio=1.0, hole_diameter=0.0, hole_spacing=None, hole_walls='inclined')
 morphogen.models.honeycomb.Honeycomb.cell_area
 morphogen.models.honeycomb.Honeycomb.expected_count(self, domain)
 morphogen.models.honeycomb.Honeycomb.generate(self, domain, seed=None)
 morphogen.models.honeycomb.Honeycomb.ray_cells
+morphogen.models.honeycomb.Honeycomb.ribbons
 morphogen.models.honeycomb.Honeycomb.ring_profile(self, x)
 morphogen.models.honeycomb.Honeycomb.theory(self, domain=None)
 morphogen.models.honeycomb.PrismaticCells(domain, axis, germs, walls, files=None, **kwargs)
@@ -8867,10 +8933,22 @@ morphogen.models.honeycomb.RadialFiles.above(self, j)
 morphogen.models.honeycomb.RadialFiles.locate(self, points, reach=inf)
 morphogen.models.honeycomb.RadialFiles.n_files
 morphogen.models.honeycomb.RadialFiles.parts(self, points)
+morphogen.models.honeycomb.RibbonCells(domain, axis, width, rise, ribbon, walls, origin=(0.0, 0.0), holes=None, **kwargs)
+morphogen.models.honeycomb.RibbonCells.cell_area
+morphogen.models.honeycomb.RibbonCells.centres(self)
+morphogen.models.honeycomb.RibbonCells.contains(self, points)
+morphogen.models.honeycomb.RibbonCells.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.honeycomb.RibbonCells.level_set_at(self, points, reach=inf)
+morphogen.models.honeycomb.RibbonCells.lumen_polygon(self)
+morphogen.models.honeycomb.RibbonCells.n_cells
+morphogen.models.honeycomb.RibbonCells.summary(self)
+morphogen.models.honeycomb.RibbonCells.theory(self)
+morphogen.models.honeycomb.RibbonCells.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.honeycomb.WoodRays(boundary, z, u, cells, width, height, cell_length, cell_height, thickness, period=None)
 morphogen.models.honeycomb.WoodRays.cell_distance(self, ray, u, rel, across)
 morphogen.models.honeycomb.WoodRays.locate(self, boundary, z)
 morphogen.models.honeycomb.WoodRays.to_dict(self)
+morphogen.models.honeycomb.ribbon_fraction(width, rise, ribbon, walls, hole=0.0, spacing=inf, hole_walls='inclined')
 morphogen.models.hybrid.Hybrid(models=(), transition='linear', axis=2, position=None, radius=None, center=None, width=0.1, scale=None)
 morphogen.models.hybrid.Hybrid.generate(self, domain, seed=None)
 morphogen.models.hybrid.Hybrid.theory(self, domain=None)
@@ -11952,13 +12030,16 @@ morphogen.shells.elements.FlatShells(nodes, quads, abd, shear, direction)
 morphogen.shells.elements.FlatShells.areas
 morphogen.shells.elements.FlatShells.dofs
 morphogen.shells.elements.FlatShells.geometric(self, membrane)
+morphogen.shells.elements.FlatShells.large(self, u, initial=None, *, tangent=True)
 morphogen.shells.elements.FlatShells.motion(self, element, xi, eta)
 morphogen.shells.elements.FlatShells.resultants(self, u)
 morphogen.shells.elements.FlatShells.shear_forces(self, u)
 morphogen.shells.elements.FlatShells.strains(self, u)
+morphogen.shells.elements.LargeState(strains, resultants, energy, forces, tangent)
 morphogen.shells.elements.PlateSection(abd, shear, thickness, mass=0.0, laminate=None)
 morphogen.shells.elements.PlateSection.homogeneous(cls, young, poisson, thickness, density=0.0)
 morphogen.shells.elements.WARPING
+morphogen.shells.elements.glued(lower, upper)
 morphogen.shells.elements.plate_section(value)
 morphogen.shells.fields.ENTRIES
 morphogen.shells.fields.FunctionPlate(function, *, keys=(), breaks=None)

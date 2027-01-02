@@ -232,7 +232,9 @@ discussed in the theory notes (§236).
 
 Tubes, boxes and skins are made of several flat walls. `morphogen.shells.elements` gives the flat shell
 elements of such walls, for any stiffness `A`, `B`, `D` and transverse shear; `morphogen.lattices.walls`
-assembles them, with or without struts ([lattices](lattices.md#12-walls-and-struts-in-one-model)).
+assembles them, with or without struts ([lattices](lattices.md#12-walls-and-struts-in-one-model)), and
+`morphogen.lattices.cores` repeats them in the cells of a core, through buckling and beyond
+([lattices](lattices.md#13-cores-of-thin-walls)).
 
 ## What is left out
 

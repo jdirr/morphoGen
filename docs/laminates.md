@@ -6,6 +6,7 @@ package computes:
 - the stiffness and the transverse shear of the laminate (the classical lamination theory);
 - its stresses, and the failure of its plies one by one;
 - its panels: buckling, vibrations, deflection;
+- the stress around a hole and the strength that it leaves;
 - the plies and the stacking sequence that a genetic algorithm chooses under loads, strengths
   and rules of design, or that integer programming proves the best;
 - the stiffness that the cracks of its plies and their delaminations take, and the growth of
@@ -14,7 +15,7 @@ package computes:
 It also designs filament-wound pressure vessels: the netting of their cylinder, their
 geodesic isotensoid domes and the burst of their wall. The model `composite_laminate` makes
 a laminate a microstructure of morphoGen. The formulas are in the
-[theory notes](theory.md) (§229 to §231, §326, §341), the classes and functions in the
+[theory notes](theory.md) (§229 to §231, §326, §341, §486), the classes and functions in the
 [API reference](api.md).
 
 Units are those of the [library of materials](library.md): Pa, m, kg/m³, 1/K; resultants in
@@ -491,7 +492,39 @@ one delaminated throughout as on its edges. The law of growth carries from one l
 better where the 90° block is thick than where it is thin, but **not from one thickness of the
 block to another**: fit it on the laminate that it is to describe.
 
-## 10. What is checked
+## 10. Holes
+
+`morphogen.laminates.holes` gives the stresses around a round or elliptic hole in closed form, for any
+laminate and any load in its plane, and the strength that the hole leaves:
+
+```python
+from morphogen.laminates import Laminate, catalog
+from morphogen.laminates.holes import HoledPlate, characteristic_distance
+
+ply = catalog("as4_3501_6")
+quasi = Laminate([(ply, a) for a in (0, 45, -45, 90)], symmetric=True)
+hole = HoledPlate(quasi, 6e-3)
+print(hole.concentration())  # the largest stress along the edge over the load, and its angle
+
+# a test: with this hole in a strip 36 mm wide, 55 % of the strength of the plain laminate is left
+d0 = characteristic_distance(quasi, 6e-3, 0.55, width=36e-3)
+for diameter in (2e-3, 6e-3, 20e-3):
+    print(diameter, HoledPlate(quasi, diameter).strength(1.0, d0))
+print(hole.ply_failure((1e5, 0, 0), d0))
+```
+
+The concentration is 3 at 90° from the load, as in a metal. The test gives a distance `d0` of 0.99 mm, and the
+strength left in a wide plate is then 82, 57 and 41 % for holes of 2, 6 and 20 mm: a small hole weakens a
+laminate less than a large one, although their concentrations are equal. `strength` follows Whitney and Nuismer, with the stress at
+a distance (`point`) or its mean over one (`average`); `ply_failure` looks around the hole for the first
+ply that fails, under any load; `resultants` gives the field anywhere.
+
+The peak moves with the plies: 7 times the load for unidirectional plies along it, 3.1 for plies at ±45°, 36° away
+from the ligament. The factor of a finite width (`width`) is good to 3 % where the concentration is 3 or more,
+but 9 to 13 % too mild for plies at ±45° with holes larger than a quarter of the width: use the shells of
+[`morphogen.lattices.cores`](lattices.md#13-cores-of-thin-walls) there.
+
+## 11. What is checked
 
 `tests/test_laminates.py` checks (and the files named at the last items):
 - **Plies:** the stiffness of a ply and its turns, and the invariants of Tsai & Pagano as the
@@ -550,6 +583,10 @@ block to another**: fit it on the laminate that it is to describe.
   its fibres alone; the energy against the difference of the compliances; the growth against the
   equation marched in time. `tests/test_ply_cracking.py`: the coupons of TU Delft (fetched;
   skipped without the network) and of NASA.
+- **Holes** (`tests/test_laminate_holes.py`): Kirsch's field, ellipses, shear; the concentration of
+  orthotropic laminates; no force on the edge of the hole and the balance of the sections beside it, in any laminate;
+  the closed forms of Whitney and Nuismer; Howland's strips; and in `tests/test_lattice_cores.py`, shell
+  elements.
 - **The World-Wide Failure Exercise:** its laminae against the table of the paper, its
   laminates (thicknesses, balance, symmetry, the quasi-isotropic one isotropic), its cases,
   the envelopes of a lamina at its strengths, the residual stresses of the cure, the
