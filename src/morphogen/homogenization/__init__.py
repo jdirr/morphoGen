@@ -155,6 +155,14 @@ from morphogen.homogenization.coupled import (
     coupled_tensors,
     piezoelectric_ceramic,
 )
+from morphogen.homogenization.crushing import (
+    Absorber,
+    CrushMeasures,
+    HybridComparison,
+    compare_hybrid,
+    crush_measures,
+    mass_exponent,
+)
 from morphogen.homogenization.crystal import CrystalPlasticity
 from morphogen.homogenization.dislocations import Dislocations
 from morphogen.homogenization.dynamic_density import DynamicDensity, dynamic_density
@@ -175,6 +183,13 @@ from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem
 from morphogen.homogenization.filling import DeformedCell, FilledCell
 from morphogen.homogenization.flow import permeability_tensor, stokes_flow
 from morphogen.homogenization.frames import Frame, SpaceFrame
+from morphogen.homogenization.graded_crushing import (
+    CrushLayer,
+    GradedDesign,
+    StackCurve,
+    graded_design,
+    stack_curve,
+)
 from morphogen.homogenization.guaranteed import (
     ConductivityBounds,
     conductivity_bounds,
@@ -262,6 +277,7 @@ __all__ = [
     "PROPERTIES",
     "TENSORS",
     "VOID",
+    "Absorber",
     "Apparent",
     "BandStructure",
     "BeamProblem",
@@ -272,6 +288,8 @@ __all__ = [
     "CoupledProblem",
     "Coupling",
     "Crossland",
+    "CrushLayer",
+    "CrushMeasures",
     "CrystalPlasticity",
     "Damage",
     "DangVan",
@@ -290,7 +308,9 @@ __all__ = [
     "FiniteLife",
     "Frame",
     "FrameLimitAnalysis",
+    "GradedDesign",
     "GrainFields",
+    "HybridComparison",
     "Hyperelasticity",
     "LevelSetSample",
     "LimitAnalysis",
@@ -328,6 +348,7 @@ __all__ = [
     "Sines",
     "Solution",
     "SpaceFrame",
+    "StackCurve",
     "Tortuosity",
     "Viscoelasticity",
     "WaveAttenuation",
@@ -347,16 +368,19 @@ __all__ = [
     "bounds",
     "brillouin_path",
     "bruggeman_fit",
+    "compare_hybrid",
     "conductivity_bounds",
     "conductivity_tensor",
     "coupled_problem",
     "coupled_tensors",
+    "crush_measures",
     "dynamic_density",
     "electromagnetic_band_structure",
     "energy_absorption",
     "equivalent_fluid",
     "fatigue",
     "fit_hyperelasticity",
+    "graded_design",
     "guaranteed_conductivity",
     "homogenize",
     "homogenized_buckling",
@@ -370,6 +394,7 @@ __all__ = [
     "loaded_cell",
     "long_wavelength_speeds",
     "make_problem",
+    "mass_exponent",
     "materials_from_config",
     "mesh_permeability",
     "panel_buckling",
@@ -402,6 +427,7 @@ __all__ = [
     "scalar_band_structure",
     "section_stiffness",
     "simulate_point",
+    "stack_curve",
     "stiffness_tensor",
     "stokes_flow",
     "stress_amplitude",

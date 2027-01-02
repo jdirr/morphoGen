@@ -115,6 +115,9 @@ def test_explicit_test_end_to_end(clean_env, gyroid):
     s = dynamics.summary(result)
     assert s["absorbed energy per volume"] == pytest.approx(0.5 * 70e3 * phi * 0.3**2, rel=0.02)
     assert s["face stress gap (second half)"] < 1e-6 and s["peak stress"] == c["stress_upper"][-1]
+    assert s["share of the mass deleted"] == 0.0 and not result.warnings
+    assert s["compression that fills the box"] == pytest.approx(1.0 - phi)
+    assert result.part_energies == {}  # one phase: its energy is that of the run
     assert set(result.energies) >= {"time", "internal", "kinetic"}
     frame = result.frames[-1]
     assert np.allclose(frame.displacement[:, 2].min(), -3.0)
@@ -165,6 +168,68 @@ def test_shear_impact_and_tension(clean_env, gyroid):
     s = dynamics.summary(result)
     assert s["initial kinetic energy"] == pytest.approx(0.5 * result.manifest["mass"] * 1e8)
     assert s["peak force on the wall"] > 0
+
+
+def test_energy_by_phase_and_lost_mass(tmp_path):
+    """The energy that each phase takes, told apart by the names of the columns, the mass of
+    the deleted elements, and a crush beyond the compression where the solid fills its box."""
+    from morphogen import io
+    from morphogen.image import VoxelImage
+    from morphogen.mesh import voxel_mesh
+
+    phase = np.ones((4, 4, 4), dtype=np.uint8)  # half a cube of foam, a skin, a void
+    phase[:, :, 2:] = 0
+    phase[0, :, :] = 2
+    image = VoxelImage(data=phase, spacing=(1.0,) * 3, origin=(0.0, 0.0, 0.0))
+    steel = dynamics.ExplicitMaterial.from_config({**ALUMINIUM, "density": 8e-9})
+    light = dynamics.ExplicitMaterial.from_config({**ALUMINIUM, "density": 1e-9})
+    inputs = io.write_radioss(
+        tmp_path, voxel_mesh(image, [1, 2]), {1: light, 2: steel},
+        {"kind": "compression", "strain": 0.5, "strain_rate": 100.0},
+        phase_names={1: "foam core", 2: "skin"},
+    )  # fmt: skip
+    m = inputs.manifest
+    mesh = dict(np.load(tmp_path / f"{m['name']}_mesh.npz"))
+    t = np.linspace(0.0, m["end_time"], 5)
+
+    def read(first, second):
+        header = ["time"]
+        columns = [t]
+        for prefix, face, sign in (("L", "lower_nodes", 1.0), ("U", "upper_nodes", -1.0)):
+            for n in mesh[face]:
+                header.append(f"NODE {prefix}{n + 1} REACZ")
+                columns.append(sign * 16.0 / len(mesh[face]) * np.ones(5))
+        for label, factor in ((first, 1.0), (second, 3.0)):
+            header += [f"{label} IE", f"{label} KE"]
+            columns += [factor * t / t[-1], 0.1 * t / t[-1]]
+        lines = [",".join(f'"{h}"' for h in header)]
+        lines += [",".join(f"{v:.9g}" for v in row) for row in zip(*columns, strict=True)]
+        (tmp_path / f"{m['name']}T01.csv").write_text("\n".join(lines) + "\n")
+        return dynamics.read_explicit_run(tmp_path)
+
+    for labels in (("phase 1 (foam core)", "phase 2 (skin)"), ("foam core", "skin"),
+                   ("PART 1", "PART 2")):  # fmt: skip
+        result = read(*labels)
+        assert set(result.part_energies) == {"foam core", "skin"}
+        assert result.part_energies["skin"]["internal"][-1] == 3.0
+        assert result.energies["internal"][-1] == 4.0
+        s = dynamics.summary(result)
+        assert s["share of the internal energy: foam core"] == pytest.approx(0.25)
+    assert read("first", "second").part_energies == {}  # columns that name no part
+    # 24 voxels of foam and 16 of skin in 64
+    assert s["compression that fills the box"] == pytest.approx(1.0 - 40.0 / 64.0)
+    assert "beyond 0.375" in result.warnings[-1]
+    assert "share of the mass deleted" not in s and dynamics.deleted_mass(result) is None
+    status = np.ones(m["n_elements"])
+    gone = status.copy()
+    gone[np.flatnonzero(mesh["phase"] == 2)[:4]] = 0.0
+    result.frames = [dynamics.ExplicitFrame(0.0, None, None, status=status),
+                     dynamics.ExplicitFrame(1.0, None, None, status=gone)]  # fmt: skip
+    share = 4 * 8.0 / (24 * 1.0 + 16 * 8.0)
+    assert dynamics.deleted_mass(result) == pytest.approx([0.0, share])
+    assert dynamics.summary(result)["share of the mass deleted"] == pytest.approx(share)
+    notes = dynamics.results._room_for_the_solid(result)
+    assert notes[0].startswith(f"{100 * share:.1f} % of the mass") and len(notes) == 2
 
 
 @posix

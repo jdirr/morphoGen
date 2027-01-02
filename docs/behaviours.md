@@ -153,6 +153,55 @@ the efficiency and the densification strain, which is not given when the path st
 ([theory notes](theory.md), §434). `curve.value("plateau")`, `"densification"` and
 `"efficiency"` are the same numbers for the comparisons and the studies of volume elements.
 
+### A hybrid against its parts
+
+A filled tube absorbs more than the tube and the filler apart. Is it the filling, or the scatter of
+the tests? And would a thicker tube of the same mass not have done as well?
+
+```python
+from morphogen.homogenization import Absorber, compare_hybrid
+
+tube = Absorber([3360, 3210, 3250], mass=109, name="tube")  # the energy of each test (J), grams
+filler = Absorber([1760, 1650, 1720], mass=92, name="filler")
+filled = Absorber([6440, 5870, 5910], mass=201, name="filled tube")
+found = compare_hybrid(filled, [tube, filler])
+print(found.report())
+# over the sum of its parts tested alone: +21.9 % (+8.0 to +35.7 at 95 %)
+# over tube alone at the same mass: +0.6 % (-10.5 to +11.7 at 95 %)
+# over filler alone at the same mass: +62.6 % (+45.2 to +80.0 at 95 %)
+```
+
+Without more, the energy is taken in proportion to the mass. Walls that fold do better when they are
+thicker: `mass_exponent(masses, energies)` fits the power on tubes of several thicknesses, and
+`compare_hybrid(..., exponents={"tube": exponent})` uses it. `Absorber.of_curves` reads force-displacement
+curves, `crush_measures` gives the peak, the mean force and the energy of one
+([theory notes](theory.md), §458).
+
+### Graded stacks
+
+Layers one above the other crush one after the other, the weakest first. `stack_curve` gives the curve
+of the stack from those of its layers tested alone, and `graded_design` the heights that absorb given
+energies under given stresses for the least mass:
+
+```python
+from morphogen.homogenization import CrushLayer, graded_design, stack_curve
+
+# strain_1, stress_1...: the curves of uniform lattices of three densities, in MPa
+light = CrushLayer(10.0, strain_1, stress_1, density=0.10, name="light")
+medium = CrushLayer(10.0, strain_2, stress_2, density=0.20, name="medium")
+dense = CrushLayer(10.0, strain_3, stress_3, density=0.30, name="dense")
+curve = stack_curve([light, medium, dense])
+print(curve.order(), curve.absorption().plateau_stress)
+
+# 2 N/mm under 0.6 MPa (a light shock) and 30 N/mm under 6 MPa (a heavy one)
+design = graded_design([light, medium, dense], [(2.0, 0.6), (30.0, 6.0)])
+print(design.rows(), design.saving)  # the heights; the mass saved over the best uniform layer
+```
+
+Under one limit of stress the best stack is always one uniform layer; a grading pays from two limits
+on. The layers are taken to crush slowly and as their uniform specimens do
+([theory notes](theory.md), §459).
+
 ## Flow stresses at high rates and temperatures
 
 Impacts, ballistics, crashes and fast forming soften a metal by the heat of its own plastic

@@ -97,15 +97,20 @@ def reentrant_honeycomb(angle: float, length_ratio: float = 2.0, thickness_ratio
     return out
 
 
-def double_arrowhead(angle: float, length_ratio: float = 0.75) -> dict:
+def double_arrowhead(angle: float, length_ratio: float = 0.75, flats: float = 0.0) -> dict:
     """The double arrowhead (double-V) of rigid ribs on hinges (Larsen et al. 1997): two
     nested chevrons of half span ``a``, the outer ribs ``l1`` at ``angle`` ``θ1`` from axis 1,
     the inner ribs ``l2 = length_ratio l1`` at ``θ2``, ``cos θ2 = cos θ1 / length_ratio``,
     their tips joined, the cell ``2a`` wide and ``p = l1 sin θ1 - l2 sin θ2`` high (per
     unit ``l1``). Opening the span at fixed ribs is its mechanism: ``nu12 = -cot θ1 cot
-    θ2`` and ``nu21 = -tan θ1 tan θ2``, negative at every angle."""
+    θ2`` and ``nu21 = -tan θ1 tan θ2``, negative at every angle. ``flats``: the length of the
+    flat ribs of a cell, at its tip and at its foot together (over ``l1``): the cell is ``2a +
+    flats`` wide, the span opens as before, and ``nu12`` is ``1 + flats / 2a`` times larger,
+    ``nu21`` as many times smaller."""
     t1 = math.radians(float(angle))
-    q = float(length_ratio)
+    q, flat = float(length_ratio), float(flats)
+    if not flat >= 0.0:
+        raise ValueError("double_arrowhead: flats of at least 0")
     if not (0.0 < float(angle) < 90.0 and math.cos(t1) < q < 1.0):
         raise ValueError(
             "double_arrowhead: an angle in (0, 90) degrees and cos(angle) < length_ratio < 1"
@@ -113,12 +118,30 @@ def double_arrowhead(angle: float, length_ratio: float = 0.75) -> dict:
     t2 = math.acos(math.cos(t1) / q)
     a = math.cos(t1)
     p = math.sin(t1) - q * math.sin(t2)
+    wider = 1.0 + flat / (2.0 * a)
     return {
         "angle_inner": math.degrees(t2),
-        "period_1": 2.0 * a,
+        "period_1": 2.0 * a + flat,
         "period_2": p,
-        "nu12_kinematic": -1.0 / (math.tan(t1) * math.tan(t2)),
-        "nu21_kinematic": -math.tan(t1) * math.tan(t2),
+        "nu12_kinematic": -wider / (math.tan(t1) * math.tan(t2)),
+        "nu21_kinematic": -math.tan(t1) * math.tan(t2) / wider,
+    }
+
+
+def arrowhead_parameters(half_span: float, inner_height: float, period: float) -> dict:
+    """The parameters of the double arrowheads of :class:`AuxeticLattice` (``rib_length``,
+    ``angle``, ``length_ratio``) from the lengths of a drawing: the ``half_span`` of the
+    chevrons (the run of a sloping rib, without the flats), the ``inner_height`` that an inner
+    rib climbs, and the ``period`` between two chevrons of one kind; an outer rib climbs the
+    sum of both heights."""
+    a, h2, h1 = float(half_span), float(inner_height), float(period)
+    if not (a > 0 and h2 > 0 and h1 > 0):
+        raise ValueError("arrowhead_parameters: positive lengths")
+    outer = math.hypot(a, h1 + h2)
+    return {
+        "rib_length": outer,
+        "angle": math.degrees(math.atan2(h1 + h2, a)),
+        "length_ratio": math.hypot(a, h2) / outer,
     }
 
 
@@ -199,11 +222,12 @@ def reentrant_lattice_3d(angle: float, length_ratio: float = 2.0,
     return out
 
 
-def double_arrowhead_3d(angle: float, length_ratio: float = 0.75) -> dict:
+def double_arrowhead_3d(angle: float, length_ratio: float = 0.75, flats: float = 0.0) -> dict:
     """The double arrowhead of space, chevrons in the planes xz and yz sharing their tips:
     the half spans along x and y share the period along z, so that ``nu_xy = -1``, ``nu_xz =
-    -cot θ1 cot θ2`` and ``nu_zx = -tan θ1 tan θ2`` (those of :func:`double_arrowhead`)."""
-    plane = double_arrowhead(angle, length_ratio)
+    -cot θ1 cot θ2`` and ``nu_zx = -tan θ1 tan θ2`` (those of :func:`double_arrowhead`, with
+    its ``flats``)."""
+    plane = double_arrowhead(angle, length_ratio, flats)
     return {
         "angle_inner": plane["angle_inner"],
         "nu12_kinematic": -1.0,
@@ -380,15 +404,25 @@ def _reentrant(l, h, theta, t) -> Cell:
     return Cell(S.CellGraph.of([p1, p2], ends, t), [], 2)
 
 
-def _arrowhead(l1, ratio, theta, t) -> Cell:
+def _arrowhead(l1, ratio, theta, t, tip_flat=0.0, foot_flat=0.0) -> Cell:
     a = l1 * math.cos(theta)
     d1 = l1 * math.sin(theta)
     t2 = math.acos(math.cos(theta) / ratio)
     d2 = ratio * l1 * math.sin(t2)
     p = d1 - d2
-    tip = np.array([0.5 * a, 0.5 * p])  # the shared tip, inside the cell
-    ends = [[tip, tip + np.array([x, y])] for x in (a, -a) for y in (d2, d2 + p)]
-    return Cell(S.CellGraph.of([2.0 * a, p], ends, t), [], 2)
+    width = 2.0 * a + tip_flat + foot_flat
+    tip = np.array([0.25 * width, 0.5 * p])  # the shared tip, inside the cell
+    ends = []
+    for side in (1.0, -1.0):  # the ribs of each side, from their end of the flat of the tip
+        start = tip + np.array([0.5 * side * tip_flat, 0.0])
+        ends += [[start, start + np.array([side * a, y])] for y in (d2, d2 + p)]
+    if tip_flat > 0.0:
+        half = np.array([0.5 * tip_flat, 0.0])
+        ends.append([tip - half, tip + half])
+    if foot_flat > 0.0:
+        foot = tip + np.array([0.5 * tip_flat + a, d2])
+        ends.append([foot, foot + np.array([foot_flat, 0.0])])
+    return Cell(S.CellGraph.of([width, p], ends, t), [], 2)
 
 
 #: The sites of a honeycomb in its rectangular cell (fractions; the first and third of one
@@ -508,17 +542,24 @@ def _reentrant_3d(l, h, theta, t) -> Cell:
     return Cell(S.CellGraph.of(period, ends, t), [], 3)
 
 
-def _arrowhead_3d(l1, ratio, theta, t) -> Cell:
+def _arrowhead_3d(l1, ratio, theta, t, tip_flat=0.0, foot_flat=0.0) -> Cell:
     a = l1 * math.cos(theta)
     d1 = l1 * math.sin(theta)
     d2 = ratio * l1 * math.sin(math.acos(math.cos(theta) / ratio))
     p = d1 - d2
-    period = np.array([2.0 * a, 2.0 * a, p])
-    tip = np.array([0.5 * a, 0.5 * a, 0.5 * p])
+    width = 2.0 * a + tip_flat + foot_flat
+    period = np.array([width, width, p])
+    tip = np.array([0.25 * width, 0.25 * width, 0.5 * p])
     ends = []
     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        side = np.array([dx * a, dy * a, d2])
-        ends += [[tip, tip + side], [tip, tip + side + [0.0, 0.0, p]]]
+        along = np.array([dx, dy, 0.0])
+        start = tip + 0.5 * tip_flat * along  # the end of an arm of the flat cross of the tip
+        foot = start + a * along + np.array([0.0, 0.0, d2])
+        ends += [[start, foot], [start, foot + np.array([0.0, 0.0, p])]]
+        if tip_flat > 0.0:
+            ends.append([tip, start])
+        if foot_flat > 0.0 and dx + dy > 0:
+            ends.append([foot, foot + foot_flat * along])
     return Cell(S.CellGraph.of(period, ends, t), [], 3)
 
 
@@ -657,7 +698,9 @@ class AuxeticLattice(_Cellular, Model):
       at ``angle`` from the first axis (negative: re-entrant cells), ribs ``h =
       length_ratio l`` along the second;
     * ``double_arrowhead``: two nested chevrons sharing their tips, outer ribs ``l1`` at
-      ``angle``, inner ribs ``length_ratio l1``;
+      ``angle``, inner ribs ``length_ratio l1``; ``tip_flat`` and ``foot_flat`` put a flat
+      rib between the two sides of each chevron at its tip, and between the feet of two
+      neighbours (:func:`arrowhead_parameters`: the lengths of a drawing);
     * ``star_3``, ``star_4``, ``star_6``: stars of three, four or six points whose
       re-entrant vertices are joined to those of their neighbours by links ``length_ratio``
       edges long (default 2), edges ``rib_length`` making ``angle`` with the radius at each
@@ -675,8 +718,9 @@ class AuxeticLattice(_Cellular, Model):
 
     Cells of space (``thickness`` the diameter of the struts): ``re_entrant_3d`` (bow-ties in
     the planes xz and yz, columns ``h`` along z), ``double_arrowhead_3d`` (chevrons in the
-    planes xz and yz) and ``chiral_3d`` (spherical nodes on a cubic lattice, the ligaments
-    along x offset along y, those along y along z, those along z along x).
+    planes xz and yz, the flats of their shared tips crossed) and ``chiral_3d`` (spherical
+    nodes on a cubic lattice, the ligaments along x offset along y, those along y along z,
+    those along z along x).
 
     The ribs of the plane have round ends, so that their outer corners are round (half the
     thickness) and their inner ones sharp; ``corner_radius`` rounds the inner corners of the
@@ -746,6 +790,18 @@ class AuxeticLattice(_Cellular, Model):
         "(0: sharp; the outer corners have the radius of the round ends, half the thickness)",
         unit="length",
     )
+    tip_flat: float = param(
+        0.0,
+        doc="Arrowheads: length of the flat rib between the two sides of a chevron, at its tip "
+        "(0: a pointed tip)",
+        unit="length",
+    )
+    foot_flat: float = param(
+        0.0,
+        doc="Arrowheads: length of the flat rib between the feet of two neighbouring chevrons "
+        "(0: they meet at a point)",
+        unit="length",
+    )
 
     # -- parameters --------------------------------------------------------------------
 
@@ -801,6 +857,10 @@ class AuxeticLattice(_Cellular, Model):
             raise ValueError("length_ratio: re-entrant and arrowhead cells only")
         if self.angle is not None and self.cell not in DEFAULT_ANGLES:
             raise ValueError("angle: not a parameter of the chiral cells (their mechanism: wrap)")
+        if not (self.tip_flat >= 0.0 and self.foot_flat >= 0.0):
+            raise ValueError("tip_flat, foot_flat: at least 0")
+        if self.tip_flat + self.foot_flat > 0.0 and not self.cell.startswith("double_arrowhead"):
+            raise ValueError("tip_flat, foot_flat: arrowhead cells only")
         if self.thickness >= 0.5 * self.rib_length:
             raise ValueError("thickness: below half the rib length")
         if not self.corner_radius >= 0.0:
@@ -848,6 +908,7 @@ class AuxeticLattice(_Cellular, Model):
             self.radius,
             self.free_length,
             self.thickness if self.ring_thickness is None else self.ring_thickness,
+            (self.tip_flat, self.foot_flat),
         )
 
     # -- realizations ------------------------------------------------------------------
@@ -950,12 +1011,12 @@ def _rates(model, key: str, value: float, step: float) -> np.ndarray:
     return np.sign(shift) * (np.log(period) - np.log(model.period)) / step
 
 
-def _cell_of(cell, l, angle, ratio, t, r, free, t_ring) -> Cell:
+def _cell_of(cell, l, angle, ratio, t, r, free, t_ring, flats=(0.0, 0.0)) -> Cell:
     th = math.radians(angle)
     if cell == "re_entrant":
         return _reentrant(l, ratio * l, th, t)
     if cell == "double_arrowhead":
-        return _arrowhead(l, ratio, th, t)
+        return _arrowhead(l, ratio, th, t, *flats)
     if cell.startswith("star_"):
         return _star(int(cell[-1]), l, th, ratio * l, t)
     if cell == "missing_rib":
@@ -963,7 +1024,7 @@ def _cell_of(cell, l, angle, ratio, t, r, free, t_ring) -> Cell:
     if cell == "re_entrant_3d":
         return _reentrant_3d(l, ratio * l, th, t)
     if cell == "double_arrowhead_3d":
-        return _arrowhead_3d(l, ratio, th, t)
+        return _arrowhead_3d(l, ratio, th, t, *flats)
     if cell == "chiral_3d":
         return _chiral_3d(free, r, t)
     return _chiral(cell, free, r, t, t_ring)

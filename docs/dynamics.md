@@ -75,6 +75,13 @@ The inputs follow the fields of the Radioss Reference Guide for the input versio
 in the time history (`th_to_csv`) or in the animations (`anim_to_vtk`), the forces on a
 rigid wall from the change of the momentum.
 
+**Is the crush still that of the specimen?** At the compression `1 - φ`, `φ` the volume fraction of the
+solid, the solid fills its box. `dynamics.summary` gives this compression, the share of the mass held
+by deleted elements at the end, and, for a specimen of several phases, the share of the internal energy
+that each one takes; the curves are in `result.part_energies`. A run that passes the full box, or that
+has lost more than 1 % of its mass, says so in `result.warnings`. The energies of the phases also say
+which part of a hybrid does the work ([a hybrid against its parts](behaviours.md#a-hybrid-against-its-parts)).
+
 ## Drop tests
 
 A rigid striker of a given mass falls on a specimen. What force does the specimen pass on, for how
