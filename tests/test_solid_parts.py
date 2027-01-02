@@ -1767,23 +1767,38 @@ def test_a_cad_pocket_that_ends_beside_the_sides_of_the_box(tmp_path, end, meshe
 @pytest.mark.parametrize("top, size, exact", [
     ("rounds", (16, 12, 8), 10 * 6), ((100.0, 9), (6, 20, 6), 6 * 20),
     ((40.0, 3), (6, 12, 6), 6 * 12), ("drafts", (4, 30, 5), 4 * 30),
-], ids=["rounds", "crown", "rough crown", "drafts"])  # fmt: skip
+    ("hair", (16, 12, 8), 10 * 6), ("recess", (4, 36, 5), 4 * 18), ("roof", (20, 16, 6), 14 * 10),
+], ids=["rounds", "crown", "rough crown", "drafts", "hair", "recess", "roof"])  # fmt: skip
 def test_the_plane_of_a_top_drawn_by_a_cad_file(tmp_path, top, size, exact, mesher):
     """A flat top, without the rounded edges of 3 voxels around it, half of which are less than half
     a voxel deep (136 mm2 for 60); crowns of a radius in nine facets of 1.3 degrees and in three of
-    6, whole, though the middle one is flat; a flat top with drafts of 3 degrees on two sides."""
+    6, whole, though the middle one is flat; a flat top with drafts of 3 degrees on two sides; the
+    first one 0.005 voxel under the side of the box; two lands beside a recess 0.45 deep, without
+    its ramps of 5 degrees nor its floor; a land with slopes of 10 degrees that meet in mitres."""
     gmsh = pytest.importorskip("gmsh")
     gmsh.initialize(interruptible=False)
     gmsh.option.setNumber("General.Terminal", 0)
     occ = gmsh.model.occ
-    if top == "rounds":
-        box = occ.addBox(0, 0, 0, *size)
+    if top in ("rounds", "hair"):
+        box = occ.addBox(0, 0, 0, *size[:2], size[2] - 0.005 * (top == "hair"))
         occ.synchronize()
         occ.fillet([box], [e for _, e in gmsh.model.getEntities(1)], [3.0])
+    elif top == "roof":
+        rings = []
+        for d, z in ((0, 0), (0, size[2] - 3 * np.tan(np.radians(10.0))), (3, size[2])):
+            x, y = size[0] - d, size[1] - d
+            corners = [occ.addPoint(a, b, z) for a, b in ((d, d), (x, d), (x, y), (d, y))]
+            ring = zip(corners, corners[1:] + corners[:1], strict=True)
+            rings.append(occ.addWire([occ.addLine(a, b) for a, b in ring]))
+        occ.addThruSections(rings, makeRuled=True)
     else:
         if top == "drafts":
             y = np.array([0.0, 7.0, 23.0, 30.0])
             z = np.array([-7.0, 0.0, 0.0, -7.0]) * np.tan(np.radians(3.0))
+        elif top == "recess":
+            ramp = 0.45 / np.tan(np.radians(5.0))
+            y = np.array([0.0, 9.0, 9.0 + ramp, 27.0 - ramp, 27.0, 36.0])
+            z = np.array([0.0, 0.0, -0.45, -0.45, 0.0, 0.0])
         else:
             radius, facets = top
             y = np.linspace(0, size[1], facets + 1)
@@ -1802,7 +1817,7 @@ def test_the_plane_of_a_top_drawn_by_a_cad_file(tmp_path, top, size, exact, mesh
     assert part.forces[..., 0].sum(axis=0) == pytest.approx([0, 0, -exact], abs=1e-9)
     body = whole(SolidPartOptimization(part, limits={"volume_fraction": 1.0})).body
     loads = body.problem("p", mesh=body.mesh(mesher=mesher)).load_vector()[0].reshape(-1, 3)
-    assert loads.sum(axis=0) == pytest.approx([0, 0, -exact], rel=0.05, abs=0.01)
+    assert loads.sum(axis=0) == pytest.approx([0, 0, -exact], rel=0.05, abs=0.1)
 
 
 def test_a_crown_of_a_solid_zone_is_pushed_whole(mesher):

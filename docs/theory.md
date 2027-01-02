@@ -45844,10 +45844,13 @@ the mesh of MMG and 44 % on that of the stuffing, with elements of 2 voxels.
 On the sides of the box, a `plane` takes the flat faces, not those of a zone that cuts less than half a
 voxel from this side, the floor of a shallow recess or the end of a slope, which have the name of their
 zone. What goes on from this side without a step nor an edge is still the side: a crown, an end that
-hardly leans. Beside a flat face that a zone draws in the side, such as that of a CAD part, only what
-leans by less than 3.5° belongs to it, not its rounded edges: of a block of 16 × 12 mm with rounds of 3
-mm, the `plane` of the top takes the 60 mm² of its flat face, where the voxels of 1 mm less than half a
-voxel deep have 136 mm². Such a face is more than two fifths of what leans by less than 8° around it.
+hardly leans. Beside a flat face that a zone draws in the side, or less than 0.02 voxel under it, such
+as that of a CAD part, only what is joined to it by a surface that leans by less than 3.5° belongs to
+it, not its rounded edges, nor the floor of a recess at the foot of a gentle ramp: of a block of 16 × 12
+mm with rounds of 3 mm, the `plane` of the top takes the 60 mm² of its flat face, where the voxels of
+1 mm less than half a voxel deep have 136 mm². Such a face is more than two fifths of what leans by less
+than 8° around it, and is parallel to the side: with a top that leans by 1°, such as that of a casting
+with its draft, the `plane` takes the rounds beside it up to 8° too.
 The middle one of the three facets of a crown in an STL file is not, nor a flat strip narrower than a
 fifth of the radius of the rounds beside it: there, and beside a crown, the rounded edges are taken too.
 The depth and the slope of a cut are read from the distance to its zone, at three points along each edge

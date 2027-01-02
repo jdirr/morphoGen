@@ -511,7 +511,7 @@ class SolidPart:
         side), on the sides with voxels that are ``cut``; and where it goes on from the side
         without a step (:data:`STEP`) nor an edge (:data:`EDGE`), as that of a crown or of an end
         that hardly leans. Beside a flat face in the side, one that a CAD file leaves there among
-        them, only what hardly leans from it does (:data:`LEAN`), not a rounded edge."""
+        them, only what hardly leans (:data:`LEAN`) from it on does, not a rounded edge."""
         near, further = (np.moveaxis(zone.distance(self._around(axis, d, LOOKS)), axis, 0)
                          for d in (WITHIN, 2 * WITHIN))  # fmt: skip
         # its distance grows with the depth by the cosine of the angle of its surface to the side;
@@ -528,7 +528,7 @@ class SolidPart:
         flat, hardly, edge = np.radians([LEVEL, LEAN, EDGE])
         most, spacing = STEP * min(self.spacing), np.delete(self.spacing, axis) / LOOKS
         number, slope = np.arange(near.size).reshape(near.shape), np.tan(lean)
-        touches, pairs, gentle = depth < most, [], []
+        touches, pairs, steepest = depth < most, [], []
         for a, h in enumerate(spacing, 1):
             (one, two), (f1, f2), (d1, d2), (l1, l2), (s1, s2) = (
                 (v[:-1], v[1:])
@@ -540,23 +540,28 @@ class SolidPart:
             there = same & (np.minimum(d1, d2) - np.abs(d1 - d2) < most)
             touches.flat[np.where(d1 < d2, one, two)[there]] = True
             pairs.append(np.stack([one, two])[:, same])
-            gentle.append((np.maximum(l1, l2) < edge)[same])
-        pairs, gentle = np.concatenate(pairs, axis=1), np.concatenate(gentle)
+            steepest.append(np.maximum(l1, l2)[same])
+        pairs, steepest = np.concatenate(pairs, axis=1), np.concatenate(steepest)
 
         def pieces(pairs):
             graph = coo_array((np.ones(len(pairs[0])), tuple(pairs)), shape=(near.size,) * 2)
             return connected_components(graph, directed=False)[1].reshape(near.shape)
 
+        # (where two chamfers meet, one look alone may lean by less than an edge)
+        gentle = pairs[:, steepest < edge]
+        calm = np.isin(number, gentle)
         whole = pieces(pairs)
-        goes_on = np.isin(whole, whole[held & touches & (lean < edge)])
+        goes_on = np.isin(whole, whole[held & touches & calm])
         # a flat face is more than two fifths of what goes on around it up to the angle of an
         # edge; the crest of a crown, or the middle one of its facets in a CAD file, is not
-        level = faces & (lean < flat) & (depth < step)
+        level = faces & (lean < flat) & touches
         if level.any():
-            around = pieces(pairs[:, gentle])
+            around = pieces(gentle)
             share = np.bincount(around.ravel(), level.ravel()) / np.bincount(around.ravel())
-            level = share[around] > 0.42
-            goes_on = np.where(np.isin(whole, whole[level]), level & (lean < hardly), goes_on)
+            level &= share[around] > 0.42
+            close = pieces(pairs[:, steepest < hardly])
+            beside = np.isin(close, close[level]) & (lean < hardly)
+            goes_on = np.where(np.isin(whole, whole[level]), beside, goes_on)
         depth = np.where(held, depth, -np.inf)
         return tuple(v[:, LOOKS // 2 :: LOOKS, LOOKS // 2 :: LOOKS] for v in (depth, goes_on))
 
