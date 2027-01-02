@@ -20,9 +20,20 @@ sets and their slopes at the surfaces are kept, while their values far from the 
 where first-order distances grow without bound near the critical points of a function,
 stay within ``D`` (``scale``: by default the larger median ``|phi_i|`` of the two models
 over the domain; that of a function known on grids only, such as a hollow TPMS, is taken on
-64 cells along its longest edge, approximate when it holds many cells of the structure). The
-slope of the blend is then at most ``max(L_1, L_2) + D / 2w`` (the slope of ``alpha`` is
-``1 / 4w`` at most). The blend is not periodic.
+64 cells along its longest edge, approximate when it holds many cells of the structure).
+
+**The junction.** The bare blend of two walls is thinner than either: the solid of a gyroid
+sheet and that of a Schwarz P sheet of the same fraction, 0.2, fall to 0.1 or less where
+they mix. With ``junction: density`` (the default) the solid is ``phi <= s(alpha)``, the
+level ``s`` such that the blend at a constant weight has the densities of the two models in
+proportion to their weights (:mod:`morphogen.models.blending`), ``s = 0`` beyond the
+transition. ``junction: blend`` keeps the bare blend. What is left at the junction, its
+thinnest section and whether the two sides hold together, is measured by
+:func:`morphogen.morphology.junctions.junctions` (``analysis: [junctions]``).
+
+The slope of the blend is at most ``max(L_1, L_2) + D / 2w``, and that of ``s`` over ``4w``
+more (the slope of ``alpha`` is ``1 / 4w`` at most). The blend is not periodic: layers that
+repeat are arrangements of cells (:mod:`morphogen.models.cell_arrangement`).
 """
 
 from __future__ import annotations
@@ -34,54 +45,47 @@ import numpy as np
 from scipy.special import expit
 
 from morphogen._utils import check_positive
-from morphogen.domain import Domain, Grid
-from morphogen.image import VoxelImage
+from morphogen.domain import Domain
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.seeding import SeedLike, make_rng, seed_from_description
+from morphogen.models.blending import (
+    BlendedStructure,
+    blend_settings,
+    check_blended,
+    realize,
+)
+from morphogen.seeding import SeedLike
 
 TRANSITIONS = ("linear", "cylindrical", "spherical")
-#: Points sampled over the domain for the default scale of the functions.
-_SCALE_SAMPLES = 4096
-#: Cells along its longest edge where a function is known on grids only.
-_SCALE_CELLS = 64
-
-
-def _median_scale(parts, domain: Domain) -> float:
-    """The larger median ``|phi|`` of the realizations over points of the domain, or over a
-    coarse grid of it for a function known on grids only (infinite where the structure has
-    nothing in the domain: left out)."""
-    rng = np.random.default_rng(0)
-    pts = rng.uniform(domain.lower, domain.upper, (_SCALE_SAMPLES, 3))
-    medians = []
-    for part in parts:
-        try:
-            phi = part.level_set_at(pts, np.inf)
-        except NotImplementedError:
-            phi = part.level_set(_SCALE_CELLS).data
-        medians.append(float(np.median(np.abs(phi))))
-    return max((m for m in medians if np.isfinite(m)), default=0.0)
 
 
 @register_kind
-class HybridStructure(Microstructure):
+class HybridStructure(BlendedStructure):
     """Two realizations blended across a transition (see the module)."""
 
     kind = "hybrid"
 
     def __init__(
-        self, domain, parts, transition, axis, position, radius, center, width, scale, **kw
+        self,
+        domain,
+        parts,
+        transition,
+        axis,
+        position,
+        radius,
+        center,
+        width,
+        scale,
+        levels=None,
+        **kw,
     ):
-        super().__init__(domain, **kw)
+        super().__init__(domain, parts, width, scale, levels, **kw)
         if transition not in TRANSITIONS:
             raise ValueError(f"transition: one of {', '.join(TRANSITIONS)}")
-        self.parts = list(parts)
         self.transition = transition
         self.axis = int(axis)
         self.position = float(position)
         self.radius = float(radius)
         self.center = np.asarray(center, dtype=float)
-        self.width = float(width)
-        self.scale = float(scale)
 
     # -- the transition ----------------------------------------------------------------------
 
@@ -100,63 +104,13 @@ class HybridStructure(Microstructure):
         """``alpha``: the weight of the first model at the points."""
         return expit(-self.signed_distance(points) / self.width)
 
-    # -- the functions -----------------------------------------------------------------------
+    def weights(self, points) -> np.ndarray:
+        """The weights ``alpha`` and ``1 - alpha`` of the two models at the points."""
+        a = self.weight(points)
+        return np.stack([a, 1.0 - a])
 
-    def _bounded(self, f: np.ndarray) -> np.ndarray:
-        return self.scale * np.tanh(np.asarray(f, dtype=float) / self.scale)
-
-    def _functions_at(self, points) -> list[np.ndarray]:
-        return [self._bounded(part.level_set_at(points, np.inf)) for part in self.parts]
-
-    def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
-        """``alpha phi_1 + (1 - alpha) phi_2`` at the points."""
-        pts = np.asarray(points, dtype=float).reshape(-1, 3)
-        f1, f2 = self._functions_at(pts)
-        a = self.weight(pts)
-        return a * f1 + (1.0 - a) * f2
-
-    def _grid_functions(self, grid: Grid) -> list[np.ndarray]:
-        pts = grid.center_points()
-        out = []
-        for part in self.parts:
-            try:
-                f = part.level_set_at(pts, np.inf).reshape(grid.shape)
-            except NotImplementedError:
-                f = part.level_set(grid=grid).data.astype(float)
-            out.append(self._bounded(f))
-        return out
-
-    def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
-        """The blend of the functions of the two models at the voxel centres."""
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        f1, f2 = self._grid_functions(grid)
-        a = self.weight(grid.center_points()).reshape(grid.shape)
-        data = (a * f1 + (1.0 - a) * f2).astype(np.float32)
-        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
-
-    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
-        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        ss = int(supersampling)
-        if not 1 <= ss <= 6:
-            raise ValueError("supersampling must be an integer between 1 and 6")
-        fine = grid if ss == 1 else Grid(grid.domain, tuple(n * ss for n in grid.shape))
-        inside = self.level_set(grid=fine).data <= 0.0
-        if ss == 1:
-            data = inside.astype(np.uint8)
-            return VoxelImage.from_grid(data, grid, name="phase", metadata=self.image_metadata())
-        nx, ny, nz = grid.shape
-        data = inside.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
-        return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
-
-    def contains(self, points) -> np.ndarray:
-        return self.level_set_at(points) <= 0.0
-
-    @property
-    def lipschitz(self) -> float:
-        """``max(L_1, L_2) + D / 2w``: the slopes of the bounded functions and of the
-        weight."""
-        own = max(float(getattr(p, "lipschitz", 1.0) or 1.0) for p in self.parts)
-        return own + self.scale / (2.0 * self.width)
+    def _weight_slope(self) -> float:
+        return 1.0 / (2.0 * self.width)
 
     # -- description -------------------------------------------------------------------------
 
@@ -168,14 +122,12 @@ class HybridStructure(Microstructure):
 
     def _geometry(self) -> dict:
         return {
-            "parts": [p.to_dict() for p in self.parts],
+            **self._blend_geometry(),
             "transition": self.transition,
             "axis": self.axis,
             "position": self.position,
             "radius": self.radius,
             "center": self.center.tolist(),
-            "width": self.width,
-            "scale": self.scale,
         }
 
     @classmethod
@@ -191,6 +143,7 @@ class HybridStructure(Microstructure):
             geometry["center"],
             geometry["width"],
             geometry["scale"],
+            geometry.get("levels"),
             **kwargs,
         )
 
@@ -247,16 +200,17 @@ class Hybrid(Model):
         "larger median |phi| of the two models over the domain)",
         unit="length",
     )
+    junction: str = param(
+        "density",
+        doc="density: where the two models mix, the solid keeps their densities in "
+        "proportion to their weights; blend: the bare blend of their functions, thinner",
+        kind="str",
+    )
 
     def _validate(self) -> None:
         if len(self.models) != 2:
             raise ValueError("models: exactly two models to blend")
-        for m in self.models:
-            if not m.has_level_set:
-                raise ValueError(
-                    f"models: {m.name} has no level set of its phase 1 (several phases); "
-                    "blend two-phase models"
-                )
+        check_blended(self.models, self.junction)
         if self.transition not in TRANSITIONS:
             raise ValueError(f"transition: one of {', '.join(TRANSITIONS)}")
         if self.axis not in (0, 1, 2):
@@ -287,14 +241,9 @@ class Hybrid(Model):
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> HybridStructure:
         self._check_domain(domain)
-        rng, seed_info = make_rng(seed)
-        if seed_info is not None:  # children of the seed sequence: reproducible
-            seeds = list(seed_from_description(seed_info).spawn(len(self.models)))
-        else:
-            seeds = list(rng.spawn(len(self.models)))
-        parts = [m.generate(domain, s) for m, s in zip(self.models, seeds, strict=True)]
+        parts, seed_info = realize(self.models, domain, seed)
         position, radius, center = self._surface(domain)
-        scale = self.scale if self.scale is not None else _median_scale(parts, domain)
+        scale, levels = blend_settings(parts, domain, self.scale, self.width, self.junction)
         return HybridStructure(
             domain,
             parts,
@@ -304,7 +253,8 @@ class Hybrid(Model):
             radius,
             center,
             self.width,
-            scale if scale > 0.0 else self.width,
+            scale,
+            levels,
             model=self,
             seed=seed_info,
         )

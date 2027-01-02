@@ -245,8 +245,8 @@ MODEL_FAMILIES = {
         "nucleation_growth", "aggregation", "branching", "random_tree", "spinodal",
     ),
     "Assemblies and combinations": (
-        "tile_assembly", "patchy_tiles", "combination", "hybrid", "part", "coating",
-        "hierarchy", "graded", "accumulative_stacking",
+        "tile_assembly", "patchy_tiles", "combination", "hybrid", "cell_arrangement",
+        "part", "coating", "hierarchy", "graded", "accumulative_stacking",
     ),
 }  # fmt: skip
 

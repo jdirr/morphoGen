@@ -15,6 +15,9 @@ random closed sets without the bias of a discretization:
   covariance, the Choquet capacities, the contact distributions, the chords, the specific
   surface by Crofton's formula), with the standard deviations of the estimators, and the
   measures of a realization beside the closed forms of its model;
+* :mod:`morphogen.morphology.junctions`: what is left of the solid where two models merge, in
+  a hybrid or between the cells of an arrangement: the least section of the pieces that
+  cross, the density, whether the two sides hold together;
 * :mod:`morphogen.morphology.identification`: models fitted to images and volumes, from
   their measures and the closed forms of the models (or their simulations), ranked by how
   well they reproduce what was not fitted;
@@ -42,6 +45,7 @@ from morphogen.morphology.balls import (
     union_of_balls,
     union_of_discs,
 )
+from morphogen.morphology.junctions import Junction, junctions
 from morphogen.morphology.measures import (
     Chords,
     Comparison,
@@ -70,6 +74,7 @@ __all__ = [
     "Curve",
     "DiscUnion",
     "Estimate",
+    "Junction",
     "capacity",
     "chords",
     "compare_with_theory",
@@ -79,6 +84,7 @@ __all__ = [
     "dilation",
     "first_hits",
     "isotropic_directions",
+    "junctions",
     "minkowski_functionals",
     "phase_function",
     "phases_at",

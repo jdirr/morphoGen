@@ -153,7 +153,7 @@ def test_named_exact_measures(tmp_path, capsys):
 
     model = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.3)
     micro = model.generate(mg.Domain.cube(8.0, periodic=True), seed=1)
-    out = measure_exact(micro, sorted(set(EXACT_MEASURES) - {"exact_grains"}))  # of cells
+    out = measure_exact(micro, sorted(set(EXACT_MEASURES) - {"exact_grains", "junctions"}))
     assert out["exact_V_V"] == pytest.approx(
         out["exact_fraction"], abs=4 * out["exact_fraction_std"]
     )

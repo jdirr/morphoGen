@@ -653,18 +653,27 @@ def _exact_grains(micro, seed) -> dict[str, float]:
     return {k: v for k, v in out.items() if np.isfinite(v)}
 
 
+def _junctions(micro, seed) -> dict[str, float]:
+    from morphogen.morphology.junctions import junction_columns
+
+    return junction_columns(micro)
+
+
 #: The named measures of the implicit geometry of a realization, each a function of the
 #: realization and a seed to its columns: the fraction of the phase 1 by points and its
 #: specific surface by lines (Crofton), with the standard deviations of their estimators,
 #: the mean chords of the two phases, the four Minkowski densities of a union of spheres
 #: exactly (:mod:`morphogen.morphology.balls`), and the grains of a tessellation from its
-#: exact cells, against their seeds for the grains of seeds
+#: exact cells, against their seeds for the grains of seeds; and, on voxels of their own, the
+#: junctions of the hybrids and of the arrangements of cells
+#: (:mod:`morphogen.morphology.junctions`)
 EXACT_MEASURES = {
     "exact_fraction": _exact_fraction,
     "exact_surface": _exact_surface,
     "exact_chords": _exact_chords,
     "exact_minkowski": _exact_minkowski,
     "exact_grains": _exact_grains,
+    "junctions": _junctions,
 }
 
 

@@ -236,6 +236,25 @@ CONFIGS = {
         },
         False,
     ),
+    "cell_arrangement": (
+        {
+            "models": [
+                {"type": "tpms", "cell_size": 4.0, "volume_fraction": 0.3},
+                {
+                    "type": "strut_lattice",
+                    "cell": "octet",
+                    "cell_size": 4.0,
+                    "volume_fraction": 0.2,
+                },
+                {"type": "spinodoid", "wavelength": 2.0, "volume_fraction": 0.4, "n_waves": 50},
+            ],
+            "cell_size": [4.0],
+            "pattern": "map",
+            "map": [[[0, 1], [2, 0]]],
+            "width": 0.3,
+        },
+        True,
+    ),
     "strut_lattice": ({"cell": "bcc", "cell_size": 4.0, "strut_radius": 0.4}, True),
     "plate_lattice": (
         {"cell": "cubic+fcc", "cell_size": 4.0, "volume_fraction": 0.2, "isotropic": True},

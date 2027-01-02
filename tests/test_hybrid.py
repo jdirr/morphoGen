@@ -47,8 +47,9 @@ def test_core_and_shell(transition):
     assert micro.signed_distance([[1.5, 1.5, 1.5]])[0] == pytest.approx(-0.8)
     core = (a > 1 - 1e-6) & (inner == img.data)
     assert core.sum() >= 0.99 * (a > 1 - 1e-6).sum()
+    steepest = np.abs(np.diff(micro.levels[0])).max() * (micro.levels.shape[1] - 1)
     assert micro.lipschitz == pytest.approx(
-        max(p.lipschitz for p in micro.parts) + micro.scale / (2 * 0.05)
+        max(p.lipschitz for p in micro.parts) + micro.scale / (2 * 0.05) + steepest / (4 * 0.05)
     )
     back = Microstructure.from_dict(micro.to_dict())
     assert isinstance(back, HybridStructure)
@@ -59,7 +60,7 @@ def test_bounded_functions():
     """The functions are bounded by the scale before the blend: their zero sets are kept,
     their slopes at the surfaces too, and the blend stays within the scale."""
     domain = mg.Domain(size=(2.0, 2.0, 4.0), periodic=False)
-    model = Hybrid(models=(GYROID, OCTET), width=0.1, scale=0.15)
+    model = Hybrid(models=(GYROID, OCTET), width=0.1, scale=0.15, junction="blend")
     micro = model.generate(domain, seed=3)
     pts = np.random.default_rng(1).uniform(domain.lower, domain.upper, (5000, 3))
     raw = micro.parts[0].level_set_at(pts)
@@ -69,6 +70,60 @@ def test_bounded_functions():
     assert np.allclose(bounded[near], raw[near], rtol=1e-3)
     assert np.all(np.abs(micro.level_set_at(pts)) <= 0.15 + 1e-12)
     assert micro.scale == 0.15
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [(GYROID, PRIMITIVE), (GYROID, OCTET), ({**PRIMITIVE, "volume_fraction": 0.15}, GYROID)],
+)
+def test_the_junction_keeps_the_density(first, second):
+    """The solid fraction of half-cell slices stays that of the two models mixed by their
+    weights, within 0.03, where the bare blend loses more than a third of it; beyond the
+    transition both are the models, voxel for voxel."""
+    domain = mg.Domain(size=(6.0, 1.0, 1.0), periodic=False)
+    lost = {}
+    for junction in ("density", "blend"):
+        micro = Hybrid(
+            models=(first, second), axis=0, width=0.25, junction=junction
+        ).generate(domain, seed=1)  # fmt: skip
+        image = micro.voxelize(shape=(192, 32, 32)).data
+        parts = [p.voxelize(shape=(192, 32, 32)).data for p in micro.parts]
+        weight = micro.weight(np.c_[(np.arange(192) + 0.5) / 32, np.full((192, 2), 0.5)])
+        half = np.ones(16) / 16
+        mixed = weight * parts[0].mean() + (1.0 - weight) * parts[1].mean()
+        slices = np.convolve(image.mean(axis=(1, 2)), half, "valid")
+        mixed = np.convolve(mixed, half, "valid")
+        lost[junction] = float(np.max((mixed - slices) / mixed))
+        assert np.array_equal(image[:12], parts[0][:12])
+        assert np.array_equal(image[-12:], parts[1][-12:])
+        if junction == "density":
+            assert np.max(np.abs(slices - mixed)) < 0.03
+    assert lost["density"] < 0.13 and lost["blend"] > 0.35
+
+
+def test_the_levels_of_the_junction():
+    """The levels are zero for each model alone; the bare blend has none and is the plain sum
+    of the bounded functions; a realization written before the levels (without them) is read
+    back as the bare blend."""
+    domain = mg.Domain(size=(4.0, 1.0, 1.0), periodic=False)
+    kept, bare = (
+        Hybrid(models=(GYROID, PRIMITIVE), axis=0, width=0.3, junction=j).generate(domain, 1)
+        for j in ("density", "blend")
+    )
+    assert kept.levels.shape == (1, 33) and kept.levels[0, 0] == kept.levels[0, -1] == 0.0
+    assert kept.levels[0, 1:-1].min() > 0.0  # two sheets: the bare blend is too thin
+    assert bare.levels is None and "levels" not in bare.to_dict()["geometry"]
+    pts = np.random.default_rng(2).uniform(domain.lower, domain.upper, (2000, 3))
+    a, (f1, f2) = bare.weight(pts), bare._functions_at(pts)
+    assert np.array_equal(bare.level_set_at(pts), a * f1 + (1.0 - a) * f2)
+    shift = bare.level_set_at(pts) - kept.level_set_at(pts)
+    assert np.allclose(shift, np.interp(a, np.linspace(0, 1, 33), kept.levels[0]))
+    data = kept.to_dict()
+    del data["geometry"]["levels"]
+    old = Microstructure.from_dict(data)
+    assert np.array_equal(old.voxelize(shape=32).data, bare.voxelize(shape=32).data)
+    with pytest.raises(ValueError, match="junction"):
+        Hybrid(models=(GYROID, PRIMITIVE), junction="thick")
 
 
 def test_defaults_and_errors():

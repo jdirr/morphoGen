@@ -88,6 +88,8 @@
                              directions or cones (Kumar et al. 2020), graded
 ``hybrid``                   Two models blended across a plane, a cylinder or a sphere
                              (multi-morphology architectures)
+``cell_arrangement``         Blocks of cells of several models: layers, a column, a core or a
+                             map of the cells
 ``part``                     A part ready to print: an infill in a box, cylinder, tube,
                              sphere or closed surface, with shell, skins and supports
 ``strut_lattice``            Cubic, BCC, FCC and octet strut lattices
@@ -323,6 +325,7 @@ from morphogen.models.bouligand import Bouligand, BouligandStructure
 from morphogen.models.box_aggregates import BoxAggregates
 from morphogen.models.branching import BranchingNetwork
 from morphogen.models.cauwe import CauweStructure, CauweTessellation
+from morphogen.models.cell_arrangement import CellArrangement, CellArrangementStructure
 from morphogen.models.chocolate import (
     Chocolate,
     ChocolateBar,
@@ -503,6 +506,8 @@ __all__ = [
     "BranchingNetwork",
     "CauweStructure",
     "CauweTessellation",
+    "CellArrangement",
+    "CellArrangementStructure",
     "CellBooleanStructure",
     "CellularAutomatonModel",
     "Chocolate",

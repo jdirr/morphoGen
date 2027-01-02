@@ -1,0 +1,25 @@
+# A block of 4 x 4 x 4 cells of 5 mm of two kinds: a column of 2 x 2 octet lattices through a
+# block of Schwarz P sheets, blended where they meet at the level that keeps their densities.
+# The other patterns: layers (order: [0, 1]), core (inner: [2, 2, 2]) and map (the model of
+# each cell, nested lists [x][y][z]; more than two models).
+model:
+  type: cell_arrangement
+  pattern: column                # layers | column | core | map
+  axis: 2
+  inner: [2, 2]                  # cells of the first model across the column
+  cell_size: [5.0]
+  width: 0.5
+  models:
+    - {type: strut_lattice, cell: octet, cell_size: 5.0, volume_fraction: 0.25}
+    - {type: tpms, surface: schwarz_p, variant: sheet, cell_size: 5.0, volume_fraction: 0.18}
+domain:
+  size: [20.0, 20.0, 20.0]
+  periodic: false
+  unit: mm
+voxels:
+  voxel_size: 0.15
+outputs:
+  directory: out/cell_arrangement
+  name: cell_arrangement
+  surface: [stl]
+analysis: [volume_fraction, junctions]

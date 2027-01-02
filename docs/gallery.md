@@ -3690,7 +3690,7 @@ morphogen run graded_tpms.yaml
 :loading: lazy
 ```
 
-**`hybrid`** — A gyroid sheet that turns into a Schwarz P sheet along a beam, the two blended across its middle by a sigmoid (Yang et al. 2014).
+**`hybrid`** — A gyroid sheet that turns into a Schwarz P sheet along a beam, the two blended across its middle by a sigmoid (Yang et al. 2014) at the level that keeps their density.
 
 *Needs scikit-image (extra `surface`).*
 
@@ -3702,6 +3702,32 @@ morphogen run hybrid.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/hybrid.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-cell-arrangement
+
+```{image} _static/gallery/cell_arrangement.png
+:alt: cell_arrangement
+:loading: lazy
+```
+
+**`cell_arrangement`** — A block of cells of two kinds, a column of octet lattices through Schwarz P sheets, which merge where they meet; layers, cores and maps of the cells are made the same way.
+
+*Needs scikit-image (extra `surface`).*
+
+```bash
+morphogen template cell_arrangement -o cell_arrangement.yaml
+morphogen run cell_arrangement.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/cell_arrangement.yaml
 :language: yaml
 ```
 

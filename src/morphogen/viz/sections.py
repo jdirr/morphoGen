@@ -76,6 +76,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.models.affine import AffineStructure
 from morphogen.models.aggregates import AggregateUnion
 from morphogen.models.beads import BeadStructure
+from morphogen.models.blending import BlendedStructure
 from morphogen.models.bouligand import BouligandStructure
 from morphogen.models.chocolate import ChocolateBarStructure, ChocolateStructure
 from morphogen.models.coconut import CoconutStructure
@@ -95,7 +96,6 @@ from morphogen.models.hierarchical_boolean import CellBooleanStructure
 from morphogen.models.hierarchical_mosaic import HierarchicalMosaicStructure
 from morphogen.models.hierarchy import HierarchicalStructure
 from morphogen.models.honeycomb import PrismaticCells
-from morphogen.models.hybrid import HybridStructure
 from morphogen.models.image import ImageStructure
 from morphogen.models.interlocking import OsteomorphicLayer
 from morphogen.models.laminate import Laminate
@@ -196,7 +196,7 @@ _POINTWISE = (
     TPMSLayersStructure,
     SpinodoidStructure,
     StereomStructure,
-    HybridStructure,
+    BlendedStructure,
     PartStructure,
     Tessellation,
     PoissonMosaicStructure,
@@ -439,7 +439,7 @@ def _pointwise(micro) -> bool:
 def _sampled(micro) -> list:
     """``micro`` and the structures inside it that are sampled on the grids it is given."""
     held = []
-    if isinstance(micro, (Combined, HybridStructure)):
+    if isinstance(micro, (Combined, BlendedStructure)):
         held = micro.parts
     elif isinstance(micro, GradedStructure):
         held = micro.bands

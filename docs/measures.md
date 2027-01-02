@@ -64,7 +64,9 @@ tool *Morphological measures* of the interface, whose table of the theory then g
 exact densities beside the closed forms. `exact_grains` measures the grains of a
 tessellation on its exact cells — their number, equivalent diameters, the ratios of the
 ellipsoids of their second moments, the fractions of the phases — and the grains of seeds
-against their seeds ([theory notes](theory.md) §116).
+against their seeds ([theory notes](theory.md) §116). `junctions` measures what is left of the
+solid where two models meet in a hybrid or in an arrangement of cells, and whether the two
+sides hold together ([theory notes](theory.md) §477).
 
 ## The model of an image
 

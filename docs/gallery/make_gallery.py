@@ -669,7 +669,11 @@ FAMILIES = [
              "density along z, each height at the level of its fraction, written as STL and "
              "as a STEP solid."),
             ("hybrid", "A gyroid sheet that turns into a Schwarz P sheet along a beam, the "
-             "two blended across its middle by a sigmoid (Yang et al. 2014)."),
+             "two blended across its middle by a sigmoid (Yang et al. 2014) at the level "
+             "that keeps their density."),
+            ("cell_arrangement", "A block of cells of two kinds, a column of octet lattices "
+             "through Schwarz P sheets, which merge where they meet; layers, cores and maps "
+             "of the cells are made the same way."),
             ("part", "A sandwich beam ready to print: a gyroid core between skins, with "
              "solid supports at its ends, written as STL and as a STEP solid (cylinders, "
              "tubes, spheres and closed surfaces of one's own are filled alike)."),
