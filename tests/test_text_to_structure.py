@@ -146,7 +146,8 @@ def test_the_faults_of_designs(tmp_path, fault):
                              analysis=False)  # fmt: skip
     assert not check.passed
     failed = {k for k, r in check.requirements.items() if r["passed"] is False}
-    assert requirement in failed and failed <= {requirement, "M8"}
+    also = {"M5"} if fault == "sunk" else set()  # 0.1 mm off the locations of its bolts
+    assert {requirement, *also} <= failed <= {requirement, "M8", *also}
     for key, value in expected.items():
         found = check.contacts[key]
         total = sum(found.values() if isinstance(found, dict) else found)
@@ -162,6 +163,43 @@ def broken(size, top=8.0):
     """The cones that break by 45 degrees the edges of the bores on the side of their locations."""
     return ([(x, y, 0, size, HOLE + size, HOLE, None) for x, y in HELD]
             + [(x, y, top, -size, 2.0 + size, 2.0, None) for x, y in CARRYING])  # fmt: skip
+
+
+THROUGH = [(x, y, -20, r, 60) for r, places in ((HOLE, HELD), (2.0, CARRYING)) for x, y in places]
+PLACES = {
+    # name: (the boxes, the cuts, how far from the locations the bracket begins: F0, F1, L0, L1)
+    "right": ([PLATE], THROUGH, (0, 0, 0, 0)),
+    "between its planes": ([(0, 0, 1, 50, 30, 6)], THROUGH, (1, 1, 1, 1)),
+    "on the other side": ([(0, 0, -8, 50, 30, 8)], THROUGH, (8, 8, 8, 8)),
+    "15 mm above": ([(0, 0, 15, 50, 30, 8)], THROUGH, (15, 15, 15, 15)),
+    "edges broken": ([PLATE], THROUGH + broken(0.5), (0, 0, 0, 0)),
+    "edges broken, thinner": ([(0, 0, 0, 50, 30, 7)], THROUGH + broken(0.5, 7.0), (0, 0, 1, 1)),
+    "a relief": ([PLATE], [*THROUGH, (8, 8, 0, 3.0, 1)], (0, 0, 0, 0)),
+    "a pocket": ([PLATE], [*THROUGH, (8, 8, 0, 4.5, 1)], (1, 0, 0, 0)),
+    "feet": ([(0, 0, 1, 50, 30, 7), *((x + 3, y - 0.5, 0, 1, 1, 1.5) for x, y in HELD)], THROUGH,
+             (1, 1, 0, 0)),
+    "a washer": ([(0, 0, 1, 50, 30, 7), (4, 4, 0, 8, 8, 1.5)], THROUGH, (0, 1, 0, 0)),
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("case", PLACES)
+def test_the_places_where_a_bracket_meets_its_bolts(tmp_path, case):
+    """M5: the bracket begins on each bolt at its location, on its own side of it, whatever the
+    edge of the bore."""
+    boxes, cuts, expected = PLACES[case]
+    design = write(tmp_path / "design.step", boxes, cuts, 0.7)
+    check = t2s.check_design(problem_of(tmp_path, 0.7), design, analysis=False)
+    off = [check.bores[k].off for k in ("F0", "F1", "L0", "L1")]
+    np.testing.assert_allclose(off, expected, atol=1e-6)
+    place = check.requirements["M5"]
+    assert place["passed"] == (not any(expected))
+    for name, distance in zip(("F0", "F1", "L0", "L1"), expected, strict=True):
+        assert (f"{name} ({distance:.2f} mm)" in place["text"]) == (distance > 0)
+    assert check.requirements["M1"]["text"] == "not computed"
+    if case == "between its planes":  # the stresses of a bracket that is not in place mean nothing
+        whole = t2s.check_design(problem_of(tmp_path, 0.7), design)
+        assert whole.requirements["M1"]["text"] == "not computed: M5 is not met"
+        assert not whole.passed and whole.stresses == {}
 
 
 @pytest.mark.parametrize("angle, off", [(0.7, 4.5e-4), (1.1, 6.6e-4)])

@@ -33,8 +33,9 @@ The **requirements** checked, by their numbers in the rules:
     face a bolt stands) within its outline: the volume of their intersections with the design,
     by the CAD kernel;
 ``M5``
-    one solid, with a bore for every bolt: a cylinder on its axis at its location, between its
-    nominal diameter and a loose fit;
+    one solid, with a bore for every bolt: a cylinder on its axis, between its nominal diameter
+    and a loose fit, that begins at its location within 0.05 mm, or the flat face around it where
+    its edge is broken: the bracket is neither away from its mount nor on the other side of it;
 ``M6``
     the material of the problem: the one computed with;
 ``M8``
@@ -71,6 +72,8 @@ SLAB = 10.0
 BUCKLING = 2.0
 #: The volume of a design inside a zone to keep out of that is counted as contact (mm³)
 TOUCH = 1e-2
+#: How far from the location of a bolt the bracket may begin on its axis (mm)
+PLACE = 0.05
 #: The least share of the seat of a head that the broken edge of its bore may leave
 SEAT = 0.5
 
@@ -534,10 +537,12 @@ def _geometry_requirements(problem, body, bores, contacts) -> dict:
     else:
         out["M4"] = _requirement(max(inside, behind) <= TOUCH, text)
     missing = [f.name for f in problem.fasteners if bores[f.name] is None]
+    away = [f"{k} ({b.off:.2f} mm)" for k, b in bores.items() if b is not None and b.off > PLACE]
     solids = len(body.solids)
     text = "a bore for each bolt" if not missing else f"no bore for {', '.join(missing)}"
+    text += f", away from its location for {', '.join(away)}" if away else ""
     text += ", in one solid" if solids == 1 else f", {solids} solids"
-    out["M5"] = _requirement(not missing and solids == 1, text)
+    out["M5"] = _requirement(not missing and not away and solids == 1, text)
     faults, unknown = [], []
     for f in problem.fasteners:
         bore = bores[f.name]
@@ -624,7 +629,7 @@ def check_design(problem, design, *, size: float | None = None, order: int = 2,
                        _requirement(first >= floor, f"{first:.4g} Hz above {floor:g}"))  # fmt: skip
         found["M6"] = _requirement(True, problem.material["name"])
     else:
-        text = "not computed" if not analysis else "not computed: a bore is missing"
+        text = "not computed" if not analysis else "not computed: M5 is not met"
         for key in ("M1", "M2"):
             found[key] = _requirement(None, text)
     out.requirements = {k: found[k] for k in sorted(found)}
@@ -635,6 +640,7 @@ __all__ = [
     "BUCKLING",
     "GRAVITY",
     "HOLE_SHARE",
+    "PLACE",
     "SEAT",
     "SLAB",
     "TOUCH",

@@ -45618,9 +45618,20 @@ the stresses of the elements are averaged.
 
 **The bores** are read from the triangles of the CAD faces, not from the names of their surfaces,
 which differ between programs: the cylinders, hollow, on the axis of a bolt, between its nominal
-diameter and a loose fit (ASME B18.2.8). Along 90 generators, the wall of the bore is the union of
-the intervals that its triangles cover. Its full length counts from where the whole turn has entered
-the material: 1.5 nominal diameters of it for a thread, on a sloped face too.
+diameter and a loose fit (ASME B18.2.8). A thread is drawn as a cylinder of the nominal diameter: a
+wider one before it is a relief, which does not count, and alone a clearance hole, which is no
+thread. Along 90 generators, the wall of the bore is the union of the intervals that its triangles
+cover. Its full length counts from where the whole turn has entered the material: 1.5 nominal
+diameters of it for a thread, on a sloped face too.
+
+The bracket must begin on the axis of each bolt at its location, within 0.05 mm: where the wall of
+the bore does (the median of the generators, which is the point on the axis for a plane at any
+slope), or at the flat face around the bore when its edge is broken or a relief stands before it,
+with an opening no wider than two nominal diameters. That face counts at the angles where it is, over
+half of the turn at least. The faces may be a thousandth of a radian off: the directions of the bolts
+are given with three decimals. A bracket drawn in a shifted frame, too thin for the distance between
+its mount and its component, or on the wrong side of its mounting plane, is not held by its bolts: its
+stresses are not computed.
 
 **The volumes** are the CAD kernel's: the design with each obstacle, and with the prism behind each
 mounting slab (a prism 10 mm thick on whose face a bolt stands). The head of a bolt, a cylinder of
@@ -45638,10 +45649,11 @@ two meshes is no margin.
 
 **Checked** (`tests/test_text_to_structure.py`): a plate on a slab, along the axes and turned about
 an axis that is none of them, whose volumes in the obstacles, behind the slab, in the way of the
-heads and on their seats are known in closed form; threads too short, missing bores, two solids; a
-bore that begins on a slope; the static cases against `StructuralProblem.solve`, the reaction of the
-supports against the weight; the eighteen problems of the version 0.56 read (by hand, their files
-are not here).
+heads and on their seats are known in closed form; threads too short, behind a relief or as wide as
+a clearance hole, missing bores, two solids; plates at known distances from the locations of their
+bolts, with their edges broken or not; a bore that begins on a slope; the static cases against
+`StructuralProblem.solve`, the reaction of the supports against the weight; the eighteen problems of
+the version 0.56 read (by hand, their files are not here).
 
 ## 447. Topology optimization of solid parts, and a bound that no design on their grid passes (`optimization.solid_parts`)
 
