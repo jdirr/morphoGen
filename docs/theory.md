@@ -45991,7 +45991,7 @@ is that of any part on the voxels of the line, solid or not:
 | Voxels | Design | Mass | Bound |
 |---|---|---|---|
 | 2.4 mm | solid, the best of several filters | 15.71 g | 11.12 g |
-| | struts | 11.80 g | |
+| | struts | 11.82 g | |
 | | walls | 11.29 g | |
 | 1.6 mm | solid, the best of several filters | 13.11 g | 11.84 g |
 | | walls | 12.01 g | |
@@ -46029,7 +46029,8 @@ limit deserves a margin, and `draw` puts two voxels across the thinnest wall unl
   Hashin and Shtrikman, which they reach;
 * the stiffness never over its share of the solid, its slope and the sensitivities of the compliances
   and of the eigenvalues against finite differences;
-* the frames and the shares against 150 frames drawn at random, under single loads;
+* the frames and the shares against 150 frames drawn at random, under single loads, and the shares of
+  struts against the closed form of their least energy, whatever the unit of the modulus;
 * a cantilever of walls of a lower compliance than the solid one of the same mass, over its bound, and
   stiffer than one of struts; walls under three load cases, which come to rest near the limit of each;
 * the phases of parallel walls, a plane wave; the density of the walls and of the struts drawn; uniform

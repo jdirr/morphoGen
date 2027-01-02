@@ -85,6 +85,20 @@ def test_no_turned_frame_beats_the_fitted_one_under_a_single_load(kind):
         assert np.all(energy <= other * (1 + 1e-6))
 
 
+@pytest.mark.parametrize("unit", [1e-3, 1.0, 1e6])  # of the modulus
+def test_the_shares_of_struts_are_as_the_stresses_along_them(unit):
+    """Their energy, the sum of s²/(m E) along them and that of the shears, which no share
+    changes, is the least where the shares are as the stresses s."""
+    stress = np.array([[3.0, -2, 1, 1, 0.5, 0.5], [1.0, 2, 4, -0.5, 0, 1], [-5.0, 1, 1, 0, 2, 1]])
+    a = Architecture("struts", E * unit, NU)
+    moments, frames = stress[:, :, None] * stress[:, None, :], np.tile(np.eye(3), (3, 1, 1))
+    shares, energy = a._shares(moments, frames, None, 300)
+    along = np.abs(stress[:, :3])
+    assert shares == pytest.approx(along / along.sum(axis=1, keepdims=True), abs=1e-4)
+    sheared = np.sum(stress[:, 3:] ** 2, axis=1) / (0.02 * G)
+    assert energy * unit == pytest.approx(along.sum(axis=1) ** 2 / E + sheared, rel=1e-6)
+
+
 def test_the_matrices_of_the_voxels_are_those_of_the_solid():
     part = beam((3, 4, 2))
     a = Architecture("walls", part.young, part.poisson)

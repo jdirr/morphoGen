@@ -87,8 +87,9 @@ def _fitted_shares(normal, shear, block, squares, start, count, shares, energy):
     ``shear`` (3 x 3), for the second moments of the stresses in their frames: ``block`` (n x 3 x 3)
     of the normal ones and ``squares`` (n x 3) of the shears; and the energy that is left."""
     for e in prange(len(start)):
-        m, a, inverse, half, y = (np.empty(3), np.empty((3, 3)), np.empty((3, 3)),
-                                  np.empty((3, 3)), np.empty((3, 3)))  # fmt: skip
+        m, new, a, inverse, half, y = (np.empty(3), np.empty(3), np.empty((3, 3)),
+                                       np.empty((3, 3)), np.empty((3, 3)),
+                                       np.empty((3, 3)))  # fmt: skip
         m[:] = start[e]
         for step in range(count + 1):
             for p in range(3):
@@ -122,13 +123,13 @@ def _fitted_shares(normal, shear, block, squares, start, count, shares, energy):
                     if shear[i, p] > 0.0:
                         s = m[0] * shear[0, p] + m[1] * shear[1, p] + m[2] * shear[2, p]
                         g += shear[i, p] * squares[e, p] / (s * s)
-                m[i] *= np.sqrt(max(g, 0.0))
-                total += m[i]
+                new[i] = m[i] * np.sqrt(max(g, 0.0))
+                total += new[i]
             if not total > 0.0:  # no stress at all
                 m[:] = start[e]
                 continue
             for i in range(3):
-                m[i] = max(m[i] / total, LEAST)
+                m[i] = max(new[i] / total, LEAST)
             m /= m.sum()
         value = 0.0
         for p in range(3):
