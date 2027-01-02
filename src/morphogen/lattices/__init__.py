@@ -1,5 +1,5 @@
 """Finite lattice structures of struts: built cell by cell, analysed as frames of beams with
-stiffened joints, decomposed into their cells, reduced and optimized.
+stiffened joints, decomposed into their cells, reduced and optimized; and cores of thin walls.
 
 * :mod:`~morphogen.lattices.grading`: the gradients of the radii, of the sizes of the cells
   and of their materials, and the expressions of the positions;
@@ -36,6 +36,11 @@ stiffened joints, decomposed into their cells, reduced and optimized.
 * :mod:`~morphogen.lattices.walls`: walls and struts in one model (tubes filled with a
   lattice, lattices with skins): laminated shells tied to the struts, their stiffness, their
   buckling and the share of each part;
+* :mod:`~morphogen.lattices.cores`: cells of thin walls that repeat between two faces or in
+  space (honeycombs, folded cores, plate lattices, their walls laminates, with holes or not):
+  their stiffness, their buckling, their path beyond it and the failure of their plies;
+* :mod:`~morphogen.lattices.core_failure`: which failure comes first in such a core, from the
+  shells or in closed form, and its maps over two sizes;
 * :mod:`~morphogen.lattices.nonlinear`: frames in large rotations (corotational beams):
   their paths through buckling and beyond, the strains of their struts and the rotations of
   their nodes;
@@ -103,6 +108,19 @@ from morphogen.lattices.conditions import (
     moment,
     pinned,
 )
+from morphogen.lattices.core_failure import (
+    FailureMap,
+    core_mechanisms,
+    failure_map,
+    honeycomb_mechanisms,
+)
+from morphogen.lattices.cores import (
+    WallCell,
+    folded_core,
+    honeycomb_core,
+    plate_cell,
+    prismatic_core,
+)
 from morphogen.lattices.decomposition import Decomposition, DecompositionResult, decompose
 from morphogen.lattices.grading import Expression, Gradient
 from morphogen.lattices.hierarchy import LatticeBeam, fractal_column, nested_lattice
@@ -154,6 +172,7 @@ __all__ = [
     "Decomposition",
     "DecompositionResult",
     "Expression",
+    "FailureMap",
     "FramePath",
     "Gradient",
     "GroundStructure",
@@ -176,6 +195,7 @@ __all__ = [
     "UnitCell",
     "Wall",
     "WallBuckling",
+    "WallCell",
     "WallStrutModel",
     "WallStrutState",
     "analyze",
@@ -188,17 +208,22 @@ __all__ = [
     "cell_layout",
     "column_conditions",
     "coordinates",
+    "core_mechanisms",
     "cylindrical",
     "decompose",
     "displacement",
     "effective_diameters",
     "effective_stiffness",
+    "failure_map",
     "fixed",
+    "folded_core",
     "force",
     "fractal_column",
     "gravity",
     "ground_structure",
     "ground_structure_of",
+    "honeycomb_core",
+    "honeycomb_mechanisms",
     "joint_lengths",
     "lattice_structure",
     "least_density",
@@ -210,7 +235,9 @@ __all__ = [
     "parameterization",
     "periodic_cell",
     "pinned",
+    "plate_cell",
     "prism_tube",
+    "prismatic_core",
     "rough_image",
     "rough_stiffness",
     "section_circles",

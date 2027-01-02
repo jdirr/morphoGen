@@ -21,6 +21,11 @@ that walls meet at any angle. In the axes of the element (``e3`` its normal):
 The coupling ``B`` enters the strains of the incompatible modes, condensed in each element.
 The results are the resultants at the points of integration (:meth:`FlatShells.resultants`).
 
+Past buckling (:meth:`FlatShells.large`), the membrane strains are those of Green and Lagrange,
+``½ (u_α,β + u_β,α + Σ_k u_k,α u_k,β)`` over the three translations, from a stress-free initial
+deflection if any, the curvatures those of small rotations: the strains of von Kármán's plates
+in walls that may also turn together.
+
 References: R. L. Taylor, P. J. Beresford, E. L. Wilson, Int. J. Numer. Methods Eng. 10
 (1976) 1211; K.-J. Bathe, E. N. Dvorkin, Int. J. Numer. Methods Eng. 21 (1985) 367; T. J. R.
 Hughes, F. Brezzi, Comput. Methods Appl. Mech. Eng. 72 (1989) 105."""
@@ -31,7 +36,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-__all__ = ["FlatShells", "PlateSection", "plate_section"]
+__all__ = ["FlatShells", "LargeState", "PlateSection", "glued", "plate_section"]
 
 #: The stiffness that ties the rotation about the normal of a wall to that of its plane, over
 #: its in-plane shear stiffness ``A66``: weak, so that the walls do not stiffen in their plane
@@ -81,6 +86,26 @@ class PlateSection:
         return cls(abd, shear, float(thickness), float(density) * float(thickness))
 
 
+def glued(lower, upper) -> PlateSection:
+    """Two plates (:func:`plate_section`) glued on each other, ``lower`` below ``upper``, both
+    following one normal: the double walls of a honeycomb."""
+    parts = [plate_section(lower), plate_section(upper)]
+    total = parts[0].thickness + parts[1].thickness
+    abd, z = np.zeros((6, 6)), -0.5 * total
+    for part in parts:
+        z += 0.5 * part.thickness
+        a, b, d = part.abd[:3, :3], part.abd[:3, 3:], part.abd[3:, 3:]
+        abd[:3, :3] += a
+        abd[:3, 3:] += b + z * a
+        abd[3:, 3:] += d + z * (b + b.T) + z * z * a
+        z += 0.5 * part.thickness
+    abd[3:, :3] = abd[:3, 3:].T
+    own = [p.laminate for p in parts]
+    laminate = None if None in own else type(own[0])([*own[0].layers, *own[1].layers])
+    return PlateSection(abd, parts[0].shear + parts[1].shear, total,
+                        parts[0].mass + parts[1].mass, laminate)  # fmt: skip
+
+
 def plate_section(value) -> PlateSection:
     """A :class:`PlateSection` from one, from a laminate (its ``stiffness()``) or from the
     mapping of :func:`~morphogen.homogenization.plates.plate_stiffness` (with its transverse
@@ -102,6 +127,26 @@ def plate_section(value) -> PlateSection:
         float(entries.get("mass") or 0.0),
         value if hasattr(value, "first_ply_failure") else None,
     )
+
+
+@dataclass(frozen=True)
+class LargeState:
+    """What :meth:`FlatShells.large` gives: the ``strains`` (the membrane strains and the
+    curvatures, m x 4 x 6) and the ``resultants`` at the points of integration, in the axes of the
+    elements; the ``energy`` of each element, the ``forces`` of its nodes (m x 24, global axes)
+    and its ``tangent`` stiffness (m x 24 x 24; None where it was not asked for)."""
+
+    strains: np.ndarray
+    resultants: np.ndarray
+    energy: np.ndarray
+    forces: np.ndarray
+    tangent: np.ndarray | None
+
+
+def _products(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """``Σ_k a_k,α b_k,β``, symmetric, in the order 11, 22, 12 (the last one twice)."""
+    both = np.einsum("mpki,mpkj->mpij", a, b)
+    return np.stack([both[..., 0, 0], both[..., 1, 1], both[..., 0, 1] + both[..., 1, 0]], axis=-1)
 
 
 def _shape(xi, eta) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -195,6 +240,7 @@ class FlatShells:
         self._s = np.zeros((m, 4, 2, 24))  # the transverse shear strains
         self._grad = np.zeros((m, 4, 2, 4))
         self.weights = np.zeros((m, 4))
+        self._held = np.zeros((m, 24, 24))  # the transverse shear and the drilling rotations
         drill = DRILLING * self.abd[:, 2, 2]
         for p, (xi, eta) in enumerate(_GAUSS):
             n, g, det = self._gradients(xi, eta)
@@ -224,13 +270,14 @@ class FlatShells:
             cb = np.einsum("mij,mjd->mid", self.abd, b) * det[:, None, None]
             ci = np.einsum("mij,mjd->mid", self.abd, inc) * det[:, None, None]
             k += np.einsum("mid,mie->mde", b, cb)
-            k += np.einsum("mid,mij,mje,m->mde", s, self.shear, s, det, optimize=True)
-            k += np.einsum("md,me,m->mde", turn, turn, drill * det, optimize=True)
+            self._held += np.einsum("mid,mij,mje,m->mde", s, self.shear, s, det, optimize=True)
+            self._held += np.einsum("md,me,m->mde", turn, turn, drill * det, optimize=True)
             kau += np.einsum("mia,mid->mad", inc, cb)
             kaa += np.einsum("mia,mib->mab", inc, ci)
             self._b[:, p], self._g[:, p], self._s[:, p] = b, inc, s
+        self._kaa = kaa
         self._condense = -np.linalg.solve(kaa, kau)  # the incompatible modes from the nodes
-        k += np.einsum("mad,mae->mde", kau, self._condense)
+        k += self._held + np.einsum("mad,mae->mde", kau, self._condense)
         self.ke = self._rotated(0.5 * (k + k.transpose(0, 2, 1)))
 
     def _rotated(self, k: np.ndarray) -> np.ndarray:
@@ -286,6 +333,56 @@ class FlatShells:
         for c in range(3):  # the three translations alike: the same matrix in any axes
             out[:, c::6, c::6] = scalar
         return out
+
+    def large(self, u, initial=None, *, tangent: bool = True) -> LargeState:
+        """The state of the displacements ``u`` (n x 6) with the membrane strains of Green and
+        Lagrange (see the module), from the stress-free ``initial`` displacements (n x 6: a
+        small deflection of the walls): the strains, the energy and the forces of each element,
+        and its ``tangent`` stiffness."""
+        v = self._local_values(u)
+        m = len(v)
+        each = v.reshape(m, 4, 6)[:, :, :3]
+        slope = np.einsum("mpia,mak->mpki", self._grad, each, optimize=True)  # u_k,i
+        quad = _products(0.5 * slope, slope)
+        if initial is not None:
+            first = self._local_values(initial).reshape(m, 4, 6)[:, :, :3]
+            before = np.einsum("mpia,mak->mpki", self._grad, first, optimize=True)
+            quad = quad + _products(slope, before)
+            slope = slope + before
+        # the strains of the nodes, then those of the incompatible modes, condensed
+        b = self._b.copy()
+        g = self._grad
+        for k in range(3):
+            own = slope[:, :, k, :, None] * g
+            b[:, :, 0, k::6] += own[:, :, 0]
+            b[:, :, 1, k::6] += own[:, :, 1]
+            b[:, :, 2, k::6] += slope[:, :, k, 0, None] * g[:, :, 1]
+            b[:, :, 2, k::6] += slope[:, :, k, 1, None] * g[:, :, 0]
+        strain = np.einsum("mpid,md->mpi", self._b, v, optimize=True)
+        strain[:, :, :3] += quad
+        w = self.weights[:, :, None, None]
+        modes = self._g.reshape(m, 24, 4)
+        cg = (w * (self.abd[:, None] @ self._g)).reshape(m, 24, 4)
+        alpha = -np.linalg.solve(self._kaa, np.einsum("mia,mi->ma", cg, strain.reshape(m, 24))[
+            :, :, None])  # fmt: skip
+        strain = strain + (modes @ alpha).reshape(m, 4, 6)
+        stress = np.einsum("mij,mpj->mpi", self.abd, strain)
+        held = np.einsum("mde,me->md", self._held, v)
+        rows = b.reshape(m, 24, 24)
+        weighted = (self.weights[:, :, None] * stress).reshape(m, 24)
+        force = np.einsum("mid,mi->md", rows, weighted) + held
+        energy = 0.5 * np.einsum("mi,mi->m", weighted, strain.reshape(m, 24))
+        energy += 0.5 * np.einsum("md,md->m", held, v)
+        turned = np.einsum("mji,maj->mai", self.axes, force.reshape(m, 8, 3)).reshape(m, 24)
+        stiffness = None
+        if tangent:
+            cb = (w * (self.abd[:, None] @ b)).reshape(m, 24, 24)
+            kau = modes.transpose(0, 2, 1) @ cb
+            k = rows.transpose(0, 2, 1) @ cb + self._held
+            k -= kau.transpose(0, 2, 1) @ np.linalg.solve(self._kaa, kau)
+            stiffness = self._rotated(0.5 * (k + k.transpose(0, 2, 1)))
+            stiffness += self.geometric(stress[:, :, :3])
+        return LargeState(strain, stress, energy, turned, stiffness)
 
     def motion(self, element, xi, eta) -> np.ndarray:
         """The translations of points of elements, rows over the 24 degrees of freedom of each

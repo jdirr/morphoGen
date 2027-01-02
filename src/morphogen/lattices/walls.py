@@ -75,7 +75,10 @@ class Wall:
     ``corner``, at the middle of its thickness; its ``section``
     (:func:`~morphogen.shells.elements.plate_section`: a laminate, whose angles are counted
     from ``side_1`` and whose plies go from the bottom to the top along the normal ``side_1 ×
-    side_2``, or a plate); its ``divisions`` into elements along the two sides; its ``name``."""
+    side_2``, or a plate); its ``divisions`` into elements along the two sides; its ``name``; its
+    round ``holes``, each ``(s, t, diameter)``: its centre ``corner + s side_1 + t side_2`` and its
+    diameter. Around a hole, a block of the grid is cut into rings that close on the circle; the
+    edges of the wall keep their divisions."""
 
     corner: np.ndarray
     side_1: np.ndarray
@@ -83,6 +86,7 @@ class Wall:
     section: PlateSection
     divisions: tuple[int, int]
     name: str = ""
+    holes: tuple[tuple[float, float, float], ...] = ()
 
     def __post_init__(self) -> None:
         for key in ("corner", "side_1", "side_2"):
@@ -94,6 +98,9 @@ class Wall:
         if len(divisions) != 2 or min(divisions) < 1:
             raise ValueError("wall: divisions along its two sides, one element at least")
         object.__setattr__(self, "divisions", divisions)
+        object.__setattr__(self, "holes", tuple(tuple(map(float, h)) for h in self.holes))
+        if self.holes:
+            self._blocks()
 
     @property
     def normal(self) -> np.ndarray:
@@ -103,8 +110,9 @@ class Wall:
 
     @property
     def area(self) -> float:
-        """The area of the wall."""
-        return float(np.linalg.norm(np.cross(self.side_1, self.side_2)))
+        """The area of the wall, less that of its holes."""
+        full = float(np.linalg.norm(np.cross(self.side_1, self.side_2)))
+        return full - 0.25 * math.pi * sum(d * d for _, _, d in self.holes)
 
     def points(self, s, t) -> np.ndarray:
         """The points ``corner + s side_1 + t side_2``."""
@@ -125,7 +133,70 @@ class Wall:
         t, s = np.meshgrid(np.linspace(0, 1, n2 + 1), np.linspace(0, 1, n1 + 1), indexing="ij")
         first = (np.arange(n2)[:, None] * (n1 + 1) + np.arange(n1)).ravel()
         quads = np.column_stack([first, first + 1, first + n1 + 2, first + n1 + 1])
-        return self.points(s.ravel(), t.ravel()), quads
+        points = self.points(s.ravel(), t.ravel())
+        if not self.holes:
+            return points, quads
+        kept = np.ones((n2, n1), dtype=bool)
+        points, rings = [points], []
+        count = len(points[0])
+        for (s0, t0, diameter), (i0, i1, j0, j1) in zip(self.holes, self._blocks(), strict=True):
+            kept[j0:j1, i0:i1] = False
+            i = np.r_[np.arange(i0, i1), np.full(j1 - j0, i1), np.arange(i1, i0, -1),
+                      np.full(j1 - j0, i0)]  # fmt: skip
+            j = np.r_[np.full(i1 - i0, j0), np.arange(j0, j1), np.full(i1 - i0, j1),
+                      np.arange(j1, j0, -1)]  # fmt: skip
+            border = j * (n1 + 1) + i
+            centre = self.points(s0, t0)
+            arm = points[0][border] - centre
+            reach = np.linalg.norm(arm, axis=1)
+            radius = 0.5 * diameter
+            # rings of about square elements: the steps along a ray grow with the radius
+            layers = max(2, round(len(border) * math.log(np.median(reach) / radius) / math.tau))
+            share = np.arange(1, layers + 1) / layers
+            inner = centre + arm / reach[:, None] * (reach * (radius / reach) ** share[:, None])[
+                :, :, None]  # fmt: skip
+            points.append(inner.reshape(-1, 3))
+            m = len(border)
+            ring = np.vstack([border, count + np.arange(layers * m).reshape(layers, m)])
+            after = np.roll(ring, -1, axis=1)
+            rings.append(np.stack([ring[:-1], after[:-1], after[1:], ring[1:]], axis=-1)
+                         .reshape(-1, 4))  # fmt: skip
+            count += layers * m
+        points = np.vstack(points)
+        quads = np.vstack([quads[kept.ravel()], *rings])
+        used, index = np.unique(quads, return_inverse=True)  # the nodes inside the holes go
+        return points[used], index.reshape(-1, 4)
+
+    def _blocks(self) -> list[tuple[int, int, int, int]]:
+        """The lines ``(i0, i1, j0, j1)`` of the grid that bound the rings of each hole: about
+        twice its diameter, within the wall and apart from one another."""
+        out = []
+        n = self.divisions
+        e1, e2 = self.side_1, self.side_2
+        # the distance between the lines of the grid, across them
+        pitch = [float(np.linalg.norm(np.cross(e1, e2)) / np.linalg.norm(e)) / k
+                 for e, k in ((e2, n[0]), (e1, n[1]))]  # fmt: skip
+        for s0, t0, diameter in self.holes:
+            radius = 0.5 * diameter
+            if not radius > 0:
+                raise ValueError("wall: a hole of positive diameter")
+            block = []
+            for x, k, step in ((s0, n[0], pitch[0]), (t0, n[1], pitch[1])):
+                away = max(2.0 * radius, radius + step) / step
+                lo = max(0, round(x * k - away))
+                hi = min(k, round(x * k + away))
+                while lo > 0 and (x * k - lo) * step < 1.1 * radius:
+                    lo -= 1
+                while hi < k and (hi - x * k) * step < 1.1 * radius:
+                    hi += 1
+                if min(x * k - lo, hi - x * k) * step < 1.02 * radius:
+                    raise ValueError(f"wall {self.name!r}: a hole that leaves no edge")
+                block += [lo, hi]
+            for a0, a1, b0, b1 in out:
+                if block[0] < a1 and a0 < block[1] and block[2] < b1 and b0 < block[3]:
+                    raise ValueError(f"wall {self.name!r}: holes too near for its divisions")
+            out.append(tuple(block))
+        return out
 
 
 def _cuts(length: float, size: float) -> int:
@@ -444,6 +515,8 @@ class WallStrutModel:
             return None
         k, foot = where
         wall = self.walls[k]
+        if wall.holes:
+            raise ValueError(f"wall {self.names[k]!r}: struts on a wall with holes")
         e1 = wall.side_1 / np.linalg.norm(wall.side_1)
         e2 = np.cross(wall.normal, e1)
         turn = 2.0 * math.pi * np.arange(CONTOUR)[:, None] / CONTOUR
