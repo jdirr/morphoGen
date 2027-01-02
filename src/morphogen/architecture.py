@@ -112,14 +112,14 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
         "problems and their solvers": (
             "core", "apparent", "fe", "elements", "solvers", "eigen", "amg", "anderson", "fft",
             "kernels", "voxel_fe", "voxel_kubc", "gpu", "xfem", "gaps", "plane", "plane_specimens",
-            "pixels", "periodic_element", "dilatation", "fenicsx"),
+            "pixels", "fine_pixels", "periodic_element", "dilatation", "fenicsx"),
         "materials and behaviours of the phases": (
             "materials", "behaviours", "crystal", "dislocations", "porous", "laws", "finite",
             "flow_stress", "thermoplastics", "mfront", "zmat", "identification", "ntfa", "tensors"),
         "loading paths": ("paths", "nonlinear", "fft_nonlinear", "filling", "absorption"),
         "bounds, mean fields and post-processing": (
             "bounds", "polycrystal", "texture_scatter", "polycrystal_yield", "localization",
-            "unidirectional", "postprocess", "directional", "guaranteed"),
+            "unidirectional", "postprocess", "directional", "guaranteed", "any_solid"),
         "transport, flow and coupled physics": (
             "coupled", "poroelastic", "flow", "mesh_flow", "plane_flow", "packed_beds",
             "tortuosity", "magnetics", "magnetoelastic", "micromagnetics"),

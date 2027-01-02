@@ -331,6 +331,35 @@ class FFTElasticProblem(_FFTProblem):
         w, _ = self._field(x, float(temperature))
         return np.asarray(w, dtype=float).reshape(*self.shape, 3)
 
+    def pressure_products(self) -> tuple[np.ndarray, np.ndarray]:
+        """The stiffness (6 x 6, Voigt order, engineering shears) and the means over the box of the
+        products of the pressures ``p`` (a third of the trace of the stress) in the unit strains,
+        ``<p_i p_j>`` (6 x 6): the derivative of the energy of the medium with the bulk moduli of
+        its phases (:mod:`morphogen.homogenization.any_solid`)."""
+        unit = np.eye(6)
+        if self.empty:
+            return np.zeros((6, 6)), np.zeros((6, 6))
+        fields = [self._field(x, 0.0)[0] for x in unit]
+        stiffness = np.array([self._dual(w, x, 0.0) for w, x in zip(fields, unit, strict=True)])
+        trace = self.table.matrices[:, :3].sum(axis=1) / 3.0
+        squares = np.ascontiguousarray(trace[:, :, None] * trace[:, None, :])
+        el, (nx, ny, nz) = self.element, self.shape
+
+        def square(w, x) -> float:
+            sums = kernels.elastic_sums(
+                nx, ny, nz, True, self.mat, self.stat, len(self.table.phases), squares,
+                self.table.eigen, 0.0, w, el.affine_displacement(x), el.b_gauss, el.weight,
+            )  # fmt: skip
+            return float(sums[:, 12].sum() / self.box_volume)
+
+        own = [square(w, x) for w, x in zip(fields, unit, strict=True)]
+        products = np.diag(own)
+        for i in range(6):
+            for j in range(i):
+                both = square(fields[i] + fields[j], unit[i] + unit[j])
+                products[i, j] = products[j, i] = 0.5 * (both - own[i] - own[j])
+        return 0.5 * (stiffness + stiffness.T), products
+
     def _thermal_loads(self) -> np.ndarray:
         """Element load vectors of a unit change of temperature, ``int B^T D alpha``."""
         el = self.element

@@ -25,7 +25,8 @@ pixels takes about ten seconds.
 :func:`pixel_moduli` gives the moduli over the Young's modulus of the solid, in plane stress
 (thin sheets) or plane strain (deep prisms), and the fraction of the solid: the design space
 at a glance, before a striker (:func:`morphogen.dynamics.drop_screen`), large strains or a
-buckling analysis on the few cells that matter.
+buckling analysis on the few cells that matter. Cells of tens of pixels a side, with mirrors or
+not, and of several solids are for :func:`morphogen.homogenization.pixel_stiffness`.
 """
 
 from __future__ import annotations

@@ -63,7 +63,10 @@ The pores of a scan, taken for cracks, give the one that breaks a specimen and t
 of the porous alloy (:mod:`morphogen.homogenization.pore_fatigue`: Murakami, El Haddad).
 The largest stress of each point of a cell over all the macroscopic loadings is an
 eigenvalue (:func:`worst_stress`). The moduli of whole lists of pixelated cells come at once
-from their quadrants (:func:`pixel_moduli`).
+from their quadrants (:func:`pixel_moduli`); cells of tens of pixels a side, with mirrors or not,
+by thousands (:func:`pixel_stiffness`, :func:`pixel_conductivity`). The stiffness of a porous
+architecture for one solid gives it for all of them, exactly in the plane (:func:`change_solid`,
+:func:`prism_stiffness`) and between close bounds in space, from two (:func:`any_solid`).
 The slip of a cycle ranks the grains of a polycrystal by fatigue indicator parameters, whose
 highest values follow the laws of extremes
 (:mod:`morphogen.homogenization.fatigue_indicators`). The elastic stress of each grain of a
@@ -93,6 +96,13 @@ from morphogen.homogenization.acoustics import (
     acoustic_parameters,
     equivalent_fluid,
     surface_absorption,
+)
+from morphogen.homogenization.any_solid import (
+    AnySolid,
+    any_solid,
+    change_solid,
+    plane_constants,
+    prism_stiffness,
 )
 from morphogen.homogenization.apparent import (
     PROPERTIES,
@@ -173,6 +183,11 @@ from morphogen.homogenization.fe import FEElasticProblem, FEThermalProblem
 from morphogen.homogenization.fft import FFTElasticProblem, FFTThermalProblem
 from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem
 from morphogen.homogenization.filling import DeformedCell, FilledCell
+from morphogen.homogenization.fine_pixels import (
+    corner_exponent,
+    pixel_conductivity,
+    pixel_stiffness,
+)
 from morphogen.homogenization.flow import permeability_tensor, stokes_flow
 from morphogen.homogenization.frames import Frame, SpaceFrame
 from morphogen.homogenization.guaranteed import (
@@ -262,6 +277,7 @@ __all__ = [
     "PROPERTIES",
     "TENSORS",
     "VOID",
+    "AnySolid",
     "Apparent",
     "BandStructure",
     "BeamProblem",
@@ -337,6 +353,7 @@ __all__ = [
     "YieldLineMoments",
     "absorption",
     "acoustic_parameters",
+    "any_solid",
     "apparent_bulk_modulus",
     "apparent_conductivity",
     "apparent_shear_modulus",
@@ -347,8 +364,10 @@ __all__ = [
     "bounds",
     "brillouin_path",
     "bruggeman_fit",
+    "change_solid",
     "conductivity_bounds",
     "conductivity_tensor",
+    "corner_exponent",
     "coupled_problem",
     "coupled_tensors",
     "dynamic_density",
@@ -385,7 +404,10 @@ __all__ = [
     "periodic_element",
     "permeability_tensor",
     "piezoelectric_ceramic",
+    "pixel_conductivity",
     "pixel_moduli",
+    "pixel_stiffness",
+    "plane_constants",
     "plane_permeability",
     "plane_waves",
     "plate_band_structure",
@@ -397,6 +419,7 @@ __all__ = [
     "plate_waves",
     "poroelastic_tensors",
     "post_bifurcation",
+    "prism_stiffness",
     "row_scattering",
     "row_transmissibility",
     "scalar_band_structure",

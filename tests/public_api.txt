@@ -2607,6 +2607,7 @@ morphogen.homogenization: KINEMATICS
 morphogen.homogenization: PROPERTIES
 morphogen.homogenization: TENSORS
 morphogen.homogenization: VOID
+morphogen.homogenization: AnySolid
 morphogen.homogenization: Apparent
 morphogen.homogenization: BandStructure
 morphogen.homogenization: BeamProblem
@@ -2682,6 +2683,7 @@ morphogen.homogenization: XFEMThermalProblem
 morphogen.homogenization: YieldLineMoments
 morphogen.homogenization: absorption
 morphogen.homogenization: acoustic_parameters
+morphogen.homogenization: any_solid
 morphogen.homogenization: apparent_bulk_modulus
 morphogen.homogenization: apparent_conductivity
 morphogen.homogenization: apparent_shear_modulus
@@ -2692,8 +2694,10 @@ morphogen.homogenization: boundary_condition
 morphogen.homogenization: bounds
 morphogen.homogenization: brillouin_path
 morphogen.homogenization: bruggeman_fit
+morphogen.homogenization: change_solid
 morphogen.homogenization: conductivity_bounds
 morphogen.homogenization: conductivity_tensor
+morphogen.homogenization: corner_exponent
 morphogen.homogenization: coupled_problem
 morphogen.homogenization: coupled_tensors
 morphogen.homogenization: dynamic_density
@@ -2730,7 +2734,10 @@ morphogen.homogenization: path_fatigue
 morphogen.homogenization: periodic_element
 morphogen.homogenization: permeability_tensor
 morphogen.homogenization: piezoelectric_ceramic
+morphogen.homogenization: pixel_conductivity
 morphogen.homogenization: pixel_moduli
+morphogen.homogenization: pixel_stiffness
+morphogen.homogenization: plane_constants
 morphogen.homogenization: plane_permeability
 morphogen.homogenization: plane_waves
 morphogen.homogenization: plate_band_structure
@@ -2742,6 +2749,7 @@ morphogen.homogenization: plate_strength
 morphogen.homogenization: plate_waves
 morphogen.homogenization: poroelastic_tensors
 morphogen.homogenization: post_bifurcation
+morphogen.homogenization: prism_stiffness
 morphogen.homogenization: row_scattering
 morphogen.homogenization: row_transmissibility
 morphogen.homogenization: scalar_band_structure
@@ -2827,6 +2835,16 @@ morphogen.homogenization.anderson.DEPTH
 morphogen.homogenization.anderson.GROWTH
 morphogen.homogenization.anderson.REACH
 morphogen.homogenization.anderson.RIDGE
+morphogen.homogenization.any_solid.AnySolid(poisson, stiffness, pressures=None, fraction=None)
+morphogen.homogenization.any_solid.AnySolid.bounds(self, young, poisson=None)
+morphogen.homogenization.any_solid.AnySolid.gap(self, poisson)
+morphogen.homogenization.any_solid.AnySolid.of(self, young, poisson=None)
+morphogen.homogenization.any_solid.PLANES
+morphogen.homogenization.any_solid.SAME
+morphogen.homogenization.any_solid.any_solid(image, *, poisson=(0.0, 0.4), phase=1, tol=1e-06, maxiter=5000)
+morphogen.homogenization.any_solid.change_solid(stiffness, solid, new, *, plane='stress')
+morphogen.homogenization.any_solid.plane_constants(young, poisson, plane='stress')
+morphogen.homogenization.any_solid.prism_stiffness(stiffness, conductivity, fraction, solid, *, plane='strain')
 morphogen.homogenization.apparent.Apparent(property, bc, value, energy, isotropy, response, solution)
 morphogen.homogenization.apparent.Apparent.row(self)
 morphogen.homogenization.apparent.CONTACT_OPTIONS
@@ -3354,6 +3372,7 @@ morphogen.homogenization.fenicsx.FenicsxThermalProblem(mesh, materials, bc='kubc
 morphogen.homogenization.fenicsx.available()
 morphogen.homogenization.fft.FFTElasticProblem(image, materials, bc='periodic', *, tol=1e-08, maxiter=None, reference=None, grains=None, orientations=None, device='cpu', physics=None)
 morphogen.homogenization.fft.FFTElasticProblem.fluctuation(self, strain, temperature=0.0)
+morphogen.homogenization.fft.FFTElasticProblem.pressure_products(self)
 morphogen.homogenization.fft.FFTThermalProblem(image, materials, bc='periodic', *, tol=1e-08, maxiter=None, reference=None, grains=None, orientations=None, device='cpu', physics=None)
 morphogen.homogenization.fft.FourierPreconditioner(shape, ka, kb, coef_a, coef_b, nd)
 morphogen.homogenization.fft.FourierPreconditioner.from_element(cls, shape, k_ref, nd)
@@ -3375,6 +3394,11 @@ morphogen.homogenization.filling.Start(gradients, state, carried, stress)
 morphogen.homogenization.filling.Start.pull(self, stress, tangent)
 morphogen.homogenization.filling.Start.total(self, grads)
 morphogen.homogenization.filling.Start.variables(self, width)
+morphogen.homogenization.fine_pixels.VOID
+morphogen.homogenization.fine_pixels.corner_exponent(solid, other=None, *, plane='stress')
+morphogen.homogenization.fine_pixels.hinges(cells, quadrants=False)
+morphogen.homogenization.fine_pixels.pixel_conductivity(cells, conductivities=None, *, quadrants=False, refine=1, extrapolate=True, progress=None)
+morphogen.homogenization.fine_pixels.pixel_stiffness(cells, materials=None, *, plane='stress', quadrants=False, refine=1, extrapolate=True, progress=None)
 morphogen.homogenization.finite.MACRO
 morphogen.homogenization.finite.cauchy(pk1, hg)
 morphogen.homogenization.finite.gradient_of(e)
