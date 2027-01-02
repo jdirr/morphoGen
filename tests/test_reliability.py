@@ -137,6 +137,25 @@ def test_laws_of_the_logarithms():
         laws.failure([0.5], Requirement("p", at_least=-1.0))
 
 
+def test_the_mean_of_a_lognormal_property_is_that_of_the_volume():
+    """A median that falls along ``a`` and a scatter that grows: the largest mean is at the one
+    end for parts of volume 1, at the other for parts of volume 64, and the means told are
+    those of draws."""
+    box = {"a": (0.0, 1.0)}
+    x = sample_points(box, 200, seed=1)
+    a, e = x[:, 0], np.random.default_rng(1).standard_normal(200)
+    laws = fit_laws(box, x, {"k": np.exp(-0.15 * a + 0.3 * np.exp(a) * e)}, log=True)
+    for volume, best in ((1.0, 1.0), (64.0, 0.0)):
+        found = design(laws, Requirement("k", at_least=0.01), "-k", volume=volume, samples=256)
+        drawn = laws.draw(found.point, 400_000, volume=volume)["k"]
+        assert found.point["a"] == best
+        assert found.mean["k"] == pytest.approx(drawn.mean(), rel=5e-3)
+        assert found.scatter["k"] == pytest.approx(drawn.std(), rel=2e-2)
+        told = laws.assess(np.full((2000, 1), best), {"k": drawn[:2000]}, volume=volume)["k"]
+        right = np.abs(drawn[:2000] - drawn.mean()).mean()
+        assert told["error"] == pytest.approx(right, rel=5e-3)
+
+
 # -- the volume ------------------------------------------------------------------------------
 
 

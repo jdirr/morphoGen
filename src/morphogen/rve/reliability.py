@@ -494,14 +494,16 @@ class PropertyLaws:
             raise ValueError(f"points: {len(b)} columns, those of {tuple(self.parameters)}")
         return (x - b[:, 0]) / (b[:, 1] - b[:, 0])
 
-    def mean(self, points) -> dict[str, np.ndarray]:
-        """The mean of each property at points (of the lognormal law with ``log``, whose
-        scatter is that of the reference volume)."""
+    def mean(self, points, volume: float | None = None) -> dict[str, np.ndarray]:
+        """The mean of each property over the realizations of a volume (default: the
+        reference), on which it depends with ``log``: that of a lognormal law falls with the
+        scatter."""
         t = self._scaled(points)
+        ratio = 1.0 if volume is None else float(volume) / self.volume
         out = {}
         for name, law in self.laws.items():
             m, _ = law.mean(t)
-            s, _ = law.scatter(t)
+            s, _ = law.scatter(t, ratio)
             out[name] = np.exp(m + 0.5 * np.exp(2.0 * s)) if law.log else m
         return out
 
@@ -655,7 +657,7 @@ class PropertyLaws:
             grid = np.linspace(0.0, 1.0, 1001)
             gap = np.abs(np.searchsorted(u, grid, side="right") / len(u) - grid)
             out[name] = {
-                "error": float(np.mean(np.abs(y - self.mean(points)[name]))),
+                "error": float(np.mean(np.abs(y - self.mean(points, volume)[name]))),
                 "nll": float(nll.mean()),
                 "interval_score": float(score.mean()),
                 "coverage": float(np.mean((y >= lo) & (y <= hi))),
@@ -809,7 +811,7 @@ def design(
             )
 
         def price(x):
-            return sign * (x[:, names.index(name)] if name in names else laws.mean(x)[name])
+            return sign * (x[:, names.index(name)] if name in names else laws.mean(x, volume)[name])
     else:
 
         def price(x):
@@ -857,7 +859,7 @@ def design(
         confidence=confidence,
         feasible=bool(p[0] <= target),
         volume=size,
-        mean={k: float(v[0]) for k, v in laws.mean(x).items()},
+        mean={k: float(v[0]) for k, v in laws.mean(x, size).items()},
         scatter={k: float(v[0]) for k, v in laws.scatter(x, size).items()},
     )
 

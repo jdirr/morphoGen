@@ -12079,7 +12079,7 @@ morphogen.rve.reliability.PropertyLaws.draw(self, point, n, *, volume=None, seed
 morphogen.rve.reliability.PropertyLaws.extended(self, points, values, volumes=None)
 morphogen.rve.reliability.PropertyLaws.failure(self, points, requirements, *, volume=None, confidence=None, draws=512)
 morphogen.rve.reliability.PropertyLaws.log
-morphogen.rve.reliability.PropertyLaws.mean(self, points)
+morphogen.rve.reliability.PropertyLaws.mean(self, points, volume=None)
 morphogen.rve.reliability.PropertyLaws.reliable_volume(self, point, requirements, target, *, confidence=None, factor=1000000.0)
 morphogen.rve.reliability.PropertyLaws.scatter(self, points, volume=None)
 morphogen.rve.reliability.ReliableDesign(point, cost, probability, bound, target, confidence, feasible, volume, mean, scatter)
