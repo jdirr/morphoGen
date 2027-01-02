@@ -7,6 +7,11 @@ import pytest
 from helpers import box_mesh
 from morphogen.contact import compression
 from morphogen.homogenization import Material, energy_absorption, simulate_point
+from morphogen.homogenization.absorption import (
+    compression_test,
+    plastic_compression,
+    plastic_law,
+)
 from morphogen.homogenization.behaviours import Plasticity
 
 
@@ -106,3 +111,120 @@ def test_of_a_path_and_of_a_sample_between_platens():
     measures = block.absorption(density=2.0)
     assert measures.absorbed == pytest.approx(0.5 * 0.02 * abs(block.stress[-1]), rel=0.02)
     assert measures.rising and measures.absorbed_per_mass == pytest.approx(measures.absorbed / 2)
+
+
+def test_energy_to_a_compression():
+    e = np.linspace(0.0, 0.8, 81)
+    found = energy_absorption(e, 1.0 + 2.0 * e)
+    assert found.energy_to(0.5) == pytest.approx(0.75, rel=1e-12)
+    assert found.energy_to(0.503) == pytest.approx(0.503 + 0.503**2, rel=1e-4)
+    assert found.mean_stress(0.2, 0.4) == pytest.approx(found.plateau_stress)
+    assert found.energy_to(0.8) == found.absorbed
+    for wrong in (-0.1, 0.81):
+        with pytest.raises(ValueError, match="the curve goes from"):
+            found.energy_to(wrong)
+    with pytest.raises(ValueError, match="increasing"):
+        found.mean_stress(0.4, 0.2)
+    # the scatter of a measure just before the end of a curve makes no densification
+    e = np.linspace(0.0, 0.5, 1001)
+    s = 2.0 + np.where(e > 0.497, 0.1, 0.0)
+    noisy = energy_absorption(e, s)
+    assert noisy.rising and noisy.densification_strain is None
+
+
+def test_three_numbers_make_a_law():
+    """The law found from the modulus, the mean stress and the energy of a known one; the
+    closed form of its curve against a point in finite strains, whatever its Poisson's ratio."""
+    law = Plasticity(yield_stress=11.0, hardening=2.5)
+    e = np.linspace(0.0, 0.5, 2001)
+    curve = energy_absorption(e, plastic_compression(94.0, law, e))
+    found = plastic_law(94.0, curve.mean_stress(0.2, 0.4), curve.energy_to(0.5))
+    assert (found.yield_stress, found.hardening) == pytest.approx((11.0, 2.5), rel=1e-4)
+    path = {"times": [0, 1], "strain": {"11": [0, -0.5]}, "increments": 20}
+    point = simulate_point(Material(94.0, 0.4, plasticity=law), path, kinematics="finite")
+    assert -point.stress[1:, 0] == pytest.approx(
+        plastic_compression(94.0, law, -point.strain[1:, 0]), rel=1e-8
+    )
+    # a flat nominal stress is a true stress that falls: the nearest law has no hardening
+    flat = plastic_law(2109.0, 78.0, 39.0)
+    curve = energy_absorption(e, plastic_compression(2109.0, flat, e))
+    assert flat.hardening == pytest.approx(0.0, abs=1e-3)
+    assert curve.mean_stress(0.2, 0.4) == pytest.approx(78.0, rel=0.06)
+    assert curve.energy_to(0.5) == pytest.approx(39.0, rel=0.06)
+    for arguments in ((94.0, -1.0, 2.0), (0.0, 10.0, 2.0)):
+        with pytest.raises(ValueError, match="above zero"):
+            plastic_law(*arguments)
+    with pytest.raises(ValueError, match="linear isotropic hardening"):
+        plastic_compression(94.0, Plasticity(yield_stress=1.0, isotropic=((1.0, 2.0),)), e)
+
+
+def test_the_curve_of_a_test():
+    """A toe, the displacement of the machine and the noise of the cell taken off a curve: the
+    modulus, the yield stress and the energy of the solid come back."""
+    e = np.linspace(0.0, 0.5, 4001)
+    s = np.where(e < 0.03, 2000.0 * e, 60.0 + 20.0 * (e - 0.03))
+    exact = compression_test(e, s, elastic=(0.0, 0.005))
+    assert exact.modulus == pytest.approx(2000.0) and abs(exact.toe) < 1e-9
+    assert exact.yield_strain == pytest.approx(0.032, abs=1e-4)  # (the knee, and the offset)
+    assert exact.yield_stress == pytest.approx(60.04, rel=1e-4)
+    compliance = 7e-5  # of the machine, strain per unit stress
+    seen = e + compliance * s + 0.01 * (1.0 - np.exp(-s / 5.0))
+    noise = np.random.default_rng(3).normal(0.0, 0.05, s.size)
+    found = compression_test(seen, s + noise, compliance=compliance)
+    assert found.toe == pytest.approx(0.01, abs=5e-4)
+    assert found.modulus == pytest.approx(2000.0, rel=0.03)
+    assert found.yield_stress == pytest.approx(exact.yield_stress, rel=0.01)
+    assert found.curve.energy_to(0.48) == pytest.approx(exact.curve.energy_to(0.48), rel=0.005)
+    assert found.values()["modulus"] == found.modulus
+    # left in, the displacement of the machine softens the modulus by its own compliance
+    soft = compression_test(seen, s + noise)
+    assert soft.modulus == pytest.approx(1.0 / (1.0 / 2000.0 + compliance), rel=0.04)
+    # a soft solid whose stress is linear in the logarithmic strain: its nominal stress stiffens,
+    # and its modulus is that of the strains given
+    soft = plastic_compression(25.0, Plasticity(4.0), e)
+    assert compression_test(e, soft, elastic=(0.0, 0.01)).modulus == pytest.approx(25.0, rel=0.02)
+    assert compression_test(e, soft).modulus > 1.15 * 25.0
+    # the signs of a mechanical path; a curve that stops before its yield
+    turned = compression_test(-e, -s, elastic=(0.0, 0.005))
+    assert turned.values() == exact.values()
+    early = compression_test(e[:200], s[:200])
+    assert early.yield_stress is None and "yield stress" not in early.values()
+    for arguments, options, match in (
+        ((e[:2], s[:2]), {}, "three at least"),
+        ((e, -s), {}, "rises into compression"),
+        ((e, s), {"elastic": (0.6, 0.7)}, "between the elastic strains"),
+        ((e, s), {"compliance": -1.0}, "compliance"),
+    ):
+        with pytest.raises(ValueError, match=match):
+            compression_test(*arguments, **options)
+
+
+def test_the_energy_of_each_phase():
+    """Two layers in parallel share the strain: each absorbs its fraction of the energy that it
+    absorbs alone; in a composite, the works of the phases add up to that of the whole."""
+    from morphogen.homogenization.bloch import voxel_tet_mesh
+    from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem
+    from morphogen.homogenization.nonlinear import NonlinearFEProblem
+    from morphogen.image import VoxelImage
+
+    laws = {0: Material(94.0, 0.4, plasticity=Plasticity(11.0, 2.0)),
+            1: Material(940.0, 0.4, plasticity=Plasticity(55.0, 2.0))}  # fmt: skip
+    path = {"times": [0, 1], "strain": {"33": [0, -0.2]}, "increments": 5}
+    data = np.zeros((4, 1, 1), dtype=np.uint8)
+    data[:1] = 1
+    layers = NonlinearFFTProblem(VoxelImage(data, 1.0), laws, kinematics="finite").run(path)
+    for phase, share in ((0, 0.75), (1, 0.25)):
+        alone = simulate_point(laws[phase], path, kinematics="finite").work()
+        assert layers.value(f"W_{phase}") == pytest.approx(share * alone, rel=2e-3)
+    data = np.zeros((4, 4, 4), dtype=np.uint8)
+    data[1:3, 1:, :2] = 1
+    image = VoxelImage(data, 1.0)
+    for problem in (NonlinearFFTProblem(image, laws, integration="full", kinematics="finite"),
+                    NonlinearFEProblem(voxel_tet_mesh(image).quadratic(), laws)):  # fmt: skip
+        found = problem.run(path)
+        works = np.array([series["work"] for series in found.phases.values()])
+        assert works.shape == (2, 6) and np.all(np.diff(works, axis=1) > 0)
+        total = [found.work(upto=k) for k in range(6)]
+        assert works.sum(axis=0) == pytest.approx(total, rel=1e-6)
+    one = NonlinearFFTProblem(image, {0: laws[0], 1: laws[0]}).run(path)
+    assert one.value("W_0") + one.value("W_1") == pytest.approx(one.work(), rel=1e-6)

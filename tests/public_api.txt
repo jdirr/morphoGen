@@ -2613,6 +2613,7 @@ morphogen.homogenization: BeamProblem
 morphogen.homogenization: Beremin
 morphogen.homogenization: Bifurcation
 morphogen.homogenization: BlochAttenuation
+morphogen.homogenization: CompressionTest
 morphogen.homogenization: ConductivityBounds
 morphogen.homogenization: CoupledProblem
 morphogen.homogenization: Coupling
@@ -2695,6 +2696,7 @@ morphogen.homogenization: boundary_condition
 morphogen.homogenization: bounds
 morphogen.homogenization: brillouin_path
 morphogen.homogenization: bruggeman_fit
+morphogen.homogenization: compression_test
 morphogen.homogenization: conductivity_bounds
 morphogen.homogenization: conductivity_tensor
 morphogen.homogenization: coupled_problem
@@ -2737,6 +2739,8 @@ morphogen.homogenization: piezoelectric_ceramic
 morphogen.homogenization: pixel_moduli
 morphogen.homogenization: plane_permeability
 morphogen.homogenization: plane_waves
+morphogen.homogenization: plastic_compression
+morphogen.homogenization: plastic_law
 morphogen.homogenization: plate_band_structure
 morphogen.homogenization: plate_buckling
 morphogen.homogenization: plate_cell
@@ -2762,16 +2766,24 @@ morphogen.homogenization: train_ntfa
 morphogen.homogenization: tuned_inductance
 morphogen.homogenization: wave_attenuation
 morphogen.homogenization: worst_stress
+morphogen.homogenization.absorption.CompressionTest(modulus, toe, yield_stress, yield_strain, curve)
+morphogen.homogenization.absorption.CompressionTest.values(self)
+morphogen.homogenization.absorption.ENERGY_END
 morphogen.homogenization.absorption.EnergyAbsorption(strain, stress, energy, efficiency, window, plateau_stress, plateau_end, densification_strain, rising, density=None)
 morphogen.homogenization.absorption.EnergyAbsorption.absorbed
 morphogen.homogenization.absorption.EnergyAbsorption.absorbed_per_mass
 morphogen.homogenization.absorption.EnergyAbsorption.absorbed_to_densification
+morphogen.homogenization.absorption.EnergyAbsorption.energy_to(self, strain)
 morphogen.homogenization.absorption.EnergyAbsorption.largest_efficiency
+morphogen.homogenization.absorption.EnergyAbsorption.mean_stress(self, low, high)
 morphogen.homogenization.absorption.EnergyAbsorption.rows(self)
 morphogen.homogenization.absorption.EnergyAbsorption.values(self)
 morphogen.homogenization.absorption.PLATEAU
 morphogen.homogenization.absorption.PLATEAU_END
+morphogen.homogenization.absorption.compression_test(strain, stress, *, compliance=0.0, elastic=None, offset=0.002, window=(0.2, 0.4), density=None)
 morphogen.homogenization.absorption.energy_absorption(strain, stress, *, window=(0.2, 0.4), density=None)
+morphogen.homogenization.absorption.plastic_compression(young, law, strain)
+morphogen.homogenization.absorption.plastic_law(young, mean_stress, energy, *, window=(0.2, 0.4), to=0.5)
 morphogen.homogenization.acoustics.Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0)
 morphogen.homogenization.acoustics.Fluid.impedance
 morphogen.homogenization.acoustics.Fluid.sound_speed

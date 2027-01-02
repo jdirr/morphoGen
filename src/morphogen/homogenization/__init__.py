@@ -89,7 +89,14 @@ Typical use::
     results["bulk_modulus.kubc"].value
 """
 
-from morphogen.homogenization.absorption import EnergyAbsorption, energy_absorption
+from morphogen.homogenization.absorption import (
+    CompressionTest,
+    EnergyAbsorption,
+    compression_test,
+    energy_absorption,
+    plastic_compression,
+    plastic_law,
+)
 from morphogen.homogenization.acoustics import (
     absorption,
     acoustic_parameters,
@@ -272,6 +279,7 @@ __all__ = [
     "Beremin",
     "Bifurcation",
     "BlochAttenuation",
+    "CompressionTest",
     "ConductivityBounds",
     "CoupledProblem",
     "Coupling",
@@ -354,6 +362,7 @@ __all__ = [
     "bounds",
     "brillouin_path",
     "bruggeman_fit",
+    "compression_test",
     "conductivity_bounds",
     "conductivity_tensor",
     "coupled_problem",
@@ -396,6 +405,8 @@ __all__ = [
     "pixel_moduli",
     "plane_permeability",
     "plane_waves",
+    "plastic_compression",
+    "plastic_law",
     "plate_band_structure",
     "plate_buckling",
     "plate_cell",
