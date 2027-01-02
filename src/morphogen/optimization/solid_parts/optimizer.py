@@ -254,6 +254,9 @@ class SolidPartOptimization:
     the design is taken as converged, once the projection is sharp; ``apart``: the distance to what
     is held under which the stresses are not limited (one voxel by default)."""
 
+    #: Whether the voxels kept must be joined to supports that hold them against every motion
+    joins = True
+
     def __init__(self, part: SolidPart, objective: str = "compliance", *, limits: dict,
                  weights: dict | None = None, penalty: float = 3.0,
                  filter_radius: float | None = None, projection: float = 32.0,
@@ -289,8 +292,15 @@ class SolidPartOptimization:
         if objective == "compliance" and not len(part.case_names):
             raise ValueError("compliance: a load at least")
         self.vibrates = objective == "frequency" or "frequency" in self.limits
-        if self.vibrates and not (part.density > 0 or part.carried):
-            raise ValueError("frequency: the density of the part, or a carried mass")
+        if part.free_motions.size and (self.joins or self.vibrates):
+            raise ValueError("the supports leave the part free to move: for a design, hold it "
+                             "along x, y and z, and against rotations")  # fmt: skip
+        if self.vibrates and not part.density > 0:
+            raise ValueError("frequency: the density of the part, a very small one where only the "
+                             "masses that it carries count")  # fmt: skip
+        if objective == "mass" and not part.solid.any():
+            raise ValueError("mass: a solid zone, a load on the faces or a carried mass, without "
+                             "which nothing of the part is needed")  # fmt: skip
         self.smooth = _Filter(part, self.filter_radius)
         self.apart = largest if apart is None else float(apart)
         if not self.apart >= 0:

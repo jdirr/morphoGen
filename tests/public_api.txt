@@ -3246,6 +3246,7 @@ morphogen.homogenization.dynamic_density.DynamicDensity.shares
 morphogen.homogenization.dynamic_density.DynamicDensity.wavenumbers(self, stiffness, direction='P', *, axis=0)
 morphogen.homogenization.dynamic_density.dynamic_density(sample, materials, frequencies=None, *, matrix=0, modes=24, order=None, phases=None, loss_factors=None, dtemp=0.0, integration='full')
 morphogen.homogenization.eigen.DEPENDENT
+morphogen.homogenization.eigen.HIDDEN
 morphogen.homogenization.eigen.TOLERANCE
 morphogen.homogenization.eigen.largest_ratios(numerator, stiffness, count, precondition, *, tolerance=1e-08, maxiter=300, guard=None, seed=0)
 morphogen.homogenization.eigen.lowest_modes(stiffness, mass, count, precondition, *, null=None, start=None, tolerance=1e-10, maxiter=300, guard=None, seed=0)
@@ -11439,6 +11440,7 @@ morphogen.optimization.morphing.hat_filter(shape, radius)
 morphogen.optimization.multigrid.ACCEPTED
 morphogen.optimization.multigrid.COARSEST
 morphogen.optimization.multigrid.CYCLE
+morphogen.optimization.multigrid.FAR
 morphogen.optimization.multigrid.GridStiffness(shape, element, held)
 morphogen.optimization.multigrid.GridStiffness.energies(self, u, v=None)
 morphogen.optimization.multigrid.GridStiffness.precondition(self, r)
@@ -11446,6 +11448,8 @@ morphogen.optimization.multigrid.GridStiffness.product(self, x)
 morphogen.optimization.multigrid.GridStiffness.solve(self, b, start=None, *, tolerance=1e-08, maxiter=1000)
 morphogen.optimization.multigrid.GridStiffness.stiff
 morphogen.optimization.multigrid.GridStiffness.update(self, scale)
+morphogen.optimization.multigrid.LOST
+morphogen.optimization.multigrid.ORDER
 morphogen.optimization.multigrid.SERIAL
 morphogen.optimization.multigrid.STALLED
 morphogen.optimization.multigrid.UNSETTLED

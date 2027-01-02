@@ -302,6 +302,8 @@ class ArchitectedOptimization(SolidPartOptimization):
     :class:`~morphogen.optimization.solid_parts.optimizer.SolidPartOptimization` that keep a sense.
     Its ``filter_radius`` (1.5 voxels by default) only smooths the densities."""
 
+    joins = False
+
     def __init__(self, part: SolidPart, objective: str = "compliance", *, limits: dict,
                  architecture: str = "walls", weights: dict | None = None,
                  filter_radius: float | None = None, symmetry: str = "", modes: int = 4,

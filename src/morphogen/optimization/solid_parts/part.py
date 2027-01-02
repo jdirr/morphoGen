@@ -559,9 +559,7 @@ class SolidPart:
         obstacle cuts off: they would move freely, and the design has nothing to gain there."""
         firm = self.joined(self.inside)
         loose = self.inside & ~firm
-        #: The number of voxels left out because nothing joins them to the supports
-        self.loose = 0
-        if not firm.any() or not loose.any():  # (a part that nothing holds fails when solved)
+        if not firm.any() or not loose.any():  # (see _check_held for a part that nothing holds)
             return
         self._leave_out(loose, "nothing joins to the supports")
         self.loose += int(loose.sum())
@@ -583,14 +581,13 @@ class SolidPart:
         """The voxels of a layout that their faces join in pieces that the supports hold: against
         their six motions as rigid bodies, those of a part held in one direction included."""
         pieces, count = ndimage.label(layout)
+        return self._firm(pieces, count)[pieces]
+
+    def _firm(self, pieces, count: int) -> np.ndarray:
+        """Which of ``count`` pieces, an image of their numbers from 1 (0: none), the supports
+        hold."""
         held = np.flatnonzero(self.held.any(axis=1))
-        x = self.nodes[held] - np.asarray(self.origin) - 0.5 * np.asarray(self.size)
-        x = x / max(self.size)
-        # the motions of a node, three translations and three rotations: u = t + w x r
-        motions = np.zeros((len(held), 3, 6))
-        motions[:, [0, 1, 2], [0, 1, 2]] = 1.0
-        for i, j, k in ((0, 1, 2), (1, 2, 0), (2, 0, 1)):
-            motions[:, i, 3 + j], motions[:, i, 3 + k] = x[:, k], -x[:, j]
+        motions = self._motions(held)
         own = np.einsum("nia,ni,nib->nab", motions, self.held[held].astype(float), motions,
                         optimize=True)  # fmt: skip
         stops = np.zeros((count + 1, 6, 6))
@@ -602,7 +599,35 @@ class SolidPart:
         values = np.linalg.eigvalsh(stops)
         firm = values[:, 0] > 1e-10 * np.maximum(values[:, -1], 1e-300)
         firm[0] = False
-        return firm[pieces]
+        return firm
+
+    def _motions(self, nodes) -> np.ndarray:
+        """Three translations and three rotations of nodes (n x 3 x 6), ``u = t + w x r``."""
+        x = self.nodes[nodes] - np.asarray(self.origin) - 0.5 * np.asarray(self.size)
+        x = x / max(self.size)
+        motions = np.zeros((len(x), 3, 6))
+        motions[:, [0, 1, 2], [0, 1, 2]] = 1.0
+        for i, j, k in ((0, 1, 2), (1, 2, 0), (2, 0, 1)):
+            motions[:, i, 3 + j], motions[:, i, 3 + k] = x[:, k], -x[:, j]
+        return motions
+
+    @cached_property
+    def free_motions(self) -> np.ndarray:
+        """The motions as a rigid body that the supports leave free (6 x m: three translations and
+        three rotations for each)."""
+        nodes = np.flatnonzero(self.held.any(axis=1))
+        held = self._motions(nodes) * self.held[nodes][..., None]
+        values, ways = np.linalg.eigh(np.einsum("nia,nib->ab", held, held))
+        return ways[:, values <= 1e-10 * values[-1]]
+
+    def _check_held(self, loads) -> None:
+        """Refuse the loads (n x 3 x cases) that push the part as a rigid body where its supports
+        leave it free: nothing balances them."""
+        if self.free_motions.size:
+            pushed = np.einsum("nia,nic->ac", self._motions(slice(None)) @ self.free_motions, loads)
+            if np.any(np.abs(pushed) > 1e-9 * np.abs(loads).sum(axis=(0, 1))):
+                raise ValueError("the loads push the part where its supports leave it free: hold "
+                                 "it along x, y and z, and against rotations")  # fmt: skip
 
     def _keep(self, condition: Condition, chosen) -> None:
         """The voxels behind the faces that bear a load or a mass, kept solid."""
@@ -701,6 +726,7 @@ class SolidPart:
             start = replace(start, displacements=start.displacements * there[:, None, None],
                             shapes=start.shapes * there[:, None, None])  # fmt: skip
         loads = np.where(self.held[..., None], 0.0, self.loads(weights))
+        self._check_held(loads)
         u = np.zeros_like(loads)
         counts = []
         for c in range(loads.shape[2]):

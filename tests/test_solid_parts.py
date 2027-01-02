@@ -18,6 +18,7 @@ from morphogen.config import ConfigError
 from morphogen.optimization import multigrid
 from morphogen.optimization.multigrid import CORNERS, GridStiffness, brick_stiffness
 from morphogen.optimization.solid_parts import optimizer
+from morphogen.optimization.solid_parts.architecture import ArchitectedOptimization
 from morphogen.optimization.solid_parts.body import DesignBody
 from morphogen.optimization.solid_parts.optimizer import SolidPartOptimization
 from morphogen.optimization.solid_parts.part import SolidPart, Zone
@@ -222,6 +223,81 @@ def test_a_slender_part_is_solved_by_its_factors(monkeypatch):
     x = solver.solve(forces, tolerance=1e-10) * (expected != 0.0)
     assert solver._factors is None
     assert x == pytest.approx(expected, abs=1e-7 * np.abs(expected).max())
+
+
+def block(size, shape, conditions, **options):
+    """A box of steel held as the ``conditions`` say, its voxels all solid, and their number."""
+    part = SolidPart(size, shape, conditions, **{"young": 210e3, "poisson": 0.0, **options})
+    return part, np.ones(part.n_elements)
+
+
+def cantilevered(size, force):
+    """The conditions of a box held at ``x = 0`` and pushed across at its other end, and the work
+    of the force on the beam, its shear included."""
+    length, width, height = size
+    flex = 210e3 * width * height**3 / 12.0
+    work = length**3 / (3.0 * flex) + length / (5.0 / 6.0 * 105e3 * width * height)
+    push = {"type": "force", "plane": {"x": "max"}, "value": [0, 0, force]}
+    return [{"type": "fixed", "plane": {"x": "min"}}, push], force**2 * work
+
+
+def test_displacements_lost_in_the_round_off_are_told_or_refused(caplog):
+    """A strip 1500 times longer than thick keeps three digits and a warning; one of 10,000 times,
+    or a block that nothing holds along z, has no solution in double precision."""
+    size = (300.0, 10.0, 0.2)
+    conditions, work = cantilevered(size, 1e-3)
+    part, one = block(size, (150, 5, 1), conditions)
+    state = part.solve(one, one)
+    assert state.compliances[0] == pytest.approx(work, rel=5e-3)
+    told = [r.args[0] for r in caplog.records if "relative residual" in r.msg]
+    free = ~part.held
+    left = (state.loads[..., 0] - part.stiffness.product(state.displacements[..., 0]))[free]
+    assert told == [pytest.approx(np.linalg.norm(left) / np.linalg.norm(state.loads), rel=1e-6)]
+    assert 1e-5 < told[0] < 1e-3
+    size = (1000.0, 10.0, 0.1)
+    part, one = block(size, (200, 2, 1), cantilevered(size, 1e-3)[0])
+    with pytest.raises(RuntimeError, match=r"is the part held, .* very thin for its length"):
+        part.solve(one, one)
+    held = np.zeros((17 * 13 * 9, 3), dtype=bool)
+    held[: 13 * 9, 0], held[np.arange(len(held)) % 117 < 9, 1] = True, True
+    push = np.zeros(held.shape)
+    push[-117:, 2] = 1.0 / 117.0
+    solver = GridStiffness((16, 12, 8), brick_stiffness((1.0, 1.0, 1.0), 0.33, 7e4), held)
+    with pytest.raises(RuntimeError, match="is the part held, along x, y and z"):
+        solver.update(np.ones(16 * 12 * 8)).solve(push)
+
+
+def test_a_part_that_its_supports_leave_free():
+    """A block held along x and y only is a bar under the loads that balance, as with a support
+    along z; nothing balances the others."""
+
+    def bar(load, free=True):
+        sides = [{"type": "fixed", "plane": {c: "min"}, "components": [c]} for c in "xyz"]
+        return block((16.0, 12.0, 8.0), (16, 12, 8), sides[: 2 if free else 3] + load, poisson=0.3)
+
+    def force(plane, value):
+        return {"type": "force", "plane": plane, "value": value}
+
+    along = [force({"x": "max"}, [1.0, 0, 0])]
+    across = [force({"z": "max"}, [0, 0, 1.0]), force({"z": "min"}, [0, 0, -1.0])]
+    for load, work in ((along, 16.0 / (210e3 * 96.0)), (across, 8.0 / (210e3 * 192.0))):
+        part, one = bar(load)
+        assert part.solve(one, one).compliances[0] == pytest.approx(work, rel=1e-6)
+    # a design that must be joined to its supports, or vibrate, needs all of them; that of an
+    # architecture does not
+    half = {"volume_fraction": 0.5}
+    for kind, objective in ((SolidPartOptimization, "compliance"),
+                            (ArchitectedOptimization, "frequency")):  # fmt: skip
+        with pytest.raises(ValueError, match="leave the part free to move: for a design, hold it"):
+            kind(part, objective, limits=half)
+    loose, firm = (ArchitectedOptimization(bar(across, free)[0], limits=half).run()
+                   for free in (True, False))  # fmt: skip
+    assert loose.value == pytest.approx(firm.value, rel=2e-3)
+    for load in (across[:1], [force({"x": "max"}, [1.0, 0, 1e-3])]):
+        part, one = bar(load)
+        with pytest.raises(ValueError, match="where its supports leave it free"):
+            part.solve(one, one)
+        assert bar(load, free=False)[0].solve(one, one).compliances[0] > 0.0
 
 
 def test_the_loops_on_threads_and_on_one_have_names_of_their_own_in_the_cache():

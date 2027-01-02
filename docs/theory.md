@@ -45834,6 +45834,8 @@ check.
   its CAD body: the bore, the seat and the planes within 0.1 %, one solid;
 * the products and the sweeps of the finest level against those of its stored matrix, on threads and
   on one; the solutions of a slender frame by its factors and by the multigrid;
+* strips against the beam, up to those that the round-off loses; a block left free along one axis
+  against the bar, under loads in balance, and refused under others;
 * the round ends of a cylinder, the corners moved clear of a tool, and the volume of two parts joined
   by a link, with a fillet.
 

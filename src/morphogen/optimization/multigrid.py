@@ -54,8 +54,16 @@ SERIAL = 6000
 #: ``ACCEPTED``, which is then that of the round-off, and over it (what hangs in nearly empty voxels
 #: moves far: the residual grows for a hundred iterations before it falls)
 STALLED, UNSETTLED, ACCEPTED = 60, 300, 1e-5
-#: The operations of an iteration of the multigrid for each node of the grid
-CYCLE = 4000.0
+#: The relative residual of the displacements found over which they are refused. That which the
+#: iterations follow goes on falling while the round-off of displacements without end grows: a part
+#: that its supports leave free, a strip thousands of times longer than thick
+LOST = 1e-2
+#: The relative residual over which a start is worth less than none: that of a load far larger
+FAR = 1e3
+#: The operations of an iteration of the multigrid for each node of the grid, those of a
+#: factorization for each stiff node beside its eliminations (its order and its structure), and the
+#: number of iterations that the factors may cost where the cycles do not do
+CYCLE, ORDER, AFFORDED = 4000.0, 1e5, 2000.0
 
 
 def _brick_law(young: float, poisson: float) -> np.ndarray:
@@ -809,6 +817,13 @@ class GridStiffness:
         self._swept(level, x, b, False)
         return x
 
+    def factorize(self) -> bool:
+        """Take the factors in place of the cycles, unless they cost too much or have been tried for
+        this matrix; whether they are there."""
+        if self._enough <= AFFORDED:
+            self._factorize_all()
+        return self._factors is not None
+
     def precondition(self, r) -> np.ndarray:
         """A cycle of the multigrid on a residual, or the solution for it by the factors."""
         r = np.asarray(r, dtype=float)
@@ -836,7 +851,8 @@ class GridStiffness:
         while True:
             error = float(np.linalg.norm(r))
             if error <= tolerance * size:
-                return x * there
+                best, kept = error, x
+                break
             if error < 0.9 * best:
                 best, kept, since = error, x.copy(), 0
             since += 1
@@ -856,18 +872,30 @@ class GridStiffness:
             r -= step * q
             old = new
             self.iterations += 1
-            self._spent += self._factors is None
-        if best > ACCEPTED * size and self._factors is not None:
+        left = best / size
+        if left <= max(ACCEPTED, tolerance):
+            if self.iterations:  # (that of x itself, and not of the sum of the steps)
+                left = float(np.linalg.norm(b - self.product(kept))) / size
+            if left <= max(LOST, 10.0 * tolerance):
+                if left > max(ACCEPTED, 10.0 * tolerance):
+                    log.warning("the displacements solve their equations to a relative residual of "
+                                "%.1e only: is the part very thin for its length, or hardly held?",
+                                left)  # fmt: skip
+                elif best > tolerance * size:
+                    log.info("the multigrid stopped at a relative residual of %.1e, the round-off "
+                             "(tolerance %.1e)", left, tolerance)  # fmt: skip
+                return kept * there
+        if self._factors is not None:
             self._factors = None  # (inaccurate: the matrix is close to singular)
             return self.solve(b, start, tolerance=tolerance, maxiter=maxiter)
-        if best > ACCEPTED * size:
-            raise RuntimeError(
-                f"the multigrid stopped at a relative residual of {best / size:.2e} after "
-                f"{self.iterations} iterations: is the part held?"
-            )
-        log.info("the multigrid stopped at a relative residual of %.1e, the round-off (tolerance "
-                 "%.1e)", best / size, tolerance)  # fmt: skip
-        return kept * there
+        if self.factorize():
+            return self.solve(b, kept, tolerance=tolerance, maxiter=maxiter)
+        raise RuntimeError(
+            f"the multigrid stopped at a relative residual of {left:.2e} after {self.iterations} "
+            "iterations: is the part held, along x, y and z and against rotations? If it is, its "
+            "voxels are much wider than thick, or it is very thin for its length, and its factors "
+            "take too much time or memory"
+        )
 
     def energies(self, u, v=None) -> np.ndarray:
         """``u_eᵀ K0 v_e`` of every element, for a factor of 1 (n, or n x m)."""
