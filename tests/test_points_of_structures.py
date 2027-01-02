@@ -124,6 +124,25 @@ def test_the_modes_of_slender_parts_that_carry_a_mass(size, cells, weight):
     assert found.info["iterations"] < 15
 
 
+@pytest.mark.parametrize(
+    "size, cells, pull",
+    [((200, 5, 0.3), (40, 1, 1), [-1, 0.1, 0.05]), ((150, 13, 0.5), (30, 2, 1), [-1, 0, 0])],
+)
+def test_the_first_buckling_factors_of_a_strip(size, cells, pull):
+    """Against the dense eigenvalue problem of the same matrices."""
+    problem = StructuralProblem(brick_part(size, cells), ALUMINIUM, [
+        fixed({"plane": {"x": "min"}}), force({"plane": {"x": "max"}}, pull)])  # fmt: skip
+    moved = problem.solve(local=False).displacement
+    free = np.flatnonzero(np.isnan(problem.prescribed()[0]))
+    k = problem.stiffness()[free][:, free].toarray()
+    g = np.kron(geometric_stiffness(problem, moved).toarray(), np.eye(3))[np.ix_(free, free)]
+    ratios = scipy.linalg.eigh(-g, k, eigvals_only=True)
+    exact = 1.0 / ratios[np.argsort(-np.abs(ratios))][:4]
+    found = buckling_factors(problem, 4)
+    np.testing.assert_allclose(np.sort(found.factors), np.sort(exact), rtol=1e-4)
+    assert found.info["iterations"] < 15
+
+
 def test_the_error_told_by_the_solver_cg():
     """``cg`` has no preconditioner good enough for the error of a mode: another one serves, also
     where the solver of the static analysis is handed over."""

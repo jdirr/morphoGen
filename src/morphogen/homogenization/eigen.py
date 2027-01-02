@@ -249,6 +249,7 @@ def largest_ratios(numerator, stiffness, count: int, precondition, *, tolerance:
                     c = kv.T @ p
                     p, kp, gp = p - v @ c, kp - kv @ c, gp - gv @ c
             p, gp, kp = _orthonormalized(p, gp, kp)
+            p, gp, kp = _orthonormalized(p, numerator(p), stiffness @ p)  # (as in lowest_modes)
         s, ks = np.column_stack([x, w, p]), np.column_stack([kx, kw, kp])
         gs = np.column_stack([gx, gw, gp])
         size = x.shape[1]
