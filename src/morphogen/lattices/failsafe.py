@@ -569,7 +569,7 @@ def _solved(program, active, losses, pairs, *, central):
                 if found is not None:
                     return found, active
             return program.solve(bars, central=central), active
-        except ValueError:
+        except (ValueError, RuntimeError):  # (the states looked at below say which it is)
             if not active.all():
                 lengths = program.ground.lengths()
                 reach = 1.5 * float(lengths[active].max()) * (1.0 + 1e-9)
