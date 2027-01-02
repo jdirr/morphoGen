@@ -12,7 +12,7 @@ by angle, with the diameter they bear with, and every cell can be checked agains
 solid. The layouts of trusses, the lightest that carry given loads or macroscopic
 stresses, come from linear programming on ground structures (section 11).
 
-The formulas are in the [theory notes](theory.md) (§209 to §212, §218, §226, §343, §495), the
+The formulas are in the [theory notes](theory.md) (§209 to §212, §218, §226, §343, §495, §496), the
 classes and functions in the [API reference](api.md). The periodic frames of one cell,
 without joints, are those of the
 [properties](properties.md#lattices-and-fibre-networks-as-frames-of-beams), and the voxel
@@ -416,6 +416,27 @@ half more polymer. Do not take the load of a stayed lattice from `linear_bucklin
 measured or a printed shape (`StayedLattice.shape`), `rupture` the strain at which the struts break.
 The theory is in §495 of the [theory notes](theory.md).
 
+**Filled lattices.** A foam or another soft solid cast between the walls holds them sideways. `FilledLattice`
+meshes it along the walls and gives the critical loads and the path of both together:
+
+```python
+from morphogen.lattices import Fill, FilledLattice, StayedLattice
+
+frame = StayedLattice(columns=5, rows=3, stay_depth=0.0).frame(young=3000.0)
+for fill in (None, Fill(young=0.5, poisson=0.2)):
+    lattice = FilledLattice(frame, fill, outline="box")
+    path = lattice.press(1.5)
+    print(lattice.buckling(1).loads, path.peak, path.fill_share)
+```
+
+The fill of 0.5 MPa takes the plain lattice from 75 N to 230 N, though it bears only 4 % of the load. On a stayed lattice it
+adds about as many newtons, a quarter of its load. `fill_ends` says whether the fill is bonded to the platens, slides
+on them or does not touch them: measure this on the specimen, for it changes what the fill brings by almost a half.
+
+For the fall after the peak, give the walls a `strength` at which they yield (with a `hardening`), a `rupture` strain
+at which they break, or both, with a fill or without. The fill itself neither cracks nor comes off the walls. The theory is in §496 of the
+[theory notes](theory.md).
+
 ## 10. Struts as built by powder bed fusion
 
 A strut printed by powder bed fusion carries what the process leaves on it, and that
@@ -706,7 +727,9 @@ member adding and the bound of cells.
 `tests/test_lattice_structures.py`, `test_lattice_beams.py`,
 `test_lattice_decomposition.py`, `test_lattice_optimization.py`,
 `test_lattice_roughness.py`, `test_lattice_asbuilt.py`, `test_lattice_validation.py`,
-`test_lattice_buckling.py`, `test_lattice_layout.py` and `test_gui_tools_lattices.py`: the
+`test_lattice_buckling.py`, `test_lattice_layout.py` and `test_gui_tools_lattices.py`
+(flat struts, stayed and filled lattices: `test_flat_struts.py`, `test_stayed_lattices.py` and
+`test_filled_lattices.py`, described in §495 and §496 of the theory notes): the
 merged nodes and shared struts of the cells; the beams against Euler-Bernoulli and
 Timoshenko's cantilevers and morphoGen's periodic frames; the sensitivities against finite
 differences (where the lengths of the joints tie, their shared derivative along a change

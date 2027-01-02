@@ -6286,6 +6286,10 @@ morphogen.lattices: BucklingResult
 morphogen.lattices: Decomposition
 morphogen.lattices: DecompositionResult
 morphogen.lattices: Expression
+morphogen.lattices: Fill
+morphogen.lattices: FilledBuckling
+morphogen.lattices: FilledLattice
+morphogen.lattices: FilledPath
 morphogen.lattices: FramePath
 morphogen.lattices: Gradient
 morphogen.lattices: GroundStructure
@@ -6550,6 +6554,31 @@ morphogen.lattices.decomposition.POSITION_TOLERANCE
 morphogen.lattices.decomposition.PRECONDITIONERS
 morphogen.lattices.decomposition.SOLVERS
 morphogen.lattices.decomposition.decompose(structure, material=None, *, units=None, shear='cowper', joints='penalized', rule='angle', factor=None, fraction=None, conditions=None)
+morphogen.lattices.filled.FILL_ENDS
+morphogen.lattices.filled.Fill(young, poisson=0.3, density=0.0, plane='stress', depth=None)
+morphogen.lattices.filled.Fill.lame
+morphogen.lattices.filled.Fill.response(self, f, tangent=True)
+morphogen.lattices.filled.FilledBuckling(loads, modes, stiffness, fill_share)
+morphogen.lattices.filled.FilledLattice(frame, fill=None, *, outline='hull', size=None, elements=6, shear='cowper')
+morphogen.lattices.filled.FilledLattice.buckling(self, modes=4, *, ends='pinned', fill_ends='bonded')
+morphogen.lattices.filled.FilledLattice.evaluate(self, u, law=None, tangent=True)
+morphogen.lattices.filled.FilledLattice.imperfect(self, shift)
+morphogen.lattices.filled.FilledLattice.masses(self)
+morphogen.lattices.filled.FilledLattice.n_dofs
+morphogen.lattices.filled.FilledLattice.n_nodes
+morphogen.lattices.filled.FilledLattice.press(self, shortening, *, ends='pinned', fill_ends='bonded', imperfection=None, strength=None, hardening=0.0, rupture=None, steps=40, tol=1e-06, max_newton=25, max_cuts=10, grow=2.0, stop=None)
+morphogen.lattices.filled.FilledLattice.wavy(self, share=0.001, seed=0)
+morphogen.lattices.filled.FilledPath(lattice, shortening, force, fill_force, strain, plastic, displacements, fractures=<factory>, info=<factory>)
+morphogen.lattices.filled.FilledPath.at_peak
+morphogen.lattices.filled.FilledPath.fill_share
+morphogen.lattices.filled.FilledPath.first_peak
+morphogen.lattices.filled.FilledPath.force_at(self, shortening)
+morphogen.lattices.filled.FilledPath.moved(self, step=-1)
+morphogen.lattices.filled.FilledPath.peak
+morphogen.lattices.filled.FilledPath.stiffness
+morphogen.lattices.filled.LAYERS
+morphogen.lattices.filled.PLANES
+morphogen.lattices.filled.RESIDUAL
 morphogen.lattices.grading.ALONG
 morphogen.lattices.grading.CONSTANTS
 morphogen.lattices.grading.Expression(text)
@@ -6732,6 +6761,7 @@ morphogen.lattices.stayed.StayedLattice.volume(self)
 morphogen.lattices.stayed.platens(frame, shortening=1.0, *, ends='pinned')
 morphogen.lattices.stayed.press(frame, shortening, *, ends='pinned', imperfection=None, elements=6, steps=40, joints='none', shear='cowper', rupture=None, tol=1e-06, stop=None)
 morphogen.lattices.stayed.wavy(model, share=0.001, seed=0)
+morphogen.lattices.stayed.wavy_shape(x, chains, share=0.001, seed=0)
 morphogen.lattices.structure.BISECTIONS
 morphogen.lattices.structure.LatticeStructure(nodes, reference, struts, family, sharing, scatter, cell_radii, cell_material, present, edges, families, materials=(), metadata=<factory>)
 morphogen.lattices.structure.LatticeStructure.beams_3mf(self)

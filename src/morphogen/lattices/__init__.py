@@ -38,6 +38,8 @@ stiffened joints, decomposed into their cells, reduced and optimized.
   their nodes;
 * :mod:`~morphogen.lattices.stayed`: lattices of columns with cross-arms and diagonal stays,
   printed as flat walls, and their compression between two platens;
+* :mod:`~morphogen.lattices.filled`: plane lattices of walls held by a soft solid that fills their
+  cells, their walls elastic, or yielding and breaking;
 * :mod:`~morphogen.lattices.hierarchy`: hierarchical structures with the levels of their
   members: lattices whose struts are lattice beams, and fractal frames;
 * :mod:`~morphogen.lattices.layout`: the layouts of trusses, the pin-jointed truss of least
@@ -103,6 +105,7 @@ from morphogen.lattices.conditions import (
     pinned,
 )
 from morphogen.lattices.decomposition import Decomposition, DecompositionResult, decompose
+from morphogen.lattices.filled import Fill, FilledBuckling, FilledLattice, FilledPath
 from morphogen.lattices.grading import Expression, Gradient
 from morphogen.lattices.hierarchy import LatticeBeam, fractal_column, nested_lattice
 from morphogen.lattices.joints import Joints, joint_lengths
@@ -144,6 +147,10 @@ __all__ = [
     "Decomposition",
     "DecompositionResult",
     "Expression",
+    "Fill",
+    "FilledBuckling",
+    "FilledLattice",
+    "FilledPath",
     "FramePath",
     "Gradient",
     "GroundStructure",

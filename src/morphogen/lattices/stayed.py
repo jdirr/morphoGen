@@ -42,7 +42,16 @@ from morphogen.lattices.buckling import Level, StrutFrame
 from morphogen.lattices.conditions import displacement, fixed
 from morphogen.lattices.nonlinear import FramePath, NonlinearFrame
 
-__all__ = ["ENDS", "KINDS", "PressedFrame", "StayedLattice", "platens", "press", "wavy"]
+__all__ = [
+    "ENDS",
+    "KINDS",
+    "PressedFrame",
+    "StayedLattice",
+    "platens",
+    "press",
+    "wavy",
+    "wavy_shape",
+]
 
 #: The families of the struts of a stayed lattice, in the order of their numbers (the ``kinds``
 #: of the metadata of its frame)
@@ -249,16 +258,21 @@ def wavy(model: NonlinearFrame, share: float = 1e-3, seed: int = 0) -> np.ndarra
     """An imperfection of a plane frame (the translations of the nodes of its beams): a half sine
     of ``share`` of its length on each strut, in its plane, to a side drawn from a generator of
     ``seed``, and one of ``share`` of the height on the whole."""
-    x = model.X
+    return wavy_shape(model.X, [model.mesh.chain(k) for k in range(model.frame.n_struts)],
+                      share, seed)  # fmt: skip
+
+
+def wavy_shape(x, chains, share: float = 1e-3, seed: int = 0) -> np.ndarray:
+    """The translations of :func:`wavy` of the nodes ``x`` (n x 3) of struts given by the nodes
+    along each (``chains``)."""
     low, high = float(x[:, 1].min()), float(x[:, 1].max())
     out = np.zeros_like(x)
     out[:, 0] = share * (high - low) * np.sin(np.pi * (x[:, 1] - low) / (high - low))
-    side = np.random.default_rng(seed).choice([-1.0, 1.0], model.frame.n_struts)
-    for k in range(model.frame.n_struts):
-        chain = model.mesh.chain(k)
+    side = np.random.default_rng(seed).choice([-1.0, 1.0], len(chains))
+    for turn, chain in zip(side, chains, strict=True):
         along = x[chain[-1]] - x[chain[0]]
         length = float(np.linalg.norm(along))
         s = (x[chain] - x[chain[0]]) @ along / length**2
         normal = np.array([-along[1], along[0], 0.0]) / length
-        out[chain] += side[k] * share * length * np.sin(np.pi * s)[:, None] * normal
+        out[chain] += turn * share * length * np.sin(np.pi * s)[:, None] * normal
     return out
