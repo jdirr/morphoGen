@@ -163,6 +163,8 @@ def test_zones_by_a_function_and_their_refusals():
         zoned_lattice((2, 1, 1), 1.0, [kind], {"axis": "x"})
     with pytest.raises(ValueError, match="array of shape"):
         zoned_lattice((2, 1, 1), 1.0, [kind], np.zeros(3, int))
+    with pytest.raises(ValueError, match="the zones of its kinds"):
+        zoned_lattice((2, 1, 1), 1.0, [kind, kind])
     with pytest.raises(ValueError, match="zoned_lattice"):
         zones_of(lattice_structure((1, 1, 1), 1.0, "bcc", 0.1))
     with pytest.raises(ValueError, match="one value per kind"):

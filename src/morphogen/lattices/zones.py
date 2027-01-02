@@ -198,7 +198,7 @@ def zoned_lattice(
     cells,
     cell_size,
     kinds,
-    zones,
+    zones=None,
     *,
     origin=(0.0, 0.0, 0.0),
     gradients=None,
@@ -206,13 +206,16 @@ def zoned_lattice(
 ) -> LatticeStructure:
     """A lattice structure of ``cells`` cells of ``cell_size``, each of one of the ``kinds``
     (:func:`cell_kind`), as the map ``zones`` says: an array of ranks, the settings of
-    :func:`cell_zones` (``pattern`` and its own), or a function of the centres of the cells.
+    :func:`cell_zones` (``pattern`` and its own), or a function of the centres of the cells
+    (None for a single kind).
     The ``gradients`` of the radii multiply those of the kinds. The kinds of the cells are kept
     in its ``metadata`` (:func:`zones_of`)."""
     n = as_triplet(cells, "cells", positive=True, integer=True)
     kinds = [cell_kind(k) for k in (kinds if isinstance(kinds, (list, tuple)) else [kinds])]
     count = int(np.prod(n))
     if zones is None:
+        if len(kinds) > 1:
+            raise ValueError("zoned_lattice: the zones of its kinds of cells")
         zones = np.zeros(n, dtype=np.int64)
     if isinstance(zones, dict):
         zones = cell_zones(n, **zones)

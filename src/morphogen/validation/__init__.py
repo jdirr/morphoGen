@@ -33,6 +33,11 @@ with them.
   measured on the curves of their record
   (:func:`~morphogen.validation.polyamide_lattices.pa12_tests`), shipped, and fetched and
   measured again;
+* :mod:`morphogen.validation.tensegrity_lattices`: printed lattices of tensegrity-inspired cells,
+  graded by a soft layer and by thicker cells under the load (Al Sabouni-Zawadzka et al. 2027):
+  their nineteen compressions (:func:`~morphogen.validation.tensegrity_lattices.compressions`),
+  the lattices rebuilt (:func:`~morphogen.validation.tensegrity_lattices.lattice`) and the
+  stiffness of their cells as solids (:func:`~morphogen.validation.tensegrity_lattices.solid`);
 * :mod:`morphogen.validation.drop_tower`: a weight dropped on a printed lattice at three speeds
   (Zhai et al. 2026): the relaxation of its polymer, the peaks of the force read on the
   published curves, and the impacts on a frame of the lattice

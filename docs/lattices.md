@@ -10,9 +10,11 @@ and its Schur complement given by a reduced model; the radii are optimized with 
 gradients. The struts can be made rough, or drawn as powder bed fusion builds them, angle
 by angle, with the diameter they bear with, and every cell can be checked against its
 solid. The layouts of trusses, the lightest that carry given loads or macroscopic
-stresses, come from linear programming on ground structures (section 11).
+stresses, come from linear programming on ground structures (section 11). The cells may change
+from zone to zone (section 12), their joints be fitted on their solid (section 13), and true
+tensegrities, of struts and cables under prestress, have their own tools (section 15).
 
-The formulas are in the [theory notes](theory.md) (§209 to §212, §218, §226, §343), the
+The formulas are in the [theory notes](theory.md) (§209 to §212, §218, §226, §343, §500 to §504), the
 classes and functions in the [API reference](api.md). The periodic frames of one cell,
 without joints, are those of the
 [properties](properties.md#lattices-and-fibre-networks-as-frames-of-beams), and the voxel
@@ -678,12 +680,187 @@ The buckling of the struts in compression, the self-weight and the costs of the 
 not in the program. The [theory notes](theory.md) (§343) give the program, its duals, the
 member adding and the bound of cells.
 
-## 12. What is checked
+## 12. Another cell in each zone
+
+`zoned_lattice` builds a structure whose cells are of several kinds: other families, other radii
+or another material, placed by layers, by blocks one within another, or by a map. Here a layer of
+softer cells in a cubic lattice, and a denser block under a punch:
+
+```python
+from morphogen.lattices import joined, zoned_lattice
+
+cubic = {"families": ["cubic", "bcc"], "radius": [0.5, 0.3]}  # mm
+bcc = {"families": "bcc", "radius": 0.5}
+layered = zoned_lattice((6, 6, 6), 5.0, [cubic, bcc], {"order": [0, 0, 1, 0, 0, 0]})
+print(joined(layered))  # {'nodes': {(0, 1): 98}, 'parts': 1}
+
+denser = {"families": ["cubic", "bcc"], "radius": [0.8, 0.5]}
+zones = {"pattern": "core", "inner": [2, 2, 2], "at": {"z": "max"}}  # 2 x 2 x 2 cells on top
+punched = zoned_lattice((6, 6, 6), 5.0, [denser, cubic], zones)
+```
+
+| Zones | What they are |
+|---|---|
+| `layers` | the kinds in the `order` given, layer after layer along `axis` |
+| `column` | blocks of `inner` cells across `axis`, through the structure, the smallest of the kind 0 |
+| `core` | boxes of `inner` cells, one within another, `at` the centre, a face or a corner |
+| `map` | the kind of each cell, `[x][y][z]`, repeated over the structure |
+
+A strut on the face between two cells has the mean of their radii where both hold its family,
+else that of the cell that has it. Two kinds of cells are joined by the nodes that they have in
+common: `joined` counts them, and says when the structure falls into several parts.
+
+**Cells drawn from tensegrities.** A kind may be a `module` of `morphogen.lattices.tensegrity`, its
+struts and its cables as two families: a printed lattice, in which the cables are thin struts
+that bear compression as well. The expanded octahedron stands in three orientations, that meet
+the next cells by two nodes, by three or by a triangle:
+
+```python
+stiff = {"module": "expanded_octahedron", "radius": [0.75, 0.425]}  # struts, cables (mm)
+soft = {**stiff, "orientation": "rotated_2"}
+lattice = zoned_lattice((4, 4, 4), 10.0, stiff)
+```
+
+The cells of `rotated_1` and `rotated_2` are not cubes (`expanded_octahedron("rotated_2").cell`) and
+their neighbours are their mirror images. The [case study](case_tensegrity_lattices.md) builds two
+printed lattices of them. In a configuration file, `lattice` takes `kinds` and `zones`:
+
+```yaml
+lattice:
+  cells: [6, 6, 6]
+  cell_size: 5.0
+  kinds:
+    - {families: [cubic, bcc], radius: [0.8, 0.5]}
+    - {families: [cubic, bcc], radius: [0.5, 0.3]}
+  zones: {pattern: core, inner: [2, 2, 2], at: {z: max}}
+analysis:
+  factor: [1.6, 1.4]        # a factor of the joints per kind, or fitted (section 13)
+```
+
+## 13. Joints fitted on the solid cell
+
+The factor 1.5 of the penalized joints suits cells whose nodes gather many struts. `fit_joints`
+finds the factor of a given cell, at which its frame is as stiff as its solid, and `fit_kinds`
+those of every kind of a zoned lattice:
+
+```python
+from morphogen.lattices import fit_joints
+
+resin = {"young": 2000.0, "poisson": 0.35}
+cell = zoned_lattice((1, 1, 1), 10.0, stiff)
+fit = fit_joints(cell, resin, shape=72)  # voxels along the cell
+print(f"{fit.factor:.3f}", {name: round(gap, 3) for name, gap in fit.errors().items()})
+```
+
+```text
+1.239 {'plain': 0.061, 'usual': 0.21, 'rigid': 0.63, 'beams': 0.095}
+```
+
+The struts of this cell meet few others at its nodes: with the usual joints the frame is 21 % away
+from the solid (the norms of section 6), with the fitted ones 10 %: one factor cannot serve at
+once its stretches and its shears, and plain beams are nearer still. On cells whose thick members bend,
+the factor rises (1.3 to 1.5 on `rotated_2` as its members thicken by 5/3).
+
+The fit matches one number: by default the mean of the logarithms of the moduli along the six
+modes of section 14; with `on="E3"`, the Young's modulus along `z`, for a lattice pressed that way.
+`fit.options` are the arguments of `analyze`. For a zoned lattice, `strut_factors(lattice, [f.factor
+for f in fit_kinds(lattice, resin)])` gives the factor of each strut, and in a configuration file
+`factor: fitted` does it, with the options `fit: {shape: 64, on: E3}`. The solid is computed on voxels:
+keep eight across the thinnest strut.
+
+## 14. Soft and stiff modes, and a quick estimate
+
+A lattice resists some strains by stretching its struts and others by bending them, hundreds of
+times softer. `modes()` finds these strains, whatever the axes: the six strains that the cell
+answers with a stress parallel to them.
+
+```python
+from morphogen.lattices import (
+    affine_stiffness,
+    effective_stiffness,
+    expanded_octahedron,
+    lattice_structure,
+)
+
+modes = {}
+for orientation in ("regular", "rotated_2"):
+    module = expanded_octahedron(orientation)
+    n = [2 if axis in module.mirrored else 1 for axis in range(3)]
+    cell = lattice_structure(n, module.cell, module.families(), (0.075, 0.0425))
+    h = effective_stiffness(cell, {"young": 1.0, "poisson": 0.35}, joints="none")
+    modes[orientation] = h.modes()
+    print(orientation, modes[orientation].moduli.round(4), modes[orientation].character(0))
+    estimate = affine_stiffness(cell, {"young": 1.0})
+    print("   affine / frame:", modes[orientation].ratios(estimate).round(1))
+```
+
+```text
+regular [0.0096 0.0096 0.0096 0.0361 0.0361 0.0631] shear
+   affine / frame: [1.4 1.4 1.4 1.2 1.2 1. ]
+rotated_2 [0.0012 0.005  0.0067 0.0086 0.0115 0.0153] volume
+   affine / frame: [54.9  3.8  2.6  2.8  3.1  2.5]
+```
+
+Stood on a triangle, the cell hardly resists a change of volume: it shrinks across when it is
+pressed.
+
+`elastic_modes` takes any stiffness: a homogenized composite, a crystal, a plane one. The number of
+modes below 5 % of the stiffest names the *extremal* materials, from unimode to pentamode
+(`extremal()`), and `shares(stress)` says which mode makes the material compliant under a load.
+
+`affine_stiffness` is the estimate that most closed forms of lattices use: every node follows the
+mean strain. It needs no solution, which makes it a quick screen of many cells; it is an **upper**
+estimate, close where the struts stretch and far too stiff where they bend. The runs of section 7
+write both (`homogenization.modes`, `homogenization.affine`).
+
+## 15. True tensegrities: prestress and form-finding
+
+Printed in one piece, a tensegrity-inspired cell is a frame. Made of struts and cables, it stands
+only by its prestress. `Tensegrity` holds such modules, alone or repeated in space:
+
+```python
+import numpy as np
+from morphogen.lattices import expanded_octahedron, longest_struts, prism
+
+simplex = prism(3, height=1.1, radius=0.6)
+print(simplex.rigidity())  # one self-stress, one mechanism, stiffened: super-stable
+forces = simplex.prestress()  # the largest compression of a strut: 1
+EA = np.where(simplex.cables, 0.2, 1.0)
+rest = simplex.rest_lengths(EA, 0.01 * forces)
+pressed = simplex.press(EA, rest, shortening=0.3, steps=15)  # between two plates
+print(pressed.force[-1], pressed.states[-1].slack.sum(), "cables slack")
+
+found = longest_struts(expanded_octahedron())  # cables of 1: how long can the struts be?
+print(found.tensegrity.lengths[0])  # 1.633, √(8/3)
+```
+
+```text
+{'nodes': 6, 'struts': 3, 'cables': 9, 'self_stresses': 1, 'mechanisms': 1,
+   'prestress_stable': True, 'least_stiffening': 2.4310762363672307, 'super_stable': True}
+0.0757085229268564 3 cables slack
+1.6329931618554523
+```
+
+| What | How |
+|---|---|
+| Self-stress, mechanisms | `self_stresses()`, `mechanisms()`, `prestress()`, `rigidity()`: whether the prestress holds the shape, and whether it does so at any level and stiffness (super-stable) |
+| Stiffness of a lattice | `effective_stiffness(EA, forces)` of a module repeated in space, its nodes free or following the strain (`affine`); from a structure of morphoGen, `Tensegrity.from_structure` |
+| Large displacements | `equilibrium(EA, rest, held=, values=, loads=)`, cables slack below their rest lengths; `press` |
+| Form from the densities of force | `force_density_form(tensegrity, densities, groups=)` |
+| Form from the lengths | `longest_struts(tensegrity, cables=, struts=)`, or `equilibrium` from cut cables |
+
+A printed frame can be prestressed too: `NonlinearFrame.prestrain(strains)` gives its struts other
+lengths at rest (cables that shrink after the print), and its paths start from the shape that they
+take. These tools have no panel in the interface.
+
+## 16. What is checked
 
 `tests/test_lattice_structures.py`, `test_lattice_beams.py`,
 `test_lattice_decomposition.py`, `test_lattice_optimization.py`,
 `test_lattice_roughness.py`, `test_lattice_asbuilt.py`, `test_lattice_validation.py`,
-`test_lattice_buckling.py`, `test_lattice_layout.py` and `test_gui_tools_lattices.py`: the
+`test_lattice_buckling.py`, `test_lattice_layout.py`, `test_gui_tools_lattices.py`,
+`test_zoned_lattices.py`, `test_joint_fit.py`, `test_elastic_modes.py`, `test_tensegrity.py` and
+`test_form_finding.py`: the
 merged nodes and shared struts of the cells; the beams against Euler-Bernoulli and
 Timoshenko's cantilevers and morphoGen's periodic frames; the sensitivities against finite
 differences (where the lengths of the joints tie, their shared derivative along a change
@@ -707,10 +884,18 @@ two-bar cantilever of equal and unequal strengths, in the plane and in space, th
 three-bar truss under two load cases), the cantilever of He et al. (2019) at their
 volumes, from above toward the exact one, the half strips of unequal strengths from above
 toward the volumes of Graczykowski & Lewiński (2010), the member adding against the program
-of the whole ground structure, and the cells against the bound of a uniform stress.
+of the whole ground structure, and the cells against the bound of a uniform stress; zoned
+lattices against the structures they replace, as one frame and cell by cell; the joints found again
+from a frame of known joints; the modes of isotropic and cubic solids in closed form; the
+tensegrities against the closed forms of their modules, of their stiffness and of their longest
+struts, and a prestrained frame against the tensegrity of the same lengths.
 
 ## References
 
+* Al Sabouni-Zawadzka, A., Gilewski, W., Martyniuk-Sienkiewicz, M., Kołodziejczak, K., Zawadzki, M.
+  (2027). A computational–experimental framework for the design of additively manufactured
+  tensegrity-inspired metamaterials with graded mechanical properties. *Eur. J. Mech. A/Solids* 123,
+  106532.
 * Bagheri, Z. S., Melancon, D., Liu, L., Johnston, R. B., Pasini, D. (2017). Compensation
   strategy to reduce geometry and mechanics mismatches in porous biomaterials built with
   selective laser melting. *J. Mech. Behav. Biomed. Mater.* 70, 17–27.

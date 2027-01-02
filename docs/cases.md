@@ -15,8 +15,9 @@ measured on the electrodes, the temperatures and the hardness of walls welded be
 those of walls that the model had not seen, the stiffness of printed beads with that of the
 sheets of a benchmark of NIST, the strength of printed concrete in four tests with the one
 predicted from a single kind of bending, the force that a printed lattice passes on under a falling
-weight with that of drop-tower tests, and the Poisson's ratio of printed auxetic cells with the one
-that their drawing gives between the marks of a camera. Each page
+weight with that of drop-tower tests, the Poisson's ratio of printed auxetic cells with the one
+that their drawing gives between the marks of a camera, and the stiffness that zones of softer or
+thicker cells take from a lattice or give it with compression tests. Each page
 is a script in snippets that follow each other in one session, with the values that
 they print and the figures that they draw; the tests of morphoGen run them at smaller
 sizes, so that they stay correct. Their data come from the papers cited on each page;
@@ -279,6 +280,20 @@ filament adds where it lies.
 *Research. About a minute.*
 :::
 
+:::{container} gallery-card
+```{image} _static/cases/tensegrity_lattices_tests.png
+:alt: the compressions of printed lattices with and without a soft layer, with and without thicker cells under a punch, and the curves of one of them against its frame in large displacements
+```
+
+**[Softer or stiffer by zones, two graded lattices](case_tensegrity_lattices.md)** — printed lattices
+of tensegrity-inspired cells with a soft layer, or with thicker cells under a punch (Al
+Sabouni-Zawadzka et al. 2027): the joints fitted on solid cells, the gain of the thicker cells found
+to a quarter, and a stiffness half to a third of that computed, which the buckling of the struts traces,
+for two of the four lattices, to a displacement outside them.
+
+*Research. About a minute.*
+:::
+
 ::::
 
 The [benchmarks](benchmarks.md) go the other way: cases with references of known
@@ -306,4 +321,5 @@ case_printed_polycarbonate
 case_printed_concrete
 case_drop_tower
 case_printed_auxetics
+case_tensegrity_lattices
 ```

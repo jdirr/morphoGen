@@ -293,6 +293,13 @@ The case studies that compare are written so that each step can be checked:
   uncertainty, 3 of the 6 of 20 mm, which widen 1.5 times more than the model on the photograph
   that shows it best. The stiffness with continuous fibres is 16 % too high on average, for a path
   of the filament read on a picture of the article.
+* [Graded lattices of tensegrity-inspired cells](case_tensegrity_lattices.md): the compression tests
+  of Al Sabouni-Zawadzka et al. (2027). With joints fitted on solid cells, thicker cells under a punch
+  multiply the stiffness by 2.3, as in the paper's simulation, against 3.1 ± 0.3 in the tests; a soft
+  layer takes 17 % of it, against 6 % ± 6. With the modulus of the data sheet the four lattices are 1.9
+  to 3.3 times too stiff. For the two pressed all over, one compliance in series, outside the lattice,
+  closes the gap, and the load that their struts bear without buckling rules out a softer resin; for
+  the two pressed on a square the gap stays unexplained.
 * [A closed-cell aluminium foam](case_alsi_foam.md): the stiffness of the cores of three
   plates of an AlSi10Mg foam computed from their scans, between platens as tested, against
   their compression tests and the paper's own computations (Schlüter et al. 2026). The

@@ -3245,6 +3245,22 @@ morphogen.homogenization.dynamic_density.DynamicDensity.plot(self, ax=None, *, d
 morphogen.homogenization.dynamic_density.DynamicDensity.shares
 morphogen.homogenization.dynamic_density.DynamicDensity.wavenumbers(self, stiffness, direction='P', *, axis=0)
 morphogen.homogenization.dynamic_density.dynamic_density(sample, materials, frequencies=None, *, matrix=0, modes=24, order=None, phases=None, loss_factors=None, dtemp=0.0, integration='full')
+morphogen.homogenization.elastic_modes.DEGENERATE
+morphogen.homogenization.elastic_modes.EXTREMAL
+morphogen.homogenization.elastic_modes.ElasticModes(moduli, vectors)
+morphogen.homogenization.elastic_modes.ElasticModes.character(self, k)
+morphogen.homogenization.elastic_modes.ElasticModes.contrast
+morphogen.homogenization.elastic_modes.ElasticModes.dimension
+morphogen.homogenization.elastic_modes.ElasticModes.extremal(self, threshold=0.05)
+morphogen.homogenization.elastic_modes.ElasticModes.principal
+morphogen.homogenization.elastic_modes.ElasticModes.ratios(self, stiffness, *, notation='voigt')
+morphogen.homogenization.elastic_modes.ElasticModes.shares(self, stress)
+morphogen.homogenization.elastic_modes.ElasticModes.soft(self, threshold=0.05)
+morphogen.homogenization.elastic_modes.ElasticModes.strains
+morphogen.homogenization.elastic_modes.ElasticModes.summary(self, threshold=0.05)
+morphogen.homogenization.elastic_modes.ElasticModes.volumetric
+morphogen.homogenization.elastic_modes.SOFT
+morphogen.homogenization.elastic_modes.elastic_modes(source, *, notation='voigt')
 morphogen.homogenization.elements.HexElement(spacing, volume, weight, b_gauss, b_mean, k_lambda, k_mu, g_gauss, g_mean, k_thermal)
 morphogen.homogenization.elements.HexElement.affine_displacement(self, strain_voigt)
 morphogen.homogenization.elements.HexElement.affine_temperature(self, gradient)
@@ -6283,13 +6299,16 @@ morphogen.lattices: AsBuilt
 morphogen.lattices: BeamModel
 morphogen.lattices: BeamResult
 morphogen.lattices: BucklingResult
+morphogen.lattices: CellKind
 morphogen.lattices: Decomposition
 morphogen.lattices: DecompositionResult
 morphogen.lattices: Expression
+morphogen.lattices: Form
 morphogen.lattices: FramePath
 morphogen.lattices: Gradient
 morphogen.lattices: GroundStructure
 morphogen.lattices: Homogenized
+morphogen.lattices: JointFit
 morphogen.lattices: Joints
 morphogen.lattices: LatticeBeam
 morphogen.lattices: LatticeStructure
@@ -6303,9 +6322,11 @@ morphogen.lattices: RadiusOptimization
 morphogen.lattices: Roughness
 morphogen.lattices: SchurSurrogate
 morphogen.lattices: StrutFrame
+morphogen.lattices: Tensegrity
 morphogen.lattices: ToleranceStudy
 morphogen.lattices: TrussLayout
 morphogen.lattices: UnitCell
+morphogen.lattices: affine_stiffness
 morphogen.lattices: analyze
 morphogen.lattices: as_built
 morphogen.lattices: as_built_image
@@ -6314,6 +6335,7 @@ morphogen.lattices: axial_diameter
 morphogen.lattices: beam_versus_solid
 morphogen.lattices: bending_diameters
 morphogen.lattices: cell_layout
+morphogen.lattices: cell_zones
 morphogen.lattices: column_conditions
 morphogen.lattices: coordinates
 morphogen.lattices: cylindrical
@@ -6321,16 +6343,22 @@ morphogen.lattices: decompose
 morphogen.lattices: displacement
 morphogen.lattices: effective_diameters
 morphogen.lattices: effective_stiffness
+morphogen.lattices: expanded_octahedron
+morphogen.lattices: fit_joints
+morphogen.lattices: fit_kinds
 morphogen.lattices: fixed
 morphogen.lattices: force
+morphogen.lattices: force_density_form
 morphogen.lattices: fractal_column
 morphogen.lattices: gravity
 morphogen.lattices: ground_structure
 morphogen.lattices: ground_structure_of
+morphogen.lattices: joined
 morphogen.lattices: joint_lengths
 morphogen.lattices: lattice_structure
 morphogen.lattices: least_density
 morphogen.lattices: linear_buckling
+morphogen.lattices: longest_struts
 morphogen.lattices: moment
 morphogen.lattices: nested_lattice
 morphogen.lattices: offset_for_density
@@ -6338,18 +6366,22 @@ morphogen.lattices: optimize_radii
 morphogen.lattices: parameterization
 morphogen.lattices: periodic_cell
 morphogen.lattices: pinned
+morphogen.lattices: prism
 morphogen.lattices: rough_image
 morphogen.lattices: rough_stiffness
 morphogen.lattices: section_circles
 morphogen.lattices: solid_stiffness
 morphogen.lattices: strut_angles
+morphogen.lattices: strut_factors
 morphogen.lattices: strut_frame
 morphogen.lattices: strut_image
 morphogen.lattices: strut_measures
 morphogen.lattices: surface
 morphogen.lattices: train_surrogate
+morphogen.lattices: truncated_tetrahedron
 morphogen.lattices: truss_layout
 morphogen.lattices: with_plates
+morphogen.lattices: zoned_lattice
 morphogen.lattices.analysis.BeamModel(nodes, struts, radii, *, vectors=None, young=1.0, poisson=0.3, density=1.0, shear='cowper', joints='penalized', rule='angle', factor=1.5, fraction=0.9, structure=None, groups=None)
 morphogen.lattices.analysis.BeamModel.elements(self, radii=None)
 morphogen.lattices.analysis.BeamModel.from_structure(cls, structure, material=None, *, units=None, shear='cowper', joints='penalized', rule='angle', factor=1.5, fraction=0.9)
@@ -6384,15 +6416,17 @@ morphogen.lattices.analysis.BeamResult.write_vtu(self, path, *, scale=0.0)
 morphogen.lattices.analysis.DEFAULT_MATERIAL
 morphogen.lattices.analysis.Elements(radii, joints, middle, ends, F, K_tip, B)
 morphogen.lattices.analysis.Elements.matrices(self)
-morphogen.lattices.analysis.Homogenized(stiffness, volume, strut_volume, fluctuations, model, elements)
+morphogen.lattices.analysis.Homogenized(stiffness, volume, strut_volume, fluctuations, model, elements, affine=None)
 morphogen.lattices.analysis.Homogenized.compliance
 morphogen.lattices.analysis.Homogenized.directional_modulus(self, directions)
 morphogen.lattices.analysis.Homogenized.engineering_constants(self)
+morphogen.lattices.analysis.Homogenized.modes(self)
 morphogen.lattices.analysis.PeriodicCell(nodes, struts, vectors, shifts, periods, source)
 morphogen.lattices.analysis.PeriodicCell.volume
 morphogen.lattices.analysis.SHEARS
 morphogen.lattices.analysis.SOLVERS
 morphogen.lattices.analysis.VOIGT
+morphogen.lattices.analysis.affine_stiffness(structure, material=None, *, units=None)
 morphogen.lattices.analysis.analyze(structure, conditions, material=None, *, units=None, shear='cowper', joints='penalized', rule='angle', factor=1.5, fraction=0.9, solver='direct')
 morphogen.lattices.analysis.effective_stiffness(structure, material=None, *, units=None, shear='cowper', joints='penalized', rule='angle', factor=1.5, fraction=0.9, radii=None)
 morphogen.lattices.analysis.flexibility(lengths, ends, middle, end_compliances)
@@ -6538,6 +6572,12 @@ morphogen.lattices.decomposition.POSITION_TOLERANCE
 morphogen.lattices.decomposition.PRECONDITIONERS
 morphogen.lattices.decomposition.SOLVERS
 morphogen.lattices.decomposition.decompose(structure, material=None, *, units=None, shear='cowper', joints='penalized', rule='angle', factor=None, fraction=None, conditions=None)
+morphogen.lattices.formfinding.Form(tensegrity, densities, unbalance, iterations)
+morphogen.lattices.formfinding.Form.forces
+morphogen.lattices.formfinding.Form.summary(self)
+morphogen.lattices.formfinding.NULL_TOLERANCE
+morphogen.lattices.formfinding.force_density_form(tensegrity, densities=None, *, groups='kind', tol=1e-10, max_iterations=20000)
+morphogen.lattices.formfinding.longest_struts(tensegrity, cables=1.0, struts=1.0, *, start=None, tol=1e-12, max_iterations=1000)
 morphogen.lattices.grading.ALONG
 morphogen.lattices.grading.CONSTANTS
 morphogen.lattices.grading.Expression(text)
@@ -6556,6 +6596,15 @@ morphogen.lattices.hierarchy.LatticeBeam.cell_size(self, length)
 morphogen.lattices.hierarchy.fractal_column(generation, cells=4, radius=0.01, *, length=1.0, wall=None, material=None, units=None)
 morphogen.lattices.hierarchy.lattice_beam(beam, length)
 morphogen.lattices.hierarchy.nested_lattice(structure, beams, material=None, *, units=None, axis=None)
+morphogen.lattices.jointfit.CONSTANTS
+morphogen.lattices.jointfit.JointFit(factor, solid, density, beams, plain, usual, rigid, on, within, rule='angle', fraction=0.9)
+morphogen.lattices.jointfit.JointFit.errors(self)
+morphogen.lattices.jointfit.JointFit.options
+morphogen.lattices.jointfit.JointFit.summary(self)
+morphogen.lattices.jointfit.JointFit.table(self)
+morphogen.lattices.jointfit.LEAST_FACTOR
+morphogen.lattices.jointfit.fit_joints(structure, material=None, *, units=None, on='modes', shape=96, solid=None, shear='cowper', rule='angle', fraction=0.9, tol=1e-06)
+morphogen.lattices.jointfit.fit_kinds(structure, material=None, *, units=None, shape=96, **options)
 morphogen.lattices.joints.ALIGNED
 morphogen.lattices.joints.END_FRACTION
 morphogen.lattices.joints.JOINTS
@@ -6566,6 +6615,7 @@ morphogen.lattices.joints.PENALTY_FACTOR
 morphogen.lattices.joints.SAME
 morphogen.lattices.joints.TIE
 morphogen.lattices.joints.end_directions(vectors)
+morphogen.lattices.joints.end_factor(factor, n_struts)
 morphogen.lattices.joints.end_pairs(struts, groups=None)
 morphogen.lattices.joints.joint_lengths(nodes, struts, radii, *, kind='penalized', rule='angle', factor=1.5, fraction=0.9, groups=None, vectors=None)
 morphogen.lattices.joints.length_derivatives(joints, lengths)
@@ -6614,6 +6664,7 @@ morphogen.lattices.nonlinear.FramePath(lam, force, translations, rotations, iter
 morphogen.lattices.nonlinear.JOINTS
 morphogen.lattices.nonlinear.NOISE
 morphogen.lattices.nonlinear.NonlinearFrame(frame, elements=8, *, joints='rigid', rule='angle', factor=1.5, fraction=0.9, shear='cowper')
+morphogen.lattices.nonlinear.NonlinearFrame.axial_forces(self, u, rot)
 morphogen.lattices.nonlinear.NonlinearFrame.buckling_modes(self, conditions, modes=3, *, elements=None, rule='angle', factor=1.5, fraction=0.9)
 morphogen.lattices.nonlinear.NonlinearFrame.components(self, conditions)
 morphogen.lattices.nonlinear.NonlinearFrame.deformations(self, u, rot)
@@ -6624,6 +6675,7 @@ morphogen.lattices.nonlinear.NonlinearFrame.imperfect(self, modes, amplitude, ra
 morphogen.lattices.nonlinear.NonlinearFrame.march(self, fixed, driven, course, *, duration, steps=100, relaxation=None, tol=1e-08, max_newton=20, max_cuts=12, monitor=None)
 morphogen.lattices.nonlinear.NonlinearFrame.n_nodes
 morphogen.lattices.nonlinear.NonlinearFrame.path(self, fixed, driven, final, *, steps=40, tol=1e-08, max_newton=20, max_cuts=12, grow=4.0, stop=None, monitor=None, rupture=None, residual=1e-06)
+morphogen.lattices.nonlinear.NonlinearFrame.prestrain(self, strains)
 morphogen.lattices.nonlinear.NonlinearFrame.surface_strains(self, u, rot)
 morphogen.lattices.nonlinear.PIN_SPRING
 morphogen.lattices.nonlinear.STEP
@@ -6694,6 +6746,7 @@ morphogen.lattices.roughness.Roughness.height(self, coefficients, s, theta, leng
 morphogen.lattices.roughness.rough_image(structure, roughness, *, shape=96, voxel_size=None, periodic=False, seed=0, field='phase')
 morphogen.lattices.roughness.rough_stiffness(structure, material, roughness, *, units=None, shape=96, seeds=(0,), tol=1e-06)
 morphogen.lattices.run.ANALYSIS
+morphogen.lattices.run.FIT
 morphogen.lattices.run.LATTICE
 morphogen.lattices.run.LatticeConfig(structure, material, units, analysis, conditions, optimization, homogenization, directory, outputs, source=<factory>)
 morphogen.lattices.run.OPTIMIZATION
@@ -6759,6 +6812,39 @@ morphogen.lattices.structure.gradient(**spec)
 morphogen.lattices.structure.lattice_structure(cells=(3, 3, 3), cell_size=1.0, families=('bcc',), radius=0.1, *, origin=(0.0, 0.0, 0.0), gradients=None, material=0, materials=())
 morphogen.lattices.structure.merge_points(points, tol)
 morphogen.lattices.structure.surface(height, *, axis='z', scale=1.0)
+morphogen.lattices.tensegrity.MODULES
+morphogen.lattices.tensegrity.ORIENTATIONS
+morphogen.lattices.tensegrity.PressedTensegrity(shortening, force, states=<factory>)
+morphogen.lattices.tensegrity.PressedTensegrity.stiffness
+morphogen.lattices.tensegrity.RANK_TOLERANCE
+morphogen.lattices.tensegrity.Tensegrity(nodes, members, cables, cell=None, mirrored=(), periods=None, shifts=None, radii=None, name='tensegrity')
+morphogen.lattices.tensegrity.Tensegrity.axial(self, young=1.0)
+morphogen.lattices.tensegrity.Tensegrity.directions
+morphogen.lattices.tensegrity.Tensegrity.effective_stiffness(self, axial, forces=None, *, affine=False)
+morphogen.lattices.tensegrity.Tensegrity.equilibrium(self, axial, rest=None, *, held=None, values=0.0, loads=None, start=None, slack=True, tol=1e-09, max_iterations=400)
+morphogen.lattices.tensegrity.Tensegrity.equilibrium_matrix(self, balanced=True)
+morphogen.lattices.tensegrity.Tensegrity.families(self, box=None, *, offset=(0.0, 0.0, 0.0), links='struts')
+morphogen.lattices.tensegrity.Tensegrity.from_structure(cls, structure, cables=(1,), *, periodic=True)
+morphogen.lattices.tensegrity.Tensegrity.lengths
+morphogen.lattices.tensegrity.Tensegrity.mechanisms(self, tol=1e-09)
+morphogen.lattices.tensegrity.Tensegrity.n_members
+morphogen.lattices.tensegrity.Tensegrity.n_nodes
+morphogen.lattices.tensegrity.Tensegrity.periodic
+morphogen.lattices.tensegrity.Tensegrity.press(self, axial, rest=None, *, shortening=0.1, axis=2, steps=20, slack=True, grip=False)
+morphogen.lattices.tensegrity.Tensegrity.prestress(self, strut=1.0)
+morphogen.lattices.tensegrity.Tensegrity.rest_lengths(self, axial, forces)
+morphogen.lattices.tensegrity.Tensegrity.rigidity(self, forces=None)
+morphogen.lattices.tensegrity.Tensegrity.scaled(self, length)
+morphogen.lattices.tensegrity.Tensegrity.self_stresses(self, balanced=True, tol=1e-09)
+morphogen.lattices.tensegrity.Tensegrity.stress_matrix(self, forces)
+morphogen.lattices.tensegrity.Tensegrity.tangent(self, axial, forces=None)
+morphogen.lattices.tensegrity.Tensegrity.vectors
+morphogen.lattices.tensegrity.Tensegrity.vectors_at(self, nodes)
+morphogen.lattices.tensegrity.Tensegrity.with_nodes(self, nodes)
+morphogen.lattices.tensegrity.TensegrityState(nodes, forces, slack, reactions, energy, iterations, converged)
+morphogen.lattices.tensegrity.expanded_octahedron(orientation='regular')
+morphogen.lattices.tensegrity.prism(struts=3, height=1.0, radius=0.5)
+morphogen.lattices.tensegrity.truncated_tetrahedron(ratio=1.0)
 morphogen.lattices.tolerances.Allocation(sigma, probability, crude, target, history=<factory>)
 morphogen.lattices.tolerances.FLOOR
 morphogen.lattices.tolerances.Failure(probability, d_sigma, sigma_error, d_mean, d_radii, crude, error, lr_sigma, lr_error, margins)
@@ -6771,8 +6857,22 @@ morphogen.lattices.tolerances.ToleranceStudy.form(self, sigma, mean=0.0, nominal
 morphogen.lattices.tolerances.ToleranceStudy.margin(self, radii)
 morphogen.lattices.tolerances.ToleranceStudy.n_families
 morphogen.lattices.tolerances.ToleranceStudy.radii(self, sigma, mean=0.0, nominal=None, u=None)
+morphogen.lattices.validation.POINTS
 morphogen.lattices.validation.beam_versus_solid(families, radii, material=None, *, units=None, joints=('none', 'penalized', 'rigid'), shear='cowper', shape=96, tol=1e-06)
-morphogen.lattices.validation.solid_stiffness(structure, material=None, *, units=None, shape=96, tol=1e-06)
+morphogen.lattices.validation.solid_stiffness(structure, material=None, *, units=None, shape=96, tol=1e-06, corrected=False)
+morphogen.lattices.zones.CellKind(families, radius, material=0, name='')
+morphogen.lattices.zones.CellKind.cell(self, cell_size=1.0, materials=())
+morphogen.lattices.zones.CellKind.mirrored
+morphogen.lattices.zones.CellKind.scaled(self, factor, name=None)
+morphogen.lattices.zones.PATTERNS
+morphogen.lattices.zones.PLACES
+morphogen.lattices.zones.cell_kind(spec)
+morphogen.lattices.zones.cell_zones(cells, pattern='layers', *, axis='z', order=None, inner=None, at='center', map=None)
+morphogen.lattices.zones.joined(structure)
+morphogen.lattices.zones.kind_cells(structure)
+morphogen.lattices.zones.strut_factors(structure, values)
+morphogen.lattices.zones.zoned_lattice(cells, cell_size, kinds, zones=None, *, origin=(0.0, 0.0, 0.0), gradients=None, materials=())
+morphogen.lattices.zones.zones_of(structure)
 morphogen.learning: KINDS
 morphogen.learning: Band
 morphogen.learning: Dataset
@@ -8967,7 +9067,7 @@ morphogen.models.laser_grains.METRES
 morphogen.models.laser_grains.STEEL_316L
 morphogen.models.lattice.CELLS
 morphogen.models.lattice.CROSSING_CELLS
-morphogen.models.lattice.CellSpec(cell='octet', struts=(), reinforcement=None, axis=2, curvature=0.0, segments=8)
+morphogen.models.lattice.CellSpec(cell='octet', struts=(), reinforcement=None, axis=2, curvature=0.0, segments=8, mirrored=(), label='')
 morphogen.models.lattice.CellSpec.plain
 morphogen.models.lattice.REINFORCEMENTS
 morphogen.models.lattice.StrutLattice(cell='octet', cell_size=1.0, strut_radius=None, volume_fraction=None, wall_thickness=None, rotation=None, radius_gradient=None, gradient_axis=0, struts=None, reinforcement=None, reinforcement_axis=2, curvature=0.0, arc_segments=8, fillet=0.0, *, anisotropy=None)
@@ -13525,6 +13625,34 @@ morphogen.validation.steel_texture.material(active=4.0)
 morphogen.validation.steel_texture.pole_figures(orientations, like, *, weights=None, halfwidth=4.0, symmetric=True)
 morphogen.validation.steel_texture.read(path)
 morphogen.validation.steel_texture.stretch(data, path, strains, *, n=10, steps=16, seed=0, tol=0.001)
+morphogen.validation.tensegrity_lattices.CELLS
+morphogen.validation.tensegrity_lattices.CONCENTRIC
+morphogen.validation.tensegrity_lattices.Compression(specimen, test, displacement, load)
+morphogen.validation.tensegrity_lattices.Compression.at
+morphogen.validation.tensegrity_lattices.Compression.peak
+morphogen.validation.tensegrity_lattices.Compression.stiffness
+morphogen.validation.tensegrity_lattices.Compression.toe
+morphogen.validation.tensegrity_lattices.Compression.work
+morphogen.validation.tensegrity_lattices.DIAMETERS
+morphogen.validation.tensegrity_lattices.EDGE
+morphogen.validation.tensegrity_lattices.FITTED
+morphogen.validation.tensegrity_lattices.RESIN
+morphogen.validation.tensegrity_lattices.SOURCES
+morphogen.validation.tensegrity_lattices.SPECIMENS
+morphogen.validation.tensegrity_lattices.SQUARE
+morphogen.validation.tensegrity_lattices.STRENGTH
+morphogen.validation.tensegrity_lattices.THICKER
+morphogen.validation.tensegrity_lattices.THINNED
+morphogen.validation.tensegrity_lattices.cell(name)
+morphogen.validation.tensegrity_lattices.compressions(specimen=None)
+morphogen.validation.tensegrity_lattices.lattice(specimen)
+morphogen.validation.tensegrity_lattices.measured(specimen)
+morphogen.validation.tensegrity_lattices.prepare_solids(output, *, shape=72, tol=0.0001)
+morphogen.validation.tensegrity_lattices.prepare_tests(path, output)
+morphogen.validation.tensegrity_lattices.pressed(structure, central, material=None, **options)
+morphogen.validation.tensegrity_lattices.read_tests(path, *, thinned=0.0)
+morphogen.validation.tensegrity_lattices.rotated_lattice(factors=(1.0,), zones=None)
+morphogen.validation.tensegrity_lattices.solid(name, young=None)
 morphogen.validation.tfel_mean_field.COPPER
 morphogen.validation.tfel_mean_field.Case(name, difference, tolerance, morphogen, tfel, seconds)
 morphogen.validation.tfel_mean_field.Case.passed

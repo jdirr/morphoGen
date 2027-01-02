@@ -147,7 +147,7 @@ from morphogen.lattices.tensegrity import (
 )
 from morphogen.lattices.tolerances import ToleranceStudy
 from morphogen.lattices.validation import beam_versus_solid, solid_stiffness
-from morphogen.lattices.zones import CellKind, cell_zones, strut_factors, zoned_lattice
+from morphogen.lattices.zones import CellKind, cell_zones, joined, strut_factors, zoned_lattice
 
 __all__ = [
     "SINTERED_PA12",
@@ -209,6 +209,7 @@ __all__ = [
     "gravity",
     "ground_structure",
     "ground_structure_of",
+    "joined",
     "joint_lengths",
     "lattice_structure",
     "least_density",

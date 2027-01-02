@@ -4,7 +4,8 @@ docs/case_mixed_mode.md, docs/case_polyurethane.md, docs/case_wing_box.md,
 docs/case_alsi_foam.md, docs/case_electrodes.md, docs/case_ded_walls.md,
 docs/case_waam_walls.md, docs/case_pa12_lattices.md,
 docs/case_learned_paths.md, docs/case_printed_polycarbonate.md,
-docs/case_printed_concrete.md, docs/case_drop_tower.md, docs/case_printed_auxetics.md) stay correct:
+docs/case_printed_concrete.md, docs/case_drop_tower.md, docs/case_printed_auxetics.md,
+docs/case_tensegrity_lattices.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes, and
 come to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one. The
@@ -46,6 +47,7 @@ PRINTED_PC = DOCS / "case_printed_polycarbonate.md"
 PRINTED_CONCRETE = DOCS / "case_printed_concrete.md"
 DROP_TOWER = DOCS / "case_drop_tower.md"
 PRINTED_AUXETICS = DOCS / "case_printed_auxetics.md"
+TENSEGRITY_LATTICES = DOCS / "case_tensegrity_lattices.md"
 #: The electrodes of the test of the case of the electrodes: a calendered and an uncalendered
 #: one of each material, those of its sections on the anisotropy and the resolution
 FOUR = ["1-UNCAL", "1-CAL", "6-UNCAL", "6-CAL"]
@@ -143,6 +145,10 @@ PAGES = {
         "SIZE = 0.8  # mm": "SIZE = 2.0  # mm",
         "np.linspace(0.01, 8.01, 9)": "np.linspace(0.01, 8.01, 6)",
         "np.linspace(0.01, 4.01, 6)": "np.linspace(0.01, 4.01, 4)",
+    },
+    TENSEGRITY_LATTICES: {
+        "LAYERS, COLUMNS = 3, 4": "LAYERS, COLUMNS = 2, 4",
+        "STEPS = 16": "STEPS = 8",
     },
 }
 #: The foam's section on its anisotropy, which reads the raw scans (12 GB, fetched only with
@@ -741,3 +747,34 @@ def test_pa12_lattices_case_snippets(tmp_path, monkeypatch):
     assert np.abs(ns["oblique"] - np.array(list(cells.values())) / 85.15).max() < 0.2
     assert ns["lattice"] == pytest.approx(47.95, rel=0.06)
     assert (tmp_path / "pa12_lattices_size.png").is_file()
+
+
+def test_tensegrity_lattices_case_snippets(tmp_path, monkeypatch):
+    """The graded lattices of tensegrity-inspired cells: the estimate by the mean strain right on
+    the cell that stretches and far off on the one that bends; the joints of the thick cells
+    wider; the soft layer computed near the paper's simulation and not in the tests; one spring
+    for the two lattices pressed all over, whose struts would buckle too early in a resin as soft
+    as their slope; the thicker cells better than the same resin spread."""
+    ns = _run(TENSEGRITY_LATTICES, tmp_path, monkeypatch)
+    factors = [ns["fits"][name].factor for name in ("regular", "rotated", "rotated_thickest")]
+    assert 1.0 < factors[0] < 1.2 < factors[1] < factors[2] < 1.8
+    k = ns["models"]
+    soft = {model: v["soft_layer"] / v["regular"] - 1.0 for model, v in k.items()}
+    gain = {model: v["concentric"] / v["rotated"] for model, v in k.items()}
+    assert soft["measured"] == pytest.approx(-0.06, abs=0.01)
+    assert all(-0.22 < v < -0.15 for model, v in soft.items() if model != "measured")
+    assert gain["plain beams"] < 2.0 < gain["fitted joints"] < gain["measured"]
+    regular, layer = ns["springs"]["regular"], ns["springs"]["soft_layer"]
+    assert layer[1] < regular[0] < layer[0] < regular[2]
+    peak = ns["tests"]["regular"]["peak"][0]
+    assert ns["critical"] * k["measured"]["regular"] < 0.7 * peak
+    assert ns["critical"] * k["fitted joints"]["regular"] > 1.2 * peak
+    slope = ns["load"][1] / ns["shortening"][1]
+    assert ns["after"] < 0.25 * slope and slope == pytest.approx(5295.0, rel=0.03)
+    for name in ("rotated", "concentric"):  # the spring does not explain them
+        assert ns["with_it"][name] > 2.0 * k["measured"][name]
+    assert ns["made"]((ns["evenly"],))[1] / ns["base"] < 1.4 < gain["fitted joints"]
+    assert ns["stress"] == pytest.approx(34.0, abs=2.0)
+    within = ns["energy"][ns["within"]].sum() / ns["energy"].sum()
+    assert within == pytest.approx(0.24, abs=0.02)
+    assert (tmp_path / "tensegrity_lattices_tests.png").is_file()

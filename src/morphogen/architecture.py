@@ -119,7 +119,7 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
         "loading paths": ("paths", "nonlinear", "fft_nonlinear", "filling", "absorption"),
         "bounds, mean fields and post-processing": (
             "bounds", "polycrystal", "polycrystal_yield", "localization", "unidirectional",
-            "postprocess", "directional", "guaranteed"),
+            "postprocess", "directional", "guaranteed", "elastic_modes"),
         "transport, flow and coupled physics": (
             "coupled", "poroelastic", "flow", "mesh_flow", "plane_flow", "packed_beds",
             "tortuosity", "magnetics", "magnetoelastic", "micromagnetics"),
