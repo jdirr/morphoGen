@@ -546,7 +546,7 @@ def mesh_frame(
         )
         ends = joint.lengths
     bores = np.zeros(m) if frame.bores is None else frame.bores
-    stiff = factor if joints == "penalized" else RIGID_FACTOR
+    stiff = np.broadcast_to(factor if joints == "penalized" else RIGID_FACTOR, (m,))
     has = ends > 0
     count = k + has.sum(axis=1)
     chain_start = np.concatenate([[0], np.cumsum(count + 1)])
@@ -578,9 +578,9 @@ def mesh_frame(
             r = np.repeat(frame.radii[idx][:, None], n_seg, axis=1)
             bo = np.repeat(bores[idx][:, None], n_seg, axis=1)
             if h1:
-                r[:, 0], bo[:, 0] = stiff * frame.radii[idx], 0.0
+                r[:, 0], bo[:, 0] = stiff[idx] * frame.radii[idx], 0.0
             if h2:
-                r[:, -1], bo[:, -1] = stiff * frame.radii[idx], 0.0
+                r[:, -1], bo[:, -1] = stiff[idx] * frame.radii[idx], 0.0
             elem_radius.append(r.ravel())
             elem_bore.append(bo.ravel())
     all_nodes = np.vstack([nodes, *new_points]) if new_points else nodes.copy()

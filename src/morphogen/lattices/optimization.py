@@ -124,6 +124,7 @@ def parameterization(
     present = np.asarray(s.present, dtype=bool).ravel()
     free = np.zeros((n_cells, n_fam), dtype=bool)
     free[np.ix_(present, chosen)] = True
+    free &= s.cell_radii > 0  # a family that a cell does not hold stays out of it
     fixed = np.where(free, 0.0, s.cell_radii).ravel()
     rows, cols, vals, labels = [], [], [], []
     cells, fams = np.nonzero(free)
@@ -326,7 +327,8 @@ class RadiusOptimization:
         self.envelope = float(structure.cell_volumes()[np.asarray(structure.present)].sum())
         self.lengths = self.model.lengths
         x0 = self.parameters.fit(structure.cell_radii)
-        r0 = structure.cell_radii[self.parameters.radii(x0) > 0]
+        held = structure.cell_radii > 0
+        r0 = structure.cell_radii[held & (self.parameters.radii(x0) > 0)]
         if bounds is None:
             bounds = (0.5 * float(r0.min()), 2.0 * float(r0.max()))
         self.lower, self.upper = (float(b) for b in bounds)
@@ -355,7 +357,9 @@ class RadiusOptimization:
         if self._last is not None and np.array_equal(x, self._last.x):
             return self._last
         cell_radii = self.parameters.radii(x)
-        if np.any(cell_radii[np.asarray(self.structure.present)] <= 0):
+        held = self.structure.cell_radii > 0
+        held &= np.asarray(self.structure.present, dtype=bool).reshape(-1, 1)
+        if np.any(cell_radii[held] <= 0):
             raise ValueError("optimization: the radii must stay positive")
         self.evaluations += 1
         if self.solver == "decomposition":

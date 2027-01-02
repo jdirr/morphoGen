@@ -20,7 +20,8 @@ The ends are, along their length (``joints``):
     as the rest of the strut (plain beams);
 ``penalized``
     beams of the radius ``f r``, ``f`` = :data:`PENALTY_FACTOR` (the penalization of
-    Cadart et al. 2025, whose factor 1.5 fits solid lattices of many cells);
+    Cadart et al. 2025, whose factor 1.5 fits solid lattices of many cells), or a factor of
+    its own for each strut (:mod:`morphogen.lattices.jointfit` fits it on the solid cell);
 ``rigid``
     rigid: the strut flexible between them only.
 
@@ -70,7 +71,7 @@ class Joints:
     raw: np.ndarray
     neighbour: np.ndarray
     slope: np.ndarray
-    factor: float = PENALTY_FACTOR
+    factor: float | np.ndarray = PENALTY_FACTOR
     rule: object = "angle"
     fraction: float = END_FRACTION
     ties: tuple = field(default_factory=_no_ties)
@@ -86,10 +87,25 @@ class Joints:
         has = self.lengths > 0
         out = {"joints": self.kind, "rule": self.rule, "ends": int(has.sum())}
         if self.kind == "penalized":
-            out["factor"] = float(self.factor)
+            f = np.asarray(self.factor)
+            if f.ndim == 0:
+                out["factor"] = float(f)
+            else:
+                out.update(factor=float(f.mean()), factor_min=float(f.min()),
+                           factor_max=float(f.max()))  # fmt: skip
         if has.any():
             out["mean_length"] = float(self.lengths[has].mean())
         return out
+
+
+def end_factor(factor, n_struts: int):
+    """The factor of the radius of the penalized ends: one value, or one per strut."""
+    f = np.asarray(factor, dtype=float)
+    if f.ndim == 0:
+        return float(f)
+    if f.shape != (int(n_struts),):
+        raise ValueError(f"joints: one factor, or one for each of the {n_struts} struts")
+    return f.copy()
 
 
 def end_pairs(struts: np.ndarray, groups: np.ndarray | None = None):
@@ -121,16 +137,16 @@ def joint_lengths(
     *,
     kind: str = "penalized",
     rule="angle",
-    factor: float = PENALTY_FACTOR,
+    factor=PENALTY_FACTOR,
     fraction: float = END_FRACTION,
     groups=None,
     vectors=None,
 ) -> Joints:
     """The joints of struts (see the module): ``kind`` (:data:`JOINTS`), ``rule``
     (``"angle"``, or a number ``c``: ends of length ``c r``), ``factor`` of the radius of
-    the penalized ends, ``fraction`` of a strut its ends take at most, ``groups`` of the
-    nodes of a periodic cell, ``vectors`` of the struts (by default from their first node
-    to their second; those of a periodic cell cross its faces)."""
+    the penalized ends (one, or one per strut), ``fraction`` of a strut its ends take at
+    most, ``groups`` of the nodes of a periodic cell, ``vectors`` of the struts (by default
+    from their first node to their second; those of a periodic cell cross its faces)."""
     if kind not in JOINTS:
         raise ValueError(f"joints: one of {', '.join(JOINTS)}, got {kind!r}")
     nodes = np.asarray(nodes, dtype=float)
@@ -141,12 +157,11 @@ def joint_lengths(
     none = np.full((m, 2), -1, dtype=np.int64)
     if not 0.0 < float(fraction) < 1.0:
         raise ValueError("joints: fraction in (0, 1)")
-    if kind == "penalized" and not float(factor) > 1.0:
+    factor = end_factor(factor, m)
+    if kind == "penalized" and not np.all(np.asarray(factor) > 1.0):
         raise ValueError("joints: the factor of the penalized ends above 1")
     if kind == "none" or m == 0:
-        return Joints(
-            kind, zeros, zeros.copy(), none, zeros.copy(), float(factor), rule, float(fraction)
-        )
+        return Joints(kind, zeros, zeros.copy(), none, zeros.copy(), factor, rule, float(fraction))
     if vectors is None:
         vectors = nodes[struts[:, 1]] - nodes[struts[:, 0]]
     vectors = np.asarray(vectors, dtype=float).reshape(-1, 3)
@@ -195,7 +210,7 @@ def joint_lengths(
         raw,
         neighbour.reshape(m, 2),
         slope.reshape(m, 2),
-        float(factor),
+        factor,
         rule,
         float(fraction),
         ties,

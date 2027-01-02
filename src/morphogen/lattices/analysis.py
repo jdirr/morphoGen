@@ -56,6 +56,7 @@ from morphogen.lattices.joints import (
     JOINTS,
     PENALTY_FACTOR,
     Joints,
+    end_factor,
     joint_lengths,
     length_derivatives,
 )
@@ -280,7 +281,7 @@ class BeamModel:
         shear="cowper",
         joints: str = "penalized",
         rule="angle",
-        factor: float = PENALTY_FACTOR,
+        factor=PENALTY_FACTOR,
         fraction: float = END_FRACTION,
         structure=None,
         groups=None,
@@ -303,7 +304,7 @@ class BeamModel:
         self.kappa = shear_coefficients(shear, self.poisson)
         self.joints_kind = joints
         self.rule = rule
-        self.factor = float(factor)
+        self.factor = end_factor(factor, m)
         self.fraction = float(fraction)
         self.structure = structure
         #: The classes of the nodes whose struts meet at the same joint (a periodic cell)
@@ -324,7 +325,7 @@ class BeamModel:
         shear="cowper",
         joints: str = "penalized",
         rule="angle",
-        factor: float = PENALTY_FACTOR,
+        factor=PENALTY_FACTOR,
         fraction: float = END_FRACTION,
     ) -> BeamModel:
         """The frame of a :class:`~morphogen.lattices.structure.LatticeStructure`: its
@@ -386,7 +387,7 @@ class BeamModel:
     def _end_compliances(self, middle) -> np.ndarray:
         m = len(middle)
         if self.joints_kind == "penalized":
-            scaled = middle * self.factor ** (-POWERS)
+            scaled = middle * np.asarray(self.factor)[..., None] ** (-POWERS)
             return np.repeat(scaled[:, None, :], 2, axis=1)
         return (
             np.zeros((m, 2, 6))
@@ -861,7 +862,7 @@ def analyze(
     shear="cowper",
     joints: str = "penalized",
     rule="angle",
-    factor: float = PENALTY_FACTOR,
+    factor=PENALTY_FACTOR,
     fraction: float = END_FRACTION,
     solver: str = "direct",
 ) -> BeamResult:
@@ -869,7 +870,8 @@ def analyze(
     ``conditions`` (:mod:`morphogen.lattices.conditions`), ``material`` (one for all, or a
     list by index; those of the structure by default), ``shear`` (``"cowper"``: Timoshenko
     beams, ``"none"``: Euler–Bernoulli, or a coefficient), ``joints`` (``penalized``,
-    ``rigid`` or ``none``) and their ``rule``, ``factor`` and ``fraction``."""
+    ``rigid`` or ``none``) and their ``rule``, ``factor`` (one, or one per strut) and
+    ``fraction``."""
     model = BeamModel.from_structure(
         structure,
         material,
@@ -907,10 +909,10 @@ class PeriodicCell:
 
 def periodic_groups(structure, tol: float | None = None):
     """The classes of the nodes of a structure repeated along the three axes (those of its
-    upper faces with their images on the lower faces): the class of each node, the
-    position of each class and the periods from the class to each node (n x 3 integers).
-    Raises if the structure is not periodic (a node of an upper face without its image on
-    the lower face)."""
+    upper faces with their images on the lower faces, those beyond its faces with their images
+    inside): the class of each node, the position of each class and the periods from the class
+    to each node (n x 3 integers). Raises if the structure is not periodic (a node of an upper
+    face without its image on the lower face)."""
     from morphogen.lattices.structure import MERGE_TOLERANCE, merge_points
 
     lower, upper = structure.lower, structure.upper
@@ -920,9 +922,8 @@ def periodic_groups(structure, tol: float | None = None):
     p = structure.nodes.copy()
     shift = np.zeros((len(p), 3), dtype=np.int64)
     for a in range(3):
-        on = np.abs(p[:, a] - upper[a]) <= tol
-        p[on, a] -= periods[a]
-        shift[on, a] += 1
+        shift[:, a] = np.floor((p[:, a] - lower[a] + tol) / periods[a])
+        p[:, a] -= shift[:, a] * periods[a]
     unique, group = merge_points(p, tol)
     upper_only = np.zeros(len(unique), dtype=bool)
     lower_hit = np.zeros(len(unique), dtype=bool)
@@ -969,7 +970,9 @@ def periodic_cell(structure, tol: float | None = None) -> PeriodicCell:
 class Homogenized:
     """The effective stiffness of a periodic cell (6 x 6, morphoGen's Voigt order with
     engineering shears), the volume of the cell, the first-order volume of its struts and
-    the solutions (fluctuations of the six unit strains, 6n' x 6)."""
+    the solutions (fluctuations of the six unit strains, 6n' x 6); the ``affine`` stiffness,
+    that of the same frame whose nodes follow the mean strain without turning: an upper
+    estimate, never below the former."""
 
     stiffness: np.ndarray
     volume: float
@@ -977,6 +980,15 @@ class Homogenized:
     fluctuations: np.ndarray
     model: BeamModel
     elements: Elements
+    affine: np.ndarray | None = None
+
+    def modes(self):
+        """The soft and stiff modes of the stiffness (:class:`~morphogen.homogenization.
+        elastic_modes.ElasticModes`); ``modes().ratios(self.affine)`` says along which of them
+        the nodes leave the mean strain, and by how much the affine estimate is too stiff."""
+        from morphogen.homogenization.elastic_modes import elastic_modes
+
+        return elastic_modes(self.stiffness)
 
     @property
     def compliance(self) -> np.ndarray:
@@ -1024,7 +1036,7 @@ def effective_stiffness(
     shear="cowper",
     joints: str = "penalized",
     rule="angle",
-    factor: float = PENALTY_FACTOR,
+    factor=PENALTY_FACTOR,
     fraction: float = END_FRACTION,
     radii=None,
 ) -> Homogenized:
@@ -1047,7 +1059,7 @@ def effective_stiffness(
         shear=shear,
         joints=joints,
         rule=rule,
-        factor=factor,
+        factor=factor if np.ndim(factor) == 0 else np.asarray(factor)[cell.source],
         fraction=fraction,
     )
     e = model.elements()
@@ -1069,4 +1081,24 @@ def effective_stiffness(
     ue = w[model.dofs] + affine  # m x 12 x 6
     c = np.einsum("mai,mab,mbj->ij", ue, ke, ue) / cell.volume
     c = 0.5 * (c + c.T)
-    return Homogenized(c, cell.volume, float(model.volume().sum()), w, model, e)
+    upper = np.einsum("mai,mab,mbj->ij", affine, ke, affine) / cell.volume
+    upper = 0.5 * (upper + upper.T)
+    return Homogenized(c, cell.volume, float(model.volume().sum()), w, model, e, upper)
+
+
+def affine_stiffness(structure, material=None, *, units=None) -> np.ndarray:
+    """The affine estimate of the stiffness of a lattice structure as a periodic cell (6 x 6,
+    morphoGen's Voigt order): ``Σ E A L (n ⊗ n) ⊗ (n ⊗ n) / V`` over its struts, as if its nodes
+    followed the mean strain and its struts only stretched. Without a system to solve, a
+    quick screen of cells; an upper estimate for the lattice of pin-jointed bars, close to the
+    truth for the cells whose struts stretch (octet) and many times too stiff along the modes
+    that bend them (:meth:`Homogenized.modes`)."""
+    cell = periodic_cell(structure)
+    young, _, _ = strut_materials(
+        structure.material[cell.source], structure.materials, material, units
+    )
+    length = np.linalg.norm(cell.vectors, axis=1)
+    n = cell.vectors / length[:, None]
+    v = np.stack([n[:, i] * n[:, j] for i, j in VOIGT], axis=1)
+    weight = young * np.pi * structure.radii[cell.source] ** 2 * length
+    return np.einsum("m,mi,mj->ij", weight, v, v) / cell.volume

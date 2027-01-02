@@ -9,7 +9,10 @@ with engineering shears for both).
 The solid cell resolves its struts on ``shape`` voxels along its edge: a strut of radius
 ``r`` of a unit cell is ``2 r shape`` voxels across, and the stiffness of the voxels
 converges from above as they shrink (Moulinec & Suquet 1998); take ``2 r shape`` above
-ten or so.
+ten or so. The volume of thin struts also jumps with the place of their axes on the grid, a
+few percent, and their stiffness with it: ``corrected`` scales the stiffness by the density of
+a finer image over that of the voxels, which leaves the error of the grid alone (theory.md
+§502).
 """
 
 from __future__ import annotations
@@ -19,22 +22,34 @@ import numpy as np
 from morphogen.lattices.analysis import effective_stiffness, material_values
 from morphogen.lattices.joints import JOINTS
 
+#: The voxels of the finer image that measures the density of a solid cell, over those of the
+#: image that is solved, and the most of them along an edge
+FINER, FINEST = 3, 384
 
-def solid_stiffness(structure, material=None, *, units=None, shape: int = 96, tol=1e-6):
+
+def solid_stiffness(structure, material=None, *, units=None, shape: int = 96, tol=1e-6,
+                    corrected: bool = False):  # fmt: skip
     """The effective stiffness (6 x 6) of the periodic cell of ``structure`` as a solid
     (its struts with round caps on ``shape`` voxels along its longest edge; FFT solver,
-    the pores void) and the volume fraction of its image."""
+    the pores void) and the volume fraction of its image; ``corrected``: the density of a
+    finer image, and the stiffness in proportion (see the module)."""
     from morphogen.domain import Domain
     from morphogen.homogenization import VOID, Material, homogenize
 
     young, poisson, _ = material_values(material, units)
     lower, upper = structure.lower, structure.upper
     domain = Domain(size=tuple(upper - lower), origin=tuple(lower), periodic=True)
-    image = structure.realization(domain).voxelize(int(shape))
+    solid_cell = structure.realization(domain)
+    image = solid_cell.voxelize(int(shape))
     solid = Material(young=young, poisson=poisson)
     res = homogenize(image, {0: VOID, 1: solid}, properties=["stiffness"], tol=tol)
     c = np.asarray(res["stiffness.periodic"]["tensor"], dtype=float)
-    return 0.5 * (c + c.T), float(np.asarray(image.data, dtype=bool).mean())
+    c, density = 0.5 * (c + c.T), float(np.asarray(image.data, dtype=bool).mean())
+    if corrected:
+        finer = solid_cell.voxelize(max(int(shape), min(FINER * int(shape), FINEST)))
+        true = float(np.asarray(finer.data, dtype=bool).mean())
+        c, density = c * (true / density), true
+    return c, density
 
 
 def beam_versus_solid(

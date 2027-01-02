@@ -243,6 +243,8 @@ class UnitCell:
         )
         if joints not in JOINTS:
             raise ValueError(f"joints: one of {', '.join(JOINTS)}")
+        if any(f.mirrored for f in families):
+            raise ValueError("unit cell: the cells of mirrored families are not all the same")
         s = lattice_structure((1, 1, 1), 1.0, families, 0.05)
         group, _, _ = periodic_groups(s)
         self.structure = s
@@ -433,7 +435,7 @@ class SchurSurrogate:
             str(model.shear) == str(self.shear)
             and model.joints_kind == self.joints
             and same_rule
-            and abs(model.factor - self.factor) <= 1e-12
+            and bool(np.all(np.abs(model.factor - self.factor) <= 1e-12))
             and abs(model.fraction - self.fraction) <= 1e-12
         )
 

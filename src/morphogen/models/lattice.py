@@ -213,7 +213,12 @@ class CellSpec:
     fractional coordinates), with struts added along an axis (``reinforcement``: the
     ``edges`` of the cube, or its ``axis`` from face to face) and the struts inside the
     cell curved into circular arcs (``curvature``: the sagitta over the length, outward
-    from the centre of the cell when positive) of ``segments`` straight pieces."""
+    from the centre of the cell when positive) of ``segments`` straight pieces.
+
+    In a lattice structure (:func:`morphogen.lattices.lattice_structure`), the cells of odd
+    rank along each of the axes ``mirrored`` are mirror images of the cell across it: a cell
+    whose opposite faces do not match joins its neighbours so, and repeats every two cells.
+    ``label`` names the family there (by default, its cell)."""
 
     cell: str = "octet"
     struts: tuple = ()
@@ -221,11 +226,14 @@ class CellSpec:
     axis: int = 2
     curvature: float = 0.0
     segments: int = 8
+    mirrored: tuple = ()
+    label: str = ""
 
     @property
     def plain(self) -> bool:
         """A named cell as it is."""
-        return self.cell != "custom" and self.reinforcement is None and self.curvature == 0.0
+        return (self.cell != "custom" and self.reinforcement is None and self.curvature == 0.0
+                and not self.mirrored and not self.label)  # fmt: skip
 
 
 def as_spec(cell) -> CellSpec:

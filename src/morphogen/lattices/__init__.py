@@ -5,8 +5,15 @@ stiffened joints, decomposed into their cells, reduced and optimized.
   and of their materials, and the expressions of the positions;
 * :mod:`~morphogen.lattices.structure`: the structure of a block of cells of one or more
   families of struts, with its removed cells, random radii and nodes, mappings and trims;
+* :mod:`~morphogen.lattices.zones`: several kinds of cells in one structure, by layers, in
+  blocks one within another or by a map;
+* :mod:`~morphogen.lattices.tensegrity`: struts held apart by cables: their self-stresses and
+  mechanisms, their stiffness under prestress, their large deformations, and the cells of
+  printed lattices drawn from them;
+* :mod:`~morphogen.lattices.formfinding`: the shapes at which a tensegrity holds itself;
 * :mod:`~morphogen.lattices.joints`: the stiffened ends of the struts at their joints
   (penalized or rigid; Cadart et al. 2025);
+* :mod:`~morphogen.lattices.jointfit`: these joints fitted on the solid cell of a lattice;
 * :mod:`~morphogen.lattices.conditions`: the boundary conditions and loads on the nodes;
 * :mod:`~morphogen.lattices.analysis`: the frame of Timoshenko beams of a structure, its
   static analysis, the sensitivities of its compliance to the radii, and the effective
@@ -61,6 +68,7 @@ from morphogen.lattices.analysis import (
     BeamModel,
     BeamResult,
     Homogenized,
+    affine_stiffness,
     analyze,
     effective_stiffness,
     periodic_cell,
@@ -101,8 +109,10 @@ from morphogen.lattices.conditions import (
     pinned,
 )
 from morphogen.lattices.decomposition import Decomposition, DecompositionResult, decompose
+from morphogen.lattices.formfinding import Form, force_density_form, longest_struts
 from morphogen.lattices.grading import Expression, Gradient
 from morphogen.lattices.hierarchy import LatticeBeam, fractal_column, nested_lattice
+from morphogen.lattices.jointfit import JointFit, fit_joints, fit_kinds
 from morphogen.lattices.joints import Joints, joint_lengths
 from morphogen.lattices.layout import (
     GroundStructure,
@@ -129,8 +139,15 @@ from morphogen.lattices.structure import (
     lattice_structure,
     surface,
 )
+from morphogen.lattices.tensegrity import (
+    Tensegrity,
+    expanded_octahedron,
+    prism,
+    truncated_tetrahedron,
+)
 from morphogen.lattices.tolerances import ToleranceStudy
 from morphogen.lattices.validation import beam_versus_solid, solid_stiffness
+from morphogen.lattices.zones import CellKind, cell_zones, strut_factors, zoned_lattice
 
 __all__ = [
     "SINTERED_PA12",
@@ -138,13 +155,16 @@ __all__ = [
     "BeamModel",
     "BeamResult",
     "BucklingResult",
+    "CellKind",
     "Decomposition",
     "DecompositionResult",
     "Expression",
+    "Form",
     "FramePath",
     "Gradient",
     "GroundStructure",
     "Homogenized",
+    "JointFit",
     "Joints",
     "LatticeBeam",
     "LatticeStructure",
@@ -158,9 +178,11 @@ __all__ = [
     "Roughness",
     "SchurSurrogate",
     "StrutFrame",
+    "Tensegrity",
     "ToleranceStudy",
     "TrussLayout",
     "UnitCell",
+    "affine_stiffness",
     "analyze",
     "as_built",
     "as_built_image",
@@ -169,6 +191,7 @@ __all__ = [
     "beam_versus_solid",
     "bending_diameters",
     "cell_layout",
+    "cell_zones",
     "column_conditions",
     "coordinates",
     "cylindrical",
@@ -176,8 +199,12 @@ __all__ = [
     "displacement",
     "effective_diameters",
     "effective_stiffness",
+    "expanded_octahedron",
+    "fit_joints",
+    "fit_kinds",
     "fixed",
     "force",
+    "force_density_form",
     "fractal_column",
     "gravity",
     "ground_structure",
@@ -186,6 +213,7 @@ __all__ = [
     "lattice_structure",
     "least_density",
     "linear_buckling",
+    "longest_struts",
     "moment",
     "nested_lattice",
     "offset_for_density",
@@ -193,16 +221,20 @@ __all__ = [
     "parameterization",
     "periodic_cell",
     "pinned",
+    "prism",
     "rough_image",
     "rough_stiffness",
     "section_circles",
     "solid_stiffness",
     "strut_angles",
+    "strut_factors",
     "strut_frame",
     "strut_image",
     "strut_measures",
     "surface",
     "train_surrogate",
+    "truncated_tetrahedron",
     "truss_layout",
     "with_plates",
+    "zoned_lattice",
 ]

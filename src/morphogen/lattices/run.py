@@ -14,6 +14,11 @@ Example (a beam of hybrid cells in three-point bending, its radii optimized cell
       perturb: {sigma: 0.02, seed: 2}   # optional: scattered nodes
       map: {cylindrical: {radius: 20}}  # optional: cylindrical, surface or coordinates
       trim: {shape: cylinder, radius: 9, axis: x}  # optional: box, cylinder, tube, sphere
+      # several kinds of cells, in the place of families and radius (lattices.zones):
+      # kinds:
+      #   - {module: expanded_octahedron, orientation: regular, radius: [1.25, 0.71]}
+      #   - {families: [bcc], radius: 0.5, name: around}
+      # zones: {pattern: core, inner: [2, 2, 1], at: {z: max}}    # or layers, column, map
     material: Ti-6Al-4V                 # of the library (in units), or {young, poisson, density}
     units: MPa mm                       # the moduli in MPa, the lengths in mm
     analysis:
@@ -23,6 +28,8 @@ Example (a beam of hybrid cells in three-point bending, its radii optimized cell
         - {type: force, where: {box: [[30, 0, 20], [30, 10, 20]]}, value: [0, 0, -100]}
       joints: penalized                 # none, rigid
       rule: angle                       # or a number c: ends of c r
+      factor: 1.5                       # of the penalized ends: one, one per kind, or fitted
+      fit: {shape: 96, on: modes}       # fitted: on the solid cell of each kind
       shear: cowper                     # none: Euler-Bernoulli
       solver: direct                    # cg, decomposition
       surrogate: {lower: 0.02, upper: 0.12, samples: 9}   # decomposition: surrogate cells
@@ -86,6 +93,8 @@ LATTICE = {
     "perturb",
     "map",
     "trim",
+    "kinds",
+    "zones",
 }
 ANALYSIS = {
     "conditions",
@@ -93,6 +102,7 @@ ANALYSIS = {
     "rule",
     "factor",
     "fraction",
+    "fit",
     "shear",
     "solver",
     "surrogate",
@@ -116,6 +126,7 @@ OPTIMIZATION = {
     "move",
 }
 SURROGATE = {"lower", "upper", "samples", "sampling", "interpolation", "tolerance", "scale"}
+FIT = {"shape", "on", "tol"}
 OUTPUTS = {"directory", "vtu", "structure", "beams_3mf", "figures"}
 SOLVERS = ("direct", "cg", "decomposition")
 
@@ -142,14 +153,33 @@ def structure_from_config(sec: dict):
     from morphogen.lattices.structure import coordinates, cylindrical, lattice_structure, surface
 
     _check_keys("lattice", sec, LATTICE, {"cells"})
-    s = lattice_structure(
-        sec["cells"],
-        sec.get("cell_size", 1.0),
-        sec.get("families", ("bcc",)),
-        sec.get("radius", 0.1),
-        origin=sec.get("origin", (0.0, 0.0, 0.0)),
-        gradients=sec.get("gradients"),
-    )
+    if sec.get("kinds") is not None:
+        from morphogen.lattices.zones import zoned_lattice
+
+        if {"families", "radius"} & set(sec):
+            raise ValueError("lattice.kinds: each with its families and radius")
+        zones = sec.get("zones")
+        if zones is None and len(sec["kinds"]) > 1:
+            raise ValueError("lattice.zones: where the kinds of cells are")
+        s = zoned_lattice(
+            sec["cells"],
+            sec.get("cell_size", 1.0),
+            sec["kinds"],
+            zones,
+            origin=sec.get("origin", (0.0, 0.0, 0.0)),
+            gradients=sec.get("gradients"),
+        )
+    elif sec.get("zones") is not None:
+        raise ValueError("lattice.zones: with the kinds of cells")
+    else:
+        s = lattice_structure(
+            sec["cells"],
+            sec.get("cell_size", 1.0),
+            sec.get("families", ("bcc",)),
+            sec.get("radius", 0.1),
+            origin=sec.get("origin", (0.0, 0.0, 0.0)),
+            gradients=sec.get("gradients"),
+        )
     if sec.get("remove") is not None:
         which = sec["remove"]
         if isinstance(which, dict) and "box" in which:
@@ -215,6 +245,9 @@ def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
                     {"lower", "upper"})  # fmt: skip
         if analysis.get("solver") != "decomposition":
             raise ConfigError("analysis.surrogate: with the solver decomposition")
+        if len(structure.metadata.get("kinds", [0])) > 1:
+            raise ConfigError("analysis.surrogate: a lattice of one kind of cells")
+    _check_factor(analysis, structure)
     try:
         conditions = loads_of(analysis.get("conditions") or [])
     except (TypeError, ValueError) as exc:
@@ -255,19 +288,64 @@ def load_lattice_config(source, *, base_dir=None) -> LatticeConfig:
     )
 
 
+def _check_factor(analysis: dict, structure) -> None:
+    """The ``factor`` of the joints (a number, one per kind of cells or ``fitted``) and the
+    settings of their ``fit``."""
+    factor = analysis.get("factor")
+    if analysis.get("fit") is not None:
+        _check_keys("analysis.fit", dict(analysis["fit"]), FIT)
+        if factor != "fitted":
+            raise ConfigError("analysis.fit: with the factor fitted")
+    if factor is None or isinstance(factor, (int, float)):
+        return
+    if factor == "fitted":
+        if analysis.get("joints", "penalized") != "penalized":
+            raise ConfigError("analysis.factor: fitted, for penalized joints")
+        return
+    kinds = len(structure.metadata.get("kinds", [0]))
+    if not isinstance(factor, (list, tuple)) or len(factor) != kinds:
+        raise ConfigError(f"analysis.factor: a number, one per kind of cells ({kinds}) or fitted")
+
+
+def _factors(cfg, analysis: dict, summary: dict) -> dict:
+    """The analysis with the factor of each strut: that of its kind of cells, given or fitted
+    on its solid cell (the fits are kept in the ``summary``)."""
+    factor = analysis.get("factor")
+    if factor is None or isinstance(factor, (int, float)):
+        return analysis
+    from morphogen.lattices.zones import strut_factors
+
+    s = cfg.structure
+    if factor == "fitted":
+        from morphogen.lattices.jointfit import fit_kinds
+
+        keys = ("shear", "rule", "fraction")
+        options = {**{k: analysis[k] for k in keys if k in analysis}, **(analysis.get("fit") or {})}
+        fits = fit_kinds(s, cfg.material, units=cfg.units, **options)
+        names = s.metadata.get("kinds", ["cell"])
+        summary["joints"] = [
+            {"kind": name, **f.summary()} for name, f in zip(names, fits, strict=True)
+        ]
+        factor = [f.factor for f in fits]
+    if len(factor) == 1:
+        return {**analysis, "factor": float(factor[0])}
+    return {**analysis, "factor": strut_factors(s, factor)}
+
+
 def _beam_options(analysis: dict) -> dict:
     from morphogen.lattices.joints import END_FRACTION, PENALTY_FACTOR
 
+    factor = analysis.get("factor", PENALTY_FACTOR)
     return {
         "shear": analysis.get("shear", "cowper"),
         "joints": analysis.get("joints", "penalized"),
         "rule": analysis.get("rule", "angle"),
-        "factor": float(analysis.get("factor", PENALTY_FACTOR)),
+        "factor": factor if isinstance(factor, np.ndarray) else float(factor),
         "fraction": float(analysis.get("fraction", END_FRACTION)),
     }
 
 
-def _surrogate(cfg: LatticeConfig):
+def _surrogate(cfg: LatticeConfig, options: dict):
     from morphogen.lattices.reduced import train_surrogate
 
     spec = cfg.analysis.get("surrogate")
@@ -281,7 +359,7 @@ def _surrogate(cfg: LatticeConfig):
         spec.pop("upper"),
         material=cfg.material,
         units=cfg.units,
-        **{k: v for k, v in _beam_options(cfg.analysis).items()},
+        **options,
         **spec,
     )
 
@@ -316,8 +394,11 @@ def run_lattice(cfg: LatticeConfig, *, log=None, progress=None, figure=None) -> 
     out = cfg.directory
     out.mkdir(parents=True, exist_ok=True)
     s = cfg.structure
-    options = _beam_options(cfg.analysis)
     summary: dict = {"structure": s.summary(), "settings": to_jsonable(cfg.source)}
+    if cfg.analysis.get("factor") == "fitted":
+        say("fitting the joints on the solid cells")
+        step(0.02, "fitting the joints on the solid cells")
+    options = _beam_options(_factors(cfg, cfg.analysis, summary))
     if cfg.outputs["structure"]:
         s.save(out / "structure.json")
     if cfg.outputs["beams_3mf"]:
@@ -325,7 +406,7 @@ def run_lattice(cfg: LatticeConfig, *, log=None, progress=None, figure=None) -> 
     solver = cfg.analysis.get("solver", "direct")
     if solver == "decomposition" and cfg.analysis.get("surrogate") is not None:
         step(0.05, "training the surrogate of the cells")
-    surrogate = _surrogate(cfg) if solver == "decomposition" else None
+    surrogate = _surrogate(cfg, options) if solver == "decomposition" else None
     if surrogate is not None:
         summary["surrogate"] = surrogate.summary()
     result = None
@@ -391,10 +472,16 @@ def run_lattice(cfg: LatticeConfig, *, log=None, progress=None, figure=None) -> 
         step(0.92, "homogenization of the periodic cell")
         try:
             h = effective_stiffness(s, cfg.material, units=cfg.units, **options)
+            modes = h.modes()
             summary["homogenization"] = {
                 "stiffness": h.stiffness.tolist(),
                 "engineering_constants": h.engineering_constants(),
                 "relative_density_first_order": h.strut_volume / h.volume,
+                "modes": modes.summary(),
+                "affine": {
+                    "stiffness": h.affine.tolist(),
+                    "ratios": [float(v) for v in modes.ratios(h.affine)],
+                },
             }
         except ValueError as exc:
             summary["homogenization"] = {"error": str(exc)}

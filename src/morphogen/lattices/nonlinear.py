@@ -52,6 +52,10 @@ stretch over its length and its curvature at its more bent end times its radius,
 stiffnesses, and the frame finds its equilibrium again at the same displacements, until no
 other beam breaks (a cascade); a strut cut by one broken beam unloads the others.
 
+**Prestress.** :meth:`NonlinearFrame.prestrain` gives struts another length at rest: cables
+shortened after the lattice is made, struts that grow or shrink (theory.md §503). A path then
+starts from the equilibrium of the frame so stretched, its driven components held.
+
 **In time.** :meth:`NonlinearFrame.march` drives the frame by a function of the time, its solid
 relaxing (a Prony series): the forces of the beams follow their small natural deformations
 with the memory of the solid, in the large rotations of the frame (theory.md §419).
@@ -327,6 +331,7 @@ class NonlinearFrame:
         self.elements = mesh.elements
         #: the natural deformations at which the beams are free of stress (beams x 7: their
         #: stretches and the rotations of their two ends), those that a relaxing solid keeps
+        #: and the stretches of :meth:`prestrain`
         self.rest = np.zeros((len(mesh.elements), 7))
         self.EA, self.EI, self.GJ = ea, ei, gj
         self.kGA = kga
@@ -395,6 +400,23 @@ class NonlinearFrame:
         self._geometry()
         return self
 
+    def prestrain(self, strains) -> NonlinearFrame:
+        """The frame whose struts are free of stress at the lengths ``(1 + ε) L`` (``strains``:
+        one value, or one per strut; negative: shortened, in tension where the others hold
+        them), in place. Its paths start from its equilibrium in this state; a frame followed
+        in time has none."""
+        strains = np.broadcast_to(np.asarray(strains, dtype=float), (self.frame.n_struts,))
+        if not np.all(np.isfinite(strains)) or np.any(strains <= -1.0):
+            raise ValueError("prestrain: finite strains above -1")
+        self.rest = np.zeros_like(self.rest)
+        self.rest[:, 0] = strains[self.mesh.strut] * self.L0
+        return self
+
+    def axial_forces(self, u, rot) -> np.ndarray:
+        """The axial force of each beam (tension positive) at the translations ``u`` and the
+        rotations ``rot``."""
+        return self.EA * (self.deformations(u, rot)[:, 0] - self.rest[:, 0]) / self.L0
+
     # -- the energy and its derivatives -----------------------------------------------------
 
     def _state(self, u, rot):
@@ -459,9 +481,10 @@ class NonlinearFrame:
         return total, forces, k.tocsr()
 
     def surface_strains(self, u, rot) -> np.ndarray:
-        """The largest strain of the surface of each beam: its stretch over its length and,
-        at its more bent end, its curvature times its radius (the end moments of its
-        rotations over its bending stiffness), positive in tension."""
+        """The largest strain of the surface of each beam: its stretch over its length (from
+        the one at which it is free of stress) and, at its more bent end, its curvature times
+        its radius (the end moments of its rotations over its bending stiffness), positive in
+        tension."""
         x1, x2, r1, r2 = self._state(u, rot)
         stretch, start, end, _ = natural(x1, x2, r1, r2, self.axes, self.L0)
         phi = self.phi[:, None]
@@ -469,7 +492,7 @@ class NonlinearFrame:
         first = ((4.0 + phi) * start[:, 1:] + (2.0 - phi) * end[:, 1:]) * scale
         second = ((2.0 - phi) * start[:, 1:] + (4.0 + phi) * end[:, 1:]) * scale
         bent = np.maximum(np.linalg.norm(first, axis=1), np.linalg.norm(second, axis=1))
-        return stretch / self.L0 + self.radius * bent
+        return (stretch - self.rest[:, 0]) / self.L0 + self.radius * bent
 
     def _break(self, beams, residual: float) -> None:
         """The beams broken: they keep ``residual`` of their stiffnesses."""
@@ -672,6 +695,15 @@ class NonlinearFrame:
 
         fractures, collapsed = [], False
         tangent = None  # the tangent of the last converged state, for the predictor
+        if self.rest.any():  # prestrained: its equilibrium at λ = 0 first
+            converged, new_u, new_rot, forces, k, it = self._equilibrium(
+                *self._moved(u, rot, base), free, tol, 5 * max_newton, size
+            )
+            if not converged:
+                raise ValueError("path: no equilibrium of the prestrained frame (lower strains)")
+            u, rot, tangent, applied = new_u, new_rot, k, base.copy()
+            out_force[0], out_u[0] = float(forces @ drive), u.copy()
+            out_rot[0], out_it[0] = _vectors(rot), it
         while lam < final - 1e-12 * abs(final):
             target = min(final, lam + dlam)
             want = base + target * drive
@@ -743,6 +775,8 @@ class NonlinearFrame:
 
         if not float(duration) > 0.0 or int(steps) < 1:
             raise ValueError("march: a duration > 0 and at least one step")
+        if self.rest.any():
+            raise ValueError("march: a frame without prestrains (its solid relaxes from rest)")
         t0 = time.perf_counter()
         g, tau = relaxation_terms(relaxation)
         self.broken[:] = False
