@@ -45904,7 +45904,8 @@ the limits of the voxels are lowered by the worst corner of the body before, whe
 
 * the stresses of a beam of three voxels against its bending, on its skin;
 * the gradients against finite differences, weight and several cases included;
-* a cantilever as light as its yield allows: within its limit, under half of the box;
+* a cantilever as light as its yield allows: within its limit, a quarter lighter than the box at least;
+  the same with a case without a load, which changes nothing;
 * an overstressed corner mended by the voxels around it, and by them alone;
 * a design taken again until its smooth body bears its loads; the limits judged those that were asked
   for.

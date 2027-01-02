@@ -14,12 +14,12 @@ from morphogen.optimization.solid_parts.part import SolidPart
 from morphogen.optimization.solid_parts.run import build_solid_part_design, load_solid_part_config
 
 
-def beam(shape=(30, 10, 1), size=(3.0, 1.0, 0.1), force=1.0, **options):
-    """Held at its left end, and pulled down at the middle of the other."""
+def beam(shape=(30, 10, 1), size=(3.0, 1.0, 0.1), force=1.0, others=None, **options):
+    """Held at its left end, and pulled down at the middle of the other; ``others``: more cases."""
     return SolidPart(size, shape, [{"type": "fixed", "plane": {"x": "min"}}], young=1.0,
                          poisson=0.3, density=1.0, cases={"down": [
                              {"type": "force", "box": [[3.0, 0.4, 0.0], [3.0, 0.6, 0.1]],
-                              "value": [0, -force, 0]}]}, **options)  # fmt: skip
+                              "value": [0, -force, 0]}], **(others or {})}, **options)  # fmt: skip
 
 
 def test_the_stress_of_a_beam_of_three_voxels_is_that_of_its_skin():
@@ -93,6 +93,16 @@ def test_a_beam_as_light_as_its_yield_allows():
     assert o.strength.limits[0] == pytest.approx(lowered)
     assert after.stresses["down"] <= lowered * (1 + 1e-9) and after.mass > design.mass
     assert after.excess < -0.05  # against what is allowed
+
+
+def test_a_case_without_a_load_changes_nothing():
+    nothing = {"type": "force", "box": [[3.0, 0.4, 0.0], [3.0, 0.6, 0.1]], "value": [0, 0.0, 0]}
+    designs = [SolidPartOptimization(part, "mass", limits={"stress": 250.0}, filter_radius=0.25,
+                                     iterations=12, apart=0.15).run()
+               for part in (beam(), beam(others={"rest": [nothing]}))]  # fmt: skip
+    assert np.isfinite(designs[1].density).all() and designs[1].stresses["rest"] == 0.0
+    assert designs[1].history["objective"] == pytest.approx(designs[0].history["objective"],
+                                                            rel=1e-3)  # fmt: skip
 
 
 def test_a_corner_is_mended_by_the_voxels_around_it():

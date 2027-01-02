@@ -166,6 +166,7 @@ class StressLimits:
         relaxed = own**RELAXED * ratios
         top = np.maximum(relaxed.max(axis=(0, 1)), 1e-300)
         norm = top * np.sum((relaxed / top) ** ORDER, axis=(0, 1)) ** (1.0 / ORDER)
+        norm = np.maximum(norm, 1e-300)  # (a case whose loads strain nothing)
         self._ratio = np.where(own >= 0.5, ratios, 0.0).max(axis=(0, 1)) / norm
         slope = (relaxed / norm) ** (ORDER - 1.0)  # that of the norm with the relaxed stresses
         gradients = np.zeros((len(self.cases), x.size))
