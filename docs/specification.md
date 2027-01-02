@@ -248,6 +248,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-V6 | Bootstrap confidence intervals of γ, K and V_RVE; detection of several scaling regimes | C | Partial: bootstrap done |
 | FR-V7 | RVE statistics of nonlinear responses: quantities of loading paths analysed like apparent properties | S | Done |
 | FR-V8 | Spherical and cubical volume elements cut from a non-periodic medium, with the statistics of their moduli and anisotropy | S | Done |
+| FR-V11 | Analysis of variance of factorial designs of tests or computations: tests of type III of the factors and their interactions, classical and HC3 covariances, partial η², marginal means, comparisons with simultaneous intervals, checks of the residuals; power laws with their intervals and the test of a common exponent (`validation.factorial`, `morphogen anova`; theory notes §474) | S | Done |
 
 ### 4.3 Exports and interoperability
 
@@ -994,6 +995,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.258 | 2027-01-02 | TPMS sheets of a given wall thickness (`wall_thickness` of `tpms`), as they are drawn and printed, where a level gives walls whose thickness varies (FR-G147; theory notes §471) |
 | 2.259 | 2027-01-02 | The phases of a composite alone, their sum and the bonded composite, and where a test falls between them (`homogenization.phase_interaction`); printed PLA and three printed polyurethanes in the library of materials (FR-H174; theory notes §472) |
 | 2.260 | 2027-01-02 | Imperfect interfaces in linear homogenization: springs, sliding and contact resistance between the phases of a mesh (`homogenization.Interface`; FR-H175; theory notes §473) |
+| 2.261 | 2027-01-02 | The analysis of variance of factorial designs, the comparisons of their levels and the power laws (`validation.factorial`, `morphogen anova`; FR-V11; theory notes §474) |
 
 ## 14. References
 

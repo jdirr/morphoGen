@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import dataclasses
 import json
 import logging
 import os
@@ -664,6 +665,45 @@ def cmd_fit(args) -> int:
         files = rve_report.write(report, Path(args.output))
         print(f"report written to {args.output} ({', '.join(f.name for f in files)})")
     print(rve_report.markdown(report))
+    return 0
+
+
+def cmd_anova(args) -> int:
+    """The analysis of variance of a table of tests or of computed properties over its
+    factors, the comparisons of the levels of one and the power laws over another."""
+    from morphogen.validation.factorial import factorial_anova, same_exponent, scaling_law
+
+    rows = [row for path in args.table for row in pipeline.read_rows(path)]
+    found = factorial_anova(rows, args.response, args.factors, log=args.log, tests=args.tests,
+                            interactions=args.interactions, covariance=args.covariance,
+                            confidence=args.confidence)  # fmt: skip
+    pairs = found.compare(args.compare, args.within or ()) if args.compare else []
+    groups, laws = {}, {}
+    if args.scaling:
+        if args.scaling not in args.factors:
+            raise ValueError("--scaling: one of the factors, a number")
+        others = [f for f in args.factors if f != args.scaling]
+        for row in rows:
+            name = ", ".join(str(row[f]) for f in others) or args.response
+            groups.setdefault(name, []).append((row[args.scaling], row[args.response]))
+        groups = {name: tuple(zip(*points, strict=True)) for name, points in groups.items()}
+        laws = {name: scaling_law(*xy, confidence=args.confidence) for name, xy in groups.items()}
+    same = same_exponent(groups) if len(groups) > 1 else None
+    if args.json:
+        out = {"terms": found.rows(), "residual_df": found.residual_df, "r2": found.r2,
+               "checks": found.checks(),
+               "comparisons": [dataclasses.asdict(pair) for pair in pairs],
+               "scaling": {name: law.to_dict() for name, law in laws.items()},
+               "same_exponent": same}  # fmt: skip
+        print(json.dumps(to_jsonable(out), indent=2))
+        return 0
+    print(found.report())
+    for pair in pairs:
+        print(pair.report())
+    for name, law in laws.items():
+        print(f"{name}: {law.report()}")
+    if same is not None:
+        print(f"one exponent for all, {same['common']:.3f}: p = {same['p']:.2g}")
     return 0
 
 
@@ -5248,6 +5288,40 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("-o", "--output", help="directory for rve_report.json/.md/.tex and figures")
     p.set_defaults(func=cmd_fit)
+
+    p = sub.add_parser(
+        "anova", help="analysis of variance of a table of tests, or of computed properties, over "
+        "its factors; comparisons of their levels; power laws"
+    )  # fmt: skip
+    p.add_argument("table", nargs="+", help="CSV files of one row per specimen")
+    p.add_argument("--response", required=True, help="column of the property")
+    p.add_argument("--factors", nargs="+", required=True, help="columns of the factors")
+    p.add_argument(
+        "--log",
+        action="store_true",
+        help="on the logarithms: factors that multiply, comparisons that are ratios",
+    )
+    p.add_argument(
+        "--interactions",
+        type=int,
+        help="largest order of the interactions (default: all; one specimen per design "
+        "needs one less than the number of factors)",
+    )
+    p.add_argument(
+        "--covariance",
+        choices=("classical", "HC3"),
+        default="classical",
+        help="HC3: designs that do not scatter alike",
+    )
+    p.add_argument("--tests", type=int, help="number of tests of the adjustment (Bonferroni)")
+    p.add_argument("--confidence", type=float, default=0.95, help="level of the intervals")
+    p.add_argument("--compare", metavar="FACTOR", help="compare every pair of its levels")
+    p.add_argument("--within", nargs="+", metavar="FACTOR", help="for each level of these")
+    p.add_argument(
+        "--scaling", metavar="FACTOR", help="fit the power law of the property over this factor"
+    )
+    p.add_argument("--json", action="store_true", help="machine-readable output")
+    p.set_defaults(func=cmd_anova)
 
     p = sub.add_parser(
         "homogenize",

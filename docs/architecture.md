@@ -39,7 +39,7 @@ A study goes through stages, and the command line lists its commands by stage
 * **Give the materials their behaviours** (the library of materials, behaviours of bricks and their identification on tests, Z-mat and MFront, behaviours learned from data): `materials`, `behaviour`, `zmat`, `mfront`, `learn`; in the interface, *Materials & behaviours*
 * **Simulate** (apparent properties, the periodic element of cells of any shape, properties in every direction, waves, compression and indentation, parts from CAD files, lattice structures of struts, printability, laser-treated sheets, kirigami sheets, confined sheets with holes that snap, dynamics): `homogenize`, `periodic`, `directional`, `bands`, `row`, `dynamic-density`, `compress`, `indent`, `structure`, `lattice`, `printability`, `laser`, `kirigami`, `biholar`, `drop`, `radioss`; in the interface, *Simulate*
 * **Export and compare** (convert images, meshes and geometries, run other programs on them, CAD files, the benchmarks that compare codes, the analysis of parts checked on published references): `export`, `amitex`, `calculix`, `code-aster`, `opensg`, `openfoam`, `cad`, `benchmark`, `verify`; in the interface, *Export & compare*
-* **Run studies and gather their results** (split runs and job arrays, their status and merge, RVE scaling laws, databases of results and Ashby charts): `submit`, `status`, `merge`, `fit`, `db`, `ashby`
+* **Run studies and gather their results** (split runs and job arrays, their status and merge, RVE scaling laws, the factors of a series of tests, databases of results and Ashby charts): `submit`, `status`, `merge`, `fit`, `anova`, `db`, `ashby`
 * **Interfaces and settings** (the interface in the browser or in a window, the versions and settings, the programs and packages found, the map of the program): `gui`, `desktop`, `info`, `doctor`, `map`
 
 From Python, `import morphogen as mg` reaches every package: the most used at once,
@@ -243,7 +243,8 @@ src/morphogen/
   benchmarks/         the benchmarks open to other codes: definitions, inputs, results, checks
     structures.py     the images of the benchmark of descriptors, drawn from their seeds
     descriptors.py    the scores of a descriptor on them; the descriptors of morphoGen
-  validation/         simulations compared with experiments (ASME V&V 20), and their data
+  validation/         simulations compared with experiments (ASME V&V 20), their data, and the
+                      analysis of variance of series of tests (factorial.py)
   io/                 files: images, meshes, geometries, inputs and results of other codes
     export.py         export: one entry point, the format chosen by the suffix
     cad.py            CAD files (STEP, IGES, BREP, meshes) read and meshed in tetrahedra

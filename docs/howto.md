@@ -760,6 +760,33 @@ print(rve.rve_table(law, values.mean())[0])  # the volume for 1 % with one reali
 `morphogen fit results.csv` does the same from a table of any origin; the tutorial
 [how large is a representative volume?](tutorial_rve.md) goes through the method.
 
+### ... know which factor of a series of tests matters?
+
+With a few specimens of every combination of the factors, the analysis of variance says which
+factors and which interactions exceed the scatter, and by how much one level exceeds another
+([theory](theory.md) §474):
+
+```python
+from morphogen.pipeline import read_rows
+from morphogen.validation.factorial import factorial_anova, scaling_law
+
+tests = read_rows("tests.csv")  # columns architecture, filler, fraction, modulus: a row each
+effects = factorial_anova(tests, "modulus", ("architecture", "filler", "fraction"), log=True)
+print(effects.report())  # F, adjusted p and partial eta2 of the factors and their interactions
+for pair in effects.compare("filler", within=("architecture", "fraction")):
+    print(pair.report())  # architecture gyroid, fraction 0.2: hard against soft +60 % [...]
+
+trend = scaling_law([0.2, 0.3, 0.4, 0.5], [120.0, 228.0, 354.0, 473.0])
+print(trend.report())  # y = 1378 x^1.507 [1.332, 1.683], R2 0.9985, 4 points
+```
+
+`log=True` where the factors multiply; `covariance="HC3"` where the designs do not scatter
+alike; `interactions=` one less than the number of factors when each design has a single
+specimen, or a single computation. `same_exponent` tells whether several power laws share their
+exponent: with four points each, they often do. `morphogen anova tests.csv --response modulus
+--factors architecture filler fraction --log` does the same from the command line, with
+`--compare filler --within fraction` and `--scaling fraction`.
+
 ### ... run many realizations, on my machine or on a cluster?
 
 ```bash

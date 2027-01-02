@@ -39,6 +39,15 @@ def _melting_history(path):
     np.savetxt(path, rows[root > 0], delimiter=",", header="x,y,z,tm,tl,cr", comments="")
 
 
+def _series_of_tests(path):
+    """Three specimens of each of two architectures, two fillers and three fractions."""
+    rng = np.random.default_rng(1)
+    rows = [f"{a},{f},{x},{900 * (1 + 0.2 * i) * 1.6**j * x**1.5 * np.exp(0.03 * rng.normal())}"
+            for i, a in enumerate(("gyroid", "diamond")) for j, f in enumerate(("soft", "hard"))
+            for x in (0.2, 0.3, 0.4) for _ in range(3)]  # fmt: skip
+    path.write_text("\n".join(["architecture,filler,fraction,modulus", *rows]), encoding="utf-8")
+
+
 @pytest.mark.slow
 def test_recipes_run(tmp_path, monkeypatch):
     if not mg.mesh.conforming.has_mmg():
@@ -47,6 +56,7 @@ def test_recipes_run(tmp_path, monkeypatch):
     blocks = _blocks(HOWTO, "python")
     assert len(blocks) >= 18
     _melting_history(tmp_path / "layer.csv")
+    _series_of_tests(tmp_path / "tests.csv")
     ns: dict = {"__name__": "recipes"}
     for block in blocks:
         exec(compile(block, str(HOWTO), "exec"), ns)
@@ -80,6 +90,11 @@ def test_recipes_run(tmp_path, monkeypatch):
     broken = ns["broken"]
     assert broken.stress[-1, 0] < 0.05 * broken.strength() and broken.crack_surface[-1] > 0.05
     assert ns["law"].K == pytest.approx(4.0, rel=0.2) and ns["law"].gamma == 1.0
+    # the filler and the architecture multiply the moduli, and do not depend on each other
+    terms = {t.name: t.adjusted for t in ns["effects"].terms}
+    assert terms["filler"] < 1e-9 < 0.01 < terms["architecture:filler:fraction"]
+    assert ns["pair"].effect == pytest.approx(1.6, rel=0.1)
+    assert ns["trend"].exponent == pytest.approx(1.507, abs=1e-3)
     for name in ("spheres.json", "spheres.stl", "composite.inp", "composite_equations.inp",
                  "voxels.inp", "amitex/spheres_run.sh", "laws/Alloy.mfront", "grains.stl",
                  "grains.data", "grains.txt", "grains.msh", "bodies.msh"):  # fmt: skip

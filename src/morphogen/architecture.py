@@ -194,8 +194,10 @@ STAGES: tuple[Stage, ...] = (
            "benchmark", "verify"),
           "share"),
     Stage("studies", "Run studies and gather their results",
-          "split runs and job arrays, their status and merge, RVE scaling laws, databases "
-          "of results and Ashby charts", ("submit", "status", "merge", "fit", "db", "ashby")),
+          "split runs and job arrays, their status and merge, RVE scaling laws, the factors of "
+          "a series of tests, databases of results and Ashby charts",
+          ("submit", "status", "merge", "fit", "anova", "db",
+          "ashby")),
     Stage("interfaces", "Interfaces and settings",
           "the interface in the browser or in a window, the versions and settings, the "
           "programs and packages found, the map of the program",

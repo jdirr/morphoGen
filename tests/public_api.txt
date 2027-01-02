@@ -12854,6 +12854,26 @@ morphogen.validation.dvc_challenge.fetch(names, directory, *, timeout=600.0, lar
 morphogen.validation.dvc_challenge.noise_results(path)
 morphogen.validation.dvc_challenge.paper_axes(vector)
 morphogen.validation.dvc_challenge.volumes(path, *, names=None)
+morphogen.validation.factorial.COVARIANCES
+morphogen.validation.factorial.Comparison(factor, first, second, within, effect, low, high, p, adjusted, ratio)
+morphogen.validation.factorial.Comparison.report(self)
+morphogen.validation.factorial.FactorialAnalysis(factors, terms, residual_df, variance, response, residuals, log, covariance, confidence, _codes=None, _basis=None, _coefficients=None, _spread=None, _leverage=None)
+morphogen.validation.factorial.FactorialAnalysis.checks(self)
+morphogen.validation.factorial.FactorialAnalysis.compare(self, factor, within=(), *, tests=None)
+morphogen.validation.factorial.FactorialAnalysis.means(self, factors)
+morphogen.validation.factorial.FactorialAnalysis.r2
+morphogen.validation.factorial.FactorialAnalysis.report(self)
+morphogen.validation.factorial.FactorialAnalysis.rows(self)
+morphogen.validation.factorial.FactorialAnalysis.term(self, name)
+morphogen.validation.factorial.FactorialTerm(name, df, squares, f, p, adjusted, eta2)
+morphogen.validation.factorial.FactorialTerm.to_dict(self)
+morphogen.validation.factorial.MarginalMean(levels, mean, low, high)
+morphogen.validation.factorial.ScalingLaw(amplitude, exponent, amplitude_interval, exponent_interval, r2, error, number)
+morphogen.validation.factorial.ScalingLaw.report(self)
+morphogen.validation.factorial.ScalingLaw.to_dict(self)
+morphogen.validation.factorial.factorial_anova(data, response, factors, *, log=False, interactions=None, covariance='classical', tests=None, confidence=0.95)
+morphogen.validation.factorial.same_exponent(groups)
+morphogen.validation.factorial.scaling_law(x, y, *, confidence=0.95)
 morphogen.validation.fibre_scans.CREVELING
 morphogen.validation.fibre_scans.CREVELING_FILE
 morphogen.validation.fibre_scans.CREVELING_RESULTS
