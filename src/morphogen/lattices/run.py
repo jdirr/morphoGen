@@ -160,10 +160,10 @@ class LatticeConfig:
     homogenization: bool
     directory: Path
     outputs: dict
+    source: dict = field(default_factory=dict)
     damage: dict | None = None
     sizing: dict | None = None
     resistance: dict | None = None
-    source: dict = field(default_factory=dict)
 
 
 def structure_from_config(sec: dict):

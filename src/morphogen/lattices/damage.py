@@ -97,6 +97,9 @@ BALANCE = 1e-7
 LOOSE = 1e-13
 #: The relative accuracy of the critical load factors found by bisection
 BISECTION = 1e-4
+#: The motions turned towards the buckling modes together: more than the modes of nearly the
+#: same load that symmetry or repeated cells give
+BLOCK = 4
 #: What happens to the loads of a lost joint
 TRANSFERS = ("neighbours", "lost")
 #: The singular values of the truss below this fraction of the largest count as zero
@@ -729,13 +732,16 @@ class LoadedFrame:
         return motion / (top if top > 1e-9 * np.abs(motion).max() else np.abs(motion).max())
 
     def buckling_pair(
-        self, force, guess: float, state: DamagedState | None = None, *, tolerance: float = 1e-6
-    ) -> tuple[float, np.ndarray]:
+        self, force, guess: float, state: DamagedState | None = None, *, tolerance: float = 1e-6,
+        start=None,
+    ) -> tuple[float, np.ndarray]:  # fmt: skip
         """The critical factor on the axial forces ``force`` (m) of one case and its mode (n x
-        6), from a ``guess`` of the factor: each mode, by inverse iteration at a factor where
-        the frame is stable, gives by its energy ``φᵀ K(λ N) φ = 0`` a factor above the
-        critical one, and the factorizations one below; once the first settles, a
-        factorization just under it shows that no lower mode was missed."""
+        6), from a ``guess`` of the factor or the mode of a like case (``start``). Inverse
+        iterations at a factor where the frame is stable turn a block of motions towards the
+        modes; the least factor at which the energy ``φᵀ K(λ N) φ`` of one of their
+        combinations vanishes is above the critical one, and the factorizations give one
+        below; once the first settles, a factorization just under it shows that no lower mode
+        was missed."""
         kept = None if state is None else state.kept
         lost = None if state is None else state.lost
         limit = clamped_load(self.lengths, self.bending, self.transverse)
@@ -743,37 +749,52 @@ class LoadedFrame:
         if not ratio > 0:
             raise ValueError("buckling_pair: a case with struts in compression")
         cap = (1.0 - 1e-9) / ratio
-        high, low = cap, min(float(guess), cap)
         a = self.assembly
         mask = np.ones(len(force)) if kept is None else kept.astype(float)
 
         def stable(factor):
             return a.factorize(self.strut_terms(factor * force), kept, lost)
 
-        while (factors := stable(low)) is None:
-            high, low = low, 0.85 * low
-            if low < 1e-12 * cap:
-                raise ValueError("buckling_pair: the frame is not stable without load")
-        x = np.random.default_rng(0).standard_normal(a.size)
+        def bound(motions, low, high):
+            """The least factor between ``low`` and ``high`` at which a combination of the
+            motions gives no energy any more (or ``high``), and this combination."""
+            k = len(motions)
+            pairs = a.products(motions[:, None], motions[None]) * mask[:, None]
+            pairs = pairs.reshape(k * k, -1)
+
+            def form(factor):
+                return (pairs @ self.strut_terms(factor * force).ravel()).reshape(k, k)
+
+            def least(factor):
+                return np.linalg.eigvalsh(form(factor))[0]
+
+            if least(high) < 0 < least(low):
+                high = float(brentq(least, low, high, xtol=0.01 * tolerance * high))
+            return high, np.linalg.eigh(form(high))[1][:, 0]
+
+        x = np.random.default_rng(0).standard_normal((a.size, BLOCK))
+        high, low, back = cap, min(float(guess), cap), 0.15
+        if start is not None:
+            x[:, 0] = a.loads(start)
+            high, _ = bound(a.motion(x[:, :1].T), 0.0, cap)
+            low, back = (1.0 - 1e-3) * high, 1e-2
         if lost is not None:
             rows = a.place[lost].ravel()
             x[rows[rows >= 0]] = 0.0
+        while (factors := stable(low)) is None:
+            high, low, back = low, (1.0 - back) * low, 0.15
+            if low < 1e-12 * cap:
+                raise ValueError("buckling_pair: the frame is not stable without load")
         before = math.inf
         for _ in range(60):
-            for _ in range(4):
-                x = factors.solve(x)
-                x /= np.linalg.norm(x)
-            motion = a.motion(x)
-            energy = a.energies(motion) * mask[:, None]
-
-            def work(factor, energy=energy):
-                return float(np.sum(energy * self.strut_terms(factor * force)))
-
-            if work(high) < 0:
-                high = float(brentq(work, low, high, xtol=0.01 * tolerance * high))
+            for _ in range(2):
+                x = np.linalg.qr(factors.solve(x))[0]
+            motions = a.motion(x.T)
+            high, weights = bound(motions, low, high)
+            motion = np.tensordot(weights, motions, axes=1)
             if high - low <= tolerance * high:
                 break
-            settled = before - high < 0.1 * tolerance * high
+            settled = before - high < tolerance * high
             before = high
             middle = high - (tolerance * high if settled else 0.1 * (high - low))
             new = stable(middle)

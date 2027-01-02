@@ -267,7 +267,8 @@ class StrutSizing:
         required = self.limits.factor
         out = []
         for c in design.unstable_cases(response.force, band * required, state):
-            value, mode = design.buckling_pair(response.force[c], required, state)
+            start = out[-1][2] if out else None  # (the cases of a state buckle it much alike)
+            value, mode = design.buckling_pair(response.force[c], required, state, start=start)
             out.append((int(c), value, mode))
         return out
 
@@ -468,8 +469,8 @@ class StrutSizing:
         return np.array(out)
 
     def _rows(self, design, states, step: float):
-        """The limits that a ``step`` can reach: their values and derivatives (sparse, with
-        respect to the variables)."""
+        """The limits that a ``step`` can reach: their values and their derivatives with
+        respect to the variables."""
         floor = -REACH * step
         base = self._changes(design)
         # the worst pieces of each strut over all the states and cases

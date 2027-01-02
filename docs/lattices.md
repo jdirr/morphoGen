@@ -731,14 +731,14 @@ any loss:
 options = {"limits": limits, "bounds": (0.3, 2.0), "ratio": 4.0, "units": "MPa mm"}
 whole = size_struts(lattice, fixed(wall), cases, aluminium, **options)
 safe = size_struts(lattice, fixed(wall), cases, aluminium, hits="joints", **options)
-print(whole.mass, safe.mass)  # 4.51 g and 6.85 g (in tonnes, the units of MPa and mm)
+print(whole.mass, safe.mass)  # 4.47 g and 6.70 g (in tonnes, the units of MPa and mm)
 part = safe.structure()  # the lattice with these radii
 part.write_3mf("safe.3mf")
 ```
 
 All the struts at 0.8 mm weigh 21.8 g, and eight joints are critical. Sized for the same loads, the
 lattice weighs 4.5 g, but now every one of its 104 joints is critical: the lightest design has nothing
-to spare anywhere. At 6.8 g it survives the loss of any of them. That is the order to work in: check,
+to spare anywhere. At 6.7 g it survives the loss of any of them. That is the order to work in: check,
 size whole, and size for the losses, whose price is then known.
 
 | Step | How |
@@ -751,8 +751,8 @@ size whole, and size for the losses, whose price is then known.
 | Sizing | `bounds` of the radii, `ratio` of the areas at a joint, `groups` of struts of one radius, `ends`: the effective length of a strut in its own Euler load; `method="ratio"`: the stress ratio alone, quicker and heavier |
 
 The sizing ends at a local minimum, and keeps every strut, at the least radius if need be. Its time
-grows with the losses that govern: three seconds for the lattice above whole, twenty for any joint
-(104 states); minutes for a thousand struts under two hundred load cases.
+grows with the losses that govern: two seconds for the lattice above whole, half a minute for any
+joint (104 states); minutes for a thousand struts under two hundred load cases.
 [The wingboxes](case_wing_lattices.md) use both on lattices of a published study.
 
 ## 13. Layouts of trusses that survive any loss
@@ -805,7 +805,7 @@ network.plot(pair="ends")  # the struts, coloured by the change that their loss 
 ```
 
 For the lattice of section 12 sized for any joint (`part = safe.structure()` there), two pairs of faces
-see 380 of its 436 struts at a threshold of 0.1 %; the median change is 0.1 to 0.2 %. The more struts
+see 381 of its 436 struts at a threshold of 0.1 %; the median change is 0.1 to 0.2 %. The more struts
 meet at a joint, the less the loss of one shows, and a strut without current breaks unnoticed: more
 pairs see more. Twins by a symmetry of the lattice and of its electrodes cannot be told apart.
 
