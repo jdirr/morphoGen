@@ -42,6 +42,16 @@ stiffened joints, decomposed into their cells, reduced and optimized.
   volume chosen among the bars of a ground structure by linear programming, its members
   added adaptively, for parts under one or several load cases and for periodic cells
   under macroscopic stresses;
+* :mod:`~morphogen.lattices.damage`: the structure without each of its joints or struts under
+  many load cases: its stresses, displacements and buckling, and its critical joints
+  (:mod:`~morphogen.lattices.stability`: the exact stiffness of a strut under an axial force, and
+  the verdict on the stability of a frame);
+* :mod:`~morphogen.lattices.sizing`: the radii of the struts for the least mass under limits on
+  stresses, buckling and displacements, for many load cases and for any lost joint or strut;
+* :mod:`~morphogen.lattices.failsafe`: the trusses of least volume that carry their loads after
+  the loss of any bar or joint, with the proof of it;
+* :mod:`~morphogen.lattices.resistance`: the electrical resistance of a network of struts, and
+  its change at each broken strut;
 * :mod:`~morphogen.lattices.run`: the configuration files of ``morphogen lattice``.
 
 Typical use::

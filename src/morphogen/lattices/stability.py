@@ -94,7 +94,7 @@ def strut_terms(length, axial, bending, torsion, shear=None, force=None, polar=N
     n = np.zeros(length.shape) if force is None else np.asarray(force)
     ga = None if shear is None else np.asarray(shear)
     kind = np.result_type(ea, ei, gj, n, *(() if ga is None else (ga,)), float)
-    if kind == float and length.ndim == 1:
+    if length.ndim == 1 and not np.issubdtype(kind, np.complexfloating):
         m = length.shape
         return _real_terms(
             length, *(np.broadcast_to(np.asarray(v, dtype=float), m) for v in (ea, ei, gj)),

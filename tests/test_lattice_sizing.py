@@ -120,8 +120,8 @@ def _tower(seed=0):
 @pytest.mark.parametrize("component", [None, "x"])
 @pytest.mark.parametrize("grouped", [False, True])
 def test_derivatives(component, grouped, monkeypatch):
-    """Every limit (stress, strut and frame buckling, displacement), in the whole frame and
-    in damaged ones, along random directions."""
+    """Every limit (stress at both ends of a strut, strut and frame buckling, displacement), in
+    the whole frame and in damaged ones, along random directions."""
     for name, value in (("REACH", 1e3), ("SPARSE", 0.0), ("BAND", 50.0)):
         monkeypatch.setattr(module, name, value)
     frame = _tower()
@@ -134,18 +134,27 @@ def test_derivatives(component, grouped, monkeypatch):
     design, states = sizing.evaluate(x, hits)
     values, rows = sizing._rows(design, states, 0.1)
 
-    def flat(states):
-        parts = [getattr(s, k).ravel() for k in ("stress", "buckling", "motion") for s in states]
+    def flat(design, states):
+        parts = [getattr(s, k).ravel() for k in ("buckling", "motion") for s in states]
+        for s in states:
+            n, t, *ends = design.assembly.end_forces(design.terms, s.response.motion)
+            kept = 1.0 if s.state is None else s.state.kept
+            both = np.array([design.stress(n, t, m) * kept for m in ends])
+            assert np.allclose(np.log(np.maximum(both.max(axis=0) / 5.0, 1e-300)), s.stress)
+            parts.append(np.log(np.maximum(both / 5.0, 1e-300)).ravel())
         return np.concatenate([*parts, [math.log(1.0 / m[1]) for s in states for m in s.modes]])
 
-    every = flat(states)
+    every = flat(design, states)
     modes = sum(len(s.modes) for s in states)
-    place = np.array([np.flatnonzero(every == v)[0] for v in values])
+    place = np.array([np.argmin(abs(every - v)) for v in values])
+    assert np.allclose(every[place], values, rtol=0, atol=1e-10)
     assert len(set(place)) == len(place) > 100
+    larger = np.concatenate([s.stress.ravel() for s in states])
+    assert sum(np.abs(larger - v).min() > 1e-6 for v in values[: len(larger)]) > 5
     assert modes == np.sum(place >= len(every) - modes) >= 6
     for _ in range(3):
         q, h = rng.normal(size=sizing.n_groups), 1e-5
-        up, down = (flat(sizing.evaluate(x + s * h * q, hits)[1]) for s in (1, -1))
+        up, down = (flat(*sizing.evaluate(x + s * h * q, hits)) for s in (1, -1))
         slope = ((up - down) / (2 * h))[place]
         np.testing.assert_allclose(rows @ q, slope, rtol=1e-5, atol=2e-5 * abs(slope).max())
 

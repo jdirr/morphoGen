@@ -10,10 +10,14 @@ and its Schur complement given by a reduced model; the radii are optimized with 
 gradients. The struts can be made rough, or drawn as powder bed fusion builds them, angle
 by angle, with the diameter they bear with, and every cell can be checked against its
 solid. The layouts of trusses, the lightest that carry given loads or macroscopic
-stresses, come from linear programming on ground structures (section 11).
+stresses, come from linear programming on ground structures (section 11). Any structure can
+be tried without each of its joints or struts, and its struts sized for the least mass that
+survives these losses (section 12); the lightest truss that does is known with a proof
+(section 13), and the electrical resistance of a lattice tells of its broken struts
+(section 14).
 
-The formulas are in the [theory notes](theory.md) (§209 to §212, §218, §226, §343), the
-classes and functions in the [API reference](api.md). The periodic frames of one cell,
+The formulas are in the [theory notes](theory.md) (§209 to §212, §218, §226, §343, §462 to
+§466), the classes and functions in the [API reference](api.md). The periodic frames of one cell,
 without joints, are those of the
 [properties](properties.md#lattices-and-fibre-networks-as-frames-of-beams), and the voxel
 models of strut lattices those of the model `strut_lattice` ([models](models.md)).
@@ -292,6 +296,16 @@ optimization:
   method: mma
   maxiter: 40
 homogenization: true
+damage:                     # section 12: the loss of each joint
+  limits: {stress: 250, factor: 1.5}
+  hits: joints              # struts
+sizing:                     # the radii of least mass that survive it
+  bounds: [0.15, 1.0]
+  hits: joints              # struts, none: whole
+  ratio: 4
+resistance:                 # section 14
+  electrodes: {ends: [{plane: {x: min}}, {plane: {x: max}}]}
+  resistivity: 1.7e-3
 outputs:
   directory: out/lattice_beam
 ```
@@ -305,10 +319,13 @@ morphogen lattice beam.yaml --no-optimization --json
 The keys are those of `morphogen.lattices.run` (gradients, removed cells, random radii
 and nodes, mappings and trims in `lattice`; the joints, rule, shear, solver and surrogate
 in `analysis`; the parameterization, objective, density, bounds and method in
-`optimization`). A run writes `lattice.json` (the settings, the structure, the analysis,
+`optimization`; the limits, hits, `cases`, `radius`, `least` and `transfer` in `damage` and
+`sizing`, the second with those of the first by default, and the loads of the analysis as one
+case; the electrodes, resistivity and threshold in `resistance`). A run writes `lattice.json` (the settings, the structure, the analysis,
 the optimization, the homogenization), `structure.json` and `optimized.json`,
 `results.vtu` and `optimized.vtu` (the struts and their fields, for ParaView),
-`history.csv` (the iterations) and its figures. The
+`history.csv` (the iterations), `damage.csv` (a row per loss), `sized.json` (the structure of
+the sizing), `resistance.csv` (a row per strut) and its figures. The
 [gallery](gallery.md#lattice-structures-of-struts) shows the beam of the template as its
 optimization leaves it: an arch of thick struts from the supports to the load.
 
@@ -678,12 +695,128 @@ The buckling of the struts in compression, the self-weight and the costs of the 
 not in the program. The [theory notes](theory.md) (§343) give the program, its duals, the
 member adding and the bound of cells.
 
-## 12. What is checked
+## 12. Lost joints and struts: the damage check and the sizing
+
+`damage_check` takes out each joint of a structure in turn, with its struts, or each strut, and tells
+whether what is left still carries every load case: the stresses, the displacements and the buckling of
+the struts and of the whole, with exact statics and an exact verdict on stability (one beam a
+strut, the joints rigid, without stiffened ends). It names the critical joints, the worst first.
+
+```python
+from morphogen.lattices import (
+    Limits, damage_check, fixed, force, lattice_structure, size_struts
+)
+
+lattice = lattice_structure((8, 2, 2), 10.0, ("cubic", "bcc"), 0.8)  # 436 struts, 113 joints
+wall, tip = {"plane": {"x": "min"}}, {"plane": {"x": "max"}}
+cases = [  # the conditions of each load case
+    [force(tip, [0, 0, -300.0])],
+    [force(tip, [0, 200.0, 0])],
+    [force(tip, [150.0, 0, 150.0])],
+]
+aluminium = {"young": 70e3, "poisson": 0.33, "density": 2.7e-9}
+limits = Limits(stress=250.0, factor=1.5, displacement=3.0, where=tip)  # MPa, 1, mm
+report = damage_check(
+    lattice, fixed(wall), cases, aluminium, limits=limits, hits="joints", units="MPa mm"
+)
+print(report.summary())  # 8 of the 104 joints are critical, by the stress; 0.5 s
+print(report.critical()[0])  # the worst: joint 6, 311 MPa where 209 MPa were
+report.write_csv("damage.csv")  # a row per joint
+```
+
+`size_struts` then finds the radius of each strut for the least mass under the same limits, whole or for
+any loss:
+
+```python
+options = {"limits": limits, "bounds": (0.3, 2.0), "ratio": 4.0, "units": "MPa mm"}
+whole = size_struts(lattice, fixed(wall), cases, aluminium, **options)
+safe = size_struts(lattice, fixed(wall), cases, aluminium, hits="joints", **options)
+print(whole.mass, safe.mass)  # 4.51 g and 6.85 g (in tonnes, the units of MPa and mm)
+part = safe.structure()  # the lattice with these radii
+part.write_3mf("safe.3mf")
+```
+
+All the struts at 0.8 mm weigh 21.8 g, and eight joints are critical. Sized for the same loads, the
+lattice weighs 4.5 g, but now every one of its 104 joints is critical: the lightest design has nothing
+to spare anywhere. At 6.8 g it survives the loss of any of them. That is the order to work in: check,
+size whole, and size for the losses, whose price is then known.
+
+| Step | How |
+|---|---|
+| Losses | `hits="joints"` (those held are left out), `"struts"`, or a list of `Hit`s (joints and struts together); `radius`: the joints near the one that is hit go with it; `zone_hits`: all within a distance of given points; `least`: a joint left with fewer struts goes too |
+| Loads | a list of the conditions of each case, or an array (cases × joints × 3 or 6); the loads of a lost joint go to its neighbours with their force and moment (`transfer="neighbours"`), or with it (`"lost"`); only the cases at the corners of their convex hull are solved for |
+| Limits | `stress` (von Mises, at the surface), `factor` (the least critical load factor), `displacement` with `where` and `component` |
+| Report | `summary()`, `critical()`, `severity()`, `write_csv()`, `plot()`: each joint or strut coloured by the severity of its loss; the mechanisms that it leaves in the pin-jointed truss |
+| Frame | `LoadedFrame`: `damaged(hit)`, `respond(state)`, `critical_factor()`, `buckling_mode()`; `support_paths`: the routes without a common strut from each joint to the supports |
+| Sizing | `bounds` of the radii, `ratio` of the areas at a joint, `groups` of struts of one radius, `ends`: the effective length of a strut in its own Euler load; `method="ratio"`: the stress ratio alone, quicker and heavier |
+
+The sizing ends at a local minimum, and keeps every strut, at the least radius if need be. Its time
+grows with the losses that govern: three seconds for the lattice above whole, twenty for any joint
+(104 states); minutes for a thousand struts under two hundred load cases.
+[The wingboxes](case_wing_lattices.md) use both on lattices of a published study.
+
+## 13. Layouts of trusses that survive any loss
+
+`failsafe_layout` finds the truss of least volume of a ground structure (section 11) that carries its
+loads whole and after the loss of any one bar, or of any one joint with its bars. It is the same linear
+program with the damaged trusses as further load cases (Stolpe 2019; Fairclough et al. 2023), and its
+solution is proved: `bound()` says that no truss of this ground structure is lighter.
+
+```python
+from morphogen.lattices import failsafe_layout, force, ground_structure, pinned
+
+ground = ground_structure((8.0, 4.0), (8, 4))  # 45 nodes, 632 bars
+safe = failsafe_layout(
+    ground,
+    pinned({"plane": {"x": "min"}}),
+    force({"point": [8, 2, 0]}, [0, -1.0, 0]),
+    hits="joints",  # "bars", or a list of Hits
+)
+print(safe.volume, safe.price)  # 35.483, 1.232 times the 28.8 of the lightest truss
+print(safe.bound())  # 35.483
+safe.plot().figure.savefig("safe.png")
+part = safe.structure()
+```
+
+To survive the loss of any joint costs this cantilever 23 % of volume, that of any bar 21 %. The states
+and the bars join the program only as they are called for, which takes ten seconds here and a minute for
+the bars; the time grows steeply with the ground structure. The truss is plastic (or its bars fitted
+without stress) and its bars do not buckle: `size_struts` on `safe.structure()` adds their buckling.
+`load_factor` gives the load that any truss bears, with some of its bars lost if asked.
+
+## 14. The electrical resistance of a lattice, strut by strut
+
+A lattice that conducts is a network of resistors, and a broken strut changes the resistance between two of
+its faces. `StrutNetwork` gives that resistance and its exact change at the loss of every strut, from
+one solution:
+
+```python
+from morphogen.lattices import Hit, StrutNetwork
+
+ends = [{"plane": {"x": "min"}}, {"plane": {"x": "max"}}]
+sides = [{"plane": {"y": "min"}}, {"plane": {"y": "max"}}]
+network = StrutNetwork(part, {"ends": ends, "sides": sides}, resistivity=1.7e-3)  # Ω mm
+network.resistance  # Ω, between each pair of electrodes
+network.changes  # ΔR/R of each pair at each broken strut
+network.detected(1e-3)  # the struts whose loss changes one of them by more than 0.1 %
+measured = network.without(Hit((), (20,)))  # the resistances without the strut 20
+order, distance = network.locate(measured)  # the struts that explain them: 20 first
+network.plot(pair="ends")  # the struts, coloured by the change that their loss makes
+```
+
+For the lattice of section 12 sized for any joint (`part = safe.structure()` there), two pairs of faces
+see 380 of its 436 struts at a threshold of 0.1 %; the median change is 0.1 to 0.2 %. The more struts
+meet at a joint, the less the loss of one shows, and a strut without current breaks unnoticed: more
+pairs see more. Twins by a symmetry of the lattice and of its electrodes cannot be told apart.
+
+## 15. What is checked
 
 `tests/test_lattice_structures.py`, `test_lattice_beams.py`,
 `test_lattice_decomposition.py`, `test_lattice_optimization.py`,
 `test_lattice_roughness.py`, `test_lattice_asbuilt.py`, `test_lattice_validation.py`,
-`test_lattice_buckling.py`, `test_lattice_layout.py` and `test_gui_tools_lattices.py`: the
+`test_lattice_buckling.py`, `test_lattice_layout.py`, `test_lattice_damage.py`,
+`test_lattice_sizing.py`, `test_lattice_failsafe.py`, `test_lattice_resistance.py`,
+`test_wing_lattices.py` and `test_gui_tools_lattices.py`: the
 merged nodes and shared struts of the cells; the beams against Euler-Bernoulli and
 Timoshenko's cantilevers and morphoGen's periodic frames; the sensitivities against finite
 differences (where the lengths of the joints tie, their shared derivative along a change
@@ -707,7 +840,13 @@ two-bar cantilever of equal and unequal strengths, in the plane and in space, th
 three-bar truss under two load cases), the cantilever of He et al. (2019) at their
 volumes, from above toward the exact one, the half strips of unequal strengths from above
 toward the volumes of Graczykowski & Lewiński (2010), the member adding against the program
-of the whole ground structure, and the cells against the bound of a uniform stress.
+of the whole ground structure, and the cells against the bound of a uniform stress; the exact
+stiffness of a strut under an axial force against its mesh, the frames after each loss against
+frames built without what is lost, and their critical loads against the eigenvalues; the
+sizing against the three-bar truss, the lightest truss for a displacement and columns, its
+derivatives against finite differences and its designs against the damage check; the fail-safe
+layouts against three hanging bars and against the program of every state at once; the
+networks of resistors against the cube and against the network solved anew without each strut.
 
 ## References
 
@@ -728,6 +867,8 @@ of the whole ground structure, and the cells against the bound of a uniform stre
   *Mater. Today Proc.* 7, 353–361.
 * Dorn, W. S., Gomory, R. E., Greenberg, H. J. (1964). Automatic design of optimal
   structures. *J. Méc.* 3, 25–52.
+* Fairclough, H. E., He, L., Asfaha, T. B., Rigby, S. (2023). Adaptive topology optimization
+  of fail-safe truss structures. *Struct. Multidiscip. Optim.* 66, 148.
 * Gilbert, M., Tyas, A. (2003). Layout optimization of large-scale pin-jointed frames.
   *Eng. Comput.* 20, 1044–1064.
 * Gosselet, P., Rey, C. (2006). Non-overlapping domain decomposition methods in structural
@@ -772,6 +913,8 @@ of the whole ground structure, and the cells against the bound of a uniform stre
   investigation of the influence of geometrical imperfections, porosity, and size-dependent
   features on mechanical behavior of additively manufactured Ti-6Al-4V lattice struts.
   *Mater. Des.* 209, 109985.
+* Stolpe, M. (2019). Fail-safe truss topology optimization. *Struct. Multidiscip. Optim.* 60,
+  1605–1618.
 * Strano, G., Hao, L., Everson, R. M., Evans, K. E. (2013). Surface roughness analysis,
   modelling and prediction in selective laser melting. *J. Mater. Process. Technol.* 213,
   589–597.

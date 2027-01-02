@@ -12,7 +12,7 @@ them by these numbers (§75); by theme:
 | Theme | Sections |
 |---|---|
 | Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton, [§247](#247-packings-of-the-intact-grains-of-the-dead-leaves-modelsdead_leaves_packing) Packings of the intact grains of the dead leaves, [§248](#248-dead-leaves-of-rank-m-modelsdeadleaves-rank) Dead leaves of rank m, [§249](#249-sequential-cox-boolean-models-and-conditional-dead-leaves-modelssequential) Sequential Cox Boolean models and conditional dead leaves, [§250](#250-boolean-models-on-poisson-varieties-modelsvarieties) Boolean models on Poisson varieties, [§251](#251-boolean-models-of-several-components-modelsmulti_boolean) Boolean models of several components, [§252](#252-random-trees-modelsrandom_tree) Random trees, [§253](#253-boolean-models-of-polyhedra-the-poisson-boolean-model-and-random-parallelepipeds-modelspolyhedra) Boolean models of polyhedra, [§255](#255-matérns-hard-core-processes-modelshardcore) Matérn's hard-core processes, [§256](#256-stit-tessellations-cells-divided-until-time-1-poisson-polyhedra-not-face-to-face-modelsstit-kernelsstit) STIT tessellations, [§257](#257-cauwe-tessellations-poisson-planes-doubled-by-parallel-planes-modelscauwe) Cauwe tessellations, [§258](#258-zones-of-influence-of-other-distances-lp-metrics-geodesic-tessellations-johnsonmehl-germs-modelsgeodesic-kernelsgeodesic) Zones of influence of other distances, [§259](#259-superpositions-of-random-tessellations-modelssuperposition) Superpositions of random tessellations, [§260](#260-random-functions-of-primary-functions-boolean-dead-leaves-alternate-and-dilution-modelsrandom_functions-kernelsprimary) Random functions of primary functions, [§261](#261-random-tessellations-of-random-functions-modelsfunction_tessellation-kernelsprimaryinfluence) Random tessellations of random functions, [§262](#262-the-flowers-of-the-tessellations-of-random-functions-their-eroded-classes-and-their-two-scales-modelsfunction_tessellation-kernelsflowers) Flowers, eroded classes and two scales of the tessellations of random functions, [§263](#263-three-phase-media-by-a-boolean-random-function-of-flat-primary-functions-modelsthree_phase_boolean) Three-phase media by a Boolean random function, [§264](#264-images-in-transmission-of-thick-slices-a-dilution-random-function-of-chords-modelsthick_slice) Images in transmission of thick slices, [§265](#265-rough-surfaces-shot-peening-and-electro-discharge-texturing-examplesrough_surfacespy) Rough surfaces: shot peening and electro-discharge texturing, [§266](#266-multivariate-random-functions-and-hybrid-tokens-modelsmultivariate_functions) Multivariate random functions and hybrid tokens, [§267](#267-multiscale-sequential-and-restricted-random-functions-modelscox_functions-modelsmarkov_jump-modelsrestricted_functions-modelsrandom_functions) Multiscale, sequential and restricted random functions, [§268](#268-gibbs-determinantal-and-cox-germs-kernelspoint_processes-modelsgerm_grain) Gibbs, determinantal and Cox germs, [§271](#271-laguerre-cells-of-the-lp-metrics-and-crystals-growing-at-the-speeds-of-their-births-modelsgeodesic) Laguerre cells of the L^p metrics and crystals growing at the speeds of their births, [§272](#272-the-opening-size-distributions-of-poisson-polyhedra-and-of-cauwe-cells-modelspoisson_mosaic-modelscauwe) The opening size distributions of Poisson polyhedra and of Cauwe cells, [§273](#273-stit-tessellations-started-from-a-tessellation-modified-stits-and-the-trees-of-their-divisions-modelsstit) STITs started from a tessellation, modified STITs and their trees, [§274](#274-hierarchical-mosaics-modelshierarchical_mosaic) Hierarchical mosaics, [§275](#275-concrete-of-poisson-polyhedra-modelsconcrete) Concrete of Poisson polyhedra, [§276](#276-three-phases-of-truncated-gaussian-fields-modelsgaussian-theorybivariate_normal_box) Three phases of truncated Gaussian fields, [§277](#277-boolean-models-in-the-cells-of-a-tessellation-of-aggregates-of-randomized-polyhedra-and-of-several-components-on-varieties-modelshierarchical_boolean-modelsaggregates-modelspolyhedra-modelsmulti_boolean) Boolean models in the cells of a tessellation, of aggregates, of randomized polyhedra and of several components on varieties, [§278](#278-dead-leaves-of-rank-m-in-a-finite-fall-cox-dead-leaves-and-the-components-of-the-multi-component-sequential-cox-model-modelsdeadleaves-modelssequential) Dead leaves of rank m in a finite fall, Cox dead leaves and the components of the sequential Cox model, [§279](#279-other-gibbs-and-determinantal-germs-of-spheres-voronoi-and-laguerre-cells-kernelspoint_processes-modelsgerm_grain-modelstessellation) Other Gibbs and determinantal germs, [§281](#281-mosaic-random-functions-and-sums-of-poisson-mosaics-jeulin-2021-ch-8) Mosaic random functions and sums of Poisson mosaics, [§282](#282-multivariate-random-functions-of-own-supports-and-multivariate-alternate-functions-jeulin-2021-11621164-135) Multivariate random functions of own supports and multivariate alternate functions, [§283](#283-sequential-cox-boolean-random-functions-and-the-sequential-cox-mosaic-random-function-jeulin-2021-123) Sequential Cox Boolean random functions and the sequential Cox mosaic, [§284](#284-coupled-sequential-alternate-random-functions-jeulin-2021-1322) Coupled sequential alternate random functions, [§285](#285-rough-sheets-indentations-of-zero-volume-and-the-roughness-transfer-of-rolling-modelssheets) Rough sheets: indentations and the roughness transfer of rolling, [§286](#286-mixtures-of-particles-in-thick-slices-and-grains-turned-by-a-fisher-law-modelsthick_slice) Mixtures of particles in thick slices, [§287](#287-two-scale-tessellations-of-random-functions-the-probability-of-a-set-in-one-class-and-the-watershed-classes-modelsfunction_tessellation) Two-scale tessellations of random functions: P(K) and watershed classes, [§288](#288-the-covariance-of-the-poisson-cluster-random-set-modelsaggregates) The covariance of the Poisson cluster random set, [§289](#289-stits-started-from-the-cells-of-a-tessellation-leóns-boundary-rule-modelsstit) STITs started from the cells of a tessellation, León's boundary rule, [§290](#290-geodesic-laguerre-cells-and-a-less-anisotropic-lattice-distance-modelsgeodesic) Geodesic Laguerre cells and a less anisotropic lattice distance, [§291](#291-concrete-packed-by-sequential-absorption-modelsconcrete-modelsparticles) Concrete packed by sequential absorption, [§292](#292-iterated-dead-leaves-the-classes-of-a-tessellation-as-the-grains-of-the-next-modelsiterated_leaves-kernelsvoxel_leaves) Iterated dead leaves, [§293](#293-composite-dead-leaves-the-boundaries-of-a-dead-leaves-tessellation-dilated-by-a-ball-modelscomposite_leaves) Composite dead leaves, [§294](#294-colour-dead-leaves-whose-intensities-vary-in-time-modelscolour_leaves) Colour dead leaves whose intensities vary in time, [§295](#295-boolean-aggregates-of-boxes-modelsbox_aggregates) Boolean aggregates of boxes, [§296](#296-the-third-order-of-the-hierarchical-boolean-model-modelshierarchical_boolean) The third order of the hierarchical Boolean model, [§347](#347-packings-of-non-convex-implicit-particles-modelsimplicit_particles) Packings of non-convex implicit particles, [§384](#384-fibres-of-kidney-shaped-section-and-a-carbon-fibre-ply-from-its-constituents-modelskidney_fibers-validationcarbon_ply) Fibres of kidney-shaped section, and a carbon-fibre ply from its constituents, [§438](#438-germs-set-off-by-a-front-that-comes-near-them-modelstriggered) Germs set off by a front that comes near them |
-| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour, [§343](#343-layouts-of-trusses-plastic-design-on-ground-structures-its-members-added-latticeslayout) Layouts of trusses: plastic design on ground structures, [§346](#346-tolerances-of-printed-lattices-latticestolerances) Tolerances of printed lattices, [§349](#349-fillets-at-the-nodes-of-strut-lattices-modelsfillets-modelslattice) Fillets at the nodes of strut lattices, [§350](#350-large-rotations-of-strut-frames-buckling-and-what-follows-it-latticesnonlinear) Large rotations of strut frames, [§362](#362-deposited-walls-as-built-printingdeposited_walls) Deposited walls as built, [§371](#371-parts-and-channels-as-built-by-powder-bed-fusion-printingasbuilt) Parts and channels as built by powder bed fusion, [§379](#379-lattices-of-sintered-polyamide-the-loss-from-the-bulk-to-the-cell-validationpolyamide_lattices) Lattices of sintered polyamide: the loss from the bulk to the cell, [§387](#387-printed-lattices-against-their-design-by-tomography-validationprinted_lattices) Printed lattices against their design, by tomography, [§402](#402-the-stereom-of-sea-urchins-displaced-nodal-networks-in-layers-modelsstereom-validationsea_urchin) The stereom of sea urchins: displaced nodal networks in layers, [§411](#411-strut-lattices-of-three-cell-sizes-and-the-fluorite-truncated-cube-isotruss-and-weairephelan-cells-modelslattice) Strut lattices of three cell sizes, and the fluorite, truncated cube, isotruss and Weaire–Phelan cells, [§420](#420-cells-of-pixels-their-complete-list-and-their-moduli-all-at-once-designpixels-homogenizationpixels-modelspixelated) Cells of pixels: their complete list, and their moduli all at once |
+| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour, [§343](#343-layouts-of-trusses-plastic-design-on-ground-structures-its-members-added-latticeslayout) Layouts of trusses: plastic design on ground structures, [§346](#346-tolerances-of-printed-lattices-latticestolerances) Tolerances of printed lattices, [§349](#349-fillets-at-the-nodes-of-strut-lattices-modelsfillets-modelslattice) Fillets at the nodes of strut lattices, [§350](#350-large-rotations-of-strut-frames-buckling-and-what-follows-it-latticesnonlinear) Large rotations of strut frames, [§362](#362-deposited-walls-as-built-printingdeposited_walls) Deposited walls as built, [§371](#371-parts-and-channels-as-built-by-powder-bed-fusion-printingasbuilt) Parts and channels as built by powder bed fusion, [§379](#379-lattices-of-sintered-polyamide-the-loss-from-the-bulk-to-the-cell-validationpolyamide_lattices) Lattices of sintered polyamide: the loss from the bulk to the cell, [§387](#387-printed-lattices-against-their-design-by-tomography-validationprinted_lattices) Printed lattices against their design, by tomography, [§402](#402-the-stereom-of-sea-urchins-displaced-nodal-networks-in-layers-modelsstereom-validationsea_urchin) The stereom of sea urchins: displaced nodal networks in layers, [§411](#411-strut-lattices-of-three-cell-sizes-and-the-fluorite-truncated-cube-isotruss-and-weairephelan-cells-modelslattice) Strut lattices of three cell sizes, and the fluorite, truncated cube, isotruss and Weaire–Phelan cells, [§420](#420-cells-of-pixels-their-complete-list-and-their-moduli-all-at-once-designpixels-homogenizationpixels-modelspixelated) Cells of pixels: their complete list, and their moduli all at once, [§462](#462-strut-frames-after-the-loss-of-a-joint-or-a-strut-latticesdamage-latticesstability) Strut frames after the loss of a joint or a strut, [§463](#463-strut-sizes-under-many-load-cases-and-for-any-loss-latticessizing) Strut sizes under many load cases and for any loss, [§464](#464-trusses-of-least-volume-that-survive-any-loss-latticesfailsafe) Trusses of least volume that survive any loss, [§466](#466-the-electrical-resistance-of-a-strut-network-at-each-broken-strut-latticesresistance) The electrical resistance of a strut network at each broken strut |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs, [§254](#254-reactiondiffusion-systems-of-random-media-automatakinetics-modelsautomata) Reaction–diffusion systems of random media, [§269](#269-lattice-gases-of-random-media-automatalattice_gas-modelslattice_gas) Lattice gases of random media, [§270](#270-walgraefs-model-the-weibull-law-and-flooding-trees-automatakinetics-distributions-analysisflooding) Walgraef's model, the Weibull law and flooding trees, [§280](#280-variants-of-the-aggregation-scatterers-and-the-coating-of-a-substrate-by-a-lattice-gas-automatalattice_gas-modelslattice_gas) Variants of the aggregation, scatterers and the coating of a substrate by a lattice gas, [§322](#322-cells-of-a-target-conductivity-anisotropic-conductors-optimizationtopology) Cells of a target conductivity: anisotropic conductors, [§323](#323-designs-of-units-particles-fibres-and-grains-kept-or-removed-whole-optimizationunits) Designs of units: particles, fibres and grains kept or removed whole, [§342](#342-binary-designs-by-sequential-integer-linear-programs-tobs-optimizationtobs) Binary designs by sequential integer linear programs: TOBS, [§345](#345-shape-sensitivities-on-conforming-meshes-optimizationshape) Shape sensitivities on conforming meshes, [§390](#390-a-mixture-that-coarsens-against-published-simulations-validationcoarsening-modelsspinodal) A mixture that coarsens, against published simulations, [§407](#407-cells-grown-by-reaction-and-diffusion-against-a-database-validationreaction_cells) Cells grown by reaction and diffusion, against a database, [§415](#415-a-cell-thickened-and-thinned-about-its-skeleton-and-its-laws-of-the-density-optimizationfamily-analysisthinning) Graded cells and their laws of the density, [§416](#416-parts-designed-for-the-conduction-of-heat-and-a-bound-that-no-structure-passes-optimizationheat) Parts designed for the conduction of heat, and a bound, [§417](#417-how-well-heat-crosses-from-one-cell-to-another-optimizationjoints) How well heat crosses from one cell to another |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements, [§344](#344-sharp-edges-and-named-faces-of-combinations-trees-of-smooth-leaves-modelstrees-meshconforming-meshsurface) Sharp edges and named faces of combinations, [§348](#348-meshes-of-two-phases-without-mmg-isosurface-stuffing-meshstuffing) Meshes of two phases without MMG: isosurface stuffing, [§386](#386-an-aluminium-foam-and-its-printed-copies-crushed-validationfoam_crush-meshsurface-homogenizationfft_nonlinear) An aluminium foam and its printed copies crushed, [§409](#409-the-struts-of-a-scanned-foam-and-the-foam-compressed-analysisstrut_network-validationfoam_scans) The struts of a scanned foam, and the foam compressed |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process, [§232](#232-from-images-to-models-the-imaging-the-global-envelope-test-spheres-from-their-sections-and-public-benchmarks-morphologyidentification-validationdigital_rocks-validationmechanical_mnist-validationheather) From images to models, [§238](#238-checks-of-the-boolean-hypothesis-on-the-capacities-of-an-image-morphologyboolean_checks) Checks of the Boolean hypothesis on the capacities of an image, [§242](#242-synthetic-images-of-structures-optics-partial-volumes-the-deformed-geometry-and-beads-imagingoptics-imagingrender-imagingdeformations) Synthetic images of structures, [§243](#243-series-for-digital-volume-correlation-and-their-ground-truth-imagingseries) Series for digital volume correlation and their ground truth, [§244](#244-the-texture-of-images-and-the-noise-floor-of-the-correlation-of-subsets-imagingautocorrelation-imagingregistration) The texture of images and the noise floor of the correlation of subsets, [§245](#245-digital-volume-correlation-subsets-on-a-grid-their-compatible-field-strains-and-series-imagingcorrelation) Digital volume correlation, [§246](#246-the-volumes-of-the-dvc-challenge-20-computed-again-validationdvc_challenge) The volumes of the DVC Challenge 2.0 computed again, [§301](#301-virtual-x-ray-tomography-attenuation-projections-photon-counts-and-reconstruction-imagingtomography) Virtual X-ray tomography, [§360](#360-walls-straightened-out-of-their-scans-and-the-cracks-found-in-them-analysiswall_scans-analysiscrack_maps) Walls straightened out of their scans, and the cracks found in them, [§372](#372-laser-commands-point-by-point-ioxypt) Laser commands point by point, [§373](#373-printed-beads-their-section-their-gaps-and-their-cells-modelsbeads-kernelsbeads) Printed beads: their section, their gaps and their cells, [§374](#374-infill-patterns-families-of-lines-that-follow-the-height-modelsinfills-printingtoolpaths) Infill patterns, [§375](#375-bars-printed-with-gaps-and-infill-patterns-against-tests-validationprinted_bars) Bars printed with gaps, and infill patterns, against tests, [§383](#383-synthetic-scans-of-plies-the-first-link-of-a-fibre-morphologyfibre_tracking-validationfibre_scans) Synthetic scans of plies: the first link of a fibre, [§441](#441-the-curves-of-a-phase-eroded-and-dilated-counted-in-one-pass-analysisrandom_sets-kernelsfiltrations-kernelsdistances) The curves of a phase eroded and dilated, counted in one pass, [§442](#442-the-euler-curve-in-the-identification-of-a-model-and-in-its-test-morphologyidentification) The Euler curve in the identification of a model and in its test, [§443](#443-a-benchmark-of-the-descriptors-of-images-benchmarksstructures-benchmarksdescriptors-kernelsbenchmark_images) A benchmark of the descriptors of images |
@@ -45511,6 +45511,262 @@ particles: 435 J/m² for 14.5 % of particles, for some 10 J/m² of the glass; Kr
 crack in a thick body: the arms of a specimen hold the front more, unless they are high against the
 spacing of the tough places. No wave.
 
+## 462. Strut frames after the loss of a joint or a strut (`lattices.damage`, `lattices.stability`)
+
+**The question.** A strut or a joint of a lattice part is hit, or was never printed. Does what is
+left carry every load case, and if not, which joints are the critical ones? For a part of a thousand
+struts under two hundred load cases, that makes some hundred thousand frames to solve, each with its
+buckling. `damage_check` answers in seconds, without an approximation other than that of beams.
+
+**A strut under an axial force.** The frame has one beam from joint to joint, rigid joints and
+circular sections, solid or tubes. Under an axial force $N = -P$, the transverse motion of a
+uniform beam has a closed form, trigonometric in compression, hyperbolic in tension. The forces at
+its ends are linear in the motions of its ends, by the stability functions of Livesley & Chandler
+(1956). For Timoshenko's beam, $N$ acting on the slope of the deflection (Engesser's column), with
+$s = 1/(1 - P/\kappa G A)$, $k^2 = sP/EI$, $\alpha = kL$ and
+$D = 2s(1 - \cos\alpha) - \alpha\sin\alpha$,
+
+$$\underbrace{\frac{EI\,k^3\sin\alpha}{s\,D}}_{\text{shear}},\quad
+\underbrace{\frac{EI\,k^2(1 - \cos\alpha)}{D}}_{\text{couple}},\quad
+\underbrace{\frac{EI\,k\,(s\sin\alpha - \alpha\cos\alpha)}{D}}_{\text{near}},\quad
+\underbrace{\frac{EI\,k\,(\alpha - s\sin\alpha)}{D}}_{\text{far}},$$
+
+which are $12EI/L^3$, $6EI/L^2$, $4EI/L$ and $2EI/L$ for a slender beam without axial force. With
+the stretch $EA/L$ and the twist $(GJ + N I_p/A)/L$, six numbers make the matrix of a strut. No
+strut is cut into elements: this is the matrix of infinitely many. A circular section bends alike in
+every plane, so that local axes are not needed: with $e$ the unit vector of the strut, $\Delta$ the
+deflection of its second end across $e$ and $t_i = \theta_i \times e$ the slopes that the rotations
+of its ends impose, the transverse force is $\text{shear}\,\Delta - \text{couple}\,(t_1 + t_2)$
+and the moments $\text{near}\,t_1 + \text{far}\,t_2 - \text{couple}\,\Delta$ and the same
+with $t_1$ and $t_2$ exchanged.
+
+**Stable or not, by one factorization.** A frame under the axial forces $\lambda N$ is stable when no
+motion lowers its energy. Its struts eliminated between their joints, that holds exactly when
+(Wittrick & Williams 1971) no strut would buckle with both ends clamped,
+$\lambda P < P_c/(1 + P_c/\kappa GA)$ with $P_c = 4\pi^2EI/L^2$, and the stiffness $K(\lambda N)$ of
+the joints is positive definite: it has a Cholesky factorization. The question "does it bear 1.5
+times this load?" needs no eigenvalue. The factor itself, when asked, comes by bisection, or from its
+mode $\varphi$, by inverse iteration at a stable load: $\varphi^TK(\lambda N)\varphi = 0$ gives a
+factor above the critical one, each factorization that succeeds one below.
+
+The stiffness of a strut grows with its axial force, in the sense of quadratic forms. Take the lowest
+force of each strut over a group of load cases: if the frame is stable under these, it is stable
+under every case of the group. One factorization clears them all; a group that fails is split in
+two, along a tree of cases with like forces.
+
+**Cases that cannot govern.** The axial forces are linear in the loads, and $K$ is concave in the axial
+forces. So the loads under which a frame is stable form a convex set, as do those under which a
+stress or a displacement keeps its limit, and this holds for every damaged state. A case that is a
+convex combination of others and of no load at all is never the worst. `governing_cases` keeps the
+corners of this hull (non-negative least squares on the loads), and the result does not change.
+
+**What a loss takes.** A lost joint takes its struts with it, and the joints within a `radius` of it if
+asked; a lost strut only itself. What is then cut off from the supports is lost too and, with
+`least`, the joints left with fewer struts than that, until nothing more goes. The loads of the lost
+joints move to the surviving joints around them with their resultant force $F$ and moment $M$ about
+the centroid $c$ of these:
+
+$$f_i = \frac Fn + (J^{-1}M)\times(x_i - c), \qquad
+J = \sum_i |x_i - c|^2\,I - (x_i - c)(x_i - c)^T .$$
+
+**Statics without a new factorization.** Let $G = K^{-1}$ be the flexibility of the whole frame and
+$v$ its motion under the loads of a damaged state. The unknowns are the forces $g$ that hold the
+lost joints $R$ still, and those, $h = D u_S$, that the lost struts no longer exert on their
+surviving ends $S$ ($D$ the end blocks of these struts):
+
+$$G_{RR}\,g + G_{RS}\,h = -v_R, \qquad -D\,G_{SR}\,g + (I - D\,G_{SS})\,h = D\,v_S, \qquad
+u = v + G\,(g + h).$$
+
+This is Woodbury's identity (Hager 1989) with the joints held instead of removed: it does not ask the
+lost stiffness to be invertible. Some tens of unknowns a hit, in place of some thousands. It is
+exact; the forces left out of balance are measured, and the frame factorized anew when they exceed
+$10^{-7}$ of the load or when the small system is ill-conditioned. Then $K$ of what is left tells
+whether it is free to move.
+
+**Two counts of the bare graph.** The pin-jointed truss with the same bars tells where a lattice
+lives on its bending. Its mechanisms after a loss follow from the self-stresses of the whole truss
+(Pellegrino & Calladine 1986), without a new decomposition: with $S$ an orthonormal basis of these,
+the rank that the lost bars $d$ take away is $|d| - \operatorname{rank} S_d$. And
+`support_paths` counts the routes without a common strut from each joint to the supports, by maximum
+flow (Ford & Fulkerson 1956; Menger's theorem): one less than the number of struts that must fail to
+cut it off.
+
+**Checks.** A strut against its mesh of many elements, with and without shear, in tension and
+compression; the columns of Euler and Engesser with every kind of end; the critical factors of a
+random tower against the eigenvalues of the frame cut into elements (§218); the state after each loss
+against the frame built anew without what is lost, to rounding; the mechanisms against the rank of
+the truss; the verdict with the governing cases alone against that with every case.
+
+**Limits.** The struts are straight and elastic, the joints points, the buckling that of the perfect
+frame, and the loss static: no account of the blow itself, nor of the dynamics of the load as it finds
+its new way.
+
+## 463. Strut sizes under many load cases and for any loss (`lattices.sizing`)
+
+**The problem.** Given the joints and the struts of a frame, which sections make it the lightest?
+The unknowns are the areas $a_j$ of the struts, or of groups of them that share one; the sections grow
+in proportion, $I \propto a^2$. The volume $\sum a_jL_j$ is the least for which, in every load case
+and every state of the frame, whole and after each loss of §462, the von Mises stress keeps its limit,
+each strut its own Euler load and the frame its critical load factor with a margin, the
+displacements theirs, and the areas stay within bounds and within a given ratio at each joint.
+
+**The stress ratio** comes first. The area of a strut is multiplied by a power of its worst
+utilisation, $a \leftarrow a\,u^{1/(1+\eta)}$ with $\eta = 0.5$, until the areas settle. This is the
+classical fully stressed design (Haftka & Gürdal 1992), cheap and often good, but in general no
+minimum. Of the three-bar truss of Schmit (1960) it takes away the middle bar and ends at a volume of
+$2.828\,Pl/\sigma$, when the least is $2.639\,Pl/\sigma$.
+
+**Sequential linear programs** go on from there, in the logarithms $x_j = \log a_j$. In these the
+force over the area of a determinate truss and its Euler load are exactly linear, and the
+logarithm of every utilisation nearly so. With $u$ the utilisations,
+
+$$\min_{\Delta x}\ \sum_j a_jL_j\,\Delta x_j + p\,V\sum_k\xi_k \quad\text{subject to}\quad
+\log u_k + \frac{\partial\log u_k}{\partial x}\,\Delta x \le \xi_k,\quad |\Delta x_j| \le \delta,
+\quad \xi \ge 0 ,$$
+
+and the ratio of the areas at each joint as two more linear rows. The step is kept if it lowers
+the volume plus the penalty, worked out anew with the exact analysis, and $\delta$ grows or shrinks
+with how well the program foretold it. Every utilisation falls at least as fast as the areas grow, so
+that the multipliers of the limits sum to at most 1 (in volumes $V$ of the frame): with $p = 3$ the
+steps end where the limits hold. They stop when eight designs in a row have gained less than the
+tolerance together.
+
+Two details decide whether the steps go on or shrink to nothing. The stress of a strut is the larger of
+those at its two ends, and at an optimum both are often equal: each end has its own row. And a
+matrix without the small derivatives solves many times faster, but a thousand of them add up: what
+they make of the step found is fed back to the program, which is solved once more. Without these two, a
+lattice of 990 struts stayed 5 % above the mass that it reaches with them.
+
+**Exact derivatives.** Those of a stress, an axial force or a displacement in any damaged state take one
+adjoint solution in that state, with the flexibility of the whole frame (§462). Those of a critical
+load factor $\lambda$ with its mode $\varphi$ are
+
+$$\frac{\partial\lambda}{\partial a_j} = -\,
+\frac{\varphi^T\,\partial_{a_j}K\,\varphi + \lambda\sum_s(\varphi^T\,\partial_{N_s}K\,\varphi)\,
+\partial_{a_j}N_s}{\sum_s N_s\,\varphi^T\,\partial_{N_s}K\,\varphi} ,$$
+
+the second term, the change of the axial forces, by one more adjoint solution. The derivatives of the
+stability functions are taken by a complex step, without any loss of digits.
+
+**Which losses count.** Few of them govern a design. The frame is sized whole, every loss is checked,
+those it does not survive join a working set, and it is sized again, until it survives them all. The
+design returned has passed the exact check of every loss. Each state keeps the response to the few
+load cases that its limits can need.
+
+**Checks.** The three-bar truss; the lightest determinate truss for a displacement,
+$(\sum|N|L)^2/(PE\delta)$; columns sized by the buckling of the frame and by the strut's own load; all
+derivatives against finite differences, in whole and damaged states; designs for any lost joint or
+strut, checked by `damage_check` after the sizing.
+
+**Limits.** The sizing ends at a local minimum, which another start may improve: `start` sets it. For
+trusses under stress limits alone §464 gives a proved bound. No strut is ever removed: it stays at the
+least section, as what is printed does.
+
+## 464. Trusses of least volume that survive any loss (`lattices.failsafe`)
+
+**The program.** The layouts of §343 are linear programs in the areas $a$ of the bars of a ground
+structure and in the axial forces $q^c$ of each load case. A damaged truss is one case more: the same
+loads and areas, its own forces, and none in the bars that are lost (Stolpe 2019; Fairclough, He,
+Asfaha & Rigby 2023):
+
+$$V = \min \sum_iL_ia_i,\qquad B\,q^{cd} = f^c,\qquad -\sigma_Ca \le q^{cd} \le \sigma_Ta,\qquad
+q_i^{cd} = 0\ \text{ for } i \in d,$$
+
+for each case $c$ and each loss $d$, the whole truss among them. It remains linear: its least volume is
+that of all the trusses of the ground structure, and its duals prove it. With $\varepsilon^{cd}$ the
+virtual strains of the virtual displacements $u^{cd}$,
+
+$$\sum_{c,d}f^c\cdot u^{cd} \le V \quad\text{when}\quad
+\sum_{c,d:\,i\notin d}\max(\sigma_T\varepsilon_i^{cd}, -\sigma_C\varepsilon_i^{cd}) \le 1
+\ \text{ on every bar } i .$$
+
+`bound()` divides the left side by the largest sum found over the whole ground structure, and so is
+a bound whatever the accuracy of the solver.
+
+**States and bars as they are needed.** With $m$ candidate bars the full program has some $m^2$
+unknowns. Yet the loss of a bar that the truss does not have changes nothing, and most other losses
+are survived anyway. So the program starts from the whole truss and few bars. Each truss found is tried
+without each of its bars, or joints, by the load factor that the rest can bear: a linear program in
+the forces alone (`load_factor`, the lower theorem of limit analysis). The losses it does not
+survive join the program, with the bars that the virtual displacements call for, as the member adding
+of §343 does for the whole truss. The program only ever holds some of the states, so that its
+volume never exceeds that of the full one: the first truss to survive every loss is the solution.
+
+**An interior point for many states.** The states share nothing but the areas. The method of Mehrotra
+(1992), with the centrality correctors of Gondzio (1996), eliminates the forces and the
+displacements of each state first, and is left with one dense system in the areas,
+
+$$\sum_s\left(W_s + C_s^TM_s^{-1}C_s\right)\Delta a = r ,$$
+
+with $M_s$ the stiffness of a pin-jointed truss, that of the state $s$ with weights for its areas. The
+work grows as the number of states, where that of a general solver grew much faster here. In
+the end, if asked (`vertex`), the simplex method picks a truss of few bars among those of this
+volume.
+
+**What it says.** Three hanging bars, the outer two at an angle $\theta$, need $1 + 1/\cos^2\theta$
+times the volume of the single vertical one to survive any loss. A cantilever pays far less, as
+its layout has many ways to share a load:
+
+| cantilever (steps of its grid) | loss | whole | fail-safe | price |
+|---|---|---|---|---|
+| 4 × 2 | any bar | 15 | 21.889 (197/9) | 46 % |
+| 4 × 2 | any joint | 15 | 17 | 13 % |
+| 6 × 4 | any bar | 18.6 | 22.423 | 21 % |
+| 8 × 4 | any bar | 28.8 | 34.982 | 21 % |
+| 8 × 4 | any joint | 28.8 | 35.483 | 23 % |
+
+(unit load, unit strengths, the left side held; the bound equals the volume in each.)
+
+**Checks.** The three bars; small ground structures against the program with every state and bar at once,
+for bars and joints and unequal strengths; the interior point against the simplex method; a slender
+frame sized by §463 for the same losses, at most 12 % above the volume of the layout.
+
+**Limits.** The truss is plastic, or its bars fitted without stress; its bars do not buckle, but for a
+lower strength in compression. Bars that run close to a lost one, or cross it, are untouched:
+where a blow would take them together, the loss of joints, or of all within a distance of a point
+(`zone_hits`), says more. The joints that are held or loaded are not lost.
+
+## 466. The electrical resistance of a strut network at each broken strut (`lattices.resistance`)
+
+**The question.** A lattice of a conducting material, or coated with one, is a network of resistors. A
+strut that breaks changes the resistance between two of its faces. Which breaks can be seen, by which
+pairs of electrodes, and can the change tell where it is?
+
+**The network.** A strut of length $L$, section $A$ and resistivity $\rho$ has the conductance
+$g = A/(\rho L)$. A current $I$ enters by the joints of an electrode, all at one potential, and
+leaves by those of another. Kirchhoff's laws give the potentials, the current $i_e$ of each strut and
+the resistance $R$ between the two.
+
+**A broken strut** changes the matrix of the network by one of rank one. By the formula of Sherman &
+Morrison (1950), the change of the resistance needs no other solution:
+
+$$\Delta R_e = \frac{(i_e/I)^2}{g_e\,(1 - g_er_e)} ,$$
+
+with $r_e$ the resistance that the whole network, its electrodes at one potential each, opposes
+between the two ends of the strut (the resistance distance of Klein & Randić 1993). One
+factorization gives the change at every strut. The product $g_er_e$ is the share of a current sent
+from one end of the strut to the other that goes through the strut itself: near 0 for one among
+many, 1 for a *bridge*, which nothing bypasses and whose loss opens the circuit if it carries
+any. Over all the struts these shares sum to the number of free potentials (Foster 1949): in a
+network of $n$ joints and $m$ struts, they are $(n - 1)/m$ on average, $2/Z$ with $Z$ struts at a
+joint. What the other struts take over is the rest: the more struts at a joint, the less a loss
+shows.
+
+**Seen and unseen.** A strut that carries no current breaks unnoticed, $i_e = 0$. In a cubic lattice
+between two of its faces, only the struts along the current are seen, by changes that are the smaller
+the more columns there are. Several pairs of electrodes see more: `detected` tells which struts change one of them by more than a
+threshold. The changes that the pairs read together are the signature of a strut. `locate` sorts the
+struts by how near their signature is to a measured one; twins by a symmetry of the lattice and of
+the electrodes cannot be told apart.
+
+**Checks.** The cube of twelve resistors ($7/12$, $3/4$, $5/6$); Foster's sum; each strut of random
+towers taken out and the network solved anew, hanging struts and bridges included; a cubic lattice
+between its faces, $\rho L/(16A)$.
+
+**Limits.** The joints resist nothing: short, thick struts conduct better than their length between
+joints says. The change is that of a strut gone, not of one that is stretched or cracked, and no
+noise of a contact is in it.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -48790,3 +49046,29 @@ See [specification.md](specification.md#14-references). In addition:
   predictive capacity. *Proc. Natl. Acad. Sci. U.S.A.* 106, 17634–17639.
 * Ledoit, O., Wolf, M. (2004). A well-conditioned estimator for large-dimensional covariance
   matrices. *J. Multivar. Anal.* 88, 365–411.
+* Fairclough, H. E., He, L., Asfaha, T. B., Rigby, S. (2023). Adaptive topology optimization of
+  fail-safe truss structures. *Struct. Multidiscip. Optim.* 66, 148.
+* Ford, L. R., Fulkerson, D. R. (1956). Maximal flow through a network. *Canad. J. Math.* 8, 399–404.
+* Foster, R. M. (1949). The average impedance of an electrical network. In *Contributions to Applied
+  Mechanics* (Reissner Anniversary Volume), Edwards Brothers, 333–340.
+* Gondzio, J. (1996). Multiple centrality corrections in a primal-dual method for linear programming.
+  *Comput. Optim. Appl.* 6, 137–156.
+* Haftka, R. T., Gürdal, Z. (1992). *Elements of Structural Optimization*, 3rd ed. Kluwer.
+* Klein, D. J., Randić, M. (1993). Resistance distance. *J. Math. Chem.* 12, 81–95.
+* Livesley, R. K., Chandler, D. B. (1956). *Stability Functions for Structural Frameworks*. Manchester
+  University Press.
+* Mehrotra, S. (1992). On the implementation of a primal-dual interior point method. *SIAM J. Optim.*
+  2, 575–601.
+* Pratt, K. G., Walker, W. G. (1954). A revised gust-load formula and a re-evaluation of V-G data taken
+  on civil transport airplanes from 1933 to 1950. NACA Report 1206.
+* Schmit, L. A. (1960). Structural design by systematic synthesis. *Proc. 2nd ASCE Conf. on Electronic
+  Computation*, 105–132.
+* Schrenk, O. (1940). A simple approximation method for obtaining the spanwise lift distribution. NACA
+  Technical Memorandum 948.
+* Sharqi, B., Silber, I., Cesnik, C. E. S., Kotov, N. A. (2026). From graph science to damage-tolerant
+  design of lattice structures. arXiv:2612.47337.
+* Sherman, J., Morrison, W. J. (1950). Adjustment of an inverse matrix corresponding to a change in one
+  element of a given matrix. *Ann. Math. Stat.* 21, 124–127.
+* Stolpe, M. (2019). Fail-safe truss topology optimization. *Struct. Multidiscip. Optim.* 60, 1605–1618.
+* Wittrick, W. H., Williams, F. W. (1971). A general algorithm for computing natural frequencies of
+  elastic structures. *Q. J. Mech. Appl. Math.* 24, 263–284.

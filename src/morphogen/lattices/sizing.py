@@ -30,9 +30,10 @@ its mode ``φ`` and one adjoint solution for the axial forces it depends on,
 
     dλ/da_j = -[φᵀ (∂K/∂a_j) φ + λ Σ_s (φᵀ (∂K/∂N_s) φ) dN_s/da_j] / [Σ_s N_s φᵀ (∂K/∂N_s) φ].
 
+The stress of a strut counts at both of its ends, which are often equally loaded at an optimum.
 The linear program then moves the areas by a bounded step, with a penalty on what the limits
 still miss; a step that does not lower the volume plus the penalty is taken back and
-halved. The steps end at a local minimum (Karush–Kuhn–Tucker) of the sizing, not at a proved
+shortened. The steps end at a local minimum (Karush–Kuhn–Tucker) of the sizing, not at a proved
 global one: the fail-safe layouts of :mod:`~morphogen.lattices.failsafe` give a proved bound
 for trusses under stress limits alone.
 
@@ -86,18 +87,23 @@ METHODS = ("programming", "ratio")
 #: The exponent ``η`` of the stress ratio: ``a ← a u^(1/(1+η))``
 DAMPING = 0.5
 #: The penalty of a relative violation, in volumes of the frame: above the multipliers of
-#: the limits (a limit relaxed by 1% saves about 1% of the volume), so that the steps end
-#: where the limits hold
-PENALTY = 10.0
+#: the limits, whose sum is at most 1 (every utilisation falls at least as the areas grow), so
+#: that the steps end where the limits hold
+PENALTY = 3.0
+#: The sizing ends when this many designs in a row have together gained less than its tolerance
+PATIENCE = 8
 #: The first and the largest step of the logarithms of the areas
 STEPS = (0.15, 0.5)
+#: The growth of the step after one whose gain was foretold well
+GROWTH = 1.7
 #: The utilisation of a limit from which it enters the linear programs: what a step cannot
 #: bring to the limit is left out (its logarithm beyond ``-REACH`` steps)
 REACH = 3.0
 #: The load cases, the worst first, whose limits are linearized for each strut
 PIECES = 2
-#: The derivatives below this fraction of the largest of their limit are left out
-SPARSE = 1e-3
+#: The derivatives below this fraction of the largest of their limit are left out of the matrix
+#: of a linear program: what they add up to is fed back to it, this many times
+SPARSE, FEEDBACK = 1e-3, 1
 #: The load factors up to this multiple of the required one whose modes are linearized
 BAND = 1.3
 #: The complex step of the derivatives
@@ -191,9 +197,11 @@ class StrutSizing:
 
     # -- a design and what it misses ------------------------------------------------------
 
-    def evaluate(self, x, hits=(), *, modes: bool = True, **damage):
+    def evaluate(self, x, hits=(), *, modes: bool = True, band: float | None = None, **damage):
         """The design of the variables ``x``: its frame and its states (whole, then after
-        each of ``hits``), with the critical factors near the required one if asked."""
+        each of ``hits``), with the modes, if asked, whose critical factors are below ``band``
+        (:data:`BAND`) times the required one."""
+        band = BAND if band is None else band
         design = self.frame.resized(self.radii(x))
         lim = self.limits
         states = []
@@ -213,7 +221,7 @@ class StrutSizing:
                 u = self._watched(response.motion, state)
                 s.motion = _log(u / lim.displacement)
             if lim.factor is not None and modes:
-                s.modes = self._modes(design, state, response)
+                s.modes = self._modes(design, state, response, band)
             states.append(self._condensed(s))
         return design, states
 
@@ -255,10 +263,10 @@ class StrutSizing:
             u = np.linalg.norm(u, axis=2)
         return u if state is None else np.where(state.lost[self.joints], 0.0, u)
 
-    def _modes(self, design, state, response) -> list:
+    def _modes(self, design, state, response, band) -> list:
         required = self.limits.factor
         out = []
-        for c in design.unstable_cases(response.force, BAND * required, state):
+        for c in design.unstable_cases(response.force, band * required, state):
             value, mode = design.buckling_pair(response.force[c], required, state)
             out.append((int(c), value, mode))
         return out
@@ -334,46 +342,58 @@ class StrutSizing:
         )  # fmt: skip
         return terms.imag / STEP
 
-    def _stress_rows(self, design, s: _State, change, pairs):
-        """The derivatives of the logarithms of the stresses of ``pairs`` (case, strut)."""
+    def _stress_rows(self, design, s: _State, change, pairs) -> tuple[np.ndarray, np.ndarray]:
+        """The logarithms of the utilisations of the stress of ``pairs`` (case, strut) and their
+        derivatives: at the end of the strut where the moment is the larger and, where the
+        stress at the other end is near to it, there too (either may govern after a step)."""
         a = design.assembly
         c, k = pairs
-        stretch, twist, d, t1, t2 = a.strains(s.response.motion[c])
+        strains = a.strains(s.response.motion[c])
         row = np.arange(len(k))
-        stretch, twist, d, t1, t2 = (v[row, k] for v in (stretch, twist, d, t1, t2))
-        radius = design.frame.radii[k]
-        inertia = design.bending[k] / design.frame.young[k]
-        area = design.areas[k]
+        strains = [v[row, k] for v in strains]
 
-        def numbers(x):
-            """The force, torque and moment of the struts, and their stress, the areas times
-            ``x``."""
+        def numbers(x, k, first, strains):
+            """The force, torque and moment of the struts at their ``first`` or second end, and
+            the stress there, the areas times ``x``."""
+            stretch, twist, d, t1, t2 = strains
+            inertia = design.bending[k] / design.frame.young[k]
+            radius = design.frame.radii[k]
             terms = design.terms[k] + (x - 1.0) * change[k]  # (the first order is enough)
             n, t = terms[:, 0] * stretch, terms[:, 1] * twist
             c_, near, far = (terms[:, i, None] for i in (3, 4, 5))
             m1 = near * t1 + far * t2 - c_ * d
             m2 = far * t1 + near * t2 - c_ * d
-            first = np.einsum("ij,ij->i", m1, m1).real >= np.einsum("ij,ij->i", m2, m2).real
             m = np.where(first[:, None], m1, m2)
             size = np.sqrt(np.einsum("ij,ij->i", m, m) + 0j)
-            normal = n * np.sign(np.real(n)) / (area * x) + size * radius / (inertia * x**1.5)
+            bend = size * radius / (inertia * x**1.5)
+            normal = n * np.sign(np.real(n)) / (design.areas[k] * x) + bend
             shear = t * radius / (2.0 * inertia * x**1.5)
-            return n, t, m, size, first, normal, shear, np.sqrt(normal**2 + 3.0 * shear**2)
+            return n, t, m, size, normal, shear, np.sqrt(normal**2 + 3.0 * shear**2)
 
-        stress = np.real(numbers(1.0)[-1])
-        direct = numbers(1.0 + 1j * STEP)[-1].imag / STEP
-        n, _, m, size, first, normal, shear, _ = (np.real(v) for v in numbers(1.0))
-        along = normal / stress * np.sign(n) / area * design.terms[k, 0]
+        ends = [
+            np.real(numbers(1.0, k, np.full(len(k), end), strains)[-1]) for end in (True, False)
+        ]
+        larger = ends[0] >= ends[1]
+        both = np.minimum(*ends) > math.exp(-STEPS[1]) * np.maximum(*ends)
+        pick = np.concatenate([row, row[both]])
+        first = np.concatenate([larger, ~larger[both]])
+        c, k, strains = c[pick], k[pick], [v[pick] for v in strains]
+        row = np.arange(len(k))
+        radius = design.frame.radii[k]
+        inertia = design.bending[k] / design.frame.young[k]
+        n, _, m, size, normal, shear, stress = (np.real(v) for v in numbers(1.0, k, first, strains))
+        direct = numbers(1.0 + 1j * STEP, k, first, strains)[-1].imag / STEP
+        along = normal / stress * np.sign(n) / design.areas[k] * design.terms[k, 0]
         bend = (normal / stress * radius / inertia / np.maximum(size, 1e-300))[:, None] * m
         turn = 3.0 * shear / stress * radius / (2.0 * inertia) * design.terms[k, 1]
         couple, near, far = (design.terms[k, i, None] for i in (3, 4, 5))
-        first = first.astype(bool)[:, None]
+        first = first[:, None]
         g1, g2 = bend * np.where(first, near, far), bend * np.where(first, far, near)
         force = along[:, None] * a.axes[k] - couple * bend
         w = self._adjoint(design, s, a.spread(force, turn, g1, g2, k), k)
         out = -a.sensitivities(change, w, s.response.motion[c])
         out[row, k] += direct
-        return out / stress[:, None]
+        return _log(stress / self.limits.stress), out / stress[:, None]
 
     def _force_rows(self, design, s: _State, change, pairs):
         """The derivatives of the logarithms of the compressions over Euler's loads."""
@@ -473,10 +493,13 @@ class StrutSizing:
         values, rows = [], []
         for s, pairs in zip(states, chosen, strict=True):
             change = base if s.state is None else base * s.state.kept[:, None]
-            for name, build in (("stress", self._stress_rows), ("buckling", self._force_rows)):
-                if name in pairs:
-                    values.append(getattr(s, name)[pairs[name]])
-                    rows.append(self._grouped(build(design, s, change, pairs[name])))
+            if "stress" in pairs:
+                value, row = self._stress_rows(design, s, change, pairs["stress"])
+                values.append(value)
+                rows.append(self._grouped(row))
+            if "buckling" in pairs:
+                values.append(s.buckling[pairs["buckling"]])
+                rows.append(self._grouped(self._force_rows(design, s, change, pairs["buckling"])))
             if s.motion is not None and s.motion.max() > floor:
                 flat = np.argsort(-s.motion, axis=None)[: 2 * PIECES]
                 pair = np.unravel_index(flat, s.motion.shape)
@@ -489,18 +512,16 @@ class StrutSizing:
                 values.append(np.array([math.log(required / v) for _, v, _ in s.modes]))
                 rows.append(self._grouped(self._mode_rows(design, s, change)))
         if not rows:
-            return np.zeros(0), sp.csr_matrix((0, self.n_groups))
-        return np.concatenate(values), sp.vstack(rows).tocsr()
+            return np.zeros(0), np.zeros((0, self.n_groups))
+        return np.concatenate(values), np.concatenate(rows)
 
-    def _grouped(self, dense) -> sp.csr_matrix:
-        """The derivatives with respect to the variables (the struts of a group summed), the
-        small ones left out."""
+    def _grouped(self, dense) -> np.ndarray:
+        """The derivatives with respect to the variables (the struts of a group summed)."""
         if self.n_groups < dense.shape[1]:
             order = np.argsort(self.groups, kind="stable")
             starts = np.searchsorted(self.groups[order], np.arange(self.n_groups))
             dense = np.add.reduceat(dense[:, order], starts, axis=1)
-        top = np.abs(dense).max(axis=1, keepdims=True, initial=0.0)
-        return sp.csr_matrix(np.where(np.abs(dense) >= SPARSE * top, dense, 0.0))
+        return dense
 
     # -- the linear programs --------------------------------------------------------------------
 
@@ -508,12 +529,15 @@ class StrutSizing:
         """The step of the variables that lowers the volume, the limits linearized (what they
         miss at a penalty), and the decrease of the merit that it promises."""
         g, k = self.n_groups, len(values)
+        top = np.abs(rows).max(axis=1, keepdims=True, initial=0.0)
+        large = np.where(np.abs(rows) >= SPARSE * top, rows, 0.0)
+        small, large = rows - large, sp.csr_matrix(large)
         volumes = self._volumes(design)
         cost = volumes / volumes.sum()
         low = np.maximum(self.log_bounds[0] - x, -step)
         high = np.minimum(self.log_bounds[1] - x, step)
         low, high = np.minimum(low, 0.0), np.maximum(high, 0.0)
-        above = [sp.hstack([rows, -sp.identity(k)])]
+        above = [sp.hstack([large, -sp.identity(k)])]
         right = [-values]
         extra = 0
         if self.ratio is not None:  # x_i <= t + log ratio, x_i >= t at each joint
@@ -531,17 +555,20 @@ class StrutSizing:
                 np.r_[high, np.full(k, np.inf), np.full(extra, np.inf)],
             ]
         )
-        res = linprog(
-            np.r_[cost, np.full(k, PENALTY), np.zeros(extra)],
-            A_ub=sp.vstack(above).tocsc(),
-            b_ub=np.concatenate(right),
-            bounds=bounds,
-            method="highs",
-        )
-        if res.status != 0:
-            raise RuntimeError(f"sizing: the linear program failed ({res.message})")
-        d = res.x[:g]
-        now = PENALTY * float(np.maximum(values, 0.0).sum())
+        above, now = sp.vstack(above).tocsc(), PENALTY * float(np.maximum(values, 0.0).sum())
+        d = np.zeros(g)
+        for _ in range(FEEDBACK + 1):
+            right[0] = -values - small @ d  # what the small derivatives make of the step found
+            res = linprog(
+                np.r_[cost, np.full(k, PENALTY), np.zeros(extra)],
+                A_ub=above,
+                b_ub=np.concatenate(right),
+                bounds=bounds,
+                method="highs",
+            )
+            if res.status != 0:
+                raise RuntimeError(f"sizing: the linear program failed ({res.message})")
+            d = res.x[:g]
         return d, now - float(res.fun)
 
     def _programming(self, x, hits, iterations, tolerance, damage, note):
@@ -552,21 +579,29 @@ class StrutSizing:
         scale = float(self._volumes(design).sum())
         missed = self.missed(states)[0]
         merit = design.volume() / scale + PENALTY * missed
-        rows = None
+        rows, merits = None, [merit]
         converged = False
         for _ in range(iterations):
+            if len(merits) > PATIENCE and missed < 1e-3:
+                if merits[-1 - PATIENCE] - merit < tolerance:
+                    converged = True
+                    break
             if rows is None:
-                rows = self._rows(design, states, largest)
+                rows = self._rows(design, states, step)  # (until the next design it only falls)
                 states = None  # (its memory, for those of the trial)
             values, jac = rows
             near = values > -REACH * step
             d, promised = self._program(x, design, values[near], jac[near], step)
             promised *= design.volume() / scale
-            if promised < tolerance * design.volume() / scale and missed < 1e-3:
+            # (what a short step promises is small whatever is left to gain: counted per step)
+            short = min(1.0, step / STEPS[0])
+            if promised < tolerance * short * design.volume() / scale and missed < 1e-3:
                 converged = True
                 break
             new = np.clip(x + d, *self.log_bounds)
-            trial, its = self.evaluate(new, hits, **damage)
+            # the modes that the next step, the largest it may be, can bring to their limit
+            band = min(BAND, math.exp(REACH * GROWTH * step))
+            trial, its = self.evaluate(new, hits, band=band, **damage)
             trial_missed = self.missed(its)[0]
             after = trial.volume() / scale + PENALTY * trial_missed
             gain = (merit - after) / max(promised, 1e-300)
@@ -574,10 +609,11 @@ class StrutSizing:
             if gain > 0.05:
                 x, design, states, merit, missed, rows = new, trial, its, after, trial_missed, None
             its = None
+            merits.append(merit)
             if gain < 0.25:
                 step *= 0.4 if gain < 0 else 0.6
             elif gain > 0.7:
-                step = min(1.7 * step, largest)
+                step = min(GROWTH * step, largest)
             if step < 1e-5:
                 converged = True
                 break
