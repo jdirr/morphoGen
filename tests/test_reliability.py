@@ -2,6 +2,7 @@
 against known laws, closed forms, draws and the published intervals."""
 
 import math
+import tracemalloc
 
 import numpy as np
 import pytest
@@ -212,6 +213,23 @@ def test_the_probability_of_failure_is_that_of_draws(laws):
     assert abs(p - counted) < 4.0 * math.sqrt(p * (1.0 - p) / 400_000)
     upper = laws.failure(point, bounds, confidence=0.9)[0]
     assert upper > p > laws.failure(point, bounds, confidence=0.1)[0]
+
+
+def test_a_map_of_the_probability_of_failure_takes_little_memory(laws):
+    """2500 points at once, two requirements and a margin, or 64 points with 4096 draws: under
+    100 MB, the values of points taken one by one."""
+    axes = np.meshgrid(np.linspace(0.0, 2.0, 50), np.linspace(10.0, 30.0, 50))
+    points = np.stack(axes, axis=-1).reshape(-1, 2)
+    bounds = [Requirement("p", at_least=2.0), Requirement("q", at_least=1.1, over="p")]
+    tracemalloc.start()
+    p = laws.failure(points, bounds, confidence=0.9, draws=64)
+    many = laws.failure(points[:64], bounds, confidence=0.9, draws=4096)
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert peak < 1e8 and p.shape == (2500,) and many.shape == (64,)
+    some = np.arange(0, 2500, 311)
+    alone = [laws.failure(points[i], bounds, confidence=0.9, draws=64)[0] for i in some]
+    assert min(alone) < 0.5 < max(alone) and p[some] == pytest.approx(alone, rel=1e-9)
 
 
 def test_bounds_from_above():

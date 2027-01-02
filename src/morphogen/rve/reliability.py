@@ -64,6 +64,9 @@ _MEAN_VARIANCE = 100.0
 _PRIOR_LOG, _PRIOR_COEF = 1.5, 3.0
 #: The nodes of the quadrature of the bivariate normal distribution
 _GAUSS = np.polynomial.legendre.leggauss(32)
+#: The points times draws whose probability of failure is computed at once: under 100 MB with
+#: several requirements
+_BLOCK = 2**15
 #: The moduli along each of the Voigt components (11, 22, 33, 23, 31, 12)
 _MODULI = ("E1", "E2", "E3", "G23", "G31", "G12")
 
@@ -570,6 +573,12 @@ class PropertyLaws:
         each in its standard deviations at the middle of the box, with the same confidence:
         where all points are sure to fail, it still tells which is the nearest to them."""
         t = self._scaled(points)
+        block = max(1, _BLOCK // (1 if confidence is None else int(draws)))
+        if len(t) > block:
+            x = np.asarray(points, dtype=float)
+            blocks = [x[i : i + block] for i in range(0, len(x), block)]
+            rest = (requirements, volume, confidence, draws)
+            return np.hstack([self._judged(q, *rest) for q in blocks])
         a, b = self._half_spaces(requirements)
         ratio = 1.0 if volume is None else float(volume) / self.volume
         root = linalg.cholesky(self.correlation, lower=True)
