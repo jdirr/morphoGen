@@ -479,6 +479,26 @@ def test_the_zones_mark_voxels_and_name_faces():
     assert tube.distance(points) == pytest.approx([-1.0, 0.5, 1.0, 1.0, 1.0])
 
 
+@pytest.mark.parametrize(
+    ("size", "n", "zones"),
+    [
+        ((12.0, 6.6, 2.4), 11, [{"cylinder": {"center": [6, 3.3, 0], "axis": "z", "radius": 1.5}}]),
+        ((8.0, 6.0, 1.6), 15, [{"box": [[0, 2.2, 0], [8, 3.8, 1.6]]}]),
+        ((16.0, 8.0, 3.2), 10, [{"box": [[0, 0, 0], [16, 1.2, 3.2]]},
+                                {"box": [[0, 8.0 - 1.2, 0], [16, 8, 3.2]]}]),
+    ],
+)  # fmt: skip
+def test_the_voxels_centred_on_the_surface_of_a_zone_are_in_it_on_both_sides(size, n, zones):
+    # their distance to it is a round-off, of one sign on one side and of the other on the other
+    part = SolidPart(size, (20, n, 4), [
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "force", "plane": {"x": "max"}, "value": [0, 0, 1]},
+    ], young=1.0, poisson=0.3, zones=[{"type": "solid", **z} for z in zones])  # fmt: skip
+    held = np.min([z.distance(part.centres()) for z in part.zones], axis=0)
+    assert np.any(abs(held) < 1e-12) and np.array_equal(part.zone >= 0, held < 1e-12)
+    SolidPartOptimization(part, limits={"volume_fraction": 0.9}, symmetry="y")
+
+
 def test_the_corners_of_a_box_come_in_any_order_and_a_zone_without_voxels_is_named(caplog):
     low, high = [4.2, 0, 1], [12, 4, 8]
     for a, b in ((low, high), (high, low), ([12, 0, 8], [4.2, 4, 1])):
