@@ -38,9 +38,11 @@ The **requirements** checked, by their numbers in the rules:
 ``M6``
     the material of the problem: the one computed with;
 ``M8``
-    a thread of 1.5 nominal diameters all around in a threaded bore, measured from where the
-    bolt has entered the bracket on its whole turn; on a clearance bore a flat seat for the
-    head of a socket head cap screw, square to the bolt, and nothing of the bracket in the way
+    a thread of 1.5 nominal diameters all around in a threaded bore, a cylinder of the nominal
+    diameter (a wider one is a relief, or a clearance hole), measured from where the bolt has
+    entered the bracket on its whole turn; on a clearance bore a flat seat for the
+    head of a socket head cap screw, square to the bolt, past the edge of the bore where it is
+    broken (which may take half of the seat at most), and nothing of the bracket in the way
     of the head and of its tool, straight above it (above the mating part for a threaded bore).
 
 ``M7``, that the part can be made by the method named, is left to the designer, and so is what
@@ -530,7 +532,10 @@ def _geometry_requirements(problem, body, bores, contacts) -> dict:
         if bore is None:
             faults.append(f"{f.name}: no bore")
             continue
-        if f.threaded and bore.depth < THREAD * f.nominal * (1.0 - 1e-3):
+        if f.threaded and bore.diameter > 1.01 * f.hole:
+            faults.append(f"{f.name}: a clearance hole of {bore.diameter:.2f} mm where a thread "
+                          "is asked")  # fmt: skip
+        elif f.threaded and bore.depth < THREAD * f.nominal * (1.0 - 1e-3):
             faults.append(f"{f.name}: {bore.depth:.2f} mm of thread, "
                           f"{THREAD * f.nominal:.2f} needed")  # fmt: skip
         if f.head is None:

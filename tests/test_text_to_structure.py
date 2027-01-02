@@ -155,6 +155,22 @@ def test_the_faults_of_designs(tmp_path, fault):
         assert check.bores["L1"] is None and "L1" in check.requirements["M5"]["text"]
 
 
+@pytest.mark.parametrize("relief, depth", [(2.25, 1.0), (2.15, 1.5), (2.25, 8.0)])
+def test_the_thread_and_what_is_wider_than_it(tmp_path, relief, depth):
+    """A relief where the bolt enters leaves the thread under it, whose length is that of its own
+    cylinder; a hole wider all along is none."""
+    cuts = bores() + [(x, y, 8 - depth, relief, depth) for x, y in CARRYING]
+    design = write(tmp_path / "design.step", [PLATE], cuts, 0.7)
+    check = t2s.check_design(problem_of(tmp_path, 0.7), design, analysis=False)
+    bore, threads = check.bores["L0"], check.requirements["M8"]
+    if depth < 8.0:
+        assert bore.diameter == pytest.approx(4.0) and bore.depth == pytest.approx(8.0 - depth)
+        assert check.passed
+    else:
+        assert bore.diameter == pytest.approx(2 * relief) and not threads["passed"]
+        assert "L1: a clearance hole of 4.50 mm where a thread is asked" in threads["text"]
+
+
 def test_a_bore_that_begins_askew(tmp_path):
     """The thread counts from where the bolt has entered the bracket on its whole turn."""
     gmsh.initialize(readConfigFiles=False, interruptible=False)

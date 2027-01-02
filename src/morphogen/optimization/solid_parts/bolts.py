@@ -181,7 +181,8 @@ def _whole_length(low: np.ndarray, high: np.ndarray, lower: float, upper: float)
 def find_bore(body, fastener: Fastener) -> Bore | None:
     """The bore of a design (:class:`~morphogen.io.cad.CadBody`, in millimetres) for a bolt:
     the faces of a cylinder on its axis, hollow, between its nominal diameter and a loose fit,
-    nearest to its location (within five diameters); None without one."""
+    nearest to its location (within five diameters); None without one. That of a thread has the
+    nominal diameter: a wider one before it is a relief, and is the bore only when it is alone."""
     v = np.asarray(body.surface.vertices)[np.asarray(body.surface.faces)] - fastener.location
     axis = fastener.side
     along = v @ axis
@@ -203,9 +204,12 @@ def find_bore(body, fastener: Fastener) -> Bore | None:
         own = which == k
         low, high = float(along[own].min()), float(along[own].max())
         near.append((max(low, -high, 0.0), low, high, float(mean[k]), int(ids[k])))
-    if not near or min(near)[0] > 5.0 * nominal:
+    own = [c for c in near if c[0] <= 5.0 * nominal]
+    if fastener.threaded:
+        own = [c for c in own if 2.0 * c[3] <= 1.01 * nominal] or own
+    if not own:
         return None
-    _, low, high, r, face = min(near)
+    _, low, high, r, face = min(own)
     faces, slack = {face}, 0.05 * nominal
     grown = True
     while grown:  # the other faces of the same cylinder that touch it
