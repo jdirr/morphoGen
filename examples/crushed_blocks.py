@@ -8,7 +8,7 @@ symmetry through the middle of the cells. Each block is compared with what the c
 uniform blocks give, then with the light cell held on its sides in place of free.
 
 Usage: python examples/crushed_blocks.py [output directory]
-       (about 20 minutes on four cores)
+       (about 11 minutes on two cores)
 """
 
 import json

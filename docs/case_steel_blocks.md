@@ -194,9 +194,9 @@ for (pattern, lattice), block in sb.BLOCKS.items():
     rows[pattern, lattice] = *readings, block.plateau
     free, held, measured = rows[pattern, lattice]
     print(f"{pattern:7s} {lattice}: {free:5.1f} free, {held:5.1f} held, {measured:5.1f} measured")
-# layers  A:  49.5 free,  92.6 held,  82.0 measured
+# layers  A:  49.5 free,  92.7 held,  82.0 measured
 # layers  B:  49.5 free,  91.5 held,  82.3 measured
-# layers  C:  49.5 free,  92.6 held,  85.3 measured
+# layers  C:  49.5 free,  92.7 held,  85.3 measured
 # column  A:  94.0 free, 104.8 held, 109.9 measured
 # column  B:  81.0 free,  91.8 held,  94.3 measured
 # column  C:  90.5 free, 101.3 held, 106.5 measured

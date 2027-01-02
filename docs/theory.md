@@ -46875,9 +46875,9 @@ second hardening, arranged and crushed in full (`examples/crushed_blocks.py`); m
 
 | block | uniform curves | in full | the light cell held |
 | --- | --- | --- | --- |
-| layers, one cell high | 20.3 | 35.8 | 41.7 |
-| layers, two cells high | 20.3 | 35.7 | 41.7 |
-| columns, in a chequerboard | 42.8 | 40.8 | 54.4 |
+| layers, one cell high | 20.0 | 35.9 | 41.9 |
+| layers, two cells high | 20.0 | 36.0 | 41.9 |
+| columns, in a chequerboard | 42.6 | 40.8 | 54.3 |
 
 The light layer carries far more than its uniform block, and 0.86 of what it does with its lateral
 strains at zero, in layers one or two cells high alike: the dense layers hardly deform while it is
@@ -46899,8 +46899,8 @@ for columns it is a bound, to be reached only beside cells that do not spread.
    these is an interaction to explain.
 
 A block that carries less than both readings may have junctions that do not carry their load (§477):
-layers of a Schwarz P at 0.24 and an octet at 0.35 have 0.80 of the modulus in series, and columns
-0.85 of that in parallel.
+layers of a Schwarz P at 0.24 and an octet at 0.35, joined over a width of a tenth of a cell, have
+0.80 of the modulus in series, and columns 0.85 of that in parallel.
 
 **Validation** (`tests/test_block_crushing.py`). The parallel of curves with falls against sums by
 hand; layers and columns against the stack and the sum, both ways; a block of one model; elastic
