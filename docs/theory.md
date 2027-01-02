@@ -45714,10 +45714,27 @@ the solid.
 The coarse levels take the motions of members a few voxels wide for stiffer than they are, and the
 iterations on a slender frame last. Its sparse factors are light, on the other hand: with its nodes
 taken by layers of $m_l$ nodes across its longest axis, a Cholesky factorization takes at most
-$27\sum_l m_l^3$ operations. Once the iterations have cost more, at 4000 operations for each node of
-the grid, the matrix is factorized, and its factors take the place of the cycle of the multigrid (one
-or two iterations); the matrices that follow are factorized at once. On a tab of 25 000 voxels in a
-grid of 274 000, the six solutions of a step then take 5 s instead of 40.
+$27\sum_l m_l^3$ operations, and some $10^5$ for each node. Once the iterations, those of the modes
+included, have cost more, at 4000 operations for each node of the grid, the matrix is factorized, and
+its factors take the place of the cycle of the multigrid (one or two iterations); the matrices that
+follow are factorized at once. They are also tried, where they cost less than 2000 iterations, before a
+solution is given up: the cycles make no progress on voxels tens of times wider than thick. On a tab of
+25 000 voxels in a grid of 274 000, the six solutions of a step then take 5 s instead of 40.
+
+The cycles also tell errors of the modes that are too small where the voxels are wider than thick: on
+square plates of 20 to 40 voxels a side, up to 40 times for voxels 5 times wider than thick, 150 times
+for 10 and thousands of times for 40. Over a ratio of 4, the modes therefore take the factors from the
+start, or a warning says that they cost too much. Under it, the tolerance on the eigenvalues is divided
+by the square of the ratio: on plates and strips of one to twelve layers, the errors were then at most
+three times the tolerance.
+
+The residual that the iterations follow goes on falling while the round-off of large displacements
+grows. $f - K u$ is therefore computed once more at the end: over $10^{-5}$ of the loads a warning tells
+it (a strip held at one end, 1500 times longer than thick, still bends within 1 % of the beam), and
+over $10^{-2}$ the solution is refused. Loads that push the part along a motion that its supports leave
+free are refused from the start; those in balance there are accepted. Refused too are the modes of a
+layout that does not reach a mass that it carries: the lowest is zero, and the iterations would give
+those of the material beside it.
 
 **From coarse voxels to fine ones.** The members of a light part fill a few per cent of its box. The
 layout is therefore sought on coarse voxels, and refined on smaller ones only within a couple of
@@ -45832,6 +45849,8 @@ check.
   mass at its end, under its own weight too;
 * the gradients of the compliance and of the eigenvalues against finite differences, through the
   filter and the step;
+* the modes of two posts started from those of stiffer ones, and of plates of voxels 5 and 40 times
+  wider than thick against sparse factors;
 * **every design of a small grid**: the layouts of $4 \times 3 \times 1$ voxels are listed and solved
   by dense matrices. None passes the proved bound, for the least compliance, the highest frequency
   and the least masses under a limit of each; a frequency that the full box does not reach is proved

@@ -53,6 +53,10 @@ __all__ = ["SolidPart", "SolidPartState", "Zone"]
 
 log = logging.getLogger("morphogen")
 
+#: The ratio of the sides of the voxels over which a cycle of the multigrid is too far from the
+#: inverse to tell the error of the modes
+FLAT = 4.0
+
 #: The keys of the shapes of a zone (one of them)
 SHAPES = ("box", "sphere", "cylinder", "beyond", "file", "outside", "solid")
 #: The conditions that a grid takes
@@ -747,6 +751,19 @@ class SolidPart:
     def _modes(self, k: GridStiffness, weights, count: int, start, tolerance: float):
         n = self.n_nodes
         free = k.free
+        bare = free.any(axis=1) & ~k.stiff
+        if any(bare[link.nodes].any() for _, link in self.carried):
+            raise RuntimeError(
+                "a mass on nodes without stiffness: does the material reach it? (in a "
+                "design: more iterations, a finer grid, or a longer filter_radius)"
+            )
+        flat = max(self.spacing) / min(self.spacing)
+        if flat <= FLAT or not k.factorize():
+            tolerance /= min(flat, FLAT) ** 2  # (the cycles tell errors about that much too small)
+            if flat > FLAT and start is None:  # (told once in a design)
+                log.warning("the modes of voxels %.0f times wider than thick, on a grid too large "
+                            "for its factors: their errors can be far larger than told",
+                            flat)  # fmt: skip
 
         def columns(function, x):
             return np.stack([function(np.ascontiguousarray(c).reshape(n, 3)).ravel()

@@ -378,6 +378,22 @@ def test_modes_started_from_others_see_the_one_that_has_come_below(count):
         assert found == pytest.approx(start.frequencies[0] * np.sqrt(other), rel=1e-7)
 
 
+@pytest.mark.parametrize("n, thick", [(16, 0.2), (24, 1.6)])
+def test_the_modes_of_a_plate_of_voxels_much_wider_than_thick(n, thick, monkeypatch, caplog):
+    """A cycle is then far from the inverse, and so are the errors that it tells: the factors are
+    taken, or a warning says so."""
+    part, one = block((2.0 * n, 2.0 * n, thick), (n, n, 4),
+                      [{"type": "fixed", "plane": {"x": "min"}}], density=7.8e-9)  # fmt: skip
+    free = np.flatnonzero(~part.held)
+    k, m = (a[free][:, free] for a in assembled(part, one, one))
+    exact = np.sort(sp.linalg.eigsh(k, 4, m, sigma=0.0, return_eigenvectors=False))
+    found = part.solve(one, one, modes=4, mode_tolerance=1e-3).frequencies
+    assert (2 * np.pi * found) ** 2 == pytest.approx(exact, rel=1e-3) and not caplog.records
+    monkeypatch.setattr(multigrid, "AFFORDED", 0.0)
+    part.solve(one, one, modes=1, mode_tolerance=1e-3)
+    assert "on a grid too large for its factors" in caplog.text
+
+
 def test_the_loops_on_threads_and_on_one_have_names_of_their_own_in_the_cache():
     """The cache of the compiled functions would give either version for both otherwise."""
     kernels = [f for own in multigrid._CYCLE.values() for f in own]
