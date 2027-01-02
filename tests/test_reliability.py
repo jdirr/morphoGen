@@ -297,6 +297,61 @@ def test_the_properties_of_a_model(bc):
         ModelProperties("spinodoid", {}).build({"cone_angles[0]": 20.0})
 
 
+def _solid(pores, young=1.0):
+    from morphogen.homogenization import VOID, Material
+
+    return {0: Material(young=pores, poisson=0.0) if pores else VOID,
+            1: Material(young=young, poisson=0.3)}  # fmt: skip
+
+
+def test_plates_and_fibres_in_a_void_bear_along_themselves():
+    """Plates across z and fibres along z, a share ``f`` of the volume: ``f E`` and ``f G``
+    along them, nothing across. In soft pores, the shear across the plates is the harmonic
+    mean of those of the two phases, however small."""
+    plates = ("spinodoid", {"wavelength": 1.0, "cone_angles": [0.0, 0.0, 15.0]}, 3.0, 16)
+    a = ModelProperties(*plates, materials=_solid(0.0, 2e5))({"volume_fraction": 0.5}, 0)
+    f = a["volume_fraction"]
+    right = {"E1": 2e5 * f, "E2": 2e5 * f, "G12": 2e5 / 2.6 * f, "nu12": 0.3, "nu21": 0.3}
+    assert {k: a[k] for k in right} == pytest.approx(right, rel=1e-6)
+    assert a["E3"] == a["G23"] == a["G31"] == 0.0 and abs(a["nu13"]) < 1e-6
+    assert Requirement("E1", at_least=0.9e5).satisfied(a)
+    assert not Requirement("E3", at_least=0.5, over="E1").satisfied(a)
+    b = ModelProperties("long_fibers", {"radius": 0.15, "axis": 2}, 2.0, 16)(
+        {"volume_fraction": 0.3}, 0
+    )
+    assert b["E3"] == pytest.approx(b["volume_fraction"], rel=1e-6)
+    assert b["E1"] == b["E2"] == b["G23"] == b["G31"] == b["G12"] == 0.0
+    soft = ModelProperties(*plates, materials=_solid(1e-5))({"volume_fraction": 0.5}, 0)
+    assert soft["G23"] == pytest.approx(1.0 / (f * 2.6 + (1.0 - f) * 2e5), rel=1e-4)
+
+
+def test_spheres_that_do_not_touch_bear_nothing():
+    """Their stiffness is the noise of the solver: every modulus is 0, and so are the ratios of
+    Poisson, which noise would take for those of an auxetic part."""
+    part = ModelProperties("hardcore_spheres", {"radius": 0.3}, size=3.0, voxels=16)
+    for seed in range(4):
+        a = part({"volume_fraction": 0.1}, seed)
+        names = [k for k in a if k[0] in "EG" or k.startswith("nu")]
+        assert [a[k] for k in names if k != "G"] == [0.0] * 12
+        assert not Requirement("nu12", at_most=-0.05).satisfied(a)
+
+
+def test_layers_that_touch_nothing_are_those_of_a_soft_matrix():
+    """A lamellar spinodoid whose layers do not touch: along them the constants of the same
+    image with pores of 1e-6, solved a hundred times finer."""
+    settings = {"wavelength": 1.0, "cone_angles": [0.0, 0.0, 21.66]}
+    a, b = (
+        ModelProperties("spinodoid", settings, 3.0, 16, materials=_solid(pores), tol=tol)(
+            {"volume_fraction": 0.4267}, 8
+        )
+        for pores, tol in ((0.0, 1e-4), (1e-6, 1e-6))
+    )
+    assert a["volume_fraction"] == b["volume_fraction"] and b["E3"] < 1e-5
+    along = ("E1", "E2", "G12", "nu12", "nu21")
+    assert {k: a[k] for k in along} == pytest.approx({k: b[k] for k in along}, rel=2e-4)
+    assert a["E3"] == a["G23"] == a["G31"] == 0.0 and abs(a["nu13"]) < 1e-3
+
+
 def test_refusals():
     x = sample_points(BOX, 20)
     y = {"p": x[:, 0]}

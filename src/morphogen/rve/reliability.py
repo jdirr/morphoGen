@@ -64,6 +64,8 @@ _MEAN_VARIANCE = 100.0
 _PRIOR_LOG, _PRIOR_COEF = 1.5, 3.0
 #: The nodes of the quadrature of the bivariate normal distribution
 _GAUSS = np.polynomial.legendre.leggauss(32)
+#: The moduli along each of the Voigt components (11, 22, 33, 23, 31, 12)
+_MODULI = ("E1", "E2", "E3", "G23", "G31", "G12")
 
 
 # -- the points and the realizations ---------------------------------------------------------
@@ -141,7 +143,10 @@ class ModelProperties:
     a solid of Young's modulus 1 and Poisson's ratio 0.3, so that the moduli are relative to
     that of the solid). The properties: ``volume_fraction``, that of phase 1; ``C11`` ...
     ``C66``; the engineering constants ``E1``, ``nu12``, ``G23`` ...; ``K`` and ``G`` of the
-    nearest isotropic stiffness."""
+    nearest isotropic stiffness. ``tol``: the tolerance of the solutions. Layers or fibres in a
+    void bear nothing in some directions (a stiffness below ``tol`` times the largest
+    coefficient): the moduli are 0 there, as Poisson's ratios under a stress along them, and
+    those of the other directions are right."""
 
     model: str
     settings: Mapping = field(default_factory=dict)
@@ -181,13 +186,19 @@ class ModelProperties:
         image = structure.voxelize((int(self.voxels),) * 3)
         materials = self.materials or {0: VOID, 1: Material(young=1.0, poisson=0.3)}
         cls = FFTElasticProblem if self.bc == "periodic" else KinematicElasticProblem
-        c, _ = stiffness_tensor(cls(image, dict(materials), tol=self.tol))
+        problem = cls(image, dict(materials), tol=self.tol)
+        c, _ = stiffness_tensor(problem)
         out = {"volume_fraction": float(np.mean(np.asarray(image.data) == 1))}
         out.update({f"C{i + 1}{j + 1}": float(c[i, j]) for i in range(6) for j in range(i, 6)})
-        if np.linalg.eigvalsh(c)[0] > 1e-12 * max(float(np.abs(c).max()), 1e-300):
-            out.update(engineering_constants(c))
-        else:  # a realization that bears nothing in some direction
-            out.update({k: 0.0 for k in engineering_constants(np.eye(6))})
+        scale = float(np.abs(c).max()) or 1.0
+        w, v = np.linalg.eigh(c)
+        none = w <= (0.0 if problem.active.all() else self.tol * scale)  # what bears nothing
+        rest = (v * np.where(none, scale, w)) @ v.T if none.any() else c
+        out.update(engineering_constants(rest))
+        for k, share in zip(_MODULI, (v[:, none] ** 2).sum(axis=1), strict=True):
+            if share > self.tol:
+                lost = (k, f"nu{k[1]}") if k[0] == "E" else k  # with the ratios of this stress
+                out.update({name: 0.0 for name in out if name.startswith(lost)})
         out["K"], out["G"] = (float(v) for v in isotropic_projection(c))
         return out
 
@@ -380,7 +391,8 @@ def _fit_law(name, t, z, volumes, *, log, kernel, degree, gamma, restarts, seed)
 class Requirement:
     """A bound on a ``property``, or on its ratio to the property ``over``: ``at_least`` or
     ``at_most``. ``Requirement("E1", at_least=0.1)``; ``Requirement("E2", at_least=0.5,
-    over="E1")``: a ratio ``E2 / E1`` of 0.5 at least (``E1`` positive)."""
+    over="E1")``: a ratio ``E2 / E1`` of 0.5 at least (``E1`` positive: where both are 0, as
+    across fibres in a void, the bound is kept)."""
 
     property: str
     at_least: float | None = None
