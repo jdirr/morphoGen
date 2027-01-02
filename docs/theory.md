@@ -45855,10 +45855,12 @@ cuts off, which the voxels have joined to the rest. The corners of the triangles
 a voxel to a plane or a cylinder of the tools are first moved deeper into them: a cut beside a corner
 would leave edges of a few micrometres, which no mesh of the part survives. Those that are deeper
 already make room, each in its order: at one depth, three of them would be on a line, and the kernel
-fails on a triangle without area. It is exact to $10^{-7}$ mm: a part farther from the origin than 100
-times its diagonal is cut near it, then moved back. A solid larger than the box of its design is a
-failure of the kernel, and is refused. The triangles have 1.5 voxels at most, and one without MMG: they
-cut the corners of the thinnest members. A frame of bars of one voxel keeps 92 % of the volume of the
+fails on a triangle without area. In a tool thinner than 1.2 voxels they stop at its middle, a third of
+its thickness from its sides at least. The kernel is exact to $10^{-7}$ mm, and far from the origin it
+loses a bore now and then, from some ten times the diagonal of a part on: a part that stands farther than
+once its diagonal is cut near the origin, then moved to its place. A solid larger than the box of its
+design is a failure of the kernel, and is refused. The triangles have 1.5 voxels at most, and one without
+MMG: they cut the corners of the thinnest members. A frame of bars of one voxel keeps 92 % of the volume of the
 smooth body (78 % with 1.5 voxels and no MMG), a design of members of two voxels or more 98.5 %.
 
 The inner corners of the body raise the stresses. The rough part is closed by a ball of the radius of

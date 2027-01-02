@@ -1235,6 +1235,26 @@ def test_the_small_support_of_a_large_piece_is_seen():
         assert _held(session, plates, [body], 1.0, np.zeros(3)) == plates
 
 
+def test_a_large_support_that_does_not_hold_a_piece_is_looked_at_a_few_times(monkeypatch):
+    """A plate on a table that holds it across only, beside another that is clamped."""
+    pytest.importorskip("gmsh")
+    from morphogen.io.cad import _session
+    from morphogen.optimization.solid_parts.cad import _held
+
+    part = SolidPart((40, 20, 2), (40, 20, 2), [
+        {"type": "fixed", "components": ["z"], "plane": {"z": "min"}},
+        {"type": "fixed", "plane": {"x": "min"}},
+        {"type": "force", "plane": {"z": "max"}, "value": [0, 0, -1]},
+    ], young=1.0, poisson=0.3)  # fmt: skip
+    body = SimpleNamespace(part=part, design=SimpleNamespace(layout=part.inside))
+    firm, looks = part._firm, []
+    monkeypatch.setattr(part, "_firm", lambda *a: looks.append(a) or firm(*a))
+    with _session("plates") as session:
+        plates = [(3, session.gmsh.model.occ.addBox(x, 0, 0, 19, 20, 2)) for x in (0, 21)]
+        assert _held(session, plates, [body], 1.0, np.zeros(3)) == plates[:1]
+    assert len(looks) < 20  # the second one stands on 380 voxels
+
+
 def test_a_block_cut_in_two_by_two_zones_that_overlap(tmp_path):
     """Triangles of its rough part near the edges of both, which the CAD kernel cuts."""
     pytest.importorskip("gmsh")
@@ -1962,6 +1982,77 @@ def test_the_cad_body_is_the_same_wherever_its_box_stands_and_in_any_unit(tmp_pa
             write_design(design, tmp_path / "part.step", mesher="stuffing")
 
 
+@pytest.mark.parametrize("away", [11, 1e7])
+def test_a_part_far_from_the_origin_keeps_each_of_its_cuts(tmp_path, away):
+    """A ring, a ball and the space of a CAD file cut out of a block of 24 x 12 x 8 mm, at 11 times
+    its diagonal and at 10 million times."""
+    pytest.importorskip("gmsh")
+    from morphogen.io.cad import read_cad, shape_step
+    from morphogen.optimization.solid_parts.cad import write_design
+
+    size = np.array([24.0, 12.0, 8.0])
+    x, y, z = at = (away * 28 * np.array([-0.577, -0.6131, 0.5396])).round(1) - size / 2
+    hole = {"center": [x + 21.5, y + 3, 0], "axis": "z", "radius": 0.7}
+    space = shape_step(tmp_path / "space.step", {
+        "box": {"size": [24, 10, 8], "origin": [x, y + 1, z]}, "holes": [hole]})  # fmt: skip
+    part = SolidPart(tuple(size), (12, 6, 4), [
+        {"type": "fixed", "plane": {"z": "min"}},
+        {"type": "force", "plane": {"x": "min"}, "value": [0, 0, 1]},
+    ], young=1.0, poisson=0.3, origin=tuple(at), zones=[
+        {"type": "void", "cylinder": {"center": [x + 14, y + 6, z], "axis": "z", "radius": 3,
+                                      "inner": 2, "from": 5}},
+        {"type": "void", "sphere": {"center": [x + 19, y + 6, z + 8], "radius": 2}},
+        {"type": "void", "outside": str(space)},
+    ])  # fmt: skip
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 0.9}))
+    body = read_cad(write_design(design, tmp_path / "part.step", mesher="stuffing"),
+                    unit="millimeter")  # fmt: skip
+    exact = 24 * 10 * 8 - np.pi * (0.7**2 * 8 + (3**2 - 2**2) * 3 + 2 / 3 * 2**3)
+    assert body.volume == pytest.approx(exact)
+    assert np.subtract(body.bounds, at) == pytest.approx(np.array([[0, 1, 0], [24, 11, 8]]))
+
+
+@pytest.mark.parametrize("centre, radius", [((9, 5, 5), 2), ((9.8, 5.5, 5.1), 0.7)])
+def test_a_ball_that_passes_a_side_of_the_box_is_cut_out_of_its_file(tmp_path, centre, radius):
+    """The STEP file of one sphere would give the rest of it back."""
+    pytest.importorskip("gmsh")
+    from morphogen.io.cad import read_cad
+    from morphogen.optimization.solid_parts.cad import write_design
+
+    part = SolidPart((10, 10, 10), (5, 5, 5), [
+        {"type": "fixed", "plane": {"z": "min"}},
+        {"type": "force", "plane": {"z": "max"}, "value": [0, 0, 1]},
+    ], young=1.0, poisson=0.3,
+        zones=[{"type": "void", "sphere": {"center": centre, "radius": radius}}])  # fmt: skip
+    design = whole(SolidPartOptimization(part, limits={"volume_fraction": 0.9}))
+    body = read_cad(write_design(design, tmp_path / "part.step", mesher="stuffing"),
+                    unit="millimeter")  # fmt: skip
+    out = radius - (10 - centre[0])  # the height of the cap beyond the side
+    cap = np.pi * out**2 * (3 * radius - out) / 3
+    assert body.volume == pytest.approx(1000 - (4 / 3 * np.pi * radius**3 - cap))
+
+
+def test_two_designs_far_apart_in_one_cad_file(tmp_path):
+    """Each is cut near the origin: two blocks with a bore, 100 m apart."""
+    pytest.importorskip("gmsh")
+    from morphogen.io.cad import read_cad
+    from morphogen.optimization.solid_parts.cad import write_design
+
+    designs = []
+    for x in (0.0, 1e5):
+        bore = {"center": [x + 5, 5, 0], "axis": "z", "radius": 1.5}
+        part = SolidPart((20, 10, 6), (10, 5, 3), [
+            {"type": "fixed", "plane": {"z": "min"}},
+            {"type": "force", "plane": {"z": "max"}, "value": [0, 0, 1]},
+        ], young=1.0, poisson=0.3, origin=(x, 0, 0),
+            zones=[{"type": "void", "cylinder": bore}])  # fmt: skip
+        designs.append(whole(SolidPartOptimization(part, limits={"volume_fraction": 0.9})))
+    body = read_cad(write_design(designs, tmp_path / "both.step", mesher="stuffing"),
+                    unit="millimeter")  # fmt: skip
+    assert [s.volume for s in body.solids] == pytest.approx(2 * [1200 - np.pi * 1.5**2 * 6])
+    assert np.array(body.bounds) == pytest.approx(np.array([[0, 0, 0], [1e5 + 20, 10, 6]]))
+
+
 @pytest.mark.parametrize("kernel", [False, True])
 def test_the_files_of_a_part_in_metres(tmp_path, monkeypatch, kernel):
     """The lengths of a configuration in metres: millimetres in the STEP file, the numbers of the
@@ -2051,6 +2142,18 @@ def test_corners_close_to_a_tool_are_moved_into_it():
     x = np.array([[2.05, 0, 0.05], [1.98, 0, 0.02], [2.02, 0, -0.06]])
     (a, b, c), (d, e, f) = x, _cleared(x, [tool], 0.1)
     assert np.cross(e - d, f - d) == pytest.approx(np.cross(b - a, c - a) / 4, rel=1e-3)
+
+
+@pytest.mark.parametrize("width", [0.2, 0.3, 0.5])
+def test_corners_stop_at_the_middle_of_a_thin_tool(width):
+    """A slot a fifth to half a voxel wide, its corners kept a fifth of a voxel away from a tool."""
+    from morphogen.optimization.solid_parts.cad import CLEAR, _cleared
+
+    slot = Zone.from_config({"type": "void", "box": [[0, -9, -9], [width, 9, 9]]})
+    x = np.linspace(-0.19, width + 0.19, 40)
+    y = _cleared(np.stack([x, x, x], axis=1), [list(slot.sides().values())], CLEAR)[:, 0]
+    assert (np.minimum(y, width - y) > min(CLEAR, width / 3) - 1e-6).all()
+    assert (np.diff(y[x < 0.5 * width]) > 0).all() and (np.diff(y[x > 0.5 * width]) > 0).all()
 
 
 def test_the_cad_body_of_two_parts_joined_by_a_link_and_its_fillets(tmp_path):

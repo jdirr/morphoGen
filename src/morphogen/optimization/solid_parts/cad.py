@@ -14,9 +14,11 @@ cylinders of the zones, that CAD programs and
 follow it would leave slivers along its edges; here the tools only cross them, and a corner of the
 triangles that is close to the surface of a tool is moved into it first, by two fifths of a voxel at
 most: a cut beside it would leave a tiny face). Those that are deeper in the tool already make room
-for it, each in its order. A solid zone that comes after a void one is joined with its own shape as
-well, before the faces of the box cut. Each piece that the supports hold is a solid of the file. The
-kernel and the file are in millimetres, whatever the unit of the design.
+for it, each in its order, up to the middle of a thin tool. A solid zone that comes after a void one
+is joined with its own shape as well, before the faces of the box cut. Each piece that the supports
+hold is a solid of the file. The kernel and the file are in millimetres, whatever the unit of the
+design. A design that stands away from the origin is cut near it, and what is left is moved to its
+place (``FAR``).
 
 **What is smoothed before** (:func:`write_design`): inner corners are rounded to the radius of a
 ball (``fillet``), flakes and spikes thinner than ``least`` are taken off, and the folds of the
@@ -52,9 +54,10 @@ CLEAR = 0.2
 _SLIT = 20.0
 #: How far the blank goes beyond the faces of the box, in voxels
 BEYOND = 1.0
-#: A part further than this from the origin, in diagonals of its box, is cut near it, and its solids
-#: are moved back: the lengths of the CAD kernel are exact to 1e-7 mm
-FAR = 100.0
+#: A design whose middle is further than this from the origin, in diagonals of its box, is cut near
+#: it, and its solids are moved back: the lengths of the CAD kernel are exact to 1e-7 mm, and it
+#: loses a bore now and then from some ten diagonals on
+FAR = 1.0
 
 
 class Blank(DesignBody):
@@ -232,30 +235,45 @@ def _without_slits(surface: SurfaceMesh, angle: float = _SLIT) -> SurfaceMesh:
 
 def _cleared(vertices, tools, distance: float) -> np.ndarray:
     """The ``vertices`` without any within a ``distance`` of the surface of a tool: those closer
-    are moved into it, beyond that depth, and those down to three times as deep give way to them by
-    half of what is left. At one depth, three of them could be on a line: a triangle without area.
-    ``tools``: the lists of the functions of their sides, negative within them."""
+    are moved into it, beyond that depth, and those down to three times as deep give way to them,
+    each in its order. At one depth, three of them could be on a line: a triangle without area. In a
+    tool thinner than six times the distance they stop at its middle, a third of its thickness deep
+    at least. ``tools``: the lists of the functions of their sides, negative within them."""
     x = np.array(vertices, dtype=float)
-    step = 0.1 * distance * np.eye(3)
     for _ in range(3):  # what one tool moves may come close to another
         moved = False
         for sides in tools:
-            values = np.array([f(x) for f in sides])
-            within = np.flatnonzero(values.max(axis=0) < distance)
-            if not (np.abs(values.max(axis=0)[within]) < (1.0 - 1e-9) * distance).any():
+            within = np.flatnonzero(np.max([f(x) for f in sides], axis=0) < distance)
+            ways = [_way_in(x[within], f, sides, distance) for f in sides]
+            if not any((value > -(1.0 - 1e-9) * least).any() for value, _, least, _ in ways):
                 continue
             moved = True
-            for f, value in zip(sides, values, strict=True):
-                if (value[within] > -distance).any():
-                    here = x[within]
-                    far = f(here) + 3.0 * distance
-                    gradient = np.stack([f(here + d) - f(here - d) for d in step], axis=1)
-                    length = np.linalg.norm(gradient, axis=1)
-                    go = (far > 0.0) & (length > 0.0)
-                    x[within[go]] -= (0.5 * far[go] / length[go])[:, None] * gradient[go]
+            for f in sides:
+                value, inward, least, most = _way_in(x[within], f, sides, distance)
+                go = -value < most
+                depth = most - (most + value) * (most - least) / (most + distance)
+                x[within[go]] += ((depth + value)[:, None] * inward)[go]
         if not moved:
             break
     return x
+
+
+def _way_in(x, side, sides, distance: float) -> tuple:
+    """From some points ``x``, the way into a tool through one of its ``sides``: the value of its
+    function, the direction, and the depths between which those close to it are kept, the
+    ``distance`` and three times as much, or less where the tool is thin."""
+    value, step = side(x), 0.1 * distance * np.eye(3)
+    gradient = np.stack([side(x + d) - side(x - d) for d in step], axis=1)
+    length = np.linalg.norm(gradient, axis=1, keepdims=True)
+    inward = -gradient / np.where(length > 0.0, length, 1.0)
+    # three distances deep, how far is what ends the tool beyond: another side, or this one again
+    deep = x + (value + 3.0 * distance)[:, None] * inward
+    beyond = side(deep)
+    for f in sides:
+        nearer = f(deep)
+        beyond = np.where(nearer > f(x) + 1e-3 * distance, np.maximum(nearer, beyond), beyond)
+    most = np.clip(0.5 * (3.0 * distance - beyond), 0.0, 3.0 * distance)
+    return value, inward, np.minimum(distance, most / 1.5), most
 
 
 def _cylinder(occ, spec: dict, middle, reach: float) -> int | None:
@@ -306,36 +324,40 @@ def _half_space(occ, point, normal, reach: float) -> int:
     return tag
 
 
-def _scaled(shape, scale: float):
-    """The shape of a zone once its lengths are multiplied by a ``scale``."""
+def _placed(shape, scale: float, shift):
+    """The shape of a zone once its lengths are multiplied by a ``scale``, then its points moved by
+    a ``shift``."""
     if isinstance(shape, dict):
-        return {k: v if v is None or k in ("axis", "normal") else _scaled(v, scale)
-                for k, v in shape.items()}  # fmt: skip
-    if isinstance(shape, (list, tuple, np.ndarray)):
-        return [_scaled(v, scale) for v in shape]
+        return {k: v if v is None or k in ("axis", "normal") else
+                np.add(scale * np.asarray(v, dtype=float), shift) if k in ("box", "center", "point")
+                else _placed(v, scale, shift) for k, v in shape.items()}  # fmt: skip
     return scale * float(shape)
 
 
-def _tools(session, zone, middle, reach: float, unit: str) -> list[tuple[int, int]]:
+def _tools(session, zone, middle, reach: float, unit: str, shift) -> list[tuple[int, int]]:
     """The solids of a zone in the model of a ``session`` of gmsh, those without an end as far as
-    ``reach`` from the ``middle`` of the part (in millimetres, the zone in a ``unit``)."""
+    ``reach`` from the ``middle`` of the part (in millimetres, the zone in a ``unit``), all moved by
+    ``shift``."""
     from morphogen.io.cad import UNITS, _import, unit_name
     from morphogen.structures.conditions import _direction
 
-    occ = session.gmsh.model.occ
-    shape = zone.shape if zone.drawn else _scaled(zone.shape, UNITS[unit])
+    occ, middle = session.gmsh.model.occ, middle + shift
+    shape = zone.shape if zone.drawn else _placed(zone.shape, UNITS[unit], shift)
     if "cylinder" in shape:
         tag = _cylinder(occ, shape["cylinder"], middle, reach)
         return [] if tag is None else [(3, tag)]
     if "box" in shape:
-        low, high = np.asarray(shape["box"], dtype=float)
+        low, high = shape["box"]
         return [(3, occ.addBox(*low, *(high - low)))]
     if "sphere" in shape:
-        spec = shape["sphere"]
-        return [(3, occ.addSphere(*(float(v) for v in spec["center"]), float(spec["radius"])))]
+        # in two halves: a STEP file may give a whole sphere that the box cuts back inside out
+        centre, radius = shape["sphere"]["center"], shape["sphere"]["radius"]
+        halves = [(3, occ.addSphere(*centre, radius, angle3=np.pi)) for _ in range(2)]
+        occ.rotate(halves[1:], *centre, 0.0, 0.0, 1.0, np.pi)
+        return halves
     if "beyond" in shape:
         normal = np.asarray(_direction(shape["beyond"]["normal"], "beyond"))
-        above = float((middle - np.asarray(shape["beyond"]["point"], dtype=float)) @ normal)
+        above = float((middle - shape["beyond"]["point"]) @ normal)
         point = middle - np.clip(above, -reach, reach) * normal
         return [(3, _half_space(occ, point, normal, reach))]
     path = shape.get("file") or shape.get("outside")
@@ -343,6 +365,7 @@ def _tools(session, zone, middle, reach: float, unit: str) -> list[tuple[int, in
         raise ValueError(f"zone {zone.name}: a CAD file read in {unit}, the unit of the design, to "
                          "cut it")  # fmt: skip
     found = [t for t in _import(session, Path(path), "MM") if t[0] == 3]
+    occ.translate(found, *shift)
     if "file" in shape:
         return found
     every = [(3, occ.addBox(*(middle - reach), *(2.0 * reach * np.ones(3))))]
@@ -355,6 +378,14 @@ def _triangles(part, mesher: str) -> float:
     from morphogen.mesh.conforming import has_mmg
 
     return (1.5 if mesher != "stuffing" and has_mmg() else 1.0) * part.edges[0]
+
+
+def _near(low, high) -> np.ndarray:
+    """What takes a box, from its corner ``low`` to its corner ``high``, near the origin when it is
+    far from it (``FAR``)."""
+    middle = 0.5 * (low + high)
+    far = np.abs(middle).max() > FAR * np.linalg.norm(high - low)
+    return -middle if far else np.zeros(3)
 
 
 def _cut_body(session, body: DesignBody, joined, shift, *, size, skin, fillet: float,
@@ -381,6 +412,7 @@ def _cut_body(session, body: DesignBody, joined, shift, *, size, skin, fillet: f
     tools += [[body._sampled(f) if z.drawn else f for f in z.sides().values()]
               for z in [*part.zones[blank.first :], *joined]]  # fmt: skip
     scale = UNITS[unit]  # to the millimetres of the kernel
+    place, shift = shift, _near(scale * low, scale * high)  # (where it is cut)
     vertices = scale * _cleared(surface.vertices, tools, CLEAR * edge) + shift
     middle, reach = scale * middle, scale * reach
     with tempfile.TemporaryDirectory() as folder:
@@ -388,9 +420,7 @@ def _cut_body(session, body: DesignBody, joined, shift, *, size, skin, fillet: f
         solids = [t for t in _import(session, rough, "MM") if t[0] == 3]
     span, cutters = [vertices.min(axis=0), vertices.max(axis=0)], []
     for zone in part.zones[blank.first :]:
-        tools = _tools(session, zone, middle, reach, unit)
-        if tools and np.any(shift):
-            occ.translate(tools, *shift)
+        tools = _tools(session, zone, middle, reach, unit, shift)
         if zone.material and tools:
             if cutters:
                 solids, cutters = _boolean(occ.cut, solids, cutters), []
@@ -404,8 +434,11 @@ def _cut_body(session, body: DesignBody, joined, shift, *, size, skin, fillet: f
         if (side * (np.array(span)[:, a] - scale * at - shift[a])).max() > 1e-6 * reach:
             point = np.where(np.arange(3) == a, scale * at, middle) + shift
             beyond.append((3, _half_space(occ, point, side * np.eye(3)[a], reach)))
-    cutters = beyond + cutters
-    return _boolean(occ.cut, solids, cutters) if cutters else solids
+    if cutters := beyond + cutters:
+        solids = _boolean(occ.cut, solids, cutters)
+    if np.any(place != shift):
+        occ.translate(solids, *(place - shift))
+    return solids
 
 
 def _boolean(operation, solids, tools) -> list:
@@ -462,15 +495,17 @@ def _borne(part, layout) -> np.ndarray:
 def _stands(model, solid, scale: float, shift, part, voxels, low, high) -> bool:
     """Whether the supports of a part hold a ``solid`` of the model, which its ``scale`` and then
     its ``shift`` leave in the box from ``low`` to ``high`` before this shift, by the centres of the
-    ``voxels`` at these supports that it holds, in their order."""
+    ``voxels`` at these supports that it holds, in their order: once it has 1, 2, 4, 8... of them,
+    and all."""
     centres = scale * part.centres()[tuple(voxels.T)]
-    inside = np.zeros(part.shape, dtype=np.int64)
+    inside, found = np.zeros(part.shape, dtype=np.int64), 0
     for k in np.flatnonzero(np.all((centres > low) & (centres < high), axis=1)):
         if model.isInside(*solid, (centres[k] + shift).tolist()):
             inside[tuple(voxels[k])] = 1
-            if part._firm(inside, 1)[1]:
+            found += 1
+            if found & (found - 1) == 0 and part._firm(inside, 1)[1]:
                 return True
-    return False
+    return found > 0 and bool(part._firm(inside, 1)[1])
 
 
 def write_design(design, path, *, size: float | None = None, skin: float | None = None,
@@ -507,14 +542,11 @@ def write_design(design, path, *, size: float | None = None, skin: float | None 
         scale = UNITS[unit]
         low = scale * np.min([b.part.origin for b in bodies], axis=0)
         high = scale * np.max([np.add(b.part.origin, b.part.size) for b in bodies], axis=0)
-        middle, reach = 0.5 * (low + high), float(np.linalg.norm(high - low))
-        shift = -middle if np.abs(middle).max() > FAR * reach else np.zeros(3)
+        middle, reach, shift = 0.5 * (low + high), np.linalg.norm(high - low), _near(low, high)
         solids = [t for b in bodies for t in _cut_body(session, b, joined, shift, **options)]
-        links = [t for zone in joined for t in _tools(session, zone, middle, reach, unit)]
+        links = [t for zone in joined for t in _tools(session, zone, middle, reach, unit, shift)]
         room = scale**3 * sum(np.prod(b.part.size) for b in bodies)
         room += sum(occ.getMass(*t) for t in links)
-        if links and shift.any():
-            occ.translate(links, *shift)
         if others := (solids[1:] if len(bodies) > 1 else []) + links:
             solids = _boolean(occ.fuse, [t for t in solids if t not in others], others)
         if not solids:
@@ -523,7 +555,7 @@ def write_design(design, path, *, size: float | None = None, skin: float | None 
         if (volume := sum(occ.getMass(*t) for t in solids)) > (1.0 + 1e-6) * room:
             raise ValueError(f"the CAD kernel failed: solids of {volume:.4g} mm³ for a design in "
                              f"{room:.4g} mm³; another size of triangles may pass")  # fmt: skip
-        if shift.any():
+        if np.any(shift):
             occ.translate(solids, *-shift)
         _write_shapes(session, path, only=solids)
     if path.suffix.lower() in (".step", ".stp"):
