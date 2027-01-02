@@ -465,7 +465,8 @@ class CellOptimization:
         elif objective == "shear_modulus":
             self.cases = self.shear
         elif objective == "target":
-            self.cases = [i for i in range(6) if np.any(np.isfinite(self.target[i]))]
+            given = np.isfinite(self.target)  # an entry may be given on one side of the diagonal
+            self.cases = np.flatnonzero(given.any(axis=0) | given.any(axis=1)).tolist()
         else:
             self.cases = self.normal
         self._scale = self._reference_scale()
@@ -693,7 +694,7 @@ class CellOptimization:
                 value += diff * diff * weight[i, j]
                 grad += 2.0 * diff * weight[i, j] * cell.derivative(energies, i, j)
         constraints = []  # the largest conductivities: k_ii / M_i - 1 <= 0
-        for i in self.cases:
+        for i in self.cases if self.physics == "thermal" else ():
             if np.isfinite(self.ceiling[i]):
                 m = float(self.ceiling[i])
                 constraints.append((tensor[i, i] / m - 1.0, cell.derivative(energies, i, i) / m))
