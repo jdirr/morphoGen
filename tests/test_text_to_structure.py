@@ -390,6 +390,22 @@ def test_problems_that_are_none(tmp_path):
         t2s.read_problem(path)
 
 
+@pytest.mark.parametrize("factor", [2, None, "left out", 0, -1, float("nan"), "two", True, [2]])
+def test_the_safety_factor_of_a_problem(tmp_path, caplog, factor):
+    """A factor that is not given is 1, and told; one that is none is refused."""
+    path = problem_of(tmp_path, safety_factor=factor) / "problem.json"
+    if factor == "left out":
+        data = json.loads(path.read_text())
+        del data["design_constraints"]["safety_factor"]
+        path.write_text(json.dumps(data))
+    if factor in (2, None, "left out"):
+        assert t2s.read_problem(path).allowed_stress == (138.0 if factor == 2 else 276.0)
+        assert ("no safety_factor" in caplog.text) == (factor != 2)
+    else:
+        with pytest.raises(ValueError, match="safety_factor: a number"):
+            t2s.read_problem(path)
+
+
 def test_the_table_of_bolts():
     """The numbered sizes follow 0.060 + 0.013 n inches; holes and heads grow with the bolts."""
     for size, (nominal, normal, loose, head) in BOLTS.items():

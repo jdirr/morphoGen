@@ -80,6 +80,9 @@ class Fastener:
     def __post_init__(self):
         if self.size not in BOLTS:
             raise ValueError(f"{self.name}: a bolt of size {', '.join(BOLTS)}, not {self.size!r}")
+        if self.hole is None:
+            raise ValueError(f"{self.name}: no clearance hole is known for a bolt of size "
+                             f"{self.size}")  # fmt: skip
         direction = np.asarray(self.direction, dtype=float)
         length = float(np.linalg.norm(direction))
         if not length > 0.0:

@@ -201,6 +201,9 @@ def test_bolts_that_are_none():
         Fastener("A", [0, 0, 0], [0, 0, 1], True, "M7")
     with pytest.raises(ValueError, match="a nonzero vector"):
         Fastener("A", [0, 0, 0], [0, 0, 0], True, "M4")
+    assert Fastener("A", [0, 0, 0], [0, 0, 1], True, "#12").hole == pytest.approx(5.4864)
+    with pytest.raises(ValueError, match="no clearance hole is known for a bolt of size #12"):
+        Fastener("A", [0, 0, 0], [0, 0, 1], False, "#12")
 
 
 def test_the_buckling_of_the_body_of_a_design():

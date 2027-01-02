@@ -55,11 +55,14 @@ is at their mercy.
 from __future__ import annotations
 
 import json
+import logging
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+
+log = logging.getLogger("morphogen")
 
 #: The acceleration of gravity of the challenge (mm/s²)
 GRAVITY = 9806.65
@@ -170,8 +173,6 @@ def _fastener(spec: dict):
         raise ValueError(f"{name}: a bolt of size {', '.join(BOLTS)}, not {size!r}")
     if spec.get("mount_type") not in ("threaded", "clearance"):
         raise ValueError(f"{name}: mount_type threaded or clearance")
-    if spec["mount_type"] == "clearance" and BOLTS[size][1] is None:
-        raise ValueError(f"{name}: no clearance hole is known for a bolt of size {size}")
     return Fastener(name, _vector(spec.get("location (mm)"), f"{name}: location (mm)"),
                     direction / length, spec["mount_type"] == "threaded", size)  # fmt: skip
 
@@ -211,8 +212,17 @@ def read_problem(path) -> BracketProblem:
         raise ValueError(f"{path}: bolts that fix the bracket, and a component that it carries")
 
     def limit(key):
-        return None if limits.get(key) is None else float(limits[key])
+        value = limits.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float, type(None))):
+            raise ValueError(f"{path}: {key}: a number, not {value!r}")
+        return None if value is None else float(value)
 
+    safety = limit("safety_factor")
+    if safety is None:
+        log.warning("%s: no safety_factor: 1, the stresses up to the yield strength", path)
+        safety = 1.0
+    if not 0.0 < safety < np.inf:
+        raise ValueError(f"{path}: safety_factor: a number above zero, not {safety:g}")
     return BracketProblem(
         id=str(data.get("bracket_id", path.parent.name)),
         version=str(data.get("schema_version", "")),
@@ -220,7 +230,7 @@ def read_problem(path) -> BracketProblem:
         components=components,
         material=material,
         factors=factors,
-        safety=float(limits.get("safety_factor", 1.0)),
+        safety=safety,
         min_frequency=limit("min_natural_frequency (Hz)"),
         max_mass=limit("max_mass (kg)"),
         objective=str(data.get("optimization_criteria", "")),
