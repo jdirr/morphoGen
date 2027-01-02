@@ -60,6 +60,27 @@ def test_volume_of_the_walls(kind):
     assert 0.01 < gaps[0] < 0.03 and gaps[1] == pytest.approx(0.5 * gaps[0], abs=0.006)
 
 
+@pytest.mark.parametrize("kind", ["extruded", "folded", "crossed", "sandwich"])
+def test_shells_lie_in_the_middle_of_the_walls(kind):
+    """0.45 thicknesses away from the middle of a shell, on both sides, is in the solid; 0.6 is
+    not, but near a junction."""
+    lattice = _lattice()
+    if kind == "sandwich":
+        micro = _sandwich()
+    else:
+        model = {"extruded": lattice, "folded": FoldedLattice(model=lattice, length=6.0),
+                 "crossed": CrossedLattice(model=lattice, width=4.0)}[kind]  # fmt: skip
+        micro = model.generate(model.cell_domain(1), seed=0)
+    mesh = shell_mesh(micro, 1.0)
+    middle = mesh.nodes[mesh.elements].mean(axis=1)
+    lower, upper = micro.domain.lower, micro.domain.upper
+    picked = (mesh.phase == 1) & np.all((middle > lower) & (middle < upper), axis=1)
+    step = mesh.thickness[picked, None] * mesh.normals()[picked]
+    for side in (1.0, -1.0):
+        near, far = (np.clip(middle[picked] + side * k * step, lower, upper) for k in (0.45, 0.6))
+        assert micro.contains(near).all() and micro.contains(far).mean() < 0.03
+
+
 def test_walls_meet_on_their_nodes():
     """The walls share the nodes of their junctions: an edge of one element alone lies on the box
     (for a folded lattice, on the sides of the lattice before the folds)."""
