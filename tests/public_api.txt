@@ -11564,6 +11564,8 @@ morphogen.printing: FaceRelief
 morphogen.printing: Finding
 morphogen.printing: LinedWalls
 morphogen.printing: Lining
+morphogen.printing: MotionLimits
+morphogen.printing: PrintTime
 morphogen.printing: Printability
 morphogen.printing: Process
 morphogen.printing: Toolpath
@@ -11582,6 +11584,7 @@ morphogen.printing: literature
 morphogen.printing: load_processes
 morphogen.printing: make_printable
 morphogen.printing: part_surface
+morphogen.printing: print_time
 morphogen.printing: printability
 morphogen.printing: printed_solid
 morphogen.printing: process_kind
@@ -11665,6 +11668,15 @@ morphogen.printing.processes.list_processes()
 morphogen.printing.processes.load_processes(path=None)
 morphogen.printing.processes.resolve_process(process, unit='m', **limits)
 morphogen.printing.processes.sources()
+morphogen.printing.times.AXES
+morphogen.printing.times.KINDS
+morphogen.printing.times.MotionLimits(speed=(300.0, 300.0, 5.0, 25.0), acceleration=(3000.0, 3000.0, 100.0, 10000.0), printing=3000.0, travel=3000.0, retraction=3000.0, jerk=(10.0, 10.0, 0.3, 5.0), deviation=None)
+morphogen.printing.times.PrintTime(printing, travel, filament, dwell, steady, heights, layers, length, travelled, pushed, limits, uncounted=<factory>)
+morphogen.printing.times.PrintTime.total
+morphogen.printing.times.PrintTime.values(self)
+morphogen.printing.times.UNCOUNTED
+morphogen.printing.times.WAITS
+morphogen.printing.times.print_time(source, limits=None, *, tolerance=0.001, **options)
 morphogen.printing.toolpaths.BEAD_SAMPLES
 morphogen.printing.toolpaths.HATCH_OF_SPOT
 morphogen.printing.toolpaths.INFILL_ROTATION

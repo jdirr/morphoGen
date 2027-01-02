@@ -460,6 +460,32 @@ path.write("bcc_fan.gcode", speed=1000, power=255, on="M106 S{power}", off="M107
 back = mg.io.read_gcode("bcc_toolpath.gcode")  # back["layers"][0]["paths"]...
 ```
 
+The time of the print follows from the same moves (`print_time`, [theory notes](theory.md) §499):
+the speeds asked for, and the accelerations, the corners, the travels and the retractions that keep
+the nozzle from them. It takes a toolpath, with the options of its G-code, or a file of G-code of any
+program, whose commands give the limits of the machine; for a toolpath, give them
+(`MotionLimits`; by default those that the Marlin firmware is delivered with).
+
+```python
+limits = mg.printing.MotionLimits(
+    acceleration=(4000, 4000, 200, 2500),
+    printing=1000,
+    travel=4000,
+    retraction=2500,
+    jerk=(8, 8, 2, 10),
+)
+time = mg.printing.print_time(
+    path, limits, speed=35, travel_speed=120, retract=0.7, retract_speed=35
+)  # path: the toolpath of a part in beads
+print(time)  # 34 min 51 s (75% printing), 40 layers
+time.layers.min()  # the shortest layer, s: too short, it is still soft
+80.0 * time.total  # J, for a printer that draws 80 W
+mg.printing.print_time("part.gcode")  # within 1.1 % of the slicer's time on three files
+```
+
+The heating and the homing are not in it (`time.uncounted` names the commands met), nor the walls
+that the toolpath leaves out because they are thinner than its beads.
+
 A wall deposited in one move that climbs without a stop, a spiral, has as many heights as
 points: `read_gcode` cuts it into its turns, one per layer, whatever its section, and keeps
 the heights of its points (`spiral_turns`). `mg.io.read_automationml` reads the toolpaths that

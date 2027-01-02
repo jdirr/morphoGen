@@ -32,6 +32,9 @@ toolpaths of parts; with them, the checks of printability and the fixes of
 * :mod:`~morphogen.printing.beads`: the solid that the beads of a toolpath or of a file of
   G-code leave, with the gaps between them (:func:`printed_solid`), whose porosity and
   stiffness are then those of any microstructure;
+* :mod:`~morphogen.printing.times`: the time that a printer takes to follow a toolpath or a
+  file of G-code, its accelerations, corners, travels and retractions counted
+  (:func:`print_time`, within the limits of a :class:`MotionLimits`);
 * :mod:`~morphogen.printing.asbuilt`: parts of any shape as powder bed fusion builds them,
   their surfaces moved by their slope (:func:`as_built_part`), and the sections of channels
   as built (:func:`as_built_channel`) or to draw for a round one
@@ -90,6 +93,7 @@ from morphogen.printing.processes import (
     resolve_process,
     sources,
 )
+from morphogen.printing.times import MotionLimits, PrintTime, print_time
 from morphogen.printing.toolpaths import Toolpath, ToolpathLayer, process_kind, toolpath
 
 __all__ = [
@@ -104,6 +108,8 @@ __all__ = [
     "Finding",
     "LinedWalls",
     "Lining",
+    "MotionLimits",
+    "PrintTime",
     "Printability",
     "Process",
     "Toolpath",
@@ -122,6 +128,7 @@ __all__ = [
     "load_processes",
     "make_printable",
     "part_surface",
+    "print_time",
     "printability",
     "printed_solid",
     "process_kind",

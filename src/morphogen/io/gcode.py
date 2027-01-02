@@ -431,6 +431,25 @@ def _words(line: str) -> list[tuple[str, float]]:
     return [(m.group(1), float(m.group(2))) for m in _WORD.finditer(line)]
 
 
+def _centre(start, end, params: Mapping, clockwise: bool, scale: float) -> np.ndarray:
+    """The centre of an arc of the plane XY, in millimetres: by ``I`` and ``J`` from its start,
+    or by its radius ``R`` (the smaller of the two arcs, the larger for a negative radius), in
+    units of ``scale`` mm."""
+    if "I" in params or "J" in params:
+        return start + scale * np.array([params.get("I", 0.0), params.get("J", 0.0)])
+    if "R" not in params:
+        raise ValueError("an arc without I, J or R")
+    chord = end - start
+    d, r = math.hypot(*chord), params["R"] * scale
+    if d == 0 or abs(r) < d / 2 * (1 - 1e-9):
+        raise ValueError(
+            f"the radius {r} of an arc is less than half the distance between its ends"
+        )
+    h = math.sqrt(max(r * r - d * d / 4, 0.0))
+    side = (-1.0 if clockwise else 1.0) * (1.0 if r > 0 else -1.0)
+    return 0.5 * (start + end) + side * h * np.array([-chord[1], chord[0]]) / d
+
+
 def _arc(start, end, centre, clockwise: bool, tolerance: float) -> np.ndarray:
     """The points of an arc of the plane after its start, the last at its end: chords
     within ``tolerance`` of the arc (a spiral when its two radii differ), a whole turn when
@@ -643,24 +662,10 @@ def read_gcode(path, *, on: str = ON, off: str = OFF, tolerance: float = CHORD) 
             target[3] = v if absolute_e else pos[3] + v
         pushed = target[3] - pos[3]
         if motion in (2, 3):
-            if "I" in params or "J" in params:
-                centre = pos[:2] + scale * np.array([params.get("I", 0.0), params.get("J", 0.0)])
-            elif "R" in params:
-                chord = target[:2] - pos[:2]
-                d = math.hypot(*chord)
-                r = params["R"] * scale
-                if d == 0 or abs(r) < d / 2 * (1 - 1e-9):
-                    raise ValueError(
-                        f"{path}: line {number}: the radius {r} of an arc is less than half "
-                        "the distance between its ends"
-                    )
-                h = math.sqrt(max(r * r - d * d / 4, 0.0))
-                side = (1.0 if motion == 3 else -1.0) * (1.0 if r > 0 else -1.0)
-                centre = (
-                    0.5 * (pos[:2] + target[:2]) + side * h * np.array([-chord[1], chord[0]]) / d
-                )
-            else:
-                raise ValueError(f"{path}: line {number}: an arc without I, J or R")
+            try:
+                centre = _centre(pos[:2], target[:2], params, motion == 2, scale)
+            except ValueError as error:
+                raise ValueError(f"{path}: line {number}: {error}") from None
             points = _arc(pos[:2], target[:2], centre, motion == 2, tolerance)
             in_plane = True
         else:
