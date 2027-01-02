@@ -815,8 +815,8 @@ outputs:
 
 A section `bracket` stands for the part of a problem of NASA's challenge
 ([interop.md](interop.md)): `problem` (its file), `voxel`, and optionally `margin`, `lower`,
-`upper`, `depth`, `wall` and `loads`. `limits: {stress: allowed}` then stands for the yield stress
-of the problem over its safety factor.
+`upper`, `depth`, `wall` and `loads` ([bolted parts](design.md#parts-held-and-loaded-by-bolts)).
+`limits: {stress: allowed}` then stands for the yield stress of the problem over its safety factor.
 
 Results: `solid_part_design.json` (settings, mass, compliances, frequencies, bound, the body solved
 again, the rounds of its `shaping`), `history.csv`, the images, `<name>.stl` or `.step`, and

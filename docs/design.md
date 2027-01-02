@@ -517,9 +517,13 @@ Four habits spare surprises:
 ### Parts held and loaded by bolts
 
 `bolted_part` makes the part to design from its bolts: those that hold it, and those on which it
-carries something. It draws the boss of each bolt, its bore and the way of its head, and keeps the
-part on its own side of the planes on which it is mounted. The sizes are the metric ones from M2 on
-and the numbered inch ones:
+carries something. It draws the boss of each bolt, its bore and the way of its head, in a box that
+goes 10 mm (`margin`) past the axes and the ends of the bosses, and keeps the part on its own side of
+the planes on which it is mounted. When these planes are not at one height, or when `lower` or `upper`
+goes past one, the box passes them: behind the plane of each bolt, only the place around its axis is
+then kept free (within 1.5 times `margin`, or 0.6 of the way to the axes of the bosses that stand
+there), and `zones` or `obstacles` give the true shape of what the part is mounted on. The sizes are
+the metric ones from M2 on and the numbered inch ones:
 
 ```python
 from morphogen.optimization.solid_parts import Component, Fastener, bolted_part

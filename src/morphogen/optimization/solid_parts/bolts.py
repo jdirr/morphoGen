@@ -293,6 +293,49 @@ def _bore_loads(name: str, force, moment, middle, radius: float) -> list[dict]:
     return out
 
 
+def _box(bolts, lengths: dict, widths: dict, margin: float, lower, upper) -> tuple:
+    """The lowest and the highest corner of the box of a part, and the voids behind the planes of
+    its ``bolts``, whose bosses have the ``lengths`` and the radii ``widths``, by their names."""
+    steps = np.linspace(0.0, 1.0, 25)[:, None]
+    bosses = np.array([f.location + steps * lengths[f.name] * f.side for f in bolts])
+    radii = np.array([widths[f.name] for f in bolts])[:, None]
+    sides = np.sqrt(np.maximum(1.0 - np.array([f.side for f in bolts]) ** 2, 0.0))
+    around = np.maximum(margin, radii * sides)  # (a margin under the radius of a boss cuts none)
+    low = (bosses.min(axis=1) - around).min(axis=0)
+    high = (bosses.max(axis=1) + around).max(axis=0)
+    voids, crossed = [], []
+    others = np.array([g.location + 1e-2 * g.side for g in bolts])  # (each just inside the part)
+    for f in bolts:  # its plane ends the part, where no other bolt stands behind
+        axis = int(np.argmax(np.abs(f.side)))
+        if np.any((others - f.location) @ f.side < -1e-3):
+            crossed.append(f)
+        elif abs(f.side[axis]) < 1.0 - 1e-9:
+            voids.append({"type": "void", "beyond": {"point": f.location.tolist(),
+                                                     "normal": (-f.side).tolist()}})  # fmt: skip
+        else:
+            crossed.append(f)  # (by a corner given by hand)
+            if f.side[axis] > 0:
+                low[axis] = max(low[axis], f.location[axis])
+            else:
+                high[axis] = min(high[axis], f.location[axis])
+    for name, given, corner in (("lower", lower, low), ("upper", upper, high)):
+        if given is not None:
+            if len(given) != 3:
+                raise ValueError(f"{name}: x, y and z (mm), None for those left to the bolts")
+            corner[:] = [c if v is None else float(v) for v, c in zip(given, corner, strict=True)]
+    for f in crossed:  # past the sides of the box, and clear of the bosses that stand there
+        if np.minimum(f.side * low, f.side * high).sum() > f.location @ f.side - 1e-3:
+            continue
+        along = (bosses - f.location) @ f.side
+        away = np.linalg.norm(bosses - f.location - along[..., None] * f.side, axis=-1)
+        away = np.minimum(0.6 * away, away - radii)
+        radius = min([1.5 * margin, *away[along < -1e-3]])
+        voids.append({"type": "void", "name": f"behind {f.name}",
+                      "cylinder": {"center": f.location.tolist(), "axis": f.side.tolist(),
+                                   "radius": max(radius, widths[f.name]), "to": 0.0}})  # fmt: skip
+    return low, high, voids
+
+
 def bolted_part(
     fixed,
     components,
@@ -314,21 +357,26 @@ def bolted_part(
 ):
     """The part to design that the bolts ``fixed`` hold and that carries the ``components``
     (:class:`~morphogen.optimization.solid_parts.part.SolidPart`, in MPa, mm and t/mm³): a box of
-    voxels of about ``voxel``, that holds the bolts with a ``margin`` around them, up to the planes
-    on which they are mounted (or from the corner ``lower`` to ``upper``, None for the axes left to
-    it). ``material``: its ``young``, ``poisson`` and ``density``; ``cases``: the accelerations of
-    the load cases by their names, that act on the part and on what it carries (None without loads,
-    for its frequencies alone); ``obstacles``: a CAD file of the volumes to keep out of.
+    voxels of about ``voxel``, that goes a ``margin`` past the axes and the ends of their bosses, up
+    to the planes on which they are mounted (or from the corner ``lower`` to ``upper``, None for the
+    axes left to it). ``material``: its ``young``, ``poisson`` and ``density``; ``cases``: the
+    accelerations of the load cases by their names, that act on the part and on what it carries
+    (None without loads, for its frequencies alone); ``obstacles``: a CAD file of the volumes to
+    keep out of.
 
     Each bolt has its boss, always solid, of the radius of its head plus ``wall``, over a length
     ``depth`` from its location (a number, or a mapping of the names of the bolts; by default 3
     nominal diameters), and its bore, never solid; the way of the heads and of their tools beyond
     the bosses of the bolts that pass through, the ``obstacles`` and what lies behind the planes of
-    the bolts are not to design either; ``zones`` adds others. The bores of the bolts ``fixed`` are
-    held, and each component is a mass on its own bolts. ``thread_wall``: the least thickness around
-    a threaded bore, in the place of the width of its head; ``runout``: how much deeper than its
-    boss its bore goes, for the end of the tap. ``fillet``: the radius of the one left around the
-    seat of each head, by a way wider by as much, whose edge is round.
+    the bolts are not to design either; ``zones`` adds others. Where other bolts stand behind the
+    plane of one (on a step, or on a wall beside it), or a corner given by hand passes it, the box
+    goes on, and only the place around this bolt is kept free behind its plane: within one and a
+    half times ``margin`` of its axis, or 0.6 of the way to the axes of the bosses that stand there,
+    clear of these bosses. A part without a voxel of a boss is refused. The bores of the bolts
+    ``fixed`` are held, and each component is a mass on its own bolts. ``thread_wall``: the least
+    thickness around a threaded bore, in the place of the width of its head; ``runout``: how much
+    deeper than its boss its bore goes, for the end of the tap. ``fillet``: the radius of the one
+    left around the seat of each head, by a way wider by as much, whose edge is round.
 
     ``only``, the names of some of the bolts: the piece of the part that joins these alone, such as
     a tab between a screw and a bore of the component beside it. Its loads are the forces that its
@@ -336,7 +384,7 @@ def bolted_part(
     moments, and it carries no mass: a limit on its frequency would mean nothing."""
     from morphogen.optimization.solid_parts.part import SolidPart
 
-    fixed, components = tuple(fixed), tuple(components)
+    fixed, components, zones = tuple(fixed), tuple(components), tuple(zones)
     bolts = fixed + tuple(f for c in components for f in c.fasteners)
     if isinstance(depth, dict) and (unknown := sorted(set(depth) - {f.name for f in bolts})):
         raise ValueError(f"depth: no bolt named {', '.join(unknown)}")
@@ -349,22 +397,12 @@ def bolted_part(
         bolts = [f for f in bolts if f.name in only]
         if not any(f in fixed for f in bolts) or all(f in fixed for f in bolts):
             raise ValueError("only: a bolt that fixes the part and one of a component at least")
-    places = np.array([f.location for f in bolts])
-    low, high = places.min(axis=0) - margin, places.max(axis=0) + margin
-    planes = []
-    for f in bolts:  # the part is on one side of the plane on which each is mounted
-        axis = int(np.argmax(np.abs(f.side)))
-        if abs(f.side[axis]) < 1.0 - 1e-9:
-            planes.append({"type": "void", "beyond": {"point": f.location.tolist(),
-                                                      "normal": (-f.side).tolist()}})  # fmt: skip
-        elif f.side[axis] > 0:
-            low[axis] = max(low[axis], f.location[axis])
-        else:
-            high[axis] = min(high[axis], f.location[axis])
-    for given, corner in ((lower, low), (upper, high)):
-        if given is not None:
-            for a, value in enumerate(given):
-                corner[a] = corner[a] if value is None else float(value)
+    widths = {}  # (the largest heads of these screws are 1.5 diameters wide)
+    for f in bolts:
+        widths[f.name] = 0.5 * (f.head or 1.5 * f.nominal) + wall
+        if f.threaded and thread_wall is not None:
+            widths[f.name] = 0.5 * f.hole + thread_wall
+    low, high, planes = _box(bolts, long_of, widths, margin, lower, upper)
     if not np.all(high - low > 0):
         raise ValueError(f"the planes of the bolts leave no box from {low.tolist()} to "
                          f"{high.tolist()} (mm): give its corners, lower and upper")  # fmt: skip
@@ -372,11 +410,8 @@ def bolted_part(
     solid, void = [], []
     for f in bolts:
         long = long_of[f.name]
-        # (the largest heads of these screws are 1.5 diameters wide)
         axis = {"center": f.location.tolist(), "axis": f.side.tolist()}
-        wide = {**axis, "radius": 0.5 * (f.head or 1.5 * f.nominal) + wall}
-        if f.threaded and thread_wall is not None:
-            wide["radius"] = 0.5 * f.hole + thread_wall
+        wide = {**axis, "radius": widths[f.name]}
         solid.append({"type": "solid", "name": f"boss {f.name}",
                       "cylinder": {**wide, "from": 0.0, "to": long}})  # fmt: skip
         if not f.threaded:
@@ -406,10 +441,17 @@ def bolted_part(
                 acting[name] += _bore_loads(k, *loads[k], holes[k])
     size = high - low
     shape = np.maximum(np.round(size / float(voxel)), 1).astype(int)
-    return SolidPart(size, shape, conditions, young=material["young"],
+    part = SolidPart(size, shape, conditions, young=material["young"],
                      poisson=material["poisson"], density=material["density"] * 1e-12,
                      cases=acting or None, zones=[*zones, *solid, *planes, *void],
                      origin=low)  # fmt: skip
+    lost = [f.name for k, f in enumerate(bolts, len(zones))
+            if not np.any(part.solid & (part.zone == k))]  # fmt: skip
+    if lost:
+        raise ValueError(f"the part holds nothing of the boss of {', '.join(lost)}: its corners "
+                         "(lower, upper), the obstacles or the place behind another bolt cut it "
+                         "off, or the voxels are too large")  # fmt: skip
+    return part
 
 
 __all__ = [

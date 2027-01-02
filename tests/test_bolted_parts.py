@@ -114,6 +114,88 @@ def test_the_pieces_of_a_part_bear_the_moments_of_their_bolts(places):
     assert (np.linalg.norm(missed) > weight) == (len({x for x, _ in places}) == 1)
 
 
+def assert_bosses_and_planes(part, bolts, lengths, near):
+    """Points on the grid of the voxels carried on past the box of a ``part``: all those of the
+    bosses of its ``bolts`` are solid, and none of those ``near`` the axis of a bolt, behind its
+    plane, is in the part."""
+    axes = [o + (np.arange(-n, 2 * n) + 0.5) * h
+            for o, n, h in zip(part.origin, part.shape, part.spacing, strict=True)]  # fmt: skip
+    x = np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1)
+    solid, inside = np.zeros(x.shape[:3], dtype=bool), np.zeros(x.shape[:3], dtype=bool)
+    box = tuple(slice(n, 2 * n) for n in part.shape)
+    solid[box], inside[box] = part.solid, part.inside
+    for f, length in zip(bolts, lengths, strict=True):
+        along = (x - f.location) @ f.side
+        away = np.linalg.norm(x - f.location - along[..., None] * f.side, axis=-1)
+        boss = (along > 1e-9) & (along < length - 1e-9)
+        boss &= (away > 0.5 * f.hole) & (away < 0.5 * (f.head or 1.5 * f.nominal) + 0.4)
+        assert boss.sum() > 50 and solid[boss].all(), f.name
+        behind = (along < -1e-9) & (away < near)
+        assert behind.any() == (near > 0) and not inside[behind].any(), f.name
+
+
+UP, ASIDE = (0, 0, 1), (1, 0, 0)
+
+
+@pytest.mark.parametrize("tilt", [0.0, 0.2])
+@pytest.mark.parametrize("size, held, facing, own", [
+    ("M4", [(0, 0, 0), (36, 0, 0)], UP, [(0, 20, 0), (36, 20, 0)]),
+    ("M8", [(0, 0, 0), (36, 0, 0)], UP, [(0, 24, 0), (36, 24, 0)]),
+    ("M4", [(0, 0, 0), (36, 0, 0)], UP, [(0, 20, 5), (36, 20, 5)]),
+    ("M4", [(0, 0, 0), (36, 0, 0)], UP, [(0, 20, 10), (36, 20, 10)]),
+    ("M4", [(0, 0, 0), (36, 0, 0)], UP, [(0, 20, 20), (36, 20, 20)]),
+    ("M8", [(0, 0, 0), (36, 0, 0)], UP, [(0, 13.8, 5), (36, 13.8, 5)]),
+    ("M4", [(0, 0, 4), (0, 36, 4)], ASIDE, [(24, 0, 12), (24, 36, 12)]),
+], ids=["flat", "flat M8", "step 5", "step 10", "step 20", "close on a step", "wall"])  # fmt: skip
+def test_the_box_of_a_part_holds_its_bosses_and_stops_behind_its_planes(
+    size, held, facing, own, tilt
+):
+    """Bolts on one plane, on two planes that face the same way, and on a wall beside a floor."""
+    turn = np.array([[np.cos(tilt), 0, np.sin(tilt)], [0, 1, 0], [-np.sin(tilt), 0, np.cos(tilt)]])
+    fixed = [Fastener(f"F{i}", turn @ x, -turn @ facing, False, size) for i, x in enumerate(held)]
+    own = [Fastener(f"L{i}", turn @ x, turn @ UP, True, size) for i, x in enumerate(own)]
+    part = bolted_part(fixed, [Component("box", 0.2, turn @ [20, 10, -9], own)], ALUMINIUM, None,
+                       1.5)  # fmt: skip
+    length = 3.0 * fixed[0].nominal  # the one by default
+    assert_bosses_and_planes(part, [*fixed, *own], 4 * [length], near=5.0)
+
+
+def test_a_component_between_a_floor_and_a_ledge():
+    """Its bolts look down, on a plane between those of the bolts that hold the part."""
+    held = [(0, 0, 0), (0, 30, 0), (60, 0, 20), (60, 30, 20)]
+    fixed = [Fastener(f"F{i}", x, UP, True, "M4") for i, x in enumerate(held)]
+    own = [Fastener(f"L{i}", [30, y, 15], [0, 0, -1], True, "M4") for i, y in enumerate((0, 30))]
+    part = bolted_part(fixed, [Component("box", 0.2, [30, 15, 25], own)], ALUMINIUM, None, 1.5)
+    assert_bosses_and_planes(part, [*fixed, *own], 6 * [12.0], near=5.0)
+
+
+def test_a_small_margin_cuts_no_boss_and_a_boss_that_is_lost_is_told():
+    fixed = [Fastener(f"F{i}", [x, 0, 0], UP, True, "M8") for i, x in enumerate((0, 40))]
+    own = [Fastener("L0", [20, 20, 0], UP, True, "M8")]
+    mass = [Component("box", 0.2, [20, 20, -9], own)]
+    part = bolted_part(fixed, mass, ALUMINIUM, None, 1.0, margin=3.0)
+    assert_bosses_and_planes(part, [*fixed, *own], 3 * [24.0], near=0.0)
+    assert np.allclose(part.size, [40 + 2 * 6.9, 20 + 2 * 6.9, 24 + 3.0])
+    above = [Component("box", 0.2, [0, 0, 20], [Fastener("L0", [0, 0, 30], UP, True, "M8")])]
+    with pytest.raises(ValueError, match="nothing of the boss of F0"):  # behind the plane of L0
+        bolted_part(fixed, above, ALUMINIUM, None, 1.0)
+
+
+def test_a_corner_of_the_box_past_the_plane_of_a_bolt():
+    """A component that stands on a plate of 8 mm, and a box raised to 20 mm for a rib: the place
+    of the component stays free."""
+    fixed = [Fastener(f"F{i}", [0, y, 0], [0, 0, 1], True, "M4") for i, y in enumerate((0, 30))]
+    own = [Fastener(f"L{i}", [36, y, 8], [0, 0, 1], False, "M4") for i, y in enumerate((0, 30))]
+    part = bolted_part(fixed, [Component("box", 0.2, [36, 15, 14], own)], ALUMINIUM, None, 1.0,
+                       depth=6.0, upper=(None, None, 20))  # fmt: skip
+    assert part.size[2] == 20.0 and part.inside[..., -1].any()
+    assert_bosses_and_planes(part, [*fixed, *own], 4 * [6.0], near=14.9)
+    for corner in ((0, 0, None, 20), (None, 20)):
+        with pytest.raises(ValueError, match="upper: x, y and z"):
+            bolted_part(fixed, [Component("box", 0.2, [36, 15, 14], own)], ALUMINIUM, None, 1.0,
+                        upper=corner)  # fmt: skip
+
+
 def test_bolts_that_are_none():
     with pytest.raises(ValueError, match="a bolt of size"):
         Fastener("A", [0, 0, 0], [0, 0, 1], True, "M7")
