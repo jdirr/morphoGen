@@ -485,11 +485,11 @@ part = SolidPart(
     ],
 )  # fmt: skip
 study = SolidPartOptimization(part, "frequency", limits={"volume_fraction": 0.3}, symmetry="y")
-design = study.run()  # 35 s
-print(design.frequencies[0], design.mass)  # 367 Hz, 27.7 g
+design = study.run()  # 50 s
+print(design.frequencies[0], design.mass)  # 370 Hz, 27.7 g
 design.certify(iterations=40)
-print(design.bound.value, design.distance)  # no design passes 430 Hz: this one is 15 % away
-print(design.body.check(size=3.0))  # its smooth body: 355 Hz
+print(design.bound.value, design.distance)  # no design passes 430 Hz: this one is 14 % away
+print(design.body.check(size=3.0))  # its smooth body: 383 Hz
 design.body.write("bracket.stl")
 ```
 
@@ -624,7 +624,7 @@ study = ArchitectedOptimization(
     part, "frequency", limits={"volume_fraction": 0.3}, architecture="walls", symmetry="y"
 )
 first = study.run()  # densities, shares and frames
-print(first.frequencies[0])  # 418 Hz, where the solid design has 367 Hz and the bound is 430 Hz
+print(first.frequencies[0])  # 418 Hz, where the solid design has 370 Hz and the bound is 430 Hz
 design = first.draw(cell=8.0, thickness=1.0, refine=2, polish=60)  # solid and void, 3 minutes
 print(design.frequencies[0])  # 419 Hz, on voxels of 1 mm
 ```
