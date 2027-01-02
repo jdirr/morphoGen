@@ -10760,7 +10760,7 @@ morphogen.models.titanium.Titanium.expected_count(self, domain)
 morphogen.models.titanium.Titanium.generate(self, domain, seed=None)
 morphogen.models.titanium.Titanium.theory(self, domain=None)
 morphogen.models.tpms.SURFACES
-morphogen.models.tpms.TPMS(surface='gyroid', cell_size=1.0, variant='network', level=None, volume_fraction=None, fraction_gradient=None, gradient_axis=0, cells_around=None, cylinder_axis=2, cylinder_center=None, *, anisotropy=None)
+morphogen.models.tpms.TPMS(surface='gyroid', cell_size=1.0, variant='network', level=None, volume_fraction=None, fraction_gradient=None, gradient_axis=0, cells_around=None, cylinder_axis=2, cylinder_center=None, wall_thickness=None, *, anisotropy=None)
 morphogen.models.tpms.TPMS.expected_count(self, domain)
 morphogen.models.tpms.TPMS.generate(self, domain, seed=None)
 morphogen.models.tpms.TPMS.graded_levels(self)
@@ -10784,7 +10784,7 @@ morphogen.models.tpms.TPMSLayersStructure.phase_level_sets_at(self, points, reac
 morphogen.models.tpms.TPMSLayersStructure.phases_at(self, points)
 morphogen.models.tpms.TPMSLayersStructure.summary(self)
 morphogen.models.tpms.TPMSLayersStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
-morphogen.models.tpms.TPMSStructure(domain, surface, variant, level, cell_size, *, levels=None, gradient_axis=0, cells_around=None, cylinder_axis=2, cylinder_center=None, **kwargs)
+morphogen.models.tpms.TPMSStructure(domain, surface, variant, level, cell_size, *, levels=None, gradient_axis=0, cells_around=None, cylinder_axis=2, cylinder_center=None, wall_thickness=None, **kwargs)
 morphogen.models.tpms.TPMSStructure.contains(self, points)
 morphogen.models.tpms.TPMSStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.tpms.TPMSStructure.level_set_at(self, points, reach=inf)
@@ -10793,6 +10793,8 @@ morphogen.models.tpms.TPMSStructure.voxelize(self, shape=None, *, voxel_size=Non
 morphogen.models.tpms.VARIANTS
 morphogen.models.tpms.fraction_of_level(surface, variant, level, n=128)
 morphogen.models.tpms.level_of_fraction(surface, variant, fraction, n=96)
+morphogen.models.tpms.thickness_of_fraction(surface, fraction, cell_size=1.0)
+morphogen.models.tpms.wall_fraction(surface, thickness, cell_size=1.0)
 morphogen.models.transformed.Constituent(name, kind, volume_fraction=1.0, phase=1, second_phase=2, orientation='random', colony_size=1.0, spacing=0.2, second_fraction=0.1, habit=None, packet_size=1.0, block_width=0.5, sub_block_width=None, lath_width=None, lath_spread=0.0, film_thickness=0.0, film_phase=3, carbide_spacing=0.0, carbide_thickness=0.0, carbide_angle=60.0, carbide_phase=2, pattern='sideplates', plate_thickness=0.1, growth_length=inf, boundary_thickness=0.0, boundary_phase=1, boundary_orientation='random', extra=<factory>)
 morphogen.models.transformed.KINDS
 morphogen.models.transformed.TransformedStructure(domain, parents, constituents, parent_constituent, tables, label_phase, label_orientation, **kwargs)
