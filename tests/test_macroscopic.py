@@ -29,6 +29,7 @@ from morphogen.homogenization.postprocess import (
     directional_modulus,
     effective_density,
     engineering_constants,
+    held_moduli,
     matrix_entries,
     normalized_values,
     notation,
@@ -224,6 +225,39 @@ def test_engineering_constants_and_anisotropy():
     # cubic crystals: A_U = 6 (sqrt(A) - 1 / sqrt(A))^2 / 5 (Ranganathan 2008)
     expected = 6.0 / 5.0 * (math.sqrt(zener) - 1.0 / math.sqrt(zener)) ** 2
     assert a["universal_anisotropy"] == pytest.approx(expected, rel=1e-10)
+
+
+def test_held_moduli():
+    """Lateral strains held: the closed forms of an isotropic solid, the formula of
+    orthotropic engineering constants, and any anisotropy against the stiffness condensed
+    over the strains that stay free."""
+    e, nu = 70.0, 0.25
+    iso = held_moduli(isotropic_matrix(*lame(e, nu)))
+    assert len(iso) == 9
+    oedometric = e * (1 - nu) / ((1 + nu) * (1 - 2 * nu))
+    for name, value in iso.items():
+        both = len(name.split("_")[-1]) == 2
+        assert value == pytest.approx(oedometric if both else e / (1 - nu**2)), name
+    c = np.linalg.inv(_orthotropic_compliance(ORTHOTROPIC))
+    k, out = engineering_constants(c), held_moduli(c)
+    for i, j in ((1, 2), (1, 3), (2, 3), (2, 1), (3, 1), (3, 2)):
+        expected = k[f"E{i}"] / (1 - k[f"nu{i}{j}"] * k[f"nu{j}{i}"])
+        assert out[f"E{i}_held_{j}"] == pytest.approx(expected)
+    for i, name in enumerate(("E1_held_23", "E2_held_13", "E3_held_12")):
+        assert out[name] == pytest.approx(c[i, i])
+    a = np.random.default_rng(3).normal(size=(6, 6))
+    c = a @ a.T + np.eye(6)
+    out, free = held_moduli(c), engineering_constants(c)
+    for name, held in (("E3_held_1", [0]), ("E3_held_2", [1]), ("E3_held_12", [0, 1, 5]),
+                       ("E1_held_23", [1, 2, 3]), ("E2_held_13", [0, 2, 4])):  # fmt: skip
+        i = int(name[1]) - 1
+        left = [k for k in range(6) if k != i and k not in held]
+        x = c[i, i] - c[i, left] @ np.linalg.solve(c[np.ix_(left, left)], c[left, i])
+        assert out[name] == pytest.approx(x)
+        assert free[name[:2]] <= out[name] <= c[i, i]
+    plane = held_moduli(c[:3, :3])
+    assert set(plane) == {"E1_held_2", "E2_held_1"}
+    assert plane["E1_held_2"] == pytest.approx(c[0, 0] - c[0, 2] ** 2 / c[2, 2])
 
 
 #: An orthotropic material by its engineering constants (morphoGen's Voigt order 11, 22,

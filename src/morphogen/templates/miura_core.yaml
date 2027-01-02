@@ -1,0 +1,25 @@
+# The folded core of a sandwich: a single Miura sheet, its normal along z, the skins above
+# and below it. Rhombic facets of 20 mm, 60 degrees sharp, folded to a dihedral angle of 90
+# degrees, at 10 % of the volume between the skins (exact: the thickness of the walls is
+# solved). Two by two cells of the sheet: its image, its surface and its exact density.
+model:
+  type: miura_origami
+  form: sheet                  # one sheet (honeycomb: sheets stacked along axis)
+  side: 20.0                   # a, along the zigzags
+  crease: 20.0                 # b, between the zigzags
+  facet_angle: 60.0            # phi, the acute angle of the facets
+  fold_angle: 90.0             # theta, the dihedral angle: 180 flat, 0 folded flat
+  volume_fraction: 0.1         # of the sheet over its own height
+  axis: 2                      # the normal of the skins
+domain:
+  size: [48.98979485566356, 50.59644256269408, 17.21325931647741]
+  unit: mm
+voxels:
+  voxel_size: 0.4
+outputs:
+  directory: out/miura_core
+  name: core
+  image: [vti]
+  surface: [stl]
+  geometry: [json]
+analysis: [volume_fraction, specific_surface]

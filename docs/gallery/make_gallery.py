@@ -538,6 +538,11 @@ FAMILIES = [
              "limit of thin ligaments."),
             ("auxetic_reentrant_3d", "The re-entrant lattice of space: bow-ties in two planes "
              "sharing their period along z, negative ratios in every direction."),
+            ("miura_honeycomb", "A honeycomb of stacked Miura sheets, tubes that zigzag: it "
+             "shortens along two axes together and widens along the third, by the folding of "
+             "its creases, with its stiffness by finite elements on the exact mesh of its walls."),
+            ("miura_core", "A single Miura sheet, the folded core of a sandwich, at 10 % of the "
+             "volume between its skins."),
             ("auxetic_slotted_cube", "Cubes cut by orthogonal slots: a Poisson's ratio of -0.50 "
              "in every direction of the cubic cell (FFT)."),
             ("pixelated_cell", "A cell of pixels: a quadrant of 4 x 4 pixels and its mirror "

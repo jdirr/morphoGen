@@ -1,0 +1,34 @@
+# A honeycomb of stacked Miura sheets (Schenk & Guest 2013): facets of 1.25 by 1 mm whose
+# acute angle is 49.1 degrees, folded to a dihedral angle of 60 degrees, walls 0.08 mm thick.
+# The cells are rhombic tubes that zigzag along z: pressed along z they fold, close along x
+# as well (kinematic nu31 = -0.17) and open along y (nu32 = +0.17). One periodic cell, its
+# sizes those of the theory of the model (MiuraOrigami.cell_domain), its stiffness by finite
+# elements on the exact mesh of the walls: the moduli with the sides free (E3) and held
+# (E3_held_1, E3_held_2, E3_held_12) are in the results.
+model:
+  type: miura_origami
+  form: honeycomb              # honeycomb | sheet (the folded core of a sandwich)
+  side: 1.25                   # a, along the zigzags
+  crease: 1.0                  # b, between the zigzags
+  facet_angle: 49.1            # phi, the acute angle of the facets
+  fold_angle: 60.0             # theta, the dihedral angle: 180 flat, 0 folded flat
+  thickness: 0.08              # or volume_fraction: 0.2 (exact, the thickness is solved)
+domain:
+  size: [1.7679728467195774, 1.7675610352296958, 0.7558534691676394]
+  periodic: true
+  unit: mm
+mesh:
+  size: 0.25                   # a quick mesh: E3 is a third above that of fine ones
+  order: 2                     # 10-node tetrahedra
+homogenization:
+  materials:
+    0: void
+    1: {young: 1000.0, poisson: 0.4}      # a stiff polymer (MPa)
+  boundary_conditions: [periodic]
+  properties: [stiffness]
+outputs:
+  directory: out/miura_honeycomb
+  name: miura
+  geometry: [json]
+  conforming_mesh: [vtu]
+analysis: [volume_fraction]

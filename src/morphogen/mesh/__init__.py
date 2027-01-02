@@ -6,12 +6,14 @@ background grid, meshes of two phases without MMG by isosurface stuffing
 tessellations of coplanar germs, the sections of any structure), voxel hexahedra and
 surface meshes (marching cubes). Periodic meshes of any shape (:mod:`morphogen.mesh.periodic`): the
 links of their nodes by the periods of an oblique lattice (multi-point constraints), and
-the whole cells of power diagrams of lattices of the plane."""
+the whole cells of power diagrams of lattices of the plane. The walls of folded structures
+are meshed along their facets (:mod:`morphogen.mesh.folded`)."""
 
 from morphogen.mesh.ball import ball_mesh
 from morphogen.mesh.conforming import ImplicitBody, conforming_mesh, mirrored_mesh, mmg_executable
 from morphogen.mesh.curved import curved_mesh, curved_triangles
 from morphogen.mesh.exact import adaptive_mesh, exact_mesh, exact_route, polyhedral_mesh
+from morphogen.mesh.folded import WallMesh, folded_mesh, folded_walls
 from morphogen.mesh.periodic import (
     PeriodicLinks,
     mesh_links,
@@ -34,6 +36,7 @@ __all__ = [
     "TetMesh",
     "TriMesh",
     "VoxelMesh",
+    "WallMesh",
     "adaptive_mesh",
     "ball_mesh",
     "conforming_mesh",
@@ -41,6 +44,8 @@ __all__ = [
     "curved_triangles",
     "exact_mesh",
     "exact_route",
+    "folded_mesh",
+    "folded_walls",
     "mesh_links",
     "mirrored_mesh",
     "mmg_executable",

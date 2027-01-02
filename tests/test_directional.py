@@ -28,6 +28,7 @@ from morphogen.homogenization.directional import (
     sphere_mesh,
 )
 from morphogen.homogenization.materials import Material, isotropic_matrix, lame, rotate_stiffness
+from morphogen.homogenization.postprocess import held_moduli
 
 COPPER = (168.4, 121.4, 75.4)  # C11, C12, C44 (GPa), the library's copper_crystal
 NIOBIUM = (246.0, 134.0, 28.7)  # a cubic crystal of Zener ratio below 1
@@ -92,6 +93,37 @@ def test_isotropic_solid_is_a_sphere_with_constant_poisson():
     assert a["log_euclidean_anisotropy"] == pytest.approx(0.0, abs=1e-12)
     assert a["zener_ratio"] == pytest.approx(1.0) and a["cubic"] == 1.0
     assert a["young_ratio"] == pytest.approx(1.0) and a["shear_ratio"] == pytest.approx(1.0)
+
+
+def test_moduli_with_lateral_directions_held():
+    """The strain along a direction normal to the load held at zero, or every strain normal
+    to it: the closed forms of an isotropic solid, the moduli along the axes of
+    ``held_moduli`` (postprocess), and the same values in turned axes."""
+    young, nu = 70.0, 0.25
+    iso = ElasticTensor.isotropic(young, nu)
+    assert iso.held([1, 2, 2], [2, 1, -2]) == pytest.approx(young / (1 - nu**2))
+    assert iso.held([1, 2, 2]) == pytest.approx(young * (1 - nu) / ((1 + nu) * (1 - 2 * nu)))
+    any_ = random_tensor(4)
+    table = held_moduli(any_.stiffness)
+    axes = np.eye(3)
+    for i in range(3):
+        j, k = (m for m in range(3) if m != i)
+        assert any_.held(axes[i], axes[j]) == pytest.approx(table[f"E{i + 1}_held_{j + 1}"])
+        assert any_.held(axes[i]) == pytest.approx(table[f"E{i + 1}_held_{j + 1}{k + 1}"])
+    q = np.linalg.qr(np.random.default_rng(5).normal(size=(3, 3)))[0]
+    q = q * np.sign(np.linalg.det(q))
+    turned = ElasticTensor(np.einsum("ijkl,ai,bj,ck,dl->abcd", any_.tensor, q, q, q, q))
+    n = unit([1.0, -2.0, 0.5])
+    m = unit(np.cross(n, [0.3, 0.1, 1.0]))
+    assert turned.held(q @ n, q @ m) == pytest.approx(any_.held(n, m))
+    assert turned.held(q @ n) == pytest.approx(any_.held(n))
+    assert any_.young(n) < any_.held(n, m) < any_.held(n)
+    both = any_.held(np.array([n, m]), np.array([m, n]))
+    assert both.shape == (2,) and both[0] == pytest.approx(any_.held(n, m))
+    surface = any_.surface("confined", subdivisions=2)
+    assert np.all(surface.values >= any_.surface("young", subdivisions=2).values)
+    plane = ElasticTensor(any_.stiffness[:3, :3])  # as a plane stiffness 11 22 12
+    assert plane.held([1, 0]) == pytest.approx(held_moduli(any_.stiffness[:3, :3])["E1_held_2"])
 
 
 def test_cubic_young_moduli_along_the_axes_and_diagonals():

@@ -108,6 +108,7 @@ from morphogen.models.levelset_foam import DistanceFieldFoam
 from morphogen.models.markov_jump import MarkovJumpFunction
 from morphogen.models.mesh_particles import MeshParticles
 from morphogen.models.microgen import MicrogenStructure
+from morphogen.models.miura import MiuraStructure
 from morphogen.models.mosaic_functions import MosaicRandomFunction
 from morphogen.models.multivariate_functions import (
     HybridTokensStructure,
@@ -229,6 +230,7 @@ _POINTWISE = (
     ScaleRichPlates,
     ScaleRichBeams,
     PlateLatticeStructure,
+    MiuraStructure,
     MicrogenStructure,
     TextileStructure,
     StrandStructure,

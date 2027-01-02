@@ -263,6 +263,9 @@
                              re-entrant, arrowhead and chiral lattices of space; the radius of
                              the corners of straight ribs, and finite pieces between two grips
                              (:mod:`~morphogen.models.ribs`)
+``miura_origami``            Folded structures of the Miura pattern: the honeycomb of stacked
+                             sheets, tubes that zigzag, and the single folded sheet, the core
+                             of a sandwich; exact density and kinematic Poisson's ratios
 ``rotating_units``           Rigid squares, rectangles, rhombi or triangles joined at their
                              vertices by hinges, counter-rotating as they open
 ``perforated_auxetic``       Sheets cut by orthogonal slits or perforated by alternating
@@ -398,6 +401,7 @@ from morphogen.models.long_fibers import LongFibers
 from morphogen.models.markov_jump import MarkovJump, MarkovJumpFunction
 from morphogen.models.mesh_particles import MeshParticles
 from morphogen.models.microgen import Microgen, MicrogenStructure
+from morphogen.models.miura import MiuraFold, MiuraOrigami, MiuraStructure
 from morphogen.models.mosaic_functions import MosaicFunction, MosaicRandomFunction
 from morphogen.models.multi_boolean import MultiBoolean
 from morphogen.models.multivariate_functions import (
@@ -605,6 +609,9 @@ __all__ = [
     "Microgen",
     "MicrogenStructure",
     "Microstructure",
+    "MiuraFold",
+    "MiuraOrigami",
+    "MiuraStructure",
     "Model",
     "MosaicFunction",
     "MosaicRandomFunction",

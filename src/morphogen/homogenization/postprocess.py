@@ -119,6 +119,35 @@ def engineering_constants(stiffness) -> dict[str, float]:
 _SHEAR = {(0, 1): 5, (1, 2): 3, (0, 2): 4}
 
 
+def held_moduli(stiffness) -> dict[str, float]:
+    """The moduli along the axes with lateral directions held: ``E<i>_held_<j>`` is the stress
+    along ``i`` per unit strain along ``i`` when the strain along ``j`` is zero and the other
+    stresses are (``E3_held_1``: pressed along 3 between two smooth walls normal to 1);
+    ``E<i>_held_<jk>`` when every strain of the plane ``jk`` is zero (pressed in a smooth
+    die), the shears along ``i`` free. From a Voigt stiffness (order 11 22 33 23 31 12,
+    engineering shears; 3 x 3, order 11 22 12, in the plane). They follow from the compliance
+    ``S`` restricted to the loaded direction ``i`` and to the held strains ``h``::
+
+        1 / E_i(h) = S_ii - S_ih S_hh^-1 S_hi,   E_i(j) = E_i / (1 - nu_ij nu_ji)
+
+    for any anisotropy. Holding never softens: ``E_i <= E_i(j) <= E_i(jk) <= C_ii``, the last
+    an equality in the axes of an orthotropic material (docs/theory.md, §516)."""
+    s = np.linalg.inv(np.asarray(stiffness, dtype=float))
+    space = len(s) == 6
+    axes = (0, 1, 2) if space else (0, 1)
+    out = {}
+    for i in axes:
+        others = [j for j in axes if j != i]
+        cases = {str(j + 1): [j] for j in others}
+        if space:
+            cases["".join(str(j + 1) for j in others)] = [*others, _SHEAR[tuple(others)]]
+        for name, held in cases.items():
+            r = s[i, held]
+            left = s[i, i] - r @ np.linalg.solve(s[np.ix_(held, held)], r)
+            out[f"E{i + 1}_held_{name}"] = float(1.0 / left)
+    return out
+
+
 def directional_modulus(stiffness, angles, *, plane=(0, 1), plane_strain: bool = True):
     """The Young's modulus ``1 / (n n : S : n n)`` along the directions ``n = cos(theta)
     e_a + sin(theta) e_b`` of ``angles`` (radians) in the plane of the axes ``(a, b)`` of a

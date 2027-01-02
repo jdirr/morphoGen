@@ -58,7 +58,12 @@ from morphogen.homogenization.materials import TRANSPORT, Material, transport_ph
 from morphogen.homogenization.nonlinear import NonlinearFEProblem
 from morphogen.homogenization.paths import LoadingPath, PathResult
 from morphogen.homogenization.plane import PLANES, PlaneElasticProblem, PlaneThermalProblem
-from morphogen.homogenization.postprocess import anisotropy, compliance, engineering_constants
+from morphogen.homogenization.postprocess import (
+    anisotropy,
+    compliance,
+    engineering_constants,
+    held_moduli,
+)
 from morphogen.homogenization.xfem import (
     LevelSetSample,
     NonlinearXFEMProblem,
@@ -1179,6 +1184,7 @@ def homogenize(
                         "shear_modulus": mu,
                         "isotropy_errors": isotropy_errors(tensor),
                         **engineering_constants(tensor),
+                        **held_moduli(tensor),
                         **anisotropy(tensor),
                     }
                 elif prop == "worst_stress":

@@ -18,6 +18,9 @@ in morphoGen's Voigt order 11 22 33 23 31 12 with engineering shears (``S44 = 1 
   largest values over ``m`` are those of the eigenvalues of a 2 x 2 matrix, and their means
   over the circle are in closed form (``G``: the arithmetic mean ``1 / (4 sqrt(a_1 a_2))``,
   ``a_i`` the eigenvalues of ``S_ijkl n_i n_k`` on the circle; ``nu``: ``(1 - E beta) / 2``);
+* the modulus along ``n`` with lateral directions held (:meth:`ElasticTensor.held`): ``E(n) /
+  (1 - nu(n, m) nu(m, n))`` with no strain along ``m``, and the ``confined`` modulus with no
+  strain along any direction normal to ``n``, the shears free in both;
 * with a density ``rho``, the plane waves of the Christoffel equation ``Gamma(n) p = rho v^2
   p``, ``Gamma_ik = C_ijkl n_j n_l``: the three phase velocities (``p``, ``s1``, ``s2``, the
   largest first), their slownesses ``1 / v``, their group velocities ``V_j = C_ijkl p_i p_k
@@ -81,6 +84,7 @@ ELASTIC = {
     "poisson_min": "least Poisson's ratio nu(n, m) over the m normal to n",
     "poisson_mean": "mean Poisson's ratio nu(n, m) over the m normal to n",
     "poisson_max": "largest Poisson's ratio nu(n, m) over the m normal to n",
+    "confined": "modulus along n with the strains normal to n held at zero, its shears free",
 }
 #: The modes of the plane waves, the fastest first, and the index of each among the
 #: eigenvalues of the Christoffel tensor in increasing order
@@ -99,6 +103,7 @@ PLANE_ELASTIC = {
     "linear_compressibility": "linear compressibility n n : S : I of the plane",
     "shear": "shear modulus G(n, m), m the normal to n in the plane",
     "poisson": "Poisson's ratio nu(n, m), m the normal to n in the plane",
+    "confined": "modulus along n with the strain along m held at zero, the shear free",
 }
 #: The quantities of a second-order tensor
 SECOND_ORDER = {
@@ -127,6 +132,7 @@ FAMILIES = {
 #: ``tensor`` (that of the tensor)
 DIMENSIONS = {
     "young": "stress", "linear_compressibility": "compliance", "shear": "stress",
+    "confined": "stress",
     "poisson": "ratio", **dict.fromkeys(("shear_min", "shear_mean", "shear_max"), "stress"),
     **dict.fromkeys(("poisson_min", "poisson_mean", "poisson_max"), "ratio"),
     **{f"velocity_{m}": "speed" for m in MODES}, **{f"slowness_{m}": "slowness" for m in MODES},
@@ -138,6 +144,7 @@ DIMENSIONS = {
 #: The short names of the quantities (figures and tables)
 LABELS = {
     "young": "Young's modulus", "linear_compressibility": "linear compressibility",
+    "confined": "confined modulus",
     "shear": "shear modulus", "poisson": "Poisson's ratio",
     "shear_min": "shear modulus, least", "shear_mean": "shear modulus, mean",
     "shear_max": "shear modulus, largest", "poisson_min": "Poisson's ratio, least",
@@ -804,6 +811,21 @@ class ElasticTensor(DirectionalTensor):
         out = -mn / nn
         return float(out[0]) if single else out
 
+    def held(self, n, m=None) -> np.ndarray | float:
+        """The modulus along ``n`` with a lateral direction held: the stress along ``n`` per
+        unit strain along ``n`` when the strain along ``m`` (normal to ``n``) is zero and the
+        other stresses are free, ``E(n) / (1 - nu(n, m) nu(m, n))`` (a slab pressed between
+        smooth walls normal to ``m``). Without ``m``: every strain normal to ``n`` zero, the
+        shears free (the quantity ``confined``, in space and in the plane)."""
+        if m is None:
+            return self.values("confined", n)
+        n, m, single = self._pair(n, m)
+        a = np.einsum("ijkl,mi,mj,mk,ml->m", self._s4, n, n, n, n)
+        b = np.einsum("ijkl,mi,mj,mk,ml->m", self._s4, m, m, n, n)
+        d = np.einsum("ijkl,mi,mj,mk,ml->m", self._s4, m, m, m, m)
+        out = 1.0 / (a - b * b / d)
+        return float(out[0]) if single else out
+
     def _dyads(self, n: np.ndarray) -> np.ndarray:
         """The Mandel vectors of ``n (x) n``."""
         if self.dimension == 2:
@@ -811,6 +833,20 @@ class ElasticTensor(DirectionalTensor):
         r = np.sqrt(2.0)
         return np.column_stack([n[:, 0] ** 2, n[:, 1] ** 2, n[:, 2] ** 2, r * n[:, 1] * n[:, 2],
                                 r * n[:, 2] * n[:, 0], r * n[:, 0] * n[:, 1]])  # fmt: skip
+
+    def _lateral(self, n: np.ndarray) -> np.ndarray:
+        """Mandel vectors (an orthonormal basis, in rows) of the strains normal to ``n``:
+        ``m m``, and in space ``l l`` and ``sqrt(2) sym(m (x) l)`` as well."""
+        if self.dimension == 2:
+            return self._dyads(np.column_stack([-n[:, 1], n[:, 0]]))[:, None, :]
+        least = np.eye(3)[np.argmin(np.abs(n), axis=1)]
+        m = np.cross(n, least)
+        m /= np.linalg.norm(m, axis=1, keepdims=True)
+        l = np.cross(n, m)
+        # sqrt(2) sym(m (x) l) = (d d - e e) / sqrt(2), d and e along m + l and m - l
+        r = np.sqrt(0.5)
+        both = self._dyads(r * (m + l)) - self._dyads(r * (m - l))
+        return np.stack([self._dyads(m), self._dyads(l), r * both], axis=1)
 
     def _values(self, quantity: str, n: np.ndarray) -> np.ndarray:
         s = self._s
@@ -821,6 +857,12 @@ class ElasticTensor(DirectionalTensor):
         trace = np.array([1.0, 1.0, 1.0, 0.0, 0.0, 0.0] if self.dimension == 3 else [1.0, 1.0, 0.0])
         if quantity == "linear_compressibility":
             return big_n @ s @ trace
+        if quantity == "confined":  # the strains m m, l l and m l zero under their stresses
+            lateral = self._lateral(n)
+            cross = np.einsum("mia,ab,mb->mi", lateral, s, big_n)
+            own = np.einsum("mia,ab,mjb->mij", lateral, s, lateral)
+            kept = np.linalg.solve(own, cross[..., None])[..., 0]
+            return 1.0 / (nsn - np.einsum("mi,mi->m", cross, kept))
         if self.dimension == 2:
             m = np.column_stack([-n[:, 1], n[:, 0]])
             if quantity == "poisson":

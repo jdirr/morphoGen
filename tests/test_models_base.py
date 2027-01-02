@@ -823,6 +823,10 @@ CONFIGS = {
         {"cell": "re_entrant", "rib_length": 2.0, "angle": -20.0, "thickness": 0.3},
         False,
     ),
+    "miura_origami": (
+        {"side": 2.0, "crease": 1.6, "thickness": 0.25, "fold_angle": 90.0},
+        False,
+    ),
     "rotating_units": (
         {"unit": "squares", "size": 2.0, "opening": 40.0, "hinge_width": 0.2},
         False,
