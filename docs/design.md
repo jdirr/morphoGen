@@ -78,9 +78,9 @@ designs for the worst of the cell thinner, as drawn and thicker by a distance, a
 design itself is in `outlines`, and in the results of `morphogen optimize`)
 ([theory notes](theory.md) §453). Start from a cell that has the mechanism sought: the chiral
 cell below keeps a ratio of −0.78 at worst with its outline moved by 2 % of the cell either
-way, where the one designed as drawn comes apart with 1 %. From a void, the designs for three
-outlines end near a grid of straight walls. Designs for the bulk or the shear modulus already
-bear such errors, and gain nothing.
+way, where the one designed as drawn comes apart once thinned by as much. From a void, the
+designs for three outlines end near a grid of straight walls. Designs for the bulk or the shear
+modulus already bear such errors, and gain nothing.
 
 ```python
 import morphogen as mg

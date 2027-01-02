@@ -11448,9 +11448,11 @@ morphogen.optimization.multigrid.STALLED
 morphogen.optimization.multigrid.UNSETTLED
 morphogen.optimization.multigrid.brick_stiffness(spacing, poisson, young=1.0, *, incompatible=True)
 morphogen.optimization.multigrid.brick_stresses(spacing, poisson, young, points)
+morphogen.optimization.outlines.FINE
 morphogen.optimization.outlines.SHARPNESS
-morphogen.optimization.outlines.moved_outline(design, offset, factor=3)
-morphogen.optimization.outlines.moved_outlines(design, offsets=(-1.0, -0.5, 0.0, 0.5, 1.0), *, factor=3, tol=1e-06)
+morphogen.optimization.outlines.fine_factor(offsets, shape)
+morphogen.optimization.outlines.moved_outline(design, offset, factor=4)
+morphogen.optimization.outlines.moved_outlines(design, offsets=(-1.0, -0.5, 0.0, 0.5, 1.0), *, factor=None, tol=1e-06)
 morphogen.optimization.outlines.optimize_outlines(problem, rng, callback=None)
 morphogen.optimization.outlines.outline_threshold(radius, offset, dims=3)
 morphogen.optimization.run.DESIGNS

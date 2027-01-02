@@ -9,7 +9,12 @@ import pytest
 import morphogen as mg
 from morphogen.optimization.filters import DensityFilter
 from morphogen.optimization.intensity import IntensityOptimization
-from morphogen.optimization.outlines import moved_outline, moved_outlines, outline_threshold
+from morphogen.optimization.outlines import (
+    fine_factor,
+    moved_outline,
+    moved_outlines,
+    outline_threshold,
+)
 from morphogen.optimization.run import load_optimization_config
 from morphogen.optimization.topology import CellDesign, CellOptimization, initial_density
 
@@ -53,6 +58,48 @@ def test_a_wall_and_a_disc_moved():
     for offset in (-3.0, 3.0):
         area = moved_outline(d, offset, 3).sum() / 9.0
         assert area == pytest.approx(np.pi * (12.0 + offset) ** 2, rel=0.03)
+
+
+@pytest.mark.parametrize("offset, plane, space", [(0.5, 4, 2), (0.6, 5, 5), (0.3, 10, 3),
+                                                  (1.0, 4, 2), (1 / 3, 6, 3)])  # fmt: skip
+def test_a_wall_moves_by_the_offsets(offset, plane, space):
+    """The grid of the moved outlines is taken to hold the offsets: the faces of a wall move by
+    just that, in the plane and in space, or by the offset told where no grid holds it."""
+    for shape, factor in (((16, 4, 1), plane), ((16, 4, 4), space)):
+        wall = np.zeros(shape)
+        wall[4:12] = 1.0
+        d = _design(wall)
+        assert fine_factor((-offset, 0.0, offset), shape) == factor
+        applied = 1 / 3 if (offset, factor) == (0.3, 3) else offset
+        found = moved_outlines(d, (-offset, 0.0, offset))
+        np.testing.assert_allclose([q["offset"] for q in found], [-applied, 0.0, applied])
+        for q in found:
+            assert q["volume_fraction"] == pytest.approx((8.0 + 2.0 * q["offset"]) / 16.0)
+
+
+def test_the_finer_grid_stays_small(caplog):
+    """Above 4 times finer in the plane and 2 in space, half a million voxels at most: an offset
+    that it does not hold is moved by the nearest distance, told, and a warning tells where that
+    is none."""
+    offsets = (-0.6, 0.0, 0.6)
+    assert [fine_factor(offsets, (n, n, 1)) for n in (36, 200)] == [5, 4]
+    assert [fine_factor(offsets, (n, n, n)) for n in (12, 15, 16, 40)] == [5, 5, 3, 2]
+    wall = np.zeros((16, 4, 1))
+    wall[4:12] = 1.0
+    d = _design(wall)
+    assert moved_outlines(d, (0.6,), factor=2)[0]["offset"] == 0.5 and not caplog.text
+    same = moved_outlines(d, (0.04,))[0]
+    assert same["offset"] == 0.0 and same["volume_fraction"] == 0.5
+    assert "this outline is not moved" in caplog.text
+
+
+def test_a_neck_thinned_to_nothing():
+    """A wall one voxel thick moved inwards by half a voxel: nothing bears any more."""
+    wall = np.zeros((16, 4, 1))
+    wall[8] = 1.0
+    thin, same = moved_outlines(_design(wall), (-0.5, 0.0))
+    assert thin["volume_fraction"] == 0.0 and np.abs(thin["tensor"]).max() < 1e-6
+    assert same["tensor"][1, 1] > 0.05
 
 
 def test_the_stiffness_of_a_moved_wall():
@@ -109,6 +156,9 @@ def test_the_volume_is_that_of_the_cell_as_drawn():
     assert worst > d.history["drawn"][-1] > d.history["thicker"][-1]
     assert d.objective == pytest.approx(worst, rel=0.1)
     assert d.settings["outline_tolerance"] == 0.8
+    o.iterations = 0  # the start itself
+    start = o.run(np.random.default_rng(0))
+    assert start.iterations == 0 and len(start.outlines) == 3 and start.tensor[0, 0] > 0.0
 
 
 def test_the_soft_maximum_descends_along_its_gradient():

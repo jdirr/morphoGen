@@ -46242,8 +46242,14 @@ by $t$, as drawn and thicker by $t$, as in robust topology optimization (Sigmund
 Lazarov & Sigmund 2011), and lowers a soft maximum of the three objectives; the volume is that
 of the cell as drawn, and the constraints (the least stiffness of an auxetic cell, the largest
 conductivities) hold for the three. Against the filter on voxels, the thresholds are right
-within 0.002. `moved_outlines` checks a design without the filter: on a finer grid, the
-outline moved by true distances, the void truly void.
+within 0.001 for a radius of 8 voxels, 0.011 for one of 3 and 0.045 for one of 1.5, which puts the
+outline within a tenth of a voxel for distances up to the radius less one voxel, and within half a
+voxel beyond. `moved_outlines` checks a design without the filter: on a finer grid, the outline
+moved by true distances, the void truly void. It moves by whole voxels of that grid, which is
+taken to hold the distances asked (`fine_factor`: 4 to 10 voxels for one of the design in the
+plane, 2 to 5 in space, half a million voxels at most beyond the first); where none holds them, the
+distances told are those applied. They are exact for faces along the axes; an oblique or a curved
+one, which the voxels draw in steps, moves by up to half a fine voxel more.
 
 **An auxetic cell.** 50² voxels, from an anti-tetrachiral cell with ribs of 0.12 of their
 length (35 % solid), $(C_{11}+C_{22})/2$ at 0.02 at least, filter of 3 voxels. The ratio
@@ -46252,18 +46258,18 @@ distances, for the outline moved by a number of voxels (1 voxel: 2 % of the cell
 
 | | −1 | −0.5 | 0 | +0.5 | +1 |
 |---|---|---|---|---|---|
-| as drawn only | 0.11 (0.000) | 0.12 (0.000) | −0.99 (0.041) | −0.96 (0.058) | −0.89 (0.088) |
-| tolerance of 1 voxel | −0.99 (0.015) | −0.97 (0.029) | −0.92 (0.055) | −0.88 (0.073) | −0.81 (0.105) |
+| as drawn only | – (0.000) | – (0.000) | −0.99 (0.040) | −0.94 (0.064) | −0.88 (0.095) |
+| tolerance of 1 voxel | −0.99 (0.014) | −0.96 (0.033) | −0.92 (0.056) | −0.87 (0.080) | −0.81 (0.107) |
 
 The cell designed as drawn comes apart when it loses half a voxel, a hundredth of the cell;
 the other keeps a ratio of −0.81 at worst over the whole range, for 0.07 on the cell as
 drawn.
 
 **Where it brings nothing.** A bulk or a shear modulus already asks for thick, straight walls.
-On 36² voxels (half solid, filter of 3.5), the cells designed for a tolerance of 0.8 voxel are
-no better than the others once thinned: bulk modulus 0.079 for 0.081, 0.125 for 0.124 as drawn,
-0.174 for 0.170 thickened; the shear moduli are the same. The option costs three solutions an
-iteration, and serves mechanisms and thin walls.
+On 36² voxels (35 % solid, filter of 3.5), the cells designed for a tolerance of 0.8 voxel are
+no better than the others once thinned: bulk modulus 0.081 for 0.082, 0.125 for 0.125 as drawn,
+0.172 for 0.171 thickened; the shear moduli are the same within 3 %. The option costs three
+solutions an iteration, and serves mechanisms and thin walls.
 
 **The start matters.** From the default start (a void at the centre), a random field or a
 four-pointed star, the designs for three outlines end near a grid of straight walls, whose
