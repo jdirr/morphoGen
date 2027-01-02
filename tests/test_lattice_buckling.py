@@ -12,6 +12,7 @@ from morphogen.homogenization.frames import space_beam_matrices
 from morphogen.lattices import lattice_structure
 from morphogen.lattices.buckling import (
     DENSE_LIMIT,
+    BucklingModel,
     Level,
     StrutFrame,
     beam_matrices,
@@ -22,7 +23,7 @@ from morphogen.lattices.buckling import (
     strut_frame,
     with_plates,
 )
-from morphogen.lattices.conditions import NodeSelection, force
+from morphogen.lattices.conditions import NodeSelection, fixed, force, gravity
 from morphogen.lattices.hierarchy import LatticeBeam, _fractal, fractal_column, nested_lattice
 from morphogen.models.hierarchical import frame as fractal_frame
 
@@ -260,6 +261,18 @@ def test_a_nested_lattice_names_the_level_that_buckles():
     assert report.name == "level-0 struts" and report.shares[1] > 0.9
     assert len(report.shares) == 3
     assert res.report(1).is_global
+
+
+@pytest.mark.parametrize("joints", ["none", "penalized", "rigid"])
+def test_a_frame_weighs_its_struts_whatever_its_joints(joints):
+    # the stiffened ends are wider beams, not more matter
+    nodes, struts = [[0, 0, 0], [10, 0, 0], [0, 10, 0], [0, 0, 10]], [[0, 1], [0, 2], [0, 3]]
+    frame = StrutFrame(nodes, struts, [0.5, 0.6, 0.7], 2000.0, 0.35, 1.2e-9, [0.0, 0.2, 0.3])
+    model = BucklingModel(frame, 4, joints=joints)
+    mass = 1.2e-9 * np.pi * 10.0 * (0.25 + 0.36 - 0.04 + 0.49 - 0.09)
+    assert model.masses().sum() == pytest.approx(mass)
+    forces, _ = model.loads([fixed({"nodes": [0]}), gravity([0.0, 0.0, -9810.0])])
+    assert forces.reshape(-1, 6)[:, 2].sum() == pytest.approx(-9810.0 * mass)
 
 
 def test_a_lattice_beam():
