@@ -358,6 +358,21 @@ def test_modes_without_a_density_are_refused():
         SolidPartOptimization(part, "frequency", limits={"volume_fraction": 0.5})
 
 
+def test_a_mass_that_the_material_does_not_reach_is_refused():
+    """Nothing holds it: its frequency is zero, and not that of the material beside it. A mass on
+    faces that touch the supports is held."""
+    for plane, at in (({"x": "max"}, [16.0, 4.0, 1.6]), ({"z": "max"}, [8.0, 4.0, 3.2])):
+        part, one = block((16.0, 8.0, 3.2), (8, 4, 4), [
+            {"type": "fixed", "plane": {"x": "min"}},
+            {"type": "mass", "plane": plane, "value": 1e-6, "at": at},
+        ], density=7.8e-9)  # fmt: skip
+        assert part.solve(one, one, modes=2).frequencies[0] > 0.0
+        layout = one.reshape(part.shape).copy()
+        layout[6:] = 0.0
+        with pytest.raises(RuntimeError, match="a mass on nodes without stiffness"):
+            part.solve(layout, layout, modes=2)
+
+
 @pytest.mark.parametrize("count", [1, 2])
 def test_modes_started_from_others_see_the_one_that_has_come_below(count):
     """Two posts alike on one face, the second stiffer, then softer than the first: its
