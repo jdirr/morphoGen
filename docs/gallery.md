@@ -6263,6 +6263,32 @@ morphogen optimize optimize_heat_sink.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-optimize-bracket
+
+```{image} _static/gallery/optimize_bracket.png
+:alt: optimize_bracket
+:loading: lazy
+```
+
+**`optimize_bracket`** — A bracket held by two bolts, as light as the frequency of its first mode allows with the 200 g that it carries; the run proves how light any design on its grid can be, then meshes its smooth body, as in the image, and solves it again.
+
+*Needs the mesher MMG (extra `mesh`).*
+
+```bash
+morphogen template optimize_bracket -o optimize_bracket.yaml
+morphogen optimize optimize_bracket.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/optimize_bracket.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Laser-architectured sheets

@@ -190,6 +190,14 @@ class Combined(Microstructure):
     def lipschitz(self) -> float:
         return max(float(getattr(p, "lipschitz", 1.0)) for p in self.parts)
 
+    @property
+    def sampling(self) -> np.ndarray | None:
+        """The smallest cells that its components ask for, along each axis: those from which the
+        mesh starts in the whole domain, also far from the component that asks for them."""
+        asked = [getattr(p, "sampling", None) for p in self.parts]
+        asked = [cells for cells in asked if cells is not None]
+        return np.min(asked, axis=0) if asked else None
+
     def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
         """The functions of :meth:`phase_level_set` at the points, from those of the
         components (:meth:`~morphogen.models.base.Microstructure.phase_level_sets_at`).

@@ -372,6 +372,8 @@ def _series_tables(report: StudyReport) -> list[tuple[str, list[str], list[list[
     note = "Zbar is the mean at the largest volume (Dirrenberger et al. 2014, eq. 87)."
     if dimension == 2:
         note += " V_RVE is an area, its edge V_RVE^(1/2) the side of the square window."
+        if has_count:
+            note += " The objects are those of the cube of this edge, whatever the thickness."
     out.append(
         (f"RVE sizes V_RVE = (4 K / (eps^2 Zbar^2 n))^(1/gamma), {gamma_txt}", rheads, rows, note)
     )

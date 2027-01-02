@@ -32,7 +32,7 @@ def radices(count: int) -> np.ndarray:
     return np.array(out, dtype=np.int64)
 
 
-@njit(cache=True, nogil=True, fastmath=True)
+@njit(cache=True, nogil=True, fastmath=True, inline="always")
 def _transform(re, im, re2, im2, roots, radices, sign):
     """The Fourier transform along the first axis, ``sign`` that of the exponent, without a
     factor (Stockham's): the pair of arrays that holds it, then the other one."""
@@ -84,7 +84,7 @@ def _transform(re, im, re2, im2, roots, radices, sign):
     return re, im, re2, im2
 
 
-@njit(cache=True, nogil=True, fastmath=True)
+@njit(cache=True, nogil=True, fastmath=True, inline="always")
 def _filter(factor, reach, field, out, back):
     """The products of a filter with the rows of a ``field`` (waves, 2, rows with their zeros),
     from the rows before each, or (``back``) after."""
@@ -103,7 +103,7 @@ def _filter(factor, reach, field, out, back):
                     to[i] += a * x0[i] + b * x1[i] + c * x2[i] + d * x3[i]
 
 
-@njit(cache=True, nogil=True, fastmath=True)
+@njit(cache=True, nogil=True, fastmath=True, inline="always")
 def product(field, out, factor, reach, back, roots, radices, work, spectra):
     """The product of a ``field`` with a filter and then its transpose, for each wave along the
     front; the transpose first if ``back``. ``work``: four arrays (points, half of the rows);

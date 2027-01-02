@@ -53,6 +53,30 @@ def test_complementary_bodies_tile_the_box(model, domain):
     assert inner(bodies[0].vertices) == inner(bodies[1].vertices)
 
 
+@pytest.mark.parametrize("shape", [40, 50, (50, 50, 20)])
+def test_bodies_closed_at_any_resolution(shape):
+    """The bodies of a field of two phases on cells whose sides are no powers of two, cubes and
+    long ones: the nodes of their caps meet on the edges of the box, so that every edge has two
+    triangles and the volumes add up to that of the box."""
+    domain = mg.Domain.cube(8.0)
+    field = mg.models.GaussianExcursion(correlation_length=1.5, volume_fraction=0.4)
+    bodies = phase_surfaces(field.generate(domain, seed=1), [0, 1], domain.grid(shape))
+    assert _edge_uses(bodies[0]) == {2} and _edge_uses(bodies[1]) == {2}
+    assert bodies[0].volume() + bodies[1].volume() == pytest.approx(domain.volume, rel=1e-12)
+
+
+@pytest.mark.parametrize("pattern, shape", [("menger", 27), ("menger", 18), ("vicsek", 18)])
+def test_bodies_whose_faces_pass_through_the_nodes(pattern, shape):
+    """The faces of a sponge lie on nodes of the grid: marching cubes gives flat triangles there,
+    and the bodies stay closed (every edge in two triangles, or four where a body touches
+    itself), their volumes those of the box."""
+    domain = mg.Domain.cube(1.0)
+    sponge = mg.model_from_config({"type": "fractal_sponge", "pattern": pattern, "level": 2})
+    bodies = phase_surfaces(sponge.generate(domain, seed=0), [0, 1], domain.grid(shape))
+    assert all(uses % 2 == 0 for body in bodies.values() for uses in _edge_uses(body))
+    assert bodies[0].volume() + bodies[1].volume() == pytest.approx(1.0, rel=1e-12)
+
+
 def test_node_grid():
     """The nodes of a grid, its faces included, as the centres of another grid."""
     grid = mg.Domain(size=(2.0, 1.0, 1.0), periodic=False).grid(shape=(8, 4, 4))
@@ -112,6 +136,29 @@ def test_3mf(tmp_path):
     assert len(read_3mf_bodies(tmp_path / "one.3mf")) == 1
     with pytest.raises(ValueError, match="unit"):
         write_3mf(tmp_path / "bad.3mf", tetra, unit="furlong")
+
+
+def test_the_cavities_of_a_step_file(tmp_path):
+    """A hollow box in the cavity of another one, far from the origin, and a box beside them: three
+    solids, the first two with their cavities, which the CAD kernel reads at their volumes."""
+    from morphogen.io.printing import _box
+
+    def box(x, edge, inwards=False):
+        centre = np.array([1e3 + x, -2e3, 50.0])
+        v, t = _box(centre - 0.5 * edge, centre + 0.5 * edge)
+        return v, t[:, ::-1] if inwards else t
+
+    parts = [box(0, 2, True), box(20, 9), box(0, 10), box(0, 4), box(0, 6, True)]
+    faces = np.concatenate([t + 8 * k for k, (_, t) in enumerate(parts)])
+    surface = SurfaceMesh(np.concatenate([v for v, _ in parts]), faces)
+    text = write_step(tmp_path / "boxes.step", surface).read_text(encoding="ascii")
+    assert text.count("=BREP_WITH_VOIDS(") == 2 and text.count("=MANIFOLD_SOLID_BREP(") == 1
+    pytest.importorskip("gmsh")
+    from morphogen.io.cad import read_cad
+
+    solids = read_cad(tmp_path / "boxes.step", unit="millimeter").solids
+    exact = [4**3 - 2**3, 9**3, 10**3 - 6**3]
+    assert sorted(s.volume for s in solids) == pytest.approx(exact)
 
 
 @pytest.mark.parametrize("kind", ["solid", "faceted"])

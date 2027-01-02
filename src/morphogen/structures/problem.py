@@ -10,7 +10,9 @@ assemble`, curved 10-node elements isoparametric), ``f`` the consistent nodal lo
 pressures and tractions (the shape functions of the 3-node or 6-node faces integrated by
 the rule of Radon, exact to the degree 5, on the curved faces too: ``∫ N_a t dA``, a
 pressure ``-p ∫ N_a n dA``) and of gravity (``ρ g ∫ N_a dV``, by a conical product rule
-of degree 5 with the Jacobian of the curved elements). The prescribed degrees of freedom
+of degree 5 with the Jacobian of the curved elements). The forces that act away from the
+faces and the masses that the part carries come through connections that add no stiffness
+(:mod:`morphogen.structures.connections`). The prescribed degrees of freedom
 are eliminated, and the free ones solved by sparse LU or by the conjugate gradient
 preconditioned by algebraic multigrid (two levels for 10-node elements;
 :mod:`morphogen.homogenization.solvers`); the conditions must hold the six rigid motions.
@@ -53,7 +55,8 @@ import scipy.sparse as sp
 from numba import njit, prange
 
 from morphogen.homogenization.fe import _geometry, _point_gradients, _product, _strain_of
-from morphogen.structures.conditions import Condition
+from morphogen.structures.conditions import NO_LOADS, Condition
+from morphogen.structures.connections import Connection, connect
 from morphogen.structures.material import EffectiveMaterial, von_mises
 
 #: The rule of Radon on the triangle (degree 5), its barycentric coordinates and weights
@@ -594,6 +597,7 @@ class StructuralProblem:
         if len(set(names)) != len(names):
             raise ValueError(f"conditions: names given twice in {names}")
         self._k = None
+        self._connections: dict = {}
 
     def _materials(self, materials) -> list[EffectiveMaterial]:
         return solid_materials(self.cad, materials)
@@ -676,32 +680,72 @@ class StructuralProblem:
             held[c.label] = dofs
         return values, held
 
+    def densities(self, label: str = "density") -> np.ndarray:
+        """The density of each element (an error that begins with ``label`` when the density
+        of a material is not known)."""
+        density = []
+        for k, m in enumerate(self.materials):
+            if m.density is None:
+                raise ValueError(f"{label}: the density of the material of the solid "
+                                 f"{self.cad.body.solids[k].name!r} is not known")  # fmt: skip
+            density.append(float(m.density))
+        return np.asarray(density)[self.mesh.phase]
+
+    def connection(self, condition: Condition) -> Connection:
+        """The connection of the point ``at`` of a condition to its faces (kept by what it joins,
+        not by the name of the condition: loads given apart from the problem may share one)."""
+        key = repr((condition.where, condition.at))
+        if key not in self._connections:
+            faces = self.cad.faces[condition.where.triangles(self.cad)]
+            shapes, areas = face_integrals(self.mesh.nodes, faces)
+            areas = np.linalg.norm(areas, axis=2)
+            self._connections[key] = connect(self.mesh.nodes, faces, shapes, areas, condition.at)
+        return self._connections[key]
+
+    def carried(self) -> list[tuple[Condition, Connection]]:
+        """The masses that the part carries and their connections."""
+        return [(c, self.connection(c)) for c in self.conditions if c.kind == "mass"]
+
+    @property
+    def loaded(self) -> bool:
+        """Whether something strains the part: a load, a prescribed displacement other than
+        zero, or its temperature."""
+        moved = any(c.kind == "displacement" and np.any(np.asarray(c.value) != 0.0)
+                    for c in self.conditions)  # fmt: skip
+        return moved or self.temperature is not None or any(c.kind not in NO_LOADS
+                                                            for c in self.conditions)  # fmt: skip
+
     def condition_loads(self, condition: Condition) -> np.ndarray:
         """The nodal loads (degrees of freedom) of one load of the problem (zero for a
-        condition that holds displacements)."""
+        condition that holds displacements, and for a carried mass: gravity loads it)."""
         c = condition
         part = np.zeros(self.n_dofs)
         nodes = self.mesh.nodes
-        if c.kind in ("fixed", "displacement"):
+        if c.kind in NO_LOADS:
             return part
         if c.kind in ("gravity", "centrifugal"):
-            density = []
-            for k, m in enumerate(self.materials):
-                if m.density is None:
-                    raise ValueError(f"{c.label}: the density of the material of the solid "
-                                     f"{self.cad.body.solids[k].name!r} is not known")  # fmt: skip
-                density.append(float(m.density))
-            rho = np.asarray(density)[self.mesh.phase]
-            if c.kind == "centrifugal":  # ρ ω² r, r linear in the positions of the nodes
+            rho = self.densities(c.label)
+
+            def acceleration(x):  # at the points x (n x 3)
+                if c.kind == "gravity":
+                    return np.broadcast_to(np.asarray(c.value), x.shape)
                 axis = np.asarray(c.value["axis"])
-                r = nodes - np.asarray(c.value["center"])
-                r = r - np.outer(r @ axis, axis)
-                return (mass_matrix(self.mesh, rho) @ (c.value["speed"] ** 2 * r)).ravel()
-            integrals = body_integrals(self.mesh)
-            g = np.asarray(c.value)
-            el = self.mesh.elements
-            for d in range(3):
-                np.add.at(part, 3 * el + d, rho[:, None] * integrals * g[d])
+                r = x - np.asarray(c.value["center"])
+                return c.value["speed"] ** 2 * (r - np.outer(r @ axis, axis))
+
+            if c.kind == "centrifugal":  # ρ ω² r, r linear in the positions of the nodes
+                part += (mass_matrix(self.mesh, rho) @ acceleration(nodes)).ravel()
+            else:
+                integrals = body_integrals(self.mesh)
+                g = np.asarray(c.value)
+                el = self.mesh.elements
+                for d in range(3):
+                    np.add.at(part, 3 * el + d, rho[:, None] * integrals * g[d])
+            for m, link in self.carried():
+                force = float(m.value) * acceleration(link.point[None])[0]
+                part += link.loads(force, self.mesh.n_nodes).ravel()
+        elif c.at is not None:  # a force at a point away from the faces
+            part += self.connection(c).loads(c.value, self.mesh.n_nodes).ravel()
         elif c.where.point is not None:  # a force at a node
             (node,) = c.where.nodes(self.cad)
             part[3 * node : 3 * node + 3] = np.asarray(c.value)
@@ -727,7 +771,7 @@ class StructuralProblem:
         f = np.zeros(self.n_dofs)
         resultants = {}
         for c in self.conditions:
-            if c.kind in ("fixed", "displacement"):
+            if c.kind in NO_LOADS:
                 continue
             part = self.condition_loads(c)
             f += part

@@ -55,6 +55,7 @@ import re
 import sys
 import tempfile
 import threading
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -128,6 +129,8 @@ _IGES_UNITS = {1: "inch", 2: "millimeter", 4: "foot", 5: "mile", 6: "meter", 7: 
 ENVELOPE_DIVISIONS = 30
 #: The elements along a turn of a curved face, by default
 CURVATURE = 12
+#: The growth of the elements with the distance to the faces of a size of their own
+GROWTH = 0.4
 
 _LOCK = threading.RLock()
 
@@ -422,8 +425,8 @@ def _session(name: str = "morphogen_part"):
 
 
 def _step_controller(session: _Session) -> None:
-    """The STEP reader of OpenCascade initialized (it defines the target unit that the
-    IGES reader takes): a small STEP file of morphoGen read once."""
+    """OpenCascade in millimetres, as it starts, and its STEP reader initialized (it defines the
+    target unit that the IGES reader takes): a small STEP file of morphoGen read once."""
     from morphogen.io.printing import write_step
 
     gmsh = session.gmsh
@@ -464,6 +467,9 @@ def _import(session: _Session, path: Path, code: str) -> list:
             except Exception as again:
                 exc = again
         raise ValueError(f"{path.name}: the CAD kernel cannot read it ({exc})") from None
+    finally:
+        if code not in ("", "MM"):  # a unit that it would keep for the files of others too
+            _step_controller(session)
 
 
 # -- the solids of a file -----------------------------------------------------------------------
@@ -516,13 +522,14 @@ def _sewn_solids(gmsh) -> None:
     gmsh.model.occ.synchronize()
 
 
-def _open_cad(session: _Session, path: Path, unit: str, file_unit: str | None) -> dict:
+def _open_cad(session: _Session, path: Path, unit: str, file_unit: str | None,
+              apart: bool = False) -> dict:  # fmt: skip
     """The solids of a STEP, IGES or BREP file in the current model: fragmented when there
-    are several, named; their unit, names and ``scale``, the length in ``unit`` of a unit
-    of the coordinates of the model (1 where the reader converts them; the coordinates of
-    a BREP file, or those of a file whose ``file_unit`` overrides the declared unit, are
-    kept as written and scaled in the results: a scaling of the shapes themselves would
-    turn their surfaces into splines)."""
+    are several (unless they are to stay ``apart``), named; their unit, names and ``scale``,
+    the length in ``unit`` of a unit of the coordinates of the model (1 where the reader
+    converts them; the coordinates of a BREP file, or those of a file whose ``file_unit``
+    overrides the declared unit, are kept as written and scaled in the results: a scaling of
+    the shapes themselves would turn their surfaces into splines)."""
     gmsh = session.gmsh
     suffix = path.suffix.lower()
     declared = None
@@ -552,7 +559,7 @@ def _open_cad(session: _Session, path: Path, unit: str, file_unit: str | None) -
             "closed solid from the CAD program"
         )
     names = {v: _leaf(gmsh.model.getEntityName(3, v)) for v in volumes}
-    if len(volumes) > 1:  # the solids cut along their contacts: shared faces
+    if len(volumes) > 1 and not apart:  # the solids cut along their contacts: shared faces
         _, mapping = gmsh.model.occ.fragment([(3, v) for v in volumes], [])
         gmsh.model.occ.synchronize()
         renamed = {}
@@ -624,47 +631,129 @@ def _shell_labels(tri: np.ndarray, n_vertices: int) -> np.ndarray:
     return connected_components((incidence @ incidence.T).tocsr(), directed=False)[1]
 
 
-def _inside(point, vertices, faces) -> bool:
-    """Whether a point is inside a closed triangulation (the parity of the crossings of a
-    ray along a slightly tilted direction)."""
-    direction = np.array([0.5773, 0.5774, 0.5775])
-    a, b, c = (vertices[faces[:, k]] for k in range(3))
-    e1, e2 = b - a, c - a
-    p = np.cross(direction, e2)
-    det = np.einsum("ij,ij->i", e1, p)
-    ok = np.abs(det) > 1e-300
-    inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
-    t = point - a
-    u = np.einsum("ij,ij->i", t, p) * inv
-    q = np.cross(t, e1)
-    w = (q @ direction) * inv
-    s = np.einsum("ij,ij->i", e2, q) * inv
-    hit = ok & (u >= 0) & (w >= 0) & (u + w <= 1) & (s > 0)
-    return bool(hit.sum() % 2)
+def _crossings(lines, tri, corners, low, high) -> tuple[np.ndarray, np.ndarray]:
+    """Where lines along the third axis, given by their two other coordinates, cross the
+    triangles of a closed shell, which go from ``low`` to ``high`` along the first axis: the
+    line and the height of each crossing (one for an edge, not one for each of its two
+    triangles)."""
+    order = np.argsort(lines[:, 0])
+    x = lines[order, 0]
+    some = np.flatnonzero((low <= x[-1]) & (high >= x[0]))
+    first = np.searchsorted(x, low[some])
+    count = np.searchsorted(x, high[some], side="right") - first
+    line = order[np.arange(count.sum()) + np.repeat(first - np.cumsum(count) + count, count)]
+    t = np.repeat(some, count)
+    x, y = (corners[t, :, i] - lines[line, i, None] for i in (0, 1))
+    after = [1, 2, 0]
+    turn = x * y[:, after] - x[:, after] * y
+    left = (turn > 0) | ((turn == 0) & (tri[t] < tri[t][:, after]))
+    hit = (left.all(axis=1) | ~left.any(axis=1)) & (turn.sum(axis=1) != 0)
+    weights = turn[hit][:, after]
+    return line[hit], (weights * corners[t[hit], :, 2]).sum(axis=1) / weights.sum(axis=1)
 
 
-def _nesting(vertices, tri, shell) -> tuple[np.ndarray, dict[int, int]]:
+def _share(one, two) -> float:
+    """How much of the length of lines in a closed shell is in another one too, from the
+    crossings of these lines with each."""
+    line, height = (np.concatenate(pair) for pair in zip(one, two, strict=True))
+    other = np.arange(len(line)) >= len(one[0])
+    odd = np.bincount(line, ~other) % 2 + np.bincount(line, other) % 2 > 0  # through a corner
+    order = np.lexsort((height, line))
+    order = order[~odd[line[order]]]
+    within = np.cumsum([~other[order], other[order]], axis=1) % 2
+    step = np.diff(height[order], append=0.0)
+    return float((within[0] * within[1]) @ step / max(within[0] @ step, 1e-300))
+
+
+def _nesting(vertices, tri, shell, volume) -> tuple[np.ndarray, dict[int, int]]:
     """The depth of each shell (the shells around it) and the shell just around each one
-    of odd depth (the cavities of the solid of that shell)."""
-    n = int(shell.max()) + 1 if len(shell) else 0
-    lo = np.full((n, 3), np.inf)
-    hi = np.full((n, 3), -np.inf)
-    v = vertices[tri]
-    np.minimum.at(lo, shell, v.min(axis=1))
-    np.maximum.at(hi, shell, v.max(axis=1))
-    probe = vertices[tri[np.unique(shell, return_index=True)[1], 0]]
-    around: dict[int, list[int]] = {}
-    for k in range(n):
-        for j in range(n):
-            if j == k or np.any(probe[k] < lo[j]) or np.any(probe[k] > hi[j]):
+    of odd depth (the cavities of the solid of that shell), from their signed volumes (times
+    6). Lines through a shell tell how much of its volume is in a larger one: the facets of
+    round bodies that touch, or hardly miss one another, cross.
+
+    A body is in the hollow of another one when more than half of it is, be its ends in the
+    walls or through them; a cavity is in a solid, and a shell in one written the same way
+    round, when it is wholly in it, or nearly: two bodies overlap if not. What is in a cavity
+    or is a cavity is in all that is around the shell just around it. Of two shells that fill
+    nearly the same space, such as a ball and its cavity, the one around the other is that with
+    clearly more of its corners outside it, or else with the farthest ones, since facets cut
+    round faces short but not their corners."""
+    ends = np.cumsum(np.bincount(shell))
+    own = [slice(a, b) for a, b in zip([0, *ends[:-1]], ends, strict=True)]
+    tri = tri[np.argsort(shell, kind="stable")]  # shell by shell
+    lo, hi = (np.array([end(vertices[tri[o]], axis=(0, 1)) for o in own])
+              for end in (np.min, np.max))  # fmt: skip
+    size = np.abs(volume)
+    # the lines follow the last axis of this frame, oblique to all those of the part
+    frame = np.array([[20, 9, 12], [-15, 12, 16], [0, -20, 15]]) / 25
+    corners = ((vertices - vertices.mean(axis=0)) @ frame)[tri]
+    low, high = corners[:, :, 0].min(axis=1), corners[:, :, 0].max(axis=1)
+
+    def through(lines, j):
+        return _crossings(lines, tri[own[j]], corners[own[j]], low[own[j]], high[own[j]])
+
+    def spread(k):
+        """64 triangles of a shell spread evenly over its shadow along the lines."""
+        part = np.cumsum(shadow[own[k]])
+        return own[k].start + np.minimum(np.searchsorted(part, step * part[-1]), len(part) - 1)
+
+    def beyond(j, k):
+        """How many of the corners of a shell are outside another, and how far they reach."""
+        points = corners[spread(j), 0]
+        line, height = through(points, k)
+        above = np.bincount(line[height > points[line, 2]], minlength=len(points))
+        centre = (np.minimum(lo[j], lo[k]) + np.maximum(hi[j], hi[k])) / 2
+        reach = np.linalg.norm(vertices[tri[own[j]]] - centre, axis=2).max()
+        return np.mean(above % 2 == 0), reach
+
+    # they go through points spread evenly over the shadow of a shell along them, whatever the
+    # size of its triangles: as many for a long side as for a fillet of the same width
+    along = corners[:, 1:] - corners[:, :1]
+    shadow = np.abs(along[:, 0, 0] * along[:, 1, 1] - along[:, 0, 1] * along[:, 1, 0])
+    step = (np.arange(64) + 0.5) / 64
+    at = np.outer(np.arange(64), [0.7548776662466927, 0.5698402909980532]) % 1  # (Roberts' R2)
+    at = np.where(at.sum(axis=1, keepdims=True) > 1, 1 - at, at)
+    around: list[set[int]] = [set() for _ in own]
+    depth, order = np.zeros(len(own), dtype=np.int64), np.argsort(-size, kind="stable")
+    for i, k in enumerate(order.tolist()):
+        larger = order[:i]
+        against = volume[larger] * volume[k] < 0
+        least = np.where(against, np.where(depth[larger] % 2, 0.5, 0.9), 0.95)
+        # (no more of a shell is in another than what their boxes have in common)
+        room = np.clip(np.minimum(hi[larger], hi[k]) - np.maximum(lo[larger], lo[k]), 0, None)
+        near = np.flatnonzero(6 * np.prod(room, axis=1) > least * size[k])[::-1]
+        if not len(near):
+            continue
+        t = spread(k)
+        lines = corners[t, 0] + np.einsum("ij,ijk->ik", at, along[t])
+        itself, inside, held = through(lines, k), [], set()
+        for j, limit in zip(larger[near].tolist(), least[near].tolist(), strict=True):
+            share = _share(itself, through(lines, j))
+            if share <= limit:
                 continue
-            if _inside(probe[k], vertices, tri[shell == j]):
-                around.setdefault(k, []).append(j)
-    depth = np.array([len(around.get(k, [])) for k in range(n)], dtype=np.int64)
+            first, part = False, share * size[k] / size[j]
+            if part > 0.5:
+                (one, far), (two, farther) = beyond(j, k), beyond(k, j)
+                clear = abs(two - one) > 0.25
+                first = two > one if clear else part > 0.8 and farther > far * (1 + 1e-6)
+            held.add(j) if first else inside.append(j)
+        # the nearest one is that with the most of them around it
+        just = max(inside, key=depth.__getitem__, default=k)
+        around[k] = {just, *around[just]} if volume[k] * volume[just] < 0 else set(inside)
+        deeper = [m for m in larger.tolist() if m in held or held & around[m]] if held else []
+        for m in deeper:
+            around[m] |= {k, *around[k]}
+        for j in held:
+            if volume[k] * volume[j] < 0:  # (not in what crosses the one around it)
+                around[j] = {m for m in around[j] if m in {k, *around[k]} or k in around[m]}
+        for m in (k, *deeper):
+            depth[m] = len(around[m])
     parent = {}
-    for k in range(n):
-        if depth[k] % 2:
-            parent[k] = next(j for j in around[k] if depth[j] == depth[k] - 1)
+    for k in np.flatnonzero(depth % 2).tolist():
+        just = [j for j in around[k] if depth[j] == depth[k] - 1]
+        if not just:
+            raise ValueError("closed surfaces that cross each other: join these bodies first")
+        parent[k] = just[0]
     return depth, parent
 
 
@@ -677,10 +766,11 @@ def _outwards(vertices: np.ndarray, triangles: np.ndarray, labels: np.ndarray) -
     if len(tri) == 0:
         return tri, np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64), {}
     shell = _shell_labels(tri, len(vertices))
-    depth, parent = _nesting(vertices, tri, shell)
-    v = vertices[tri]
+    v = vertices[tri]  # (from a corner of each shell: far from the origin too)
+    v = v - v[np.unique(shell, return_index=True)[1], 0][shell][:, None]
     six = np.einsum("ij,ij->i", v[:, 0], np.cross(v[:, 1], v[:, 2]))
-    volume = np.bincount(shell, weights=six, minlength=len(depth))
+    volume = np.bincount(shell, weights=six)
+    depth, parent = _nesting(vertices, tri, shell, volume)
     wanted = np.where(depth % 2 == 0, 1.0, -1.0)
     turn = (volume * wanted < 0)[shell]
     tri[turn] = tri[turn][:, [0, 2, 1]]
@@ -816,16 +906,20 @@ def _faces_of_triangles(vertices, tri, labels, solid_of, kinds, names) -> dict[i
     v = vertices[tri]
     cross = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0])
     area = 0.5 * np.linalg.norm(cross, axis=1)
-    centre = v.mean(axis=1)
+    moment = v.mean(axis=1) * area[:, None]
+    ids, which = np.unique(labels, return_inverse=True)
+    areas = np.bincount(which, area, minlength=len(ids))
+    normals = np.stack([np.bincount(which, cross[:, i], minlength=len(ids))
+                        for i in range(3)], axis=1)  # fmt: skip
+    moments = np.stack([np.bincount(which, moment[:, i], minlength=len(ids))
+                        for i in range(3)], axis=1)  # fmt: skip
     out = {}
-    for k in np.unique(labels):
-        sel = labels == k
-        a = float(area[sel].sum())
-        normal = cross[sel].sum(axis=0) / max(2.0 * a, 1e-300)  # the mean unit normal
+    for k, a, normal, first in zip(ids, areas.tolist(), normals, moments, strict=True):
+        normal = normal / max(2.0 * a, 1e-300)  # the mean unit normal
         # a face that turns around (a whole cylinder) has no mean direction: zero
         size = float(np.linalg.norm(normal))
         normal = normal / size if size >= 0.5 else np.zeros(3)
-        centroid = (centre[sel] * area[sel, None]).sum(axis=0) / max(a, 1e-300)
+        centroid = first / max(a, 1e-300)
         out[int(k)] = CadFace(int(k), kinds.get(int(k), "Discrete"), a, centroid, normal,
                               int(solid_of.get(int(k), 0)), names.get(int(k), ""))  # fmt: skip
     return out
@@ -905,6 +999,41 @@ def _solids(gmsh, names: dict, bounding: dict, faces: dict, scale: float = 1.0) 
         area = float(sum(faces[s].area for s in own if len(bounding[s]) == 1))
         volume = float(gmsh.model.occ.getMass(3, v)) * scale**3
         out.append(CadSolid(int(v), names[v] or f"solid {v}", volume, area, own))
+    return out
+
+
+def _solid_surfaces(path, unit: str = "millimeter") -> list[SurfaceMesh]:
+    """The closed triangles of each solid of a file, by itself: the envelope of
+    :func:`read_cad` is that of their union, cut along their contacts, and lacks faces where
+    solids overlap that nearly coincide."""
+    path = Path(path)
+    suffix = _suffix(path)
+    if suffix not in CAD_SUFFIXES:  # a mesh, or the file of another program
+        body = read_cad(path, unit=unit)
+        return [body.surface] if body.kind == "mesh" else _solid_surfaces(body.path, unit)
+    with _session("morphogen_solids") as session:
+        gmsh = session.gmsh
+        scale = _open_cad(session, path, unit_name(unit), None, apart=True)["scale"]
+        low, high = np.array(gmsh.model.getBoundingBox(-1, -1)).reshape(2, 3)
+        session.number("Mesh.MeshSizeMax", np.linalg.norm(high - low) / ENVELOPE_DIVISIONS)
+        session.number("Mesh.MeshSizeMin", 0.0)
+        session.number("Mesh.MeshSizeFromCurvature", 2 * CURVATURE)
+        session.number("Mesh.ElementOrder", 1)
+        gmsh.model.mesh.generate(2)
+        nodes, index = _mesh_nodes(gmsh)
+        out = []
+        for _, solid in gmsh.model.getEntities(3):
+            parts, labels = [], []
+            for face in gmsh.model.getAdjacencies(3, solid)[1]:
+                types, _, conn = gmsh.model.mesh.getElements(2, face)
+                for kind, corners in zip(types, conn, strict=True):
+                    if kind == 2:
+                        parts.append(index[np.asarray(corners, dtype=np.int64)].reshape(-1, 3))
+                        labels.append(np.full(len(parts[-1]), face))
+            used, inverse = np.unique(np.concatenate(parts), return_inverse=True)
+            vertices = nodes[used] * scale
+            faces = _outwards(vertices, inverse.reshape(-1, 3), np.concatenate(labels))[0]
+            out.append(SurfaceMesh(vertices, faces))
     return out
 
 
@@ -1121,6 +1250,27 @@ class CadMesh:
         }
 
 
+def _fill(session: _Session, order: int, optimize: bool) -> None:
+    """The solids of the model filled with tetrahedra of ``order``, improved when ``optimize``: the
+    curved ones in a step of their own, which goes on where some stay folded (gmsh tells them by
+    an error, that would stop the program when one of its threads raises it)."""
+    gmsh = session.gmsh
+    session.number("Mesh.ElementOrder", order)
+    session.number("Mesh.SecondOrderLinear", 0)
+    session.number("Mesh.Optimize", 1 if optimize else 0)
+    session.number("Mesh.OptimizeNetgen", 1 if optimize else 0)
+    session.number("Mesh.HighOrderOptimize", 0)
+    with _silenced():
+        gmsh.model.mesh.generate(3)
+        if order == 2 and optimize:
+            raised = gmsh.option.getNumber("General.AbortOnError")
+            gmsh.option.setNumber("General.AbortOnError", 0)
+            try:
+                gmsh.model.mesh.optimize("HighOrder")
+            finally:
+                gmsh.option.setNumber("General.AbortOnError", raised)
+
+
 def _volume_mesh(gmsh, volumes: list[int], order: int) -> tuple:
     """The nodes, tetrahedra (morphoGen's order, positive) and phase of each element."""
     nodes, index = _mesh_nodes(gmsh)
@@ -1177,19 +1327,52 @@ def _labelled_faces(gmsh, mesh: TetMesh, used: np.ndarray, faces: dict) -> tuple
     return mesh._faces(mask), ids, elem, local
 
 
+def _local_sizes(gmsh, body: CadBody, sizes, largest: float, scale: float) -> None:
+    """The size of the elements at some faces, growing with the distance to them (fields of
+    gmsh, whose smallest value holds)."""
+    field = gmsh.model.mesh.field
+    made = []
+    for faces, size in sizes:
+        faces, size = [int(k) for k in np.atleast_1d(faces)], float(size)
+        if not size > 0:
+            raise ValueError("sizes: positive")
+        if missing := sorted(set(faces) - set(body.faces)):
+            raise ValueError(f"sizes: no face {missing} in the part")
+        # (the distance is that to points of the surfaces: closer together than the elements)
+        span = max(np.ptp(np.asarray(body.surface.vertices)[
+            np.asarray(body.surface.faces)[body.face_ids == k]].reshape(-1, 3), axis=0).max()
+            for k in faces)  # fmt: skip
+        distance = field.add("Distance")
+        field.setNumbers(distance, "SurfacesList", faces)
+        field.setNumber(distance, "Sampling", int(np.clip(2.0 * span / size, 20, 200)))
+        made.append(field.add("Threshold"))
+        reach = max(largest - size, 0.0) / GROWTH
+        bounds = {"SizeMin": size, "SizeMax": max(largest, size), "DistMin": 0.5 * size,
+                  "DistMax": 0.5 * size + reach}  # fmt: skip
+        field.setNumber(made[-1], "InField", distance)
+        for name, value in bounds.items():
+            field.setNumber(made[-1], name, value / scale)
+    smallest = field.add("Min")
+    field.setNumbers(smallest, "FieldsList", made)
+    field.setAsBackgroundMesh(smallest)
+
+
 def mesh_cad(source, *, size: float | None = None, order: int = 1, min_size: float = 0.0,
              curvature: int = CURVATURE, unit=None, file_unit=None, angle: float = 40.0,
-             optimize: bool = True, threads: int | None = None) -> CadMesh:  # fmt: skip
+             optimize: bool = True, threads: int | None = None, sizes=()) -> CadMesh:  # fmt: skip
     """The tetrahedral mesh of the solids of a part (:class:`CadMesh`): ``source`` a file
     (read as :func:`read_cad` reads it, with ``unit``, ``file_unit`` and ``angle``) or the
     :class:`CadBody` of one (read again with its options); ``size``: the largest element
     (by default a twentieth of the diagonal of the box), ``min_size`` the smallest,
     ``curvature`` the elements along a turn of a curved face (0: none); ``order``: 4-node
     (1) or 10-node (2) tetrahedra, the middle nodes of the latter on the curved faces;
-    ``optimize``: the elements improved (their shape, and the curved 10-node ones made
-    valid); ``threads``: the threads of gmsh's mesher. A triangle mesh is remeshed at
-    ``size`` when one is given (its faces reparametrized), its triangles kept as the
-    boundary otherwise."""
+    ``optimize``: the elements improved (their shape, and that of the curved 10-node ones;
+    those that stay folded are made straight, with a warning where the mesh then loses or gains
+    one per cent of the volume of the part); ``threads``: the threads of gmsh's mesher;
+    ``sizes``: smaller elements at some faces, pairs of their numbers and of the size of the
+    elements on them, which grows by :data:`GROWTH` of the distance to them. A triangle mesh is
+    remeshed at ``size`` when one is given (its faces reparametrized), its triangles kept as
+    the boundary otherwise."""
     if order not in (1, 2):
         raise ValueError("order: 1 (4-node tetrahedra) or 2 (10-node tetrahedra)")
     body = source if isinstance(source, CadBody) else read_cad(source, unit=unit,
@@ -1216,26 +1399,27 @@ def mesh_cad(source, *, size: float | None = None, order: int = 1, min_size: flo
         session.number("Mesh.MeshSizeMin", float(min_size) / scale)
         session.number("Mesh.MeshSizeFromCurvature", int(curvature) if suffix in CAD_SUFFIXES
                        else 0)  # fmt: skip
-        session.number("Mesh.ElementOrder", order)
-        session.number("Mesh.SecondOrderLinear", 0)
-        session.number("Mesh.Optimize", 1 if optimize else 0)
-        session.number("Mesh.OptimizeNetgen", 1 if optimize else 0)
-        session.number("Mesh.HighOrderOptimize", 1 if (optimize and order == 2) else 0)
         if threads:
             session.number("General.NumThreads", int(threads))
-        with _silenced():
-            gmsh.model.mesh.generate(3)
+        if len(sizes):
+            _local_sizes(gmsh, body, sizes, h, scale)
+        _fill(session, order, optimize)
         nodes, elements, phase, used = _volume_mesh(gmsh, volumes, order)
         nodes = nodes * scale
         mesh = TetMesh(nodes=nodes, elements=elements, phase=phase, lower=nodes.min(axis=0),
                        upper=nodes.max(axis=0), periodic=False,
                        metadata={"source": str(body.source or path), "unit": body.unit,
                                  "solids": [s.name for s in body.solids]})  # fmt: skip
-        if order == 2 and mesh.min_jacobian() <= 0.0:
-            raise RuntimeError(
-                "curved 10-node elements of non-positive Jacobian: mesh with a smaller size "
-                "or order 1"
-            )
+        if order == 2:
+            curved, mesh = mesh, mesh._unfolded()
+            share = float(mesh.volumes().sum()) / body.volume
+            if mesh is not curved and abs(share - 1.0) > 0.01:
+                warnings.warn(
+                    f"the mesh has {100.0 * share:.3g} % of the volume of the part: folded at this "
+                    "size, its curved elements were made straight (give a smaller size, or more "
+                    "elements along a turn: curvature)",
+                    stacklevel=2,
+                )
         faces, ids, elem, local = _labelled_faces(gmsh, mesh, used, body.faces)
     return CadMesh(mesh=mesh, faces=faces, face_ids=ids, elements=elem, sides=local, body=body)
 
@@ -1308,15 +1492,20 @@ def shape_step(path, spec: dict, *, unit: str = "millimeter") -> Path:
     return path
 
 
-def _write_shapes(session: _Session, path: Path) -> None:
-    """The shapes of the model written by OpenCascade in the format of the suffix of
-    ``path`` (STEP, IGES or BREP), their coordinates as they are. A STEP file holds a
-    product for each solid, as gmsh 4 writes it: gmsh 5 writes the solids that share faces
-    as one non-manifold product (``Geometry.OCCWriteSTEPNonManifold``, on by default),
-    whose solids come back without their names when read."""
+def _write_shapes(session: _Session, path: Path, only=None) -> None:
+    """The shapes of the model, or ``only`` some solids of it, written by OpenCascade in
+    the format of the suffix of ``path`` (STEP, IGES or BREP), their coordinates as they
+    are. A STEP file holds a product for each solid, as gmsh 4 writes it: gmsh 5 writes the
+    solids that share faces as one non-manifold product
+    (``Geometry.OCCWriteSTEPNonManifold``, on by default), whose solids come back without
+    their names when read."""
     session.gmsh.model.occ.synchronize()
     session.string("Geometry.OCCTargetUnit", "MM")  # the numbers written as they are
     session.number("Geometry.OCCWriteSTEPNonManifold", 0, optional=True)  # gmsh 5 and later
+    if only is not None:
+        session.number("Geometry.OCCExportOnlyVisible", 1)
+        session.gmsh.model.setVisibility(session.gmsh.model.getEntities(), 0)
+        session.gmsh.model.setVisibility(only, 1, recursive=True)
     with _silenced():
         session.gmsh.write(str(path))
 

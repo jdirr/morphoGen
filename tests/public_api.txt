@@ -3245,6 +3245,11 @@ morphogen.homogenization.dynamic_density.DynamicDensity.plot(self, ax=None, *, d
 morphogen.homogenization.dynamic_density.DynamicDensity.shares
 morphogen.homogenization.dynamic_density.DynamicDensity.wavenumbers(self, stiffness, direction='P', *, axis=0)
 morphogen.homogenization.dynamic_density.dynamic_density(sample, materials, frequencies=None, *, matrix=0, modes=24, order=None, phases=None, loss_factors=None, dtemp=0.0, integration='full')
+morphogen.homogenization.eigen.DEPENDENT
+morphogen.homogenization.eigen.HIDDEN
+morphogen.homogenization.eigen.TOLERANCE
+morphogen.homogenization.eigen.largest_ratios(numerator, stiffness, count, precondition, *, tolerance=1e-08, maxiter=300, guard=None, seed=0)
+morphogen.homogenization.eigen.lowest_modes(stiffness, mass, count, precondition, *, null=None, start=None, tolerance=1e-10, maxiter=300, guard=None, seed=0)
 morphogen.homogenization.elements.HexElement(spacing, volume, weight, b_gauss, b_mean, k_lambda, k_mu, g_gauss, g_mean, k_thermal)
 morphogen.homogenization.elements.HexElement.affine_displacement(self, strain_voigt)
 morphogen.homogenization.elements.HexElement.affine_temperature(self, gradient)
@@ -3810,6 +3815,14 @@ morphogen.homogenization.micromagnetics.micromagnetic_options(spec)
 morphogen.homogenization.micromagnetics.reversal_curves(image, magnets, amplitude, steps=20, *, direction=(0.0, 0.0, 1.0), grains=None, orientations=None, coupling=1.0, demagnetizing=None, dipolar=True, initial=None, seed=None, tol=1e-05, maxiter=20000, keep=True, vacuum=1.2566370614359173e-06, stress=None, elasticity=None)
 morphogen.homogenization.micromagnetics.run_hysteresis(image, materials, options=None, *, grains=None, orientations=None)
 morphogen.homogenization.micromagnetics.run_reversal_curves(image, materials, options=None, *, grains=None, orientations=None)
+morphogen.homogenization.network_tuning.DRIFT
+morphogen.homogenization.network_tuning.LOOSE
+morphogen.homogenization.network_tuning.REFRESH
+morphogen.homogenization.network_tuning.TunedNetwork(frame, cuts, stiffness, values, reached, kept)
+morphogen.homogenization.network_tuning.TunedNetwork.moduli(self)
+morphogen.homogenization.network_tuning.TunedNetwork.share
+morphogen.homogenization.network_tuning.isotropic_moduli(stiffness)
+morphogen.homogenization.network_tuning.tune_network(frame, objective='poisson', *, until=None, max_share=0.2, floor=0.05, keep=None)
 morphogen.homogenization.networks.BATCH
 morphogen.homogenization.networks.FrameStiffness(stiffness, stretching, bending, torsion, affine, gram, fluctuations, mean_length, density, dimension, shear=None)
 morphogen.homogenization.networks.FrameStiffness.affinity(self, axis=0)
@@ -4263,6 +4276,7 @@ morphogen.homogenization.solvers.GMRES_DEFLATE
 morphogen.homogenization.solvers.GMRES_RESTART
 morphogen.homogenization.solvers.GMRES_STAGNATION
 morphogen.homogenization.solvers.LinearSolver(matrix, *, method='auto', tol=1e-08, maxiter=None, near_null=None, coarse=None, symmetric=True, dofs=None)
+morphogen.homogenization.solvers.LinearSolver.approximate(self, r)
 morphogen.homogenization.solvers.LinearSolver.solve(self, rhs, x0=None, tol=None, maxiter=None)
 morphogen.homogenization.solvers.LinearSolver.updated(self, matrix, symmetric=None)
 morphogen.homogenization.solvers.LinearSolver.worn(self)
@@ -4328,6 +4342,22 @@ morphogen.homogenization.strands.screw(strain, length)
 morphogen.homogenization.strands.strand_cell(layers, materials, length=None, **kwargs)
 morphogen.homogenization.strands.strand_mechanics(layers, materials, *, length=None, friction=0.0, tension=0.0001, elements_per_lay=24, contact_stiffness=1.0, curvature=None, steps=10, cycle=False, progress=None)
 morphogen.homogenization.strands.thin_rod_strand(geometry, materials)
+morphogen.homogenization.texture_scatter.PENALTY
+morphogen.homogenization.texture_scatter.SCHEMES
+morphogen.homogenization.texture_scatter.TextureDesign(shares, weights, scatter, value, properties, feasible, programs)
+morphogen.homogenization.texture_scatter.TextureDesign.stiffness
+morphogen.homogenization.texture_scatter.TextureScatter(scheme, stiffness, influences, weights)
+morphogen.homogenization.texture_scatter.TextureScatter.covariance(self, grains)
+morphogen.homogenization.texture_scatter.TextureScatter.grains_for(self, name, error)
+morphogen.homogenization.texture_scatter.TextureScatter.property(self, name)
+morphogen.homogenization.texture_scatter.TextureScatter.std(self, grains)
+morphogen.homogenization.texture_scatter.design_texture(stiffnesses, objective, bounds=None, *, maximize=True, components=None, scheme='self-consistent', grains=None, failure=0.01, start=None, aspect=1.0, axis=2, nodes=(8, 32), max_programs=300, tol=1e-06)
+morphogen.homogenization.texture_scatter.effective_grains(volumes)
+morphogen.homogenization.texture_scatter.product_covariance(mean_a, cov_a, mean_p, cov_p=None)
+morphogen.homogenization.texture_scatter.property_of(stiffness, name)
+morphogen.homogenization.texture_scatter.sampling_covariance(weights, grains)
+morphogen.homogenization.texture_scatter.texture_closure(stiffnesses, first, second)
+morphogen.homogenization.texture_scatter.texture_scatter(stiffnesses, weights=None, *, scheme='self-consistent', aspect=1.0, axis=2, nodes=(16, 64))
 morphogen.homogenization.thermoplastics.POLYMERS
 morphogen.homogenization.thermoplastics.Thermoplastic(young, poisson, branches=(), shear=(), bulk=(), scaling=None, sharpness=100.0, compression=None, tension=None, exponent=1.0, plastic_poisson=0.5, beta=None, viscosity=0.0, rate_exponent=1.0, kinematic=(), temperature=296.15, reference=None, wlf=None, softening=<factory>, mullins=0.0, heat_capacity=None, viscous_heat=True, convolution='exact')
 morphogen.homogenization.thermoplastics.Thermoplastic.from_config(cls, spec)
@@ -4373,6 +4403,8 @@ morphogen.homogenization.voxel_fe.VoxelFEElasticProblem(image, materials, bc='pe
 morphogen.homogenization.voxel_fe.VoxelFEThermalProblem(image, materials, bc='periodic', *, tol=1e-08, maxiter=None, grains=None, orientations=None, shift=1e-12)
 morphogen.homogenization.voxel_fe.load_bearing(mask, axis)
 morphogen.homogenization.voxel_fe.voxel_stiffness(shape, mat, matrices, nd)
+morphogen.homogenization.voxel_kubc.KinematicElasticProblem(image, materials, *, tol=1e-08, maxiter=None, grains=None, orientations=None, **options)
+morphogen.homogenization.voxel_kubc.KinematicThermalProblem(image, materials, *, tol=1e-08, maxiter=None, grains=None, orientations=None, **options)
 morphogen.homogenization.worst_stress.WORST_ENTRIES
 morphogen.homogenization.worst_stress.WorstStress(values, loadings, phases, weights, support)
 morphogen.homogenization.worst_stress.WorstStress.critical(self, phase=None)
@@ -4735,6 +4767,30 @@ morphogen.interop.microgen.from_microgen(shape, domain, *, description=None)
 morphogen.interop.microgen.from_pyvista(grid, *, phase='phase', periodic=False)
 morphogen.interop.microgen.to_microgen(micro, phase=1, *, reach=None, shape=64)
 morphogen.interop.microgen.to_pyvista(mesh)
+morphogen.interop.text_to_structure.BUCKLING
+morphogen.interop.text_to_structure.BracketProblem(id, version, fixed, components, material, factors, safety, min_frequency, max_mass, objective, obstacles)
+morphogen.interop.text_to_structure.BracketProblem.allowed_stress
+morphogen.interop.text_to_structure.BracketProblem.cases
+morphogen.interop.text_to_structure.BracketProblem.effective_material(self)
+morphogen.interop.text_to_structure.BracketProblem.fasteners
+morphogen.interop.text_to_structure.BracketProblem.summary(self)
+morphogen.interop.text_to_structure.DesignCheck(problem, path, requirements, mass, frequencies=<factory>, stresses=<factory>, places=<factory>, bores=<factory>, contacts=<factory>, info=<factory>, modes=None, fields=<factory>, buckling=<factory>)
+morphogen.interop.text_to_structure.DesignCheck.buckling_factor
+morphogen.interop.text_to_structure.DesignCheck.passed
+morphogen.interop.text_to_structure.DesignCheck.results(self, *, team='', method='', category='', tool='morphoGen')
+morphogen.interop.text_to_structure.DesignCheck.score
+morphogen.interop.text_to_structure.DesignCheck.summary(self)
+morphogen.interop.text_to_structure.DesignCheck.write(self, directory, **submission)
+morphogen.interop.text_to_structure.GRAVITY
+morphogen.interop.text_to_structure.HOLE_SHARE
+morphogen.interop.text_to_structure.PLACE
+morphogen.interop.text_to_structure.SEAT
+morphogen.interop.text_to_structure.SLAB
+morphogen.interop.text_to_structure.TOUCH
+morphogen.interop.text_to_structure.bracket_model(problem, body, bores, *, size=None, order=2, loading_size=None)
+morphogen.interop.text_to_structure.check_design(problem, design, *, size=None, order=2, loading_size=None, solver='auto', modes=3, analysis=True, buckling=False)
+morphogen.interop.text_to_structure.design_part(problem, voxel, *, loads=True, **options)
+morphogen.interop.text_to_structure.read_problem(path)
 morphogen.interop.vimseo.DENSITIES
 morphogen.interop.vimseo.PREFIX
 morphogen.interop.vimseo.SCALARS
@@ -4921,6 +4977,7 @@ morphogen.io.cad.CadMesh.triangles(self, ids)
 morphogen.io.cad.CadSolid(id, name, volume, area, faces)
 morphogen.io.cad.CadSolid.to_dict(self)
 morphogen.io.cad.ENVELOPE_DIVISIONS
+morphogen.io.cad.GROWTH
 morphogen.io.cad.IGES_SUFFIXES
 morphogen.io.cad.MESH_SUFFIXES
 morphogen.io.cad.NATIVE
@@ -4931,7 +4988,7 @@ morphogen.io.cad.UNITS
 morphogen.io.cad.UNIT_ALIASES
 morphogen.io.cad.convert_to_step(path, target=None, *, program=None, dispatch=None)
 morphogen.io.cad.iges_length_unit(path)
-morphogen.io.cad.mesh_cad(source, *, size=None, order=1, min_size=0.0, curvature=12, unit=None, file_unit=None, angle=40.0, optimize=True, threads=None)
+morphogen.io.cad.mesh_cad(source, *, size=None, order=1, min_size=0.0, curvature=12, unit=None, file_unit=None, angle=40.0, optimize=True, threads=None, sizes=())
 morphogen.io.cad.read_cad(path, *, unit=None, file_unit=None, angle=40.0, size=None, program=None, dispatch=None)
 morphogen.io.cad.shape_step(path, spec, *, unit='millimeter')
 morphogen.io.cad.step_length_unit(path)
@@ -4963,8 +5020,10 @@ morphogen.io.calculix.frd_to_vtu(source, directory=None, *, name=None)
 morphogen.io.calculix.frd_von_mises(stress)
 morphogen.io.calculix.paraview_executable()
 morphogen.io.calculix.principal_values(tensors)
+morphogen.io.calculix.read_buckling_factors(path)
 morphogen.io.calculix.read_dat(path)
 morphogen.io.calculix.read_frd(path)
+morphogen.io.calculix.read_frequencies(path)
 morphogen.io.calculix.run_calculix(inp, *, ccx=None, threads=None, timeout=None, read=True)
 morphogen.io.calculix.run_paraview(script, *, paraview=None, timeout=None)
 morphogen.io.calculix.write_paraview_script(path, results, *, field=None, displacement='DISP', scale=None, magnification=0.05, levels=10, frames=30, picture=None, animation=None, view='iso', size=(1280, 800))
@@ -7110,7 +7169,7 @@ morphogen.mesh.distance.interpolate(values, grid, points)
 morphogen.mesh.distance.is_closed(surface)
 morphogen.mesh.distance.merged(surface, tolerance=1e-09)
 morphogen.mesh.distance.read_surface(path)
-morphogen.mesh.distance.signed_distance_grid(surface, grid, band=3)
+morphogen.mesh.distance.signed_distance_grid(surface, grid, band=3, *, faces=None)
 morphogen.mesh.exact.TOLERANCE
 morphogen.mesh.exact.adaptive_mesh(micro, *, size, hausdorff=None, min_size=None, gradation=1.8, phases='all', order=1, periodic=None, lipschitz=None, project=True, remove_islands=None, ridges=False, sharp_edges=None, retries=2, executable=None, workdir=None, timeout=None)
 morphogen.mesh.exact.exact_mesh(micro, *, size, min_size=None, hausdorff=None, gradation=None, phases='all', order=1, periodic=None, grains=None, sharp_edges=None, executable=None, workdir=None, timeout=None, **options)
@@ -7120,6 +7179,15 @@ morphogen.mesh.exact.grid_boxes(labels, edges)
 morphogen.mesh.exact.labelled(micro, mesh)
 morphogen.mesh.exact.pieces_mesh(pieces, phase, lower, upper, *, size, min_size=None, hausdorff=None, gradation=2.0, phases='all', cells=None, orientations=None, thin=None, order=1, periodic=False, executable=None, workdir=None, timeout=None)
 morphogen.mesh.exact.polyhedral_mesh(micro, *, size, by_piece=None, **options)
+morphogen.mesh.folds.Folds(edges, tips, angles, inner)
+morphogen.mesh.folds.Folds.excess(self)
+morphogen.mesh.folds.INNER
+morphogen.mesh.folds.LONG
+morphogen.mesh.folds.OUTER
+morphogen.mesh.folds.SHAPE
+morphogen.mesh.folds.crossings(surface)
+morphogen.mesh.folds.folds(surface)
+morphogen.mesh.folds.ironed(surface, level, size, *, rounds=9)
 morphogen.mesh.grains.PER_DIAMETER
 morphogen.mesh.grains.grain_mesh(part, grains, *, orientations=None, weights=None, size=None, per_diameter=4.0, order=1, curvature=12, optimize=True, threads=None)
 morphogen.mesh.grains.grains_at(points, seeds, weights=None)
@@ -7133,6 +7201,7 @@ morphogen.mesh.octree.Octree.sizes(self, level)
 morphogen.mesh.octree.Octree.split(self, mask)
 morphogen.mesh.octree.Octree.tetrahedra(self)
 morphogen.mesh.octree.Octree.wrap(self, level, ijk)
+morphogen.mesh.octree.TOGETHER
 morphogen.mesh.periodic.PeriodicLinks(periods, slave, master, shift)
 morphogen.mesh.periodic.PeriodicLinks.classes(self)
 morphogen.mesh.periodic.PeriodicLinks.masters(self, n_nodes)
@@ -7613,6 +7682,7 @@ morphogen.models.affine.AffineStructure.level_set_at(self, points, reach=inf)
 morphogen.models.affine.AffineStructure.lipschitz
 morphogen.models.affine.AffineStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.affine.AffineStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.affine.AffineStructure.sampling
 morphogen.models.affine.AffineStructure.summary(self)
 morphogen.models.affine.AffineStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.affine.Anisotropy(stretch=(1.0, 1.0, 1.0), euler=(0.0, 0.0, 0.0), elongation=None)
@@ -8042,6 +8112,7 @@ morphogen.models.combination.Combined.matrix
 morphogen.models.combination.Combined.orientations
 morphogen.models.combination.Combined.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.combination.Combined.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.combination.Combined.sampling
 morphogen.models.combination.Combined.summary(self)
 morphogen.models.combination.Combined.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.combination.OPERATIONS
@@ -11149,6 +11220,9 @@ morphogen.morphology.segmentation.stack(sections, spacing=(1.0, 1.0, 1.0), *, na
 morphogen.optimization: METHODS
 morphogen.optimization: MMA
 morphogen.optimization: OBJECTIVES
+morphogen.optimization: ArchitectedDesign
+morphogen.optimization: ArchitectedOptimization
+morphogen.optimization: Architecture
 morphogen.optimization: CellDesign
 morphogen.optimization: CellFamily
 morphogen.optimization: CellJoint
@@ -11157,6 +11231,7 @@ morphogen.optimization: ConductionBound
 morphogen.optimization: Coverage
 morphogen.optimization: DensityFilter
 morphogen.optimization: DensityLaw
+morphogen.optimization: DesignBody
 morphogen.optimization: FractureDesign
 morphogen.optimization: GridPart
 morphogen.optimization: HeatDesign
@@ -11168,10 +11243,17 @@ morphogen.optimization: MorphingDesign
 morphogen.optimization: MorphingOptimization
 morphogen.optimization: MorphingTarget
 morphogen.optimization: PeriodicCell
+morphogen.optimization: SolidPart
+morphogen.optimization: SolidPartBound
+morphogen.optimization: SolidPartDesign
+morphogen.optimization: SolidPartOptimization
+morphogen.optimization: SolidPartState
+morphogen.optimization: StressLimits
 morphogen.optimization: Symmetry
 morphogen.optimization: UnitDesign
 morphogen.optimization: UnitOptimization
 morphogen.optimization: UnitSet
+morphogen.optimization: Zone
 morphogen.optimization: cell_frame
 morphogen.optimization: cell_joint
 morphogen.optimization: conduction_bound
@@ -11184,10 +11266,12 @@ morphogen.optimization: heaviside
 morphogen.optimization: initial_density
 morphogen.optimization: load_heat_config
 morphogen.optimization: load_optimization_config
+morphogen.optimization: load_solid_part_config
 morphogen.optimization: model_law
 morphogen.optimization: optimize_fracture
 morphogen.optimization: run_heat_design
 morphogen.optimization: run_optimization
+morphogen.optimization: run_solid_part_design
 morphogen.optimization: sample_law
 morphogen.optimization: tensor_properties
 morphogen.optimization: unit_coverage
@@ -11313,7 +11397,7 @@ morphogen.optimization.heat_run.load_heat_config(source, *, base_dir=None)
 morphogen.optimization.heat_run.run_heat_design(cfg, callback=None)
 morphogen.optimization.intensity.CHECKING
 morphogen.optimization.intensity.INTENSITY_INITIAL
-morphogen.optimization.intensity.IntensityDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, retention=<factory>, base=None, domain=None, seed=0, training=<factory>, validation=<factory>)
+morphogen.optimization.intensity.IntensityDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, outlines=<factory>, retention=<factory>, base=None, domain=None, seed=0, training=<factory>, validation=<factory>)
 morphogen.optimization.intensity.IntensityDesign.measure(self, realizations=0, *, seeds=None, shape=None)
 morphogen.optimization.intensity.IntensityDesign.model
 morphogen.optimization.intensity.IntensityDesign.realization(self, seed=None)
@@ -11356,6 +11440,33 @@ morphogen.optimization.morphing.MorphingOptimization.verify(self, design, thresh
 morphogen.optimization.morphing.MorphingTarget(points, component, values, time=-1, weight=1.0)
 morphogen.optimization.morphing.STIMULI
 morphogen.optimization.morphing.hat_filter(shape, radius)
+morphogen.optimization.multigrid.ACCEPTED
+morphogen.optimization.multigrid.AFFORDED
+morphogen.optimization.multigrid.COARSEST
+morphogen.optimization.multigrid.CYCLE
+morphogen.optimization.multigrid.FAR
+morphogen.optimization.multigrid.GridStiffness(shape, element, held)
+morphogen.optimization.multigrid.GridStiffness.energies(self, u, v=None)
+morphogen.optimization.multigrid.GridStiffness.factorize(self)
+morphogen.optimization.multigrid.GridStiffness.precondition(self, r)
+morphogen.optimization.multigrid.GridStiffness.product(self, x)
+morphogen.optimization.multigrid.GridStiffness.solve(self, b, start=None, *, tolerance=1e-08, maxiter=1000)
+morphogen.optimization.multigrid.GridStiffness.stiff
+morphogen.optimization.multigrid.GridStiffness.update(self, scale)
+morphogen.optimization.multigrid.LOST
+morphogen.optimization.multigrid.ORDER
+morphogen.optimization.multigrid.SERIAL
+morphogen.optimization.multigrid.STALLED
+morphogen.optimization.multigrid.UNSETTLED
+morphogen.optimization.multigrid.brick_stiffness(spacing, poisson, young=1.0, *, incompatible=True)
+morphogen.optimization.multigrid.brick_stresses(spacing, poisson, young, points)
+morphogen.optimization.outlines.FINE
+morphogen.optimization.outlines.SHARPNESS
+morphogen.optimization.outlines.fine_factor(offsets, shape)
+morphogen.optimization.outlines.moved_outline(design, offset, factor=4)
+morphogen.optimization.outlines.moved_outlines(design, offsets=(-1.0, -0.5, 0.0, 0.5, 1.0), *, factor=None, tol=1e-06)
+morphogen.optimization.outlines.optimize_outlines(problem, rng, callback=None)
+morphogen.optimization.outlines.outline_threshold(radius, offset, dims=3)
 morphogen.optimization.run.DESIGNS
 morphogen.optimization.run.IMAGE_FORMATS
 morphogen.optimization.run.INTENSITY_SETTINGS
@@ -11373,18 +11484,242 @@ morphogen.optimization.shape.parameter_speed(structure, theta, step)
 morphogen.optimization.shape.shape_velocity(mesh, micro, speed=-1.0, *, weight=0.001)
 morphogen.optimization.shape.tensor_sensitivity(problem, velocity, *, relative_step=1e-06)
 morphogen.optimization.shape.volume_sensitivity(mesh, velocity, phases=None)
+morphogen.optimization.solid_parts: ArchitectedDesign
+morphogen.optimization.solid_parts: ArchitectedOptimization
+morphogen.optimization.solid_parts: Architecture
+morphogen.optimization.solid_parts: Component
+morphogen.optimization.solid_parts: DesignBody
+morphogen.optimization.solid_parts: Fastener
+morphogen.optimization.solid_parts: SolidPart
+morphogen.optimization.solid_parts: SolidPartBound
+morphogen.optimization.solid_parts: SolidPartDesign
+morphogen.optimization.solid_parts: SolidPartOptimization
+morphogen.optimization.solid_parts: SolidPartState
+morphogen.optimization.solid_parts: StressLimits
+morphogen.optimization.solid_parts: Zone
+morphogen.optimization.solid_parts: bolt_forces
+morphogen.optimization.solid_parts: bolted_part
+morphogen.optimization.solid_parts: draw
+morphogen.optimization.solid_parts: find_bore
+morphogen.optimization.solid_parts: load_solid_part_config
+morphogen.optimization.solid_parts: run_solid_part_design
+morphogen.optimization.solid_parts: shape_design
+morphogen.optimization.solid_parts: write_design
+morphogen.optimization.solid_parts.architecture.ASIDE
+morphogen.optimization.solid_parts.architecture.ArchitectedDesign(optimization, density, shares, frames, state, history=<factory>, iterations=0, converged=False, time_s=0.0, bound=None)
+morphogen.optimization.solid_parts.architecture.ArchitectedDesign.certify(self, **options)
+morphogen.optimization.solid_parts.architecture.ArchitectedDesign.compliances
+morphogen.optimization.solid_parts.architecture.ArchitectedDesign.distance
+morphogen.optimization.solid_parts.architecture.ArchitectedDesign.draw(self, **options)
+morphogen.optimization.solid_parts.architecture.ArchitectedDesign.excess
+morphogen.optimization.solid_parts.architecture.ArchitectedDesign.fields(self)
+morphogen.optimization.solid_parts.architecture.ArchitectedDesign.fraction
+morphogen.optimization.solid_parts.architecture.ArchitectedDesign.frequencies
+morphogen.optimization.solid_parts.architecture.ArchitectedDesign.mass
+morphogen.optimization.solid_parts.architecture.ArchitectedDesign.part
+morphogen.optimization.solid_parts.architecture.ArchitectedDesign.summary(self)
+morphogen.optimization.solid_parts.architecture.ArchitectedDesign.value
+morphogen.optimization.solid_parts.architecture.ArchitectedOptimization(part, objective='compliance', *, limits, architecture='walls', weights=None, filter_radius=None, symmetry='', modes=4, iterations=150, tolerance=0.001, move=0.15)
+morphogen.optimization.solid_parts.architecture.ArchitectedOptimization.run(self, callback=None)
+morphogen.optimization.solid_parts.architecture.ArchitectedOptimization.settings(self)
+morphogen.optimization.solid_parts.architecture.ArchitectedOptimization.solve_with(self, density, shares, frames, start=None, tolerance=(1e-06, 1e-05))
+morphogen.optimization.solid_parts.architecture.Architecture(kind, young, poisson)
+morphogen.optimization.solid_parts.architecture.Architecture.fitted(self, moments, shares, frames, tried=())
+morphogen.optimization.solid_parts.architecture.Architecture.stiffness(self, density, shares, frames, slope=False)
+morphogen.optimization.solid_parts.architecture.CHUNK
+morphogen.optimization.solid_parts.architecture.KEPT
+morphogen.optimization.solid_parts.architecture.KINDS
+morphogen.optimization.solid_parts.architecture.LEAST
+morphogen.optimization.solid_parts.architecture.PAIRS
+morphogen.optimization.solid_parts.architecture.SETTLED
+morphogen.optimization.solid_parts.architecture.STRUT_SHEAR
+morphogen.optimization.solid_parts.architecture.TRIED
+morphogen.optimization.solid_parts.architecture.VOID
+morphogen.optimization.solid_parts.body.DesignBody(design)
+morphogen.optimization.solid_parts.body.DesignBody.check(self, *, size=None, order=2, mesh=None, solver='auto', path=None, buckling=False)
+morphogen.optimization.solid_parts.body.DesignBody.contains(self, points)
+morphogen.optimization.solid_parts.body.DesignBody.implicit_tree(self, depth=0.0)
+morphogen.optimization.solid_parts.body.DesignBody.level_set_at(self, points, reach=inf)
+morphogen.optimization.solid_parts.body.DesignBody.mesh(self, size=None, order=2, *, mesher='auto')
+morphogen.optimization.solid_parts.body.DesignBody.problem(self, case=None, *, size=None, order=2, mesh=None)
+morphogen.optimization.solid_parts.body.DesignBody.sampling
+morphogen.optimization.solid_parts.body.DesignBody.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.optimization.solid_parts.body.DesignBody.write(self, path, *, size=None, mesh=None, unit='millimeter')
+morphogen.optimization.solid_parts.body.NEAR
+morphogen.optimization.solid_parts.bolts.BOLTS
+morphogen.optimization.solid_parts.bolts.Bore(diameter, faces, start, stop, wall, off=0.0, seat=0.0, mouth=0.0)
+morphogen.optimization.solid_parts.bolts.Bore.depth
+morphogen.optimization.solid_parts.bolts.Component(name, mass, position, fasteners)
+morphogen.optimization.solid_parts.bolts.Fastener(name, location, direction, threaded, size)
+morphogen.optimization.solid_parts.bolts.Fastener.head
+morphogen.optimization.solid_parts.bolts.Fastener.hole
+morphogen.optimization.solid_parts.bolts.Fastener.nominal
+morphogen.optimization.solid_parts.bolts.Fastener.side
+morphogen.optimization.solid_parts.bolts.THREAD
+morphogen.optimization.solid_parts.bolts.bolt_forces(components, cases, depth=None)
+morphogen.optimization.solid_parts.bolts.bolted_part(fixed, components, material, cases, voxel, *, obstacles=None, margin=10.0, lower=None, upper=None, depth=None, wall=0.4, thread_wall=None, runout=0.0, fillet=0.0, only=None, zones=())
+morphogen.optimization.solid_parts.bolts.find_bore(body, fastener)
+morphogen.optimization.solid_parts.cad.BEYOND
+morphogen.optimization.solid_parts.cad.Blank(body, skin, fillet=0.0, least=0.0)
+morphogen.optimization.solid_parts.cad.Blank.implicit_tree(self, depth=0.0)
+morphogen.optimization.solid_parts.cad.Blank.level_set_at(self, points, reach=inf)
+morphogen.optimization.solid_parts.cad.Blank.surface(self, size, mesher='auto')
+morphogen.optimization.solid_parts.cad.CLEAR
+morphogen.optimization.solid_parts.cad.FAR
+morphogen.optimization.solid_parts.cad.FINEST
+morphogen.optimization.solid_parts.cad.SKIN
+morphogen.optimization.solid_parts.cad.write_design(design, path, *, size=None, skin=None, fillet=0.0, least=0.0, iron=False, joined=(), mesher='auto', unit='millimeter')
+morphogen.optimization.solid_parts.drawing.ALONG
+morphogen.optimization.solid_parts.drawing.EDGE
+morphogen.optimization.solid_parts.drawing.FACTORS
+morphogen.optimization.solid_parts.drawing.FAINT
+morphogen.optimization.solid_parts.drawing.LOST
+morphogen.optimization.solid_parts.drawing.NEAR
+morphogen.optimization.solid_parts.drawing.SNAPPED
+morphogen.optimization.solid_parts.drawing.SNAPS
+morphogen.optimization.solid_parts.drawing.SPARSE
+morphogen.optimization.solid_parts.drawing.TRIALS
+morphogen.optimization.solid_parts.drawing.draw(design, *, cell, thickness, gap=None, refine=None, polish=0, callback=None, **options)
+morphogen.optimization.solid_parts.drawing.matched_frames(shares, frames, weights)
+morphogen.optimization.solid_parts.optimizer.ABSENT
+morphogen.optimization.solid_parts.optimizer.CLOSE
+morphogen.optimization.solid_parts.optimizer.CUTS
+morphogen.optimization.solid_parts.optimizer.EMPTY
+morphogen.optimization.solid_parts.optimizer.GENTLE
+morphogen.optimization.solid_parts.optimizer.LIGHT
+morphogen.optimization.solid_parts.optimizer.LIMITS
+morphogen.optimization.solid_parts.optimizer.LOST
+morphogen.optimization.solid_parts.optimizer.MENDS
+morphogen.optimization.solid_parts.optimizer.MOST
+morphogen.optimization.solid_parts.optimizer.OBJECTIVES
+morphogen.optimization.solid_parts.optimizer.PATIENCE
+morphogen.optimization.solid_parts.optimizer.REACH
+morphogen.optimization.solid_parts.optimizer.ROUGH
+morphogen.optimization.solid_parts.optimizer.SHARPEN
+morphogen.optimization.solid_parts.optimizer.SPOILT
+morphogen.optimization.solid_parts.optimizer.STRESSED
+morphogen.optimization.solid_parts.optimizer.SolidPartBound(objective, value, relaxed, density, iterations=0)
+morphogen.optimization.solid_parts.optimizer.SolidPartBound.distance(self, value)
+morphogen.optimization.solid_parts.optimizer.SolidPartBound.gap
+morphogen.optimization.solid_parts.optimizer.SolidPartBound.possible
+morphogen.optimization.solid_parts.optimizer.SolidPartDesign(optimization, layout, density, filtered, level, state, history=<factory>, iterations=0, converged=False, time_s=0.0, variables=None, bound=None, place=-1)
+morphogen.optimization.solid_parts.optimizer.SolidPartDesign.certify(self, **options)
+morphogen.optimization.solid_parts.optimizer.SolidPartDesign.compliances
+morphogen.optimization.solid_parts.optimizer.SolidPartDesign.distance
+morphogen.optimization.solid_parts.optimizer.SolidPartDesign.excess
+morphogen.optimization.solid_parts.optimizer.SolidPartDesign.fields(self)
+morphogen.optimization.solid_parts.optimizer.SolidPartDesign.fraction
+morphogen.optimization.solid_parts.optimizer.SolidPartDesign.frequencies
+morphogen.optimization.solid_parts.optimizer.SolidPartDesign.joins
+morphogen.optimization.solid_parts.optimizer.SolidPartDesign.mass
+morphogen.optimization.solid_parts.optimizer.SolidPartDesign.part
+morphogen.optimization.solid_parts.optimizer.SolidPartDesign.summary(self)
+morphogen.optimization.solid_parts.optimizer.SolidPartDesign.value
+morphogen.optimization.solid_parts.optimizer.SolidPartOptimization(part, objective='compliance', *, limits, weights=None, penalty=3.0, filter_radius=None, projection=32.0, symmetry='', modes=4, iterations=200, tolerance=0.001, move=0.2, apart=None)
+morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.analyse(self, rho, start=None, *, penalty=None, tolerance=(1e-06, 1e-05))
+morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.backward(self, gradient, slope)
+morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.bound(self, *, tolerance=0.01, iterations=80)
+morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.compliance_gradients(self, state, d_scale, d_weight)
+morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.excess(self, state, layout, *, lowered=True, stressed=True)
+morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.finer(self, design, times=2, *, reach=2.0, **options)
+morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.full_mass
+morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.joined(self, layout)
+morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.physical(self, x, beta)
+morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.refine(self, design, stresses, callback=None)
+morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.run(self, callback=None, *, start=None)
+morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.settings(self)
+morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.solved(self, layout, start=None, tolerance=1e-08)
+morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.value(self, state, fraction)
+morphogen.optimization.solid_parts.optimizer.SolidPartOptimization.welded(self, layout, rho)
+morphogen.optimization.solid_parts.optimizer.THICKER
+morphogen.optimization.solid_parts.optimizer.VOID
+morphogen.optimization.solid_parts.part.EDGE
+morphogen.optimization.solid_parts.part.FLAT
+morphogen.optimization.solid_parts.part.KINDS
+morphogen.optimization.solid_parts.part.LEAN
+morphogen.optimization.solid_parts.part.LEVEL
+morphogen.optimization.solid_parts.part.LOOKS
+morphogen.optimization.solid_parts.part.SHAPES
+morphogen.optimization.solid_parts.part.STEP
+morphogen.optimization.solid_parts.part.SolidPart(size, shape, conditions, *, young, poisson, density=0.0, cases=None, zones=(), origin=(0.0, 0.0, 0.0), mask=None)
+morphogen.optimization.solid_parts.part.SolidPart.centres(self)
+morphogen.optimization.solid_parts.part.SolidPart.edges
+morphogen.optimization.solid_parts.part.SolidPart.gather(self, values)
+morphogen.optimization.solid_parts.part.SolidPart.image(self, values, name='density')
+morphogen.optimization.solid_parts.part.SolidPart.joined(self, layout)
+morphogen.optimization.solid_parts.part.SolidPart.loads(self, weights)
+morphogen.optimization.solid_parts.part.SolidPart.mass_energies(self, u)
+morphogen.optimization.solid_parts.part.SolidPart.mass_product(self, weights, x)
+morphogen.optimization.solid_parts.part.SolidPart.n_elements
+morphogen.optimization.solid_parts.part.SolidPart.n_nodes
+morphogen.optimization.solid_parts.part.SolidPart.refined(self, times, within=None)
+morphogen.optimization.solid_parts.part.SolidPart.solve(self, scale, weights, *, modes=0, start=None, tolerance=1e-08, mode_tolerance=1e-08)
+morphogen.optimization.solid_parts.part.SolidPart.spread(self, values)
+morphogen.optimization.solid_parts.part.SolidPart.strain_energies(self, u, v=None)
+morphogen.optimization.solid_parts.part.SolidPartState(part, loads, displacements, compliances, frequencies, shapes, iterations=<factory>)
+morphogen.optimization.solid_parts.part.WITHIN
+morphogen.optimization.solid_parts.part.Zone(material, shape, name='', within=None)
+morphogen.optimization.solid_parts.part.Zone.distance(self, points)
+morphogen.optimization.solid_parts.part.Zone.drawn
+morphogen.optimization.solid_parts.part.Zone.from_config(cls, spec, base=None)
+morphogen.optimization.solid_parts.part.Zone.sides(self)
+morphogen.optimization.solid_parts.part.Zone.to_dict(self)
+morphogen.optimization.solid_parts.run.ARCHITECTURE
+morphogen.optimization.solid_parts.run.BODY_FORMATS
+morphogen.optimization.solid_parts.run.BRACKET
+morphogen.optimization.solid_parts.run.CHECKS
+morphogen.optimization.solid_parts.run.DESIGN
+morphogen.optimization.solid_parts.run.FINER
+morphogen.optimization.solid_parts.run.IMAGE_FORMATS
+morphogen.optimization.solid_parts.run.MISSED
+morphogen.optimization.solid_parts.run.PART
+morphogen.optimization.solid_parts.run.POLISH
+morphogen.optimization.solid_parts.run.SHAPING
+morphogen.optimization.solid_parts.run.SOLID
+morphogen.optimization.solid_parts.run.SolidPartDesignConfig(part, bracket, zones, design, architecture, finer, bound, body, shaping, buckling, directory, name, image, surface, unit, base, source)
+morphogen.optimization.solid_parts.run.SolidPartDesignConfig.build_part(self)
+morphogen.optimization.solid_parts.run.build_solid_part_design(cfg)
+morphogen.optimization.solid_parts.run.load_solid_part_config(source, *, base_dir=None)
+morphogen.optimization.solid_parts.run.run_solid_part_design(cfg, callback=None)
+morphogen.optimization.solid_parts.shape.AIM
+morphogen.optimization.solid_parts.shape.BALL
+morphogen.optimization.solid_parts.shape.COLD
+morphogen.optimization.solid_parts.shape.FIRST
+morphogen.optimization.solid_parts.shape.GAIN
+morphogen.optimization.solid_parts.shape.HIGH
+morphogen.optimization.solid_parts.shape.MOST
+morphogen.optimization.solid_parts.shape.NEAR
+morphogen.optimization.solid_parts.shape.REACH
+morphogen.optimization.solid_parts.shape.ShapedDesign(path, body, limits, mass, stresses, checked, confirmed, rounds=<factory>, buckling=None)
+morphogen.optimization.solid_parts.shape.ShapedDesign.passed
+morphogen.optimization.solid_parts.shape.ShapedDesign.summary(self)
+morphogen.optimization.solid_parts.shape.shape_design(design, path, *, limits=None, margin=0.02, rounds=6, trim=0.0, size=None, element=None, finer=0.7, skin=None, fillet=None, least=0.0, mesher='auto', solver='auto', buckling=False, unit='millimeter')
+morphogen.optimization.solid_parts.stress.LEAST
+morphogen.optimization.solid_parts.stress.MIX
+morphogen.optimization.solid_parts.stress.ORDER
+morphogen.optimization.solid_parts.stress.RELAXED
+morphogen.optimization.solid_parts.stress.StressLimits(part, allowed, apart)
+morphogen.optimization.solid_parts.stress.StressLimits.distance_to_supports(self, points)
+morphogen.optimization.solid_parts.stress.StressLimits.field(self, displacements, density)
+morphogen.optimization.solid_parts.stress.StressLimits.measure(self, density, state, d_scale, d_weight, tolerance=1e-06)
+morphogen.optimization.solid_parts.stress.StressLimits.passed(self, displacements, layout)
+morphogen.optimization.solid_parts.stress.StressLimits.restart(self)
+morphogen.optimization.solid_parts.stress.StressLimits.stresses(self, displacements)
+morphogen.optimization.solid_parts.stress.StressLimits.tighten(self, stresses)
+morphogen.optimization.solid_parts.stress.StressLimits.update(self)
+morphogen.optimization.solid_parts.stress.StressLimits.worst(self, displacements, density=None)
 morphogen.optimization.tobs.SLACK
 morphogen.optimization.tobs.binary_step(x, objective, constraints=(), changes=(), flips=None, *, weights=None, time_limit=60.0)
 morphogen.optimization.tobs.relaxed_changes(values, limits, relaxation)
 morphogen.optimization.tobs.settled(values, window=5, tolerance=0.001)
-morphogen.optimization.topology.CellDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>)
+morphogen.optimization.topology.CellDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, outlines=<factory>)
 morphogen.optimization.topology.CellDesign.binary
 morphogen.optimization.topology.CellDesign.hinges
 morphogen.optimization.topology.CellDesign.planar
 morphogen.optimization.topology.CellDesign.properties(self, tensor=None)
 morphogen.optimization.topology.CellDesign.refined_properties(self, factor=2, *, tol=1e-06)
 morphogen.optimization.topology.CellDesign.to_microstructure(self, domain=None, *, smoothing=0.0)
-morphogen.optimization.topology.CellOptimization(shape, volume_fraction, *, objective='bulk_modulus', material=None, voxel_size=1.0, method='mma', penalty=3.0, filter_radius=1.5, projection=0.0, symmetry='cubic', stiffness_floor=0.001, iterations=200, tolerance=None, move=0.2, target=None, min_stiffness=0.05, evolution_rate=0.02, initial='centered_void', solver_tol=0.0001, target_error='absolute', max_conductivity=None, flip_limit=0.02, relaxation=0.02, window=5, held_solid=None, held_void=None)
+morphogen.optimization.topology.CellOptimization(shape, volume_fraction, *, objective='bulk_modulus', material=None, voxel_size=1.0, method='mma', penalty=3.0, filter_radius=1.5, projection=0.0, symmetry='cubic', stiffness_floor=0.001, iterations=200, tolerance=None, move=0.2, target=None, min_stiffness=0.05, evolution_rate=0.02, initial='centered_void', solver_tol=0.0001, target_error='absolute', max_conductivity=None, flip_limit=0.02, relaxation=0.02, window=5, held_solid=None, held_void=None, outline_tolerance=0.0)
 morphogen.optimization.topology.CellOptimization.extra_constraints(self)
 morphogen.optimization.topology.CellOptimization.initial_design(self, rng)
 morphogen.optimization.topology.CellOptimization.objective_value(self, tensor, cell, energies, iteration)
@@ -11416,7 +11751,7 @@ morphogen.optimization.units.GRAIN_SAMPLES
 morphogen.optimization.units.HARD_CORE_SLACK
 morphogen.optimization.units.UNIT_INITIAL
 morphogen.optimization.units.UNIT_METHODS
-morphogen.optimization.units.UnitDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, units=None, kept=<factory>, shifts=None, turns=None, powers=None)
+morphogen.optimization.units.UnitDesign(density, design, tensor, binary_tensor, objective, volume_fraction, binary_fraction, iterations, converged, history=<factory>, settings=<factory>, time_s=0.0, check=<factory>, outlines=<factory>, units=None, kept=<factory>, shifts=None, turns=None, powers=None)
 morphogen.optimization.units.UnitDesign.refined_properties(self, factor=2, *, tol=1e-06)
 morphogen.optimization.units.UnitDesign.to_microstructure(self, domain=None, *, smoothing=0.0)
 morphogen.optimization.units.UnitOptimization(units, shape, volume_fraction=None, *, domain=None, groups=None, projection=32.0, initial='start', supersampling=4, motion=False, travel=None, step=0.5, hard_core=None, turn=False, turn_limit=90.0, size_limit=None, weights=False, weight_limit=1.0, **kwargs)
@@ -11712,6 +12047,10 @@ morphogen.results.matches(record, conditions)
 morphogen.results.parse_condition(text)
 morphogen.results.record_run(directory, database, *, name=None)
 morphogen.results.write_records(records, path, keys=None)
+morphogen.rve: ModelProperties
+morphogen.rve: PropertyLaws
+morphogen.rve: ReliableDesign
+morphogen.rve: Requirement
 morphogen.rve: ScalingLaw
 morphogen.rve: Series
 morphogen.rve: SeriesAnalysis
@@ -11725,15 +12064,19 @@ morphogen.rve: analyze_series
 morphogen.rve: analyze_statistics
 morphogen.rve: analyze_study
 morphogen.rve: cubic_window
+morphogen.rve: design_by_rounds
 morphogen.rve: discrepancy
 morphogen.rve: ensemble_statistics
+morphogen.rve: fit_laws
 morphogen.rve: fit_scaling_law
 morphogen.rve: fit_statistics
 morphogen.rve: is_tensor
 morphogen.rve: point_variance
 morphogen.rve: point_variance_multiphase
+morphogen.rve: realize
 morphogen.rve: rve_table
 morphogen.rve: rve_volume_classic
+morphogen.rve: sample_points
 morphogen.rve: series_from_rows
 morphogen.rve: shape_study
 morphogen.rve: spherical_window
@@ -11741,6 +12084,37 @@ morphogen.rve: tensor_statistics
 morphogen.rve: tensors_from_rows
 morphogen.rve: window_statistics
 morphogen.rve: window_tensors
+morphogen.rve.reliability.Check(n, failures, interval, level, values)
+morphogen.rve.reliability.Check.share
+morphogen.rve.reliability.Check.verdict(self, target)
+morphogen.rve.reliability.KERNELS
+morphogen.rve.reliability.ModelProperties(model, settings=<factory>, size=1.0, voxels=32, bc='periodic', materials=None, tol=0.0001)
+morphogen.rve.reliability.ModelProperties.build(self, point)
+morphogen.rve.reliability.PropertyLaw(name, log, kernel, lengths, amplitude, coefficients, covariance, gamma, gamma_fitted, likelihood, elpd, residuals, _state=<factory>)
+morphogen.rve.reliability.PropertyLaw.mean(self, t)
+morphogen.rve.reliability.PropertyLaw.scatter(self, t, relative_volume=1.0)
+morphogen.rve.reliability.PropertyLaws(parameters, laws, correlation, volume, points, values, volumes, options=<factory>, added=0)
+morphogen.rve.reliability.PropertyLaws.assess(self, points, values, *, volume=None, level=0.95)
+morphogen.rve.reliability.PropertyLaws.draw(self, point, n, *, volume=None, seed=0)
+morphogen.rve.reliability.PropertyLaws.extended(self, points, values, volumes=None)
+morphogen.rve.reliability.PropertyLaws.failure(self, points, requirements, *, volume=None, confidence=None, draws=512)
+morphogen.rve.reliability.PropertyLaws.log
+morphogen.rve.reliability.PropertyLaws.mean(self, points, volume=None)
+morphogen.rve.reliability.PropertyLaws.reliable_volume(self, point, requirements, target, *, confidence=None, factor=1000000.0)
+morphogen.rve.reliability.PropertyLaws.scatter(self, points, volume=None)
+morphogen.rve.reliability.ReliableDesign(point, cost, probability, bound, target, confidence, feasible, volume, mean, scatter)
+morphogen.rve.reliability.Requirement(property, at_least=None, at_most=None, over=None)
+morphogen.rve.reliability.Requirement.bound
+morphogen.rve.reliability.Requirement.satisfied(self, values)
+morphogen.rve.reliability.Requirement.sign
+morphogen.rve.reliability.check(function, point, requirements, n=200, *, seed=1000000, level=0.95, jobs=1)
+morphogen.rve.reliability.design(laws, requirements, cost, *, target=0.01, volume=None, confidence=None, samples=4096, rounds=14)
+morphogen.rve.reliability.design_by_rounds(function, laws, requirements, cost, *, target=0.01, confidence=0.95, volume=None, realized=None, batch=24, rounds=3, width=0.1, seed=100000, jobs=1)
+morphogen.rve.reliability.failure_interval(failures, n, level=0.95)
+morphogen.rve.reliability.fit_laws(parameters, points, values, *, volumes=None, gamma=1.0, degree=1, log=False, kernel='matern', restarts=3, seed=0)
+morphogen.rve.reliability.realize(function, parameters, points, *, seed=0, jobs=1)
+morphogen.rve.reliability.sample_points(parameters, n, *, seed=0, power=1.0)
+morphogen.rve.reliability.union_probability(beta, rho)
 morphogen.rve.report.BC_LABELS
 morphogen.rve.report.latex(report)
 morphogen.rve.report.markdown(report, title=None)
@@ -12055,14 +12429,18 @@ morphogen.stopping.checkpoint()
 morphogen.stopping.current()
 morphogen.stopping.requested()
 morphogen.stopping.stoppable(event)
+morphogen.structures: Buckling
 morphogen.structures: CalculixCheck
+morphogen.structures: CalculixModes
 morphogen.structures: CellFields
 morphogen.structures: Condition
+morphogen.structures: Connection
 morphogen.structures: Domains
 morphogen.structures: EffectiveMaterial
 morphogen.structures: GrainProblem
 morphogen.structures: GrainStresses
 morphogen.structures: LargestGrain
+morphogen.structures: Modes
 morphogen.structures: PartGrains
 morphogen.structures: Selection
 morphogen.structures: StructuralProblem
@@ -12072,8 +12450,11 @@ morphogen.structures: ThermalProblem
 morphogen.structures: ThermalResult
 morphogen.structures: analyze
 morphogen.structures: analyze_grains
+morphogen.structures: buckling_factors
+morphogen.structures: buckling_with_calculix
 morphogen.structures: centrifugal
 morphogen.structures: conduct
+morphogen.structures: connect
 morphogen.structures: convection
 morphogen.structures: displacement
 morphogen.structures: effective_material
@@ -12085,6 +12466,9 @@ morphogen.structures: gravity
 morphogen.structures: heat_flux
 morphogen.structures: heat_source
 morphogen.structures: largest_grain
+morphogen.structures: mass
+morphogen.structures: modes_with_calculix
+morphogen.structures: natural_modes
 morphogen.structures: neighbour_scatter
 morphogen.structures: part_grains
 morphogen.structures: pressure
@@ -12095,15 +12479,27 @@ morphogen.structures: solve_with_calculix
 morphogen.structures: temperature
 morphogen.structures: traction
 morphogen.structures: von_mises
-morphogen.structures.conditions.Condition(kind, value=None, where=None, components=(0, 1, 2), name='')
+morphogen.structures.buckling.Buckling(problem, factors, shapes, displacement, loads=<factory>, turning=True, info=<factory>)
+morphogen.structures.buckling.Buckling.critical
+morphogen.structures.buckling.Buckling.places
+morphogen.structures.buckling.Buckling.point_data(self)
+morphogen.structures.buckling.Buckling.reversed
+morphogen.structures.buckling.Buckling.summary(self)
+morphogen.structures.buckling.Buckling.write_vtu(self, path)
+morphogen.structures.buckling.TOLERANCE
+morphogen.structures.buckling.buckling_factors(problem, count=4, *, loads=None, solver='auto', tolerance=1e-07, turning=True, factor=None)
+morphogen.structures.buckling.geometric_stiffness(problem, displacement, *, thermal=True)
+morphogen.structures.conditions.CYLINDER_TOLERANCE
+morphogen.structures.conditions.Condition(kind, value=None, where=None, components=(0, 1, 2), name='', at=None)
 morphogen.structures.conditions.Condition.from_config(cls, spec, index=0)
 morphogen.structures.conditions.Condition.label
 morphogen.structures.conditions.Condition.to_dict(self)
 morphogen.structures.conditions.KINDS
 morphogen.structures.conditions.LINE_KEYS
+morphogen.structures.conditions.NO_LOADS
 morphogen.structures.conditions.PLANE_TOLERANCE
 morphogen.structures.conditions.SELECTION_KEYS
-morphogen.structures.conditions.Selection(faces=None, names=None, plane=None, box=None, sphere=None, normal=None, angle=5.0, point=None, line=None)
+morphogen.structures.conditions.Selection(faces=None, names=None, plane=None, box=None, sphere=None, cylinder=None, normal=None, angle=5.0, point=None, line=None)
 morphogen.structures.conditions.Selection.describe(self)
 morphogen.structures.conditions.Selection.from_config(cls, spec)
 morphogen.structures.conditions.Selection.nodes(self, cad)
@@ -12113,10 +12509,15 @@ morphogen.structures.conditions.Selection.triangles(self, cad)
 morphogen.structures.conditions.centrifugal(speed, axis='z', center=(0.0, 0.0, 0.0), name='')
 morphogen.structures.conditions.displacement(where, value, name='')
 morphogen.structures.conditions.fixed(where, components='xyz', name='')
-morphogen.structures.conditions.force(where, value, name='')
+morphogen.structures.conditions.force(where, value, name='', at=None)
 morphogen.structures.conditions.gravity(value, name='')
+morphogen.structures.conditions.mass(where, value, at, name='')
 morphogen.structures.conditions.pressure(where, value, name='')
 morphogen.structures.conditions.traction(where, value, name='')
+morphogen.structures.connections.Connection(point, nodes, translation, rotation, centre, area, spread=None)
+morphogen.structures.connections.Connection.loads(self, force, n_nodes)
+morphogen.structures.connections.Connection.motion(self, u)
+morphogen.structures.connections.connect(nodes, faces, shapes, areas, point)
 morphogen.structures.domains.CLUSTERS
 morphogen.structures.domains.DIRECTIONS
 morphogen.structures.domains.Domains(count=None, comm=None, threads=None, directions='adaptive', threshold=0.1, groups=64, iterations=1000)
@@ -12124,15 +12525,24 @@ morphogen.structures.domains.UNKNOWNS
 morphogen.structures.domains.partition(mesh, count, regions=None, *, whole=False)
 morphogen.structures.domains.run_on_ranks(main, comm=None)
 morphogen.structures.domains.solve_by_domains(problem, held, values, loads, options, tolerance)
+morphogen.structures.exports.CalculixBuckling(run, factors, morphogen_factors)
+morphogen.structures.exports.CalculixBuckling.difference
+morphogen.structures.exports.CalculixBuckling.summary(self)
 morphogen.structures.exports.CalculixCheck(run, files=<factory>, displacement=None, stress=None, max_displacement=nan, max_von_mises=nan, morphogen_max_displacement=nan, morphogen_max_von_mises=nan, displacement_difference=nan, stress_difference=nan, reactions=<factory>, morphogen_reactions=<factory>)
 morphogen.structures.exports.CalculixCheck.summary(self)
+morphogen.structures.exports.CalculixModes(run, frequencies, morphogen_frequencies)
+morphogen.structures.exports.CalculixModes.difference
+morphogen.structures.exports.CalculixModes.summary(self)
+morphogen.structures.exports.ENDS
 morphogen.structures.exports.FIELD_FORMATS
 morphogen.structures.exports.ISOTROPIC
 morphogen.structures.exports.ORTHOTROPIC
 morphogen.structures.exports.SOLVERS
+morphogen.structures.exports.buckling_with_calculix(buckling, directory, *, name='structure_buckling', ccx=None, timeout=None)
+morphogen.structures.exports.modes_with_calculix(modes, directory, *, name='structure_modes', ccx=None, threads=None, timeout=None)
 morphogen.structures.exports.solve_with_calculix(source, directory, *, name='structure', ccx=None, threads=None, timeout=None, paraview=True)
-morphogen.structures.exports.write_abaqus(path, source, *, flavour='abaqus')
-morphogen.structures.exports.write_calculix(path, source)
+morphogen.structures.exports.write_abaqus(path, source, *, flavour='abaqus', modes=None, buckling=None)
+morphogen.structures.exports.write_calculix(path, source, *, modes=None, buckling=None)
 morphogen.structures.exports.write_code_aster(directory, source, *, name='structure', memory=4096.0, time_limit=3600.0, threads=1)
 morphogen.structures.exports.write_fields(path, result)
 morphogen.structures.grains.GrainStresses(grains, polycrystal, strain, stress, macro_strain, macro_stress, changes=None, iterations=0)
@@ -12184,9 +12594,13 @@ morphogen.structures.material.turned_stiffness(stiffness, g)
 morphogen.structures.material.von_mises(stress)
 morphogen.structures.problem.CANDIDATES
 morphogen.structures.problem.StructuralProblem(mesh, materials, conditions=(), *, integration='full', temperature=None, reference=0.0)
+morphogen.structures.problem.StructuralProblem.carried(self)
 morphogen.structures.problem.StructuralProblem.condition_loads(self, condition)
+morphogen.structures.problem.StructuralProblem.connection(self, condition)
+morphogen.structures.problem.StructuralProblem.densities(self, label='density')
 morphogen.structures.problem.StructuralProblem.element_changes(self)
 morphogen.structures.problem.StructuralProblem.load_vector(self)
+morphogen.structures.problem.StructuralProblem.loaded
 morphogen.structures.problem.StructuralProblem.local_stresses(self, result, *, points=3, candidates=64, strength=None)
 morphogen.structures.problem.StructuralProblem.n_dofs
 morphogen.structures.problem.StructuralProblem.prescribed(self)
@@ -12235,7 +12649,7 @@ morphogen.structures.run.POLYCRYSTAL
 morphogen.structures.run.RUNS
 morphogen.structures.run.SECTION
 morphogen.structures.run.SOLVER
-morphogen.structures.run.StructureConfig(part, unit, file_unit, angle, mesh, material, materials, conditions, solver, local, fill, integration, directory, fields, solvers, name, base, run=<factory>, source=<factory>, thermal=None, grains=None)
+morphogen.structures.run.StructureConfig(part, unit, file_unit, angle, mesh, material, materials, conditions, solver, local, fill, integration, directory, fields, solvers, name, base, run=<factory>, source=<factory>, thermal=None, grains=None, modes=None, buckling=None)
 morphogen.structures.run.THERMAL
 morphogen.structures.run.TRANSIENT
 morphogen.structures.run.fill_part(body, infill, *, shell=0.0, resolution=128, formats=('stl',), directory='.', name='filled')
@@ -12281,6 +12695,7 @@ morphogen.structures.thermal.schedule(value, name='value')
 morphogen.structures.thermal.temperature(where, value, name='')
 morphogen.structures.thermal.value_at(value, time)
 morphogen.structures.verification.CASES
+morphogen.structures.verification.FV32
 morphogen.structures.verification.SAFETY_FACTOR
 morphogen.structures.verification.Verification(case, title, quantity, value, reference, unit, tolerance, mesh=<factory>, seconds=0.0, details=<factory>)
 morphogen.structures.verification.Verification.error
@@ -12289,6 +12704,7 @@ morphogen.structures.verification.Verification.to_dict(self)
 morphogen.structures.verification.convergence(case, refinements=(1.0, 1.5, 2.25), **options)
 morphogen.structures.verification.cook_step(path, thickness=0.5)
 morphogen.structures.verification.format_table(results)
+morphogen.structures.verification.fv32_step(path, thickness=0.025)
 morphogen.structures.verification.grid_convergence(sizes, values, *, safety=1.25)
 morphogen.structures.verification.le11_step(path)
 morphogen.structures.verification.plane_strain_constants(young, poisson, expansion=0.0)
@@ -12299,6 +12715,13 @@ morphogen.structures.verification.sphere_temperature(r, inner=1.0, outer=2.0, ho
 morphogen.structures.verification.t1_step(path, width=20.0, radius=1.0, thickness=1.0)
 morphogen.structures.verification.verify(case, *, size=None, curvature=None, refine=1.0, order=2, directory=None, solver='auto')
 morphogen.structures.verification.verify_all(cases=None, **options)
+morphogen.structures.vibration.Modes(problem, frequencies, shapes, participation, mass, carried_mass=0.0, rigid=0, info=<factory>)
+morphogen.structures.vibration.Modes.effective_masses
+morphogen.structures.vibration.Modes.point_data(self)
+morphogen.structures.vibration.Modes.summary(self)
+morphogen.structures.vibration.Modes.write_vtu(self, path)
+morphogen.structures.vibration.SHIFT
+morphogen.structures.vibration.natural_modes(problem, count=6, *, solver='auto', tolerance=1e-10, start=None, factor=None)
 morphogen.symmetry.AxialClass(subgroups, vector, description)
 morphogen.symmetry.Group(rotations, translations, lattice, centre, table, inverse, _irreps=None)
 morphogen.symmetry.Group.action(self, points, tol=1e-06)

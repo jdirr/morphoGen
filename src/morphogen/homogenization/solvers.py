@@ -1112,6 +1112,12 @@ class LinearSolver:
             return False
         return last > WORN * wear["reference"]
 
+    def approximate(self, r: np.ndarray) -> np.ndarray:
+        """An approximation of ``A⁻¹ r``, linear and symmetric in ``r`` for a symmetric
+        matrix: the solution itself where the matrix is factorized, one application of the
+        preconditioner otherwise."""
+        return self._lu.solve(r) if self.method == "direct" else self._precondition(r)
+
     def _product(self, x: np.ndarray) -> np.ndarray:
         """``A x``: by the blocks of the nodes where the matrix has them; on threads while
         they are the faster."""

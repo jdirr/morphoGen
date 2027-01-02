@@ -170,6 +170,7 @@ def grain_mesh(
     ``optimize``: the elements improved; ``threads``: those of the mesher."""
     from morphogen.io.cad import (
         CadMesh,
+        _fill,
         _labelled_faces,
         _open_cad,
         _session,
@@ -259,15 +260,9 @@ def grain_mesh(
         session.number("Mesh.MeshSizeExtendFromBoundary", 1)
         session.number("Mesh.MeshSizeFromCurvature", int(curvature))
         session.number("Mesh.MeshSizeMin", 0.1 * min(near.values()) / scale)
-        session.number("Mesh.ElementOrder", order)
-        session.number("Mesh.SecondOrderLinear", 0)
-        session.number("Mesh.Optimize", 1 if optimize else 0)
-        session.number("Mesh.OptimizeNetgen", 1 if optimize else 0)
-        session.number("Mesh.HighOrderOptimize", 1 if (optimize and order == 2) else 0)
         if threads:
             session.number("General.NumThreads", int(threads))
-        with _silenced():
-            gmsh.model.mesh.generate(3)
+        _fill(session, order, optimize)
         nodes, elements, piece, used = _volume_mesh(gmsh, pieces, order)
         nodes = nodes * scale
         cell = np.asarray(cell_of)[piece]

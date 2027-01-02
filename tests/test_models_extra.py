@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 import morphogen as mg
+from morphogen.mesh.surface import node_grid
 from morphogen.models.base import Microstructure
 from morphogen.models.lattice import lattice_struts
 
@@ -188,6 +189,37 @@ def test_dead_leaves_families_spheroids_and_coverage():
                        ({"radius": 0.1, "coverage": -1.0}, "coverage")]:  # fmt: skip
         with pytest.raises(ValueError, match=match):
             mg.models.DeadLeavesModel(**bad)
+
+
+@pytest.mark.parametrize("radius", [2.0, 5.0])
+@pytest.mark.parametrize("config", [
+    {"type": "dead_leaves"},
+    {"type": "dead_leaves", "rank": 2},
+    {"type": "dead_leaves", "rank": 2, "shape": "spheroid", "aspect_ratio": 0.3},
+    {"type": "transparent_dead_leaves", "volume_fraction": 0.4},
+])  # fmt: skip
+def test_periodic_leaves_on_a_part_of_the_box(config, radius):
+    """On a plane, on a block and on a grid that overhangs the faces, periodic leaves are those
+    of the whole image, wrapped. Each counts once at a voxel, also when it is wider than the box
+    and comes to a voxel from both sides, here at the same distance: the centres are those of
+    voxels. The sign of the function of transparent leaves at the nodes of a grid, one spacing
+    longer than the box (closed surfaces), is that of the points."""
+    box, h = mg.Domain((8.0, 6.0, 7.0), origin=(1.0, -2.0, 30.0)), 0.25
+    micro = mg.models.model_from_config({**config, "radius": radius}).generate(box, seed=1)
+    if not micro.has_labels:
+        nodes = node_grid(micro.grid((16, 12, 14)))
+        inside = micro.contains(nodes.center_points()).reshape(nodes.shape)
+        assert np.array_equal(micro.level_set(grid=nodes).data < 0, inside)
+    micro.centers = box.lower + h * (np.floor((micro.centers - box.lower) / h) + 0.5)
+    image = micro.labels if micro.has_labels else micro.field
+    whole = image((32, 24, 28)).data
+    for first, shape in (((0, 0, 17), (32, 24, 1)), ((5, 10, 20), (20, 9, 8)),
+                         ((-3, -2, 0), (40, 25, 29))):  # fmt: skip
+        lower = tuple(box.lower + h * np.array(first))
+        part = mg.Grid(mg.Domain(tuple(h * np.array(shape)), lower, periodic=False), shape)
+        voxels = np.ix_(*(np.arange(a, a + n) for a, n in zip(first, shape, strict=True)))
+        wrapped = tuple(i % n for i, n in zip(voxels, whole.shape, strict=True))
+        assert np.array_equal(image(grid=part).data, whole[wrapped])
 
 
 def test_kelvin_cells():

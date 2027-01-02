@@ -159,7 +159,7 @@ def voxelize_to_file(
     and segments, periodic particles given by their surfaces, smoothed lattices on their own
     cells) are voxelized at once: ``slab`` has then no effect, and an image beyond
     ``max_voxels`` is told by a warning."""
-    from morphogen.viz.sections import _coats_reach, _only_whole, _slab, _wrapped_leaves
+    from morphogen.viz.sections import _coats_reach, _only_whole
 
     path = Path(path)
     ext = path.suffix.lower()
@@ -168,26 +168,18 @@ def voxelize_to_file(
     grid = micro.grid(shape, voxel_size=voxel_size)
     nx, ny, nz = grid.shape
     step = int(slab) if slab else max(1, int(max_voxels) // (nx * ny))
-    leaves = _wrapped_leaves(micro)
     if not labels and (_coats_reach(micro) > 0 or _only_whole(micro, grid.shape)):
         step = nz
         if grid.n_voxels > max_voxels:
             log.warning("voxelize_to_file: the voxels of this structure (%s) depend on those "
                         "around them: image made at once, %d voxels in memory", micro.kind,
                         grid.n_voxels)  # fmt: skip
-    elif leaves and step < nz:
-        step = 1
     name = "cell" if labels else "phase"
     raw = path.parent / (f"{path.stem}_{name}.raw" if ext == ".xdmf" else f"{path.stem}.raw")
     out = None
     for k0 in range(0, nz, step):
         k1 = min(nz, k0 + step)
-        if step >= nz:
-            sub = grid
-        elif leaves:
-            sub = _slab(grid, 2, k0, thickness=float(grid.domain.lengths[2]))
-        else:
-            sub = _slab_grid(grid, k0, k1)
+        sub = grid if step >= nz else _slab_grid(grid, k0, k1)
         img = micro.labels(grid=sub) if labels else micro.voxelize(grid=sub)
         dtype = _dtype(img.data.dtype)
         if out is None:

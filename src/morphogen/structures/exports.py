@@ -32,6 +32,21 @@ temperature of each node in the step (``*TEMPERATURE``). Abaqus and CalculiX rea
 in 20 characters at most: the numbers are written with 13 significant digits (``%.13g``),
 which fit in them.
 
+**Natural frequencies** (``modes`` of :func:`write_abaqus`): the same file with the step
+``*FREQUENCY`` of so many modes, its supports held, without the loads. A mass that the part
+carries is a node of its own at its point, with an element ``MASS``, tied by the equations
+(``*EQUATION``) of its connection (:mod:`morphogen.structures.connections`) to two nodes
+that hold the mean translation and the mean rotation of its faces, themselves tied to the
+nodes of the faces: the same connection as here to the round-off, where ``*COUPLING,
+*DISTRIBUTING`` would take the weights of the code. (In the static file
+the weight of the carried masses is among the nodal forces.) :func:`modes_with_calculix`
+runs it by CalculiX and compares the frequencies.
+
+**Buckling** (``buckling`` of :func:`write_abaqus`): the static file with the step ``*BUCKLE``
+of so many factors, its loads those that grow (:mod:`morphogen.structures.buckling`). The
+forces at points are nodal forces in it, which do not turn with the faces:
+:func:`buckling_with_calculix`, which runs it, compares factors without this turning.
+
 **Runs of CalculiX** (:func:`solve_with_calculix`): the input file written, run by
 ``ccx`` (:func:`morphogen.io.calculix.run_calculix`), its results turned into the files of
 ParaView with the script that shows the deformed part coloured by its von Mises stress
@@ -64,6 +79,7 @@ from pathlib import Path
 import numpy as np
 
 from morphogen._version import __version__
+from morphogen.structures.conditions import NO_LOADS
 
 #: The formats of the fields
 FIELD_FORMATS = ("vtu", "xdmf")
@@ -73,6 +89,10 @@ SOLVERS = ("abaqus", "calculix", "code_aster")
 #: largest term), and of one counted as isotropic
 ORTHOTROPIC = 1e-6
 ISOTROPIC = 1e-6
+#: The names of the sets that the files make for themselves
+OWN_SETS = re.compile(r"ALL_NODES|ALL_ELEMENTS|SOLID_\d+|GRAIN_\d+_\d+")
+#: What they add at the end of the name of a condition: a component held, a side of its faces
+ENDS = ("_X", "_Y", "_Z", "_S1", "_S2", "_S3", "_S4")
 
 
 def _problem(source):
@@ -187,9 +207,34 @@ def _write_xdmf(path: Path, mesh, point: dict, cell: dict) -> Path:
 # -- the sets of the conditions -------------------------------------------------------------------
 
 
-def _held(problem) -> list[tuple[str, int, float, np.ndarray]]:
-    """The prescribed displacements as (name, component, value, nodes): per condition and
-    component, the nodes whose degree of freedom it holds last."""
+def _names(problem, width: int = 24) -> dict[str, str]:
+    """The name of the set of each condition by its label (:func:`_name`), with a number at its
+    end, that of the condition or the next one free, where it is that of a set of the file, of
+    another condition, or one that the file makes of it (:data:`ENDS`)."""
+    names = {c.label: _name(c.label, width) for c in problem.conditions}
+
+    def taken(name: str, others) -> bool:
+        ends = {name + end for end in ENDS}
+        return OWN_SETS.fullmatch(name) is not None or any(
+            name == other or other in ends or name in {other + end for end in ENDS}
+            for other in others
+        )
+
+    out: dict = {}
+    for k, (label, name) in enumerate(names.items(), start=1):
+        others = [*out.values(), *(other for key, other in names.items() if key != label)]
+        full = name
+        while taken(name, others):
+            name, k = f"{full[: width - 1 - len(str(k))]}_{k}", k + 1
+        out[label] = name
+    return out
+
+
+def _held(problem, width: int = 24) -> list[tuple[str, str, int, float, np.ndarray]]:
+    """The prescribed displacements as (label, name of the set, component, value, nodes): per
+    condition and component, the nodes whose degree of freedom it holds last. ``width``: the
+    length of the names, without their ``_X``."""
+    names = _names(problem, width)
     values, held_by = problem.prescribed()
     owner = np.full(problem.n_dofs, -1, dtype=np.int64)
     labels = list(held_by)
@@ -201,7 +246,9 @@ def _held(problem) -> list[tuple[str, int, float, np.ndarray]]:
         for c in range(3):
             own = np.unique(dofs[dofs % 3 == c])
             if len(own):
-                out.append((label, c, float(values[own[0]]), own // 3))
+                out.append(
+                    (label, f"{names[label]}_{'XYZ'[c]}", c, float(values[own[0]]), own // 3)
+                )
     return out
 
 
@@ -224,10 +271,93 @@ def _lines(values, per_line: int = 16) -> str:
                    for k in range(0, len(values), per_line))  # fmt: skip
 
 
-def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
+def _equation(terms) -> str:
+    """A linear equation ``Σ coefficient u = 0`` of its terms (node, component,
+    coefficient), its first one the degree of freedom that it eliminates."""
+    words = [f"{node}, {c + 1}, {value:.13g}" for node, c, value in terms]
+    lines = [", ".join(words[k : k + 4]) + "\n" for k in range(0, len(words), 4)]
+    return f"*EQUATION\n{len(words)}\n" + "".join(lines)
+
+
+def _mass_elements(out, problem) -> None:
+    """The masses that a part carries (see the module): a node each with an element
+    ``MASS``, the nodes of the mean motions of the faces, and the equations between them."""
+    from scipy.linalg import qr
+
+    carried = problem.carried()
+    if not carried:
+        return
+    mesh, node, names = problem.mesh, problem.mesh.n_nodes, _names(problem)
+    sets, motion = [], {}  # the faces that bear the masses, and the nodes of their motions
+    for c, link in carried:
+        out.write(f"** {c.label}: a mass carried, joined to its faces without stiffness\n")
+        same = [k for k, other in enumerate(sets) if np.array_equal(other.nodes, link.nodes)
+                and np.allclose(other.translation, link.translation)]  # fmt: skip
+        if not same:
+            same = [len(sets)]
+            sets.append(link)
+            motion[same[0]] = (node + 1, node + 2)  # its translation, its rotation
+            node += 2
+            for own in motion[same[0]]:
+                out.write("*NODE\n" + f"{own}, "
+                          + ", ".join(f"{v:.13g}" for v in link.centre) + "\n")  # fmt: skip
+        node, name = node + 1, names[c.label]
+        out.write(f"*NODE\n{node}, " + ", ".join(f"{v:.13g}" for v in link.point) + "\n")
+        out.write(f"*ELEMENT, TYPE=MASS, ELSET={name}\n{mesh.n_elements + node}, {node}\n")
+        out.write(f"*MASS, ELSET={name}\n{c.value:.13g}\n")
+        moved, turned = motion[same[0]]
+        x, y, z = link.point - link.centre
+        arm = ((0.0, z, -y), (-z, 0.0, x), (y, -x, 0.0))  # θ × (p - c)
+        for i in range(3):
+            terms = [(node, i, -1.0), (moved, i, 1.0)]
+            out.write(_equation(terms + [(turned, j, arm[i][j]) for j in range(3)
+                                         if arm[i][j] != 0.0]))  # fmt: skip
+    # the motions m = G u of the faces, solved for as many displacements of their nodes
+    nodes = np.unique(np.concatenate([link.nodes for link in sets]))
+    g = np.zeros((6 * len(sets), 3 * len(nodes)))
+    size = np.sqrt(np.array([link.area for link in sets]))
+    for k, link in enumerate(sets):
+        at = 3 * np.searchsorted(nodes, link.nodes)[:, None] + np.arange(3)
+        for i in range(3):
+            g[6 * k + i, at[:, i]] = link.translation
+            g[6 * k + 3 + i, at] = size[k] * link.rotation[:, i]
+    values, _ = problem.prescribed()
+    free = np.isnan(values.reshape(-1, 3)[nodes]).ravel()
+    _, r, order = qr(g * free, mode="economic", pivoting=True)
+    pivots = np.abs(np.diag(r))
+    if len(pivots) < len(g) or pivots[-1] <= 1e-9 * pivots[0]:
+        raise ValueError("modes: the masses carried by faces that overlap are not written")
+    chosen = order[: len(g)]
+    inverse = np.linalg.inv(g[:, chosen])
+    rest = -inverse @ g
+    rest[:, chosen] = 0.0
+    largest = np.abs(rest).max()
+    out.write("** the mean motions of the faces that bear the masses\n")
+    for row, dof in enumerate(chosen):
+        terms = [(nodes[dof // 3] + 1, dof % 3, -1.0)]
+        for k in range(len(sets)):
+            for i in range(6):
+                scale = 1.0 if i < 3 else size[k]
+                if abs(inverse[row, 6 * k + i]) > 1e-13 * np.abs(inverse[row]).max():
+                    terms.append((motion[k][i // 3], i % 3, scale * inverse[row, 6 * k + i]))
+        kept = np.flatnonzero(np.abs(rest[row]) > 1e-13 * largest)
+        terms += [(nodes[j // 3] + 1, j % 3, rest[row, j]) for j in kept]
+        out.write(_equation(terms))
+
+
+def _held_lines(held) -> str:
+    """The prescribed displacements (:func:`_held`) as ``*BOUNDARY``."""
+    lines = [f"{name}, {c + 1}, {c + 1}, {value:.13g}\n" for _, name, c, value, _ in held]
+    return "*BOUNDARY\n" + "".join(lines) if lines else ""
+
+
+def write_abaqus(path, source, *, flavour: str = "abaqus", modes: int | None = None,
+                 buckling: int | None = None) -> Path:  # fmt: skip
     """The input file of the analysis of a structure for Abaqus (``flavour="abaqus"``) or
     CalculiX (``"calculix"``; see the module): ``source`` a
-    :class:`~morphogen.structures.problem.StructuralProblem` or its result."""
+    :class:`~morphogen.structures.problem.StructuralProblem` or its result; ``modes``: that
+    of so many natural frequencies instead of the static analysis, ``buckling``: that of so
+    many buckling factors of its loads."""
     from morphogen.io.meshes import abaqus_anisotropic
 
     if flavour not in ("abaqus", "calculix"):
@@ -236,8 +366,17 @@ def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
     mesh = problem.mesh
     path = Path(path)
     etype = "C3D4" if mesh.order == 1 else "C3D10"
-    temperature = getattr(problem, "temperature", None)
+    temperature = getattr(problem, "temperature", None) if modes is None else None
+    if buckling is not None:
+        if modes is not None:
+            raise ValueError("modes or buckling, not both")
+        moved = [c for c in problem.conditions if c.kind == "displacement" and np.any(c.value)]
+        if temperature is not None or moved:
+            raise ValueError("buckling: written for loads, without a temperature or prescribed "
+                             "displacements other than zero")  # fmt: skip
     sections = problem.sections()
+    if modes is not None:
+        problem.densities("modes")  # (an error where one is not known)
     with open(path, "w", encoding="ascii", errors="replace", newline="\n") as out:
         out.write("*HEADING\n")
         out.write(f"morphoGen {__version__}: {Path(problem.cad.body.source or '').name}, "
@@ -257,11 +396,12 @@ def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
             if len(own):
                 out.write(f"*ELSET, ELSET={group}\n")
                 out.write(_lines(own + 1))
-        for label, c, _, nodes in _held(problem):
-            out.write(f"*NSET, NSET={_name(label)}_{'XYZ'[c]}\n")
+        for _, name, _, _, nodes in _held(problem):
+            out.write(f"*NSET, NSET={name}\n")
             out.write(_lines(nodes + 1))
+        names = _names(problem, 70)
         for label, (elements, sides) in _surfaces(problem).items():
-            name = _name(label, 70)
+            name = names[label]
             for side in range(4):
                 own = elements[sides == side]
                 if len(own):
@@ -290,19 +430,27 @@ def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
         if temperature is not None:
             out.write("*INITIAL CONDITIONS, TYPE=TEMPERATURE\n"
                       f"ALL_NODES, {problem.reference:.13g}\n")  # fmt: skip
-        out.write("*STEP\n*STATIC\n")
+        if modes is not None:
+            _mass_elements(out, problem)
+            held = [(label, name, c, 0.0, nodes) for label, name, c, _, nodes in _held(problem)]
+            out.write(f"*STEP\n*FREQUENCY\n{int(modes)}\n{_held_lines(held)}")
+            out.write("*OUTPUT, FIELD\n*NODE OUTPUT\nU\n*END STEP\n" if flavour == "abaqus"
+                      else "*NODE FILE\nU\n*END STEP\n")  # fmt: skip
+            return path
+        if buckling is None:
+            out.write("*STEP\n*STATIC\n")
+        else:  # (CalculiX: the relative error of the factors)
+            out.write(f"*STEP\n*BUCKLE\n{int(buckling)}"
+                      + (", 1e-5\n" if flavour == "calculix" else "\n"))  # fmt: skip
         if temperature is not None:
             out.write("** the temperature of the part, from the reference at which it is free "
                       "of stress\n*TEMPERATURE\n")  # fmt: skip
             np.savetxt(out, np.column_stack([np.arange(1, mesh.n_nodes + 1), temperature]),
                        fmt=["%d", "%.13g"], delimiter=", ")  # fmt: skip
         held = _held(problem)
-        if held:
-            out.write("*BOUNDARY\n")
-            for label, c, value, _ in held:
-                out.write(f"{_name(label)}_{'XYZ'[c]}, {c + 1}, {c + 1}, {value:.13g}\n")
+        out.write(_held_lines(held))
         for cond in problem.conditions:
-            if cond.kind in ("fixed", "displacement"):
+            if cond.kind in NO_LOADS:
                 continue
             part = problem.condition_loads(cond).reshape(-1, 3).copy()
             part[np.abs(part) <= 1e-13 * np.abs(part).max(initial=0.0)] = 0.0  # round-off
@@ -315,12 +463,16 @@ def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
                 for c in range(3):
                     if part[node, c] != 0.0:
                         out.write(f"{node + 1}, {c + 1}, {part[node, c]:.13g}\n")
+        if buckling is not None:
+            out.write("*OUTPUT, FIELD\n*NODE OUTPUT\nU\n*END STEP\n" if flavour == "abaqus"
+                      else "*NODE FILE\nU\n*END STEP\n")  # fmt: skip
+            return path
         if flavour == "abaqus":
             out.write("*OUTPUT, FIELD\n*NODE OUTPUT\nU, RF\n*ELEMENT OUTPUT\nS, E\n")
         else:
             out.write("*NODE FILE\nU, RF\n*EL FILE\nS, E\n")
-        for label, c, _, _ in held:  # the reactions of each held set, summed
-            out.write(f"*NODE PRINT, NSET={_name(label)}_{'XYZ'[c]}, TOTALS=ONLY\nRF\n")
+        for _, name, _, _, _ in held:  # the reactions of each held set, summed
+            out.write(f"*NODE PRINT, NSET={name}, TOTALS=ONLY\nRF\n")
         out.write("*END STEP\n")
     return path
 
@@ -353,9 +505,10 @@ def _isotropic(stiffness) -> tuple[float, float] | None:
     return float(young), float(poisson)
 
 
-def write_calculix(path, source) -> Path:
+def write_calculix(path, source, *, modes: int | None = None,
+                   buckling: int | None = None) -> Path:  # fmt: skip
     """The input file of the analysis of a structure for CalculiX (:func:`write_abaqus`)."""
-    return write_abaqus(path, source, flavour="calculix")
+    return write_abaqus(path, source, flavour="calculix", modes=modes, buckling=buckling)
 
 
 # -- runs of CalculiX ------------------------------------------------------------------------------
@@ -457,7 +610,7 @@ def solve_with_calculix(source, directory, *, name: str = "structure", ccx=None,
 
         check.stress = frd.field("STRESS")[rows][:, list(FRD_TO_VOIGT)]
         check.max_von_mises = float(np.nanmax(von_mises(check.stress)))
-    sets = {f"{_name(label)}_{'XYZ'[c]}": (label, c) for label, c, _, _ in _held(problem)}
+    sets = {name: (label, c) for label, name, c, _, _ in _held(problem)}
     for table in run.dat:
         held = sets.get(table.set.upper())
         if held and table.name.lower().startswith("total force") and table.values.size:
@@ -475,6 +628,105 @@ def solve_with_calculix(source, directory, *, name: str = "structure", ccx=None,
             gap = np.abs(check.stress - result.nodal_stresses()).max()
             check.stress_difference = float(gap / check.morphogen_max_von_mises)
     return check
+
+
+@dataclass
+class CalculixModes:
+    """The natural frequencies of a part computed by CalculiX (:func:`modes_with_calculix`):
+    the run, the ``frequencies`` of CalculiX and those of morphoGen on the same mesh
+    (``morphogen_frequencies``), and the largest of their relative differences."""
+
+    run: object = field(repr=False)
+    frequencies: np.ndarray
+    morphogen_frequencies: np.ndarray
+
+    @property
+    def difference(self) -> float:
+        gap = self.frequencies / self.morphogen_frequencies - 1.0
+        return float(np.abs(gap).max())
+
+    def summary(self) -> dict:
+        return {
+            "frequencies": self.frequencies.tolist(),
+            "morphogen_frequencies": self.morphogen_frequencies.tolist(),
+            "difference": self.difference,
+            "time_s": self.run.time_s,
+            "files": {k: str(v) for k, v in self.run.files.items()},
+        }
+
+
+def modes_with_calculix(modes, directory, *, name: str = "structure_modes", ccx=None,
+                        threads: int | None = None,
+                        timeout: float | None = None) -> CalculixModes:  # fmt: skip
+    """The natural frequencies of a part solved by CalculiX too: ``modes`` a
+    :class:`~morphogen.structures.vibration.Modes`, whose input deck (:func:`write_calculix`,
+    ``<name>.inp`` in ``directory``) is run by ``ccx``, and its frequencies above those of the
+    rigid motions compared with them."""
+    from morphogen.io.calculix import read_frequencies, run_calculix
+
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    count = len(modes.frequencies)
+    inp = write_calculix(directory / f"{name}.inp", modes.problem, modes=modes.rigid + count)
+    run = run_calculix(inp, ccx=ccx, threads=threads, timeout=timeout)
+    theirs = read_frequencies(run.files["dat"])[modes.rigid :]
+    if len(theirs) < count:
+        raise RuntimeError(f"{run.files['dat']}: {len(theirs)} frequencies of {count}")
+    return CalculixModes(run=run, frequencies=theirs[:count],
+                         morphogen_frequencies=np.asarray(modes.frequencies))  # fmt: skip
+
+
+@dataclass
+class CalculixBuckling:
+    """The buckling factors of a part computed by CalculiX (:func:`buckling_with_calculix`):
+    the run, the positive ``factors`` of CalculiX, lowest first, and those of morphoGen on the
+    same mesh, without the turning of the forces at points (``morphogen_factors``), and the
+    relative ``difference`` of the lowest."""
+
+    run: object = field(repr=False)
+    factors: np.ndarray
+    morphogen_factors: np.ndarray
+
+    @property
+    def difference(self) -> float:
+        return float(abs(self.factors[0] / self.morphogen_factors[0] - 1.0))
+
+    def summary(self) -> dict:
+        return {
+            "factors": self.factors.tolist(),
+            "morphogen_factors": self.morphogen_factors.tolist(),
+            "difference": self.difference,
+            "time_s": self.run.time_s,
+            "files": {k: str(v) for k, v in self.run.files.items()},
+        }
+
+
+def buckling_with_calculix(buckling, directory, *, name: str = "structure_buckling", ccx=None,
+                           timeout: float | None = None) -> CalculixBuckling:  # fmt: skip
+    """The buckling factors of a part solved by CalculiX too: ``buckling`` a
+    :class:`~morphogen.structures.buckling.Buckling` of the loads of its problem, with a positive
+    factor among its own, whose input deck (:func:`write_calculix`, ``<name>.inp`` in
+    ``directory``) is run by ``ccx`` on one thread (with several, CalculiX 2.21 gives wrong
+    stresses in this step). The factors of morphoGen are computed again without the turning of
+    the forces at points, which the nodal forces of the deck do not have, where there are any."""
+    from morphogen.io.calculix import read_buckling_factors, run_calculix
+    from morphogen.structures.buckling import _turnings, buckling_factors
+
+    problem, directory = buckling.problem, Path(directory)
+    if buckling.critical is None:
+        raise ValueError("buckling: a positive factor to compare (more of them, or the loads "
+                         "reversed)")  # fmt: skip
+    directory.mkdir(parents=True, exist_ok=True)
+    if buckling.turning and _turnings(problem, buckling.loads):
+        buckling = buckling_factors(problem, len(buckling.factors), turning=False)
+    own = np.sort(buckling.factors[buckling.factors > 0.0])
+    inp = write_calculix(directory / f"{name}.inp", problem, buckling=len(own))
+    run = run_calculix(inp, ccx=ccx, threads=1, timeout=timeout)
+    theirs = read_buckling_factors(run.files["dat"])
+    theirs = np.sort(theirs[theirs > 0.0])
+    if not len(theirs):
+        raise RuntimeError(f"{run.files['dat']}: no positive buckling factor")
+    return CalculixBuckling(run=run, factors=theirs, morphogen_factors=own)
 
 
 # -- Code_Aster ------------------------------------------------------------------------------------
@@ -532,6 +784,10 @@ def write_code_aster(directory, source, *, name: str = "structure", memory: floa
     if getattr(problem, "temperature", None) is not None:
         raise ValueError("code_aster: the temperature of a part is not written (Abaqus and "
                          "CalculiX write it)")  # fmt: skip
+    away = [c.label for c in problem.conditions if c.at is not None]
+    if away:
+        raise ValueError(f"code_aster: {', '.join(away)}: a mass carried or a force away from "
+                         "its faces is not written (Abaqus and CalculiX write it)")  # fmt: skip
     mesh = problem.mesh
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
@@ -542,22 +798,22 @@ def write_code_aster(directory, source, *, name: str = "structure", memory: floa
     for k, group in enumerate(solids):
         elements[group] = sections[k][2]
     start = mesh.n_elements
-    surfaces = {}
+    names, surfaces = _names(problem, 22), {}
     for c in problem.conditions:
         if c.kind in ("pressure", "traction", "force") and c.where.point is None:
             mask = c.where.triangles(problem.cad)
-            group = _name(c.label)
+            group = names[c.label]
             faces[group] = problem.cad.faces[mask]
             elements[group] = start + np.arange(int(mask.sum()))
             start += int(mask.sum())
             surfaces[c.label] = (group, mask)
-    held = _held(problem)
-    for label, comp, _, own in held:
-        nodes[f"{_name(label, 22)}_{'XYZ'[comp]}"] = own
+    held = _held(problem, 22)
+    for _, group, _, _, own in held:
+        nodes[group] = own
     points = {}
     for c in problem.conditions:
         if c.kind == "force" and c.where.point is not None:
-            group = _name(c.label)
+            group = names[c.label]
             nodes[group] = c.where.nodes(problem.cad)
             points[c.label] = group
     groups = AsterGroups(faces=faces, elements=elements, nodes=nodes)
@@ -588,8 +844,7 @@ def write_code_aster(directory, source, *, name: str = "structure", memory: floa
     loads = []
     if held:
         impo = []
-        for label, comp, value, _ in held:
-            group = f"{_name(label, 22)}_{'XYZ'[comp]}"
+        for _, group, comp, value, _ in held:
             impo.append(f'_F(GROUP_NO="{group}", D{"XYZ"[comp]}={_number(value)})')
         comm += _call("AFFE_CHAR_MECA", "HELD", ["MODELE=MODEL", f"DDL_IMPO={_factors(impo)}"])
         loads.append("HELD")
@@ -636,8 +891,7 @@ def write_code_aster(directory, source, *, name: str = "structure", memory: floa
     ])  # fmt: skip
     tables = {}
     unit = 81
-    for label, comp, _, _ in held:
-        group = f"{_name(label, 22)}_{'XYZ'[comp]}"
+    for _, group, _, _, _ in held:
         table = f"REAC_{len(tables) + 1}"
         comm += _call("POST_RELEVE_T", table, [
             f'ACTION=_F(INTITULE="{group}", GROUP_NO="{group}", RESULTAT=RESU, '
@@ -653,7 +907,7 @@ def write_code_aster(directory, source, *, name: str = "structure", memory: floa
     ])  # fmt: skip
     comm.append("FIN()")
     comm_file = directory / f"{name}.comm"
-    comm_file.write_text("\n".join(comm) + "\n", encoding="ascii")
+    comm_file.write_text("\n".join(comm) + "\n", encoding="ascii", errors="replace")
     export = [
         f"P time_limit {time_limit:g}",
         f"P memory_limit {memory:g}",
@@ -679,7 +933,11 @@ def write_code_aster(directory, source, *, name: str = "structure", memory: floa
 __all__ = [
     "FIELD_FORMATS",
     "SOLVERS",
+    "CalculixBuckling",
     "CalculixCheck",
+    "CalculixModes",
+    "buckling_with_calculix",
+    "modes_with_calculix",
     "solve_with_calculix",
     "write_abaqus",
     "write_calculix",

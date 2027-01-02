@@ -199,11 +199,12 @@ mg.printing.deposited_wall(1.0, 0.8, overlap=0.3, accuracy=0.2)  # (2, 1.36): tw
 
 A part is the box of a realization (or a voxel image), its solid the phase 1, built along
 +z from its lower face (`build`: any of the six directions of the axes). Its lengths are
-in the unit of its domain (millimetres when it gives none). With a process,
-`printability` gives each check, its value and the limit of the process, and a map of the
-voxels at fault; the voxels are a sixth of the smallest limit of the process, and the
-measures of the walls and overhangs, slow on such voxels, are taken only with
-`measures=True`:
+in the unit of its domain (millimetres when it gives none). Of the files of images, only
+`.npz` keeps that unit: give it for the others (`unit`, or `--unit` of the command, which
+says when it takes millimetres). With a process, `printability` gives each check, its value
+and the limit of the process, and a map of the voxels at fault; the voxels are a sixth of
+the smallest limit of the process, and the measures of the walls and overhangs, slow on
+such voxels, are taken only with `measures=True`:
 
 ```python
 lattice = mg.models.StrutLattice(cell="bcc", cell_size=2.0, strut_radius=0.25)
@@ -495,6 +496,11 @@ outputs:
   toolpath: true               # its toolpath as 3MF, for the process above; or its options:
                                # {process: mex, infill: 0.2, pattern: gyroid}
 ```
+
+The 3MF files are in the unit of the domain. When 3MF lacks it (`nm`, `px`), the surface, the
+struts and the part made printable are in millimetres, which a warning says, and a toolpath is
+refused when the configuration is read. So is a `process` when the unit is no length (`px`),
+unless `printability` gives a `unit` of its own.
 
 The report goes to `<name>_printability.json` (and that of the part made printable to
 `<name>_printability_fixed.json`), its values to the results of the run

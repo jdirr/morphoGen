@@ -219,6 +219,12 @@ crack bridging
   load rises with the growth, until as many break as are left behind: the length of the bridged
   zone (`BridgedFrontProblem`; [theory notes](theory.md), §444).
 
+load-distributing connection
+  What joins a point to the faces of a part that bear it and adds no stiffness: the centre of
+  gravity of a component that the part carries, or a force applied away from it. The point
+  follows the mean motion of the faces, which deform freely (the RBE3 of other codes;
+  `structures.mass`, `structures.force(..., at=...)`; [theory notes](theory.md), §445).
+
 coupled criterion
   The rule that a crack appears at a notch, a hole or a pore over a finite length, once the
   stress over it was the strength and its appearance releases what its surface costs (Leguillon
@@ -380,6 +386,12 @@ wrinkling
   instead, panel by panel between the walls. The Bloch modes of the cell of the
   {term}`periodic plate` give both, and its homogenized plate the buckling of the panel as
   a whole ([tutorial](tutorial_plates.md); [theory notes](theory.md), §128).
+
+buckling factor
+  The number by which the loads of a part must be multiplied for it to give way sideways: above
+  1, it holds, and a negative one is that of the loads reversed. Computed on the whole solid from
+  the stresses of its static analysis ([parts](structures.md#buckling);
+  [theory notes](theory.md), §456).
 
 thermal buckling
   The buckling of a plate whose expansion its supports hold back: heated between edges

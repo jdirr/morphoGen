@@ -361,6 +361,15 @@ class AffineStructure(Microstructure):
         stretch = float(np.linalg.norm(np.linalg.inv(self.matrix), 2))
         return float(getattr(self.inner, "lipschitz", 1.0)) * stretch
 
+    @property
+    def sampling(self) -> np.ndarray | None:
+        """Cubes whose preimages hold in the cells that the inner realization asks for."""
+        cells = getattr(self.inner, "sampling", None)
+        if cells is None:
+            return None
+        reach = np.abs(np.linalg.inv(self.matrix)).sum(axis=1)  # of the preimage of a unit cube
+        return np.full(3, np.min(np.asarray(cells) / reach))
+
     def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
         """The level set of the inner realization at the preimages of the points (its zero
         set is the boundary; distances of the isotropic space, within the stretch ratios of

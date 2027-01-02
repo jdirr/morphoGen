@@ -4,5 +4,4 @@ phases, also one of two phases named 1 and 2. With three phases the run ended wi
 a bulk modulus of 1.6 for 5.3 by its voxels for a `gaussian_excursion` of moduli 1, 10 and 100, of
 1.1 for 3.2 for coated spheres. Make these results again on the voxels (`method: fft`) or on a
 conforming mesh (`method: fe`); so for `seeded_laguerre` and graded structures of three phases,
-`colour_dead_leaves`, and superalloys whose tertiary precipitates are phase 2. Not caught: a hollow
-coating (`side: inside`) around a structure of three phases, for which only the voxels are right.
+`colour_dead_leaves`, and superalloys whose tertiary precipitates are phase 2.

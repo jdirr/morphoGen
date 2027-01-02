@@ -21,6 +21,7 @@ from morphogen.optimization import (
     load_optimization_config,
     unit_coverage,
 )
+from morphogen.optimization.filters import heaviside
 from morphogen.primitives import Segments, Spheres
 
 BOX = mg.Domain(size=1.0, periodic=True)
@@ -423,21 +424,77 @@ def test_particles_move():
     assert design.settings["motion"] and design.settings["travel"] == moving.travel
 
 
+def _close_particles(iterations):
+    """Two pairs of overlapping particles that move apart to their hard cores."""
+    centres = np.array([[0.3, 0.5, 0.5], [0.42, 0.5, 0.5], [0.7, 0.3, 0.5], [0.7, 0.42, 0.55]])
+    pairs = PrimitiveUnion(BOX, spheres=Spheres(centres, np.full(4, 0.1)))
+    return UnitOptimization(pairs, (20, 20, 20), objective="target_conductivity",
+                            target=[0.05, None, None], motion=True, hard_core=1.0,
+                            iterations=iterations)  # fmt: skip
+
+
+def _nearest(design):
+    """The distance between the nearest particles of a design."""
+    from scipy.spatial import cKDTree
+
+    centres = design.to_microstructure().spheres.centers
+    return cKDTree(centres, boxsize=1.0).query(centres, k=2)[0][:, 1].min()
+
+
 def test_hard_cores():
     """Overlapping particles that move apart to their hard cores (within the slack of 2 %
     for a pair), all of them kept."""
-    from scipy.spatial import cKDTree
-
-    centres = np.array([[0.3, 0.5, 0.5], [0.42, 0.5, 0.5], [0.7, 0.3, 0.5], [0.7, 0.42, 0.55]])
-    pairs = PrimitiveUnion(BOX, spheres=Spheres(centres, np.full(4, 0.1)))
-    opt = UnitOptimization(pairs, (20, 20, 20), objective="target_conductivity",
-                           target=[0.05, None, None], motion=True, hard_core=1.0,
-                           iterations=40)  # fmt: skip
-    design = opt.run(np.random.default_rng(0))
-    kept = design.to_microstructure()
+    design = _close_particles(40).run(np.random.default_rng(0))
     assert design.kept.all() and design.settings["hard_core"] == 1.0
-    tree = cKDTree(kept.spheres.centers, boxsize=1.0)
-    assert tree.query(kept.spheres.centers, k=2)[0][:, 1].min() >= 0.98 * 0.2
+    assert _nearest(design) >= 0.98 * 0.2
+
+
+def test_the_design_returned_keeps_its_hard_cores():
+    """The pairs still come and go about their hard cores after 10 iterations, and the step
+    after the last one would leave them at 0.95 of their distance. The design is the last one
+    evaluated that keeps them apart, with its own coverage, objective and history. Particles
+    that were apart at the start, or in the first three designs of thirteen, and are brought
+    together are not put back there: a warning."""
+    opt, seen = _close_particles(10), []
+    design = opt.run(
+        np.random.default_rng(0), lambda it, density, value: seen.append((density, value))
+    )
+    assert _nearest(design) >= 0.98 * 0.2
+    density, value = seen[design.iterations - 1]
+    history = design.history
+    assert history["iteration"] == list(range(1, design.iterations + 1))
+    assert design.objective == history["objective"][-1] == value
+    assert history["volume"][-1] == density.mean() and history["kept"][-1] == design.kept.sum()
+    soft = opt.units.smooth_coverage(opt.shape, design.shifts, supersampling=opt.supersampling)
+    presences = heaviside(design.design[:4], history["beta"][-1])
+    np.testing.assert_allclose(soft.union(presences)[0], density.ravel(), atol=1e-12)
+    apart = mg.model_from_config(
+        {"type": "hardcore_spheres", "radius": 0.11, "volume_fraction": 0.2}
+    ).generate(BOX, 3)
+    for core, iterations in ((1.0, 3), (0.7, 13)):
+        opt = UnitOptimization(apart, (16, 16, 16), objective="target_conductivity",
+                               target=[1.0, None, None], motion=True, hard_core=core,
+                               iterations=iterations)  # fmt: skip
+        with pytest.warns(UserWarning, match="closer than their hard cores"):
+            design = opt.run(np.random.default_rng(0))
+        assert design.iterations == iterations and design.history["moved"][-1] > 0.5  # voxels
+
+
+@pytest.mark.parametrize("iterations", [6, 12])
+def test_hard_cores_of_a_run_that_ends_early(iterations):
+    """Twice more particles than the volume holds: the first steps empty the cell, and the one
+    that they leave is apart. That is not the design, which fills the volume, with a warning as
+    its particles are not apart yet."""
+    particles = mg.model_from_config(
+        {"type": "boolean_spheres", "radius": 0.13, "volume_fraction": 0.3}
+    ).generate(BOX, 3)
+    opt = UnitOptimization(particles, (16, 16, 16), 0.12, objective="conductivity", motion=True,
+                           hard_core=0.9, iterations=iterations)  # fmt: skip
+    with pytest.warns(UserWarning, match="closer than their hard cores"):
+        design = opt.run(np.random.default_rng(0))
+    kept = design.history["kept"]
+    assert min(kept) <= 2 and kept[-1] == design.kept.sum() and design.iterations == iterations
+    assert 0.5 < design.volume_fraction / 0.12 < 1.5
 
 
 def test_fibres_move_whole():

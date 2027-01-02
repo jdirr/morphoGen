@@ -248,6 +248,39 @@ def test_target_tensor():
         CellOptimization((8, 8, 1), 0.3, objective="target")
 
 
+@pytest.mark.parametrize("shape, sheared", [((16, 16, 1), {(5, 5): 0.1}),
+                                            ((6, 6, 6), {(3, 3): 0.06, (4, 4): 0.06})])  # fmt: skip
+def test_target_with_shear_moduli(shape, sheared):
+    """Entries of the shears in the target: cases of their own, without a bound of conduction."""
+    target = np.full((6, 6), np.nan)
+    target[:2, :2] = [[0.30, 0.10], [0.10, 0.30]]
+    for entry, value in sheared.items():
+        target[entry] = value
+    opt = CellOptimization(shape, 0.5, objective="target", target=target, filter_radius=1.5,
+                           iterations=25)  # fmt: skip
+    design = opt.run(np.random.default_rng(0))
+    assert opt.cases == [0, 1, *(k for k, _ in sheared)]
+    assert design.history["objective"][-1] < 0.7 * design.history["objective"][0]
+
+
+def test_a_target_given_on_one_side_of_the_diagonal():
+    """C12 in the row of C11 alone: the same misfit and the same design as on both sides."""
+    designs = []
+    for entries in ([(0, 1)], [(1, 0)], [(0, 1), (1, 0)]):
+        target = np.full((6, 6), np.nan)
+        for entry in entries:
+            target[entry] = 0.2
+        opt = CellOptimization((12, 12, 1), 0.5, objective="target", target=target,
+                               filter_radius=1.5, iterations=8)  # fmt: skip
+        designs.append(opt.run(np.random.default_rng(0)))
+        assert opt.cases == [0, 1]
+    misfits = [d.history["objective"] for d in designs]
+    assert misfits[0][-1] < 0.9 * misfits[0][0]
+    for d, misfit in zip(designs[1:], misfits[1:], strict=True):
+        np.testing.assert_allclose(misfit, misfits[0], rtol=1e-6)
+        np.testing.assert_allclose(d.density, designs[0].density, atol=1e-4)
+
+
 def test_conductivity_bounds():
     """The bounds of two-phase conductors (Lurie & Cherkaev 1984, Murat & Tartar 1985):
     the simple laminate lies on both, isotropic composites on the bound of Hashin and

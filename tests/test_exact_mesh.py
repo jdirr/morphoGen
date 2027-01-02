@@ -1,6 +1,9 @@
 """Exact meshes without a background grid: point-wise level sets, octrees, adaptive meshes
 of level sets, meshes of convex pieces, and the route of each microstructure."""
 
+import itertools
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
@@ -155,6 +158,50 @@ def test_octree_tetrahedra(axes):
             lo = nodes[nodes[:, d] == 0.0][:, other]
             hi = nodes[nodes[:, d] == upper[d]][:, other]
             assert np.array_equal(lo[np.lexsort(lo.T)], hi[np.lexsort(hi.T)])
+
+
+def test_the_octree_looks_at_some_leaves_at_a_time_and_never_at_the_smallest(monkeypatch):
+    """The values of many functions at their points would not hold in memory."""
+    from morphogen.mesh import octree
+
+    def refined(together):
+        monkeypatch.setattr(octree, "TOGETHER", together)
+        tree, seen = Octree(np.zeros(3), np.ones(3), (4, 4, 4), (False,) * 3, 3), []
+
+        def test(points, sides):
+            seen.append((len(points), float(sides.min())))
+            d = np.linalg.norm(points - 0.4, axis=2) - 0.3
+            return np.any(np.abs(d) < 0.5 * sides.max(axis=1)[:, None], axis=1)
+
+        return tree, tree.refine(test), seen
+
+    whole, splits, _ = refined(10**9)
+    tree, same, seen = refined(50)
+    assert same == splits and len(splits) == 4 and splits[-1] == 0
+    assert np.array_equal(tree.level, whole.level) and np.array_equal(tree.ijk, whole.ijk)
+    assert max(count for count, _ in seen) == 50
+    assert min(side for _, side in seen) == pytest.approx(1 / 16)  # the smallest ones have 1/32
+
+
+def test_a_combination_looks_in_the_cells_that_its_components_ask_for():
+    """A wall thinner than the elements, alone and within others."""
+    from morphogen.models.affine import AffineStructure, Anisotropy
+    from morphogen.models.combination import Combined
+
+    ball, wall, other = (_sphere(False) for _ in range(3))
+    wall.sampling, other.sampling = np.array([0.1, 0.2, 0.3]), np.array([0.3, 0.1, 0.3])
+    assert Combined(ball.domain, "union", [ball, ball]).sampling is None
+    both = Combined(ball.domain, "union", [ball, wall, other])
+    assert Combined(ball.domain, "complement", [both]).sampling == pytest.approx([0.1, 0.1, 0.3])
+    shape = SimpleNamespace(domain=ball.domain, level_set_at=ball.level_set_at)  # asks for none
+    assert (Combined(ball.domain, "union", [wall, shape]).sampling == wall.sampling).all()
+    longer = Anisotropy(stretch=(1.0, 1.0, 4.0), euler=(30.0, 40.0, 10.0))
+    assert AffineStructure(ball.domain, ball, longer).sampling is None
+    assert AffineStructure(ball.domain, shape, longer).sampling is None
+    cells = AffineStructure(ball.domain, wall, longer).sampling
+    inverse = np.linalg.inv(longer.matrix)
+    corners = np.array(list(itertools.product((0, 1), repeat=3))) * cells @ inverse.T
+    assert (np.ptp(corners, axis=0) <= wall.sampling * (1 + 1e-12)).all()
 
 
 def _sphere(periodic: bool):

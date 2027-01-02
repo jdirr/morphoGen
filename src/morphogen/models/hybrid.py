@@ -19,8 +19,10 @@ Before they are blended, the functions are bounded, ``D tanh(phi_i / D)``: their
 sets and their slopes at the surfaces are kept, while their values far from the surfaces,
 where first-order distances grow without bound near the critical points of a function,
 stay within ``D`` (``scale``: by default the larger median ``|phi_i|`` of the two models
-over the domain). The slope of the blend is then at most ``max(L_1, L_2) + D / 2w`` (the
-slope of ``alpha`` is ``1 / 4w`` at most). The blend is not periodic.
+over the domain; that of a function known on grids only, such as a hollow TPMS, is taken on
+64 cells along its longest edge, approximate when it holds many cells of the structure). The
+slope of the blend is then at most ``max(L_1, L_2) + D / 2w`` (the slope of ``alpha`` is
+``1 / 4w`` at most). The blend is not periodic.
 """
 
 from __future__ import annotations
@@ -40,13 +42,24 @@ from morphogen.seeding import SeedLike, make_rng, seed_from_description
 TRANSITIONS = ("linear", "cylindrical", "spherical")
 #: Points sampled over the domain for the default scale of the functions.
 _SCALE_SAMPLES = 4096
+#: Cells along its longest edge where a function is known on grids only.
+_SCALE_CELLS = 64
 
 
 def _median_scale(parts, domain: Domain) -> float:
-    """The larger median ``|phi|`` of the realizations over points of the domain."""
+    """The larger median ``|phi|`` of the realizations over points of the domain, or over a
+    coarse grid of it for a function known on grids only (infinite where the structure has
+    nothing in the domain: left out)."""
     rng = np.random.default_rng(0)
     pts = rng.uniform(domain.lower, domain.upper, (_SCALE_SAMPLES, 3))
-    return max(float(np.median(np.abs(p.level_set_at(pts, np.inf)))) for p in parts)
+    medians = []
+    for part in parts:
+        try:
+            phi = part.level_set_at(pts, np.inf)
+        except NotImplementedError:
+            phi = part.level_set(_SCALE_CELLS).data
+        medians.append(float(np.median(np.abs(phi))))
+    return max((m for m in medians if np.isfinite(m)), default=0.0)
 
 
 @register_kind

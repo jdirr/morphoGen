@@ -56,6 +56,25 @@ def test_lineal_path_and_pore_sizes_of_the_boolean_model(boolean):
         an.pore_size_function(VoxelImage(np.ones((4, 4, 4), dtype=np.uint8)), 0)
 
 
+@pytest.mark.parametrize("shape, spacing", [((24, 24, 8), (1.0, 1.0, 3.0)),
+                                            ((24, 24, 1), (1.0, 1.0, 0.1))])  # fmt: skip
+@pytest.mark.parametrize("periodic", [True, False])
+def test_pore_sizes_in_long_voxels(shape, spacing, periodic):
+    """Flat pores 12 wide across each axis, in voxels longer along one of them or in a thin layer:
+    the distance to the nearest wall, from 0 to 6, has a mean of a quarter of the width and, at
+    the centres of layers of ``s``, a mean square of ``(12^2 - s^2) / 12``."""
+    for axis, s in enumerate(spacing):
+        if shape[axis] == 1:
+            continue
+        solid = np.ones(shape, dtype=np.uint8)
+        n = shape[axis]
+        pores = (np.arange(n) >= n // 4) & (np.arange(n) < n // 4 + round(12 / s))
+        solid[(slice(None),) * axis + (np.roll(pores, n // 2 if periodic else 0),)] = 0
+        ps = an.pore_size_function(VoxelImage(solid, spacing, periodic=periodic), 0)
+        assert ps.mean == pytest.approx(3.0)
+        assert ps.second_moment == pytest.approx((12**2 - s**2) / 12)
+
+
 def test_two_point_cluster(boolean):
     """``C_2 <= S_2``, ``C_2(0)`` the fraction; two separate cubes: no pair of the same
     cluster across them, where ``S_2`` counts the pairs of both."""

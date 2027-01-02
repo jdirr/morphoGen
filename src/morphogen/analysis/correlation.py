@@ -12,9 +12,9 @@
   ``δ`` from a point of the phase to the nearest point of the other phase: its
   exceedance ``F(δ)`` (``F(0) = 1``), density ``P(δ) = -F'(δ)`` and moments; the mean
   pore size is ``∫ F(δ) dδ``. On voxels, ``δ`` is the distance between voxel centres less
-  half a voxel (the interface lies between the centres), exact for interfaces along the
-  axes and of the first order in the voxel size otherwise (the mean pore size of a
-  Boolean model of spheres of five voxels about 4 % low).
+  half a voxel along the line between them (the interface lies between the centres), exact
+  for interfaces along the axes and of the first order in the voxel size otherwise (the mean
+  pore size of a Boolean model of spheres of five voxels about 4 % low).
 * *Radial distribution function* ``g(r)`` and *structure factor* ``S(k)`` of points in a
   periodic box (the centres of packings; ``g`` also in a periodic rectangle of the plane,
   :mod:`morphogen.analysis.order`): ``g`` is the density of the pairs at the
@@ -127,10 +127,16 @@ def pore_size_function(image, phase: int = 0, *, bins: int = 64, periodic=None) 
     spacing = _spacing(image)
     periodic = _periodic(image, periodic)
     dist = _distance(mask, spacing, False, 0)
-    if periodic:  # through the faces: a margin of the largest distance inside the box
-        pad = min(int(np.ceil(dist.max() / spacing.min())) + 1, max(mask.shape) // 2)
-        dist = _distance(mask, spacing, True, pad)
-    delta = np.maximum(dist[mask] - 0.5 * float(spacing.min()), 0.0)
+    # sides more than 10 % apart (but for an axis of one voxel, along which no distance runs)
+    if np.max(spacing[np.array(mask.shape) > 1], initial=0.0) > 1.1 * np.min(spacing):
+        from morphogen.models.nested import _to_interface  # the distance of the coats
+
+        delta = _to_interface(mask, spacing, "wrap" if periodic else "nearest", dist.max())[mask]
+    else:
+        if periodic:  # through the faces: a margin of the largest distance inside the box
+            pad = min(int(np.ceil(dist.max() / spacing.min())) + 1, max(mask.shape) // 2)
+            dist = _distance(mask, spacing, True, pad)
+        delta = np.maximum(dist[mask] - 0.5 * float(spacing.min()), 0.0)
     edges = np.linspace(0.0, float(delta.max()) * (1.0 + 1e-12), bins + 1)
     ordered = np.sort(delta)
     exceedance = 1.0 - np.searchsorted(ordered, edges, side="left") / len(ordered)

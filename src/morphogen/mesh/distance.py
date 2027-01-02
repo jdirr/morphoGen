@@ -111,7 +111,8 @@ def is_closed(surface: SurfaceMesh) -> bool:
     """Whether every edge of the (merged) surface is shared by exactly two faces."""
     f = np.asarray(surface.faces, dtype=np.int64)
     edges = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), axis=1)
-    _, counts = np.unique(edges, axis=0, return_counts=True)
+    numbers = edges[:, 0] * (edges.max(initial=0) + 1) + edges[:, 1]  # (one for each edge)
+    _, counts = np.unique(numbers, return_counts=True)
     return bool(len(counts)) and bool(np.all(counts == 2))
 
 
@@ -155,10 +156,12 @@ def read_surface(path) -> SurfaceMesh:
     return merged(SurfaceMesh(np.asarray(m.points[:, :3], dtype=float), np.concatenate(tri)))
 
 
-def signed_distance_grid(surface: SurfaceMesh, grid: Grid, band: int = BAND) -> np.ndarray:
+def signed_distance_grid(
+    surface: SurfaceMesh, grid: Grid, band: int = BAND, *, faces=None
+) -> np.ndarray:
     """The signed distance (negative inside) to a closed surface at the voxel centres of
     a grid: exact within ``band`` nodes of the surface, the distance transform of the
-    inside beyond (see the module)."""
+    inside beyond (see the module); or to some ``faces`` of it alone (n x 3)."""
     if not is_closed(surface):
         warnings.warn(
             "the surface is not closed: its inside, the parity of crossings, may be wrong",
@@ -167,11 +170,12 @@ def signed_distance_grid(surface: SurfaceMesh, grid: Grid, band: int = BAND) -> 
     origin = np.asarray(grid.origin, dtype=float)
     spacing = np.asarray(grid.spacing, dtype=float)
     vertices = np.ascontiguousarray(surface.vertices, dtype=float)
-    faces = np.ascontiguousarray(surface.faces, dtype=np.int64)
+    every = np.ascontiguousarray(surface.faces, dtype=np.int64)
+    counted = every if faces is None else np.ascontiguousarray(faces, dtype=np.int64)
     index = (vertices - origin) / spacing - 0.5  # the centre of voxel i at i
-    inside = surface_parity(index, faces, tuple(int(n) for n in grid.shape)).astype(bool)
+    inside = surface_parity(index, every, tuple(int(n) for n in grid.shape)).astype(bool)
     near = np.full(grid.shape, np.inf)
-    _band_distances(vertices, faces, origin, spacing, int(band), near)
+    _band_distances(vertices, counted, origin, spacing, int(band), near)
     near = np.sqrt(near)
     half = 0.5 * float(spacing.min())
     outer = ndimage.distance_transform_edt(~inside, sampling=spacing) - half

@@ -1,6 +1,10 @@
 """First covering leaf of every voxel centre (perfect simulation of dead leaves): spheres,
 or spheroids of a given aspect ratio about their axes; and the field of transparent
-leaves, accumulated in their order of fall."""
+leaves, accumulated in their order of fall.
+
+A ``periodic`` grid is the whole box: the leaves wrap over it. On a part of a periodic box,
+the leaves given are the periodic images that reach it, and ``limit`` is half the box along
+each axis: a voxel takes the nearest image of a leaf alone (infinite elsewhere)."""
 
 from __future__ import annotations
 
@@ -20,7 +24,8 @@ def _offset(index, a, s, centers, lower, spacing, length, periodic):
 
 
 @njit(cache=True)
-def first_cover(centers, radii, axes, aspect, first, lower, spacing, shape, periodic, out):
+def first_cover(centers, radii, axes, aspect, first, lower, spacing, shape, periodic, limit,
+                out):  # fmt: skip
     """Give each voxel of ``out`` (-1: not covered yet) the index (from ``first``) of the
     first leaf containing its centre; returns the number of voxels still uncovered. The
     leaves are spheres of radii ``radii`` (``aspect`` 1), or spheroids of equatorial
@@ -46,12 +51,14 @@ def first_cover(centers, radii, axes, aspect, first, lower, spacing, shape, peri
         for a in range(3):
             # the half extent of the leaf along the axis a of the grid
             u2 = 0.0 if sphere else axes[s, a] ** 2
-            half[a] = r if sphere else math.sqrt(r2 * (1.0 - u2) + c2 * u2)
+            half[a] = min(r if sphere else math.sqrt(r2 * (1.0 - u2) + c2 * u2), limit[a])
             lo[a] = math.ceil((centers[s, a] - half[a] - lower[a]) / spacing[a] - 0.5)
             hi[a] = math.floor((centers[s, a] + half[a] - lower[a]) / spacing[a] - 0.5)
             if not periodic:
                 lo[a] = max(lo[a], 0)
                 hi[a] = min(hi[a], n[a] - 1)
+                if _offset(hi[a], a, s, centers, lower, spacing, 0.0, False) >= limit[a]:
+                    hi[a] -= 1  # halfway between two images: a voxel of the next one
             elif hi[a] - lo[a] >= n[a]:  # wider than the box: each voxel once
                 hi[a] = lo[a] + n[a] - 1
         for i in range(lo[0], hi[0] + 1):
@@ -80,7 +87,8 @@ def first_cover(centers, radii, axes, aspect, first, lower, spacing, shape, peri
 
 
 @njit(cache=True)
-def transparent_cover(centers, radii, values, alpha, lower, spacing, shape, periodic, z, w, tol):
+def transparent_cover(centers, radii, values, alpha, lower, spacing, shape, periodic, limit, z, w,
+                      tol):  # fmt: skip
     """Transparent leaves (spheres) in their order of fall backwards (the first on top):
     each leaf covering a voxel centre whose weight ``w`` exceeds ``tol`` adds ``alpha * w``
     times its value to the field ``z`` and multiplies the weight by ``1 - alpha``; returns
@@ -102,11 +110,14 @@ def transparent_cover(centers, radii, values, alpha, lower, spacing, shape, peri
         r = radii[s]
         r2 = r * r
         for a in range(3):
-            lo[a] = math.ceil((centers[s, a] - r - lower[a]) / spacing[a] - 0.5)
-            hi[a] = math.floor((centers[s, a] + r - lower[a]) / spacing[a] - 0.5)
+            half = min(r, limit[a])
+            lo[a] = math.ceil((centers[s, a] - half - lower[a]) / spacing[a] - 0.5)
+            hi[a] = math.floor((centers[s, a] + half - lower[a]) / spacing[a] - 0.5)
             if not periodic:
                 lo[a] = max(lo[a], 0)
                 hi[a] = min(hi[a], n[a] - 1)
+                if _offset(hi[a], a, s, centers, lower, spacing, 0.0, False) >= limit[a]:
+                    hi[a] -= 1  # halfway between two images: a voxel of the next one
             elif hi[a] - lo[a] >= n[a]:
                 hi[a] = lo[a] + n[a] - 1
         for i in range(lo[0], hi[0] + 1):
@@ -133,8 +144,8 @@ def transparent_cover(centers, radii, values, alpha, lower, spacing, shape, peri
 
 
 @njit(cache=True)
-def mth_cover(centers, radii, axes, aspect, rank, first, lower, spacing, shape, periodic, out,
-              count, last):  # fmt: skip
+def mth_cover(centers, radii, axes, aspect, rank, first, lower, spacing, shape, periodic, limit,
+              out, count, last):  # fmt: skip
     """Dead leaves of rank ``rank`` (Jeulin 2021, §11.7): give each voxel of ``out`` (-1: not
     yet) the index (from ``first``) of the ``rank``-th leaf containing its centre, counting
     in ``count`` the leaves found so far and keeping in ``last`` the latest of them; returns
@@ -160,12 +171,14 @@ def mth_cover(centers, radii, axes, aspect, rank, first, lower, spacing, shape, 
         c2 = (aspect * r) ** 2
         for a in range(3):
             u2 = 0.0 if sphere else axes[s, a] ** 2
-            half[a] = r if sphere else math.sqrt(r2 * (1.0 - u2) + c2 * u2)
+            half[a] = min(r if sphere else math.sqrt(r2 * (1.0 - u2) + c2 * u2), limit[a])
             lo[a] = math.ceil((centers[s, a] - half[a] - lower[a]) / spacing[a] - 0.5)
             hi[a] = math.floor((centers[s, a] + half[a] - lower[a]) / spacing[a] - 0.5)
             if not periodic:
                 lo[a] = max(lo[a], 0)
                 hi[a] = min(hi[a], n[a] - 1)
+                if _offset(hi[a], a, s, centers, lower, spacing, 0.0, False) >= limit[a]:
+                    hi[a] -= 1  # halfway between two images: a voxel of the next one
             elif hi[a] - lo[a] >= n[a]:
                 hi[a] = lo[a] + n[a] - 1
         for i in range(lo[0], hi[0] + 1):

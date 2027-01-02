@@ -46,7 +46,9 @@ translations,
 A ``hard_core`` keeps the particles present from entering each other: the centres of two
 spheres stay ``hard_core (r_i + r_j)`` apart (1: they may touch, not overlap), a constraint
 on the sum of the squares of what they lack, relative to that distance (2 % for one pair at
-most). The design is the units kept, moved.
+most). The design is the units kept, moved; with a ``hard_core``, the last one evaluated that
+holds it, if one of the last ten does and no later one keeps more than twice its particles (a
+warning tells when the design returned does not hold it).
 
 Grains move by their germs (all the germs of a grain of seeds by the same translation),
 and their faces follow. The cells are then soft, every face blurred over a voxel: with
@@ -1755,7 +1757,9 @@ class UnitOptimization(CellOptimization):
         """Optimize the presences (with ``motion`` and ``turn``, the translations and the
         rotations of the units too); ``callback(iteration, density, objective)`` is called
         every iteration and stops the optimization there when it returns True (the units of
-        presence above 1/2 so far)."""
+        presence above 1/2 so far). With a ``hard_core``, the design and its history end at the
+        last iteration whose particles kept are apart, if one of the last ten is and no later one
+        keeps more than twice as many."""
         rng = np.random.default_rng() if rng is None else rng
         if self.method == "tobs":
             return self._tobs(rng, callback)
@@ -1815,6 +1819,7 @@ class UnitOptimization(CellOptimization):
         tensor = np.full((6, 6), np.nan)
         value = np.nan
         shifts = turns = powers = None
+        held = None  # the last design evaluated, after the start, whose hard cores hold
         for it in range(1, self.iterations + 1):
             seen = z  # the point evaluated last (its sizes within their bounds)
             x = z[:n_units]
@@ -1882,6 +1887,9 @@ class UnitOptimization(CellOptimization):
                 cons.append(overlap / HARD_CORE_SLACK - 1.0)
                 grads.append(np.concatenate([d_y * dy, *places(d_c, np.zeros_like(d_c))])
                              / HARD_CORE_SLACK)  # fmt: skip
+                whole = (x > 0.5).astype(float)  # the particles kept, as in the design
+                if it > 1 and self._hard_core(shifts, turns, whole)[0] <= HARD_CORE_SLACK:
+                    held = it, z, value, tensor
             if (self.motion or self.reweight) and grains:  # their sizes (no change at first)
                 if start_sizes is None:
                     start_sizes = np.maximum(cov.per_unit(), 1.0)
@@ -1906,6 +1914,9 @@ class UnitOptimization(CellOptimization):
                                                  d_root.ravel() * self.travel, *tail]))  # fmt: skip
             z_new = mma.update(z, scale0 * value, scale0 * g_z, cons, np.array(grads))
             z_new = np.clip(z_new, mma.xmin, mma.xmax)
+            if held is not None:  # no design where the first steps empty the cell for the volume
+                few, more = (np.count_nonzero(v[:n_units] > 0.5) for v in (held[1], z_new))
+                held = held if more <= 2 * few else None
             change = float(np.max(np.abs(z_new[:n_units] - z[:n_units])))
             if moving:  # a tenth of a voxel at the ends counts as the tolerance
                 before_s, before_t, before_w = self._places(z)
@@ -1927,7 +1938,8 @@ class UnitOptimization(CellOptimization):
             hist["change"].append(change)
             hist["beta"].append(beta)
             hist["solver_iterations"].append(cell.iterations - before)
-            kept_now = z[:n_units] > 0.5
+            end = seen if held is not None and held[0] == it else z  # the design if it ends here
+            kept_now = end[:n_units] > 0.5
             hist["kept"].append(int(np.count_nonzero(kept_now)))
             if self.motion:
                 far = np.linalg.norm(shifts, axis=1)[kept_now]
@@ -1955,8 +1967,19 @@ class UnitOptimization(CellOptimization):
                     mma.reset()
         if sized:  # the last step, never evaluated, may throw sizes past their bounds
             z = seen
+        if held is not None and it - held[0] < 10:  # or particles into each other: the run
+            converged = converged and held[0] == it  # up to that design, unless far behind
+            it, z, value, tensor = held
+            hist = {key: values[:it] for key, values in hist.items()}
         kept = z[:n_units] > 0.5  # the presences projected above 1/2
         shifts, turns, powers = self._places(z)
+        if hard and self._hard_core(shifts, turns, kept.astype(float))[0] > HARD_CORE_SLACK:
+            warnings.warn(
+                "hard_core: some of the particles kept are closer than their hard cores, as in "
+                "the last designs evaluated (more iterations, fewer particles or a larger "
+                "hard_core may part them)",
+                stacklevel=2,
+            )
         if moving:
             exact = self.units.coverage(
                 self.shape,

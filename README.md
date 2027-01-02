@@ -33,7 +33,7 @@ material. It is a Python package, with a command line and a graphical interface.
 | **Load** | Plasticity, crystal plasticity, viscoelasticity, hyperelasticity and damage along loading paths, in small or finite strains |
 | **Break** | Cracks, cohesive zones, phase-field fracture, ductile growth, contact, friction and fatigue |
 | **Size the RVE** | The statistical method of Kanit et al. (2003): the volume and number of realizations for a given precision |
-| **Design** | Topology optimization of periodic cells, inverse design of active structures, assemblies of building blocks |
+| **Design** | Topology optimization of periodic cells, and of solid parts for their stiffness, their strength, their frequencies or the conduction of heat, solid or made of oriented walls; inverse design of active structures, assemblies of building blocks |
 | **Print** | The limits of ten additive manufacturing processes, the printability of parts and their fixes, toolpaths and 3MF packages |
 | **Apply** | Parts from CAD files computed with homogenized architectures; lattice structures of struts as frames of beams with stiffened joints, solved cell by cell, their radii optimized; laser-architectured sheets; kirigami sheets written in one line, checked, meshed and buckled as plates and shells; soft sheets with holes that snap, their edges in contact; panels of graded architectures and steered plies, and layered shells in three dimensions, buckled and followed through finite rotations; drop tests of a striker on a specimen; explicit dynamics with OpenRadioss |
 

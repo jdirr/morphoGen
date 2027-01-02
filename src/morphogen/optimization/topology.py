@@ -101,6 +101,9 @@ class CellDesign:
     time_s: float = 0.0
     #: Constants on a finer grid (``refinement``, ``properties``), when checked.
     check: dict = field(default_factory=dict)
+    #: The cell thinner, as drawn and thicker by the ``outline_tolerance``, on a finer grid
+    #: (:func:`~morphogen.optimization.outlines.moved_outlines`)
+    outlines: list = field(default_factory=list)
 
     @property
     def planar(self) -> bool:
@@ -325,7 +328,12 @@ class CellOptimization:
     ``held_solid`` and ``held_void``: images of the voxels that stay solid or void whatever the
     method, which the volume fraction counts (a frame that joins the cell to others,
     :func:`~morphogen.optimization.family.cell_frame`; a channel to leave open). The symmetry
-    of the design must leave them as they are."""
+    of the design must leave them as they are.
+
+    ``outline_tolerance``: the distance, in voxels, by which the process may thicken or thin
+    the members; the objective is then the worst of the cell thinner, as drawn and thicker by
+    it, and the constraints hold for the three (:mod:`morphogen.optimization.outlines`; method
+    ``mma`` with a ``projection``)."""
 
     #: Whether the design may hold voxels (those of units and of intensities may not)
     _holds = True
@@ -359,6 +367,7 @@ class CellOptimization:
         window: int = 5,
         held_solid=None,
         held_void=None,
+        outline_tolerance: float = 0.0,
     ):
         self.shape = tuple(int(n) for n in shape)
         if len(self.shape) != 3 or min(self.shape) < 1:
@@ -408,6 +417,13 @@ class CellOptimization:
         self.material = material or Material(young=1.0, poisson=0.3, conductivity=1.0)
         self.voxel_size = float(voxel_size)
         self.held_solid, self.held_void = self._held(held_solid, held_void, symmetry)
+        self.outline_tolerance = float(outline_tolerance)
+        if self.outline_tolerance and not 0.0 < self.outline_tolerance < filter_radius:
+            raise ValueError("outline_tolerance: voxels, from 0 to below the filter_radius")
+        if self.outline_tolerance and (method != "mma" or not projection > 0):
+            raise ValueError("outline_tolerance: needs the method mma and a projection")
+        if self.outline_tolerance and not self._holds:
+            raise ValueError("outline_tolerance: for a design of voxels")
         self.method = method
         self.penalty = float(penalty)
         self.filter_radius = float(filter_radius)
@@ -449,7 +465,8 @@ class CellOptimization:
         elif objective == "shear_modulus":
             self.cases = self.shear
         elif objective == "target":
-            self.cases = [i for i in range(6) if np.any(np.isfinite(self.target[i]))]
+            given = np.isfinite(self.target)  # an entry may be given on one side of the diagonal
+            self.cases = np.flatnonzero(given.any(axis=0) | given.any(axis=1)).tolist()
         else:
             self.cases = self.normal
         self._scale = self._reference_scale()
@@ -608,6 +625,7 @@ class CellOptimization:
             "voxel_size": self.voxel_size,
             "material": self.material.to_config(),
             "initial": self.initial if isinstance(self.initial, str) else "given",
+            **({"outline_tolerance": self.outline_tolerance} if self.outline_tolerance else {}),
             **({"target": target} if target is not None else {}),
             **({"target_error": self.target_error} if target is not None else {}),
             **({"max_conductivity": maxima} if maxima is not None else {}),
@@ -676,7 +694,7 @@ class CellOptimization:
                 value += diff * diff * weight[i, j]
                 grad += 2.0 * diff * weight[i, j] * cell.derivative(energies, i, j)
         constraints = []  # the largest conductivities: k_ii / M_i - 1 <= 0
-        for i in self.cases:
+        for i in self.cases if self.physics == "thermal" else ():
             if np.isfinite(self.ceiling[i]):
                 m = float(self.ceiling[i])
                 constraints.append((tensor[i, i] / m - 1.0, cell.derivative(energies, i, i) / m))
@@ -729,6 +747,10 @@ class CellOptimization:
         rng = np.random.default_rng() if rng is None else rng
         if self.method == "tobs":
             return self._tobs(rng, callback)
+        if self.outline_tolerance > 0:
+            from morphogen.optimization.outlines import optimize_outlines
+
+            return optimize_outlines(self, rng, callback)
         t0 = time.perf_counter()
         n = int(np.prod(self.shape))
         cell = PeriodicCell(

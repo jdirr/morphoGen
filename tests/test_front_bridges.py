@@ -12,6 +12,9 @@ Measured: rods and spheres of polymers in an epoxy (Mower & Argon 1995; Mower 19
 
 import csv
 import math
+import os
+import subprocess
+import sys
 
 import numpy as np
 import pytest
@@ -470,7 +473,10 @@ def test_directions_edges_and_units():
     assert BridgedFrontProblem(gamma[::-1], growth="-x").peak() == peak
     assert BridgedFrontProblem(gamma.T, growth="y").peak() == peak
     assert BridgedFrontProblem(gamma.T[:, ::-1], growth="-y").peak() == peak
-    assert BridgedFrontProblem(5 * gamma, spacing=0.1).peak() == pytest.approx(5 * peak, rel=0.02)
+    # units that differ by powers of two, which round nothing: the last digits of a map choose the
+    # path of the crack, and 5 times this one on points of 0.1 moved its peak by 0.4 to 3 %
+    assert BridgedFrontProblem(4 * gamma, spacing=0.125).peak() == 4 * peak
+    assert BridgedFrontProblem(gamma / 1024, spacing=8.0).peak() == peak / 1024
     half = gamma[:, :16]
     doubled = BridgedFrontProblem(np.hstack([half, half[:, ::-1]])).solve()
     alone = BridgedFrontProblem(half, edges="mirror").solve()
@@ -684,3 +690,27 @@ def test_what_is_refused():
     ):  # fmt: skip
         with pytest.raises(ValueError, match=message):
             call()
+
+
+HELD = """
+import numpy as np
+from morphogen.fracture.front_bridges import _Lattice
+ragged = 3.0 * np.random.default_rng(1).random(40)
+share = np.clip(30.0 - np.arange(64)[:, None] + ragged, 0.0, 1.0)
+held, stored = _Lattice(64, 40).tractions(share, np.zeros((64, 40), dtype=np.float32), 0.1)
+print(held.tobytes().hex(), stored.hex())
+"""
+
+
+@pytest.mark.slow
+def test_the_run_that_compiles_gives_the_numbers_of_the_next_ones(tmp_path):
+    """Two processes that share a cache of compiled kernels, empty for the first one: the same
+    tractions and the same energy, to the last bit."""
+    places = {**os.environ, "NUMBA_CACHE_DIR": str(tmp_path)}
+    run = [sys.executable, "-c", HELD]
+    first, second = (
+        subprocess.run(run, env=places, capture_output=True, text=True, check=True, timeout=600)
+        for _ in range(2)
+    )
+    assert any(tmp_path.rglob("*.nbc")) and first.stdout
+    assert first.stdout == second.stdout

@@ -38,7 +38,7 @@ A study goes through stages, and the command line lists its commands by stage
 * **Characterize it** (measure images and realizations, find the model of an image, textures, percolation, the stiffness of frames): `analyze`, `identify`, `texture`, `percolation`, `frame-stiffness`; in the interface, *Characterize*
 * **Give the materials their behaviours** (the library of materials, behaviours of bricks and their identification on tests, Z-mat and MFront, behaviours learned from data): `materials`, `behaviour`, `zmat`, `mfront`, `learn`; in the interface, *Materials & behaviours*
 * **Simulate** (apparent properties, the periodic element of cells of any shape, properties in every direction, waves, compression and indentation, parts from CAD files, lattice structures of struts, printability, laser-treated sheets, kirigami sheets, confined sheets with holes that snap, dynamics): `homogenize`, `periodic`, `directional`, `bands`, `row`, `dynamic-density`, `compress`, `indent`, `structure`, `lattice`, `printability`, `laser`, `kirigami`, `biholar`, `drop`, `radioss`; in the interface, *Simulate*
-* **Export and compare** (convert images, meshes and geometries, run other programs on them, CAD files, the benchmarks that compare codes, the analysis of parts checked on published references): `export`, `amitex`, `calculix`, `code-aster`, `opensg`, `openfoam`, `cad`, `benchmark`, `verify`; in the interface, *Export & compare*
+* **Export and compare** (convert images, meshes and geometries, run other programs on them, CAD files, the benchmarks that compare codes, the analysis of parts checked on published references, brackets checked against the rules of a challenge): `export`, `amitex`, `calculix`, `code-aster`, `opensg`, `openfoam`, `cad`, `benchmark`, `verify`, `text-to-structure`; in the interface, *Export & compare*
 * **Run studies and gather their results** (split runs and job arrays, their status and merge, RVE scaling laws, databases of results and Ashby charts): `submit`, `status`, `merge`, `fit`, `db`, `ashby`
 * **Interfaces and settings** (the interface in the browser or in a window, the versions and settings, the programs and packages found, the map of the program): `gui`, `desktop`, `info`, `doctor`, `map`
 
@@ -209,6 +209,7 @@ src/morphogen/
     solvers.py        direct, multigrid and Krylov solvers of the FE systems
     amg.py            smoothed-aggregation algebraic multigrid
     fft.py            FFT solver of periodic voxel images
+    voxel_kubc.py     kinematic conditions on the faces of voxel images, by the same solver
     gpu.py            the FFT solvers on the GPU
     xfem.py           extended finite elements: interfaces that cut a regular grid
     plane.py          finite elements of the plane
@@ -228,6 +229,8 @@ src/morphogen/
     directional.py    properties in every direction: moduli, waves, tensors, their extremes
     packed_beds.py    flow through packed beds: permeability, channelling, extraction
     bounds.py         bounds of effective properties
+    network_tuning.py random networks tuned by the beams taken out of them
+    texture_scatter.py the scatter of a finite number of grains; textures of a given stiffness
     ...               one module per further physics: waves, plates, flow, acoustics...
   fracture/           cohesive zones, cracks in 3D, phase field, debonding, sections in bending,
                       the toughness of composites (least energy, fronts), the onset of cracks
@@ -238,6 +241,7 @@ src/morphogen/
   coupling/           diffusion, oxidation, ageing, hygromorphs, thermo-chemo-elasticity
   learning/           behaviours learned from data: data, networks, training, trust, MFront sources
   rve/                statistics and scaling laws of RVE studies; window method; reports
+    reliability.py    parameters of a random model for a probability of failure
   benchmarks/         the benchmarks open to other codes: definitions, inputs, results, checks
     structures.py     the images of the benchmark of descriptors, drawn from their seeds
     descriptors.py    the scores of a descriptor on them; the descriptors of morphoGen

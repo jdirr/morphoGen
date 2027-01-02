@@ -1105,7 +1105,11 @@ class OptimizationJob:
 
     def _run(self):
         try:
-            design = self.optimization.run(np.random.default_rng(self.seed), self._callback)
+            with warnings.catch_warnings(record=True) as caught:  # told on the page too
+                warnings.simplefilter("always")
+                design = self.optimization.run(np.random.default_rng(self.seed), self._callback)
+            with self._lock:
+                self.notes += shown_warnings(caught)
             result = {
                 "iterations": design.iterations,
                 "converged": design.converged,

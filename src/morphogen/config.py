@@ -938,10 +938,20 @@ def _plate_layers(value) -> tuple:
     return tuple(layers)
 
 
+def _unit_in_3mf(unit: str) -> str | None:
+    """The name of a ``unit`` in 3MF (millimeter for none), None when 3MF lacks it (nm, px...)."""
+    from morphogen.io.printing import unit_3mf
+
+    try:
+        return unit_3mf(unit)
+    except ValueError:
+        return None
+
+
 def _surface_unit(given, formats: list[str], unit: str) -> str:
     """The unit of the 3MF, STEP and 3DM surfaces of a run: the one ``given``, or that of the
     domain (``unit``); millimeter, with a warning, when the files cannot be in that one."""
-    from morphogen.io.printing import UNITS_3MF, UNITS_STEP, unit_3mf
+    from morphogen.io.printing import UNITS_3MF, UNITS_STEP
 
     known = UNITS_STEP if "step" in formats else UNITS_3MF
     if given is not None:
@@ -950,10 +960,7 @@ def _surface_unit(given, formats: list[str], unit: str) -> str:
         if given not in known:
             raise ConfigError(f"outputs.surface.unit: for STEP, one of {list(UNITS_STEP)}")
         return given
-    try:
-        name = unit_3mf(unit)
-    except ValueError:  # (nm, px...)
-        name = None
+    name = _unit_in_3mf(unit)
     if name in known:
         return name
     if {"3mf", "step", "3dm"} & set(formats):
@@ -1059,6 +1066,29 @@ def _toolpath(value) -> dict | None:
     if not isinstance(value, dict):
         raise ConfigError("outputs.toolpath: true, the name of a process or a mapping")
     return dict(value)
+
+
+def _check_printing_units(outputs: OutputSpec, printability: dict | None, unit: str) -> None:
+    """The struts and the parts made printable of a run are in the unit of the domain (``unit``;
+    that of the section printability for the latter when it gives one), and in millimeter, with
+    a warning, when 3MF lacks it. A toolpath in such a unit is refused, and so are the limits of
+    a process in one that is no length (px)."""
+    from morphogen.io.printing import UNITS_3MF
+
+    known = ", ".join(UNITS_3MF)
+    checks = printability or {}
+    checked = checks.get("unit") or unit
+    if outputs.toolpath is not None and _unit_in_3mf(unit) is None:
+        raise ConfigError(f"outputs.toolpath: a file in a unit of 3MF (domain.unit: {known}, or "
+                          f"their symbols), got {unit!r}")  # fmt: skip
+    if checks.get("process") is not None and _metres(checked or "mm") is None:
+        raise ConfigError("printability.process: limits in a unit of length (printability.unit, "
+                          f"or domain.unit: m, mm, um...), got {checked!r}")  # fmt: skip
+    for key, asked, name in (("outputs.beams", outputs.beams, unit),
+                             ("printability.fixes", checks.get("fixes"), checked)):  # fmt: skip
+        if asked and _unit_in_3mf(name) is None:
+            log.warning("%s: files in millimeter, the unit %r of the part is none of theirs (%s)",
+                        key, name, known)  # fmt: skip
 
 
 def _mfront_paths(materials, base: Path):
@@ -3783,7 +3813,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
     }
     if "lattice" in data and "model" not in data:
         raise ConfigError("this is a lattice structure: run it with 'morphogen lattice'")
-    designs = ("optimization", "fracture_design", "heat_design")
+    designs = ("optimization", "fracture_design", "heat_design", "solid_part_design")
     if any(name in data for name in designs) and "model" not in data:
         raise ConfigError("this is a topology optimization: run it with 'morphogen optimize'")
     if "structure" in data and "model" not in data:
@@ -3840,6 +3870,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
     strand = _strand_mechanics(data.get("strand_mechanics"), model)
     coextrusion = _coextrusion(data.get("coextrusion"), model, domain)
     outputs = _outputs(data.get("outputs") or {}, base, domain.unit)
+    _check_printing_units(outputs, printability, domain.unit)
     from morphogen.morphology.measures import EXACT_MEASURES
 
     analysis = _list_of("analysis", data.get("analysis"), {**MEASURES, **EXACT_MEASURES})

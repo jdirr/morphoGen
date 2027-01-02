@@ -647,6 +647,8 @@ optimization:
   symmetry: cubic            # none | orthotropic | cubic (square in 2D)
   stiffness_floor: 0.001     # SIMP stiffness of void voxels
   min_stiffness: 0.05        # poisson_ratio: mean normal stiffness / E
+  outline_tolerance: 0.0     # mma: voxels by which the process may move the outline of the
+                             # cell; the worst of the thinner, drawn and thicker cells
   iterations: 300
   tolerance: 0.01            # largest change of the design variables (tobs: 0.001, the
                              # change of the objective over two windows)
@@ -756,6 +758,74 @@ Results: `heat_design.json` (settings, compliance, bound, largest rise of temper
 drawings solved, the law of the cells), `history.csv` and the images; `<name>.vtu` for a part of
 a CAD file, whose cells cannot be drawn. The `optimization` of a cell takes no voxels held: they are
 in the Python interface (`held_solid`, `held_void` of `CellOptimization`).
+
+The parts designed for their stiffness
+([design.md](design.md#topology-optimization-of-solid-parts)) are run by `morphogen optimize` from a
+section `solid_part_design`:
+
+```yaml
+solid_part_design:
+  size: [60, 36, 10]         # a box and its voxels; origin: its lowest corner
+  grid: [50, 30, 8]
+  young: 68900
+  poisson: 0.33
+  density: 2.7e-9            # for a mass, a frequency or gravity
+  zones:                     # solid or void: box, sphere, cylinder (with inner, from, to, round), beyond
+                             # (point, normal), file or outside (a CAD file); the last one wins
+    - {type: solid, name: boss, cylinder: {center: [6, 18, 0], axis: z, radius: 6}}
+    - {type: void, name: bolt, cylinder: {center: [6, 18, 0], axis: z, radius: 3}}
+  conditions:                # required: fixed, force, traction, pressure, gravity, mass, on a plane,
+    - {type: fixed, names: [bolt]}       # a box, a sphere, a normal or the names of zones
+    - {type: mass, plane: {x: max}, value: 2.0e-4, at: [70, 18, 5]}
+  cases:                     # optional: the loads that do not act together, by name
+    push: [{type: force, plane: {x: max}, value: [0, 0, -50]}]
+  objective: mass            # compliance (default), frequency or mass
+  limits: {frequency: 300, compliance: {push: 5}}      # at least one: mass, volume_fraction,
+                             # frequency, compliance and stress (a value, or one for each case)
+  # apart: 1.0               # the stresses are not limited closer than this to what is held
+  # weights: {push: 1}       # of the cases in the objective compliance
+  symmetry: y                # the design the same on both sides of the middle plane
+  filter_radius: 3.0         # a length (2 voxels by default)
+  iterations: 200            # and penalty, projection, modes, move, tolerance
+  bound: {tolerance: 1.0e-2, iterations: 80}    # or true; none by default: it takes about as
+                             # long as the design
+  body: {size: 2.5}          # the smooth body meshed and solved again (true by default), by elements
+                             # of this size at most (2 voxels by default, 1 without MMG); its order,
+                             # its mesher (mmg or stuffing); passes: with limits on the stresses, how
+                             # many times the design is taken again with those of the last body, until
+                             # one bears its loads (2 by default, 0 with a shaping); shaping: true, the
+                             # CAD body corrected until its stresses keep their limits on two meshes,
+                             # or its options {trim: 0.15, least: 0.5, rounds: 6, margin: 0.02};
+                             # buckling: true, by how much the loads can grow before it buckles
+  # finer: {times: 2, reach: 2, iterations: 80}      # designed again on voxels times smaller, within
+                             # reach (in the first voxels) of the first design; tolerance, move and
+                             # filter_radius too. Without a bound nor an architecture
+  # architecture:            # voxels of oriented walls first, then the walls drawn
+  #   {kind: walls, cell: 4.0, thickness: 0.8}   # or struts; the distance between the walls and
+                             # their least thickness; gap; refine: voxels so many times smaller;
+                             # polish: iterations on them (40), with a filter of 1.5 thicknesses;
+                             # iterations and filter_radius of the first design, else those above.
+                             # The body is then left out, unless it is asked for
+outputs:
+  directory: out/bracket
+  name: bracket
+  image: [vti]               # layout, density, zones and stress (that of von Mises over the one
+                             # allowed); architecture_density and architecture_share
+  body: [stl, step]          # or {formats: [stl, step], unit: meter}: the smooth body, its surface, or
+                             # a CAD solid with true bores (with gmsh; of plane triangles without it,
+                             # and a warning). unit: that of the lengths of the section (millimeter by
+                             # default; micron, centimeter, meter, inch or foot), for the STEP file,
+                             # in millimetres; the STL file has the numbers of the section
+```
+
+A section `bracket` stands for the part of a problem of NASA's challenge
+([interop.md](interop.md)): `problem` (its file), `voxel`, and optionally `margin`, `lower`,
+`upper`, `depth`, `wall` and `loads` ([bolted parts](design.md#parts-held-and-loaded-by-bolts)).
+`limits: {stress: allowed}` then stands for the yield stress of the problem over its safety factor.
+
+Results: `solid_part_design.json` (settings, mass, compliances, frequencies, bound, the body solved
+again, the rounds of its `shaping`), `history.csv`, the images, `<name>.stl` or `.step`, and
+`<name>_body.vtu` with the displacements, the stresses and the modes.
 
 Laser-architectured sheets have their own configuration files (`morphogen laser`,
 [laser.md](laser.md)): a `laser_sheet` section (the material, a preset or a mapping
@@ -876,8 +946,9 @@ learning:
 | `morphogen openfoam forchheimer SAMPLE [--reynolds RE...] [--fit-from RE] [--viscosity NU] [--phases P...] [--axis 0\|1\|2] [--lateral symmetryPlane\|cyclic] [--convection linear\|linearUpwind] [--iterations N] [--voxels N\|--size H] [--periodic] [-o DIR] [--json]` | Forchheimer's law of the pores of a periodic sample, by OpenFOAM: a creeping flow (Darcy's permeability `k`) and periodic flows at the Reynolds numbers `U √k / ν` (default 0.1 0.3 1 3 10), run, read and fitted: `k_F`, `β` and `c_F = β √k` from `--fit-from` (default 1), the weak inertia `k / k_app − 1 = A Re²` below, the exponents from flow to flow; the flows that do not converge left out; `forchheimer.json` and `forchheimer.csv` |
 | `morphogen openfoam run DIR [--json] [-o CSV]` | the case run by OpenFOAM (`Allrun`, with its solvers on the path, or after the file that `MORPHOGEN_OPENFOAM` names, its `etc/bashrc`), then its results as `read` gives them; a program that fails stops with the end of its log |
 | `morphogen cad install fusion\|rhino [--target DIR] [--python PYTHON]` | the add-in of Autodesk Fusion (its folder `MorphoGen`, in Fusion's folder of add-ins by default) or the script of Rhino 8 (`morphogen_rhino.py`, in `Documents/morphoGen/rhino`), with the bridge and the Python of morphoGen they run (`settings.json`): a body of the program filled with a TPMS, a strut lattice or a spinodoid inside a shell ([Rhino, Grasshopper and Autodesk Fusion](interop.md#rhino-grasshopper-and-autodesk-fusion)) |
-| `morphogen structure CONFIG [-o DIR] [--mpi] [--threads T] [--json]` | the static analysis of a part read from its CAD file with the homogenized behaviour of an architecture: its displacements, stresses, reactions and compliance, the local stresses of the architecture at the most loaded points, the fields for ParaView, the inputs of Abaqus, CalculiX and Code_Aster, the analysis solved by CalculiX (`outputs.run: [calculix]`), the part filled, the stress of its grains; shared between the ranks of MPI with `--mpi` ([structures.md](structures.md)) |
-| `morphogen verify [CASES] [--refine F] [--size H] [--order N] [--convergence] [--refinements F F F] [-o DIR] [--json]` | the analysis of parts checked on benchmarks of published reference values, NAFEMS LE1 and LE10 and Cook's membrane, the thermal stresses of NAFEMS LE11 and T1, and the conduction of heat and its stresses, NAFEMS T3 and T4 and a thick hollow sphere: each value against its reference (exit status 1 outside its tolerance), or its convergence on three meshes with Richardson's extrapolation ([structures.md](structures.md#verification)) |
+| `morphogen structure CONFIG [-o DIR] [--mpi] [--threads T] [--json]` | the static analysis of a part read from its CAD file with the homogenized behaviour of an architecture: its displacements, stresses, reactions and compliance, its natural frequencies with the masses that it carries (`modes`), the local stresses of the architecture at the most loaded points, the fields for ParaView, the inputs of Abaqus, CalculiX and Code_Aster, the analysis solved by CalculiX (`outputs.run: [calculix]`), the part filled, the stress of its grains; shared between the ranks of MPI with `--mpi` ([structures.md](structures.md)) |
+| `morphogen verify [CASES] [--refine F] [--size H] [--order N] [--convergence] [--refinements F F F] [-o DIR] [--json]` | the analysis of parts checked on benchmarks of published reference values, NAFEMS LE1 and LE10 and Cook's membrane, the thermal stresses of NAFEMS LE11 and T1, the natural frequencies of NAFEMS FV32, and the conduction of heat and its stresses, NAFEMS T3 and T4 and a thick hollow sphere: each value against its reference (exit status 1 outside its tolerance), or its convergence on three meshes with Richardson's extrapolation ([structures.md](structures.md#verification)) |
+| `morphogen text-to-structure PROBLEM [DESIGN.step] [--size H] [--loading-size S] [--solver S] [--modes N] [--buckling] [--geometry] [--team T] [--method M] [--category C] [-o DIR] [--threads T] [--json]` | a problem of NASA's Text-to-Structure Design Challenge (its bolts, components and limits), or a design checked against its requirements: stresses of the load cases, first frequency, mass, volumes in the obstacles and behind the mounting slabs, bores, threads, seats and ways of the bolts, and with `--buckling` the buckling factors under the loads in both directions; `-o` writes `check.json`, `results.json` (the numbers of a submission) and `fields.vtu`; exit status 1 when a requirement is not met ([interop](interop.md#the-brackets-of-nasas-text-to-structure-challenge)) |
 | `morphogen calculix FILE [-o DIR] [--name N] [--threads N] [--field F] [--view V] [--scale S] [--levels N] [--frames N] [--render] [--json]` | an input deck of CalculiX run by `ccx` (or a results file `.frd` read): the files of ParaView (`.vtu`, `.pvd`), the script of ParaView that draws the deformed part coloured by a field and animates it, the largest displacement and von Mises stress of each output and the sums of the reactions; `--render` draws the picture with ParaView, `--view=-z` from above ([CalculiX and ParaView](interop.md#calculix-and-paraview)) |
 | `morphogen cad info\|mesh\|fill FILE [--unit U] [--file-unit U] ...` | a part of a CAD file (STEP, IGES, BREP, STL, OBJ, PLY, 3MF, 3DM, CATIA V5 and SolidWorks files): its solids, faces, volume, area and box (`info [--json]`), its tetrahedral mesh (`mesh --size H --order 1\|2 -o MESH`), the part filled with an architecture inside a shell (`fill --architecture A --cell-size C --volume-fraction F --shell T --resolution N -o OUT`) |
 | `morphogen cad convert FILE [-o STEP] [--program catia\|solidworks]` | the STEP file of a CATIA V5 or SolidWorks part, exported by the program itself (Windows, pywin32) |
@@ -894,7 +965,7 @@ learning:
 | `morphogen template [NAME] [-o FILE]` | example configurations |
 | `morphogen info` | versions, threads, models, the GPU (or why none is usable) |
 | `morphogen doctor [NAME ...] [--quick] [--json]` | the programs (MMG, CalculiX, ParaView, Code_Aster, OpenSG, OpenFOAM, OpenRadioss, MPI, AMITEX_FFTP, MFront, Blender, ffmpeg) and the Python packages (the extras, MGIS, FEniCSx, mpi4py, h5py) that morphoGen uses when they are installed: each one found or missing, where, its version, an environment variable that names nothing, how to install it; `NAME`: only these, with the exit status 1 when one is missing; `--quick`: without running the programs or importing the packages ([installation](installation.md#check-the-installation)) |
-| `morphogen optimize CONFIG [-o DIR] [--seed S]` | topology optimization of a periodic cell (`optimization`), a cell designed for its fracture (`fracture_design`), a part designed for the conduction of heat (`heat_design`) |
+| `morphogen optimize CONFIG [-o DIR] [--seed S]` | topology optimization of a periodic cell (`optimization`), a cell designed for its fracture (`fracture_design`), a part designed for the conduction of heat (`heat_design`) or for its stiffness (`solid_part_design`) |
 | `morphogen laser CONFIG [-o DIR] [--seed S] [--evaluations N] [--no-optimization] [--json]` | laser-architectured sheet: the treatment of its pattern, its tensile test, the reference patterns and the optimization of the laser path |
 | `morphogen lattice CONFIG [-o DIR] [--iterations N] [--no-optimization] [--json]` | lattice structure of struts (a section `lattice`): its frame of beams with stiffened joints, solved whole or cell by cell, the optimization of its radii and the stiffness of its periodic cell ([lattice structures](lattices.md)) |
 | `morphogen alloy ALLOY [--config DIR] [--homogenize] [--shape N] [--seed S] [--json FILE]` | the scales of an alloy described by a tool of alloy design (`.json`, `.yaml`: its phases, fractions, radii and elastic constants; `morphogen.interop.alloys`): the configuration of each scale for `morphogen run`, and their effective elasticity by FFT beside the modulus predicted |

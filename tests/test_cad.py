@@ -9,6 +9,7 @@ import math
 import re
 import shutil
 import sys
+import warnings
 
 import numpy as np
 import pytest
@@ -157,6 +158,21 @@ def test_units_of_the_files(parts):
         cad.read_cad(folder / "two.brep", unit="furlong")
 
 
+def test_the_cad_kernel_stays_in_millimetres(parts, tmp_path):
+    """OpenCascade keeps the unit of its last file for the whole process: after a file read in
+    metres, a box that gmsh alone writes has the size given, not a thousand times it."""
+    assert cad.read_cad(parts["box"], unit="m").volume == pytest.approx(6000.0e-9, rel=1e-12)
+    gmsh.initialize(readConfigFiles=False, interruptible=False)
+    try:
+        gmsh.option.setNumber("General.Terminal", 0)
+        gmsh.model.occ.addBox(0, 0, 0, 1, 2, 3)
+        gmsh.model.occ.synchronize()
+        gmsh.write(str(tmp_path / "next.step"))
+    finally:
+        gmsh.finalize()
+    assert cad.read_cad(tmp_path / "next.step", unit="mm").volume == pytest.approx(6.0, rel=1e-12)
+
+
 def test_named_solids_share_their_contact_and_mesh_conformingly(parts):
     """Two boxes that touch, named in the STEP file: their names kept, their contact a face
     between them (not in the envelope), their tetrahedra conforming across it."""
@@ -178,6 +194,43 @@ def test_named_solids_share_their_contact_and_mesh_conformingly(parts):
     # conforming: no free face of an element on the contact (x = 2)
     on_contact = np.all(np.abs(mesh.mesh.nodes[mesh.faces[:, :3], 0] - 2.0) < 1e-12, axis=1)
     assert not on_contact.any()
+
+
+def test_curved_elements_that_fold_are_made_straight(tmp_path, monkeypatch):
+    """A thin tube in elements as long as its radius: the curved 10-node elements that fold
+    are made straight, the others stay curved; an error of gmsh is raised."""
+    tube = {"tube": {"radius": 1.0, "inner_radius": 0.97, "length": 2.0, "axis": "z"}}
+    part = cad.shape_step(tmp_path / "tube.step", tube)
+    mesh = cad.mesh_cad(part, size=1.0, order=2, curvature=0, optimize=False).mesh
+    assert mesh.min_jacobian() > 0.0
+    kept = np.abs(mesh.deviations()).max(axis=(1, 2)) > 1e-9
+    assert 0.3 < kept.mean() < 1.0
+    generate = gmsh.model.mesh.generate
+
+    def failing(dim):
+        generate(dim)
+        if dim == 3:
+            raise Exception("No elements in volume 1")
+
+    monkeypatch.setattr(gmsh.model.mesh, "generate", failing)
+    with pytest.raises(Exception, match="No elements"):
+        cad.mesh_cad(part, size=1.0, order=2, curvature=0, optimize=False)
+
+
+def test_a_mesh_that_loses_volume_where_its_elements_fold_is_told(tmp_path):
+    """A ring of 2 pi^2 R r^2 in elements of three times its radius: their curved edges fold, gmsh
+    cannot unfold them, and made straight they leave a fifth of it out; not with 12 elements along
+    a turn."""
+    ring = _occ_step(tmp_path / "ring.step", lambda occ: occ.addTorus(0, 0, 0, 8, 1))
+    exact = 2 * np.pi**2 * 8
+    with pytest.warns(UserWarning, match="% of the volume of the part") as told:
+        mesh = cad.mesh_cad(ring, size=3.0, order=2, curvature=0, unit="millimeter").mesh
+    share = mesh.volumes().sum() / exact
+    assert share < 0.9 and f"the mesh has {100 * share:.3g} %" in str(told[0].message)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        mesh = cad.mesh_cad(ring, size=3.0, order=2, unit="millimeter").mesh
+    assert mesh.volumes().sum() == pytest.approx(exact, rel=1e-3)
 
 
 def test_meshes_of_order_one_and_two_with_their_faces(parts):
@@ -254,6 +307,165 @@ def test_triangle_meshes_and_their_faces(tmp_path):
     write_stl(tmp_path / "open.stl", open_box)
     with pytest.raises(ValueError, match="not closed"):
         cad.read_cad(tmp_path / "open.stl")
+
+
+@pytest.mark.parametrize("x, y", [(1.7, 2.1), (2.0, 2.0)])
+def test_a_cavity_that_touches_the_outside_of_its_solid_at_one_point(x, y):
+    """An octahedron whose first corner is in the top of a box, within one of its triangles or on
+    the edge of both: a cavity all the same, its triangles inward."""
+    outer = _box_surface([0, 0, 0], [4, 4, 4])
+    corners = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0], [0, 0, -1]])
+    faces = np.array([[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1], [5, 2, 1], [5, 3, 2], [5, 4, 3],
+                      [5, 1, 4]])  # fmt: skip
+    vertices = np.concatenate([outer.vertices, corners + np.array([x, y, 3.0])])
+    triangles = np.concatenate([outer.faces, faces + 8])
+    turned, _, depth, parent = cad._outwards(vertices, triangles, np.arange(len(triangles)))
+    assert depth.tolist() == [0, 1] and parent == {1: 0}
+    assert SurfaceMesh(vertices, turned).volume() == pytest.approx(64 - 4 / 3, rel=1e-12)
+
+
+@pytest.mark.parametrize("order", [1, -1])
+@pytest.mark.parametrize("boxes, depths", [
+    # a hollow box, its cavity, and two ribs from wall to wall of it
+    ([([0, 0, 0], [60, 40, 20]), ([3, 3, 3], [57, 37, 17]), ([20, 3, 3], [22, 37, 17]),
+      ([40, 3, 3], [42, 37, 17])], [0, 1, 2, 2]),
+    # a plate and six blocks on it
+    ([([0, 0, 0], [100, 60, 8])]
+     + [([10 + 30 * i, 8 + 26 * j, 8], [25 + 30 * i, 24 + 26 * j, 30]) for i in range(3)
+        for j in range(2)], [0] * 7),
+], ids=["ribs", "blocks"])  # fmt: skip
+def test_bodies_of_a_mesh_file_that_touch_are_solids(boxes, depths, order):
+    """Turned, in the 4-byte numbers of an STL file: all the corners of the ribs, and four of each
+    block, are on another body, a hair inside it or outside."""
+    surfaces = [_box_surface(*box) for box in boxes]
+    vertices = np.concatenate([s.vertices for s in surfaces])
+    axis, angle = np.array([1, 2, 3]) / np.sqrt(14), np.radians(37)
+    vertices = (vertices * np.cos(angle) + np.cross(axis, vertices) * np.sin(angle)
+                + np.outer(vertices @ axis, axis) * (1 - np.cos(angle)))  # fmt: skip
+    vertices = vertices.astype(np.float32).astype(float)
+    triangles = np.concatenate([s.faces[::order] + 8 * k for k, s in enumerate(surfaces)])
+    turned, _, depth, _ = cad._outwards(vertices, triangles, np.arange(len(triangles)))
+    assert depth.tolist() == depths
+    volumes = [np.prod(np.subtract(high, low)) * (-1) ** d
+               for (low, high), d in zip(boxes, depths, strict=True)]  # fmt: skip
+    assert SurfaceMesh(vertices, turned).volume() == pytest.approx(sum(volumes), rel=1e-5)
+
+
+def _turned_surface(profile, sides, closed=False) -> SurfaceMesh:
+    """The body that a profile (the radius and the height of its corners) draws around the third
+    axis, in a number of sides: from the axis to the axis, or closed on itself around a bore."""
+    profile, n = np.asarray(profile, float), len(profile)
+    angle = 2 * np.pi * np.arange(sides) / sides
+    x, y = (profile[:, :1] * f(angle) for f in (np.cos, np.sin))
+    vertices = np.stack([x, y, np.broadcast_to(profile[:, 1:], x.shape)], axis=-1).reshape(-1, 3)
+    i, k = np.meshgrid(np.arange(n if closed else n - 1), np.arange(sides), indexing="ij")
+    a, b, c, d = ((i + di) % n * sides + (k + dk) % sides for di, dk in
+                  ((0, 0), (0, 1), (1, 1), (1, 0)))  # fmt: skip
+    if not closed:  # one corner at each end
+        a, b = (np.where(i == 0, 0, v) for v in (a, b))
+        c, d = (np.where(i == n - 2, (n - 1) * sides, v) for v in (c, d))
+    faces = np.concatenate([np.stack([a, b, c], axis=-1), np.stack([a, c, d], axis=-1)])
+    faces = faces.reshape(-1, 3)
+    return SurfaceMesh(vertices, faces[(np.diff(np.sort(faces, axis=1)) > 0).all(axis=1)])
+
+
+def _ball(radius, rings) -> list:
+    angle = np.pi * np.arange(rings + 1) / rings
+    return np.stack([radius * np.sin(angle), -radius * np.cos(angle)], axis=1).round(12).tolist()
+
+
+#: A washer with a bore of 10 mm, a spool with two flanges of 4 mm, and a cylinder
+WASHER = [(5, 0), (20, 0), (20, 8), (5, 8)]
+SPOOL = [(5, 0), (20, 0), (20, 4), (8, 4), (8, 16), (20, 16), (20, 20), (5, 20)]
+CYLINDER = [(0, -20), (20, -20), (20, 20), (0, 20)]
+
+
+@pytest.mark.parametrize("origin", [0.0, 1e6], ids=["here", "far"])
+@pytest.mark.parametrize("order", [1, -1])
+@pytest.mark.parametrize("bodies, depths", [
+    # a pin of 9.99 mm in the bore
+    ([(WASHER, 36, True), ([(0, 1), (4.995, 1), (4.995, 7), (0, 7)], 72, False)], [0, 0]),
+    # a ring, three quarters of it sunk in a flange
+    ([(SPOOL, 36, True), ([(10, 1), (16, 1), (16, 5), (10, 5)], 24, True)], [0, 0]),
+    # a ball in its cavity, with more sides than it and with fewer
+    ([(CYLINDER, 24, False), (_ball(5, 12), 24, False), (_ball(4.99, 25), 50, False)], [0, 1, 2]),
+    ([(CYLINDER, 24, False), (_ball(5, 25), 50, False), (_ball(4.99, 12), 24, False)], [0, 1, 2]),
+    # a hollow ball with a wall of 0.01 mm
+    ([(_ball(10, 12), 24, False), (_ball(9.99, 25), 50, False)], [0, 1]),
+], ids=["pin", "sunk", "ball", "rough ball", "hollow"])  # fmt: skip
+def test_round_bodies_of_a_mesh_file_that_hold_one_another(bodies, depths, order, origin):
+    """Their facets cross where their numbers of sides differ: some corners of a pin, a ball or a
+    cavity are on the wrong side of the surface around it, and the ball may hold more than its
+    cavity. Their cavities are written outwards like the rest, then inwards."""
+    surfaces = [_turned_surface(*body) for body in bodies]
+    first = np.cumsum([0, *(len(s.vertices) for s in surfaces)])
+    vertices = np.concatenate([s.vertices for s in surfaces])
+    triangles = [s.faces[::order, :: order if d % 2 else 1] + k
+                 for s, k, d in zip(surfaces, first, depths, strict=False)]  # fmt: skip
+    triangles = np.concatenate(triangles)
+    turned, _, depth, _ = cad._outwards(vertices + origin, triangles, np.arange(len(triangles)))
+    assert depth.tolist() == depths
+    volumes = [abs(s.volume()) * (-1) ** d for s, d in zip(surfaces, depths, strict=True)]
+    assert SurfaceMesh(vertices, turned).volume() == pytest.approx(sum(volumes), rel=1e-9)
+
+
+def _moved(surface, by) -> SurfaceMesh:
+    return SurfaceMesh(surface.vertices + np.asarray(by, float), surface.faces)
+
+
+def _can(radius, low, high, sides) -> SurfaceMesh:
+    return _turned_surface([(0, low), (radius, low), (radius, high), (0, high)], sides)
+
+
+@pytest.mark.parametrize("order", [1, -1])
+@pytest.mark.parametrize("surfaces, depths, parents", [
+    # four pillars in a closed box, sunk in its walls by 1 mm of 3
+    ([_box_surface([0, 0, 0], [60, 40, 20]), _box_surface([3, 3, 3], [57, 37, 17]),
+      *(_box_surface([x, y, 2], [x + 4, y + 4, 18]) for x in (14, 42) for y in (9, 27))],
+     [0, 1, 2, 2, 2, 2], {1: 0}),
+    # a closed housing and a closed tube through it: the bore of the tube is its own
+    ([_can(20, 0, 30, 36), _can(17, 3, 27, 36), _can(4, -1, 31, 24), _can(3, 0, 30, 24)],
+     [0, 1, 2, 3], {1: 0, 3: 2}),
+    # a rotor whose shaft goes through the walls of its housing
+    ([_can(20, 0, 30, 36), _can(17, 3, 27, 36), _turned_surface(
+        [(0, -1), (4, -1), (4, 5), (15, 5), (15, 25), (4, 25), (4, 31), (0, 31)], 24)],
+     [0, 1, 2], {1: 0}),
+    # balls on the wall of a round vessel, two of them on the middle of its flat sides
+    ([_can(20, 0, 30, 18), _can(18, 2, 28, 18),
+      *(_moved(_turned_surface(_ball(1, 8), 16), [17 * np.cos(a), 17 * np.sin(a), 15])
+        for a in np.radians([0, 50, 90, 130, 270]))], [0, 1, 2, 2, 2, 2, 2], {1: 0}),
+    # a shim of 0.02 mm on a rod, drawn with half its sides: most of it is in the rod
+    ([_can(10, 0, 20, 48), _turned_surface([(10, 4), (10.02, 4), (10.02, 16), (10, 16)], 24, True)],
+     [0, 0], {}),
+    # balls in one another, the first cavity the coarsest: it is smaller than the two after it
+    ([_turned_surface(_ball(r, n // 2), n) for r, n in
+      ((20, 48), (19.886, 12), (19.562, 20), (19.411, 48), (19.223, 36), (18.75, 12))],
+     [0, 1, 2, 3, 4, 5], {1: 0, 3: 2, 5: 4}),
+], ids=["pillars", "tube", "rotor", "balls", "shim", "nest"])  # fmt: skip
+def test_bodies_of_a_mesh_file_that_go_through_walls(surfaces, depths, parents, order):
+    """Without a hole drawn for them: a body in a hollow is no cavity of its walls, be its ends in
+    them or through them, and each cavity belongs to the body around it. The cavities are written
+    inwards, as in most files."""
+    first = np.cumsum([0, *(len(s.vertices) for s in surfaces)])
+    vertices = np.concatenate([s.vertices for s in surfaces])
+    triangles = [s.faces[::order, :: -1 if d % 2 else 1] + k
+                 for s, k, d in zip(surfaces, first, depths, strict=False)]  # fmt: skip
+    triangles = np.concatenate(triangles)
+    turned, _, depth, parent = cad._outwards(vertices, triangles, np.arange(len(triangles)))
+    assert depth.tolist() == depths and parent == parents
+    volumes = [abs(s.volume()) * (-1) ** d for s, d in zip(surfaces, depths, strict=True)]
+    assert SurfaceMesh(vertices, turned).volume() == pytest.approx(sum(volumes), rel=1e-9)
+
+
+def test_bodies_that_cross_are_refused():
+    """A box inside three others that cross one another: is it a cavity, and of which?"""
+    boxes = [([0, 0, 0], [12, 12, 12]), ([-1, 2, 2], [11, 11, 11]), ([3, -1, 3], [10, 13, 10]),
+             ([4, 4, 4], [9, 9, 9])]  # fmt: skip
+    surfaces = [_box_surface(*box) for box in boxes]
+    vertices = np.concatenate([s.vertices for s in surfaces])
+    triangles = np.concatenate([s.faces + 8 * k for k, s in enumerate(surfaces)])
+    with pytest.raises(ValueError, match="cross each other"):
+        cad._outwards(vertices, triangles, np.arange(len(triangles)))
 
 
 class _CatiaDocument:

@@ -79,6 +79,7 @@ Typical use::
 
 from __future__ import annotations
 
+import copy
 import itertools
 import math
 import time
@@ -738,7 +739,11 @@ class LimitAnalysis:
     ``"3d"`` (default for 3D cells periodic along all axes) or ``"plate"`` (default for 3D
     cells free along ``z``), with ``zr`` the reference plane of a plate (its middle by
     default). ``tol``: the tolerances of the solver (Clarabel's gaps and feasibility),
-    ``threads``: those of its factorizations (faer's; 0: all the cores)."""
+    ``threads``: those of its factorizations (faer's; 0: all the cores).
+
+    Strengths more than 100 times apart are solved twice, in two units of stress, and the better
+    of each bound is kept; more than 10,000 times apart, a warning says that the bounds may be
+    far from the limit."""
 
     def __init__(self, cell: LimitCell, phases: dict, *, kind: str | None = None,
                  zr: float | None = None, tol: float = 1e-8, threads: int = 1,
@@ -791,6 +796,10 @@ class LimitAnalysis:
         self._length = float(cell.size[2] if kind == "plate" else cell.size.max())
         powers = [{"N": 1, "M": 2}.get(name[0], 0) for name in self.names]
         self._units = self._length ** np.array(powers)
+        # the tolerances of the solver are absolute: with strengths more than 100 times apart, the
+        # stresses of a second solution are relative to the geometric mean of the two extremes
+        self._contrast = max(ref) / min(ref)
+        self._again = math.sqrt(max(ref) * min(ref)) if self._contrast > 100.0 else None
 
     # -- the macroscopic means of the static field -------------------------------------
 
@@ -924,7 +933,6 @@ class LimitAnalysis:
             if not len(sel):
                 continue
             g, hh = _static_cone(criterion, kind)
-            hh = hh / self._scale
             width = g.shape[0]
             points = (sel[:, None] * k1 + np.arange(k1)).reshape(-1)
             cols = points[:, None] * nc + np.arange(nc)  # (np, nc)
@@ -998,7 +1006,7 @@ class LimitAnalysis:
                        format="csr")  # fmt: skip
         cone = sp.hstack([prog["cone"], sp.csr_matrix((prog["cone"].shape[0], 1))], format="csr")
         a = sp.vstack([eq, cone], format="csc")
-        b = np.r_[np.zeros(eq.shape[0]), prog["h"]]
+        b = np.r_[np.zeros(eq.shape[0]), prog["h"] / self._scale]
         q = np.zeros(n + 1)
         q[-1] = -1.0
         return _largest_factor(self._solve, q, a, b, eq.shape[0], prog["dims"])
@@ -1157,6 +1165,24 @@ class LimitAnalysis:
 
     # -- the public methods ------------------------------------------------------------
 
+    def _solutions(self):
+        """This analysis, then, if it has a second scale of the stresses, its copy with that one:
+        made after the first is used, the copy has the programs that the first keeps."""
+        yield self
+        if self._again is not None:
+            other = copy.copy(self)
+            other._scale = self._again
+            yield other
+
+    def _warn_contrast(self):
+        if self._contrast > 1e4:
+            warnings.warn(
+                f"limit analysis: strengths {self._contrast:.2g} times apart, the two bounds may "
+                "be far from the limit",
+                RuntimeWarning,
+                stacklevel=3,
+            )
+
     def strength(self, direction, *, free=(), bounds: str = "both") -> LimitLoad:
         """The limit factor of the cell along a direction of macroscopic stress
         (``{"11": 1.0}`` or one value per component of :data:`COMPONENTS`; the components
@@ -1168,7 +1194,26 @@ class LimitAnalysis:
         if bounds not in ("both", "static", "kinematic"):
             raise ValueError(f"bounds: 'both', 'static' or 'kinematic', got {bounds!r}")
         s, free = self._direction(direction, free)
-        load = LimitLoad(self.names, s.copy())
+        self._warn_contrast()
+        loads = [one._strength(s, free, bounds) for one in self._solutions()]
+        # the better of each bound (nan: none), with its fields and its report
+        low = max(loads, key=lambda one: (not math.isnan(one.lower), one.lower))
+        up = min(loads, key=lambda one: (math.isnan(one.upper), one.upper))
+        load = LimitLoad(self.names, s.copy(), low.lower, up.upper, low.stress, up.rate)
+        for name, one, bound in (("static", low, low.lower), ("kinematic", up, up.upper)):
+            if name in one.fields:
+                load.fields[name] = one.fields[name]
+            if name in one.info:
+                load.info[name] = one.info[name]
+                if math.isnan(bound):
+                    status = one.info[name]["status"]
+                    warnings.warn(f"limit analysis: the {name} program ended {status}",
+                                  stacklevel=2)  # fmt: skip
+        return load
+
+    def _strength(self, s, free, bounds) -> LimitLoad:
+        """:meth:`strength` with one scale of the stresses; nan if a program ended without it."""
+        load = LimitLoad(self.names, s)
         s, size = _relative(s / self._units)
         if bounds in ("both", "static"):
             x, status, info = self._static_limit(s, free)
@@ -1182,8 +1227,6 @@ class LimitAnalysis:
             elif "DualInfeasible" in status:
                 load.lower = math.inf
                 load.stress = np.where(s != 0, math.inf, 0.0)
-            else:
-                warnings.warn(f"limit analysis: the static program ended {status}", stacklevel=2)
         if bounds in ("both", "kinematic"):
             x, status, info, nv, nd = self._kinematic_limit(s, free)
             load.info["kinematic"] = info
@@ -1193,8 +1236,6 @@ class LimitAnalysis:
                 load.fields["kinematic"] = x[:nv] * self._length / (size * self._units[0])
             elif "PrimalInfeasible" in status:
                 load.upper = math.inf
-            else:
-                warnings.warn(f"limit analysis: the kinematic program ended {status}", stacklevel=2)
         return load
 
     def _power(self, x, nv, nd) -> float:
@@ -1232,13 +1273,20 @@ class LimitAnalysis:
         ).reshape(-1)
         if len(d_rate) != len(self.names):
             raise ValueError(f"rate: {len(self.names)} components {self.names}")
+        self._warn_contrast()
+        found = [one._support(d_rate, bounds) for one in self._solutions()]
+        lower, upper = zip(*found, strict=True)
+        return float(np.fmax.reduce(lower)), float(np.fmin.reduce(upper))
+
+    def _support(self, d_rate, bounds) -> tuple[float, float]:
+        """:meth:`support` with one scale of the stresses; nan if a program ended without it."""
         d_rate, size = _relative(d_rate * self._units)
         lower = upper = math.nan
         if bounds in ("both", "static"):
             prog = self._static_program()
             means = prog["means"][: len(self.names)]
             a = sp.vstack([prog["eq"], prog["cone"]], format="csc")
-            b = np.r_[np.zeros(prog["eq"].shape[0]), prog["h"]]
+            b = np.r_[np.zeros(prog["eq"].shape[0]), prog["h"] / self._scale]
             q = -np.asarray(means.T @ d_rate).reshape(-1)
             x, status, _ = self._solve(q, a, b, prog["eq"].shape[0], prog["dims"])
             if status in ("Solved", "AlmostSolved"):

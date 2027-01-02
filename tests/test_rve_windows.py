@@ -483,7 +483,8 @@ def test_planar_edges_in_the_report(tmp_path):
 
 def test_windows_across_one_layer_of_voxels(tmp_path, monkeypatch):
     """Across one layer of voxels as thick as the box, the edges of the windows are those of the
-    squares of the plane: 64, 16 and 4 squares of 2, 4 and 8 tile a box of 16."""
+    squares of the plane: 64, 16 and 4 squares of 2, 4 and 8 tile a box of 16. They do not fit in
+    a layer along x, whose windows would have more than one voxel along x."""
     monkeypatch.setattr(rve_report, "plot", lambda report, outdir: [])
     data = _config(tmp_path, size=16.0, window_sizes=[2, 4, 8])
     data["voxels"] = {"voxel_size": [0.5, 0.5, 16.0]}
@@ -491,6 +492,27 @@ def test_windows_across_one_layer_of_voxels(tmp_path, monkeypatch):
     rows = pipeline.read_rows(pipeline.run(load_config(data)) / "results.csv")
     found = [(row["window_edge"], row["volume"], row["n"]) for row in rows]
     assert found == [(2.0, 4.0, 64), (4.0, 16.0, 16), (8.0, 64.0, 4)]
+    data["voxels"] = {"voxel_size": [16.0, 0.5, 0.5]}
+    with pytest.raises(ValueError, match="window size 4 does not fit"):
+        pipeline.run(load_config(data))
+
+
+def test_fit_of_a_study_by_windows_refused(tmp_path, monkeypatch, capsys):
+    """The table of a study by windows holds the statistics of its windows, not realizations:
+    ``morphogen fit`` refuses it, alone or with that of another study, and names its report."""
+    from morphogen import cli
+
+    monkeypatch.setattr(rve_report, "plot", lambda report, outdir: [])
+    data = _config(tmp_path)
+    del data["homogenization"]
+    folder = pipeline.run(load_config(data))
+    other = tmp_path / "other.csv"
+    other.write_text("volume,E\n1,2.0\n1,2.2\n8,2.1\n8,2.15\n", encoding="utf-8")
+    assert cli.main(["fit", str(other), "--bootstrap", "0"]) == 0
+    for tables in ([folder], [other, folder]):
+        assert cli.main(["fit", *map(str, tables)]) == 2
+        message = capsys.readouterr().err
+        assert "a study by windows" in message and "rve_report.md" in message
 
 
 def test_window_studies_refused(tmp_path):

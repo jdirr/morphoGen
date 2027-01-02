@@ -95,6 +95,28 @@ def test_defaults_and_errors():
         Hybrid(models=(GYROID, PRIMITIVE)).generate(mg.Domain.cube(2.0))
 
 
+def test_default_scale_of_functions_known_on_grids():
+    """Hollow TPMS, whose functions are known on grids only, blended without a scale: far from
+    the plane the hybrid is each model, voxel for voxel, and its scale is the larger median of
+    their functions on a finer grid than its own, within 5 %. A hollow structure with nothing
+    in the box leaves the scale of the other."""
+    domain = mg.Domain.cube(10.0, periodic=False)
+    gyroid, primitive = ({**tpms, "variant": "network", "cell_size": 5.0, "volume_fraction": 0.5}
+                         for tpms in (GYROID, PRIMITIVE))  # fmt: skip
+    hollow = {"type": "coating", "model": gyroid, "thickness": 0.6, "side": "inside"}
+    sheet = {**primitive, "variant": "sheet"}
+    for other in (sheet, {**hollow, "model": primitive}):
+        micro = Hybrid(models=(hollow, other), axis=0, width=0.2).generate(domain, seed=1)
+        image, first, second = (m.voxelize(40).data for m in (micro, *micro.parts))
+        assert np.array_equal(image[:8], first[:8]) and np.array_equal(image[-8:], second[-8:])
+        medians = [np.median(np.abs(part.level_set(96).data)) for part in micro.parts]
+        assert micro.scale == pytest.approx(max(medians), rel=0.05)
+    nothing = {"type": "gaussian_excursion", "correlation_length": 1.0, "volume_fraction": 1e-9}
+    empty, full = (Hybrid(models=(first, sheet)).generate(domain, seed=1)
+                   for first in ({**hollow, "model": nothing}, sheet))  # fmt: skip
+    assert empty.scale == full.scale
+
+
 def test_in_a_configuration(tmp_path):
     """A hybrid from a configuration: a gyroid graded into a Schwarz P, its STL surface."""
     from morphogen import pipeline

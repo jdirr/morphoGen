@@ -187,14 +187,17 @@ def surface_mesh(
         outside = np.float32(max(float(np.abs(field).max()), 1.0) + abs(level) + 1.0)
         field = np.pad(field, 1, mode="constant", constant_values=outside)
         origin = origin - spacing
+    # marching cubes rounds its nodes to single precision: in numbers of cells, those on the
+    # planes of the centres are whole, and meet the nodes of the caps moved onto these planes
+    cells = np.ones(3) if closed and caps == "centres" else spacing
     verts, faces, _, _ = marching_cubes(
         field,
         level=level,
-        spacing=tuple(spacing),
+        spacing=tuple(cells),
         gradient_direction="ascent",
         allow_degenerate=False,
     )
-    verts = verts + origin
+    verts = verts * (spacing / cells) + origin
     if closed:
         # cap vertices lie on edges joining the outer voxel centres to the padding:
         # move them onto the faces of the box (or onto the planes of the outer centres)
@@ -206,14 +209,8 @@ def surface_mesh(
         low, high = (first, last) if caps == "centres" else (lower, upper)
         verts = np.where(verts < first - eps, low, verts)
         verts = np.where(verts > last + eps, high, verts)
-        if caps == "centres":  # the walls between the planes and the caps flattened
-            v = verts[faces]
-            area = np.linalg.norm(np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]), axis=1)
-            faces = faces[area > 1e-12 * float(np.max(spacing)) ** 2]
-            used, faces = np.unique(faces, return_inverse=True)
-            verts, faces = verts[used], faces.reshape(-1, 3)
     mesh = SurfaceMesh(verts, faces.astype(np.int64))
-    if closed:  # the cap vertices moved onto the faces meet others: one vertex each
+    if closed:  # the vertices moved onto the faces meet others: one each, no wall between them
         mesh = merge_vertices(mesh)
         verts, faces = mesh.vertices, mesh.faces
     if mesh.volume() < 0:

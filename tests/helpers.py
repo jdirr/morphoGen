@@ -76,6 +76,29 @@ def box_mesh(
     return mesh.quadratic() if order == 2 else mesh
 
 
+def brick_part(size, cells, *, order=2, phase=None, unit="millimeter"):
+    """The mesh of :func:`box_mesh` as the analyses of parts take it (a ``CadMesh``), without
+    gmsh; its solids are the phases."""
+    from pathlib import Path
+
+    from morphogen.io.cad import CadBody, CadMesh, CadSolid, _faces_of_triangles
+    from morphogen.mesh.surface import SurfaceMesh
+
+    mesh = box_mesh(cells, (0.0, 0.0, 0.0), size, phase, order=order, periodic=False)
+    element, side = np.nonzero(mesh._free_mask())
+    faces = mesh.free_faces()
+    used, corners = np.unique(faces[:, :3], return_inverse=True)
+    triangles, points = corners.reshape(-1, 3), mesh.nodes[used]
+    ids = np.zeros(len(faces), dtype=np.int64)
+    found = _faces_of_triangles(points, triangles, ids, {}, {}, {})
+    volumes = np.abs(mesh.volumes())
+    solids = [CadSolid(k + 1, f"solid {k + 1}", float(volumes[mesh.phase == k].sum()), 0.0, (0,))
+              for k in range(int(mesh.phase.max()) + 1)]  # fmt: skip
+    body = CadBody(path=Path("part"), unit=unit, file_unit=None, solids=solids, faces=found,
+                   surface=SurfaceMesh(points, triangles), face_ids=ids, kind="mesh")  # fmt: skip
+    return CadMesh(mesh=mesh, faces=faces, face_ids=ids, elements=element, sides=side, body=body)
+
+
 def abaqus_initial_conditions(text: str) -> dict:
     """The element sets of ``*INITIAL CONDITIONS, TYPE=SOLUTION`` of an Abaqus input: for
     each, its values and the number of values of each of its data lines."""

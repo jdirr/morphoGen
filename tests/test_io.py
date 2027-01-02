@@ -41,6 +41,9 @@ def test_image_round_trips(tmp_path, phase_image, ext, dtype):
         np.testing.assert_allclose(back.origin, img.origin)
     if ext == "npz":
         assert back.metadata == img.metadata and back.periodic == img.periodic
+    if ext == "tif":  # the voxels per length have no unit (1), not the inch (2)
+        with pytest.importorskip("tifffile").TiffFile(path) as tif:
+            assert tif.pages[0].tags["ResolutionUnit"].value == 1
 
 
 @pytest.mark.parametrize("options", [{"compress": True}, {"compress": False}])

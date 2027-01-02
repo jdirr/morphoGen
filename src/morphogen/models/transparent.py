@@ -43,6 +43,7 @@ from morphogen.image import VoxelImage
 from morphogen.kernels.leaves import transparent_cover
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.deadleaves import _images_on
 from morphogen.seeding import SeedLike, make_rng
 
 #: Laws of the values of the leaves.
@@ -50,7 +51,7 @@ VALUES = ("uniform", "bernoulli")
 
 
 def _field(centers, radii, values, alpha, grid: Grid, periodic: bool, mean: float, z=None, w=None,
-           tol: float = 0.0):  # fmt: skip
+           tol: float = 0.0, half=None):  # fmt: skip
     """The field of the leaves at the voxel centres of a grid (and the weights left)."""
     if z is None:
         z = np.zeros(grid.shape)
@@ -63,7 +64,8 @@ def _field(centers, radii, values, alpha, grid: Grid, periodic: bool, mean: floa
         np.asarray(grid.domain.lower, dtype=float),
         np.asarray(grid.spacing, dtype=float),
         np.asarray(grid.shape, dtype=np.int64),
-        periodic,
+        periodic and half is None,
+        np.full(3, np.inf) if half is None else half,
         z,
         w,
         float(tol),
@@ -96,8 +98,9 @@ class TransparentDeadLeaves(Microstructure):
     def field(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         """The random function ``Z`` at the voxel centres (float32)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
-        z, w, _ = _field(self.centers, self.radii, self.values, self.alpha, grid,
-                         self.domain.periodic, self.mean_value)  # fmt: skip
+        leaf, centers, half = _images_on(grid, self.domain, self.centers, self.radii)
+        z, w, _ = _field(centers, self.radii[leaf], self.values[leaf], self.alpha, grid,
+                         self.domain.periodic, self.mean_value, half=half)  # fmt: skip
         z += w * self.mean_value  # what the leaves leave of the weight: the mean value
         return VoxelImage.from_grid(z.astype(np.float32), grid, name="field",
                                     metadata=self.image_metadata())  # fmt: skip

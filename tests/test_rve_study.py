@@ -552,7 +552,8 @@ def test_tables_of_areas_and_of_cubes():
 
 def test_fit_of_a_study_of_plates(tmp_path, monkeypatch):
     """The tables of a study of plates hold the areas of its windows: ``morphogen fit`` on its
-    folder gives the edges of its own report (measures, properties and tensors)."""
+    folder gives the edges of its own report (measures, properties and tensors), whose number of
+    objects is that of the fibres across these areas."""
     from morphogen import cli, pipeline
     from morphogen.config import load_config
 
@@ -577,6 +578,27 @@ def test_fit_of_a_study_of_plates(tmp_path, monkeypatch):
     assert run["tensors"] == fit["tensors"]
     volumes = fit["tensors"]["conductivity_tensor.kubc"]["volumes"]
     assert [v["edge"] for v in volumes] == pytest.approx([2.0, 3.0])
+    sizes = run["properties"]["conductivity.kubc"]["rve"]  # fibres across an area: p A / (pi r^2)
+    fibres = [0.2 * v["volume"] / (math.pi * 0.3**2) for v in sizes]
+    assert sizes and [v["count"] for v in sizes] == pytest.approx(fibres)
+    assert "cube of this edge" in (tmp_path / "run" / "rve_report.md").read_text(encoding="utf-8")
+
+
+def test_objects_of_an_rve_larger_than_its_map():
+    """An orientation map of 32 x 24 um has no number of grains in a square of 40 um: the RVE
+    areas and their edges are reported all the same, this one without a count."""
+    from morphogen.config import RVESpec
+    from morphogen.pipeline import _counter, build_report
+
+    model = mg.model_from_config({"type": "ebsd", "file": "ebsd_map.ctf", "window": "random"})
+    rows = [{"size": s, "volume": s**2, "E": 100.0 + x / s} for s in (4.0, 8.0) for x in (-1, 1)]
+    spec = RVESpec(gamma=1.0, relative_errors=[3e-3, 7e-4], n_realizations=[1], bootstrap=0)
+    report = build_report(rows, spec, ["E"], count=_counter(model, 2))
+    (small, large) = report.analyses[0].rve
+    assert small["edge"] < 24 < 32 < large["edge"]
+    assert small["count"] > 0 and math.isnan(large["count"])
+    rows = [line for line in rve_report.markdown(report).splitlines() if "0.07 %" in line]
+    assert any(line.endswith("| - |") for line in rows), rows
 
 
 def test_exponents_imposed_on_plane_samples(tmp_path, monkeypatch, caplog):

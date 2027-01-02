@@ -12,7 +12,7 @@ from collections.abc import Callable
 import numpy as np
 
 from morphogen.analysis.anisotropy import covariance_minima, fabric_tensor
-from morphogen.analysis.basic import phase_fractions, volume_fraction
+from morphogen.analysis.basic import as_array, phase_fractions, volume_fraction
 from morphogen.analysis.cells import cell_neighbors, cell_volumes
 from morphogen.analysis.connectivity import connected_components, wrapping
 from morphogen.analysis.fractal import box_dimension
@@ -77,6 +77,13 @@ def _fractal_dimension(image: VoxelImage, labels=None) -> dict[str, float]:
 def _cells(image: VoxelImage, labels=None) -> dict[str, float]:
     if labels is None:
         raise ValueError("the 'cells' measure needs cell labels (tessellations, grains)")
+    data = as_array(labels)
+    if data.dtype.kind in "iu" and data.max(initial=0) > data.size:
+        # the numbers of a superposition have 31 bits: its cells are numbered from 0, in their
+        # order, and the voxels outside every cell stay below 0
+        numbers, index = np.unique(data, return_inverse=True)
+        index = index.reshape(data.shape) - np.count_nonzero(numbers < 0)
+        labels = labels.with_data(index) if isinstance(labels, VoxelImage) else index
     vol = cell_volumes(labels)
     present = vol[vol > 0]
     nb = cell_neighbors(labels)[vol > 0]

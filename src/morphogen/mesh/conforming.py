@@ -89,8 +89,7 @@ REF_TREE = 1000
 #: The references of the interfaces of a mesh cut by the leaves of a tree: this plus the
 #: leaf that each lies on
 REF_LEAF = 100
-#: The most leaves of a tree that the mesher cuts in turn (the faces of the interfaces are
-#: numbered from :data:`REF_LEAF` by leaf)
+#: The most surfaces of the leaves of a tree that the mesher cuts in turn
 MAX_LEAVES = 64
 
 
@@ -1266,9 +1265,10 @@ def _mmg_tree(
     (:mod:`morphogen.models.trees`), which follows the sharp edges where two leaves meet and
     names the faces of the interface after their leaves.
 
-    The tetrahedra of the background mesh are cut by the zero of each leaf in turn,
-    without remeshing, the function of the leaf taken at the vertices that the previous
-    cuts made, exactly; MMG keeps the side of each cut that holds every tetrahedron in its
+    The tetrahedra of the background mesh are cut by the zero of each leaf in turn (the
+    leaves of one surface, as the planes that several shapes share, at once), without
+    remeshing, the function of the leaf taken at the vertices that the previous cuts made,
+    exactly; MMG keeps the side of each cut that holds every tetrahedron in its
     reference, a state of the cuts numbered afresh after each (a side of each leaf, or
     none where the leaf was not cut), and the tree classifies the tetrahedra
     (:meth:`~morphogen.models.trees.Tree.inside`) by the sides of the cuts, and by the
@@ -1285,8 +1285,6 @@ def _mmg_tree(
     phase), the sharp edges among its edges (pairs of vertices) and the two leaves that
     meet along each."""
     count = tree.size
-    if count > MAX_LEAVES:
-        raise ValueError(f"a tree of {count} leaves: at most {MAX_LEAVES} can be cut in turn")
     required = _matching_refs(matching)
     sizing = [
         "-hmax",
@@ -1323,13 +1321,27 @@ def _mmg_tree(
             "Triangles": tri,
             "Triangles_refs": tri_refs,
         }
-        cuts = 0
+        cuts, done = 0, set()
         for k in range(count):
+            if k in done:
+                continue
+            if cuts == MAX_LEAVES:
+                raise RuntimeError(f"{count} leaves, of more than {MAX_LEAVES} surfaces")
             if cuts:  # the vertices of the previous cuts: numbered alike on opposite faces
                 mesh = _in_order(mesh, box)
             vertices, elements = mesh["Vertices"], mesh["Tetrahedra"]
             values = tree.values(vertices, band)
-            needed = _needed(tree, k, vertices, elements, values, band, slope)
+            # the leaves of the same surface: on its side (2) or on the other one (1)
+            same = {
+                q: side
+                for side, sign in ((1, -1.0), (2, 1.0))
+                for q in np.flatnonzero(
+                    np.abs(values - sign * values[k]).max(axis=1) <= 1e-9 * band
+                ).tolist()
+            }
+            done.update(same)
+            needed = [_needed(tree, q, vertices, elements, values, band, slope) for q in same]
+            needed = None if any(n is None for n in needed) else np.logical_or.reduce(needed)
             at = values[k]
             if needed is not None:  # dominated where no tetrahedron needs it: no cut there
                 free = np.zeros(len(vertices), dtype=bool)
@@ -1348,7 +1360,7 @@ def _mmg_tree(
                 out = refs.copy()
                 for r, need in keys.tolist():
                     chosen = (refs == r) & (needed == bool(need))
-                    out[chosen] = number(_set(states[r - REF_TREE], k, side if need else 0))
+                    out[chosen] = number(_set(states[r - REF_TREE], same, side if need else 0))
                 mesh["Tetrahedra_refs"] = out
                 continue
             marked = np.empty(len(refs), dtype=np.int64)
@@ -1356,8 +1368,8 @@ def _mmg_tree(
             for i, (r, need) in enumerate(keys.tolist()):
                 marked[(refs == r) & (needed == bool(need))] = REF_TREE - 1 - i
                 state = states[r - REF_TREE]
-                inside = number(_set(state, k, 2 if need else 0))
-                outside = number(_set(state, k, 1 if need else 0))
+                inside = number(_set(state, same, 2 if need else 0))
+                outside = number(_set(state, same, 1 if need else 0))
                 lines.append(f"{REF_TREE - 1 - i} {inside} {outside}")
             name = folder / f"cut{k}.mesh"
             medit.write_mesh(
@@ -1407,9 +1419,13 @@ def _mmg_tree(
         )  # fmt: skip
 
 
-def _set(state: tuple, k: int, digit: int) -> tuple:
-    """A state of the cuts of a tree with the digit of leaf ``k`` set."""
-    return (*state[:k], int(digit), *state[k + 1 :])
+def _set(state: tuple, same: dict, digit: int) -> tuple:
+    """A state of the cuts of a tree with the ``digit`` of a cut set for the leaves of the
+    ``same`` surface, each with its digit where that of the cut is 2."""
+    out = list(state)
+    for k, side in same.items():
+        out[k] = digit if side == 2 or digit == 0 else 3 - digit
+    return tuple(out)
 
 
 def _in_order(mesh: dict, box) -> dict:

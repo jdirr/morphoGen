@@ -25,21 +25,17 @@ How the structures are sampled (:attr:`Section.sampling`):
   composites, crossed lamellae, tubules, foam-core tubes and swelling honeycombs of
   biological materials, fractal sponges, scale-rich networks, plate lattices, woven
   textiles, coextruded wires, printed beads, accumulative stackings, grains with subgrains or filled
-  with another structure, the shapes of Microgen and the images segmented into their
-  phases: they only evaluate the points of the grid they are given. So are the
-  combinations of such structures, the graded structures whose bands are such
-  structures, Cox spheres in such aggregates, and the coatings and shells of unions of
-  spheres and segments (exact distances);
-* ``plane`` too for dead leaves and transparent dead leaves, on a cell as thick as the box
-  along the axis (centred on the plane): their kernels wrap the leaves over the grid, a
-  periodic grid being the whole box;
+  with another structure, dead leaves and transparent dead leaves, the shapes of Microgen
+  and the images segmented into their phases: they only evaluate the points of the grid
+  they are given. So are the combinations of such structures, the graded structures whose
+  bands are such structures, Cox spheres in such aggregates, and the coatings and shells of
+  unions of spheres and segments (exact distances);
 * ``volume``: the slice of the voxel image at the resolution, for the coatings and shells
   computed through the distance transform of the voxels of their structure (any
   structure but unions of spheres and segments), and the combinations, Cox spheres and
-  coatings of such structures or of periodic dead leaves; ``coarse`` beyond
-  :data:`MAX_VOLUME` voxels: the slice of a coarser voxel image, enlarged (phases and
-  labels of the coarse voxels containing the pixel centres, level set interpolated
-  linearly).
+  coatings of such structures; ``coarse`` beyond :data:`MAX_VOLUME` voxels: the slice of a
+  coarser voxel image, enlarged (phases and labels of the coarse voxels containing the pixel
+  centres, level set interpolated linearly).
 
 The level set ``phi`` (negative in phase 1) gives the anti-aliased fraction of phase 1 in
 each pixel (:func:`pixel_coverage`). A straight interface passing at the signed distance
@@ -253,9 +249,9 @@ _POINTWISE = (
     MosaicRandomFunction,
     CoupledAlternateStructure,
     SheetSurface,  # its height at the (x, y) of any point
+    DeadLeaves,  # the periodic images of the leaves that reach any grid
+    TransparentDeadLeaves,
 )
-#: Structures whose kernels wrap over the grid (sampled on a cell as thick as the box).
-_LEAVES = (DeadLeaves, TransparentDeadLeaves)
 
 
 # -- grids ------------------------------------------------------------------------------------
@@ -308,12 +304,12 @@ def plane_index(domain: Domain, axis: int = 2, fraction: float = 0.5, resolution
     return min(math.floor(_fraction(fraction) * n), n - 1)
 
 
-def _slab(grid: Grid, axis: int, index: int, thickness: float | None = None) -> Grid:
+def _slab(grid: Grid, axis: int, index: int) -> Grid:
     """The cells ``index`` of ``grid`` along ``axis`` as a grid one cell thick: the same
-    cells in the plane, of the thickness of the cells (or ``thickness``), centred on the
-    coordinate of their centres in ``grid`` bit for bit (``lower + 0.5 t`` computes to it)."""
+    cells in the plane, of the thickness of the cells, centred on the coordinate of their
+    centres in ``grid`` bit for bit (``lower + 0.5 t`` computes to it)."""
     centre = float(grid.centers(axis)[index])
-    t = float(grid.spacing[axis]) if thickness is None else float(thickness)
+    t = float(grid.spacing[axis])
     half = 0.5 * t
     lower = centre - half
     for _ in range(8):
@@ -420,8 +416,6 @@ def is_planar(micro, resolution: int = 512) -> bool:
 def _pointwise(micro) -> bool:
     """Whether the methods of ``micro`` evaluate exactly the points of any grid (a slab
     of the voxel grid) they are given."""
-    if isinstance(micro, _LEAVES):
-        return not micro.domain.periodic  # their kernels wrap the leaves over the grid
     if isinstance(micro, ClusteredSpheres):
         return micro.aggregate_phase is None or _pointwise(micro.aggregates)
     if isinstance(micro, CoatedStructure):
@@ -458,12 +452,6 @@ def _sampled(micro) -> list:
     return [micro, *(m for one in held for m in _sampled(one))]
 
 
-def _wrapped_leaves(micro) -> bool:
-    """Whether ``micro`` holds periodic leaves, which wrap over the grids they are given: in
-    parts, their image is made one layer at a time, on cells as thick as the box."""
-    return any(isinstance(m, _LEAVES) and m.domain.periodic for m in _sampled(micro))
-
-
 def _coats_reach(micro, voxel: float = 0.0) -> float:
     """How far from a voxel the coats of ``micro`` measured on its voxels look (0: none):
     their thickness and one ``voxel``, added up for a coat on a coat."""
@@ -474,13 +462,11 @@ def _coats_reach(micro, voxel: float = 0.0) -> float:
 
 def _only_whole(micro, shape) -> bool:
     """Whether ``shape`` voxels of ``micro`` are right only when they are made at once, apart
-    from its coats: periodic meshes wrap over the grid, a smoothed lattice gives its own cells
-    as they are, and a hierarchy shows no level finer than the thick layers of leaves."""
-    leaves = _wrapped_leaves(micro)
+    from its coats: periodic meshes wrap over the grid, and a smoothed lattice gives its own
+    cells as they are."""
     return any(
         (isinstance(m, MeshParticles) and m.domain.periodic)
         or (isinstance(m, LatticeField) and m.binary and m.smoothing > 0 and m.shape == shape)
-        or (isinstance(m, HierarchicalStructure) and leaves)
         for m in _sampled(micro)
     )
 
@@ -590,11 +576,7 @@ def section(micro, axis: int = 2, fraction: float = 0.5, resolution: int = 512) 
     full = volume_grid(micro.domain, axis, resolution)
     index = plane_index(micro.domain, axis, fraction, resolution)
     levels = None
-    if isinstance(micro, _LEAVES):
-        grid = _slab(full, axis, index, thickness=float(micro.domain.lengths[axis]))
-        phase, level, labels, levels = _evaluate(micro, grid, axis, implicit=True)
-        sampling = "plane"
-    elif _pointwise(micro):
+    if _pointwise(micro):
         on_lattice = isinstance(micro, LatticeField) and tuple(full.shape) == micro.shape
         cells = index if on_lattice else None
         grid = _slab(full, axis, index)

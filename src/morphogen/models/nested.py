@@ -487,10 +487,14 @@ class CoatedStructure(Microstructure):
             data = np.maximum(dist, -dist - self.thickness).astype(np.float32)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 
+    def _other_phases(self) -> list[int]:
+        """The phases of the structure beyond 0 and 1, which the layer leaves where they are:
+        none in hollow unions, whose voxels are those of their members and bores only."""
+        return [] if self.bores is not None else [k for k in self.inner.implicit_phases() if k > 1]
+
     def implicit_phases(self) -> list[int]:
-        if self.side == "outside":
-            return sorted({0, 1, self.phase})
-        return sorted({0, 1, self.core_phase})
+        layer = self.phase if self.side == "outside" else self.core_phase
+        return sorted({0, 1, layer, *self._other_phases()})
 
     def phase_level_set(
         self, phase: int, shape=None, *, voxel_size=None, grid: Grid | None = None
@@ -500,7 +504,9 @@ class CoatedStructure(Microstructure):
         thickness ``t`` is ``0 < d < t``, a shell ``-t < d < 0`` and its core ``d < -t``
         (hollow unions of spheres and segments: the union minus the bores, and the
         bores). The distance is exact for unions of spheres and segments; for the other
-        structures it is that of their voxels on the grid (as in their images)."""
+        structures it is that of their voxels on the grid (as in their images). The other
+        phases of the structure keep their own functions: the matrix and a coating are what
+        they leave."""
         phase = int(phase)
         if phase not in self.implicit_phases():
             raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
@@ -520,10 +526,19 @@ class CoatedStructure(Microstructure):
             else:
                 regions = {1: np.maximum(d, -d - t), self.core_phase: d + t}
                 outside = -d
+        # the functions of the other phases: all for the matrix and a coating, which are what they
+        # leave, its own alone for one of them, none for phase 1
+        others = {k: np.asarray(self.inner.phase_level_set(k, grid=grid).data, dtype=np.float64)
+                  for k in self._other_phases() if phase in (0, k, self.phase)}  # fmt: skip
+        if others:
+            free = -np.minimum.reduce(list(others.values()))  # negative out of all of them
+            outside = np.maximum(outside, free)
+            if self.side == "outside":
+                regions[self.phase] = np.maximum(regions[self.phase], free)
         # the phases that share an index are one (a core of the phase of the matrix...)
         fields: dict[int, np.ndarray] = {0: outside}
-        for k in (1, *(q for q in regions if q != 1)):
-            fields[k] = np.minimum(fields[k], regions[k]) if k in fields else regions[k]
+        for k, field in (*regions.items(), *others.items()):
+            fields[k] = np.minimum(fields[k], field) if k in fields else field
         data = np.clip(fields[phase], -clip, clip).astype(np.float32)
         return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
 

@@ -124,8 +124,30 @@ def _visible_levels(offsets, ptr, leaves, radii, axes, aspect, leaf_phases, back
             out[p, ph] = min(max(best[ph], -reach), reach)
 
 
+def _images_on(grid: Grid, domain: Domain, centers, reach):
+    """The leaves that the kernels lay on ``grid``: the index of each, its centre, and half the
+    box or None. In a window and on the whole box, over which the kernels wrap: the leaves, and
+    None. On a part of a periodic box (a plane, a block, the nodes of a grid, one spacing longer
+    than the box), whose size is not the period: the periodic images that come to it, in the
+    order of the leaves, and half the box. ``reach``: how far a leaf extends from its centre."""
+    lengths = domain.lengths
+    if not domain.periodic or np.allclose(grid.domain.lengths, lengths, rtol=1e-9, atol=0.0):
+        return slice(None), centers, None
+    half = np.minimum(reach[:, None], 0.5 * lengths)
+    first = np.ceil((grid.domain.lower - half - centers) / lengths)
+    count = np.floor((grid.domain.upper + half - centers) / lengths) - first + 1
+    leaf, images = [], []
+    for k in itertools.product(*(range(int(n)) for n in count.max(axis=0, initial=1))):
+        near = np.flatnonzero(np.all(count > k, axis=1))
+        leaf.append(near)
+        images.append(centers[near] + (first[near] + k) * lengths)
+    leaf = np.concatenate(leaf)
+    order = np.argsort(leaf, kind="stable")
+    return leaf[order], np.concatenate(images)[order], 0.5 * lengths
+
+
 def _cover_rank(centers, radii, axes, aspect, rank: int, grid: Grid, periodic: bool, state=None,
-                first: int = 0):  # fmt: skip
+                first: int = 0, half=None):  # fmt: skip
     """Labels of the ``rank``-th leaves covering the voxel centres of a grid (-1: none yet),
     with the counts of the leaves found and the latest of them (``state``: the three arrays
     of an earlier call)."""
@@ -143,7 +165,8 @@ def _cover_rank(centers, radii, axes, aspect, rank: int, grid: Grid, periodic: b
         np.asarray(grid.domain.lower, dtype=float),
         np.asarray(grid.spacing, dtype=float),
         np.asarray(grid.shape, dtype=np.int64),
-        periodic,
+        periodic and half is None,
+        np.full(3, np.inf) if half is None else half,
         out,
         count,
         last,
@@ -151,7 +174,8 @@ def _cover_rank(centers, radii, axes, aspect, rank: int, grid: Grid, periodic: b
     return state, left
 
 
-def _cover(centers, radii, axes, aspect, grid: Grid, periodic: bool, out=None, first: int = 0):
+def _cover(centers, radii, axes, aspect, grid: Grid, periodic: bool, out=None, first: int = 0,
+           half=None):  # fmt: skip
     """Labels of the first leaves covering the voxel centres of a grid (-1: none)."""
     if out is None:
         out = np.full(grid.shape, -1, dtype=np.int32)
@@ -164,7 +188,8 @@ def _cover(centers, radii, axes, aspect, grid: Grid, periodic: bool, out=None, f
         np.asarray(grid.domain.lower, dtype=float),
         np.asarray(grid.spacing, dtype=float),
         np.asarray(grid.shape, dtype=np.int64),
-        periodic,
+        periodic and half is None,
+        np.full(3, np.inf) if half is None else half,
         out,
     )
     return out, left
@@ -246,16 +271,22 @@ class DeadLeaves(Microstructure):
         Of rank ``m``: the ``m``-th leaf covering each voxel (a voxel short of ``m`` leaves
         takes the last that covers it)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        reach = self.radii * max(1.0, self.aspect)
+        leaf, centers, half = _images_on(grid, self.domain, self.centers, reach)
+        axes = None if self.axes is None else self.axes[leaf]
+        leaves = (centers, self.radii[leaf], axes, self.aspect)
         if self.rank > 1:
-            (out, count, last), left = _cover_rank(self.centers, self.radii, self.axes,
-                                                   self.aspect, self.rank, grid,
-                                                   self.domain.periodic)  # fmt: skip
+            (out, count, last), left = _cover_rank(*leaves, self.rank, grid,
+                                                   self.domain.periodic, half=half)  # fmt: skip
             if left and self.background is None:  # complete coverage: the edges of the box
                 short = (out < 0) & (count > 0)
                 out[short] = last[short]
         else:
-            out, left = _cover(self.centers, self.radii, self.axes, self.aspect, grid,
-                               self.domain.periodic)  # fmt: skip
+            out, left = _cover(*leaves, grid, self.domain.periodic, half=half)
+        if half is not None:  # the leaves of the images
+            leaf = np.append(leaf, -1)
+            for plane in out:
+                plane[:] = leaf[plane]
         if np.any(out < 0):
             missing = out < 0
             out[missing] = self._uncovered(grid.center_points()[missing.ravel()])

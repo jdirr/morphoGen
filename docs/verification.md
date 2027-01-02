@@ -29,10 +29,11 @@ order of convergence, patch tests, conservation laws closed at every step, deriv
 against finite differences, exports read back and run by the programs that read them.
 The tests run them at every change.
 
-Eight benchmarks of published reference values check the analysis of parts from CAD files
+Nine benchmarks of published reference values check the analysis of parts from CAD files
 on meshes like those of a user ([structures](structures.md#verification)): NAFEMS LE1
 and LE10 and Cook's membrane in elasticity, NAFEMS LE11 and T1 in thermal stresses,
-NAFEMS T3 and T4 in conduction, and the thermal stresses of a thick hollow sphere.
+NAFEMS T3 and T4 in conduction, the thermal stresses of a thick hollow sphere, and NAFEMS
+FV32 in natural frequencies.
 
 ```bash
 morphogen verify                 # each case against its reference and its tolerance

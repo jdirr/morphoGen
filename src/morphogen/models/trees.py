@@ -113,6 +113,51 @@ def _shifted(expression, offset: int):
     return (op, tuple(_shifted(child, offset) for child in arg))
 
 
+#: What makes the negation, the minimum and the maximum of functions (:func:`_folded`)
+_FUNCTIONS = (np.negative, np.minimum, np.maximum)
+
+
+def _folded(node, values, negative, least, most, cache: dict | None = None):
+    """A node of an expression from the ``values`` of the leaves, by the operations given for the
+    negation, the minimum and the maximum; ``cache``: the nodes known, by their ``id``. (A function
+    defined in another that calls itself would keep the arrays alive after it.)"""
+    if cache is not None and id(node) in cache:
+        return cache[id(node)]
+    op, arg = node
+    if op == "leaf":
+        out = values[int(arg)]
+    elif op == "neg":
+        out = negative(_folded(arg, values, negative, least, most, cache))
+    else:
+        parts = [_folded(child, values, negative, least, most, cache) for child in arg]
+        out = (least if op == "min" else most).reduce(parts)
+    if cache is not None:
+        cache[id(node)] = out
+    return out
+
+
+def _lowered(node, above, kind: str, values, cache: dict, out) -> None:
+    """The margins (``kind="margin"``) or the dominations of the leaves under a node, from that
+    ``above`` it, in the rows of ``out``."""
+    op, arg = node
+    if op == "leaf":
+        out[int(arg)] = above
+        return
+    if op == "neg":
+        _lowered(arg, above, kind, values, cache, out)
+        return
+    children = [_folded(child, values, *_FUNCTIONS, cache) for child in arg]
+    sign = 1.0 if op == "min" else -1.0
+    for child, own, other in zip(arg, children, _others(children, op), strict=True):
+        if other is None:  # a single argument: no competition
+            here = above
+        elif kind == "margin":
+            here = np.minimum(above, sign * (other - own))
+        else:
+            here = np.maximum(above, -sign * other)
+        _lowered(child, here, kind, values, cache, out)
+
+
 def _others(values: list, op: str) -> list:
     """For each argument of a minimum (maximum), the minimum (maximum) of the others."""
     n = len(values)
@@ -256,18 +301,7 @@ class Tree:
 
     def evaluate(self, values: np.ndarray) -> np.ndarray:
         """The function of the tree from the values of its leaves (``(leaves, ...)``)."""
-        values = np.asarray(values, dtype=float)
-
-        def walk(node):
-            op, arg = node
-            if op == "leaf":
-                return values[int(arg)]
-            if op == "neg":
-                return -walk(arg)
-            parts = [walk(child) for child in arg]
-            return (np.minimum if op == "min" else np.maximum).reduce(parts)
-
-        return walk(self.expression)
+        return _folded(self.expression, np.asarray(values, dtype=float), *_FUNCTIONS)
 
     def at(self, points, band: float) -> np.ndarray:
         """The function of the tree at ``points``, clipped to ``[-band, band]``."""
@@ -278,59 +312,15 @@ class Tree:
         (``(leaves, ...)`` booleans): a minimum holds what one of its arguments holds, a
         maximum what all hold, a negation what its argument does not."""
         inside = np.asarray(inside, dtype=bool)
-
-        def walk(node):
-            op, arg = node
-            if op == "leaf":
-                return inside[int(arg)]
-            if op == "neg":
-                return ~walk(arg)
-            parts = [walk(child) for child in arg]
-            return (np.logical_or if op == "min" else np.logical_and).reduce(parts)
-
-        return walk(self.expression)
+        return _folded(self.expression, inside, np.logical_not, np.logical_or, np.logical_and)
 
     def _down(self, values: np.ndarray, kind: str) -> np.ndarray:
         """The margins (``kind="margin"``) or the dominations (``"domination"``) of the
         leaves, from the root down."""
         values = np.asarray(values, dtype=float)
-        shape = values.shape[1:]
-        out = np.empty((self.size, *shape))
-        cache: dict[int, np.ndarray] = {}
-
-        def value(node):
-            key = id(node)
-            if key not in cache:
-                op, arg = node
-                if op == "leaf":
-                    cache[key] = values[int(arg)]
-                elif op == "neg":
-                    cache[key] = -value(arg)
-                else:
-                    reduce = np.minimum if op == "min" else np.maximum
-                    cache[key] = reduce.reduce([value(child) for child in arg])
-            return cache[key]
-
-        def walk(node, above):
-            op, arg = node
-            if op == "leaf":
-                out[int(arg)] = above
-                return
-            if op == "neg":
-                walk(arg, above)
-                return
-            children = [value(child) for child in arg]
-            sign = 1.0 if op == "min" else -1.0
-            for child, own, other in zip(arg, children, _others(children, op), strict=True):
-                if other is None:  # a single argument: no competition
-                    walk(child, above)
-                elif kind == "margin":
-                    walk(child, np.minimum(above, sign * (other - own)))
-                else:
-                    walk(child, np.maximum(above, -sign * other))
-
-        start = np.inf if kind == "margin" else -np.inf
-        walk(self.expression, np.full(shape, start))
+        out = np.empty((self.size, *values.shape[1:]))
+        start = np.full(values.shape[1:], np.inf if kind == "margin" else -np.inf)
+        _lowered(self.expression, start, kind, values, {}, out)
         return out
 
     def margins(self, values: np.ndarray) -> np.ndarray:

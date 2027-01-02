@@ -250,7 +250,10 @@ Behaviours written in MFront also take the place of morphoGen's own along loadin
 Windows) on an input deck, its output in `<job>.log`, and reads its results file
 (`read_frd`: the nodes, the elements, the outputs of every step, increment and mode with
 their fields) and the tables of its `*NODE PRINT` and `*EL PRINT` (`read_dat`); a run that
-fails raises its errors. `frd_to_vtu` writes the results for ParaView, a `.vtu` per output
+fails raises its errors. Compare a result on several `threads` with one on a single thread once:
+on three threads, CalculiX 2.21 (the package of Ubuntu 24.04) gave stresses a hundred times too
+large at some nodes of a part of 270,000 nodes, without a message, and the right ones on one.
+`frd_to_vtu` writes the results for ParaView, a `.vtu` per output
 (the quadratic elements as the quadratic cells of VTK, the stresses and strains as
 tensors with their von Mises and principal values) and their `.pvd` collection, and
 `write_paraview_script` the script of ParaView that draws the deformed part coloured by
@@ -456,6 +459,97 @@ covered: [](zmat.md)).
 `solver: fenicsx` assembles and solves the finite element problems of
 tetrahedral meshes with FEniCSx (dolfinx, dolfinx_mpc, PETSc; Linux or WSL), with the
 same results as morphoGen's own solver.
+
+## The brackets of NASA's Text-to-Structure challenge
+
+The [Text-to-Structure Design Challenge](https://github.com/nasa/T2S) of NASA Goddard publishes
+problems of spacecraft brackets: bolts that fix them, components to carry, volumes to keep out of,
+and limits of stress, frequency and mass. `morphogen text-to-structure` reads a problem, and
+checks a design (a STEP file in the frame of the problem) against the requirements by the
+conventions of the challenge ([theory notes](theory.md) §446):
+
+```bash
+morphogen text-to-structure cases/A65                          # its bolts, components and limits
+morphogen text-to-structure cases/A65 design.step --geometry   # the volumes, the bores, the mass (1 s)
+morphogen text-to-structure cases/A65 design.step -o checked   # the stresses and the frequencies too
+morphogen text-to-structure cases/A65 design.step --buckling   # and the buckling factors
+```
+
+```python
+from morphogen.interop.text_to_structure import check_design, read_problem
+
+problem = read_problem("cases/A65")
+check = check_design(problem, "design.step", size=2.0)
+print(check.passed, check.mass, check.frequencies, check.stresses)
+for name, r in check.requirements.items():
+    print(name, r["passed"], r["text"])
+check.write("checked", team="A University: A. Name", method="5-axis milling")
+```
+
+`checked/results.json` holds the numbers that a submission asks for, to be read over by its
+author; nothing is sent. `fields.vtu` holds the displacements, the von Mises stresses and the
+modes for ParaView. Whether the part can be made by the method named (M7) is not checked.
+`--buckling` (`check_design(..., buckling=True)`) adds the factors by which the loads of each case can
+grow before the design buckles. No requirement asks for them, but the rules give credit for 2 at least.
+
+`design_part` makes the part to design of a problem, a box of voxels where the bosses of the bolts
+are solid, and their bores, the ways of their heads and the obstacles void
+([topology optimization of solid parts](design.md#topology-optimization-of-solid-parts)). It is
+[`bolted_part`](design.md#parts-held-and-loaded-by-bolts) with the bolts of the problem:
+
+```python
+from morphogen.interop.text_to_structure import design_part
+from morphogen.optimization import SolidPartOptimization
+from morphogen.optimization.solid_parts.cad import write_design
+
+part = design_part(problem, voxel=1.5, depth=17.5, loads=False)
+floor = 1.02 * problem.min_frequency  # a margin over the limit
+design = SolidPartOptimization(part, "mass", limits={"frequency": floor}).run()
+write_design(design, "shape.step")
+```
+
+`limits={"frequency": floor, "stress": problem.allowed_stress}` designs it for its yield too, with
+`loads=True`, and in a configuration `limits: {stress: allowed}`. The configuration leaves out the
+stresses that the rules leave out, closer to a bore than 0.15 of its diameter; here `apart` gives this
+distance, one voxel by default.
+
+Nothing in the optimization asks for one piece. Where each screw sits beside a bore of the component, as
+in A29, the material gathers in as many separate tabs, each a solid of the file, while the challenge
+wants every bolt connected by one (M5, of which `check_design` tells the number of solids). `only`
+designs such a tab, between a screw and the bore beside it, under the force and the moment that the
+component puts on this bore: the four tabs of A29 are four small problems, each on finer voxels than the
+whole bracket could have. Links then join them in the CAD body:
+
+```python
+designs = []
+for screw, bore in (("CF1", "TL1"), ("CF2", "TL2"), ("CF3", "TL4"), ("CF4", "TL3")):
+    tab = design_part(
+        problem,
+        voxel=0.5,
+        margin=7,
+        only=(screw, bore),
+        thread_wall=1.0,
+        fillet=0.7,
+        depth={**{f"CF{k}": 1.0 for k in range(1, 5)}, **{f"TL{k}": 5.3 for k in range(1, 5)}},
+    )
+    coarse = SolidPartOptimization(tab, "mass", limits={"stress": problem.allowed_stress}).run()
+    finer, start = coarse.optimization.finer(coarse, times=2)
+    designs.append(finer.run(start=start))
+write_design(designs, "a29.step", fillet=0.6, joined=links)  # boxes: {"type": "solid", "box": ...}
+```
+
+The body of `write_design` has the true bores, seats and mounting planes, which `check_design` finds.
+`check_design` has the last word on the stresses: those of the smooth shape pass the ones of the
+voxels at the corners of members one or two voxels wide.
+`shape_design` ([design](design.md#the-final-shape)) corrects the body of a tab until its stresses
+keep their limits, before the tabs are joined:
+
+```python
+from morphogen.optimization.solid_parts.shape import shape_design
+
+tabs = [shape_design(d, f"tab_{k}.step", least=0.5) for k, d in enumerate(designs)]
+write_design([t.body for t in tabs], "a29.step", fillet=0.6, least=0.5, iron=True, joined=links)
+```
 
 ## VIMSEO: the credibility of the simulations
 

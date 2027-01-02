@@ -1033,6 +1033,10 @@ FAMILIES = [
              "side (on the left), filled with walls whose thicknesses follow the flux of heat, "
              "27.5 % of material; the run certifies the least compliance of any structure of "
              "this volume and solves the plate with its cells drawn, as in the image."),
+            ("optimize_bracket", "A bracket held by two bolts, as light as the frequency of its "
+             "first mode allows with the 200 g that it carries; the run proves how light any "
+             "design on its grid can be, then meshes its smooth body, as in the image, and solves "
+             "it again."),
         ],
     ),
     (
@@ -1124,7 +1128,10 @@ def is_lattice(spec: dict) -> bool:
 
 def is_optimization(spec: dict) -> bool:
     return (
-        ("optimization" in spec or "fracture_design" in spec or "heat_design" in spec)
+        any(
+            section in spec
+            for section in ("optimization", "fracture_design", "heat_design", "solid_part_design")
+        )
         and "model" not in spec
         and (not is_laser(spec))
         and (not is_structure(spec))
@@ -1138,6 +1145,10 @@ def is_fracture_design(spec: dict) -> bool:
 
 def is_heat_design(spec: dict) -> bool:
     return "heat_design" in spec
+
+
+def is_solid_part_design(spec: dict) -> bool:
+    return "solid_part_design" in spec
 
 
 def commands(name: str, spec: dict) -> list[str]:
@@ -1164,6 +1175,8 @@ def needs(spec: dict) -> list[str]:
     out = []
     if is_structure(spec):
         out.append("gmsh (extra `cad`)")
+    if is_solid_part_design(spec):
+        out.append("the mesher MMG (extra `mesh`)")
     homogenization = spec.get("homogenization") or {}
     if "mesh" in spec or "conforming_mesh" in outputs:
         if homogenization.get("solver") == "fenicsx":
@@ -1519,6 +1532,43 @@ def heat_design_image(name: str, canvas=CANVAS) -> np.ndarray:
     cfg = load_heat_config(TEMPLATES / f"{name}.yaml")
     design = build_heat_design(cfg).run()
     return _plane_tile(design.draw(**cfg.resolve[0])[:, :, 0], canvas)
+
+
+def solid_part_design_image(name: str, canvas=CANVAS) -> np.ndarray:
+    """RGBA of a part designed for its stiffness: its smooth body in axonometry, lit from above
+    (the design run, without its bound nor its check)."""
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+
+    from morphogen.optimization.solid_parts.run import (
+        build_solid_part_design,
+        load_solid_part_config,
+    )
+
+    design = build_solid_part_design(load_solid_part_config(TEMPLATES / f"{name}.yaml")).run()
+    surface = design.body.mesh(order=1).body.surface
+    triangles = surface.vertices[surface.faces]
+    light = np.array([-0.35, -0.55, 0.76])
+    shade = 0.55 + 0.45 * np.clip(surface.face_normals() @ light, 0.0, 1.0)
+    colours = np.column_stack([shade[:, None] * np.array([110, 145, 195]) / 255.0,
+                               np.ones(len(shade))])  # fmt: skip
+    width, height = canvas
+    fig = Figure(figsize=(width / 100.0, height / 100.0), dpi=100)
+    fig.patch.set_alpha(0.0)
+    ax = fig.add_axes((0, 0, 1, 1), projection="3d")
+    ax.set_axis_off()
+    ax.add_collection3d(Poly3DCollection(triangles, facecolors=colours, edgecolors=colours,
+                                         linewidths=0.2))  # fmt: skip
+    lower, upper = triangles.reshape(-1, 3).min(axis=0), triangles.reshape(-1, 3).max(axis=0)
+    centre, half = 0.5 * (lower + upper), 0.5 * float(np.max(upper - lower))
+    for set_limits, c in zip((ax.set_xlim, ax.set_ylim, ax.set_zlim), centre, strict=True):
+        set_limits(c - 0.68 * half, c + 0.68 * half)
+    ax.set_box_aspect((1, 1, 1))
+    ax.view_init(elev=38, azim=-62)
+    drawn = FigureCanvasAgg(fig)
+    drawn.draw()
+    return np.asarray(drawn.buffer_rgba()).copy()
 
 
 def _plane_tile(cells: np.ndarray, canvas=CANVAS) -> np.ndarray:
@@ -2412,6 +2462,9 @@ def render(name: str) -> tuple[int, float]:
         return size, time.perf_counter() - t0
     if is_heat_design(config(name)):
         size = save_png(heat_design_image(name), IMAGES / f"{name}.png")
+        return size, time.perf_counter() - t0
+    if is_solid_part_design(config(name)):
+        size = save_png(solid_part_design_image(name), IMAGES / f"{name}.png")
         return size, time.perf_counter() - t0
     if is_structure(config(name)):
         size = save_png(structure_image(name), IMAGES / f"{name}.png")

@@ -9,6 +9,8 @@ against Timoshenko; and along nonlinear paths in finite strains: the limit of li
 buckling, the pattern transformation of a square array of holes and its bifurcated
 branch, an elastoplastic column."""
 
+from itertools import product
+
 import numpy as np
 import pytest
 from scipy.linalg import eigh
@@ -311,6 +313,65 @@ def test_struts_that_turn_freely_about_their_axis(size):
     np.testing.assert_allclose(plane.axial_forces(strain[:2, :2])[0], -1e-3 * area, rtol=1e-9)
 
 
+@pytest.mark.parametrize("size", [1.0, 1e-6])
+@pytest.mark.parametrize("beams, load", [(1, 60.0), (8, 4.0 * np.pi**2)])
+def test_a_strut_alone_in_its_cell(beams, load, size):
+    """A strut along the diagonal of boxes of any sides, free to turn about its axis, buckles
+    at Euler's (2π / l)² EI for ends that keep their direction; at 60 EI / l² with one beam."""
+    bars, shifts = [(k, (k + 1) % beams) for k in range(beams)], np.zeros((beams, 3))
+    shifts[-1] = 1.0
+    for box in np.random.default_rng(0).uniform(0.5 * size, 2.0 * size, (40, 3)):
+        nodes, radius = np.arange(beams)[:, None] / beams * box, 0.05 * np.linalg.norm(box)
+        strut = SpaceFrame.from_framework(Framework(nodes, bars, shifts, box), radius)
+        factors, _ = strut.buckling(-1e-3 * np.eye(3), modes=1)
+        assert factors == pytest.approx([load * 0.05**2 / 4.0 / 1e-3], rel=1e-3)
+
+
+@pytest.mark.parametrize("depth", [0.0, 0.2])
+def test_kinked_chains_alone_in_their_cell(depth):
+    """A zigzag of four beams, in a plane or not, beside a strut that it does not touch: loads
+    and forces are the same in any unit and along any axis of the box, and the loads for a wave
+    across, which no chain feels. They are those of the strut and, flat, of a plane frame."""
+    nodes = [(0, 0, 0), (0.25, 0.1, 0), (0.5, 0.2, depth), (0.75, 0.1, depth), (0, 0.5, 0.5)]
+    bars, shifts = [(0, 1), (1, 2), (2, 3), (3, 0), (4, 4)], np.zeros((5, 3))
+    shifts[3:, 0], strain, found = 1.0, -1e-3 * np.eye(3), []
+    for size, axes in product([1.0, 1e-6, 1e3], [[0, 1, 2], [1, 2, 0], [2, 0, 1]]):
+        cell = Framework(size * np.array(nodes)[:, axes], bars, shifts[:, axes], np.full(3, size))
+        frame = SpaceFrame.from_framework(cell, 0.05 * size)
+        loads, _ = frame.buckling(strain, modes=3)
+        wave = frame.reciprocal() @ np.array([0.0, 0.3, 0.4])[axes]
+        np.testing.assert_allclose(frame.bloch_buckling(strain, wave, 3)[0], loads, rtol=1e-6)
+        found.append([*loads, *frame.axial_forces(strain)[0] / frame.axial])
+    expected = found[0]
+    if depth == 0.0:
+        flat = Framework(nodes[:4], bars[:4], shifts[:4], np.ones(3))
+        plane, e = Frame.from_framework(flat, 0.05), strain[:2, :2]
+        forces = plane.axial_forces(e)[0] / plane.axial
+        expected = [37.5, 37.5, *plane.buckling(e, 1)[0], *forces, -1e-3]
+    np.testing.assert_allclose(found, np.tile(expected, (9, 1)), rtol=1e-6)
+
+
+@pytest.mark.parametrize("kind", [SpaceFrame, Frame])
+def test_sheets_and_strips_of_struts(kind):
+    """A square grid that does not cross its cell along one axis, a sheet in space or a strip of
+    the plane, has no free motion but its translations. A node very near the end of one strut
+    changes neither its load nor that of a wave across it, which no strut feels: the same."""
+    n, cells = 6, product(range(6), range(6), [(1, 0), (0, 1)])
+    ends = [(i, j, i + a, j + b) for i, j, (a, b) in cells if kind is SpaceFrame or j + b < 6]
+    bars = [(n * i + j, n * (p % n) + q % n) for i, j, p, q in ends]
+    shifts = [(p // n, q // n, 0) for _, _, p, q in ends]
+    nodes, found = [(i / n, j / n, 0.0) for i, j in product(range(n), range(n))], []
+    for _ in range(2):
+        grid = Framework(np.array(nodes), bars, np.array(shifts), np.ones(3))
+        frame = kind.from_framework(grid, 0.02 / n)
+        strain = -1e-3 * np.diag([1.0, 1.0, 0.0][: len(frame.lattice)])
+        found.append(frame.buckling(strain, modes=1)[0][0])
+        found.append(frame.bloch_buckling(strain, frame.reciprocal()[:, -1] / 2.0)[0, 0])
+        nodes, shifts = [*nodes, (1e-4 / n, 0.0, 0.0)], [(0, 0, 0), *shifts]  # its first strut cut
+        bars = [(0, n * n), (n * n, n), *bars[1:]]
+    assert found[1:] == pytest.approx([found[0]] * 3, rel=1e-2)
+
+
 def test_frames_of_one_and_two_nodes_against_the_sparse_solver():
     """The stiffness of three unequal struts that join a node to its own images, and the axial
     forces of a frame of two nodes with such struts, are those of the sparse solver."""
@@ -350,6 +411,47 @@ def test_the_modes_of_cells_of_a_few_nodes(kind, cells, split):
     factors, _ = frame.buckling(strain, modes=frame.n_dofs)
     assert found.first[0] == pytest.approx(factors[0], rel=1e-9)
     assert found.first[2] == np.sum(factors < factors[0] * (1.0 + 1e-6))
+
+
+@pytest.mark.parametrize("kind, cells, order", [
+    ("square", (1, 2), 8), ("square", (2, 1), 8), ("triangular", (1, 3), 12),
+    ("honeycomb", (3, 2), 12), ("cubic", (1, 1, 2), 32), ("diamond", (2, 1, 1), 128),
+])  # fmt: skip
+def test_cells_of_unequal_numbers_of_primitive_cells(kind, cells, order):
+    """The operations of the lattice that map the cell onto itself, each with the translations
+    (two squares keep their mirrors and half turn, no quarter turn), make its group, and its
+    first load is that of the linear buckling of the whole cell."""
+    dim = len(cells)
+    frame = (Frame if dim == 2 else SpaceFrame).lattice_of(kind, cells, elements=2)
+    assert sy.Group.generate(frame.generators, frame.lattice, frame.centre).order == order
+    for strain in (-1e-3 * np.eye(dim), np.diag([-1e-3, -5e-4, -2e-4][:dim])):
+        found = post_bifurcation(frame, strain, patterns="critical")
+        assert found.first[0] == pytest.approx(frame.buckling(strain, modes=1)[0][0], rel=1e-9)
+
+
+@pytest.mark.parametrize("kind, split", [
+    ("honeycomb", False), ("honeycomb", True), ("octet", False),
+])  # fmt: skip
+def test_the_patterns_of_a_lattice_do_not_depend_on_the_unit_of_length(kind, split):
+    """A lattice of micrometres in metres: the first load is that of the linear buckling, and
+    the patterns are those of the lattice in micrometres, whose turns are a millionth for the
+    same displacements."""
+
+    def lattice(unit):
+        if kind == "octet":
+            return SpaceFrame.lattice_of(kind, elements=2, size=unit)
+        return Frame.lattice_of(kind, elements=2, length=unit, thickness=0.05 * unit, depth=unit)
+
+    metres, micrometres = lattice(1e-6), lattice(1.0)
+    strain = -1e-3 * np.eye(len(metres.lattice))
+    small, large = (post_bifurcation(frame, strain, bloch=split, patterns="critical")
+                    for frame in (metres, micrometres))  # fmt: skip
+    assert small.first[0] == pytest.approx(metres.buckling(strain, modes=1)[0][0], rel=1e-9)
+    assert small.first[2] == large.first[2]
+    units = np.where(metres.translations().any(axis=1), 1.0, 1e-6)
+    for p, q in zip(small.patterns, large.patterns, strict=True):
+        for a, b in ((units * p.mode, q.mode), (units * p.buckling_mode, q.buckling_mode)):
+            assert abs(a @ b) == pytest.approx(np.linalg.norm(a) * np.linalg.norm(b), rel=1e-9)
 
 
 def test_frames_of_struts_in_space():
