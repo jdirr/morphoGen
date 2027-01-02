@@ -234,16 +234,20 @@ def test_the_walls_and_the_struts_have_the_density_of_their_voxel(kind):
     assert np.all(_widths(kind, np.array([0.0, 1.0]), shares[:2]) == [[0.0] * 3, [1.0] * 3])
 
 
-def test_uniform_walls_are_drawn_at_their_density_and_thickness():
-    part = SolidPart((12, 6, 6), (12, 6, 6), [
+def uniform(density, allowed=0.7, size=(12, 6, 6)):
+    """A box pulled along x, of walls of normal y and of one density."""
+    part = SolidPart(size, size, [
         {"type": "fixed", "plane": {"x": "min"}},
         {"type": "force", "plane": {"x": "max"}, "value": [1.0, 0, 0]},
-    ], young=1.0, poisson=0.3)  # fmt: skip
-    o = ArchitectedOptimization(part, limits={"volume_fraction": 0.7})
-    density = np.where(part.solid, 1.0, 0.3)
-    frames = np.tile(np.eye(3)[:, [1, 0, 2]], (*part.shape, 1, 1))  # the first walls: normal y
+    ], young=1.0, poisson=0.3, density=1.0)  # fmt: skip
+    o = ArchitectedOptimization(part, limits={"volume_fraction": allowed})
+    frames = np.tile(np.eye(3)[:, [1, 0, 2]], (*part.shape, 1, 1))
     shares = np.tile([1.0 - 2e-6, 1e-6, 1e-6], (*part.shape, 1))
-    design = ArchitectedDesign(o, density, shares, frames, None)
+    return ArchitectedDesign(o, np.where(part.solid, 1.0, density), shares, frames, None)
+
+
+def test_uniform_walls_are_drawn_at_their_density_and_thickness():
+    design = uniform(0.3)
     drawn = draw(design, cell=3.0, thickness=0.8, refine=4)
     assert drawn.part.shape == (48, 24, 24) and drawn.excess <= 0.0 and drawn.joins
     section = drawn.layout[24]
@@ -253,6 +257,29 @@ def test_uniform_walls_are_drawn_at_their_density_and_thickness():
     assert len(widths) in (2, 3) and widths.min() >= 0.75
     with pytest.raises(ValueError, match="thickness"):
         draw(design, cell=1.0, thickness=2.0)
+
+
+def test_a_drawing_in_pieces_takes_more_material_also_under_a_mass_allowed(caplog):
+    """Walls of a share of 0.1 and 7.5 apart (three cells) are thinner than half of 2: they come
+    with densities 1.34 times larger."""
+    size, options = (12, 16, 4), {"cell": 2.5, "thickness": 2.0, "gap": 0.5, "refine": 2}
+    design = uniform(0.1, 0.5, size)
+    drawing = _Drawing(design, 2.5, design.part.refined(2), 2.0, 0.5)
+    assert not drawing.layout(1.0)[:-2].any() and drawing.layout(1.45)[:-2].any()
+    drawn = draw(design, **options)
+    assert drawn.joins and drawn.excess <= 0.0 and 0.1 < drawn.layout[10].mean() < 0.5
+    with pytest.raises(RuntimeError, match="walls drawn do not join the loads"):
+        draw(uniform(0.02, 0.5, size), **options)
+    assert draw(uniform(0.02, 0.5, size), polish=2, **options).joins
+    assert "the polish starts from their pieces" in caplog.text
+
+
+def test_a_mass_allowed_is_used_to_meet_the_other_limits():
+    """Walls of 0.40 of the part vibrate at 1.60 mHz, those of 0.55 at 2.44 mHz."""
+    design = uniform(0.3, 0.7, (12, 12, 4))
+    limits = {"volume_fraction": 0.55, "frequency": 2.3e-3}
+    drawn = draw(design, cell=4.0, thickness=1.0, refine=2, limits=limits)
+    assert drawn.excess <= 0.0 and 0.5 < drawn.fraction
 
 
 def test_a_web_that_bends_is_one_wall_from_end_to_end():

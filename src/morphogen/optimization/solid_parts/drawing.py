@@ -33,8 +33,10 @@ thinner than it takes it, and a gap thinner than ``gap`` is filled: densities ne
 void and solid.
 
 **The limits.** The drawing loses some stiffness (walls that bend at their ends, thickened walls,
-cells as large as the part). The densities are all multiplied by the number, the least found, for
-which the part drawn, solved on its own voxels, meets the limits again. A few iterations of
+cells as large as the part). The densities are all multiplied by the least number found for which
+the part drawn, solved on its own voxels, meets the limits again, or, under a mass allowed, by the
+largest that keeps it; a drawing that does not join the loads to the supports takes more. A few
+iterations of
 :class:`~morphogen.optimization.solid_parts.optimizer.SolidPartOptimization` from there
 (``polish``) take away what bears nothing and thicken what bears too much.
 """
@@ -458,7 +460,7 @@ def draw(design, *, cell: float, thickness: float, gap: float | None = None,
     solid_parts.architecture.ArchitectedDesign`), about ``cell`` apart and at least ``thickness``
     thick, on voxels ``refine`` times smaller (by default two across the thinnest wall): a
     :class:`~morphogen.optimization.solid_parts.optimizer.SolidPartDesign` of the refined part,
-    solved, that meets the limits of the design if any factor of its densities does (see the
+    solved, that meets the limits of the design if it does for a factor of its densities (see the
     module). ``gap``: the least distance between two walls (their thickness by default); ``polish``:
     the iterations of optimization that go on from there, whose ``options`` are those of
     :class:`~morphogen.optimization.solid_parts.optimizer.SolidPartOptimization` (its ``limits``,
@@ -496,16 +498,17 @@ def draw(design, *, cell: float, thickness: float, gap: float | None = None,
             missed = math.inf if state is None else finer.excess(state, layout, stressed=False)
         except RuntimeError:  # it does not hold
             state, missed = None, math.inf
+        share = layout.sum() / fine.inside.sum()
         log.info("drawing %d: densities times %.3f, %.1f %% solid, worst limit %+.2e", trial + 1,
-                 factor, 100.0 * layout.sum() / fine.inside.sum(), missed)  # fmt: skip
-        met = missed <= 0.0
-        rank = (max(missed, 0.0), -factor if limited else factor)
+                 factor, 100.0 * share, missed)  # fmt: skip
+        torn = math.isinf(missed)
+        rank = (max(missed, 0.0), -factor if limited or torn else factor)
         if best is None or rank < best[0]:
             best = (rank, layout)
-        if met != limited:  # there is material to spare
-            high = factor
-        else:
+        if torn or (share <= finer.fraction if limited else missed > 0.0):  # more material
             low = factor
+        else:
+            high = factor
         if high / low < 1.005 or (polish and abs(missed) < NEAR):  # (the polish does the rest)
             break
         if low == FACTORS[0] or high == FACTORS[1]:  # one side is still open
@@ -514,13 +517,19 @@ def draw(design, *, cell: float, thickness: float, gap: float | None = None,
                 break
         else:
             factor = math.sqrt(low * high)
-    layout = best[1]
-    if best[0][0] > 0.0 and not polish:
-        log.warning("the walls drawn miss a limit by %.1f %%", 100.0 * best[0][0])
-    if polish:
-        start = np.clip(finer.smooth(layout.astype(float)), 0.0, 1.0)[finer.free]
-        return finer.run(callback, start=start)
+    (missed, _), layout = best
     density = layout.astype(float)
     filtered = np.clip(finer.smooth(density), 0.0, 1.0)
+    start = filtered[finer.free]
+    if math.isinf(missed):
+        torn = f"the {drawing.kind} drawn do not join the loads to the supports, at any factor of "
+        torn += "the densities: "
+        if not polish:
+            raise RuntimeError(f"{torn}take a smaller thickness or another cell, or a polish")
+        log.warning("%sthe polish starts from their pieces", torn)
+    if polish:
+        return finer.run(callback, start=start)
+    if missed > 0.0:
+        log.warning("the %s drawn miss a limit by %.1f %%", drawing.kind, 100.0 * missed)
     return SolidPartDesign(finer, layout, density, filtered, 0.5, finer.solved(layout),
                            history={}, converged=True)  # fmt: skip

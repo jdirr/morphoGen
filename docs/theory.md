@@ -45980,10 +45980,10 @@ In a layer hardly thicker than the cell, the number of walls is therefore a whol
 layer; the walls are laid about the middle of its material and numbered from voxel to voxel. Without this
 the web of an arm jumped sideways half way along it, and broke.
 
-**The limits again.** The densities are multiplied by the least factor for which the part drawn, solved
-on its own voxels, meets the limits. A few iterations of §447 (`polish`) then start from the part
-drawn. The stresses, which mean nothing in a voxel that stands for many walls, may be limited there
-(§448).
+**The limits again.** The densities are multiplied by the least factor (the largest, when it is the mass
+that is limited) for which the part drawn, solved on its own voxels, meets the limits; a drawing in pieces
+takes a larger one. A few iterations of §447 (`polish`) then start from the part drawn. The stresses,
+which mean nothing in a voxel that stands for many walls, may be limited there (§448).
 
 **Results.** The bracket of `optimize_bracket`, the lightest over 500 Hz with 200 g to carry. The bound
 is that of any part on the voxels of the line, solid or not:
